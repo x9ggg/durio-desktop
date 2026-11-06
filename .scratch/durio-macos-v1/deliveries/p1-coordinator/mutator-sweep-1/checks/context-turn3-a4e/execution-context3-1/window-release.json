@@ -1,0 +1,14 @@
+{
+  "checked_at": "2026-11-06T13:17:45.352692+00:00",
+  "execution_head": "1ae0f66e5d0594c0627f17a6648b5e70956c8cfb",
+  "all_worker_sources_restored": true,
+  "product_sources_unchanged": true,
+  "runtime_hashes_match": true,
+  "private_root_identity_unchanged": true,
+  "active_rust_or_target_processes": [],
+  "target_handles": "",
+  "last_receipt_finishedAt": "2026-11-06T13:17:11.443Z",
+  "result": "3 KILLED + baseline PASS + restored PASS",
+  "window_released": true,
+  "no_further_rust_authorized": true
+}

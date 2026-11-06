@@ -1,0 +1,163 @@
+{
+  "recorded_at": "2026-11-06T13:18:44.871419+00:00",
+  "source_pin": "a4e346d4a4062e3635d6c511b0fdb0d4bd70158e",
+  "execution_head": "1ae0f66e5d0594c0627f17a6648b5e70956c8cfb",
+  "scope": "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments",
+  "fixture_sha256": "4388bfd165a923a6ae9a028470d01d758c9e6cdce848e665025fd1d09e62d645",
+  "mutants": {
+    "KILLED": 3,
+    "SURVIVED": 0,
+    "INVALID": 0
+  },
+  "baseline": "PASS",
+  "restored": "PASS",
+  "cargo_invocations": 5,
+  "entries": [
+    {
+      "id": "baseline",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/runs/baseline/receipt.json",
+      "receipt_sha256": "430b9741fabdb1775b17974831dc5b59060428defaa4038d29d1c20b8b203640",
+      "receipt_verdict": "PASS",
+      "measurement_decision": "PASS",
+      "startedAt": "2026-11-06T13:10:42.479Z",
+      "finishedAt": "2026-11-06T13:11:45.237Z",
+      "inputs_changed_from_baseline": [],
+      "tests": {
+        "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments": "passed"
+      },
+      "artifacts": {
+        "plan.json": "9ad2fcdc3a0ef266e8adbc705ee3e441d0a41d78d5edb0712b945cad9584922f",
+        "stdout.txt": "77a6cc4b4e330425ca5e8f559a8797138554f19204c2356b6bdc56f6312c897f",
+        "stderr.txt": "973a5305381990a7637eb56eb37676318202057bbfeaf9d37a16b41ee2deba7c"
+      },
+      "all_proof_checks": true,
+      "captured_designated_diagnostic": [],
+      "report_sha256": null,
+      "killedBy": null
+    },
+    {
+      "id": "c01-prior_turn-1018",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/runs/c01-prior_turn-1018/receipt.json",
+      "receipt_sha256": "acd8955b0a9047227ad3a66dfc7ed69917c972b4272f9e9930184eaa4f9967f6",
+      "receipt_verdict": "TEST_FAILED",
+      "measurement_decision": "KILLED",
+      "startedAt": "2026-11-06T13:15:10.037Z",
+      "finishedAt": "2026-11-06T13:15:41.003Z",
+      "inputs_changed_from_baseline": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "tests": {
+        "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments": "failed"
+      },
+      "artifacts": {
+        "plan.json": "593d45e1e2203cce6817ac4bbee655b5af7c6a9dcf17d4e8305b46462b95ac31",
+        "stdout.txt": "47fdd138aa3cdddf55d4130aa1fad12fa48ba6bfd6364e61dccbce66bfe1c4f2",
+        "stderr.txt": "381bd6300f3db53102153ca746cf7c85da0aa32d518766f05c744e4223c8b5f4"
+      },
+      "all_proof_checks": true,
+      "captured_designated_diagnostic": [
+        "turn 2 request carries SYNTHETIC_MODEL_REPLY"
+      ],
+      "report_sha256": "d89b5355af19d01984c5267cc911973849f751572562fc4f89e30f6525da025e",
+      "killedBy": [
+        "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments"
+      ]
+    },
+    {
+      "id": "c02-context_content-1345",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/runs/c02-context_content-1345/receipt.json",
+      "receipt_sha256": "576bdcb99ee769b184b568ab817309f2a474a40040a127372f3d224632d32a08",
+      "receipt_verdict": "TEST_FAILED",
+      "measurement_decision": "KILLED",
+      "startedAt": "2026-11-06T13:15:41.418Z",
+      "finishedAt": "2026-11-06T13:16:10.030Z",
+      "inputs_changed_from_baseline": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "tests": {
+        "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments": "failed"
+      },
+      "artifacts": {
+        "plan.json": "593d45e1e2203cce6817ac4bbee655b5af7c6a9dcf17d4e8305b46462b95ac31",
+        "stdout.txt": "90e46fb6af3f43c2ec4287c0279a4bc45944aea019212bf6f8db63b83c368c62",
+        "stderr.txt": "c98d63e31c4cddbc655d26b0cecab4d438a82fc3a1712f4598445c4c7496cb51"
+      },
+      "all_proof_checks": true,
+      "captured_designated_diagnostic": [
+        "assertion `left == right` failed: the attachment sent in turn 1 still reads back as it was"
+      ],
+      "report_sha256": "a65c34bc4b3c806714554aea920b4de390c476e2f51ba0b0f635d1d54b939efa",
+      "killedBy": [
+        "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments"
+      ]
+    },
+    {
+      "id": "c03-context_content-1352",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/runs/c03-context_content-1352/receipt.json",
+      "receipt_sha256": "2aed5265a692edd5490217dbd213788c2b23ea7431deb99469a436092f6c6f49",
+      "receipt_verdict": "TEST_FAILED",
+      "measurement_decision": "KILLED",
+      "startedAt": "2026-11-06T13:16:10.467Z",
+      "finishedAt": "2026-11-06T13:16:38.771Z",
+      "inputs_changed_from_baseline": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "tests": {
+        "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments": "failed"
+      },
+      "artifacts": {
+        "plan.json": "593d45e1e2203cce6817ac4bbee655b5af7c6a9dcf17d4e8305b46462b95ac31",
+        "stdout.txt": "e94b29b8ead9a481d4ec219618b48738a86643575bea0a3bf239bc16e7883974",
+        "stderr.txt": "3df5f54d303a92e8d3448cb4525104fa62c421298968a149015089b3c8eb1b84"
+      },
+      "all_proof_checks": true,
+      "captured_designated_diagnostic": [
+        "assertion `left == right` failed: a missing context snapshot reads as absent"
+      ],
+      "report_sha256": "67ac5bd153507d456ec667a26bb37712fc3c246e1d51a66376ee0f55fd12b780",
+      "killedBy": [
+        "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments"
+      ]
+    },
+    {
+      "id": "restored",
+      "receipt_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/runs/restored/receipt.json",
+      "receipt_sha256": "c8191ca894e103fa4b9b8d45916788e39981293a2f74a31c307a902f1cfc615d",
+      "receipt_verdict": "PASS",
+      "measurement_decision": "PASS",
+      "startedAt": "2026-11-06T13:16:39.212Z",
+      "finishedAt": "2026-11-06T13:17:11.443Z",
+      "inputs_changed_from_baseline": [],
+      "tests": {
+        "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments": "passed"
+      },
+      "artifacts": {
+        "plan.json": "9ad2fcdc3a0ef266e8adbc705ee3e441d0a41d78d5edb0712b945cad9584922f",
+        "stdout.txt": "5c14cf4bc604ff98a257276467c6d77c959bbb9243474a1886fe95204d55dd9e",
+        "stderr.txt": "343822b674c92e6dfd47b3d4889619b533da158552eed201ef28d3d57589ca34"
+      },
+      "all_proof_checks": true,
+      "captured_designated_diagnostic": [],
+      "report_sha256": null,
+      "killedBy": null
+    }
+  ],
+  "window_release": {
+    "checked_at": "2026-11-06T13:17:45.352692+00:00",
+    "execution_head": "1ae0f66e5d0594c0627f17a6648b5e70956c8cfb",
+    "all_worker_sources_restored": true,
+    "product_sources_unchanged": true,
+    "runtime_hashes_match": true,
+    "private_root_identity_unchanged": true,
+    "active_rust_or_target_processes": [],
+    "target_handles": "",
+    "last_receipt_finishedAt": "2026-11-06T13:17:11.443Z",
+    "result": "3 KILLED + baseline PASS + restored PASS",
+    "window_released": true,
+    "no_further_rust_authorized": true
+  },
+  "original_preparation_and_old_raw_unchanged": true,
+  "preserved_older_archive_count": 3022,
+  "source_applicability": "Only fixed source pin plus exact fixture/runtime at recorded execution HEAD. No full-hook/native/provider/user acceptance claim; ordinary4/memory10/59/64 not rerun.",
+  "old_invalid_limits": "4 compile-invalid and m11 LEGACY_INVALID retained; prior ordinary SUN_LEN startup INVALID remains in its original archive."
+}

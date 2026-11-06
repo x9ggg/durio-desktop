@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check",
+    "--",
+    ".",
+    ":!*.diff"
+  ],
+  "exit_code": 0,
+  "scope": "new archive content, retaining stored unified patch bytes",
+  "checked_at": "2026-11-06T13:20:23.765230+00:00"
+}

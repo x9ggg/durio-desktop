@@ -1,0 +1,4 @@
+{
+  "active": [],
+  "method": "block any cargo/rustc/rustdoc executable or executable from exact shared target; inspect exact cargo lock/supervisor handles only"
+}
