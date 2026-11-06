@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/canonical/host/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/canonical/host/pipes-have-no-size/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/terminal.rs"
+  ],
+  "failureContains": [
+    "assertion failed: matches!(fx.terminals.resize(id, SIZE), TerminalAnswer::Refused { .. })"
+  ]
+}

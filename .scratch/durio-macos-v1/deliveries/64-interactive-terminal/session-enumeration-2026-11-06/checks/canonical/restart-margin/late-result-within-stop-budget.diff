@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/terminal.rs
++++ apps/desktop/src-tauri/src/terminal.rs
+@@ -250,7 +250,7 @@
+     async fn settled(&self, session_id: &str) -> Result<TerminalRecord, String> {
+         let running = self.record(session_id)?.view.instance.instance_id;
+         if let Some(mut ended) = self.stop_live(&running, RESTART, Unrecorded::Refuse)? {
+-            let wait = STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
++            let wait = STOP_GRACE + KILL_WAIT - RESTART_MARGIN;
+             let _ = tokio::time::timeout(wait, ended.wait_for(|e| *e)).await;
+         }
+         let latest = self.record(session_id)?;

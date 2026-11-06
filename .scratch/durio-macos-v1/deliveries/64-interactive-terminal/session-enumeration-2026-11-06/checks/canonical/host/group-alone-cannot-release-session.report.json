@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/canonical/host/baseline/receipt.json",
+    "sha256": "bc34507711561f94f4405c200d001f779ef93036482d9a25852f2ab5f23f0ed0"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/canonical/host/group-alone-cannot-release-session/receipt.json",
+    "sha256": "555cf14b5f4817410402dc7d343cb5c321baae28714cbfafadc85429003b1247"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/terminal.rs"
+  ],
+  "failureContains": [
+    "an empty leader group cannot release a session with a live job"
+  ],
+  "killedBy": [
+    "terminal::tests::finite_session_members_keep_collection_pending_until_the_last_job_exits_naturally"
+  ]
+}

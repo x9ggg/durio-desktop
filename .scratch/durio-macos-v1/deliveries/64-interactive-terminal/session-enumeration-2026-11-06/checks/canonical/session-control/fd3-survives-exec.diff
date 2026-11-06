@@ -1,0 +1,11 @@
+--- crates/platform/src/macos.rs
++++ crates/platform/src/macos.rs
+@@ -549,7 +549,7 @@
+     // SAFETY: 见函数说明。
+     unsafe {
+         if fd == PASSED_FD {
+-            return libc::fcntl(fd, libc::F_SETFD, 0);
++            return libc::fcntl(fd, libc::F_SETFD, 1);
+         }
+         libc::dup2(fd, PASSED_FD)
+     }

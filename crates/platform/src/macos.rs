@@ -407,7 +407,12 @@ fn list_pids(kind: u32, arg: u32) -> io::Result<Vec<u32>> {
         }
         if filled < bytes {
             pids.truncate(filled as usize / std::mem::size_of::<libc::pid_t>());
-            return Ok(pids.into_iter().map(|pid| pid as u32).collect());
+            // PROC_ALL_PIDS 也可能列出内核 PID 0；它不能作为普通进程身份进入 getsid/kill 等接口。
+            return Ok(pids
+                .into_iter()
+                .filter(|pid| *pid > 0)
+                .map(|pid| pid as u32)
+                .collect());
         }
         // 写满了：可能还有，放大后重新列出。
         capacity *= 4;

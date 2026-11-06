@@ -1,0 +1,19 @@
+
+running 2 tests
+test finite_interactive_boundary_failure_is_never_reported_as_an_executed_command ... FAILED
+test finite_interactive_input_and_output_keep_their_bytes_and_real_end ... ok
+
+failures:
+
+---- finite_interactive_boundary_failure_is_never_reported_as_an_executed_command stdout ----
+
+thread 'finite_interactive_boundary_failure_is_never_reported_as_an_executed_command' (477960122) panicked at crates/supervisor/tests/supervisor.rs:991:26:
+a failed boundary must be reported before execution: Exited { exec_id: 83, exit: Some(Code { code: 71 }), collection: Collected { forced: false } }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    finite_interactive_boundary_failure_is_never_reported_as_an_executed_command
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.69s
+

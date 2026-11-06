@@ -1,0 +1,11 @@
+DUPLICATE score=1.00
+  crates/platform/tests/session_control.rs:53-56
+  crates/platform/tests/session_control.rs:59-62
+
+DUPLICATE score=1.00
+  crates/supervisor/tests/supervisor.rs:445-451
+  crates/supervisor/tests/supervisor.rs:1243-1249
+
+DUPLICATE score=1.00
+  crates/supervisor/tests/supervisor.rs:1160-1175
+  crates/supervisor/tests/supervisor.rs:1178-1193

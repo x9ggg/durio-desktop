@@ -1,0 +1,51 @@
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/mutation-workers/run-4d740834-0e68-48ac-8ceb-a71e11b080ad/worker-0/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.69s
+     Running tests/session_control.rs (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/debug/deps/session_control-16cc86700a4c9a9c)
+
+running 2 tests
+test a_finite_session_keeps_its_passed_descriptor_without_a_terminal ... ok
+test a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor ... ok
+
+successes:
+
+---- a_finite_session_keeps_its_passed_descriptor_without_a_terminal stdout ----
+passed descriptor 3
+passed descriptor 4
+
+---- a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor stdout ----
+passed descriptor 3
+passed descriptor 4
+
+
+successes:
+    a_finite_session_keeps_its_passed_descriptor_without_a_terminal
+    a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/signal_process.rs (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/debug/deps/signal_process-2182926301b67842)
+
+running 2 tests
+test a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end ... ok
+test term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit ... FAILED
+
+successes:
+
+successes:
+    a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end
+
+failures:
+
+---- term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit stdout ----
+
+thread 'term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit' (474849285) panicked at crates/platform/tests/signal_process.rs:30:5:
+TERM delivery is reported for the known live child
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+
+error: test failed, to rerun pass `-p durio-platform --test signal_process`

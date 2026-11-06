@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "mutant run is INCOMPLETE, not a test assertion failure",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/canonical/signal/baseline/receipt.json",
+    "sha256": "3744052fa9d1b063a09c4a6180525f89f38f55312ba95fbc4fac1b01c3413a76"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/canonical/signal/permission-is-not-absence/receipt.json",
+    "sha256": "94274047eeb7d7ae5c5d57e28a5d4ca1cad543c552921601f8c406b1413662a8"
+  },
+  "actualChanges": [
+    "crates/platform/src/macos.rs"
+  ],
+  "failureContains": [
+    "the isolated denied TERM preserves its error:"
+  ],
+  "killedBy": []
+}

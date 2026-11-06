@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/terminal.rs
++++ apps/desktop/src-tauri/src/terminal.rs
+@@ -907,7 +907,7 @@
+ fn with_session(collection: Option<ProcessCollection>, leader: u32) -> Option<ProcessCollection> {
+     let platform = durio_platform::current();
+     match collection {
+-        Some(ProcessCollection::Collected { .. }) if !session_empty(&platform, leader) => {
++        Some(ProcessCollection::Collected { .. }) if session_empty(&platform, leader) => {
+             Some(ProcessCollection::Pending {
+                 running: platform.session_members(leader).unwrap_or_default(),
+                 detail: "终端会话里仍有进程在运行".into(),

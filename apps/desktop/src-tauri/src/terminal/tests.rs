@@ -23,6 +23,8 @@ use crate::workspace::{ProtectedDirs, Workbench};
 const SIZE: TermSize = TermSize { rows: 24, cols: 80 };
 
 struct Fx {
+    /// 只有原有长寿命夹具需要兜底清理；有限命令变异 scope 不发清理信号。
+    cleanup_on_drop: bool,
     _data: tempfile::TempDir,
     exec_area: tempfile::TempDir,
     _tools: tempfile::TempDir,
@@ -45,6 +47,10 @@ async fn fx() -> Fx {
 
 /// `self_check`：宿主启动时的隔离自检是否已运行（并通过）。
 async fn fx_checked(self_check: bool) -> Fx {
+    fx_with_program(self_check, supervisor_program()).await
+}
+
+async fn fx_with_program(self_check: bool, program: std::path::PathBuf) -> Fx {
     let data = tempfile::tempdir().unwrap();
     let exec_area = tempfile::tempdir().unwrap();
     let tools = tempfile::tempdir().unwrap();
@@ -59,7 +65,7 @@ async fn fx_checked(self_check: bool) -> Fx {
     let store = Arc::new(Mutex::new(core));
     let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;
     let launch = SupervisorLaunch {
-        program: supervisor_program(),
+        program,
         exec_area: exec_area.path().to_path_buf(),
     };
     let hub = Arc::new(SupervisorHub::start(area.clone(), launch).unwrap());
@@ -87,6 +93,7 @@ async fn fx_checked(self_check: bool) -> Fx {
         }),
     });
     Fx {
+        cleanup_on_drop: true,
         _data: data,
         exec_area,
         _tools: tools,
@@ -106,9 +113,270 @@ async fn fx_checked(self_check: bool) -> Fx {
 /// （票 65 诊断）：夹具按记录的组长收回仍未结束的实例（组与会话里的进程）。用例被外部强杀时仍会残留。
 impl Drop for Fx {
     fn drop(&mut self) {
+        if !self.cleanup_on_drop {
+            return;
+        }
         let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
         crate::test_support::kill_unended_terminals(&store);
     }
+}
+
+async fn finite_fx() -> Fx {
+    let mut fx = fx().await;
+    fx.cleanup_on_drop = false;
+    fx
+}
+
+#[tokio::test]
+async fn finite_control_keeps_both_inputs_rejects_pipe_resize_and_restarts_only_after_the_end() {
+    let fx = finite_fx().await;
+    let command = "printf 'READY\\n'; read -r -t 2 first; printf 'FIRST:%s\\n' \"$first\"; \
+                   read -r -t 2 second; printf 'SECOND:%s\\n' \"$second\"; exit 4";
+    let started = fx.start(pipes(command)).await;
+    let id = &started.instance.instance_id;
+    fx.until_output(id, OutputStream::Stdout, "READY").await;
+    assert!(matches!(
+        fx.terminals.resize(id, SIZE),
+        TerminalAnswer::Refused { .. }
+    ));
+    assert_eq!(
+        fx.terminals.input(id, "one\n", false),
+        TerminalAnswer::Accepted
+    );
+    fx.until_output(id, OutputStream::Stdout, "FIRST:one").await;
+    assert_eq!(
+        fx.terminals.input(id, "two\n", true),
+        TerminalAnswer::Accepted
+    );
+    let ended = fx.ended(&started.session_id).await;
+    assert!(matches!(
+        ended.instance.state,
+        TerminalState::Exited {
+            exit: Some(ExecExit::Code { code: 4 })
+        }
+    ));
+    assert!(fx.text(id, OutputStream::Stdout).contains("SECOND:two"));
+
+    let active = fx
+        .start(pty("printf 'READY\\n'; read -r -t 2 ignored; exit 0"))
+        .await;
+    fx.until_output(
+        &active.instance.instance_id,
+        OutputStream::Terminal,
+        "READY",
+    )
+    .await;
+    assert_eq!(
+        fx.terminals.resize(&active.instance.instance_id, SIZE),
+        TerminalAnswer::Accepted
+    );
+    let restarted = tokio::time::timeout(
+        Duration::from_secs(2),
+        fx.terminals.restart(&active.session_id, None),
+    )
+    .await
+    .expect("a completed stop wakes its restart without waiting for the entire collection budget")
+    .expect("the previous instance must end before the replacement is returned");
+    assert_ne!(restarted.instance.instance_id, active.instance.instance_id);
+    assert_eq!(restarted.instance.seq, 2);
+    // 新实例没有输入也会在 read 的有限期限后自行结束。
+    fx.ended(&active.session_id).await;
+}
+
+#[test]
+fn widening_each_independent_grant_dimension_requires_a_restart() {
+    let base = ExecutionGrant {
+        read_write: vec!["/work".into()],
+        read_only: vec![],
+        home: "/synthetic/home".into(),
+        denied: vec![],
+        mach_services: vec![],
+        listen: vec![],
+    };
+    assert!(!widened(&base, &base));
+    for dimension in 0..3 {
+        let mut now = base.clone();
+        match dimension {
+            0 => now.read_write.push("/extra-write".into()),
+            1 => now.read_only.push("/extra-read".into()),
+            _ => now.mach_services.push("synthetic-service".into()),
+        }
+        assert!(widened(&base, &now), "grant dimension {dimension} grew");
+        assert!(
+            !widened(&now, &base),
+            "a narrower grant is not pending expansion"
+        );
+    }
+}
+
+#[tokio::test]
+async fn finite_ended_instances_never_become_restart_pending_when_a_rule_is_added() {
+    let fx = finite_fx().await;
+    let started = fx.start(pipes("exit 0")).await;
+    fx.ended(&started.session_id).await;
+    let extra = tempfile::tempdir().unwrap();
+    fx.save_rule(&extra.path().canonicalize().unwrap());
+    assert!(!fx.view(&started.session_id).instance.restart_pending);
+}
+
+#[tokio::test]
+async fn finite_restart_keeps_waiting_for_a_result_within_the_collection_budget() {
+    let program = tempfile::tempdir().unwrap();
+    let script = program.path().join("finite-supervisor.cjs");
+    let source = r#"
+        const net = require('node:net');
+        const readline = require('node:readline');
+        const socket = net.connect(process.env.DURIO_SUPERVISOR_SOCKET);
+        const send = frame => socket.write(JSON.stringify(frame) + '\n');
+        setTimeout(() => process.exit(91), 8000);
+        socket.on('error', () => process.exit(92));
+        socket.on('close', () => process.exit(0));
+        socket.on('connect', () => send({type:'hello', protocolVersion:PROTOCOL_VERSION,
+            runId:process.env.DURIO_SUPERVISOR_RUN, token:process.env.DURIO_SUPERVISOR_TOKEN}));
+        readline.createInterface({input:socket}).on('line', line => {
+            const command = JSON.parse(line);
+            if (command.type === 'spawn') {
+                // 不报 Started：这个协议夹具从不伪造真实 PID，也不启动任何项目命令。
+                send({type:'output',execId:command.execId,stream:'stdout',data:[82,69,65,68,89,10]});
+            }
+            if (command.type === 'stop') {
+                setTimeout(() => send({type:'exited',execId:command.execId,
+                    exit:{kind:'code',code:0},collection:{state:'collected',forced:false}}), 2000);
+            }
+        });
+    "#.replace("PROTOCOL_VERSION", &durio_protocol::PROTOCOL_VERSION.to_string());
+    std::fs::write(&script, source).unwrap();
+    let quote =
+        |path: &std::path::Path| format!("'{}'", path.display().to_string().replace('\'', "'\\''"));
+    let wrapper = program.path().join("finite-supervisor");
+    std::fs::write(&wrapper, format!(
+        "#!/bin/sh\ncase \"$DURIO_SUPERVISOR_RUN\" in\nself-check-*) exec {} ;;\n*) exec {} {} ;;\nesac\n",
+        quote(&supervisor_program()), quote(&crate::test_support::pinned_node()), quote(&script),
+    )).unwrap();
+    std::fs::set_permissions(
+        &wrapper,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .unwrap();
+    let mut fx = fx_with_program(true, wrapper).await;
+    fx.cleanup_on_drop = false;
+    let started = fx.start(pipes("finite protocol fixture")).await;
+    fx.until_output(&started.instance.instance_id, OutputStream::Stdout, "READY")
+        .await;
+    let restarted = fx
+        .terminals
+        .restart(&started.session_id, None)
+        .await
+        .expect("a result arriving after two seconds is still inside the stop/collection budget");
+    assert_eq!(restarted.instance.seq, 2);
+    assert_ne!(restarted.instance.instance_id, started.instance.instance_id);
+    fx.terminals.close().await;
+}
+
+#[tokio::test]
+async fn finite_session_members_keep_collection_pending_until_the_last_job_exits_naturally() {
+    use tokio::io::AsyncBufReadExt;
+    let fx = finite_fx().await;
+    let started = fx.start(pipes("exit 0")).await;
+    let session = started.session_id.clone();
+    fx.ended(&session).await;
+    // 只 fork 一个有限寿命作业。组长自行退出后，它留在同一 session 的另一组，2 秒后自然结束。
+    let (_keep, pass) = std::io::pipe().unwrap();
+    let mut command = tokio::process::Command::new("/usr/bin/perl");
+    command.args(["-e", "my $p=fork(); die unless defined($p); if (!$p) { setpgrp(0,0); sleep 2; exit 0; } print qq($p\\n);"])
+        .env_clear().stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
+    let platform = durio_platform::current();
+    platform.own_session(&mut command, false, pass.into());
+    let mut leader = command.spawn().unwrap();
+    drop(command);
+    let session_pid = leader.id().unwrap();
+    let mut line = String::new();
+    tokio::io::BufReader::new(leader.stdout.take().unwrap())
+        .read_line(&mut line)
+        .await
+        .unwrap();
+    let job: u32 = line.trim().parse().unwrap();
+    let identity = tokio::time::timeout(Duration::from_secs(1), async {
+        loop {
+            if let Some(process) = platform.running_process(job).unwrap()
+                && process.group == job
+            {
+                break process;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the finite child enters its own process group");
+    assert_eq!(identity.identity.pid, job);
+    assert_ne!(identity.group, session_pid);
+    assert!(leader.wait().await.unwrap().success());
+    let grant = fx
+        .store
+        .lock()
+        .unwrap()
+        .terminal(&session)
+        .unwrap()
+        .unwrap()
+        .grant;
+    let instance_id = "finite-session-job";
+    fx.store
+        .lock()
+        .unwrap()
+        .add_terminal_instance(&NewInstance {
+            id: instance_id,
+            session_id: &session,
+            grant: &grant,
+            access: &[],
+            run_id: None,
+        })
+        .unwrap();
+    let follow = Follow {
+        store: fx.store.clone(),
+        outputs: Arc::default(),
+        notify: Arc::new(|_| {}),
+        session_id: session.clone(),
+        instance_id: instance_id.into(),
+        service: None,
+        hold: Mutex::default(),
+        kept: Arc::default(),
+    };
+    follow.end(ExecOutcome::Finished {
+        exit: Some(ExecExit::Code { code: 0 }),
+        output: String::new(),
+        collection: ProcessCollection::Collected { forced: false },
+        process: Some(crate::supervisor::ExecProcess {
+            leader: session_pid,
+            started_micros: None,
+        }),
+    });
+    assert!(matches!(fx.view(&session).instance.collection,
+        Some(ProcessCollection::Pending { ref running, .. }) if running.contains(&job)));
+    tokio::time::sleep(SETTLE_PROBE * 3).await;
+    assert_eq!(platform.running_process(job).unwrap(), Some(identity));
+    assert!(
+        matches!(
+            fx.view(&session).instance.collection,
+            Some(ProcessCollection::Pending { .. })
+        ),
+        "an empty leader group cannot release a session with a live job"
+    );
+    assert!(fx.terminals.restart(&session, None).await.is_err());
+    // 返回成员列表始终只用于断言。没有 TERM、组信号或 KILL 清理；等已知有限作业自行结束。
+    for _ in 0..120 {
+        if platform.running_process(job).unwrap().is_none() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert!(platform.running_process(job).unwrap().is_none());
+    fx.until(&session, |v| {
+        matches!(
+            v.instance.collection,
+            Some(ProcessCollection::Collected { .. })
+        )
+    })
+    .await;
 }
 
 fn pty(command: &str) -> StartTerminal {

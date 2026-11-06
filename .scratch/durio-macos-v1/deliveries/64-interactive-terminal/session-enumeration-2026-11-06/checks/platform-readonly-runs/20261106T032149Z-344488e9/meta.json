@@ -1,0 +1,15 @@
+{
+  "library_root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop",
+  "source_before_sha256": "fa85eded5c3bb2f9af8c5d41ede1d7879c4826725456aa223b08673776f58ad5",
+  "fixture_sha256": "a55f09fffcdba3b1a3e671d8207960faabc9fc5d3c27087dba32dd39d0fcf532",
+  "platform_rlib": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/debug/libdurio_platform.rlib",
+  "platform_rlib_sha256": "9362bca0b2c4a4707af8438a286c6bc47b099d690515ddc6f6ff36deac04dbe0",
+  "platform_fresh": false,
+  "core_limit": [
+    0,
+    9223372036854775807
+  ],
+  "raw": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/platform-readonly-runs/20261106T032149Z-344488e9",
+  "profile": "all",
+  "scope": "readonly API only; no returned PID used for cleanup; a separate child session, if selected, exits after sleep3 and is waited by its known Child handle"
+}

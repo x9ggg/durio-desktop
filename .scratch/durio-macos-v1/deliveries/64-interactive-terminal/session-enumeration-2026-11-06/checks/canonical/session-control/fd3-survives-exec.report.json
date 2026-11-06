@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/canonical/session-control/baseline/receipt.json",
+    "sha256": "838b885bc3221d6a741e57a14b6e626029c69fadc95a1b6d61a83c9aa1501d50"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/canonical/session-control/fd3-survives-exec/receipt.json",
+    "sha256": "fa4929e3beaeb2fa34eff70b0cdf00933bda8b72b81abeef60360ba199b3ef25"
+  },
+  "actualChanges": [
+    "crates/platform/src/macos.rs"
+  ],
+  "failureContains": [
+    "the isolated session retains fd3 and its own terminal: exit status: 1"
+  ],
+  "killedBy": [
+    "a_finite_session_keeps_its_passed_descriptor_without_a_terminal",
+    "a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-supervisor",
+    "--test",
+    "supervisor",
+    "finite_interactive_",
+    "--",
+    "--test-threads=1",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "finite_interactive_input_and_output_keep_their_bytes_and_real_end",
+    "finite_interactive_boundary_failure_is_never_reported_as_an_executed_command"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；RUST_TEST_THREADS=4；暖target串行；合成临时数据、真实监督器/Seatbelt；所有交互命令read -t2，唯一fork作业sleep2自然退出；关闭旧Fx兜底KILL，失败监督器只核实单PID身份后TERM；无默认应用数据、真实模型、Keychain或GUI"
+}

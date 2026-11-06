@@ -1,0 +1,56 @@
+[
+  {
+    "file": "crates/platform/src/macos.rs",
+    "sha256": "e4aa36a34efcecfb87e7363ed341215c611fc05bca01e278cc80aee2cc52a582",
+    "head_sha256": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+    "same_as_base": false
+  },
+  {
+    "file": "crates/platform/tests/session_members.rs",
+    "sha256": "98232dfe79d09e811f6ac1dd0061d11c90893d74eb6566f7ff358c968675413e",
+    "head_sha256": null,
+    "same_as_base": false
+  },
+  {
+    "file": "crates/platform/tests/session_control.rs",
+    "sha256": "5d1481a363912786c518fc9b76c63e42f8ab32c7a706f123a04fcd237b00fed6",
+    "head_sha256": null,
+    "same_as_base": false
+  },
+  {
+    "file": "crates/platform/tests/signal_process.rs",
+    "sha256": "33ffa5f57a5314a570a0d10dc28952184fc88bfabb4d155b90c9633ba5b5ed9f",
+    "head_sha256": null,
+    "same_as_base": false
+  },
+  {
+    "file": "crates/supervisor/src/interactive.rs",
+    "sha256": "1aae39b07a1eed8de4314bfcb2c2b43db6f9ebbbebe5e9189f23be96cea0248d",
+    "head_sha256": "1aae39b07a1eed8de4314bfcb2c2b43db6f9ebbbebe5e9189f23be96cea0248d",
+    "same_as_base": true
+  },
+  {
+    "file": "crates/supervisor/src/main.rs",
+    "sha256": "ca39f861d1addee07bc3989f5add105984b1f163a4bc2a103142b486ec181813",
+    "head_sha256": "ca39f861d1addee07bc3989f5add105984b1f163a4bc2a103142b486ec181813",
+    "same_as_base": true
+  },
+  {
+    "file": "crates/supervisor/tests/supervisor.rs",
+    "sha256": "561b93c20cd7b57a54714157620fd12215b51cebc81bda05de747525e77871f3",
+    "head_sha256": "04bf216663ce0ba74cacd6f8419918ae11de29de8a3304c5d84fdba0db17f648",
+    "same_as_base": false
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "sha256": "672f0a65e60bbc16a3d243a6ffe0a982bfe8ec4c3aa6668b1db51a0185afafaa",
+    "head_sha256": "672f0a65e60bbc16a3d243a6ffe0a982bfe8ec4c3aa6668b1db51a0185afafaa",
+    "same_as_base": true
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/tests.rs",
+    "sha256": "767b827527989e2e421011462677a3349c7c0d8e048c5cf27c9bbc87dbf34d8b",
+    "head_sha256": "9441bdd10ce194f575d9450ecd6cd6588409e64fe67c587d262cbdf70f5205a3",
+    "same_as_base": false
+  }
+]

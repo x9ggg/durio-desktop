@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "finite_restart_keeps_waiting_for_a_result_within_the_collection_budget",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "terminal::tests::finite_restart_keeps_waiting_for_a_result_within_the_collection_budget"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "macOS arm64；RUST_TEST_THREADS=4；暖target串行；合成临时数据、真实监督器/Seatbelt；所有交互命令read -t2，唯一fork作业sleep2自然退出；关闭旧Fx兜底KILL，失败监督器只核实单PID身份后TERM；无默认应用数据、真实模型、Keychain或GUI"
+}

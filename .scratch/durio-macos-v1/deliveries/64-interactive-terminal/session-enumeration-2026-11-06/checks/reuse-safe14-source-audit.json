@@ -1,0 +1,44 @@
+[
+  {
+    "file": "crates/platform/tests/terminal.rs",
+    "old_pin": "1122a57c",
+    "old_sha256": "f3ee1cda6b7cfb9de90db43e88e22935c77788b8ed56d7b3180a43174ae2ac9d",
+    "current_sha256": "f3ee1cda6b7cfb9de90db43e88e22935c77788b8ed56d7b3180a43174ae2ac9d",
+    "same_bytes": true
+  },
+  {
+    "file": "crates/platform/src/lib.rs",
+    "old_pin": "1122a57c",
+    "old_sha256": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "current_sha256": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "same_bytes": true
+  },
+  {
+    "file": "crates/platform/src/group.rs",
+    "old_pin": "1122a57c",
+    "old_sha256": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "current_sha256": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "same_bytes": true
+  },
+  {
+    "file": "crates/supervisor/src/lib.rs",
+    "old_pin": "1122a57c",
+    "old_sha256": "61e6ac66cc58b25a9eff09bf8d74c4412e674a69ff0b58c338568dd060411478",
+    "current_sha256": "61e6ac66cc58b25a9eff09bf8d74c4412e674a69ff0b58c338568dd060411478",
+    "same_bytes": true
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/terminals.rs",
+    "old_pin": "1122a57c",
+    "old_sha256": "9bf2f985dbaaf3e2b5318e26d189148f4bb7ed69ea9c4aef4dbc2335c27804dc",
+    "current_sha256": "9bf2f985dbaaf3e2b5318e26d189148f4bb7ed69ea9c4aef4dbc2335c27804dc",
+    "same_bytes": true
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/terminals/tests.rs",
+    "old_pin": "1122a57c",
+    "old_sha256": "e28136bc78131cb4a066ff4abaf714ccee664c41ff8469568fc0d414db8ad8f1",
+    "current_sha256": "e28136bc78131cb4a066ff4abaf714ccee664c41ff8469568fc0d414db8ad8f1",
+    "same_bytes": true
+  }
+]

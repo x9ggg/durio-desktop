@@ -1,0 +1,29 @@
+
+running 7 tests
+test terminal::tests::an_instance_the_host_does_not_know_has_no_output_and_nothing_dropped ... ok
+test terminal::tests::finite_control_keeps_both_inputs_rejects_pipe_resize_and_restarts_only_after_the_end ... ok
+test terminal::tests::finite_ended_instances_never_become_restart_pending_when_a_rule_is_added ... ok
+test terminal::tests::finite_restart_keeps_waiting_for_a_result_within_the_collection_budget ... ok
+test terminal::tests::finite_session_members_keep_collection_pending_until_the_last_job_exits_naturally ... FAILED
+test terminal::tests::kept_output_drops_the_oldest_chunks_beyond_the_limit_and_counts_their_bytes ... ok
+test terminal::tests::widening_each_independent_grant_dimension_requires_a_restart ... ok
+
+failures:
+
+---- terminal::tests::finite_session_members_keep_collection_pending_until_the_last_job_exits_naturally stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 13945 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 14046 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'terminal::tests::finite_session_members_keep_collection_pending_until_the_last_job_exits_naturally' (478157418) panicked at apps/desktop/src-tauri/src/terminal/tests.rs:353:5:
+assertion failed: matches!(fx.view(&session).instance.collection,
+    Some(ProcessCollection::Pending { ref running, .. }) if
+    running.contains(&job))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    terminal::tests::finite_session_members_keep_collection_pending_until_the_last_job_exits_naturally
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 730 filtered out; finished in 6.46s
+

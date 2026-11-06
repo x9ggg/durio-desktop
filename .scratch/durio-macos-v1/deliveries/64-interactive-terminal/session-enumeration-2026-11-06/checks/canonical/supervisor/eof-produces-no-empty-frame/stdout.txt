@@ -1,0 +1,25 @@
+
+running 2 tests
+test finite_interactive_boundary_failure_is_never_reported_as_an_executed_command ... FAILED
+test finite_interactive_input_and_output_keep_their_bytes_and_real_end ... FAILED
+
+failures:
+
+---- finite_interactive_boundary_failure_is_never_reported_as_an_executed_command stdout ----
+
+thread 'finite_interactive_boundary_failure_is_never_reported_as_an_executed_command' (477966351) panicked at crates/supervisor/tests/supervisor.rs:985:21:
+EOF ends a failed-boundary stream without empty frames
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- finite_interactive_input_and_output_keep_their_bytes_and_real_end stdout ----
+
+thread 'finite_interactive_input_and_output_keep_their_bytes_and_real_end' (477967227) panicked at crates/supervisor/tests/supervisor.rs:906:17:
+EOF ends a stream rather than producing empty output frames
+
+
+failures:
+    finite_interactive_boundary_failure_is_never_reported_as_an_executed_command
+    finite_interactive_input_and_output_keep_their_bytes_and_real_end
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.44s
+

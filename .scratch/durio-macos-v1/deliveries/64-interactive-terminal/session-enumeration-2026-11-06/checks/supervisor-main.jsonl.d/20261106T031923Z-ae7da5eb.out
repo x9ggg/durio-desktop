@@ -1,0 +1,30 @@
+    Blocking waiting for file lock on package cache
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/mutation-workers/run-7dbc159a-8c2c-4672-8c75-ea7881149321/worker-0/crates/supervisor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.87s
+     Running tests/supervisor.rs (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/debug/deps/supervisor-405c762ec475a6ac)
+
+running 2 tests
+test finite_interactive_boundary_failure_is_never_reported_as_an_executed_command ... FAILED
+test finite_interactive_input_and_output_keep_their_bytes_and_real_end ... [supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+ok
+
+successes:
+
+successes:
+    finite_interactive_input_and_output_keep_their_bytes_and_real_end
+
+failures:
+
+---- finite_interactive_boundary_failure_is_never_reported_as_an_executed_command stdout ----
+
+thread 'finite_interactive_boundary_failure_is_never_reported_as_an_executed_command' (477553097) panicked at crates/supervisor/tests/supervisor.rs:991:26:
+a failed boundary must be reported before execution: Exited { exec_id: 83, exit: Some(Code { code: 71 }), collection: Collected { forced: false } }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    finite_interactive_boundary_failure_is_never_reported_as_an_executed_command
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.48s
+
+error: test failed, to rerun pass `-p durio-supervisor --test supervisor`
