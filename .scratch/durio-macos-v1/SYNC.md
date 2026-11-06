@@ -852,3 +852,7 @@ fresh merger独占集成树，从干净`a6b1f45d0ac33e521cb16290d403ce41e1537602
 实际执行Git HEAD `721ae547`、冻结产品源9a56/M36与集成pin9a7e保留历史绑定；当前51 owner六文件及74资源31文件差异分别披露，审批生产RunManager源码字节仍一致，仅复用该精确测量入口，不把sweep旧产品或完整检查冒称当前集成。306+helper恢复记录保留，未重开worker/runtime或触碰其HEAD。合成TLS授权只向后生效，不追认既有证书使用时点。57仍open且保持fresh fix57_recording_failure认领；余30 Fx+home1不变（57两项等待修复、61二十四、56二、55二及home1）。
 
 本次仅运行离线Git／档案／自有sidecar摘要核对及正常文档门槛；未重跑Rust、full、native或fixture，未访问共享target缓存、真实默认开发data/cache、Keychain、系统信任、签名、TCC或真实Provider。旧72默认dev自动重开／迁移影响未知、两项历史raw hash mismatch及old binary overwritten限制继续保留；所有原Closeout、接受、失败与父47原正文保留。README／SYNC只更新当前状态，47／76接受与关闭仍交用户；未推送、合主线或写GitHub。
+
+## 2026-11-07：51 模型身份复用回归重开
+
+本地51重新打开并认领fresh fix51_model_identity，保留原owner修复与关闭。原两项Node RED/作用域/完整复制SHA见51交付model-identity-20261107；fresh基于当前集成重现后修复，当前无新GREEN/原生结论。README同步，47/76及其他原件不变；待GitHub恢复后同步，不代表已远端更新。

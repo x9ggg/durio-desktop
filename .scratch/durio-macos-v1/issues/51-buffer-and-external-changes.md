@@ -3,17 +3,17 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（Workspace草稿归属修复整合核对后再次本地关闭）
-Assignee: none
+State: open
+Resolution: reopened（同路径重开模型身份复用缺口待验证与修复）
+Assignee: Codex（fresh fix51_model_identity，gpt-6.1-sol max）
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步Workspace归属重开、0ac2dbd6修复、独立整合与再次关闭；原历史保留）
+Sync: pending（补同步模型身份复用回归重开与修复；原Workspace归属关闭及历史保留）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-07（Workspace归属修复整合核对完成，再次关闭）
+Updated: 2026-11-07（同路径重开模型身份复用缺口重新打开）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -143,3 +143,7 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 [修复结果](../deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/RESULT.md)、[质量与复用](../deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/QUALITY.md)及[独立整合核对](../deliveries/51-buffer-and-external-changes/workspace-owner-20261106/merge-20261107-1/RESULT.md)保留所有真实RED、首FAIL/INCOMPLETE、旧SURVIVED、两次共享平台缓存污染及正确平台重建后的完整hook。实际CRAP全文件最高9.6、本轮最高9.3；dryer 0.8无候选，当前有限自动15K与手工17个适用点均有对应范围，未宣称全文件375候选全部执行。
 
 这次跨层证据是合成临时数据上的真实请求顺序回放与库重开，没有启动完整Host/Tauri/WebView；原生历史按未变边界复用，不冒称新原生观察。73仍须按[交叉清单](../deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/INTEGRATION-73.md)整合draftTask与close/quit屏障并验证改变部分；本票关闭不代替73/Tier A/P1验收。旧原生、事件失步、容量/保留期及400ms窗口等历史限制保留。未读写真实默认data/cache、真实凭证/Keychain、签名/TCC或真实模型；未推送、合并主线、写GitHub。
+
+## Model identity regression（2026-11-07，重新打开）
+
+73的模型边界检查发现同路径clean关闭/重开在一次模型同步前完成时，generation1被重复使用，旧模型可能被当作新buffer模型。原Node两项有效失败与作用域见[模型身份回归](../deliveries/51-buffer-and-external-changes/model-identity-20261107/README.md)。fresh实现者先在当前集成源重现，再修复模型身份与迟到回调；未声称原生React时序已验收。原owner修复和Closeout完整保留，本缺口不取消其仍适用的通过结果。
