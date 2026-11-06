@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。票 50 未启动；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
+当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–72及75除重开的57外保持本地关闭；57由fresh fix57_recording_failure修复，73实施中，74独立资源切片已整合且整票partial/open。47／76接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -840,3 +840,15 @@ GitHub 待同步。
 两项真实baseline在Stale/Expired写入失败后留下ToolCall Running，虽然零派发且Run已停止，界面仍会映射“执行中”；原件及源绑定已复制到57重开目录。57重新open、原关闭保留，等待fresh修复并核对结果记录自身失败；未执行a08/a09 mutant。sweep候选d1e56df9另含3有效K、基线/恢复PASS与2实际业务失败，完整158份新归档尚待独立整合，实际执行Git721ae与当前产品适用性分开记录。余30 Fx+home1；不以旧K掩盖新缺口。父47不变，其他独立工作继续，未同步GitHub。
 
 57已由fresh fix57_recording_failure认领记录失败回归；当前仅本地实施，Rust窗口串行协调，原关闭/失败依据保留，完成后独立整合再核对关闭。
+
+## 2026-11-07：74独立资源切片与57剩余五点档案整合
+
+fresh merger独占集成树，从干净`a6b1f45d0ac33e521cb16290d403ce41e1537602`正常FF至74来源`cf40cb3efefa1b6e902495713bfc936624c5fa29`（产品`4ff3d2069bae71c152271e16b140470921653282`）。31份产品文件与原正常hook暂存树、代码提交、最终来源及工作区SHA一致；Host/main、crates和Gateway src无产品差异。[74实施报告](deliveries/74-tier-a-development-build/implementation-20261106/RESULT.md)中的181份receipt及543份raw摘要、保留的desktop binary/dep-info/fingerprint、300项unsigned资源与真实helper SHA `352bd2896697118259a2d04df25b20a4544927b5fba98e651d394cc662261875`已独立离线核对。正常hook实际exit0，前端353／Gateway48／fixtures125、Rust desktop791通过+21ignored（812 running）／platform89+4ignored／protocol5／supervisor38均0失败；289输入前后字节相等。外层收据仍保留SOURCE_CHANGED，不改写为receipt PASS，也不为正常commit推进HEAD重跑full。
+
+质量原67点的结论仍为62有效K+5 INVALID_BUILD；alias修复后的两路径函数使用新5点有效K，其余12个stage函数及3份源码按字节相同复用。独立核对[函数适用范围](deliveries/74-tier-a-development-build/implementation-20261106/quality/scope-applicability-alias.json)及新旧实际比较／receipt哈希，不重复相加重叠点。74整票继续partial/open；73、Host资源定位、74-A首次四次握手预算、五步启动、诊断、单实例、Tier A原生与稳定签名验收仍未完成。
+
+随后正常merge/commit将57来源`d1e56df9251d424dd0cb1ce68976332e17f01f1d`（父`721ae547d43d4a3b73355fa5969adfce592d52a5`）合入为`3d3f2c6bfa630102f9a7e15b822756829129a32d`。相对来源父提交仅158个新增.scratch档案，父提交已在集成祖先中；合并树是当前74树与这158项的精确并集，无冲突，前后全部329份非.scratch文件字节相等。正常archive hook退出0、门槛返回SKIP（没有受维护内容），未执行产品检查。[剩余五点结果](deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/RESULT-remaining5.md)的11份receipt／33份raw、3份compare及恢复源绑定均独立核对；a03真实有限cat/echo派发一次、Exited(0)与Collected forced=false，a10/a11零派发，三点均baseline PASS→KILLED→恢复PASS。两项记录失败仍是实际phase green的业务TEST_FAILED／BASELINE_FAILED_NEEDS_REVIEW：ToolCall Running、Run终态且gap、零派发与资源证明有效；a08/a09从未运行，不能计K或技术INVALID。
+
+实际执行Git HEAD `721ae547`、冻结产品源9a56/M36与集成pin9a7e保留历史绑定；当前51 owner六文件及74资源31文件差异分别披露，审批生产RunManager源码字节仍一致，仅复用该精确测量入口，不把sweep旧产品或完整检查冒称当前集成。306+helper恢复记录保留，未重开worker/runtime或触碰其HEAD。合成TLS授权只向后生效，不追认既有证书使用时点。57仍open且保持fresh fix57_recording_failure认领；余30 Fx+home1不变（57两项等待修复、61二十四、56二、55二及home1）。
+
+本次仅运行离线Git／档案／自有sidecar摘要核对及正常文档门槛；未重跑Rust、full、native或fixture，未访问共享target缓存、真实默认开发data/cache、Keychain、系统信任、签名、TCC或真实Provider。旧72默认dev自动重开／迁移影响未知、两项历史raw hash mismatch及old binary overwritten限制继续保留；所有原Closeout、接受、失败与父47原正文保留。README／SYNC只更新当前状态，47／76接受与关闭仍交用户；未推送、合主线或写GitHub。
