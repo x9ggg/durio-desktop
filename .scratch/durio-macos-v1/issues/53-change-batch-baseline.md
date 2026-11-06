@@ -3,16 +3,17 @@
 ID: 53
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 53 修复 implementer（codex/p1-fix-53-sweep）
+State: closed
+Resolution: completed（写前基线边界补测整合后再次本地关闭）
+Assignee: none
 Blocked by: 48, 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: 6f4664c6570866462161c32c2febbf7cec323cd8（2026-11-06 两处存活补测与每实例测试接缝）；原实现 b5510963（宿主）, 196e7229（界面）, 6157146b（dryer 重复消除，最终代码）；记录 514bd3de；合并 8bf5359d、合并树检查记录 47d8c59f；原生补证 2dbeac93、fe45a00e（并入 37ff96cd）
-Sync: pending（同步原关闭记录、新复核结果、两处存活补测及当前 open 状态）
-Updated: 2026-11-06（两处存活补测完成，保持 open 待整合核对）
+Sync: pending（同步既有关闭、重开、实际修复与再次关闭）
+Updated: 2026-11-06（修正口径复核后再次关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -116,3 +117,11 @@ Updated: 2026-11-06（两处存活补测完成，保持 open 待整合核对）
 首次命令误用 `--lib` 与两次覆盖构建命令选择错误均保留为无效运行，不追认为产品 RED。首次正常 hook 默认全并发为 703 passed／2 failed／16 ignored：50 MB 用例在 Capturing 时耗尽普通夹具约 15 秒等待；另一处是未改 prices 用例的合成临时数据区锁占用。已只给大文件用例延长到 3,600 次轮询（约 90 秒），其余用例保持 600 次，所有保护断言不变；价格用例未改，具体持锁者未确定。最终正常 [hook 完整 PASS](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/pre-commit-code.txt)，显式 `RUST_TEST_THREADS=4`（Desktop 705 passed／0 failed／16 ignored），与首轮环境区别及受检树见 [code-commit.json](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/code-commit.json)，原失败保留。
 
 新增迁移 0 条，协议／共享接口无变化；并行整合可能接触 `run_manager.rs` 与其 `tests.rs`。未修改 Gateway／票 59、其他票、README／SYNC；没有原生应用、真实默认数据区、真实模型／凭证、签名或 TCC 操作。hook 后一度观察到 platform cwd 的短时 `sleep 60`，未确证具体来源、未发清理信号，随后自然退出；[最终 PPID1 盘点](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/orphan-audit-final.json) 的本树 cwd／参数候选为 0。只完成本轮补测，票保持 open，原生／Tier A／阶段接受限制沿用原记录，交协调者整合核对后处理。
+
+## Closeout record（2026-11-06，重开后再次本地关闭）
+
+测试补强 `6f4664c6`、交付 `2cd6b804` 经合并 `a4fd975e` 整合到 `53ba3178`。产品判断原本正确；新增测试通过真实 RunManager 写前批次，证明恰好 50,000,000 字节可捕获、相同 inode／size／mtime 但 ctime 已变会阻止写入。[实施与验收映射](../deliveries/53-change-batch-baseline/sweep-fix-20261106/RESULT.md)。
+
+- 两个原存活均由对应断言杀死，恢复后输入哈希保持。沿用冻结 46 位点的其它分层结论；旧 K 标签、编译无效和 104 原 scope 的超时均保留，没有合并成全数有效 KILLED。
+- 首次全并发 hook 的大文件等待预算和临时价格库锁失败保留；只为大文件用例采用约 90 秒上限，其他用例保持约 15 秒。价格锁首失败未确定实际持锁者，不改价格产品代码。最终代码和合并检查显式 `RUST_TEST_THREADS=4`。
+- 联合定向 51 项通过、3 项默认忽略；真实合并 hook 全部通过，desktop Rust 714 项通过、16 项默认忽略，平台和监督器也通过。迁移和协议没有变化。[整合证据](../deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/RESULT.md)。
