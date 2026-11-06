@@ -3,16 +3,15 @@
 ID: 64
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 59
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（CRAP 重开修复整合后，协调者核对通过，再次本地关闭）
+Sync: pending（同步原关闭记录、新复核结果及重开状态）
+Updated: 2026-11-06（按修正口径重开）
 Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -137,3 +136,5 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-05：协调者重开（原 Closeout record 保留不改）。票 66 补测 CRAP 时查出，`run_manager.rs` 的 `UiEvent::into_event` 带覆盖率测得 CRAP 14.3（圈复杂度 8，覆盖率 53.8%），见 `deliveries/66-background-job-handoff/checks/crapper-rust-hitl-cov.txt`。同一函数的历次测量：票 61 关闭时 6.4（6／77.8%，`61-pi-coding-tools/checks/crapper-rust-2.txt`）；票 62、63 时 5.6；票 67、68 的测量（`67-verification-plan/checks/crapper-rust-3.txt`、`68-verification-and-bounded-repair/checks/crapper-rust-2.txt`）都是 14.3，但两票不改该函数，未处理。`git blame` 显示该函数中有 9 行来自本票提交「feat(64): run workbench commands in an interactive terminal…」，另有 2 行来自票 65。按简报「改动过的既有函数 ≥ 10 也要处理」，以及票 54 因 CRAP 重开的先例，本票指标不成立。待派修复，修复后由协调者复核再关闭。未推送、未写 GitHub。
 - 2026-11-05：implementer 交付 CRAP 重开修复：提交 `f63024cd` 只补测试，`into_event` 由 CRAP 14.3（53.8%）降到 8.0（100%），手工变异 m1–m4 在补测前存活、补测后被杀死；见 Delivery record「CRAP 重开修复」。State 保持 open，待协调者复核；未推送、未写 GitHub。
 - 2026-11-05：CRAP 修复经合并 `ec506b5a` 进入集成分支（`fb006f5a`）；协调者核对通过，再次本地 closed／completed，清除认领；见第二份 Closeout record。
+
+- 2026-11-06：未施加变异的 `1122a57c` 平台代码在独立新 session 中查询自身会话，实际返回 PermissionDenied。只读原始 `PROC_ALL_PIDS` 缓冲确认内核返回了 PID 0；`getsid(0)` 的特殊语义指向当前调用者，而 `running_process(0)` 被拒绝。已用父调用者查询自己创建的有限寿命子 session 作阳性对照，正确返回已知子 PID 并自然退出，无任何信号。证据在独立 sweep 的 `mutator-sweep-1/checks/readonly-probe-*` 与即将冻结的 phase12。当前只证明成员枚举错误，不声称发生过错误终止或控制进程。修复后再在通过的只读入口上复核相关位点，不能在失败基线上开始变异。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
