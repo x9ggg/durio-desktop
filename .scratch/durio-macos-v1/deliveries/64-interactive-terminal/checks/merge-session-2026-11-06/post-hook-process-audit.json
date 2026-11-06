@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-11-06T04:38:07.010445+00:00",
+  "scope": "Read-only PPID1 processes whose executable or lsof cwd names this owned worktree or descendants; does not claim absence of unrelated or tempfile-only processes.",
+  "ppid1Seen": 934,
+  "cwdReturned": 630,
+  "lsofExitCode": 1,
+  "ownedScopeProcesses": [],
+  "signalsSent": [],
+  "cleanup": "none",
+  "verdict": "NO_OWNED_SCOPE_PROCESS_FOUND"
+}

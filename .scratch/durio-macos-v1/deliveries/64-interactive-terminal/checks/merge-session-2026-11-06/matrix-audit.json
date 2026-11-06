@@ -1,0 +1,90 @@
+{
+  "verdict": "PASS",
+  "oldSiteCount": 49,
+  "oldCounts": {
+    "TEST_FAILED": 37,
+    "SURVIVED": 9,
+    "INVALID": 3
+  },
+  "rawRunsHashChecked": 69,
+  "newLogic": [
+    {
+      "file": "crates/platform/src/macos.rs",
+      "line": 413,
+      "mutation": "> -> >=",
+      "result": "TEST_FAILED"
+    },
+    {
+      "file": "crates/platform/src/macos.rs",
+      "line": 413,
+      "mutation": "0 -> 1",
+      "result": "TEST_FAILED"
+    }
+  ],
+  "survivors": [
+    {
+      "file": "apps/desktop/src-tauri/src/terminal.rs",
+      "originalLine": 718,
+      "mutation": "true -> false",
+      "ordinal": 1,
+      "raw": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/terminal-finite.jsonl.d/20261106T031248Z-28974412.out"
+    },
+    {
+      "file": "crates/platform/src/macos.rs",
+      "originalLine": 143,
+      "mutation": "0 -> 1",
+      "ordinal": 1,
+      "raw": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/enumeration-mutator.jsonl.d/20261106T025047Z-df3a0b9b.out"
+    },
+    {
+      "file": "crates/platform/src/macos.rs",
+      "originalLine": 178,
+      "mutation": "false -> true",
+      "ordinal": 1,
+      "raw": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/platform-control-signal.jsonl.d/20261106T025838Z-cfc63bf1.out"
+    },
+    {
+      "file": "crates/platform/src/macos.rs",
+      "originalLine": 401,
+      "mutation": "0 -> 1",
+      "ordinal": 1,
+      "raw": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/enumeration-mutator.jsonl.d/20261106T025103Z-1fd48a26.out"
+    },
+    {
+      "file": "crates/platform/src/macos.rs",
+      "originalLine": 402,
+      "mutation": "* -> /",
+      "ordinal": 1,
+      "raw": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/enumeration-mutator.jsonl.d/20261106T025108Z-ce049acf.out"
+    },
+    {
+      "file": "crates/platform/src/macos.rs",
+      "originalLine": 409,
+      "mutation": "/ -> *",
+      "ordinal": 1,
+      "raw": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/enumeration-mutator.jsonl.d/20261106T025130Z-26093230.out"
+    },
+    {
+      "file": "crates/platform/src/macos.rs",
+      "originalLine": 538,
+      "mutation": "0 -> 1",
+      "ordinal": 1,
+      "raw": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/platform-control-signal.jsonl.d/20261106T025844Z-ccaecde4.out"
+    },
+    {
+      "file": "crates/platform/src/macos.rs",
+      "originalLine": 541,
+      "mutation": "0 -> 1",
+      "ordinal": 1,
+      "raw": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/platform-control-signal.jsonl.d/20261106T025849Z-5abeb58f.out"
+    },
+    {
+      "file": "crates/supervisor/src/interactive.rs",
+      "originalLine": 264,
+      "mutation": "0 -> 1",
+      "ordinal": 1,
+      "raw": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/supervisor-interactive.jsonl.d/20261106T030129Z-a67f1732.out"
+    }
+  ],
+  "warning": "The ESRCH false-to-true survivor is an explicit safe-coverage gap; the other eight explanations are limited to the documented path/environment. No signals were sent by this audit."
+}

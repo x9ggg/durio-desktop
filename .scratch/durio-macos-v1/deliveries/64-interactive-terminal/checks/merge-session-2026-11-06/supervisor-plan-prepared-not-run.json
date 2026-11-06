@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-supervisor",
+    "--test",
+    "supervisor",
+    "finite_interactive_",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "finite_interactive_input_and_output_keep_their_bytes_and_real_end",
+    "finite_interactive_boundary_failure_is_never_reported_as_an_executed_command"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "macOS arm64; RUST_TEST_THREADS=1; current tree; bounded commands, pinned supervisor and actual Seatbelt; only own known supervisor identity has TERM on failed fixture drop; no group or KILL cleanup; wait for root serialized-run permission"
+}

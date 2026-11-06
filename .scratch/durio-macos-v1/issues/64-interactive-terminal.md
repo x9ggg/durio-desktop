@@ -4,14 +4,14 @@ ID: 64
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: Codex fix64_session（独立枚举修复与覆盖；完整关闭仍待 59）
+Assignee: P1 协调者（独立枚举修复已整合核对；完整关闭仍待 59 与安全残余复核）
 Blocked by: 59
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（按修正口径重开）
+Sync: pending（同步原关闭记录、枚举修复独立整合结果与安全残余；保持 open）
+Updated: 2026-11-06（枚举修复独立整合核对通过，保持 open）
 Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；自身会话枚举与安全补测 dea92606；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -142,3 +142,11 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-06：第 12 批原始证据已冻结于 `299672ad` 并归入集成 `9cad3565`。fresh implementer 在 `codex/p1-fix-64-session`、独立工作树 `/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop` 认领枚举修复和剩余 49 位点。59 仍开放，当前工作限于可独立证明的平台与终端部分，整票关闭继续等待前置。枚举变异只运行只读探针，禁止把发现的成员交给信号或清理。已完成和剩余精确索引见 `deliveries/p1-coordinator/mutator-sweep-1/summary/resume-12/`。
 - 2026-11-06：fresh Codex 实现者在 `codex/p1-fix-64-session`、基线 `9cad3565b1cd4028cb279db9a361f3eb57559e14` 修复自身 session 枚举：在 libproc 返回边界过滤非正 PID，保留合法 PID 1 与原权限错误。公开 API 回归先真实 EPERM RED 后 GREEN；旧四份 RED 及阳性对照原字节保留。余 49 旧位点为 37 个实际测试失败、9 个存活、3 个 E0609 编译 INVALID；新增过滤两个位点另计。13 个标准 compare 有效 KILLED；保留首次信号／INCOMPLETE 与夹具失败。存活含一个未安全证明的 ESRCH 返回值分支，不称全杀死或全域等价。详见[本轮交付](../deliveries/64-interactive-terminal/session-enumeration-2026-11-06/README.md)。CRAP `list_pids` 为 4.0，未新增迁移或协议；最终提交与正常门禁绑定见该目录 `checks/commit-binding.json`。64、59 保持 open，完整收口由协调者负责；未推送、未写 GitHub，未操作原生 GUI、真实模型、Keychain、签名、TCC 或默认宿主数据。
 - 2026-11-06：本轮代码提交 `dea92606a714015561c2ea230957da99335e366a` 已经正常 pre-commit `pnpm check` PASS，暂存树与提交树 `a3436a3d01bc6ac211bfa77b89214bc7d665b3c6` 一致；Rust847 passed／0 failed／19 ignored。最终源码逐文件与提交核对一致，PPID1/cwd只读审计无本树残留。后续纯记录提交复用该门禁；本票保持open，待独立整合者核对，ESRCH安全覆盖缺口及限定存活范围见本轮交付。
+
+## Independent integration（2026-11-06，保持 open）
+
+fresh Codex merger 将 integration `5f48b50fc7c59b00c722a27407930c65f76bc388` 合入本票候选 `ee36f8402c8d271dc683142a96a75648b869b833`，合并提交 `826d3bad30d75f03d082922bf83568bfeb32a1c1`。仅本票文本冲突，保留双方历史；产品源码无冲突。README／SYNC 保留 integration 原字节，迁移仍为 75=v33、72=v34，没有新增迁移或协议变更。59 最新 `refused` 的 None 阴性自检守卫、bounded stop、Gateway 非回收观察与实际 collect，72 persistent Pending／Review／Restore 守卫，63 after_write 边界均保留。
+
+当前 21 项宿主联测、2 项监督器有限命令回归、2 项只读公开平台 API 回归通过。宿主联测首次误把 `finite_fx` 辅助函数列为 expectedTest，实际 21 项均通过但回执为 INCOMPLETE；原计划／回执／输出保留，修正清单后另存有效 PASS，没有产品源码变化。正常 merge commit 的完整 pre-commit `pnpm check` PASS（`RUST_TEST_THREADS=4`；desktop 769／0／18 ignored，Rust 全 Workspace 汇总 895／0／21 ignored）；ignored 不算通过。256 个产品输入检查前后相同，检查前暂存树和提交树均为 `c72c23767c88ead608bbd7f01008360456007a5c`。
+
+本轮 593 份归档、31 份回执及 canonical 13 K／1 INVALID 原始哈希核对通过；49 旧位点仍按 37 个实际失败、9 个存活、3 个 E0609 编译 INVALID 记录，新增过滤两个失败另计。8 个存活仅保留限定解释，ESRCH false→true 仍是安全覆盖缺口；没有向已回收、可能复用或无归属 PID 发信号。State 保持 open，59 writer-readiness 后续与本票接受／关闭仍交协调者；72 A／B 未答，73 不启动。整合绑定、独立双轴核对、首次审计／INCOMPLETE 与全部限制见[本轮整合记录](../deliveries/64-interactive-terminal/checks/merge-session-2026-11-06/RESULT.md)。未推送、未写 GitHub 或主线；未操作 GUI、真实模型、Keychain、签名、TCC 或默认宿主数据。
