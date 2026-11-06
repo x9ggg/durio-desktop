@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--test",
+    "signal_process",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit",
+    "a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；RUST_TEST_THREADS=4；重构前pin现有真实单正PID TERM成功与sandbox拒绝；仅本测试创建和核实身份的有限Child；不向已回收/无归属PID发信号"
+}

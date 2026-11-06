@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/esrch-false-to-true/baseline/receipt.json",
+    "sha256": "8faccf204a1fca0401f65f34577c212d9fceccae4af216baa41c2df451412469"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/esrch-false-to-true/mutant/receipt.json",
+    "sha256": "864891b48df6e7508625e9a232839215d87a2e9d313648b4b36bec2aa95c87ba"
+  },
+  "actualChanges": [
+    "crates/platform/src/macos.rs"
+  ],
+  "failureContains": [
+    "ESRCH is absence, never successful signal delivery"
+  ],
+  "killedBy": [
+    "macos::tests::a_signal_error_proves_absence_only_for_esrch"
+  ]
+}

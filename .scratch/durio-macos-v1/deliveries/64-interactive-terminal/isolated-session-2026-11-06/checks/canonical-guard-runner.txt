@@ -1,0 +1,4 @@
+esrch-guard-equality baseline PASS
+esrch-guard-equality mutant TEST_FAILED
+esrch-guard-equality KILLED ['macos::tests::a_signal_error_proves_absence_only_for_esrch']
+esrch-guard-equality restored PASS

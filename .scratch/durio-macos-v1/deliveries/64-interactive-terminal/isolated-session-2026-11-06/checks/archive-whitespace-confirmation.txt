@@ -1,0 +1,19 @@
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/ambient-before/stdout.txt:6: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/esrch-false-to-true/baseline/stdout.txt:11: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/esrch-false-to-true/mutant/stdout.txt:22: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/esrch-false-to-true/restored/stdout.txt:11: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/esrch-guard-equality/baseline/stdout.txt:11: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/esrch-guard-equality/mutant.diff:4: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/esrch-guard-equality/mutant/stdout.txt:22: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/esrch-guard-equality/restored/stdout.txt:11: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/positive-pid-filter/baseline/stdout.txt:15: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/positive-pid-filter/mutant/stdout.txt:14: trailing whitespace.
++the isolated caller must pass its session assertions: exit status: 101:  | running 1 test | test the_isolated_caller_session_probe ... FAILED |  | failures: |  | ---- the_isolated_caller_session_probe stdout ---- |  | thread 'the_isolated_caller_session_probe' (503735457) panicked at crates/platform/tests/session_members.rs:62:10: | querying the caller's session must not inspect PID 0 as the caller: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     the_isolated_caller_session_probe |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s |  |  
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/positive-pid-filter/mutant/stdout.txt:22: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/positive-pid-filter/restored/stdout.txt:15: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/coverage/stdout.txt:151: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/session-green/stdout.txt:23: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/signal-before/stdout.txt:7: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/signal-green-with-group/stdout.txt:46: new blank line at EOF.
+.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/signal-green/stdout.txt:45: new blank line at EOF.

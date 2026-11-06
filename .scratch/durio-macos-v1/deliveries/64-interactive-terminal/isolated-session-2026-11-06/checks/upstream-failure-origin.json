@@ -1,0 +1,7 @@
+{
+  "source": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/pre-commit-2.txt",
+  "copy": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/upstream75-pre-commit-2.original.txt",
+  "sourceSha256": "ae62b884d2ad569d3ee1b5fcb2bff4f258bf6eb424a87b066cdc9558ce1d0fe1",
+  "copySha256": "ae62b884d2ad569d3ee1b5fcb2bff4f258bf6eb424a87b066cdc9558ce1d0fe1",
+  "note": "75正常hook中的64公开平台测试失败；具体触发EPERM的PID没有保存，不能据此确定该PID。原始内容不改。"
+}

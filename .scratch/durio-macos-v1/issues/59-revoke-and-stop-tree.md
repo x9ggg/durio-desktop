@@ -3,15 +3,16 @@
 ID: 59
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 59 修复 implementer（codex/p1-fix-59-remaining；既有修复分支见交付记录）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加剩余归属覆盖与阴性自检修复；保持 open）
-Updated: 2026-11-06（剩余归属覆盖与阴性自检修复已本地提交，保持 open，待独立整合）
+Sync: pending（同步独立整合、重开后本地关闭及全部历史证据）
+Updated: 2026-11-06（协调者核对通过，重开后再次本地关闭）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交；剩余覆盖与阴性自检修复 cd2aa44
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -199,3 +200,9 @@ hook后首只读快照有一个本树platform cwd的PPID1有限sleep60；原身�
 fresh 独立 merger 将集成输入 `90a9c3a384994b7d04105b87a50bd74dc6dbf015` 合入候选 `e2e5cf5aeb8b712a6a912947b114fc954eb8cd71`，正常合并提交 `d264ffe62b679bd0b4aeb2e60985ff1aeeb38933`。无冲突，仅吸收集成侧45份归档；297个非 `.scratch/` 跟踪文件与已检代码 `34cbbb985d87be4d0ba7aab0673e873bb6fdd50e` 完全一致。31项独立审计通过，153份定向输入哈希仍适用；旧59归档1551个blob、旧writer来源47文件360152字节和全部首失败原件保持。
 
 复用上述当前完整hook的769／0／18ignored及其余workspace通过结果；72个继承合同在该原输出逐一通过，恢复／终端／重启门控与75 v33／72 v34共34条迁移保留。合并hook真实结果为SKIP（45个暂存路径均为归档，无受维护内容），未绕过hook、未重跑产品检查；原输出与提交树绑定见[独立整合结果](../deliveries/59-revoke-and-stop-tree/checks/merge-fixture-readiness-20261106-1/RESULT.md)。规范轴与规格轴各0项发现。71首writer失败的因果局限、测试指标N/A、ignored原生／真实凭证范围及进程组外setsid限制全部保留。59仍open，接受与关闭交协调者；未关闭63／64／68／71，72 A／B未答、73未启动，不扩展阶段接受。
+
+## Closeout record（2026-11-06，复核后本地关闭）
+
+撤销与停止、Gateway 真实消费入口、阴性自检及测试就绪条件已修复并独立整合。协调者核对本票五项验收继续成立，57 前置已完成。采用当前集成 c03d483e 及 59 整合 5f48b50f／8c9e81a0 的适用证据，原实际失败、64个归属点分类、未知 writer 首失败因果与组外 setsid 边界继续保留。正常完整 hook 769／0／18 ignored、真实入口定向与提交绑定的依据见 [最终夹具整合](../deliveries/59-revoke-and-stop-tree/checks/merge-fixture-readiness-20261106-1/RESULT.md)及[剩余归属整合](../deliveries/59-revoke-and-stop-tree/checks/merge-remaining-20261106-1/RESULT.md)。没有新增运行或重写旧判定。
+
+本次按既有授权设为 closed／completed 并清除认领。历史关闭、重开、首失败及无效运行保持原文。GitHub 待同步，阶段47／76仍由用户接受与关闭。

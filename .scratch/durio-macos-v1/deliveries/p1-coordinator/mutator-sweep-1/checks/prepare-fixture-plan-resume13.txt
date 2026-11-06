@@ -1,0 +1,1 @@
+{"planning_pin": "90a9c3a384994b7d04105b87a50bd74dc6dbf015", "pure_changed_files": 2, "pilot_changed_files": 6, "review_required_lifetime_files": 1, "product_writes": 0, "rust_compiles": 0, "runtime_tests": 0}

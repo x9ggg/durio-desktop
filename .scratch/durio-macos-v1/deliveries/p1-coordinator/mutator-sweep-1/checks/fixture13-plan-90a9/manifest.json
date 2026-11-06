@@ -1,0 +1,59 @@
+{
+  "planning_pin": "90a9c3a384994b7d04105b87a50bd74dc6dbf015",
+  "final_pin": null,
+  "applied_to_product_or_worker": false,
+  "rust_compiles": 0,
+  "runtime_tests": 0,
+  "pure_memory": [
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "before_sha256": "52bace5618eac2709904cf9238c35e6f23c496d72e5f377f5fc0e40a4f92f52d",
+      "after_sha256": "39c32a0bbb7b00a18bbd10fa15892f4c7c9f5e2c49342198a4282d4ad94f82ed"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "before_sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+      "after_sha256": "34707ae5be0acd5b4c080f23701aaaebb33ec11a36adf3e996aff80bb290f50c"
+    }
+  ],
+  "finite_no_tools_pilot": [
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "before_sha256": "048955844d7a0450565547023c8f3556ef354f41816973e7595918d4706faaf5",
+      "after_sha256": "7dd6b4af0bc7ac06f12469d2e5dc729605aee1ae38692b7012d66786f41cf3af"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests/measurement-node.cjs",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "eb50718b2cf3ec3e0c4d0a44f4efcdd41b98da212cd3625c6b628cf6c0e7c015"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests/measurement_no_tools.rs",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "b64c35acfd9d45813f1d3d651525665bf8307691f1b06a85147093f341a17a5c"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+      "before_sha256": "5a6d0cdeb14bffa03bc3aa94a60bf9be3ad05b957232e98f467cc349fe5162a4",
+      "after_sha256": "0a1201afc9b9dea9c8b1e3d4cbceb9051f4b2c81165d3eb7704111d6016460a7"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "before_sha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c",
+      "after_sha256": "8baf81f7330ad659a6f362caeefd90ed8b944f82a7ec7ddf72b915a989b4770f"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/test_support.rs",
+      "before_sha256": "8821d54d3ee397f88c835f358d44364909443b89c6f7f5b2ddd824ccb2af0ee3",
+      "after_sha256": "c06d4e52a8d23573ebd0b367fa8d46ab02a5e1745398d41010da4b05cb6d5ce1"
+    }
+  ],
+  "review_required_supervisor_drop_policy": [
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "before_sha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c",
+      "after_sha256": "42358597bf3a51c79497c59bcef645569f8b4735f97dfacde81619288de79c87"
+    }
+  ],
+  "note": "所有diff仅归档供root检查；不能把prototype代码当成已编译或已验证夹具。Supervisor原kill_on_drop(true)仍是启动panic边界，单列策略补丁未获运行裁定。"
+}

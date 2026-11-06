@@ -1,0 +1,334 @@
+{
+  "prior_evidence_commit": "b4504bfa22b89121082b0ea80972f90a06309e16",
+  "kind": "fixture plan only; no Rust compile/typecheck/runtime/mutant",
+  "planning_pin": "90a9c3a384994b7d04105b87a50bd74dc6dbf015",
+  "active_plan": "checks/fixture13-minimal-plan-90a9",
+  "superseded_do_not_apply": "checks/fixture13-plan-90a9",
+  "files": [
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/apply-check/ordinary-turn-pilot/apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+      "size": 15565,
+      "sha256": "5a6d0cdeb14bffa03bc3aa94a60bf9be3ad05b957232e98f467cc349fe5162a4"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/apply-check/ordinary-turn-pilot/apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "size": 134850,
+      "sha256": "048955844d7a0450565547023c8f3556ef354f41816973e7595918d4706faaf5"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/apply-check/ordinary-turn-pilot/apps/desktop/src-tauri/src/supervisor.rs",
+      "size": 61328,
+      "sha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/apply-check/pure-memory/apps/desktop/src-tauri/src/run_manager/files.rs",
+      "size": 15572,
+      "sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/apply-check/pure-memory/apps/desktop/src-tauri/src/run_manager.rs",
+      "size": 142820,
+      "sha256": "52bace5618eac2709904cf9238c35e6f23c496d72e5f377f5fc0e40a4f92f52d"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/archive-static-checks.json",
+      "size": 363,
+      "sha256": "878cdd21be7d9625725f531cbd25e23b3354f87b56ce741ed87d8ef7f7d759be"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/docs-check.txt",
+      "size": 393,
+      "sha256": "9acb9f418e5b31b94ec0d41cbd9cca4ee78d56a24404d2fcada8230325680c15"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/home-operation-identity.json",
+      "size": 639,
+      "sha256": "1184f366e64168b1a28acc5c8421e1f99c7af3cd89a0a4c2e4541704c291c33c"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/manifest.json",
+      "size": 2115,
+      "sha256": "4acc4080b381fe74e179b2aecec492f17afff2147f151d39fe1bf7d47006a2bb"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot/after/apps/desktop/src-tauri/src/run_manager/tests/measurement_no_tools.rs",
+      "size": 3044,
+      "sha256": "9744d9d19b1f78c4a6c25c5d97381897274fea0082f69d8227cc014a3cc6ba60"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot/after/apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+      "size": 16386,
+      "sha256": "5b6951ce767470b856e287a98771904b81b03ba8d371fc0c86bdd7f9c41adf68"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot/after/apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "size": 134867,
+      "sha256": "22fb0aea7259181eb62a0db12a56e58fba1f8f60796499925baaf3a26d8c3a05"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot/after/apps/desktop/src-tauri/src/supervisor.rs",
+      "size": 61552,
+      "sha256": "9b381f1f162787187f194ef0d58c3c1a6e7e96e6b79b77e0f01ba9162d90e04e"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot/before/apps/desktop/src-tauri/src/run_manager/tests/measurement_no_tools.rs",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot/before/apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+      "size": 15565,
+      "sha256": "5a6d0cdeb14bffa03bc3aa94a60bf9be3ad05b957232e98f467cc349fe5162a4"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot/before/apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "size": 134850,
+      "sha256": "048955844d7a0450565547023c8f3556ef354f41816973e7595918d4706faaf5"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot/before/apps/desktop/src-tauri/src/supervisor.rs",
+      "size": 61328,
+      "sha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot.apply-check.txt",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot.diff",
+      "size": 9023,
+      "sha256": "e1f01feafff3736f9136f7e52a40c65123e14eff60bb510f90b33b167eaf6de7"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/prior-manifests-readback.json",
+      "size": 2280,
+      "sha256": "216ca619a675bf5865a2d610a1d7e33bc25ac8fb7b1c1ae55c23d244288be992"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/prior-prep-commit.txt",
+      "size": 7282,
+      "sha256": "40ecf34673289e4e5a24f9e3a657b0cb3d3b06aa1042db2ee503e45caf0e2ab4"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/prior-prep-readback.json",
+      "size": 889,
+      "sha256": "a4b79fcdec9ec00f2efdf0cec5cb549698a444b34fa65caec45a005751838afa"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/pure-memory/after/apps/desktop/src-tauri/src/run_manager/files.rs",
+      "size": 18904,
+      "sha256": "34707ae5be0acd5b4c080f23701aaaebb33ec11a36adf3e996aff80bb290f50c"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/pure-memory/after/apps/desktop/src-tauri/src/run_manager.rs",
+      "size": 143137,
+      "sha256": "39c32a0bbb7b00a18bbd10fa15892f4c7c9f5e2c49342198a4282d4ad94f82ed"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/pure-memory/before/apps/desktop/src-tauri/src/run_manager/files.rs",
+      "size": 15572,
+      "sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/pure-memory/before/apps/desktop/src-tauri/src/run_manager.rs",
+      "size": 142820,
+      "sha256": "52bace5618eac2709904cf9238c35e6f23c496d72e5f377f5fc0e40a4f92f52d"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/pure-memory.apply-check.txt",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/pure-memory.diff",
+      "size": 4048,
+      "sha256": "c48e7a20004b1b30f7bfdaeda688be5c5922eea796890c8afef050fa9f975ff8"
+    },
+    {
+      "path": "checks/fixture13-minimal-plan-90a9/static-checks.json",
+      "size": 1360,
+      "sha256": "4830a721f04e0b225ed5a5e09e4b2c6a5e14084b173eb0aa2c62d5e92a067410"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/00-SUPERSEDED-NOT-APPLY.md",
+      "size": 578,
+      "sha256": "866454339427488e01e2c5ddcb4d891b660e9e6d725f1f974165ea9da5bbd51b"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/after/apps/desktop/src-tauri/src/run_manager/tests/measurement-node.cjs",
+      "size": 836,
+      "sha256": "eb50718b2cf3ec3e0c4d0a44f4efcdd41b98da212cd3625c6b628cf6c0e7c015"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/after/apps/desktop/src-tauri/src/run_manager/tests/measurement_no_tools.rs",
+      "size": 6967,
+      "sha256": "b64c35acfd9d45813f1d3d651525665bf8307691f1b06a85147093f341a17a5c"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/after/apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+      "size": 16609,
+      "sha256": "0a1201afc9b9dea9c8b1e3d4cbceb9051f4b2c81165d3eb7704111d6016460a7"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/after/apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "size": 135097,
+      "sha256": "7dd6b4af0bc7ac06f12469d2e5dc729605aee1ae38692b7012d66786f41cf3af"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/after/apps/desktop/src-tauri/src/supervisor.rs",
+      "size": 61547,
+      "sha256": "8baf81f7330ad659a6f362caeefd90ed8b944f82a7ec7ddf72b915a989b4770f"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/after/apps/desktop/src-tauri/src/test_support.rs",
+      "size": 23536,
+      "sha256": "c06d4e52a8d23573ebd0b367fa8d46ab02a5e1745398d41010da4b05cb6d5ce1"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/before/apps/desktop/src-tauri/src/run_manager/tests/measurement-node.cjs",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/before/apps/desktop/src-tauri/src/run_manager/tests/measurement_no_tools.rs",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/before/apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+      "size": 15565,
+      "sha256": "5a6d0cdeb14bffa03bc3aa94a60bf9be3ad05b957232e98f467cc349fe5162a4"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/before/apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "size": 134850,
+      "sha256": "048955844d7a0450565547023c8f3556ef354f41816973e7595918d4706faaf5"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/before/apps/desktop/src-tauri/src/supervisor.rs",
+      "size": 61328,
+      "sha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot/before/apps/desktop/src-tauri/src/test_support.rs",
+      "size": 22653,
+      "sha256": "8821d54d3ee397f88c835f358d44364909443b89c6f7f5b2ddd824ccb2af0ee3"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/finite-no-tools-pilot.diff",
+      "size": 17047,
+      "sha256": "7fe6744f5d7da5458251811644c415bf96647846bb58fd88a8601c1ce3339eb6"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/manifest.json",
+      "size": 2824,
+      "sha256": "3ee7512b618e7ab9a28ba31f1e94d19d7a0b6b07dbe8799edb59ca9cde2c12b6"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/pure-memory/after/apps/desktop/src-tauri/src/run_manager/files.rs",
+      "size": 18904,
+      "sha256": "34707ae5be0acd5b4c080f23701aaaebb33ec11a36adf3e996aff80bb290f50c"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/pure-memory/after/apps/desktop/src-tauri/src/run_manager.rs",
+      "size": 143137,
+      "sha256": "39c32a0bbb7b00a18bbd10fa15892f4c7c9f5e2c49342198a4282d4ad94f82ed"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/pure-memory/before/apps/desktop/src-tauri/src/run_manager/files.rs",
+      "size": 15572,
+      "sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/pure-memory/before/apps/desktop/src-tauri/src/run_manager.rs",
+      "size": 142820,
+      "sha256": "52bace5618eac2709904cf9238c35e6f23c496d72e5f377f5fc0e40a4f92f52d"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/pure-memory.diff",
+      "size": 4048,
+      "sha256": "c48e7a20004b1b30f7bfdaeda688be5c5922eea796890c8afef050fa9f975ff8"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/review-required-supervisor-drop-policy/after/apps/desktop/src-tauri/src/supervisor.rs",
+      "size": 61398,
+      "sha256": "42358597bf3a51c79497c59bcef645569f8b4735f97dfacde81619288de79c87"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/review-required-supervisor-drop-policy/before/apps/desktop/src-tauri/src/supervisor.rs",
+      "size": 61328,
+      "sha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/review-required-supervisor-drop-policy.diff",
+      "size": 563,
+      "sha256": "f2377e691f80f01b5a161375ff6961a96b06bb8a2b7c90d501e047a9a9390b85"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/superseded-fixtures/bounded-node.cjs",
+      "size": 836,
+      "sha256": "eb50718b2cf3ec3e0c4d0a44f4efcdd41b98da212cd3625c6b628cf6c0e7c015"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/superseded-fixtures/measurement-no-tools.rs",
+      "size": 6967,
+      "sha256": "b64c35acfd9d45813f1d3d651525665bf8307691f1b06a85147093f341a17a5c"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/superseded-fixtures/replay-turn.rs",
+      "size": 2130,
+      "sha256": "e3de4c2f82caff9cc14fe06650fc39efd12dc8c0d1215ef3c03f346a66def728"
+    },
+    {
+      "path": "checks/fixture13-plan-90a9/superseded-generator.py.txt",
+      "size": 8111,
+      "sha256": "3ea1a08aa817e607c0ef4d0a3e7a39010d285b81bb2eae5d73a5c198066131d7"
+    },
+    {
+      "path": "checks/prepare-fixture-plan-resume13.txt",
+      "size": 210,
+      "sha256": "dbb45fd19189ccfb8559206ae651b2038085d1c1007fbefc7547a8430072b49a"
+    },
+    {
+      "path": "checks/prepare-minimal-fixture-plan-resume13.txt",
+      "size": 173,
+      "sha256": "e199d091646784b00c70986f9ba539dfd98fd69ed2924fad86d3d6dcbdb15c67"
+    },
+    {
+      "path": "fixtures/measurement13/minimal-no-tools.rs",
+      "size": 3044,
+      "sha256": "9744d9d19b1f78c4a6c25c5d97381897274fea0082f69d8227cc014a3cc6ba60"
+    },
+    {
+      "path": "fixtures/measurement13/minimal-replay-turn.rs",
+      "size": 1907,
+      "sha256": "956417863c713e562b1b2027c91bb0e0c60eb8caee9ecf11eb9abca01420125e"
+    },
+    {
+      "path": "fixtures/measurement13/pure-files.rs",
+      "size": 3331,
+      "sha256": "387986d3da390b0fcf818c8c99a19f1b418cbc79ad7d89967d5fdf20543952ef"
+    },
+    {
+      "path": "fixtures/measurement13/pure-ranges.rs",
+      "size": 316,
+      "sha256": "13c6a470d7b3cad95e78a03293b50d3efc2362fff5ef43f1b9238af9571b27c0"
+    },
+    {
+      "path": "scripts/prepare-minimal-fixture-plan-resume13.py",
+      "size": 5630,
+      "sha256": "6e7e1a2d0612263a57d7fdbfadca3693611b92695dc6193d86ef83114f2c15bf"
+    },
+    {
+      "path": "summary/resume-13-fixture-plan/README.md",
+      "size": 6452,
+      "sha256": "eb073e7d334d675cd98517016c71c98d1859b3eb65b70d6ccb33aaea7a92e09e"
+    },
+    {
+      "path": "summary/resume-13-fixture-plan/log.md",
+      "size": 1286,
+      "sha256": "34794e10a97ad91d2c5e0dfe5bee6157b9e26ce4220a282d415f7ed26178489c"
+    }
+  ]
+}

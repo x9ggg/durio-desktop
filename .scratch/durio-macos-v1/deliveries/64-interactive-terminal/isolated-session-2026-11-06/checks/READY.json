@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-11-06T06:41:45.109425+00:00",
+  "branch": "codex/p1-fix-64-isolated-session",
+  "head": "fcf0edca41ed2eb68110fc48cdb3251eed3a45ac",
+  "stagedTree": "8882c015f6d5eb54e04846be78bdbc4d55ebbde3",
+  "stagedFiles": [
+    "crates/platform/src/macos.rs",
+    "crates/platform/tests/session_members.rs",
+    "crates/platform/tests/signal_process.rs"
+  ],
+  "fullHookStarted": false,
+  "plannedEnvironment": {
+    "RUST_TEST_THREADS": "4",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "awaiting": "root共享fullhook窗口放行"
+}

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/target/64-isolated-mutation-workspace",
+  "git": {
+    "head": "fcf0edca41ed2eb68110fc48cdb3251eed3a45ac",
+    "branch": "codex/p1-fix-64-isolated-session"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T06:35:19.572Z",
+  "finishedAt": "2026-11-06T06:35:20.347Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-platform",
+      "--lib",
+      "macos::tests::a_signal_error_proves_absence_only_for_esrch",
+      "--",
+      "--exact",
+      "--color",
+      "never",
+      "--show-output"
+    ],
+    "parser": "cargo",
+    "phase": "mutant",
+    "inputs": [
+      "crates/platform",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "expectedTests": [
+      "macos::tests::a_signal_error_proves_absence_only_for_esrch"
+    ],
+    "timeoutMs": 180000,
+    "environment": "macOS arm64；RUST_TEST_THREADS=4；仅复制的平台crate；本树共享暖target/mutator-target；独立session公开自查或纯errno分类，不向缺失PID发信号；没有执行超时或清理信号"
+  },
+  "inputs": {
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "484ff8d453b6474f52caf542ee0769d30e83d1e70469de8324016811c2e94a63",
+    "crates/platform/src/group.rs": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "13189e97f62bd77a15e76ef2fd88c6d9f203d988b4c16ff3a95b730bc50d1271",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "c6c4df66bc78c5da701299e6db362b161c66176c63b4f30dac43d96284362d04",
+    "crates/platform/tests/keychain.rs": "6371e3f784a10fb831c381d3423eb28fcb18194c398a1904e939592b9cc58ba3",
+    "crates/platform/tests/listening.rs": "f37e5b6450ad06859761a265fd76c8900510516e150b9a73408afd8b940b3601",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "41aac45a3b79fe65460333eaf0f7904fb6e69d633573300a65fcbb1923ffe257",
+    "crates/platform/tests/session_control.rs": "5d1481a363912786c518fc9b76c63e42f8ab32c7a706f123a04fcd237b00fed6",
+    "crates/platform/tests/session_members.rs": "41412e5aa458fbba13fc3b48f6c32ea663e1cccd3cd166bc78476eb7f886eb50",
+    "crates/platform/tests/session.rs": "bda860b2d7dbdb2e6b8af632585efee64462af9541bd56c53d4819817f3b006a",
+    "crates/platform/tests/signal_process.rs": "f79b70c13a3fcb90f20dbf1b8b476e20234fefd06f2801e456cb13691467c5c3",
+    "crates/platform/tests/terminal.rs": "f3ee1cda6b7cfb9de90db43e88e22935c77788b8ed56d7b3180a43174ae2ac9d",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "484ff8d453b6474f52caf542ee0769d30e83d1e70469de8324016811c2e94a63",
+    "crates/platform/src/group.rs": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "13189e97f62bd77a15e76ef2fd88c6d9f203d988b4c16ff3a95b730bc50d1271",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "c6c4df66bc78c5da701299e6db362b161c66176c63b4f30dac43d96284362d04",
+    "crates/platform/tests/keychain.rs": "6371e3f784a10fb831c381d3423eb28fcb18194c398a1904e939592b9cc58ba3",
+    "crates/platform/tests/listening.rs": "f37e5b6450ad06859761a265fd76c8900510516e150b9a73408afd8b940b3601",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "41aac45a3b79fe65460333eaf0f7904fb6e69d633573300a65fcbb1923ffe257",
+    "crates/platform/tests/session_control.rs": "5d1481a363912786c518fc9b76c63e42f8ab32c7a706f123a04fcd237b00fed6",
+    "crates/platform/tests/session_members.rs": "41412e5aa458fbba13fc3b48f6c32ea663e1cccd3cd166bc78476eb7f886eb50",
+    "crates/platform/tests/session.rs": "bda860b2d7dbdb2e6b8af632585efee64462af9541bd56c53d4819817f3b006a",
+    "crates/platform/tests/signal_process.rs": "f79b70c13a3fcb90f20dbf1b8b476e20234fefd06f2801e456cb13691467c5c3",
+    "crates/platform/tests/terminal.rs": "f3ee1cda6b7cfb9de90db43e88e22935c77788b8ed56d7b3180a43174ae2ac9d",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "macos::tests::a_signal_error_proves_absence_only_for_esrch": "failed"
+  },
+  "artifacts": {
+    "plan.json": "6550e5acbdfc8cb781246d63f7f7c948ff4fd13dc7f54ae968b1da69033a0391",
+    "stdout.txt": "9a68f3a57002ddeb904d7a7d2953c1af0f549ad3db58618d3ead793e726bbe85",
+    "stderr.txt": "b7d22ebd85cc0583fb35bf1fbb9ad38d0ff114cf77f156be35732707d806de20"
+  }
+}

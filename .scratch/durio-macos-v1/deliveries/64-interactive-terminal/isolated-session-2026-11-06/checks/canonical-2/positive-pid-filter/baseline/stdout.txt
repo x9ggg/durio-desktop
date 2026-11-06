@@ -1,0 +1,15 @@
+
+running 1 test
+test the_callers_session_lists_the_caller_as_a_positive_process ... ok
+
+successes:
+
+---- the_callers_session_lists_the_caller_as_a_positive_process stdout ----
+isolated caller: pid=97665 sid=97665
+
+
+successes:
+    the_callers_session_lists_the_caller_as_a_positive_process
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.01s
+

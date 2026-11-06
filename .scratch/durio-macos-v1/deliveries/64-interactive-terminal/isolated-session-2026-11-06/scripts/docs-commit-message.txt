@@ -1,0 +1,5 @@
+docs(64): archive isolated session and signal classification evidence
+
+保留75首失败、当前ambient通过、首次无回执INVALID与原始S。
+归档3个有效标准K、定向覆盖指标和正常代码hook绑定；64保持open，
+交独立merger。仅文档归档，复用d5c0920e的完整产品门禁。

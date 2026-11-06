@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--test",
+    "session_members",
+    "--",
+    "--color",
+    "never",
+    "--show-output"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "the_callers_session_lists_the_caller_as_a_positive_process",
+    "a_known_finite_child_is_listed_in_its_own_session",
+    "an_absent_group_has_no_members_and_a_positive_init_leader_is_retained"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；RUST_TEST_THREADS=4；仅受控新session公开自查、有限已知子session阳性及只读组查询；父持有Child并自然wait；ignored helper只由父显式运行并通过proof确认；无信号/GUI/默认用户文件"
+}

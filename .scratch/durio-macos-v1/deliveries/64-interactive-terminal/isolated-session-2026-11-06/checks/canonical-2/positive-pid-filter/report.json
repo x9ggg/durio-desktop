@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/positive-pid-filter/baseline/receipt.json",
+    "sha256": "2bc5c843a3626247a2f07e3478fd4bc0e52408800a3cedc9ffafc1f1bc73cdbf"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical-2/positive-pid-filter/mutant/receipt.json",
+    "sha256": "d21084a31c0020beb0335a8cf3c197ce7fc55c554a064186b10ee586ec6fe1c3"
+  },
+  "actualChanges": [
+    "crates/platform/src/macos.rs"
+  ],
+  "failureContains": [
+    "querying the caller's session must not inspect PID 0 as the caller"
+  ],
+  "killedBy": [
+    "the_callers_session_lists_the_caller_as_a_positive_process"
+  ]
+}

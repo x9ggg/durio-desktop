@@ -1,0 +1,28 @@
+{
+  "finishedAt": "2026-11-06T07:05:23.870012+00:00",
+  "exitCode": 0,
+  "mergeCommit": "ace01f1caf119db9273da22e2475a515d8ba1ff5",
+  "commitTree": "e1676c0f7f8de44447b105128169ecdae03ae11d",
+  "stageAndCommitTreeMatch": true,
+  "parents": [
+    "479542a85005da6f6a7dc69ebb70a80950d8aea4",
+    "91d971ece35db81e9ba3aec8eb1567c490bdccad"
+  ],
+  "productDeltaFromSource": [],
+  "hook": {
+    "status": "SKIP",
+    "documents": {
+      "status": "SKIP",
+      "checked": [],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture13-plan-90a9/00-SUPERSEDED-NOT-APPLY.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-13-fixture-plan/README.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-13-fixture-plan/log.md"
+      ]
+    },
+    "checks": "no maintained content to check"
+  },
+  "rawHookSha256": "611b206ce3817753b195e0462f88afaea36ee5641b40d845ae142f80b32e41dc",
+  "noCoAuthoredBy": true
+}
