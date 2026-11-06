@@ -826,3 +826,7 @@ GitHub 待同步。
 来源 `6c57712f00d85c6a5511920d9d30f32230c7ef32`（代码 `0ac2dbd645e5f958e030666a19ed5a14617d460f`）由fresh merger从固定集成 `44e162b2` 正常FF合入；六份源码与正常hook暂存树／代码提交、55份receipt的165份原始产物及18份手工compare独立核对通过。保留全部首FAIL／INCOMPLETE／SURVIVED及平台缓存污染原件；最终完整hook Node353／48／106、Rust923／0／25ignored按相同产品、配置与依赖复用。本轮只运行归档核对及文档检查，不访问target或真实默认data/cache。跨层证据限真实前端请求回放到Buffers/CoreStore并重开，不代表原生WebView验收。
 
 51仍open，等待协调者核对关闭；73／74认领、父47正文和既有18行验收均不变。51与73交叉清单原样带入，由73核对draftTask队列、close／quit屏障。GitHub待同步，未推送或合主线。详见[独立整合报告](deliveries/51-buffer-and-external-changes/workspace-owner-20261106/merge-20261107-1/RESULT.md)。
+
+## 2026-11-07：51 Workspace归属修复再次本地关闭
+
+协调者核对独立整合 `02d27359`、代码 `0ac2dbd6` 与来源 `6c57712f` 的身份、原始检查/质量适用性及来源保留后，51再次closed/completed并清除认领。原重开、关闭、失败与缓存污染证据全部保留；正常平台完整hook适用结果复用，本次只更新记录并运行文档门槛。73继续执行已带入的owner/draftTask/quit交叉清单，不宣称其退出验收或Tier A/P1阶段通过。父47及既有18行不变，47/76接受关闭交用户；未推送、合主线或写GitHub。

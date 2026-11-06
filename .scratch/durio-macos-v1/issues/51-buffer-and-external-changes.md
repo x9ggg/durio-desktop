@@ -3,17 +3,17 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: open
-Resolution: reopened（切换Workspace后旧缓冲草稿归属回归，原关闭记录保留）
-Assignee: Codex（fresh fix51_workspace_owner，gpt-6.1-sol max）
+State: closed
+Resolution: completed（Workspace草稿归属修复整合核对后再次本地关闭）
+Assignee: none
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（保留原关闭与修复，追加Workspace草稿归属回归重开）
+Sync: pending（同步Workspace归属重开、0ac2dbd6修复、独立整合与再次关闭；原历史保留）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-06（有效RED后认领草稿归属修复）
+Updated: 2026-11-07（Workspace归属修复整合核对完成，再次关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -125,3 +125,21 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 ## Workspace owner regression（2026-11-06，重新打开）
 
 73退出准备发现旧标签在切换Workspace后仍使用当前Workspace身份写入和删除草稿。协调者在未修改的集成9a7e产品、原有普通关闭入口再次取得精确有效RED：[证据与范围](../deliveries/51-buffer-and-external-changes/workspace-owner-20261106/README.md)。这是51的缓冲保护与恢复缺口，当前重新打开；原接受、关闭及全部证据保留。后续由fresh implementer修复明确归属及相关在途窗口，验证真实持久化/恢复；不自动切Workspace、不放宽外部文件写入保护、不新增跨项目恢复界面。73完成前须核对修复交叉。
+
+## Closeout record（2026-11-07，Workspace草稿归属修复）
+
+修复代码 `0ac2dbd645e5f958e030666a19ed5a14617d460f`、来源候选 `6c57712f00d85c6a5511920d9d30f32230c7ef32` 经 fresh merger 正常FF进入集成；核对记录 `02d27359ed764c26fc08996c66e3cec4d9e19ffc`。协调者回读实际分支、clean状态、六份源与代码检查树、独立报告及源树保留后，按本轮50–75技术交付授权再次本地closed/completed，清除认领。前置48、50仍已关闭，父47正文及18行验收不变。
+
+新缓冲在打开/恢复时固定Workspace owner；迟到打开、恢复、保存、另存、改名和门控按选择代数与buffer generation/文件身份核对。切换Workspace不把旧草稿写入或删除到新Workspace；当前内容和新revision不被旧回包覆盖。保存旧Workspace文件仍由宿主当前root保护，不自动切换、静默保存/丢弃或扩展跨项目恢复界面。
+
+| 验收适用范围             | 本轮依据                                                                                                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 外部版本、删除与冲突保护 | 原宿主实现/真实FSEvents证据保持；最终Buffers 19、Editor 39相关回归及完整hook覆盖，owner/身份变化的控制器回归补充迟到核对与另存保护。                                        |
+| 监听失步与重同步         | 没有修改生产监听或宿主版本核对，复用仍适用的既有真实事件与合成失步证据；未把本轮自动回归称为新增实机丢事件观察。                                                            |
+| 发送与宿主覆盖门控       | 当前Workspace归属、异步选择失效、同路径新buffer及逐文件等待重验经真实控制器入口RED/GREEN；不匹配时不代选、不放行。                                                          |
+| 草稿持久化与恢复         | pinned Node实际followEditor的put/drop请求交给真实Buffers/CoreStore，释放并重开后w1仅恢复最新保留内容、丢弃不复活、w2无外来草稿、磁盘不变；inactive save仍OutsideWorkspace。 |
+| 自动验证与实际落盘事实   | 最终Node353/48/106与正常平台完整Rust923 PASS/0 FAIL/25 ignored，类型/协议/格式/Clippy通过；实际保存成功与采用迟到回包分开报告。                                             |
+
+[修复结果](../deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/RESULT.md)、[质量与复用](../deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/QUALITY.md)及[独立整合核对](../deliveries/51-buffer-and-external-changes/workspace-owner-20261106/merge-20261107-1/RESULT.md)保留所有真实RED、首FAIL/INCOMPLETE、旧SURVIVED、两次共享平台缓存污染及正确平台重建后的完整hook。实际CRAP全文件最高9.6、本轮最高9.3；dryer 0.8无候选，当前有限自动15K与手工17个适用点均有对应范围，未宣称全文件375候选全部执行。
+
+这次跨层证据是合成临时数据上的真实请求顺序回放与库重开，没有启动完整Host/Tauri/WebView；原生历史按未变边界复用，不冒称新原生观察。73仍须按[交叉清单](../deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/INTEGRATION-73.md)整合draftTask与close/quit屏障并验证改变部分；本票关闭不代替73/Tier A/P1验收。旧原生、事件失步、容量/保留期及400ms窗口等历史限制保留。未读写真实默认data/cache、真实凭证/Keychain、签名/TCC或真实模型；未推送、合并主线、写GitHub。
