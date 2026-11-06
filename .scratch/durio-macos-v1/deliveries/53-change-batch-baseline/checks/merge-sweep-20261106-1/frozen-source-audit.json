@@ -1,0 +1,26 @@
+{
+  "frozenProductCandidate": "1d17fb81b577c2037f75a1b58d2f0882b292b362",
+  "files": [
+    {
+      "path": "apps/desktop/src-tauri/src/baseline.rs",
+      "sha256": "f2ab13d522c800191db9ea2dfc8a2e0095551eb28e56d386c0a5b682df890a47",
+      "sameAsFrozenProductCandidate": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/write_lease.rs",
+      "sha256": "8970539b5803d486170f4abb274ca3441891096b75f3eabb49c3d244e0964376",
+      "sameAsFrozenProductCandidate": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/blob_store.rs",
+      "sha256": "9854640134c60979fdd8680e88bf527b1da6ab57030466ed2c5f5e796d8a1103",
+      "sameAsFrozenProductCandidate": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/batches.rs",
+      "sha256": "1910e365d3698d8f9203d10a52ab543de996a40dc3be7c1fa61b2b7ef80192f4",
+      "sameAsFrozenProductCandidate": true
+    }
+  ],
+  "scope": "保留原矩阵和旧12个工具K标签的源码适用性；不把源码相同当作重新执行。"
+}

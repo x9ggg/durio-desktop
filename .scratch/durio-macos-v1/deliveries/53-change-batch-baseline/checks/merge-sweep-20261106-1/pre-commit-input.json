@@ -1,0 +1,70 @@
+{
+  "startedAt": "2026-11-06T01:49:24.919268+00:00",
+  "ticketBefore": "2cd6b804ac0e5952f20c2bbf5f0c417e934c0f3e",
+  "integrationBefore": "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710",
+  "stagedTree": "8801ef742f25cd7e7b6a48f81d921ca7b1fe019c",
+  "environment": {
+    "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/target",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "1",
+    "RUST_TEST_THREADS": "4"
+  },
+  "hookPath": ".githooks/pre-commit",
+  "sourceAudit": [
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager.rs",
+      "reference": "2cd6b804ac0e5952f20c2bbf5f0c417e934c0f3e",
+      "sha256": "1d9841159c51a6301ca9760dd426dbf81d136f023165e9cbb15bc1fa9c4d4dec",
+      "identical": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "reference": "2cd6b804ac0e5952f20c2bbf5f0c417e934c0f3e",
+      "sha256": "8fff76d78d8853dbf0d8d085d69a6772c4cadeff6c334aef2863e2206f68c601",
+      "identical": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/gateway.rs",
+      "reference": "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710",
+      "sha256": "90c71518c838ab2f41f99c829fced2e21f734d7f9b1c143cc27c80f77d163979",
+      "identical": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/supervisor.rs",
+      "reference": "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710",
+      "sha256": "1d74d8a18feae7fd143ac46cf33ccee527c939c34403c425e922bc760df3229b",
+      "identical": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/test_support.rs",
+      "reference": "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710",
+      "sha256": "6654185930d6e015e46cb710208ab8441135301afe452bd44e16642b1c2fcb64",
+      "identical": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager/tests/services.rs",
+      "reference": "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710",
+      "sha256": "117cf367bf4bf47c3d31f99de399d70d1cb33f1abca67286d00b3d4431897597",
+      "identical": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store.rs",
+      "reference": "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710",
+      "sha256": "5ea510164ad42df84dd06c679bd6438ae1528a11a692b3204ce7d07591bd044a",
+      "identical": true
+    },
+    {
+      "path": "crates/protocol/src/app.rs",
+      "reference": "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710",
+      "sha256": "97c3eee4366fedaf35b31df6606b57815222e0b0df575082d7265a38b3977ef4",
+      "identical": true
+    },
+    {
+      "path": "packages/protocol/src/index.ts",
+      "reference": "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710",
+      "sha256": "bf1b24ef56b1c83af1ae62f1a3faa8a7227f95405d952f0df42b18dd22383aa8",
+      "identical": true
+    }
+  ],
+  "targetedReceiptSha256": "9bd85aeda8186f04ac5b14be1d36986e51bb78016404c0a703ccb15532d52d29"
+}
