@@ -1,0 +1,26 @@
+{
+  "parent_extension": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/extension-candidates-20261107-1",
+  "parent_minimal_template": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/rebind-7511556b-templates",
+  "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "receipt_head_at_preparation": "229a53008f6554df0dfdcfb5ee80db7832a734e6",
+  "originals_preserved": true,
+  "original_extension_hashes": {
+    "measurementMain.ts": "dd56144b9a33fa175334620d997bd3fbb37372a64a1142d511ef4da718e14f34",
+    "foundation.diff": "6920824f6a6f673e08adea5a93702571341b50ded48da694982885aabacf5036",
+    "command.py": "5157cf0f851e79c0f5e5f3095d5bcce277ad9cce6e8ef624d69f64b92baafd43",
+    "audit.py": "f9b0802a53fa0bbd55882e263d49d559343e41670a06405f7f160b7cffd49b41",
+    "seal.py": "e1986f248d1d73d3a0951885de93e6b85f252dde813c7af8260628799d056691",
+    "measurement_file_resources.rs": "0acb8ed9b7b7c6923124f3322fb2212074fabe697a048856cd9c796f22bd9afe",
+    "measurementWire.ts": "17d05ce8556f68cf03f4a508674164f32985768774c1560ad0529fdb23096e95",
+    "verify_static.py": "d9c6710421fed387e48068200f63577a38b327dc3e964ad1387b60f343168372",
+    "measurement_file_extension.rs": "538b2139e9a43a6ce5cf11fb0ce81696d5d4d0cfc2b38a30d73d164a53a70009",
+    "historical-design.json": "deadc236f8a5b89e0958edfef61c5d65682cb49ab4edfd3a429d6d378da857eb",
+    "execute_one.py": "aff483edb343514b3d865f9b6bf1eb82df5569cf3f3e958e6b239c8e2a9e4ebe",
+    "measurement_file_controls.rs": "6370f7e45d2b2a767c79c07b87d17ffeaeb63bb2009a98e7ac1b278be316df9c",
+    "prepare.py": "955e0e533ef542a41e307d4986079fee7ae8f696e565692e21a06c6cc5dd40f7",
+    "measurement_file_remaining.rs": "dc7dcec919b16d0b18adf1074addc3d573492fe3bf0e42302d6ebcbf64b37fb8",
+    "historical-source-map.json": "97d7e510f6f0c88a880f312c28faae147a05c6b386c360eeb35fe6ec0ca455cc"
+  },
+  "new_foundation_sha256": "e373254075b0d8b2e6cae25d497b529d1968169d8da4c9f07f6fa2eba6b2c8f6",
+  "runtime_authorized": false
+}

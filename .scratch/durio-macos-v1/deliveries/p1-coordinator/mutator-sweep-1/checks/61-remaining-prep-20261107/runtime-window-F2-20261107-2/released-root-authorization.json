@@ -1,0 +1,14 @@
+{
+  "exclusive_target_window": false,
+  "worker_head": "229a53008f6554df0dfdcfb5ee80db7832a734e6",
+  "synthetic_tls_scope_resolved": true,
+  "authorized_variants": [],
+  "authorized_fqns": [],
+  "case": "F2-record-failure-terminal",
+  "sole_window": true,
+  "window": "runtime-window-F2-20261107-2",
+  "activated_utc": "2026-11-06T22:40:11.462621+00:00",
+  "root_grant": "retry same independent F2 exact baseline only after 73 release and root cache resource recovery; preserve baseline-1; no other baseline/mutant/control/full/native/product change/HEAD change",
+  "released_utc": "2026-11-06T22:44:57.045677+00:00",
+  "release_reason": "valid independent F2 business RED; stop F2 for fresh product implementer"
+}

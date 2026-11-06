@@ -1,0 +1,10 @@
+{
+  "baseline": "ABSOLUTE_NEW_BASELINE_RECEIPT",
+  "mutant": "ABSOLUTE_SINGLE_POINT_RECEIPT",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs"
+  ],
+  "failureContains": [
+    "61 F2 buffer gate belongs to its originating Run before overwrite"
+  ]
+}

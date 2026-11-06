@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -1723,7 +1723,7 @@
+                     slot.insert(ToolLife::default());
+                     Some(true)
+                 }
+-                std::collections::hash_map::Entry::Occupied(_) => Some(false),
++                std::collections::hash_map::Entry::Occupied(_) => Some(true),
+             },
+             Some(step) => tools.get_mut(&key).map(|tool| tool.take_step(step)),
+         };

@@ -1,6 +1,6 @@
 # #61 剩余测量续做与新产品绑定
 
-当前最小可执行候选为 [bound-7511556b-1](bound-7511556b-1/)，**仅静态通过，未编译、未运行、无 baseline／RED／K／S 结论**。产品 pin `7511556b0ad9dca8beea66c043e0fa7a6c8e6989`，本树本地合入提交 `4ef1ad08c36e6aa8bdce6935911ac6e6ff9b895a`。非 `.scratch` 产品内容与该 pin 相同；没有修改产品实现。
+当前最小可执行候选为 [bound-7511556b-1](bound-7511556b-1/)，**原8点静态包已绑定；独立F2在baseline-2捕捉到有效业务RED并停止F2，变异尚未执行**。产品 pin `7511556b0ad9dca8beea66c043e0fa7a6c8e6989`，本树本地合入提交 `4ef1ad08c36e6aa8bdce6935911ac6e6ff9b895a`。非 `.scratch` 产品内容与该 pin 相同；没有修改产品实现。
 
 原 [README](README.md)、两个 `bound-017b0a5b-*` 和前代理模板保持原件。新 [rebind 模板](rebind-7511556b-templates/) 只适配 pin 57 已提交的 `test_account_home`／`FakeUpstream::owned_pid`，继续移除本测量 Fx 的额外裸 PID／进程组／数据库枚举清理，复用正常产品 owned Child 收束。
 
@@ -23,3 +23,9 @@ Seal 仅写入 ignored worker 的实际提交 HEAD，不授权 runtime。root �
 新增源码候选独立保存在 [extension-candidates-20261107-1](extension-candidates-20261107-1/README.md)，不阻塞最小 F2 包。源语法核对在旧 pin `017b0a5b` 的独立 source-only worker 上完成，**尚未绑定新 pin、未编译或运行**；RM56／57 仅是等待实际编译的控制候选，不记 K。
 
 授权继续限定合成 Workspace／数据区／凭证／假上游；无 push、main、GitHub、真实模型、Keychain、系统信任、签名、TCC 或默认开发数据操作。
+
+## 当前真实结果（第二个独占窗口）
+
+[独立F2真实RED与release](runtime-window-F2-20261107-2/README.md)：baseline-2恰好1个目标失败，原audit RESOURCE_VALID。未派发ToolCall仍Running、应该NotStarted；自然清理和PID/start审计完成后才断言，wrapper信号0。UTC22:44:57已release，fresh Rust0／target handles0／0700短根空，runtime重新false。F2组不再继续，交fresh产品修复；首空间guard INVALID原件保留。
+
+[完整扩展新pin静态包](extension-candidates-20261107-2/README.md) 已另建bound-extension-7511556b-1，338源／53计划／13FQN，仍未编译或执行，也未seal。18行为点与2编译控制需要修复后的新产品pin重绑，不能以静态PASS或旧pin结果替代。

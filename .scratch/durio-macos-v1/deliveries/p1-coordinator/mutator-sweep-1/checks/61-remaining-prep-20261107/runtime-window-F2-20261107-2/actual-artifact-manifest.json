@@ -1,0 +1,39 @@
+{
+  "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "exact_fqn": "run_manager::tests::measurement_file_remaining::an_unrecordable_real_pi_buffer_gate_finishes_its_undispatched_tool_call",
+  "compiler_artifact": {
+    "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+    "sha256": "8337ff6719bff9ac16254e8f245edf42e750581ce68c035c8038cf77cb7c02f1",
+    "fresh": false,
+    "device": 16777230,
+    "inode": 222200673,
+    "bytes": 70667680,
+    "mode": 493,
+    "owner_uid": 501,
+    "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-7511556b-1/apps/desktop/src-tauri/Cargo.toml",
+    "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-remaining-7511556b-1/apps/desktop/src-tauri/src/main.rs",
+    "file_identity_unchanged_during_sha": true,
+    "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+  },
+  "saved": [
+    {
+      "actual": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "snapshot": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-2/actual-artifact/durio_desktop-3dc79e5bfb07947a",
+      "sha256": "8337ff6719bff9ac16254e8f245edf42e750581ce68c035c8038cf77cb7c02f1",
+      "bytes": 70667680,
+      "device": 16777230,
+      "inode": 222200673,
+      "private_apfs_clone": true
+    },
+    {
+      "actual": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "snapshot": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-2/actual-artifact/durio_desktop-3dc79e5bfb07947a.d",
+      "sha256": "7be95696197f8730e3c32deaf898c595159123921dc85bb9e39055b74d83c7e2",
+      "bytes": 18590,
+      "device": 16777230,
+      "inode": 221839876,
+      "private_apfs_clone": true
+    }
+  ],
+  "scope": "new failed-case Desktop binary and dep-info only; not old cache or other crates"
+}

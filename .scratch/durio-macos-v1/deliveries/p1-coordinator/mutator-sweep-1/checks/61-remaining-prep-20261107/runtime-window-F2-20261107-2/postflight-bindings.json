@@ -1,0 +1,10 @@
+{
+  "source_files": 334,
+  "runtime_files": 21999,
+  "runtime_links": 597,
+  "all_source_sha_and_modes_match": true,
+  "all_runtime_sha_links_match": true,
+  "receipt_inputs_before_after_identical": true,
+  "activated_binding_and_environment_match_receipt_inputs": true,
+  "first_invalid_receipt_sha_unchanged": true
+}

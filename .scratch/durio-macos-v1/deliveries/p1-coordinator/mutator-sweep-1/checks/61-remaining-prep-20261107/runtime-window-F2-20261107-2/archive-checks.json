@@ -1,0 +1,134 @@
+{
+  "state": "ARCHIVE_CHECKS_PASS_WITH_RAW_BYTES_PRESERVED",
+  "staged_archive_files": 315,
+  "product_unchanged": true,
+  "normal_hook_will_run_no_rust_for_archive_only": true,
+  "gzip_staged_blob_matches_compressed_sha": true,
+  "only_large_staged_file": [
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-2/durio_desktop-3dc79e5bfb07947a.gz",
+      "bytes": 15216122
+    }
+  ],
+  "raw_cache_and_uncompressed_binary_not_staged": true,
+  "documents": {
+    "status": "SKIP",
+    "checked": [],
+    "failed": [],
+    "excluded": [
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/CONTINUATION-20261107.md",
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/extension-candidates-20261107-2/LOG.md",
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/extension-candidates-20261107-2/README.md",
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-1/README.md",
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-2/README.md"
+    ]
+  },
+  "non_raw_source_whitespace_exit": 0,
+  "raw_check_exit": 2,
+  "raw_context_warnings": [
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 4,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 31,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 53,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 117,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 143,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 147,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 160,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 165,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 177,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 1172,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/fixture.diff",
+      "line": 1190,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/extension-candidates-20261107-2/foundation.diff",
+      "line": 13,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/extension-candidates-20261107-2/foundation.diff",
+      "line": 27,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/extension-candidates-20261107-2/foundation.diff",
+      "line": 68,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/extension-candidates-20261107-2/foundation.diff",
+      "line": 86,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/extension-candidates-20261107-2/foundation.diff",
+      "line": 118,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/extension-candidates-20261107-2/foundation.diff",
+      "line": 131,
+      "reason": "trailing whitespace",
+      "classification": "immutable unified-diff context or original execution/compiler artifact; bytes preserved"
+    }
+  ],
+  "rust_or_tests_repeated": false,
+  "timestamp_utc": "2026-11-06T22:49:18.518116+00:00"
+}

@@ -1,0 +1,25 @@
+{
+  "exclusive_target_window": true,
+  "worker_head": "229a53008f6554df0dfdcfb5ee80db7832a734e6",
+  "synthetic_tls_scope_resolved": true,
+  "authorized_variants": [
+    "baseline"
+  ],
+  "authorized_fqns": [
+    "run_manager::tests::measurement_file_remaining::an_unrecordable_real_pi_buffer_gate_finishes_its_undispatched_tool_call"
+  ],
+  "case": "F2-record-failure-terminal",
+  "root_grant": "only minimal bound-7511556b-1 independent F2 terminal baseline; no other test or mutation",
+  "sole_window": true,
+  "activated_utc": "2026-11-06T22:12:38.190338+00:00",
+  "forbidden": [
+    "other baseline",
+    "mutant",
+    "control",
+    "full",
+    "native",
+    "product change",
+    "Git HEAD change",
+    "raw PID/group cleanup"
+  ]
+}
