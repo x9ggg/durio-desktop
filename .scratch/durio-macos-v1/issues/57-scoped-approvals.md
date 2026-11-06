@@ -3,16 +3,16 @@
 ID: 57
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
+Resolution: reopened（审批结束记录失败后ToolCall残留Running；原关闭与证据保留）
 Assignee: none
 Blocked by: 56
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（整合核对通过，本地 closed／completed，认领已清除）
+Sync: pending（同步原关闭历史与审批结束记录失败回归重开）
+Updated: 2026-11-07（两项真实基线失败后重新打开，等待fresh修复）
 Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 0257d8e6、记录 3bbf1082（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -85,3 +85,9 @@ Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 
 - 2026-11-04：实施完成，代码提交 `e762715d`、`11dc5e27`、`fe7e84e2`，记录与证据见上 Delivery record；State 保持 open，待协调者整合核对；本票仍在 56 关闭之后才能关闭。未推送、未写 GitHub。
 - 2026-11-04：merger 把集成分支 `codex/p1-remaining`（`7a543b1d`）并入本票分支，合并提交 `0257d8e6`，无文本冲突；本票迁移（`approval`、`workspace_rule_set`、`workspace_rule` 表与 `tool_call.access_sources` 列）最终为 `MIGRATIONS` 第 19 条。`protocol:check` 通过，`cargo test -p durio-desktop run_manager::` 91 通过，PPID=1 的 `bin/node -e` 前后均 32 个、无新增；pre-commit `pnpm check` PASS，见 [`checks/merge-1/`](../deliveries/57-scoped-approvals/checks/merge-1/pre-commit.txt)。未推送、未写 GitHub。
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+## Recording failure regression（2026-11-07，重新打开）
+
+未变异的真实审批入口在Provider取消/审批到期的必要结束记录写入失败时，保留gap并停止Run且零派发，但最终ToolCall仍为Running，界面映射“执行中”。两个同目标业务断言实际失败，资源与原始输入证明有效；未在失败baseline上执行变异。详见[重开依据及原件](../deliveries/57-scoped-approvals/record-failure-20261107/README.md)。
+
+这是审批失败后的实际操作状态缺口，本地重新打开；原接受/关闭、原生观察及历史K/S/INVALID均保留。需要fresh实现者修复已知未派发操作的结果记录，保留先阻止后续派发及真实审批gap；结果记录自身失败不得伪称成功或解除未决。修复/整合/核对后再关闭，不改父47的18行验收。

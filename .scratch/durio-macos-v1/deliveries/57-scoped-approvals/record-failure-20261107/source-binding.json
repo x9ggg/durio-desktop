@@ -1,0 +1,53 @@
+{
+  "recordedAt": "2026-11-06T17:32:33.392536+00:00",
+  "currentIntegration": "9f024e590b7b6310234ce749dafff1309396dda1",
+  "sweepArchiveCandidate": "d1e56df9251d424dd0cb1ce68976332e17f01f1d",
+  "actualExecutionGitHead": "721ae547d43d4a3b73355fa5969adfce592d52a5",
+  "productSourcePin": "9a569dbeca10dec31ea7865307722a48147fd8fc",
+  "allProductionRustProtocolGatewayFakeUnchangedToCurrent": true,
+  "workerFixture": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/fixture.diff",
+  "sourceManifest": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/source-manifest.json",
+  "applicability": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/current-applicability-9f024e.json",
+  "copies": {
+    "original/stale-record-failure/plan.json": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/stale-record-failure/baseline/plan.json",
+      "sha256": "ed03fb3750695ab140363e666480466a0cdb8a6f4681d62317db605e44b48d40"
+    },
+    "original/stale-record-failure/receipt.json": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/stale-record-failure/baseline/receipt.json",
+      "sha256": "cb7990771855d0bbb743a4fe8adac3b477197d5660b1b98f67353a979dfbc4d9"
+    },
+    "original/stale-record-failure/stdout.txt": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/stale-record-failure/baseline/stdout.txt",
+      "sha256": "925aa8101c70ff1a8ec7c8baace1d5231496a6173e7eaa190b765019f5122f80"
+    },
+    "original/stale-record-failure/stderr.txt": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/stale-record-failure/baseline/stderr.txt",
+      "sha256": "649ca39559160a883ddabc24b68f5d3a1b7455e8aa72d05e7a57577cfec8a9fe"
+    },
+    "original/stale-record-failure/review.json": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/execution-stale-record-failure-root-1/baseline.review.json",
+      "sha256": "2eea21b0bf10e4b6e6b03009d47cc85e5fed90e2b8af225feeaed3d77d68ddad"
+    },
+    "original/expiry-record-failure/plan.json": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/expiry-record-failure/baseline/plan.json",
+      "sha256": "4e921a84ee005fad35f5f3ba6d135f3b53fbfcf2eb13b5785531f7a75de854e1"
+    },
+    "original/expiry-record-failure/receipt.json": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/expiry-record-failure/baseline/receipt.json",
+      "sha256": "90f5e2772cd4964ec84ba8dde2adfafe7e93df41248690e3297f151fa8c14472"
+    },
+    "original/expiry-record-failure/stdout.txt": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/expiry-record-failure/baseline/stdout.txt",
+      "sha256": "c484e351f1a0e570c876fd170b82c6f9d9a4d5d0da8efebdbdf94e4470e7e487"
+    },
+    "original/expiry-record-failure/stderr.txt": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/runs/expiry-record-failure/baseline/stderr.txt",
+      "sha256": "2a9e724e698caf504a233fe48c137e3cb30a0bfe0933d6864c50ba2d93f6856b"
+    },
+    "original/expiry-record-failure/review.json": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-9a56/execution-expiry-record-failure-root-1/baseline.review.json",
+      "sha256": "4d11f38dd259744b510e950ecc4bab41e6ed7151354598669c29eba1557efa54"
+    }
+  }
+}
