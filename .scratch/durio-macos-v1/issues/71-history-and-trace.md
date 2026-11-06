@@ -4,7 +4,7 @@ ID: 71
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Codex fix71_usage_metrics（codex/p1-fix-71-usage-metrics）
 Blocked by: 60, 70
 Parent: 47
 Stage: P1
@@ -198,3 +198,5 @@ Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94；记录见本票
 - 2026-11-06：协调者快进集成分支至 `ce845980`（迁移第 32 条，协议 v11），整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
 
 - 2026-11-06：协调者定向核对后重开，原 Closeout 保留。最终 usageRows CRAP 达 10，超出已约定门槛。候选 `c7ec88d0` 的具体证据和修复边界见 `deliveries/p1-coordinator/review-preflight-2026-11-06/README.md`。待 fresh implementer 修复、独立 merger 整合核对后再关闭。
+
+- 2026-11-06：fresh implementer 在从 `ed7f19e0` 创建的独立树 `codex/p1-fix-71-usage-metrics` 认领 usageRows 指标修复。先钉住已有未知／真实零／部分值／首终值／迟到行为，再做最小行为保持改进并重新测量，不改写原 9.0 报告。
