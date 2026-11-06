@@ -96,8 +96,7 @@ impl Platform for MacOs {
             GroupSignal::Kill => libc::SIGKILL,
         };
         match killpg(leader, signal)? {
-            Some(errno) if errno.raw_os_error() == Some(libc::ESRCH) => Ok(false),
-            Some(errno) => Err(errno),
+            Some(errno) => signal_error(errno),
             None => Ok(true),
         }
     }
@@ -174,10 +173,7 @@ impl Platform for MacOs {
         if unsafe { libc::kill(pid, signal) } == 0 {
             return Ok(true);
         }
-        match io::Error::last_os_error() {
-            e if e.raw_os_error() == Some(libc::ESRCH) => Ok(false),
-            e => Err(e),
-        }
+        signal_error(io::Error::last_os_error())
     }
 
     fn child_exited(&self, pid: u32) -> io::Result<bool> {
@@ -715,6 +711,15 @@ const PROC_PGRP_ONLY: u32 = 2;
 /// libproc 的 `PROC_ALL_PIDS`：列出全部进程。
 const PROC_ALL_PIDS: u32 = 1;
 
+/// 只有 ESRCH 证明信号目标已不存在；权限与其他失败保持原错误。
+fn signal_error(error: io::Error) -> io::Result<bool> {
+    if error.raw_os_error() == Some(libc::ESRCH) {
+        Ok(false)
+    } else {
+        Err(error)
+    }
+}
+
 /// 成功返回 `Ok(None)`，系统调用失败返回 `Ok(Some(errno))`；pid 越界返回 `Err`。
 fn killpg(leader: u32, signal: libc::c_int) -> io::Result<Option<io::Error>> {
     let pgid =
@@ -730,6 +735,26 @@ fn killpg(leader: u32, signal: libc::c_int) -> io::Result<Option<io::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_signal_error_proves_absence_only_for_esrch() {
+        assert!(
+            !signal_error(io::Error::from_raw_os_error(libc::ESRCH)).unwrap(),
+            "ESRCH is absence, never successful signal delivery"
+        );
+        for errno in [libc::EPERM, libc::EINVAL, libc::EIO] {
+            assert_eq!(
+                signal_error(io::Error::from_raw_os_error(errno))
+                    .unwrap_err()
+                    .raw_os_error(),
+                Some(errno),
+                "other signal failures retain their errno"
+            );
+        }
+        let error = signal_error(io::Error::other("signal failed without errno")).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::Other);
+        assert_eq!(error.to_string(), "signal failed without errno");
+    }
 
     #[test]
     fn bsd_identity_keeps_pid_group_and_the_full_microsecond_start() {

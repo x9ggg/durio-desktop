@@ -1,5 +1,6 @@
 //! 单进程 TERM 只作用于本测试创建并核实身份的有限寿命子进程。
 
+use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 
 use durio_platform::{ExitCause, GroupSignal, Platform};
@@ -15,6 +16,15 @@ impl Drop for FiniteChild {
 
 #[test]
 fn term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit() {
+    delivered_term(false);
+}
+
+#[test]
+fn term_reports_delivery_to_the_same_finite_child_group_and_retains_its_real_signal_exit() {
+    delivered_term(true);
+}
+
+fn delivered_term(group: bool) {
     let mut child = finite_sleep();
     let platform = durio_platform::current();
     let pid = child.0.id();
@@ -23,9 +33,14 @@ fn term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_ex
         .unwrap()
         .expect("known child is alive");
     assert_eq!(before.identity.pid, pid);
+    assert_eq!(before.group, pid);
     assert!(before.identity.started_micros > 0);
     assert_eq!(platform.running_process(pid).unwrap(), Some(before));
-    let delivered = platform.signal_process(pid, GroupSignal::Terminate);
+    let delivered = if group {
+        platform.signal_process_group(pid, GroupSignal::Terminate)
+    } else {
+        platform.signal_process(pid, GroupSignal::Terminate)
+    };
     let status = child.0.wait().unwrap();
     assert!(
         delivered.unwrap(),
@@ -41,6 +56,7 @@ fn finite_sleep() -> FiniteChild {
     FiniteChild(
         Command::new("/bin/sleep")
             .arg("2")
+            .process_group(0)
             .env_clear()
             .stdin(Stdio::null())
             .stdout(Stdio::null())
