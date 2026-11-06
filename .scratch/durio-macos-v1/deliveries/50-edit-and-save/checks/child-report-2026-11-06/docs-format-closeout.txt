@@ -1,0 +1,2 @@
+$ node scripts/agent-checks/documents.mjs --write .scratch/durio-macos-v1/issues/50-edit-and-save.md
+{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/50-edit-and-save.md"],"failed":[],"excluded":[]}

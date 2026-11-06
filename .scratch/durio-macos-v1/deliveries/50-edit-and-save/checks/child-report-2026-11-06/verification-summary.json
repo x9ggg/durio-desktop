@@ -61,9 +61,13 @@
       "inputsStable": true
     }
   ],
-  "fullNormalHook": "pending coordinator serial release",
+  "fullNormalHook": "PASS: normal hook exit 0; original evidence wrapper receipt remains SOURCE_CHANGED because git commit intentionally moved HEAD",
   "productChanges": 0,
   "newTests": 0,
   "mutationsExecuted": 0,
-  "mutationConclusion": "N/A: only test stdout formatting changed; tool skips test paths; no product KILLED claim"
+  "mutationConclusion": "N/A: only test stdout formatting changed; tool skips test paths; no product KILLED claim",
+  "preparedOnCommit": "8c9e81a00f19a1c167088d0aaafa78875e9c81a0",
+  "actualCommit": "0e3fa0a544874462732bd20f300fc4a930704dfb",
+  "normalHookBinding": "normal-hook-binding.json",
+  "noRetry": true
 }

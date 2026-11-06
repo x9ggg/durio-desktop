@@ -160,6 +160,6 @@ Updated: 2026-11-06（整合复核完成，再次关闭）
 
 分支 `codex/p1-fix-50-child-report`，基线 `5f48b50fc7c59b00c722a27407930c65f76bc388`。本轮只在既有 `save_cut_short_child_process` 的报告格式串开头加入换行，保证单线程 libtest 的同行前缀不会遮住 `OUTCOME` 行首；父解析、RLIMIT_FSIZE、保存行为与产品代码不变。原父入口在 `RUST_TEST_THREADS=1` 下有效 RED，修复后在 1／4 下各 PASS；原始输出、回执、输入哈希与工具记录见 [RESULT.md](../deliveries/50-edit-and-save/checks/child-report-2026-11-06/RESULT.md)。
 
-完整正常 hook 待协调者串行放行后绑定暂存树／本地提交。未新增产品行为、协议或迁移，不把本轮测试辅助修复计为产品变异 KILLED；不改当前产品验收状态，也不据此重新打开或关闭本票。
+完整正常 hook 已在 `RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2` 下一次 PASS；代码提交 `0e3fa0a544874462732bd20f300fc4a930704dfb` 的 tree 与放行暂存树 `ea37050b471b14606a216732247b144a6f725827` 完全一致。前端 324、Gateway 48、工具夹具 106、宿主 769 passed／18 默认 ignored，其余 workspace 通过。本轮存在流程偏差：误将 `git commit` 套入 `check:evidence`，未按 testing 约定与协调者要求只封装实际检查。原回执保留 `SOURCE_CHANGED`：其命令为 `git commit`，`evidence.mjs:236` 的 Git 身份比较检测到预期 HEAD 移动；全部输入前后哈希实际相同，正常 hook 与提交 exit 0。准确绑定见交付目录的 `normal-hook-binding.json`，不重跑已通过 gate。未新增产品行为、协议或迁移，不把本轮辅助修复计为产品变异 KILLED；当前产品验收状态不变，由协调者判断。
 
-提交准备补充：已无重叠地快进到集成 `8c9e81a00f19a1c167088d0aaafa78875e9c81a0`，原暂存内容与 RED／GREEN 原始字节均保持；一行修复未改变。快进前后哈希见交付目录的 `pre-fast-forward-snapshot.json`／`post-fast-forward.json`。不重复已通过的定向检查，继承测试变化待完整正常 hook 核对。
+提交准备补充：已无重叠地快进到集成 `8c9e81a00f19a1c167088d0aaafa78875e9c81a0`，原暂存内容与 RED／GREEN 原始字节均保持；一行修复未改变。快进前后哈希见交付目录的 `pre-fast-forward-snapshot.json`／`post-fast-forward.json`。未重复已通过的定向检查；继承测试变化已由完整正常 hook 核对。

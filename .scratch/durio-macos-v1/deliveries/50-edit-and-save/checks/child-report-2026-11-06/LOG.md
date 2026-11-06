@@ -11,3 +11,7 @@
 - 协调者要求先吸收最新集成：记录快进前 staged／unstaged／untracked 任务文件及 delivery 内 ignored 指标产物 SHA-256，保存原暂存树 655f0ac12c09a47ecbedce5f0d97d238c7dfd05a；比较 5f48b50f..8c9e81a0 与本地路径，无重叠。
 - 只执行 git merge --ff-only 8c9e81a00f19a1c167088d0aaafa78875e9c81a0，成功；未 stash、未强制 reset，未写 integration。逐一复核 29 个任务文件工作区／索引字节保持，源码仍 1 增／1 删，原始检查证据不变。
 - 追加当前提交准备基线说明并重新暂存；原 exact 1／4 和指标不重复，完整正常 hook 仍等待串行放行。原 raw stdout 的末尾空行属于原始输出，保持不变，差异检查只对源码与受维护责任票执行。
+- 协调者明确放行后核对 HEAD8c9e81a0、暂存树ea37050b、sourceSHA8034f63a；以 RUST_TEST_THREADS4／CARGO_INCREMENTAL0／CARGO_BUILD_JOBS2 运行正常 git commit hook，全范围 pnpm check 一次 PASS，生成代码提交0e3fa0a544874462732bd20f300fc4a930704dfb，实际tree与放行值精确一致。主体结束立即释放重型窗口。
+- 封装器原回执为 SOURCE_CHANGED：命令是 git commit，evidence.mjs:236 的 gitIdentity 比较命中预期HEAD移动。全部源码输入前后哈希一致、过程exit0；保存原回执并另写normal-hook-binding.json，不改标签、不重跑。
+- 核对原RED／GREEN的12个plan／stdout／stderr／receipt文件原字节保持；补齐本票报告、责任票和正常hook绑定，随后仅做正常docs提交。
+- 明确记录流程偏差：误将git commit封装进check:evidence，未按testing约定及协调者指令只封装实际检查。原SOURCE_CHANGED回执保持；通过结论只据normalhook raw与stage/commit/source独立绑定。后续docs-only提交直接normalhook并留raw。
