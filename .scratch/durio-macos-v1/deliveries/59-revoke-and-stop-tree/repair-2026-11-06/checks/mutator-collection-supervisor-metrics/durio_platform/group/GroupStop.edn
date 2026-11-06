@@ -1,0 +1,1 @@
+{:version 1 :tested-at "2026-11-06T07:46:12+08:00" :source "crates/platform/src/group.rs" :namespace "durio_platform::group::GroupStop" :outcomes {} :forms [{:id "defn-/after_kill" :kind "defn-" :file "crates/platform/src/group.rs" :line 41 :end-line 46 :hash "f2b8934d2f8ce7013f96b06f836f7515b6f19e6aa93bb737cabe8984e0d70e9c" :killed 0 :survived 0 :uncovered 0 :sites 0}]}

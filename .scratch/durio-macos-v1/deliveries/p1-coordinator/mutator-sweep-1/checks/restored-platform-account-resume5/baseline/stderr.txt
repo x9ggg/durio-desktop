@@ -1,0 +1,3 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running unittests src/lib.rs (target/mutator-target/debug/deps/durio_platform-151f9f7903cff4bb)
+     Running tests/account.rs (target/mutator-target/debug/deps/account-0c71e70212f8746f)

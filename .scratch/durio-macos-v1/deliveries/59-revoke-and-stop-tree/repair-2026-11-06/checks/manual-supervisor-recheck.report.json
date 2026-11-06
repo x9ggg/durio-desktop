@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-supervisor-final/receipt.json",
+    "sha256": "919dc6db952bfe75d14a3c0ff76b7fc64f9c525df059ffb965f163667da0799a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-supervisor-recheck/receipt.json",
+    "sha256": "6640bda5e218ac09cfc0f14027ddaf18bec57069dfff9431b00cb0b4c60ae533"
+  },
+  "actualChanges": [
+    "crates/supervisor/src/main.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit"
+  ]
+}

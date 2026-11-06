@@ -1,0 +1,37 @@
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop) bash .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/safe-collection-tests.sh
+crates/supervisor/src/main.rs:367 delete !
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/target/mutation-workers/run-47ab5282-53a5-4b1b-a760-6ac1d8964c50/worker-0) bash .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/scripts/safe-collection-tests.sh
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.metrics/mutate/durio_platform/group.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.metrics/mutate/durio_platform/group/GroupStop.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.metrics/mutate/durio_platform/macos.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.metrics/mutate/durio_platform/macos/MacOs.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.metrics/mutate/durio_supervisor.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.metrics/mutate/durio_supervisor/Exec.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.metrics/mutate/durio_supervisor/Running.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-sweep/Durio-desktop/.metrics/mutate/durio_supervisor/collection_tests.edn
+KILLED    crates/supervisor/src/main.rs:367 delete !
+Function                                         Namespace                           Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------------------------------------------------
+accept                                           durio_supervisor::Running                0         0          0      1    n/a
+an_exit_already_observed_is_not_polled_or_delayed_again durio_supervisor::collection_tests       0         0          0      0    n/a
+collect                                          durio_supervisor                         0         0          0      1    n/a
+connect                                          durio_supervisor                         0         0          0      0    n/a
+drained                                          durio_supervisor                         0         0          0      0    n/a
+execute                                          durio_supervisor                         0         0          0      5    n/a
+exit_of                                          durio_supervisor                         0         0          0      0    n/a
+lock                                             durio_supervisor::Running                0         0          0      1    n/a
+main                                             durio_supervisor                         0         0          0      0    n/a
+next_command                                     durio_supervisor                         0         0          0      0    n/a
+report_start                                     durio_supervisor                         0         0          0      0    n/a
+run                                              durio_supervisor::Exec                   0         0          0      0    n/a
+sandboxed                                        durio_supervisor                         0         0          0      0    n/a
+serve                                            durio_supervisor                         0         0          0      0    n/a
+start                                            durio_supervisor::Running                0         0          0      1    n/a
+stop                                             durio_supervisor::Running                0         0          0      0    n/a
+stop                                             durio_supervisor                         0         0          0      1    n/a
+stop_all                                         durio_supervisor::Running                0         0          0      0    n/a
+waiting_for_a_leader_has_its_own_finite_deadline durio_supervisor::collection_tests       0         0          0      0    n/a
+write_frame                                      durio_supervisor                         0         0          0      0    n/a
+wait_for_exit                                    durio_supervisor                         1         0          0      1 100.0%
+-------------------------------------------------------------------------------------------------------------------------------
+Total                                                                                     1         0          0     11  100.0%

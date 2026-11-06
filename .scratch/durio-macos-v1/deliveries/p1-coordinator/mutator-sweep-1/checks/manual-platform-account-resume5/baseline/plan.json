@@ -1,0 +1,45 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--lib",
+    "--test",
+    "account",
+    "--",
+    "macos::tests",
+    "the_login_shell",
+    "the_user_id",
+    "--test-threads=4",
+    "--skip",
+    "report_login_shell_child",
+    "--color",
+    "never",
+    "--skip",
+    "forced_exit_child_process",
+    "--skip",
+    "save_cut_short_child_process",
+    "--skip",
+    "seed_a_current_workspace_for_a_desktop_check"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path",
+    "the_login_shell_ignores_the_shell_variable",
+    "the_login_shell_is_the_one_in_the_account_record",
+    "the_user_id_is_the_one_id_reports"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "macOS arm64；macos::tests/account；id/dscl只读账户Shell/UID与临时输出目录；不执行Keychain、open_externally、process_group或terminal；RLIMIT_CORE=0；不启动原生宿主或访问默认数据区；共享 CARGO_TARGET_DIR=<worktree>/target/mutator-target，CARGO_INCREMENTAL=0；argv 相同的基线与单个手工变异（每次记录 uptime）"
+}

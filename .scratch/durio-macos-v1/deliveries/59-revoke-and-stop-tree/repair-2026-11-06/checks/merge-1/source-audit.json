@@ -1,0 +1,106 @@
+{
+  "ticketTip": "d6be880c810e7c285518d64765b4343c0ac5f08e",
+  "integrationTip": "172844f0757b70095f4bab4a9370d22961241dc1",
+  "common": "fa42f7f84f08097c69e219026a9c002cb1751423",
+  "conflicts": [],
+  "sources": {
+    "crates/platform/Cargo.toml": {
+      "source": "ticket",
+      "ref": "d6be880c810e7c285518d64765b4343c0ac5f08e",
+      "sha256": "484ff8d453b6474f52caf542ee0769d30e83d1e70469de8324016811c2e94a63",
+      "matchesSource": true
+    },
+    "crates/platform/src/group.rs": {
+      "source": "ticket",
+      "ref": "d6be880c810e7c285518d64765b4343c0ac5f08e",
+      "sha256": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+      "matchesSource": true
+    },
+    "crates/platform/src/lib.rs": {
+      "source": "ticket",
+      "ref": "d6be880c810e7c285518d64765b4343c0ac5f08e",
+      "sha256": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+      "matchesSource": true
+    },
+    "crates/platform/src/macos.rs": {
+      "source": "ticket",
+      "ref": "d6be880c810e7c285518d64765b4343c0ac5f08e",
+      "sha256": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+      "matchesSource": true
+    },
+    "crates/platform/tests/process_group.rs": {
+      "source": "ticket",
+      "ref": "d6be880c810e7c285518d64765b4343c0ac5f08e",
+      "sha256": "41aac45a3b79fe65460333eaf0f7904fb6e69d633573300a65fcbb1923ffe257",
+      "matchesSource": true
+    },
+    "crates/supervisor/Cargo.toml": {
+      "source": "ticket",
+      "ref": "d6be880c810e7c285518d64765b4343c0ac5f08e",
+      "sha256": "ff7a4186b3ab7849fde3134fe937d6c8062162e2252fd2d44cef97e58cac4d88",
+      "matchesSource": true
+    },
+    "crates/supervisor/src/lib.rs": {
+      "source": "ticket",
+      "ref": "d6be880c810e7c285518d64765b4343c0ac5f08e",
+      "sha256": "61e6ac66cc58b25a9eff09bf8d74c4412e674a69ff0b58c338568dd060411478",
+      "matchesSource": true
+    },
+    "crates/supervisor/src/main.rs": {
+      "source": "ticket",
+      "ref": "d6be880c810e7c285518d64765b4343c0ac5f08e",
+      "sha256": "ca39f861d1addee07bc3989f5add105984b1f163a4bc2a103142b486ec181813",
+      "matchesSource": true
+    },
+    "crates/supervisor/tests/supervisor.rs": {
+      "source": "ticket",
+      "ref": "d6be880c810e7c285518d64765b4343c0ac5f08e",
+      "sha256": "04bf216663ce0ba74cacd6f8419918ae11de29de8a3304c5d84fdba0db17f648",
+      "matchesSource": true
+    },
+    "apps/desktop/src-tauri/src/buffers.rs": {
+      "source": "integration",
+      "ref": "172844f0757b70095f4bab4a9370d22961241dc1",
+      "sha256": "743474a04708aa54d0e69cca3aaacccd0ba893be8cb2cc37cd11b8f4e51d0c61",
+      "matchesSource": true
+    },
+    "apps/desktop/src-tauri/src/buffers/tests.rs": {
+      "source": "integration",
+      "ref": "172844f0757b70095f4bab4a9370d22961241dc1",
+      "sha256": "825e879b81d106812613073f2cec3784afbb1876fb0bb6c4b10176f47fad8dcc",
+      "matchesSource": true
+    },
+    "apps/desktop/src-tauri/src/editor/tests.rs": {
+      "source": "integration",
+      "ref": "172844f0757b70095f4bab4a9370d22961241dc1",
+      "sha256": "de99c30046a3be1d58fd05cf86f2ce857409b6fddedb3a52bec3b9468f849fe2",
+      "matchesSource": true
+    },
+    "apps/desktop/src-tauri/src/file_watch/tests.rs": {
+      "source": "integration",
+      "ref": "172844f0757b70095f4bab4a9370d22961241dc1",
+      "sha256": "9be3f8d6d5e338b79b2068a37b3f9ca34bb35feb83f48bab2526d6bde03bf845",
+      "matchesSource": true
+    },
+    "apps/desktop/src-tauri/src/project_files/tests.rs": {
+      "source": "integration",
+      "ref": "172844f0757b70095f4bab4a9370d22961241dc1",
+      "sha256": "0a5e186700c01bdf6ba3ca0d1b21015cd1ac581bfe75fdd28d62852cbf076e9f",
+      "matchesSource": true
+    },
+    "apps/desktop/src-tauri/src/store/buffers.rs": {
+      "source": "integration",
+      "ref": "172844f0757b70095f4bab4a9370d22961241dc1",
+      "sha256": "5b15751fdc164243278f498ca8c3927bd562485c8294cde47ab1596a8365a00e",
+      "matchesSource": true
+    }
+  },
+  "inheritedDocuments": {
+    ".scratch/durio-macos-v1/README.md": {
+      "matchesIntegration": true
+    },
+    ".scratch/durio-macos-v1/SYNC.md": {
+      "matchesIntegration": true
+    }
+  }
+}

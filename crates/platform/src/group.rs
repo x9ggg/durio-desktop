@@ -29,7 +29,21 @@ pub enum GroupStop {
     /// 强制终止后到期仍有运行中的成员（pid）。
     Lingering(Vec<u32>),
     /// 无法确认：成员无法查看，或组长已不是记录的那个进程（此后不再发信号）。
-    Unconfirmed { kind: io::ErrorKind, detail: String },
+    Unconfirmed {
+        kind: io::ErrorKind,
+        detail: String,
+        /// 在失去观察之前，是否已对核实的身份尝试过强制终止。
+        forced: bool,
+    },
+}
+
+impl GroupStop {
+    fn after_kill(mut self, attempted: bool) -> Self {
+        if let Self::Unconfirmed { forced, .. } = &mut self {
+            *forced |= attempted;
+        }
+        self
+    }
 }
 
 /// 宽限期内与强制终止之后探测的间隔。强制终止后间隔很短：macOS 上一次 killpg 会漏掉与它同时正在 fork
@@ -143,30 +157,96 @@ async fn forced(
     kill_wait: Duration,
 ) -> Result<GroupStop, GroupStop> {
     let kill_ends = tokio::time::Instant::now() + kill_wait;
+    let mut attempted = false;
     loop {
-        let running = running()?;
+        let running = running().map_err(|stopped| stopped.after_kill(attempted))?;
         if running.is_empty() {
-            return Ok(GroupStop::Collected { forced: true });
+            return Ok(GroupStop::Collected { forced: attempted });
         }
         if tokio::time::Instant::now() >= kill_ends {
             return Ok(GroupStop::Lingering(running));
         }
-        send(GroupSignal::Kill)?;
+        send(GroupSignal::Kill).map_err(|stopped| stopped.after_kill(attempted))?;
+        attempted = true;
         tokio::time::sleep(KILL_POLL).await;
+    }
+}
+
+/// 自有、尚未回收的组长经过独立退出等待后，只读核对此前的权限拒绝。组长确已退出且整个组的退出可核实才
+/// 收束，保留之前实际尝试过的强制终止事实。其他错误（特别是 Recorded 身份不符）不能通过此入口被改写。
+pub fn confirm_owned_group(platform: &impl Platform, group: u32, stopped: GroupStop) -> GroupStop {
+    let forced = match &stopped {
+        GroupStop::Unconfirmed {
+            kind: io::ErrorKind::PermissionDenied,
+            forced,
+            ..
+        } => *forced,
+        _ => return stopped,
+    };
+    if !platform.child_exited(group).is_ok_and(|exited| exited) {
+        return stopped;
+    }
+    if running_members(platform, group).is_ok_and(|running| running.is_empty()) {
+        GroupStop::Collected { forced }
+    } else {
+        stopped
     }
 }
 
 /// 组里此刻运行中的成员（已退出、尚未回收的不算；已转到别的组的不算）。只观察，不发信号。
 ///
 /// 列出成员之后才出现的子进程（父进程正在 fork 时躲过了信号，之后父进程才退出）不在列表里：列表里没有运行中的
-/// 成员时再以 killpg(0) 确认，仍有存活成员能收到信号就重新列出（只剩尚未回收的已退出成员时为 EPERM，组已消失为
-/// ESRCH，都不算存活）。
+/// 成员时再以 killpg(0) 确认。只有 ESRCH 证明组已消失；权限拒绝不表示已收束。仍存活却未能列出运行成员，或
+/// 探测因权限被拒时，只有两次枚举及逐成员身份均确认为同组、同一批僵尸才可收束；其他情况保留未知。
 pub fn running_members(platform: &impl Platform, group: u32) -> io::Result<Vec<u32>> {
     let running = listed_running(platform, group)?;
-    if !running.is_empty() || !matches!(platform.process_group_alive(group), Ok(true)) {
+    if !running.is_empty() {
         return Ok(running);
     }
-    listed_running(platform, group)
+    match platform.process_group_alive(group) {
+        Ok(false) => Ok(running),
+        Ok(true) => observed_running(platform, group),
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied && exited_group(platform, group)? => {
+            Ok(running)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+fn observed_running(platform: &impl Platform, group: u32) -> io::Result<Vec<u32>> {
+    let running = listed_running(platform, group)?;
+    if !running.is_empty() || exited_group(platform, group)? {
+        Ok(running)
+    } else {
+        Err(io::Error::other("进程组仍存在，但未能核实其成员已退出"))
+    }
+}
+
+/// 两次非空快照相同，且每次均逐个核实为同组、同一身份的僵尸。消失、移组、新成员及身份变化均不是证明。
+fn exited_group(platform: &impl Platform, group: u32) -> io::Result<bool> {
+    let Some(before) = exited_snapshot(platform, group)? else {
+        return Ok(false);
+    };
+    Ok(exited_snapshot(platform, group)? == Some(before))
+}
+
+fn exited_snapshot(
+    platform: &impl Platform,
+    group: u32,
+) -> io::Result<Option<Vec<ProcessIdentity>>> {
+    let members = platform.process_group_members(group)?;
+    if members.is_empty() {
+        return Ok(None);
+    }
+    let mut exited = Vec::new();
+    for pid in members {
+        let Some(identity) = platform.exited_member(pid, group)? else {
+            return Ok(None);
+        };
+        exited.push(identity);
+    }
+    exited.sort_unstable_by_key(|member| member.pid);
+    Ok(Some(exited))
 }
 
 fn listed_running(platform: &impl Platform, group: u32) -> io::Result<Vec<u32>> {
@@ -202,6 +282,7 @@ fn signal(
             return Err(GroupStop::Unconfirmed {
                 kind: std::io::ErrorKind::NotFound,
                 detail: format!("组长 {} 已不是记录的那个进程，未再发信号", recorded.pid),
+                forced: false,
             });
         }
     }
@@ -213,12 +294,14 @@ fn unconfirmed(error: &io::Error, what: &str) -> GroupStop {
     GroupStop::Unconfirmed {
         kind: error.kind(),
         detail: format!("{what}：{error}"),
+        forced: false,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
+    use std::collections::VecDeque;
     use std::path::{Path, PathBuf};
 
     use super::*;
@@ -230,6 +313,14 @@ mod tests {
         member: io::Result<Option<RunningProcess>>,
         signals: RefCell<Vec<GroupSignal>>,
         hidden: std::cell::Cell<u32>,
+        probe_error: Option<i32>,
+        exit_on: Option<GroupSignal>,
+        listings: RefCell<VecDeque<Vec<u32>>>,
+        exited: RefCell<VecDeque<io::Result<Option<ProcessIdentity>>>>,
+        running_reads: std::cell::Cell<u32>,
+        fail_on_read: Option<u32>,
+        fail_after: Option<GroupSignal>,
+        leader_exit: io::Result<bool>,
     }
 
     impl Stubborn {
@@ -244,22 +335,54 @@ mod tests {
                 })),
                 signals: RefCell::default(),
                 hidden: std::cell::Cell::new(0),
+                probe_error: None,
+                exit_on: None,
+                listings: RefCell::default(),
+                exited: RefCell::default(),
+                running_reads: std::cell::Cell::new(0),
+                fail_on_read: None,
+                fail_after: None,
+                leader_exit: Ok(false),
             }
         }
     }
 
     impl Platform for Stubborn {
-        fn signal_process_group(&self, _leader: u32, signal: GroupSignal) -> io::Result<bool> {
+        fn signal_process_group(&self, leader: u32, signal: GroupSignal) -> io::Result<bool> {
+            assert_eq!(leader, 42, "never signal another group");
             self.signals.borrow_mut().push(signal);
             Ok(true)
         }
-        fn running_process(&self, _pid: u32) -> io::Result<Option<RunningProcess>> {
+        fn running_process(&self, pid: u32) -> io::Result<Option<RunningProcess>> {
+            let read = self.running_reads.get() + 1;
+            self.running_reads.set(read);
+            if self.fail_on_read == Some(read)
+                || self
+                    .fail_after
+                    .is_some_and(|signal| self.signals.borrow().contains(&signal))
+            {
+                return Err(io::Error::from(io::ErrorKind::PermissionDenied));
+            }
+            if pid == 42
+                || self
+                    .exit_on
+                    .is_some_and(|signal| self.signals.borrow().contains(&signal))
+            {
+                return Ok(None);
+            }
             match &self.member {
                 Ok(member) => Ok(*member),
                 Err(e) => Err(io::Error::from(e.kind())),
             }
         }
+        fn exited_member(&self, _: u32, group: u32) -> io::Result<Option<ProcessIdentity>> {
+            assert_eq!(group, 42);
+            self.exited.borrow_mut().pop_front().unwrap_or(Ok(None))
+        }
         fn process_group_members(&self, _group: u32) -> io::Result<Vec<u32>> {
+            if let Some(listing) = self.listings.borrow_mut().pop_front() {
+                return Ok(listing);
+            }
             if self.hidden.get() > 0 {
                 self.hidden.set(self.hidden.get() - 1);
                 return Ok(vec![]);
@@ -299,13 +422,19 @@ mod tests {
             unreachable!()
         }
         fn process_group_alive(&self, _: u32) -> io::Result<bool> {
-            Ok(matches!(&self.member, Ok(Some(m)) if m.group == 42))
+            if let Some(errno) = self.probe_error {
+                return Err(io::Error::from_raw_os_error(errno));
+            }
+            Ok(self.running_process(43)?.is_some_and(|m| m.group == 42))
         }
         fn exit_cause(&self, _: std::process::ExitStatus) -> ExitCause {
             unreachable!()
         }
         fn child_exited(&self, _: u32) -> io::Result<bool> {
-            unreachable!()
+            match &self.leader_exit {
+                Ok(exited) => Ok(*exited),
+                Err(e) => Err(io::Error::from(e.kind())),
+            }
         }
         fn wait_child_exited(&self, _: u32) -> io::Result<()> {
             unreachable!()
@@ -348,6 +477,176 @@ mod tests {
     };
 
     #[tokio::test]
+    async fn visibility_gap_with_a_denied_probe_does_not_confirm_collection() {
+        for errno in [libc::EPERM, libc::EACCES] {
+            let platform = Stubborn {
+                hidden: std::cell::Cell::new(1),
+                probe_error: Some(errno),
+                ..Stubborn::running()
+            };
+            let stopped = stop_group(&platform, 42, Leader::Owned, BRIEF).await;
+            assert_eq!(platform.process_group_members(42).unwrap(), vec![43]);
+            assert!(platform.signals.borrow().is_empty());
+            assert!(
+                matches!(
+                    stopped,
+                    GroupStop::Unconfirmed {
+                        kind: io::ErrorKind::PermissionDenied,
+                        ..
+                    }
+                ),
+                "owned group member 43 is still running after a denied probe; returned {stopped:?}, errno={errno}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn an_answering_group_hidden_by_two_listings_stays_unconfirmed() {
+        let platform = Stubborn {
+            hidden: std::cell::Cell::new(2),
+            ..Stubborn::running()
+        };
+
+        let stopped = stop_group(&platform, 42, Leader::Owned, BRIEF).await;
+
+        assert!(
+            matches!(stopped, GroupStop::Unconfirmed { .. }),
+            "{stopped:?}"
+        );
+        assert!(platform.signals.borrow().is_empty());
+        assert_eq!(platform.process_group_members(42).unwrap(), vec![43]);
+    }
+
+    #[tokio::test]
+    async fn a_dead_listing_cannot_hide_a_live_member_after_a_denied_probe() {
+        let platform = Stubborn {
+            listings: RefCell::new(VecDeque::from([vec![42]])),
+            probe_error: Some(libc::EPERM),
+            ..Stubborn::running()
+        };
+
+        let stopped = stop_group(&platform, 42, Leader::Owned, BRIEF).await;
+
+        assert!(
+            matches!(stopped, GroupStop::Unconfirmed { .. }),
+            "{stopped:?}"
+        );
+        assert!(platform.signals.borrow().is_empty());
+        assert_eq!(platform.process_group_members(42).unwrap(), vec![43]);
+    }
+
+    fn zombie() -> ProcessIdentity {
+        ProcessIdentity {
+            pid: 42,
+            started_micros: 7,
+        }
+    }
+
+    fn zombies_with(after: Vec<u32>, proofs: Vec<io::Result<Option<ProcessIdentity>>>) -> Stubborn {
+        Stubborn {
+            listings: RefCell::new(VecDeque::from([vec![42], vec![42], after])),
+            exited: RefCell::new(proofs.into()),
+            probe_error: Some(libc::EPERM),
+            ..Stubborn::running()
+        }
+    }
+
+    #[tokio::test]
+    async fn only_the_same_verified_zombies_in_both_snapshots_confirm_collection() {
+        let platform = zombies_with(vec![42], vec![Ok(Some(zombie())), Ok(Some(zombie()))]);
+        assert_eq!(
+            stop_group(&platform, 42, Leader::Owned, BRIEF).await,
+            GroupStop::Collected { forced: false }
+        );
+        assert!(platform.signals.borrow().is_empty());
+    }
+
+    #[tokio::test]
+    async fn changed_or_unverifiable_zombies_never_confirm_a_denied_probe() {
+        let changed = ProcessIdentity {
+            started_micros: 8,
+            ..zombie()
+        };
+        let cases = [
+            (
+                "new live member",
+                vec![42, 43],
+                vec![Ok(Some(zombie())), Ok(Some(zombie())), Ok(None)],
+            ),
+            ("member disappeared", vec![], vec![Ok(Some(zombie()))]),
+            (
+                "member moved or vanished",
+                vec![42],
+                vec![Ok(Some(zombie())), Ok(None)],
+            ),
+            (
+                "identity reused",
+                vec![42],
+                vec![Ok(Some(zombie())), Ok(Some(changed))],
+            ),
+            (
+                "proof denied",
+                vec![42],
+                vec![Err(io::Error::from(io::ErrorKind::PermissionDenied))],
+            ),
+        ];
+        for (reason, after, proofs) in cases {
+            let platform = zombies_with(after, proofs);
+            let stopped = stop_group(&platform, 42, Leader::Owned, BRIEF).await;
+            assert!(
+                matches!(stopped, GroupStop::Unconfirmed { .. }),
+                "{reason}: {stopped:?}"
+            );
+            assert!(platform.signals.borrow().is_empty(), "{reason}: no signal");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_non_permission_probe_error_is_not_replaced_by_zombie_proof() {
+        let platform = Stubborn {
+            probe_error: Some(libc::EINTR),
+            ..zombies_with(vec![42], vec![Ok(Some(zombie())), Ok(Some(zombie()))])
+        };
+        let stopped = stop_group(&platform, 42, Leader::Owned, BRIEF).await;
+        assert!(
+            matches!(
+                stopped,
+                GroupStop::Unconfirmed {
+                    kind: io::ErrorKind::Interrupted,
+                    ..
+                }
+            ),
+            "{stopped:?}"
+        );
+        assert!(platform.signals.borrow().is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline() {
+        use std::future::Future;
+        use std::task::{Context, Poll, Waker};
+        let platform = Stubborn::running();
+        let mut stopping = Box::pin(stop_group(&platform, 42, Leader::Owned, BRIEF));
+        let mut context = Context::from_waker(Waker::noop());
+        assert!(stopping.as_mut().poll(&mut context).is_pending());
+        assert_eq!(*platform.signals.borrow(), vec![GroupSignal::Terminate]);
+
+        tokio::time::advance(BRIEF.grace).await;
+        assert!(stopping.as_mut().poll(&mut context).is_pending());
+        assert_eq!(
+            platform.signals.borrow().get(1),
+            Some(&GroupSignal::Kill),
+            "grace ended exactly now"
+        );
+
+        tokio::time::advance(BRIEF.kill_wait).await;
+        assert!(
+            matches!(stopping.as_mut().poll(&mut context), Poll::Ready(GroupStop::Lingering(pids)) if pids == vec![43]),
+            "stop must end at the kill deadline"
+        );
+    }
+
+    #[tokio::test]
     async fn a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected() {
         let platform = Stubborn::running();
 
@@ -359,6 +658,176 @@ mod tests {
         assert!(
             signals.len() > 2 && signals[1..].iter().all(|s| *s == GroupSignal::Kill),
             "then kill again and again: {signals:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn cooperative_and_forced_exits_preserve_which_signal_finished_the_group() {
+        for (exit_on, forced) in [(GroupSignal::Terminate, false), (GroupSignal::Kill, true)] {
+            let platform = Stubborn {
+                exit_on: Some(exit_on),
+                ..Stubborn::running()
+            };
+            let stopped = stop_group(&platform, 42, Leader::Owned, BRIEF).await;
+            assert_eq!(stopped, GroupStop::Collected { forced });
+            assert_eq!(platform.signals.borrow().last(), Some(&exit_on));
+        }
+    }
+
+    #[tokio::test]
+    async fn an_unverified_recorded_leader_never_receives_a_signal() {
+        for plan in [
+            BRIEF,
+            StopPlan {
+                grace: Duration::ZERO,
+                ..BRIEF
+            },
+        ] {
+            let platform = Stubborn::running();
+            let recorded = ProcessIdentity {
+                pid: 42,
+                started_micros: 7,
+            };
+            let stopped = stop_group(&platform, 42, Leader::Recorded(recorded), plan).await;
+            assert!(
+                matches!(
+                    stopped,
+                    GroupStop::Unconfirmed {
+                        kind: io::ErrorKind::NotFound,
+                        forced: false,
+                        ..
+                    }
+                ),
+                "{stopped:?}"
+            );
+            assert!(
+                platform.signals.borrow().is_empty(),
+                "unverified group must not be signalled"
+            );
+        }
+    }
+
+    fn denied_stop(forced: bool) -> GroupStop {
+        GroupStop::Unconfirmed {
+            kind: io::ErrorKind::PermissionDenied,
+            detail: "probe denied".into(),
+            forced,
+        }
+    }
+
+    #[test]
+    fn an_owned_exit_is_confirmed_only_with_both_exit_and_group_proof() {
+        for forced in [false, true] {
+            let gone = Stubborn {
+                member: Ok(None),
+                leader_exit: Ok(true),
+                ..Stubborn::running()
+            };
+            assert_eq!(
+                confirm_owned_group(&gone, 42, denied_stop(forced)),
+                GroupStop::Collected { forced }
+            );
+            let zombie = Stubborn {
+                leader_exit: Ok(true),
+                ..zombies_with(vec![42], vec![Ok(Some(zombie())), Ok(Some(zombie()))])
+            };
+            assert_eq!(
+                confirm_owned_group(&zombie, 42, denied_stop(forced)),
+                GroupStop::Collected { forced }
+            );
+        }
+        let cases = [
+            ("leader still running", Stubborn::running()),
+            (
+                "leader cannot be observed",
+                Stubborn {
+                    leader_exit: Err(io::Error::from(io::ErrorKind::PermissionDenied)),
+                    ..Stubborn::running()
+                },
+            ),
+            (
+                "live descendant",
+                Stubborn {
+                    leader_exit: Ok(true),
+                    ..Stubborn::running()
+                },
+            ),
+            (
+                "group still unverifiable",
+                Stubborn {
+                    member: Ok(None),
+                    leader_exit: Ok(true),
+                    probe_error: Some(libc::EPERM),
+                    ..Stubborn::running()
+                },
+            ),
+        ];
+        for (reason, platform) in cases {
+            assert_eq!(
+                confirm_owned_group(&platform, 42, denied_stop(true)),
+                denied_stop(true),
+                "{reason}"
+            );
+            assert!(
+                platform.signals.borrow().is_empty(),
+                "recheck only observes"
+            );
+        }
+    }
+
+    #[test]
+    fn an_owned_exit_does_not_reinterpret_other_failures() {
+        let platform = Stubborn {
+            member: Ok(None),
+            leader_exit: Ok(true),
+            ..Stubborn::running()
+        };
+        for kind in [
+            io::ErrorKind::NotFound,
+            io::ErrorKind::Interrupted,
+            io::ErrorKind::Other,
+        ] {
+            let stopped = GroupStop::Unconfirmed {
+                kind,
+                detail: "identity or observation failure".into(),
+                forced: true,
+            };
+            assert_eq!(confirm_owned_group(&platform, 42, stopped.clone()), stopped);
+        }
+        let lingering = GroupStop::Lingering(vec![43]);
+        assert_eq!(
+            confirm_owned_group(&platform, 42, lingering.clone()),
+            lingering
+        );
+        assert!(platform.signals.borrow().is_empty());
+    }
+
+    #[tokio::test]
+    async fn an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted() {
+        let plan = StopPlan {
+            grace: Duration::ZERO,
+            ..BRIEF
+        };
+        let before = Stubborn {
+            fail_on_read: Some(2),
+            ..Stubborn::running()
+        };
+        let unconfirmed = stop_group(&before, 42, Leader::Owned, plan).await;
+        assert!(
+            matches!(unconfirmed, GroupStop::Unconfirmed { forced: false, .. }),
+            "{unconfirmed:?}"
+        );
+        assert!(before.signals.borrow().is_empty());
+
+        let after = Stubborn {
+            fail_after: Some(GroupSignal::Kill),
+            ..Stubborn::running()
+        };
+        let unconfirmed = stop_group(&after, 42, Leader::Owned, plan).await;
+        assert_eq!(*after.signals.borrow(), vec![GroupSignal::Kill]);
+        assert!(
+            matches!(unconfirmed, GroupStop::Unconfirmed { forced: true, .. }),
+            "the attempted kill must survive loss of observation: {unconfirmed:?}"
         );
     }
 

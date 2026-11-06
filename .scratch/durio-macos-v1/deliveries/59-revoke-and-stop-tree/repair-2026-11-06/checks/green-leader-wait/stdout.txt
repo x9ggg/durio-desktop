@@ -1,0 +1,7 @@
+
+running 2 tests
+test collection_tests::an_exit_already_observed_is_not_polled_or_delayed_again ... ok
+test collection_tests::waiting_for_a_leader_has_its_own_finite_deadline ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

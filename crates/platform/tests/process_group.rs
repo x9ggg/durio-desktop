@@ -207,6 +207,11 @@ async fn a_running_process_is_known_by_its_start_and_group_and_an_exited_unreape
     let platform = durio_platform::current();
 
     let running = platform.running_process(pid).unwrap().expect("it runs");
+    assert_eq!(
+        platform.exited_member(pid, pid).unwrap(),
+        None,
+        "live is not zombie"
+    );
     let members = platform.process_group_members(pid).unwrap();
     let exited_while_running = platform.child_exited(pid).unwrap();
     platform
@@ -229,6 +234,15 @@ async fn a_running_process_is_known_by_its_start_and_group_and_an_exited_unreape
         "an exited process no longer runs"
     );
     assert_eq!(
+        platform.exited_member(pid, pid).unwrap(),
+        Some(running.identity)
+    );
+    assert_eq!(
+        platform.exited_member(pid, pid + 1).unwrap(),
+        None,
+        "wrong group is no proof"
+    );
+    assert_eq!(
         platform.process_group_members(pid).unwrap(),
         [pid],
         "until it is reaped its pid still holds the group"
@@ -239,9 +253,38 @@ async fn a_running_process_is_known_by_its_start_and_group_and_an_exited_unreape
     );
     child.wait().await.unwrap();
     assert_eq!(
+        platform.exited_member(pid, pid).unwrap(),
+        None,
+        "reaped is no proof"
+    );
+    assert_eq!(
         platform.process_group_members(pid).unwrap(),
         Vec::<u32>::new()
     );
+}
+
+#[tokio::test]
+async fn an_owned_unreaped_zombie_group_is_collected_without_waiting_for_reaping() {
+    let before = now_micros();
+    let (mut child, pid) = spawn_group("exit 0");
+    let platform = durio_platform::current();
+    exited_unreaped(pid).await;
+    let proof = platform
+        .exited_member(pid, pid)
+        .unwrap()
+        .expect("same-group zombie");
+    assert_eq!(platform.running_process(pid).unwrap(), None);
+    assert_eq!(platform.exited_member(pid, pid + 1).unwrap(), None);
+    assert!(
+        (before.saturating_sub(1_000_000)..=now_micros()).contains(&proof.started_micros),
+        "zombie start must be its actual start: {proof:?}"
+    );
+    let stopped = stop_group(&platform, pid, Leader::Owned, QUICK).await;
+    let reaped = child.wait().await.unwrap();
+    assert_eq!(platform.exited_member(pid, pid).unwrap(), None);
+    assert_eq!(proof.pid, pid);
+    assert_eq!(stopped, GroupStop::Collected { forced: false });
+    assert!(reaped.success());
 }
 
 #[tokio::test]

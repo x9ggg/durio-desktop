@@ -1,0 +1,11 @@
+--- a/crates/platform/src/group.rs
++++ b/crates/platform/src/group.rs
+@@ -167,7 +167,7 @@
+             return Ok(GroupStop::Lingering(running));
+         }
+         send(GroupSignal::Kill).map_err(|stopped| stopped.after_kill(attempted))?;
+-        attempted = true;
++        attempted = false;
+         tokio::time::sleep(KILL_POLL).await;
+     }
+ }

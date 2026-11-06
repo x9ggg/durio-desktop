@@ -1,0 +1,11 @@
+--- a/crates/supervisor/src/main.rs
++++ b/crates/supervisor/src/main.rs
+@@ -357,7 +357,7 @@
+     // 此时只读重核不会遇到 PID／组号复用。拿到组长退出本身不把残留提升为已收束。
+     wait_for_exit(&mut exit).await;
+     (
+-        confirm_owned_group(&platform, leader, collection),
++        collection,
+         plan,
+         requested,
+     )
