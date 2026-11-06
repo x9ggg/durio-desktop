@@ -1,0 +1,11 @@
+error[E0308]: mismatched types
+  --> apps/desktop/src-tauri/src/write_lease.rs:73:22
+   |
+73 |             changed: watch::channel(()).1,
+   |                      ^^^^^^^^^^^^^^^^^^^^ expected `Sender<()>`, found `Receiver<()>`
+   |
+   = note: expected struct `tokio::sync::watch::Sender<()>`
+              found struct `tokio::sync::watch::Receiver<()>`
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error

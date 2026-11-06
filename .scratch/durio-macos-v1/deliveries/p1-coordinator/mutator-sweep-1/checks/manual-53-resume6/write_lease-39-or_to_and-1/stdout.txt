@@ -1,0 +1,92 @@
+
+running 57 tests
+test baseline::tests::a_workspace_root_that_cannot_be_read_is_a_gap_on_the_root ... ok
+test baseline::tests::a_blob_store_that_cannot_save_is_an_error_not_a_gap ... ok
+test baseline::tests::a_link_whose_target_is_not_utf8_is_a_gap ... ok
+test baseline::tests::a_file_changed_while_it_was_read_leaves_a_gap_and_no_saved_version ... ok
+test baseline::tests::entries_added_or_removed_while_a_directory_was_captured_leave_a_gap_on_that_directory ... ok
+test baseline::tests::content_names_and_link_targets_holding_a_known_secret_are_never_saved_and_leave_gaps ... ok
+test baseline::tests::existing_content_is_captured_byte_for_byte_with_its_metadata_and_nothing_is_written_to_the_workspace ... ok
+test baseline::tests::oversized_special_and_unreadable_objects_are_gaps_not_silently_skipped ... ok
+test baseline::tests::ignored_files_are_protected_and_only_git_metadata_and_dependencies_are_excluded ... ok
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... ok
+test restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted ... ok
+test restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory ... ok
+test restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown ... ok
+test restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace ... ok
+test restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content ... ok
+test restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items ... ok
+test restore::tests::an_unconfirmed_result_cannot_be_restored ... ok
+test restore::tests::missing_restore_material_is_a_conflict_not_a_guess ... ok
+test restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items ... ok
+test restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written ... ok
+test restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored ... ok
+test restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else ... ok
+test review::tests::a_batch_keeps_its_first_result ... ok
+test review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link ... ok
+test review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted ... ok
+test review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits ... ok
+test review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits ... ok
+test review::tests::a_view_older_than_the_disk_records_no_acceptance ... ok
+test review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline ... ok
+test review::tests::accepting_a_file_binds_the_decision_to_the_version_shown ... ok
+test review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing ... ok
+test review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance ... ok
+test review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution ... ok
+test review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed ... ok
+test review::tests::only_the_batchs_own_changes_can_be_accepted ... ok
+test review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations ... ok
+test review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept ... ok
+test review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now ... ok
+test run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs ... ok
+test run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself ... ok
+test run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs ... ok
+test run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline ... FAILED
+test store::batches::tests::a_baseline_that_cannot_be_written_leaves_the_batch_capturing_and_no_partial_checkpoint ... ok
+test store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope ... ok
+test store::batches::tests::a_batch_needs_a_recorded_run ... ok
+test store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap ... ok
+test store::batches::tests::an_unreadable_gap_record_is_an_error_not_a_complete_baseline ... ok
+test store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity ... ok
+test store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one ... ok
+test run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline ... ok
+test write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases ... ok
+test write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership ... FAILED
+test write_lease::tests::separate_directories_are_written_at_the_same_time ... ok
+test write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves ... FAILED
+test run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there ... ok
+test run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs ... ok
+test store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline ... ok
+
+failures:
+
+---- run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 72537 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae42-d76c-740d-a8d2-c27c2a39379e", pid: 72538, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 73749 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline' (455433382) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3083:5:
+assertion `left == right` failed: no batch before write ownership
+  left: [ChangeBatchView { id: "01a1ae42-dc9c-77ae-90ae-6c0140850489", seq: 1, workspace_id: "01a1ae42-db7d-7427-950b-57d6f0d17e8e", state: Released, opened_at: 1793924979868, ended_at: Some(1793924979953), baseline: Some(BaselineView { checkpoint_id: "01a1ae42-dca0-734d-941f-91bae7869387", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpqJwdh1/packages/web", captured_at: 1793924979872, files: 1, directories: 0, symlinks: 0, bytes: 23, exclusions: [], gaps: [] }) }]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership stdout ----
+
+thread 'write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership' (455438897) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:51:5:
+the child lies inside the parent
+
+---- write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves stdout ----
+
+thread 'write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves' (455438899) panicked at apps/desktop/src-tauri/src/write_lease/tests.rs:105:5:
+/w/app/src does not overtake the earlier waiter for /w/app
+
+
+failures:
+    run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline
+    write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership
+    write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves
+
+test result: FAILED. 54 passed; 3 failed; 0 ignored; 0 measured; 643 filtered out; finished in 4.98s
+

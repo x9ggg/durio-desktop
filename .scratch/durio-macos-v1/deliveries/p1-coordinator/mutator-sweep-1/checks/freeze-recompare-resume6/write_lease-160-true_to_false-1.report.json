@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-53-resume6/baseline/receipt.json",
+    "sha256": "d61108186009e0535eea303ab02efdc860538d3255187dd69afd4e5a3010e93f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-53-resume6/write_lease-160-true_to_false-1/receipt.json",
+    "sha256": "ad24d93396a698a0412cf316ab6cca16766ce28b7b81045c269f4087f4cb0636"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/write_lease.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed"
+  ],
+  "killedBy": [
+    "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace"
+  ]
+}

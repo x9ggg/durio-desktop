@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index 6e16e7f2..80fa4d3c 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -2359,7 +2359,7 @@ impl RunManager {
+         scope: &WriteScope,
+         lease: WriteLease,
+     ) -> Result<HeldBatch, ToolExecResult> {
+-        let run_id = &key.0;
++        let run_id = &key.1;
+         let unrecorded = |detail: String| {
+             let _ = self.not_started(key, tool_call_id, redactor, format!("{detail}，命令未执行"));
+             self.refuse_for_gap(run_id, &detail)

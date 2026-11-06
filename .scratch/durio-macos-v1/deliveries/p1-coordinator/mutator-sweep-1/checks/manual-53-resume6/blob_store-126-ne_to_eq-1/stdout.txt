@@ -1,0 +1,165 @@
+
+running 57 tests
+test baseline::tests::a_link_whose_target_is_not_utf8_is_a_gap ... ok
+test baseline::tests::a_blob_store_that_cannot_save_is_an_error_not_a_gap ... ok
+test baseline::tests::a_workspace_root_that_cannot_be_read_is_a_gap_on_the_root ... ok
+test baseline::tests::a_file_changed_while_it_was_read_leaves_a_gap_and_no_saved_version ... ok
+test baseline::tests::entries_added_or_removed_while_a_directory_was_captured_leave_a_gap_on_that_directory ... ok
+test baseline::tests::content_names_and_link_targets_holding_a_known_secret_are_never_saved_and_leave_gaps ... ok
+test baseline::tests::existing_content_is_captured_byte_for_byte_with_its_metadata_and_nothing_is_written_to_the_workspace ... ok
+test baseline::tests::oversized_special_and_unreadable_objects_are_gaps_not_silently_skipped ... ok
+test baseline::tests::ignored_files_are_protected_and_only_git_metadata_and_dependencies_are_excluded ... ok
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... FAILED
+test restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory ... FAILED
+test restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown ... FAILED
+test restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted ... ok
+test restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace ... ok
+test restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content ... FAILED
+test restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items ... ok
+test restore::tests::an_unconfirmed_result_cannot_be_restored ... ok
+test restore::tests::missing_restore_material_is_a_conflict_not_a_guess ... ok
+test restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items ... FAILED
+test restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored ... FAILED
+test restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else ... FAILED
+test review::tests::a_batch_keeps_its_first_result ... ok
+test review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link ... ok
+test review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted ... ok
+test review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits ... ok
+test review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits ... ok
+test review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline ... ok
+test review::tests::a_view_older_than_the_disk_records_no_acceptance ... ok
+test review::tests::accepting_a_file_binds_the_decision_to_the_version_shown ... ok
+test review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing ... ok
+test review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance ... ok
+test review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution ... ok
+test review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed ... ok
+test review::tests::only_the_batchs_own_changes_can_be_accepted ... ok
+test review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations ... ok
+test review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now ... FAILED
+test review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept ... ok
+test run_manager::tests::a_second_command_in_the_same_run_reuses_its_open_batch_instead_of_waiting_for_itself ... ok
+test run_manager::tests::a_queued_command_whose_call_is_cancelled_leaves_the_queue_and_never_runs ... ok
+test run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline ... FAILED
+test run_manager::tests::an_incomplete_baseline_blocks_the_batch_and_the_command_never_runs ... ok
+test run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there ... FAILED
+test store::batches::tests::a_baseline_that_cannot_be_written_leaves_the_batch_capturing_and_no_partial_checkpoint ... ok
+test store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope ... ok
+test store::batches::tests::a_batch_needs_a_recorded_run ... ok
+test store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap ... ok
+test store::batches::tests::an_unreadable_gap_record_is_an_error_not_a_complete_baseline ... ok
+test store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity ... FAILED
+test store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one ... ok
+test run_manager::tests::when_the_baseline_cannot_be_recorded_the_command_never_runs_and_the_batch_shows_no_baseline ... ok
+test write_lease::tests::a_second_writer_in_the_same_workspace_waits_until_the_first_releases ... ok
+test write_lease::tests::nested_workspaces_and_one_directory_registered_twice_share_one_write_ownership ... ok
+test write_lease::tests::separate_directories_are_written_at_the_same_time ... ok
+test write_lease::tests::waiters_are_served_in_order_nobody_overtakes_an_overlapping_waiter_and_one_who_gives_up_leaves ... ok
+test store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline ... ok
+test run_manager::tests::when_the_change_batch_cannot_be_recorded_the_command_never_runs ... ok
+test restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written ... FAILED
+
+failures:
+
+---- restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended stdout ----
+
+thread 'restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended' (455684724) panicked at apps/desktop/src-tauri/src/restore/tests.rs:508:5:
+assertion `left == right` failed: [("a.txt", Some(Conflict { conflict: MaterialMissing { detail: "基线内容不可用（a.txt，Blob 0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411）：内容与标识不符" } })), ("c.txt", Some(Conflict { conflict: MaterialMissing { detail: "基线内容不可用（c.txt，Blob 1b35060c33bd673408add98a1e47d4b5e7916e529207c38100b39af08358444f）：内容与标识不符" } })), ("locked/b.txt", Some(Conflict { conflict: MaterialMissing { detail: "基线内容不可用（locked/b.txt，Blob e10a1287bfc72ab847878fa7737ea038aa327a3920d6c8c28b8e6484e013e913）：内容与标识不符" } }))]
+  left: Held
+ right: Partial
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory stdout ----
+
+thread 'restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory' (455684822) panicked at apps/desktop/src-tauri/src/restore/tests.rs:998:5:
+assertion `left == right` failed: [("a-new.txt", Some(Conflict { conflict: MaterialMissing { detail: "基线内容不可用（zdir/old.txt，Blob 9b768e5ac553775668331195724787df796e1e7dd81977837f7bc74189e8b27a）：内容与标识不符" } })), ("zdir", Some(Untouched { detail: "同批有冲突，整批暂缓" }))]
+  left: Held
+ right: Restored
+
+---- restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown stdout ----
+
+thread 'restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown' (455684919) panicked at apps/desktop/src-tauri/src/restore/tests.rs:911:5:
+assertion `left == right` failed
+  left: Held
+ right: NothingRestored
+
+---- restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content stdout ----
+
+thread 'restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content' (455685492) panicked at apps/desktop/src-tauri/src/restore/tests.rs:786:5:
+assertion `left == right` failed
+  left: Held
+ right: Restored
+
+---- restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items stdout ----
+
+thread 'restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items' (455686333) panicked at apps/desktop/src-tauri/src/restore/tests.rs:324:5:
+assertion failed: matches!(outcome_of(&held, "a.txt"), RestoreItemOutcome::Untouched { .. })
+
+---- restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored stdout ----
+
+thread 'restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored' (455686805) panicked at apps/desktop/src-tauri/src/restore/tests.rs:876:10:
+a notice
+
+---- restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else stdout ----
+
+thread 'restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else' (455686426) panicked at apps/desktop/src-tauri/src/restore/tests.rs:208:5:
+assertion `left == right` failed: RestoreRecord { id: "01a1ae44-d3ef-7645-896b-a5f1f32a061b", batch_id: "01a1ae44-d3a6-77a7-9a15-52e684825867", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1ae44-d3e5-7737-b6b9-dd0740b0e395", requested_at: 1793925108719, ended_at: Some(1793925108725), state: Held, items: [RestoreItem { path: "docs", change: Deleted, target: Directory, before: Read { version: Absent }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "docs/a.md", change: Deleted, target: File { sha256: "30a4ab973ef8fd561d930d55502df855108ca0b081454b0e761d5141f3778780", size: 4 }, before: Read { version: Absent }, outcome: Some(Conflict { conflict: MaterialMissing { detail: "基线内容不可用（docs/a.md，Blob 30a4ab973ef8fd561d930d55502df855108ca0b081454b0e761d5141f3778780）：内容与标识不符" } }) }, RestoreItem { path: "edit.txt", change: Modified, target: File { sha256: "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf", size: 3 }, before: Read { version: File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 } }, outcome: Some(Conflict { conflict: MaterialMissing { detail: "基线内容不可用（edit.txt，Blob 2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf）：内容与标识不符" } }) }, RestoreItem { path: "gone.txt", change: Deleted, target: File { sha256: "4b9f2c32577beb1ebc8ab2a1e226faaa9176a81cd4eedbaa22f8a0db919972b5", size: 5 }, before: Read { version: Absent }, outcome: Some(Conflict { conflict: MaterialMissing { detail: "基线内容不可用（gone.txt，Blob 4b9f2c32577beb1ebc8ab2a1e226faaa9176a81cd4eedbaa22f8a0db919972b5）：内容与标识不符" } }) }, RestoreItem { path: "link", change: Modified, target: Symlink { target: "edit.txt" }, before: Read { version: Symlink { target: "made.txt" } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "new.txt", change: Renamed { from: "old.txt" }, target: File { sha256: "2c85ab0700b597297552509665d1f5a95111d16c5416fdc88d5bb85fcf4d0017", size: 6 }, before: Read { version: File { sha256: "2c85ab0700b597297552509665d1f5a95111d16c5416fdc88d5bb85fcf4d0017", size: 6 } }, outcome: Some(Conflict { conflict: MaterialMissing { detail: "基线内容不可用（old.txt，Blob 2c85ab0700b597297552509665d1f5a95111d16c5416fdc88d5bb85fcf4d0017）：内容与标识不符" } }) }, RestoreItem { path: "newdir/x.txt", change: Created, target: Absent, before: Read { version: File { sha256: "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac", size: 2 } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "newdir", change: Created, target: Absent, before: Read { version: Directory }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }, RestoreItem { path: "made.txt", change: Created, target: Absent, before: Read { version: File { sha256: "9ccbd3f1b19a1cdfd8d7c6ae48e9e822e2345f5be1a6187b19e41486c6941004", size: 5 } }, outcome: Some(Untouched { detail: "同批有冲突，整批暂缓" }) }] }
+  left: Held
+ right: Restored
+
+---- review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now stdout ----
+
+thread 'review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now' (455688481) panicked at apps/desktop/src-tauri/src/review/tests.rs:605:5:
+assertion `left == right` failed
+  left: Unreadable { detail: "基线内容不可用（edit.txt，Blob 9060554863a62b9db5f726216876654e561896071d2e6480f2048b70e0fdadb9）：内容与标识不符" }
+ right: Text { version: File { sha256: "9060554863a62b9db5f726216876654e561896071d2e6480f2048b70e0fdadb9", size: 14 }, text: "line 1\nline 2\n" }
+
+---- run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 99003 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae44-d8ad-7521-b19d-2d1ab4b41eb2", pid: 99007, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 186 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 1504 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline' (455688953) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3095:5:
+assertion `left == right` failed: RunDetail { run: RunSummary { id: "01a1ae44-dd6c-73f1-955a-9675ffa0e52b", task_id: "01a1ae44-dd6c-73f1-955a-9677fdca4dd3", session_id: "01a1ae44-dd6c-73f1-955a-96768456b683", turn_id: "01a1ae44-dd6c-73f1-955a-9679e7f0ad6a", turn_seq: 1, workspace_id: "01a1ae44-dc8d-777f-8238-68559e5c18e3", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp7k4X6F/packages/web", input: "durio-fake:shell-ok", status: Failed { stage: Model, detail: "This operation was aborted" }, output: None, trace_gap: Some("工具输出读取失败（Blob 319cca7512617242e2c4285c74864a435994e2ceaf661f479711b7e1b9fe609b）：内容与标识不符"), accepted_at: 1793925111148, ended_at: Some(1793925111809), model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:49933/v1", relay_endpoint: "http://127.0.0.1:49944/runs/01a1ae44-dd6c-73f1-955a-9675ffa0e52b/v1", credential_source: Some("环境变量 DURIO_FAKE_UPSTREAM_KEY"), model_source: Some(Environment), parameters: Some(ModelParameters { limits: ModelLimits { context_window: 128000, max_output_tokens: 16384, reasoning: false }, source: AdapterDefault, rules_version: None }) }, model_requests: [ModelRequestView { id: "01a1ae44-dd7e-7175-b68b-26b7691f0784", seq: 1, attempts: [AttemptView { id: "01a1ae44-dd7e-7175-b68b-26b836020714", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793925111166, sent_at: Some(1793925111170), http_status: Some(200), ended_at: Some(1793925111185), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None, late: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [ToolCallView { id: "01a1ae44-dd9c-74d4-8ffc-4f1289e656a0", seq: 1, provider_call_id: "call_synthetic_shell-ok|fc_synthetic_1", model_call_id: "call_synthetic_shell-ok", tool: "bash", command: "echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp7k4X6F/packages/web", executor: "executionSupervisor", supervisor_pid: Some(1504), grant: Some(ExecutionGrant { read_write: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp7k4X6F/packages/web", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp0jwtto/home", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp0jwtto/tmp/01a1ae44-dd6c-73f1-955a-9675ffa0e52b"], read_only: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpifqumi/brew"], home: "/Users/nineofour", denied: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpNMTNkg", "/Users/nineofour/Library/Keychains"], mach_services: ["com.apple.trustd.agent", "com.apple.FSEvents"], listen: [] }), access: [], proposed_by: "01a1ae44-dd7e-7175-b68b-26b7691f0784", result_request_id: None, state: Exited { exit_code: 0, signal: None }, stop_requested: false, host_stop: None, process_leader: Some(1507), collection: Some(Collected { forced: false }), requested_at: 1793925111196, ended_at: Some(1793925111807), output_bytes: Some(1037) }], change_batches: [ChangeBatchView { id: "01a1ae44-dfd3-71c9-984c-30b6385ba1c0", seq: 1, workspace_id: "01a1ae44-dc8d-777f-8238-68559e5c18e3", state: Released, opened_at: 1793925111763, ended_at: Some(1793925111809), baseline: Some(BaselineView { checkpoint_id: "01a1ae44-dfd4-77ae-a8fb-7a71c03ef8de", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp7k4X6F/packages/web", captured_at: 1793925111764, files: 1, directories: 0, symlinks: 0, bytes: 23, exclusions: [], gaps: [] }) }], turn: TurnView { id: "01a1ae44-dd6c-73f1-955a-9679e7f0ad6a", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [], controls: [] }
+  left: Failed { stage: Model, detail: "This operation was aborted" }
+ right: Completed
+
+---- run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 940 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae44-de7f-7716-a727-a64a7e4f1d92", pid: 942, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 1895 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there' (455692391) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3018:5:
+assertion `left == right` failed: RunDetail { run: RunSummary { id: "01a1ae44-e0f6-753c-882c-37cb0669d848", task_id: "01a1ae44-e0f6-753c-882c-37cdad05a0d5", session_id: "01a1ae44-e0f6-753c-882c-37cc5d06b066", turn_id: "01a1ae44-e0f6-753c-882c-37cf5e3394e5", turn_seq: 1, workspace_id: "01a1ae44-de3f-76fc-86c6-2d90960519f9", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmphTcrFG", input: "durio-fake:shell-ok", status: Failed { stage: Model, detail: "This operation was aborted" }, output: None, trace_gap: Some("工具输出读取失败（Blob 89afb85c88eb2cc7002cef20f5df44f4a26cfdf9462ac2cdd648dcc2b068660b）：内容与标识不符"), accepted_at: 1793925112054, ended_at: Some(1793925112232), model_request_count: 1, stop_request: None, unsettled_processes: 0, pause: None }, binding: ProviderBinding { agent_provider: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0", model_service: "fake-upstream (test)", model_id: "fake-model", protocol: "openai-responses", upstream_base_url: "http://127.0.0.1:49957/v1", relay_endpoint: "http://127.0.0.1:49962/runs/01a1ae44-e0f6-753c-882c-37cb0669d848/v1", credential_source: Some("环境变量 DURIO_FAKE_UPSTREAM_KEY"), model_source: Some(Environment), parameters: Some(ModelParameters { limits: ModelLimits { context_window: 128000, max_output_tokens: 16384, reasoning: false }, source: AdapterDefault, rules_version: None }) }, model_requests: [ModelRequestView { id: "01a1ae44-e158-7222-a031-bc1ed5c82670", seq: 1, attempts: [AttemptView { id: "01a1ae44-e158-7222-a031-bc1f243cebb9", attempt_no: 1, method: "POST", path: "/responses", state: Completed, recorded_at: 1793925112152, sent_at: Some(1793925112153), http_status: Some(200), ended_at: Some(1793925112163), usage: AttemptUsage { final_report: Some(ReportedUsage { raw: "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}", source: "response.completed", input_tokens: Some(5), cached_input_tokens: Some(0), output_tokens: Some(3), reasoning_tokens: Some(0), total_tokens: Some(8) }), snapshot: None, late: None }, error: None, has_response_record: true }], source_tool_call_ids: [] }], tool_calls: [ToolCallView { id: "01a1ae44-e168-7396-9c3d-a17631a2433b", seq: 1, provider_call_id: "call_synthetic_shell-ok|fc_synthetic_1", model_call_id: "call_synthetic_shell-ok", tool: "bash", command: "echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmphTcrFG", executor: "executionSupervisor", supervisor_pid: Some(1895), grant: Some(ExecutionGrant { read_write: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmphTcrFG", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6PrAd0/home", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6PrAd0/tmp/01a1ae44-e0f6-753c-882c-37cb0669d848"], read_only: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpkYubdt/brew"], home: "/Users/nineofour", denied: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpk3bwFO", "/Users/nineofour/Library/Keychains"], mach_services: ["com.apple.trustd.agent", "com.apple.FSEvents"], listen: [] }), access: [], proposed_by: "01a1ae44-e158-7222-a031-bc1ed5c82670", result_request_id: None, state: Exited { exit_code: 0, signal: None }, stop_requested: false, host_stop: None, process_leader: Some(1914), collection: Some(Collected { forced: false }), requested_at: 1793925112168, ended_at: Some(1793925112221), output_bytes: Some(1011) }], change_batches: [ChangeBatchView { id: "01a1ae44-e169-765b-b8ab-051a5814c652", seq: 1, workspace_id: "01a1ae44-de3f-76fc-86c6-2d90960519f9", state: Released, opened_at: 1793925112169, ended_at: Some(1793925112232), baseline: Some(BaselineView { checkpoint_id: "01a1ae44-e177-7024-a6da-ad4bc94c66bd", root_path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmphTcrFG", captured_at: 1793925112183, files: 3, directories: 1, symlinks: 0, bytes: 53, exclusions: [], gaps: [] }) }], turn: TurnView { id: "01a1ae44-e0f6-753c-882c-37cf5e3394e5", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some("AGENTS.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some("CLAUDE.md"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some("package.json"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f", bytes: 648, truncated: false } }]) }, approvals: [], controls: [] }
+  left: Failed { stage: Model, detail: "This operation was aborted" }
+ right: Completed
+
+---- store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity stdout ----
+
+thread 'store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity' (455695077) panicked at apps/desktop/src-tauri/src/store/batches/tests.rs:327:23:
+called `Result::unwrap()` on an `Err` value: "基线内容不可用（a.txt，Blob 52c3935626c104b2cbc9031291a1c4d56614c38f52072a361d658a58a9c48698）：内容与标识不符"
+
+---- restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written stdout ----
+
+thread 'restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written' (455685712) panicked at apps/desktop/src-tauri/src/restore/tests.rs:689:5:
+the UI was never asked
+
+
+failures:
+    restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended
+    restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory
+    restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown
+    restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content
+    restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written
+    restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items
+    restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else
+    restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored
+    review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now
+    run_manager::tests::a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline
+    run_manager::tests::the_first_command_runs_only_after_a_change_batch_holds_a_complete_baseline_of_what_was_there
+    store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity
+
+test result: FAILED. 45 passed; 12 failed; 0 ignored; 0 measured; 643 filtered out; finished in 8.39s
+

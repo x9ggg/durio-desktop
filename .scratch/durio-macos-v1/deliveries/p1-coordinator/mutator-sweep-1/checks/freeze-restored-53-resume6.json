@@ -1,0 +1,23 @@
+{
+  "checks": [
+    {
+      "receipt": "checks/manual-53-resume6/baseline/receipt.json",
+      "sha256": "d61108186009e0535eea303ab02efdc860538d3255187dd69afd4e5a3010e93f",
+      "verdict": "PASS",
+      "expected_passed": 57
+    },
+    {
+      "receipt": "checks/manual-lease-unit-resume6/baseline/receipt.json",
+      "sha256": "a97984f81b8d90633d83e3c10b799ffb71bc62cb177d59f781de6a585dfcc9f5",
+      "verdict": "PASS",
+      "expected_passed": 4
+    },
+    {
+      "receipt": "checks/restored-53-resume6/baseline/receipt.json",
+      "sha256": "df879792a631b69b3d8a33280c8b9f2b6f3cd1874a4263f6717e382e8fdb5370",
+      "verdict": "PASS",
+      "expected_passed": 57
+    }
+  ],
+  "product_git_diff": "empty"
+}
