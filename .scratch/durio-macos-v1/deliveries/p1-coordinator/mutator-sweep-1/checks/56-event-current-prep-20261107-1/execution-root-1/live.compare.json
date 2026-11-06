@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/execution-root-1/live.baseline/receipt.json",
+    "sha256": "42004b8300fb41fe287325241340eb06f582e4b58417385d28f4e937d6b72025"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/execution-root-1/live.m50/receipt.json",
+    "sha256": "dfac1d6c5af3d4c429bda4b36a3e40f782e5217f39327f2336ee66156a21f939"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "56 live event conflict records a gap before completing"
+  ],
+  "killedBy": [
+    "run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect"
+  ]
+}

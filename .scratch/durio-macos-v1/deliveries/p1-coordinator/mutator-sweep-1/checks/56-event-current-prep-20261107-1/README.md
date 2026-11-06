@@ -26,3 +26,7 @@
 准备过程保留三次静态组装失败：首次状态检查把本档案自身未跟踪文件算入、sha 参数类型错误、resume 缺少 socket_paths 变量；均未启动 Rust 或 fixture，修正后保留已生成材料并完成，没有覆盖旧 prep。`prepare.py` / `resume_after_harness.py` 是一次性历史组装记录，不可重跑覆盖；`verify_preparation.py` 是只读复核入口。
 
 实际 Rust 名称/类型/lifetime、业务结果、资源 proof、artifact 新鲜度、两点 K/S 仍待 root 的执行窗口。没有推送、合并、关票或修改 INT/原 sweep。
+
+## 2026-11-07 实际执行补记
+
+协调者在上述准备提交固定后完成两个 exact 场景共六次实际检查：两项有效 KILLED、各自恢复 PASS，原始输入与资源证明见 [执行结果](RESULT.md)。本文件前文描述准备阶段，不把当时的 false 授权状态改写为已运行；实际激活与各阶段授权原件保存在 execution-root-1。
