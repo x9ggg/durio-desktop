@@ -1,0 +1,91 @@
+{
+  "state": "RUST_WINDOW_RELEASED",
+  "time_utc": "2026-11-06T22:44:57.351923+00:00",
+  "head": "229a53008f6554df0dfdcfb5ee80db7832a734e6",
+  "rust_processes": [],
+  "target_handles": [],
+  "lsof_exit": 0,
+  "lsof_stderr": "",
+  "free_bytes": 6638415872,
+  "short_tmp_identity_unchanged": true,
+  "short_tmp_entries": [],
+  "actual_fixture_resource_proof": {
+    "actual_execution_events": "[]",
+    "after_fx_shutdown": true,
+    "all_dispatched_file_commands_naturally_collected": true,
+    "all_runs_terminal": true,
+    "buffer_gates_released": true,
+    "case": "F2-record-failure-terminal",
+    "extra_pid_cleanup": false,
+    "file_process_identities_ended": [],
+    "gateway_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 6486,
+        "pid": 6486,
+        "started_micros": 1794004872727052
+      },
+      "role": "Gateway"
+    },
+    "no_inflight_attempts": true,
+    "no_terminals": true,
+    "normal_release": {
+      "buffer_answers": [],
+      "complete": true,
+      "normal_stop_requests": []
+    },
+    "owned_supervisor_identities_ended": [
+      {
+        "ended": true,
+        "initial": {
+          "group": 6485,
+          "pid": 6485,
+          "started_micros": 1794004872725351
+        },
+        "role": "Supervisor"
+      }
+    ],
+    "registered_fakes": {
+      "after_positive_pids": [],
+      "initial_identities": [],
+      "none_running": true
+    },
+    "resource_snapshot": {
+      "attempts": 1,
+      "runs": [
+        {
+          "id": "01a1b305-f06e-71fc-a680-af25d16c33f0",
+          "status": {
+            "detail": "This operation was aborted",
+            "stage": "model",
+            "state": "failed"
+          }
+        }
+      ],
+      "tools_business_snapshot": [
+        {
+          "id": "01a1b305-f0d9-733b-b66e-441b60c89ba0",
+          "state": {
+            "state": "running"
+          },
+          "supervisor_pid": null
+        }
+      ]
+    },
+    "supervisor_tmp_empty": true,
+    "upstream_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 54344,
+        "pid": 6388,
+        "started_micros": 1794004872646061
+      },
+      "role": "FakeUpstream"
+    }
+  },
+  "compiler_artifact_saved_and_hashed": true,
+  "source_runtime_postflight_match": true,
+  "no_extra_cleanup_signals_sent": true,
+  "runtime_authorized": false,
+  "result": "VALID_BUSINESS_RED; F2 stopped, fresh product fix required"
+}

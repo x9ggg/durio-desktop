@@ -880,3 +880,7 @@ fresh merger已通过7106b1439af5d3d9414b858c01f2fd07a8973524将codex/p1-61-f1-m
 ## 2026-11-07：57记录失败修复核对并再次关闭
 
 协调者接受整合候选 `8bd6e7c19ef51aa194109e19f4b46ddf1ee89046`，产品 `7511556b`、来源 `c96c8733` 的身份、normal hook及独立merger证据已核对；57再次closed/completed并清除认领。原关闭、重开、失败、缓存来源及原生/TDD限制全部保留，详见[责任票](issues/57-scoped-approvals.md#recording-failure-closeout2026-11-07再次本地关闭)。只运行文档门槛并复用仍适用的产品检查；剩余22 Fx/home-probe、73/74及76当次授权不因57关闭而完成。父47/76原文和open不变；未推送、合主线或写GitHub，恢复同步时须回读最终责任票。
+
+## 2026-11-07：61缓冲门控记录失败回归重开
+
+真实Pi write只遇到buffer_decision INSERT故障，零派发且Run保留gap，但ToolCall Running未终结；精确测试自然101、261输入稳定、资源审计RESOURCE_VALID。协调者核对[原件](deliveries/61-pi-coding-tools/gate-record-failure-20261107/README.md)后重新打开61并交fresh fix61_gate_record_failure修复。首空间guard拒绝保留INCOMPLETE/INVALID，无F2变异结论；原关闭及所有历史证据不改写。57仍closed，73/74和其余已授权工作继续；父47/76及18行不改，未推送/合主线/写GitHub。完整测量归档后续与修复独立整合，receipt仍绑定执行时229/产品751。

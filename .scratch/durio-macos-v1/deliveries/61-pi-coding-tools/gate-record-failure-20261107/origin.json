@@ -1,0 +1,29 @@
+{
+  "at": "2026-11-06T22:49:49.467087+00:00",
+  "sourcePackage": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107",
+  "sourceProduct": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "actualReceiptHead": "229a53008f6554df0dfdcfb5ee80db7832a734e6",
+  "integrationAtReopen": "802cf389144b91433d8eec9b177773d4ca892be1",
+  "copiedRawHashes": {
+    "first-preflight/receipt.json": "f3e49b4dc38d3cccdc3a5e5cfe0e04da6c035450a2eac9f5d9221933b6fd5cef",
+    "first-preflight/plan.json": "f07591f9a661b979d42a04aad4d06cc5d004004596e05d6d806caa98b20ebe6a",
+    "first-preflight/stdout.txt": "0d7afbf81bef0a1670cae7084f72649bf1414ce204eb7ef1099ccaae77668ce9",
+    "first-preflight/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual-red/receipt.json": "a98cae67616f20e6405f1e3957363848ed96e843a5ee778023053ba8decc16c2",
+    "actual-red/plan.json": "f07591f9a661b979d42a04aad4d06cc5d004004596e05d6d806caa98b20ebe6a",
+    "actual-red/stdout.txt": "f870a1fd72d8315ee521a87afe924625cf3a5e7f115de4e4c8c98554faaf6cd0",
+    "actual-red/stderr.txt": "fcdb80a576dbe474e8fd946ae5a68663cccca2e9baf7f38dc2de984b8cb1aac3",
+    "first-preflight.audit.json": "0dc9a67c34e803f3c3b8362ba17ed530b892b186f9191e129cc7779c128ac7f0",
+    "actual-red.audit.json": "c31a56350a95e780e5176c054e73b0a816191bdebd6f9ac8f3660e580d7352d5",
+    "source-fixture.diff": "f20a5cd6a9cba094b13c2f01972cec7661360fb71b38bec0f2bf4816a659af3d",
+    "source-manifest.json": "4335a0c7f926d2f22d2eb8889b65cd1a0515008b6c936354157d91141c8eb11f",
+    "coordinator-review.json": "9c30b64cdd4b6cdcea7e7347f5af23f704088eaf03b2865a08c19710a9ef43ef",
+    "actual-artifact-manifest.json": "6043fddeb8afbc8a615c25f19fa5ba681e838fa392dec7339baf126a853c01df",
+    "active-runtime-binding.json": "00d7248d84a0950bafb1f2c8516bf3478cd2c4cc09cf3f849f46f15e6e8bc4c5",
+    "resource-release.json": "ded252572cd1d55d23f2f8e2d4987315575649ef74ee04aab1de7fcb56b88367"
+  },
+  "sourcePackageStatus": "source preparation receipt HEAD229 preserved; actual RED and expanded static candidates committed at021a6d84, clean; actual worker gzip is tracked in source archive",
+  "actualWorkerSha256": "8337ff6719bff9ac16254e8f245edf42e750581ce68c035c8038cf77cb7c02f1",
+  "classification": "VALID_BUSINESS_RED; no F2 mutant was run",
+  "sourcePackageArchive": "021a6d84a73faf7fd389efd2a96e1af88398c07d"
+}

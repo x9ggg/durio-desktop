@@ -3,17 +3,17 @@
 ID: 61
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
-Assignee: none
+State: open
+Resolution: reopened（缓冲写入门控记录失败后未派发ToolCall残留Running；原接受历史保留）
+Assignee: Codex（fresh fix61_gate_record_failure，gpt-6.1-sol max）
 Blocked by: 58, 59, 60
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-04（协调者整合核对通过，本地关闭）
+Sync: pending（同步原接受/关闭、缓冲门控记录失败回归重开与后续修复）
+Updated: 2026-11-07（实际写入门控记录失败回归，重新打开并认领修复）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -136,3 +136,9 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 - 2026-11-04：按协调者核对意见补交 `43102f74`（经 hook）：最终树 `pnpm check` 补跑通过；验收④改为七工具 × 五控制的表驱动用例并以手工变异核对；Pi read 的路径探测与越界拒绝措辞确为范围边界缺陷，已先 RED 后修复；`run_manager` 文件工具代码 mutator 补跑后全部杀死。上文原句保留，更正见「更正与补充」。
 - 2026-11-04：merger 整合：合并提交 `31e4c532` 把集成分支 `codex/p1-remaining`（`d7c3860b`，含票 63、64 与两轮负载偶发修复）并入本票；本票 `tool_step` 迁移移到票 63（第 23 条）、票 64（第 24 条）之后，最终为第 25 条；控制协议 `PROTOCOL_VERSION` 为 7（`protocol:gen` 无差异，`protocol:check` 通过）。合并树上 `cargo test --workspace`、`pnpm -r typecheck`、gateway／desktop node 测试与 hook 的 `pnpm check` 均通过，输出见 `deliveries/61-pi-coding-tools/checks/merge-1/`。未推送、未写 GitHub。
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+## Buffer gate recording failure regression（2026-11-07，重新打开）
+
+实际Pi write遇到缓冲冲突、`buffer_decision INSERT`失败时，Run已停止并保留原gap，零派发/文件未变，但ToolCall仍Running且没有结束时间。仅门控记录被注入失败，ToolCall结束记录并未禁止；该状态违背未派发操作的真实结果记录。原精确用例自然101、资源证明有效；[重开依据及原件](../deliveries/61-pi-coding-tools/gate-record-failure-20261107/README.md)保留261输入、原始业务/进程事实及实际worker身份。第一次空间guard拒绝仍为INCOMPLETE/INVALID，不追认为RED；F2变异尚未运行。
+
+本地重新open，由fresh `fix61_gate_record_failure` 修复真实来源，保留原接受、关闭与所有历史结果。现有57共享错误处理与结果不可靠语义可以按实际接口复用；结果/gap再次写不下时不能伪造成功、丢失原错误、解除未知或重放。协调者拥有最终核对，修复交fresh merger整合后再关闭；父47/76、既有18行与其他独立工作不改。

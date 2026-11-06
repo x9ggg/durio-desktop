@@ -1,0 +1,206 @@
+{
+  "at": "2026-11-06T22:46:09.960001+00:00",
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-7511556b-1/execution-root-1/F2-record-failure-terminal/baseline-2/receipt.json",
+  "receiptSha256": "a98cae67616f20e6405f1e3957363848ed96e843a5ee778023053ba8decc16c2",
+  "auditSha256": "c31a56350a95e780e5176c054e73b0a816191bdebd6f9ac8f3660e580d7352d5",
+  "sourcePin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "receiptGit": {
+    "head": "229a53008f6554df0dfdcfb5ee80db7832a734e6",
+    "branch": "codex/p1-61-remaining-prep-20261107"
+  },
+  "inputsStable": 261,
+  "rawVerified": 3,
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "classification": "VALID_BUSINESS_RED",
+  "observed": "Real Pi write, only buffer_decision INSERT fails; Run failed with original gap; ToolCall Running/endedAt null despite zero dispatch and unchanged marker; normal owned cleanup proves no active resources before business assertion.",
+  "businessSnapshot": {
+    "case": "F2-record-failure-terminal",
+    "facts": {
+      "actual_tool_records": "[Ok(ToolCallRecords { output: None, model_view: None })]",
+      "disk": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")",
+      "execution_event_count": 0,
+      "upstream_requests": 1
+    },
+    "file_request_frames": [
+      {
+        "event": {
+          "type": "started"
+        },
+        "runId": "01a1b305-f06e-71fc-a680-af25d16c33f0",
+        "seq": 1,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_gated-write|fc_synthetic_1",
+          "last": true,
+          "modelCallId": "call_synthetic_gated-write",
+          "op": {
+            "content": "WRITTEN_BY_DURIO\n",
+            "kind": "write",
+            "path": "/private/tmp/d61r-i523sptc/.tmpNrbcu0/durio-marker.txt"
+          },
+          "step": 0,
+          "tool": "write",
+          "type": "fileOpRequested"
+        },
+        "runId": "01a1b305-f06e-71fc-a680-af25d16c33f0",
+        "seq": 2,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_gated-write|fc_synthetic_1",
+          "type": "toolExecCancelled"
+        },
+        "runId": "01a1b305-f06e-71fc-a680-af25d16c33f0",
+        "seq": 3,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "outcome": {
+            "detail": "This operation was aborted",
+            "kind": "failed",
+            "partialText": "",
+            "stage": "model"
+          },
+          "type": "finished"
+        },
+        "runId": "01a1b305-f06e-71fc-a680-af25d16c33f0",
+        "seq": 4,
+        "type": "runEvent"
+      }
+    ],
+    "run": {
+      "acceptedAt": 1794004873326,
+      "endedAt": 1794004873436,
+      "id": "01a1b305-f06e-71fc-a680-af25d16c33f0",
+      "input": "durio-fake:gated-write",
+      "modelRequestCount": 1,
+      "output": null,
+      "pause": null,
+      "reconciledAt": null,
+      "sessionId": "01a1b305-f06e-71fc-a680-af26006f3374",
+      "status": {
+        "detail": "This operation was aborted",
+        "stage": "model",
+        "state": "failed"
+      },
+      "stopRequest": null,
+      "taskId": "01a1b305-f06e-71fc-a680-af27e8125bb3",
+      "traceGap": "没能登记宿主写入前的门控：injected gate failure，没有写入",
+      "turnId": "01a1b305-f06e-71fc-a680-af2960737443",
+      "turnSeq": 1,
+      "unsettledProcesses": 0,
+      "workspaceId": "01a1b305-edc3-71d6-b23f-0e4f5b443366",
+      "workspaceRoot": "/private/tmp/d61r-i523sptc/.tmpNrbcu0"
+    },
+    "tool_calls": [
+      {
+        "access": [],
+        "collection": null,
+        "command": "write durio-marker.txt",
+        "endedAt": null,
+        "executor": "executionSupervisor",
+        "grant": null,
+        "hostStop": null,
+        "id": "01a1b305-f0d9-733b-b66e-441b60c89ba0",
+        "modelCallId": "call_synthetic_gated-write",
+        "outputBytes": null,
+        "processLeader": null,
+        "proposedBy": "01a1b305-f0c8-7207-9bf9-d97887ce0c8c",
+        "providerCallId": "call_synthetic_gated-write|fc_synthetic_1",
+        "requestedAt": 1794004873433,
+        "resultRequestId": null,
+        "seq": 1,
+        "state": {
+          "state": "running"
+        },
+        "stopRequested": false,
+        "supervisorPid": null,
+        "tool": "write",
+        "workspaceRoot": "/private/tmp/d61r-i523sptc/.tmpNrbcu0"
+      }
+    ]
+  },
+  "resourceProof": {
+    "actual_execution_events": "[]",
+    "after_fx_shutdown": true,
+    "all_dispatched_file_commands_naturally_collected": true,
+    "all_runs_terminal": true,
+    "buffer_gates_released": true,
+    "case": "F2-record-failure-terminal",
+    "extra_pid_cleanup": false,
+    "file_process_identities_ended": [],
+    "gateway_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 6486,
+        "pid": 6486,
+        "started_micros": 1794004872727052
+      },
+      "role": "Gateway"
+    },
+    "no_inflight_attempts": true,
+    "no_terminals": true,
+    "normal_release": {
+      "buffer_answers": [],
+      "complete": true,
+      "normal_stop_requests": []
+    },
+    "owned_supervisor_identities_ended": [
+      {
+        "ended": true,
+        "initial": {
+          "group": 6485,
+          "pid": 6485,
+          "started_micros": 1794004872725351
+        },
+        "role": "Supervisor"
+      }
+    ],
+    "registered_fakes": {
+      "after_positive_pids": [],
+      "initial_identities": [],
+      "none_running": true
+    },
+    "resource_snapshot": {
+      "attempts": 1,
+      "runs": [
+        {
+          "id": "01a1b305-f06e-71fc-a680-af25d16c33f0",
+          "status": {
+            "detail": "This operation was aborted",
+            "stage": "model",
+            "state": "failed"
+          }
+        }
+      ],
+      "tools_business_snapshot": [
+        {
+          "id": "01a1b305-f0d9-733b-b66e-441b60c89ba0",
+          "state": {
+            "state": "running"
+          },
+          "supervisor_pid": null
+        }
+      ]
+    },
+    "supervisor_tmp_empty": true,
+    "upstream_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 54344,
+        "pid": 6388,
+        "started_micros": 1794004872646061
+      },
+      "role": "FakeUpstream"
+    }
+  }
+}
