@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-fixture-readiness/Durio-desktop",
+  "git": {
+    "head": "fb985336d31d1d58c5407a45da19062d03667212",
+    "branch": "codex/p1-fix-59-fixture-readiness"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T05:03:57.765Z",
+  "finishedAt": "2026-11-06T05:03:57.901Z",
+  "plan": {
+    "argv": [
+      "dryer",
+      "--threshold",
+      "0.8",
+      "apps/desktop/src-tauri/src/supervisor.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/stop.rs"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "apps/desktop/src-tauri/src/supervisor.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/stop.rs"
+    ],
+    "timeoutMs": 180000,
+    "environment": "macOS arm64；仅测试就绪变更；静态工具按两个改动文件扫描；crapper不运行覆盖率，不声称CRAP阈值通过；mutator仅scan且测试代码不计产品位点；RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2。"
+  },
+  "inputs": {
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": "8eb6f191e27df10af5f8dfd7ea99d1b3f0b04b6d08d0af7908700711d787bbc5",
+    "apps/desktop/src-tauri/src/supervisor.rs": "2ea84be294cf99928f079bfad01ac015f24de87d23ae36c9cf986ae2c84c6994"
+  },
+  "inputsAfter": {
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": "8eb6f191e27df10af5f8dfd7ea99d1b3f0b04b6d08d0af7908700711d787bbc5",
+    "apps/desktop/src-tauri/src/supervisor.rs": "2ea84be294cf99928f079bfad01ac015f24de87d23ae36c9cf986ae2c84c6994"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "20bfe3ecb135d46ba9c9086ec585210056cdacd6bb61a44553f2d3fed20f8259",
+    "stdout.txt": "0b3c8989c7694f6c580fdff18178f5b9268b2d104d6a7b7e1e36be9f5d818740",
+    "stderr.txt": "df90a9aab54cf55d01e990652e561b88f9aefc5cdfebd42d35603839a1f23b6c"
+  }
+}

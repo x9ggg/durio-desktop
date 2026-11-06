@@ -1,0 +1,27 @@
+{
+  "finishedAt": "2026-11-06T04:52:20.171687+00:00",
+  "verdict": "FAIL_TEST",
+  "commandExitCode": 1,
+  "pnpmCheckExitCode": 101,
+  "headAfter": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+  "stagedTreeAfter": "b4c2c177089608d414fc05338281bf8453d6271f",
+  "outputSha256": "737bdc71c2d94f36a3c7e8fbfbb59b1b6f93143a0d9264c151af63cd90b54085",
+  "sourceSha256": "8eb6f191e27df10af5f8dfd7ea99d1b3f0b04b6d08d0af7908700711d787bbc5",
+  "environment": {
+    "RUST_TEST_THREADS": "4",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "desktop": {
+    "passed": 763,
+    "failed": 1,
+    "ignored": 18,
+    "durationSeconds": 120.18
+  },
+  "failedTest": "supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor",
+  "failureObserved": "apps/desktop/src-tauri/src/supervisor.rs:1245:57 parsed an empty string as PID: ParseIntError { kind: Empty }",
+  "writerTestPassed": true,
+  "codeCommitCreated": false,
+  "automaticRetry": false,
+  "diskFreeAfter": 9880260608
+}

@@ -1,0 +1,5 @@
+## Writer readiness repair（2026-11-06，保持 open）
+
+分支 `codex/p1-fix-59-writer-ready`，干净基线 `5f48b50fc7c59b00c722a27407930c65f76bc388`。仅修正既有真实入口 writer 用例的停止前提：父 shell 写出的 PID 不能证明后台子 shell 已安装 TERM trap；现在以子 shell 在 trap 之后写出的首个非空日志为准备事实，沿用 10s 有限等待与 25ms 轮询，等待成功后才调用 `stop_run`。真实 shell exit 143／signal 15、`forced: true`、shell／writer 已退出与停止后不再写入的断言全部保留；未改产品收束、夹具命令、端口或检查数量。
+
+本树改前基线与改后该单例均 PASS 1／0，格式检查 PASS；静态工具范围仅限改动测试文件。71 的首次全 hook 失败原件与 SHA-256 已引用保留；当前顺序缺口有静态证据，但未直接捕获该次失败的确切原因，不宣称因果已被证明，也不重造 RED。完整[结果与限制](../deliveries/59-revoke-and-stop-tree/writer-ready-2026-11-06/RESULT.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/writer-ready-2026-11-06/LOG.md)与 `check:evidence` 原始回执保留。首个最终正常 hook 使用 `RUST_TEST_THREADS=4`，在 Rust 编译／链接因 `No space left on device` 失败，未进入本轮 Rust 测试、未产生提交；原件保留，不作产品失败。按协调者单次明确授权只清理本树已空闲的 `target/debug/incremental`，保留证据／覆盖率／68 个现有可执行文件。协调者腾盘后放行的重试使用 `RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2`；writer 通过，desktop 为 763 passed／1 failed／18 ignored，唯一失败是既有 `abandoning_a_handshake_ends_only_the_owned_finite_supervisor` 在 PID 文件为空时立即解析 `unwrap`。失败原件与哈希保留，未改该夹具、未自动重试、未产生提交；后续交协调者处理范围与窗口。State 仍 open，Assignee 保留，整合与关闭交独立 merger／协调者。

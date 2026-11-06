@@ -1,0 +1,1 @@
+Skipping test file /Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop/apps/desktop/src-tauri/src/run_manager/tests/stop.rs

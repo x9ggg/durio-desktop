@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-06T05:10:47.421948+00:00",
+  "worktree": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-fixture-readiness/Durio-desktop",
+  "scope": "read-only PPID=1, positive PID, command path or cwd under this worktree",
+  "matched": [
+    {
+      "pid": 88022,
+      "ppid": 1,
+      "startTime": "Fri Nov 6 13:10:21 2026",
+      "command": "sleep",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-fixture-readiness/Durio-desktop/crates/platform"
+    }
+  ],
+  "matchedCount": 1,
+  "signalsSent": [],
+  "cleanup": "none",
+  "lsofExitCode": 1
+}

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop",
+  "git": {
+    "head": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+    "branch": "codex/p1-fix-59-writer-ready"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T04:05:05.100Z",
+  "finishedAt": "2026-11-06T04:05:05.164Z",
+  "plan": {
+    "argv": [
+      "mutator",
+      "--scan",
+      "apps/desktop/src-tauri/src/run_manager/tests/stop.rs"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "apps/desktop/src-tauri/src/run_manager/tests/stop.rs"
+    ],
+    "timeoutMs": 180000,
+    "environment": "macOS 27.2 arm64；只改测试前提；静态工具按唯一变更测试文件选范围；无产品函数变更。crapper明确不运行覆盖率；mutator只扫描，不把零位点视作杀死证明。"
+  },
+  "inputs": {
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": "8eb6f191e27df10af5f8dfd7ea99d1b3f0b04b6d08d0af7908700711d787bbc5"
+  },
+  "inputsAfter": {
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": "8eb6f191e27df10af5f8dfd7ea99d1b3f0b04b6d08d0af7908700711d787bbc5"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "3d354fc56a08593a08772257f1288d2f69fc0b3d1090686bdf3768f962a4bbc2",
+    "stdout.txt": "23b1a985013505bb2c040aabb9af6fbd28fa9b38a32470a2a96e5ef0bcbd4020",
+    "stderr.txt": "1296da2a6a2d0d07dbb63e65f7dde2f923ab4eba6e19d846e955abacc90350c4"
+  }
+}

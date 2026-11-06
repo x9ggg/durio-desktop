@@ -1,0 +1,7 @@
+docs: record ticket 59 fixture readiness validation
+
+Preserve the writer source archive and identities, applicable empty-PID RED,
+and the checked fixture candidate with normal-hook tree binding.
+Record finite-child readback and test-only tool limits; keep ticket 59 open.
+
+Validation: maintained ticket docs check and normal docs-only pre-commit.

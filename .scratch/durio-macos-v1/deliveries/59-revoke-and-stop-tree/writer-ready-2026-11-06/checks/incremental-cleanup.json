@@ -1,0 +1,357 @@
+{
+  "at": "2026-11-06T04:44:39.772005+00:00",
+  "authorization": "Coordinator expressly approved only this worktree target/debug/incremental after idle/non-symlink/artifact checks",
+  "removed": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop/target/debug/incremental",
+  "activeCargoRustc": [],
+  "symlinksInside": [],
+  "rawOrCoverageArtifactsInside": [],
+  "evidenceDirectoryOutside": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/writer-ready-2026-11-06",
+  "coverageDirectoryOutside": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop/target/coverage",
+  "beforeDuKib": "4439360\t/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop/target/debug/incremental",
+  "diskFreeBefore": 994639872,
+  "diskFreeAfter": 2267279360,
+  "preservedExecutableCount": 68,
+  "preservedExecutables": {
+    "target/debug/durio-desktop": [
+      219692392,
+      45303264,
+      1793701354139675252
+    ],
+    "target/debug/gen-ts": [
+      220100178,
+      2023960,
+      1793940115424198716
+    ],
+    "target/debug/durio-supervisor": [
+      219772564,
+      4915040,
+      1793937859875751177
+    ],
+    "target/debug/deps/durio_desktop-259892bbead69c5d": [
+      219772119,
+      67754960,
+      1793937888400444142
+    ],
+    "target/debug/deps/durio_supervisor-12aa498bdf5f6bea": [
+      219770850,
+      4915040,
+      1793937859875751177
+    ],
+    "target/debug/deps/libserde_repr-d5930d6b8c60798b.dylib": [
+      219704546,
+      2374472,
+      1793652165629086732
+    ],
+    "target/debug/deps/libzerovec_derive-d60b21ebd875c9b6.dylib": [
+      219704657,
+      3523048,
+      1793652079645167732
+    ],
+    "target/debug/deps/libtauri_macros-59261925f4cdf538.dylib": [
+      219704758,
+      24477096,
+      1793652183992740195
+    ],
+    "target/debug/deps/libserde_derive-f2fc5958970570ec.dylib": [
+      219705113,
+      4544472,
+      1793652081052996092
+    ],
+    "target/debug/deps/durio_desktop-73a63e889b2ddcc4": [
+      219705263,
+      45303264,
+      1793701353644639077
+    ],
+    "target/debug/deps/libserde_derive-85c9f549ac959a8f.dylib": [
+      219705700,
+      4459704,
+      1793652404040967302
+    ],
+    "target/debug/deps/keychain-33e5333f5c4d0e7f": [
+      220100846,
+      1398440,
+      1793940116405786834
+    ],
+    "target/debug/deps/libphf_macros-92c6e1708ced4a4c.dylib": [
+      219706737,
+      3294216,
+      1793652078793572592
+    ],
+    "target/debug/deps/file_operations-cd1d99e1e937bab7": [
+      220102526,
+      1451920,
+      1793940118306375821
+    ],
+    "target/debug/deps/durio_protocol-4bed0f474fe937d7": [
+      219707223,
+      1029936,
+      1793700969573330527
+    ],
+    "target/debug/deps/libfutures_macro-ac0a39dff4e04d25.dylib": [
+      219707349,
+      2856856,
+      1793652108601431296
+    ],
+    "target/debug/deps/libtauri_macros-c84c0620e9f7c669.dylib": [
+      219707985,
+      23887624,
+      1793754580755285972
+    ],
+    "target/debug/deps/libderive_more_impl-a95847d377b94b0c.dylib": [
+      219708132,
+      3542184,
+      1793652078949013387
+    ],
+    "target/debug/deps/libdisplaydoc-43cd0d90a8f07169.dylib": [
+      219708832,
+      3294568,
+      1793652079738705382
+    ],
+    "target/debug/deps/durio_supervisor-e96b21479e234b80": [
+      219708889,
+      3873424,
+      1793700970654235209
+    ],
+    "target/debug/deps/libtime_macros-4319b91d220f2fcc.dylib": [
+      219709103,
+      1380952,
+      1793652750296739954
+    ],
+    "target/debug/deps/durio_desktop-31bb6b0d0f5db667": [
+      219709547,
+      34715984,
+      1793709002940712016
+    ],
+    "target/debug/deps/durio_supervisor-81e9cc6b6dc91e27": [
+      219710633,
+      1030016,
+      1793700970103788509
+    ],
+    "target/debug/deps/libcssparser_macros-be32a309fb86a05d.dylib": [
+      219710723,
+      2829448,
+      1793652079821783794
+    ],
+    "target/debug/deps/libts_rs_macros-6e74ddc8dc060f26.dylib": [
+      219710868,
+      4233608,
+      1793652151440392026
+    ],
+    "target/debug/deps/process_group-841df91d93615159": [
+      220102217,
+      3690496,
+      1793940118133224239
+    ],
+    "target/debug/deps/workspace_roots-fb10cf0fbf9e5b9f": [
+      220101672,
+      1589504,
+      1793940117657081290
+    ],
+    "target/debug/deps/account-e83d9d338d32bcdf": [
+      220101615,
+      1424392,
+      1793940117501457863
+    ],
+    "target/debug/deps/libtime_macros-c6611ea47a4bca2d.dylib": [
+      219713203,
+      1380952,
+      1793652079565923717
+    ],
+    "target/debug/deps/gen_ts-38da92ba15b36edd": [
+      220095192,
+      2024488,
+      1793940050137239478
+    ],
+    "target/debug/deps/libdarling_macro-de60ed4cc8f0c93c.dylib": [
+      219713916,
+      4650664,
+      1793652079886797923
+    ],
+    "target/debug/deps/libyoke_derive-9ebf35f7ea28a8c4.dylib": [
+      219713940,
+      3957784,
+      1793652079576581871
+    ],
+    "target/debug/deps/durio_supervisor-93bcfbcb0edd54ec": [
+      220101012,
+      3277680,
+      1793940116614413863
+    ],
+    "target/debug/deps/durio_desktop-7233624a83167356": [
+      219715231,
+      30820192,
+      1793701299617823259
+    ],
+    "target/debug/deps/supervisor-5b420d7c0c77a5fc": [
+      219715982,
+      4389976,
+      1793700970579195259
+    ],
+    "target/debug/deps/libtauri_macros-c65708b388a0a345.dylib": [
+      219716091,
+      24477096,
+      1793654336045237883
+    ],
+    "target/debug/deps/gen_ts-8de42875425557df": [
+      220100152,
+      2023960,
+      1793940115424198716
+    ],
+    "target/debug/deps/gen_ts-1dbf10f1787995ad": [
+      220100072,
+      1029928,
+      1793940115310178720
+    ],
+    "target/debug/deps/gen_ts-b9f00687435c8352": [
+      220100318,
+      2768296,
+      1793940115679408338
+    ],
+    "target/debug/deps/libthiserror_impl-b38c06de1515d15e.dylib": [
+      219717185,
+      3641480,
+      1793652080382392326
+    ],
+    "target/debug/deps/libphf_macros-e622c170931b3e38.dylib": [
+      219717932,
+      3293176,
+      1793652746632405453
+    ],
+    "target/debug/deps/libserde_with_macros-438d0d9c119ff69d.dylib": [
+      219718209,
+      4118728,
+      1793652081132105983
+    ],
+    "target/debug/deps/durio_platform-c9e7e811733286d4": [
+      219719338,
+      1094272,
+      1793700968041895440
+    ],
+    "target/debug/deps/durio_desktop-e8846452d1325048": [
+      219719998,
+      45126880,
+      1793652540719431848
+    ],
+    "target/debug/deps/durio_supervisor-ece62afe8f017574": [
+      219720816,
+      3247120,
+      1793709010286999601
+    ],
+    "target/debug/deps/libtokio_macros-21cf785113d6e870.dylib": [
+      219720922,
+      3095640,
+      1793651822234515374
+    ],
+    "target/debug/deps/durio_platform-2fb464d7b2572510": [
+      219721060,
+      1094864,
+      1793696728512084733
+    ],
+    "target/debug/deps/listening-5673d1ff8f72993c": [
+      220101879,
+      1319144,
+      1793940117897776935
+    ],
+    "target/debug/deps/libserde_derive-ce7487dc1b7e3549.dylib": [
+      219721739,
+      3684472,
+      1793651876349555185
+    ],
+    "target/debug/deps/terminal-8b9063e947cea46e": [
+      220100464,
+      1138712,
+      1793940115961787475
+    ],
+    "target/debug/deps/libforeign_types_macros-973868d7fc4c507f.dylib": [
+      219721880,
+      2695216,
+      1793652116623432147
+    ],
+    "target/debug/deps/durio_supervisor-c18c370dcfa1389e": [
+      220100825,
+      1735600,
+      1793940116269749505
+    ],
+    "target/debug/deps/libthiserror_impl-8f315982a8882a48.dylib": [
+      219722313,
+      2766872,
+      1793651875575127779
+    ],
+    "target/debug/deps/workspace_roots-cacae9c8da318935": [
+      219722676,
+      1565056,
+      1793696760039606125
+    ],
+    "target/debug/deps/durio_desktop-70829538c0043e2d": [
+      219723612,
+      27720288,
+      1793652932079838785
+    ],
+    "target/debug/deps/durio_desktop-823a2546d506fbb8": [
+      219723749,
+      30558928,
+      1793697430861060552
+    ],
+    "target/debug/deps/libtokio_macros-20735d35efc7c229.dylib": [
+      219723937,
+      3198312,
+      1793652080169842779
+    ],
+    "target/debug/deps/durio_supervisor-532a08cc11366fe2": [
+      219724863,
+      4152000,
+      1793754664203226840
+    ],
+    "target/debug/deps/libschemars_derive-2298d71b98acf4f3.dylib": [
+      219725175,
+      4257224,
+      1793652079214533207
+    ],
+    "target/debug/deps/libzerofrom_derive-1b3a1fef23707e3c.dylib": [
+      219725529,
+      4321032,
+      1793652079283225192
+    ],
+    "target/debug/deps/libts_rs_macros-6da826c926c9b30d.dylib": [
+      219725793,
+      4145144,
+      1793651876643388070
+    ],
+    "target/debug/deps/process_group-724e7241d20c7478": [
+      219726213,
+      2721216,
+      1793696728757964871
+    ],
+    "target/debug/deps/libserialize_to_javascript_impl-5ccf2838d4649cc1.dylib": [
+      219726228,
+      2657368,
+      1793652149745826632
+    ],
+    "target/debug/deps/process_group-4ef44f097daf0b7c": [
+      219726298,
+      3337200,
+      1793700968610187855
+    ],
+    "target/debug/deps/durio_desktop-90a560e97911c52e": [
+      219726794,
+      55048992,
+      1793754634116041321
+    ],
+    "target/debug/deps/libtauri_macros-278a5f34672d7e8d.dylib": [
+      219726826,
+      22759832,
+      1793652758083949752
+    ],
+    "target/debug/deps/workspace_roots-074766a30f367933": [
+      219727218,
+      1562320,
+      1793700968529375612
+    ],
+    "target/debug/deps/libthiserror_impl-58606bd0d0d224c1.dylib": [
+      219727947,
+      3542712,
+      1793652403448067868
+    ]
+  },
+  "reranFullHook": false
+}

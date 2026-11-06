@@ -1,0 +1,28 @@
+{
+  "at": "2026-11-06T05:06:06.757574+00:00",
+  "head": "fb985336d31d1d58c5407a45da19062d03667212",
+  "stagedTree": "768d870412f97f1d0524d266173b2aa0904dfa53",
+  "stagedPaths": [
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs"
+  ],
+  "sources": {
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": {
+      "sha256": "8eb6f191e27df10af5f8dfd7ea99d1b3f0b04b6d08d0af7908700711d787bbc5",
+      "stagedBlob": "99f6b2a2ff1f925be26cd3e93e37d719ffe1c395",
+      "stagedMatchesWorktree": true
+    },
+    "apps/desktop/src-tauri/src/supervisor.rs": {
+      "sha256": "2ea84be294cf99928f079bfad01ac015f24de87d23ae36c9cf986ae2c84c6994",
+      "stagedBlob": "87f875bb48168416e633451e72b30fc3aaed6057",
+      "stagedMatchesWorktree": true
+    }
+  },
+  "environment": {
+    "RUST_TEST_THREADS": "4",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "diskFreeBytes": 8889462784,
+  "testScope": "normal git commit pre-commit pnpm check; complete range and internal concurrency retained"
+}
