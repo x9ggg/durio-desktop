@@ -1,0 +1,7 @@
+
+running 2 tests
+test review::tests::a_five_mib_text_still_has_an_inline_diff_but_one_more_byte_does_not ... ok
+test review::tests::an_acceptance_requires_one_file_or_a_nonempty_batch ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 717 filtered out; finished in 2.52s
+

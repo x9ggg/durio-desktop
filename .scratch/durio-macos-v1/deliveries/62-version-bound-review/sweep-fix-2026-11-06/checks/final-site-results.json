@@ -1,0 +1,247 @@
+{
+  "attribution": "p1-coordinator/mutator-sweep-1/checks/attrib-1d17fb81.json ticket 62",
+  "totalSites": 30,
+  "actualKilled": 29,
+  "invalid": 1,
+  "survived": 0,
+  "rows": [
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 85,
+      "mutation": "== -> !=",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222426Z-028376c9.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 141,
+      "mutation": "delete !",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222451Z-58682108.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 162,
+      "mutation": "delete !",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222515Z-2d3b9910.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 183,
+      "mutation": "== -> !=",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222539Z-42984b75.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 183,
+      "mutation": "&& -> ||",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222603Z-115bdc50.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 183,
+      "mutation": "!= -> ==",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222629Z-ee1fb2fb.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 183,
+      "mutation": "1 -> 0",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222653Z-57a4376e.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 184,
+      "mutation": "|| -> &&",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/boundary-manual/review-184-or_to_and-1.report.json",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 264,
+      "mutation": "== -> !=",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222742Z-eec2fff7.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 296,
+      "mutation": "== -> !=",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222811Z-302c5429.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 298,
+      "mutation": "delete !",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222839Z-8fce6a4d.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 313,
+      "mutation": "!= -> ==",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222903Z-d77c8321.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 406,
+      "mutation": "== -> !=",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222927Z-a6705b40.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 424,
+      "mutation": "delete !",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T222956Z-8e2d11d9.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 440,
+      "mutation": "== -> !=",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T223024Z-2c654fce.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 473,
+      "mutation": "!= -> ==",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T223048Z-fed09a75.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 577,
+      "mutation": "== -> !=",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T223700Z-916fa4fe.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 583,
+      "mutation": "delete !",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T223737Z-84a91a7b.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 613,
+      "mutation": "> -> >=",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/boundary-manual/review-613-gt_to_ge-1.report.json",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "line": 620,
+      "mutation": "delete !",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume2-62-63/mutator-review-retry1.jsonl.d/20261105T223854Z-e4b4c7ad.out",
+      "reused": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/review.rs",
+      "line": 65,
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -65 +65 @@\n-        if tx.changes() != 1 {\n+        if tx.changes() == 1 {\n",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001748Z-e4fe2528.out",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/review.rs",
+      "line": 65,
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -65 +65 @@\n-        if tx.changes() != 1 {\n+        if tx.changes() != 0 {\n",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001816Z-e9d20e71.out",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/review.rs",
+      "line": 121,
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -121 +121 @@\n-                    sha256: r.get(0)?,\n+                    sha256: r.get(1)?,\n",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001840Z-c9c834bb.out",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/review.rs",
+      "line": 122,
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -122 +122 @@\n-                    ended_at: r.get(1)?,\n+                    ended_at: r.get(0)?,\n",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001910Z-c7579314.out",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/review.rs",
+      "line": 158,
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -158 +158 @@\n-                    version: parse_json(&r.get::<_, String>(1)?)?,\n+                    version: parse_json(&r.get::<_, String>(0)?)?,\n",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001948Z-3267b103.out",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/review.rs",
+      "line": 162,
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -162 +162 @@\n-                Ok((r.get(0)?, acceptance))\n+                Ok((r.get(1)?, acceptance))\n",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T002035Z-5dbc03ec.out",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/review.rs",
+      "line": 186,
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -186 +186 @@\n-        r.get(0)?,\n+        r.get(1)?,\n",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T002100Z-d520eb27.out",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/review.rs",
+      "line": 187,
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -187 +187 @@\n-        r.get(1)?,\n+        r.get(0)?,\n",
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T002125Z-a8f45956.out",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/batches.rs",
+      "line": 320,
+      "verdict": "KILLED",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/remaining-manual/batches-320-1_to_0-1.report.json",
+      "reused": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "line": 441,
+      "verdict": "INVALID",
+      "evidence": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/remaining-manual/run_manager-441-0_to_1-1.report.json",
+      "reused": false
+    }
+  ]
+}

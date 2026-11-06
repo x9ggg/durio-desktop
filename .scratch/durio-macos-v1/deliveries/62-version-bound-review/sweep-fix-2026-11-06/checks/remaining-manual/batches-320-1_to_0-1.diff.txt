@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/store/batches.rs b/apps/desktop/src-tauri/src/store/batches.rs
+index f8fab7e3..128aed5e 100644
+--- a/apps/desktop/src-tauri/src/store/batches.rs
++++ b/apps/desktop/src-tauri/src/store/batches.rs
+@@ -317,7 +317,7 @@ pub(super) fn gaps(
+         .query_map([checkpoint_id], |r| {
+             Ok(ProtectionGap {
+                 path: r.get(0)?,
+-                reason: parse_json(&r.get::<_, String>(1)?)?,
++                reason: parse_json(&r.get::<_, String>(0)?)?,
+             })
+         })?
+         .collect()

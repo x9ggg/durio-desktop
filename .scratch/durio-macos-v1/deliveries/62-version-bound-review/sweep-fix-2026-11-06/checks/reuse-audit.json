@@ -1,0 +1,84 @@
+{
+  "files": [
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "sameAsFrozenCandidate": true,
+      "sha256": "6eb10daef54d5139d783d988f7099fe9474bf7d8b50742a9f209c4c4bfdbc880"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/review.rs",
+      "sameAsFrozenCandidate": true,
+      "sha256": "544691ae09576daf58c61b81f0d502ead010bbad327f1623b992a937f44f071c"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "sameAsFrozenCandidate": true,
+      "sha256": "d00b75e51b6839cea4fce24fe7e0258fccb89dc8bf03fc5a17c4300e361d15cb"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/batches.rs",
+      "sameAsFrozenCandidate": true,
+      "sha256": "1910e365d3698d8f9203d10a52ab543de996a40dc3be7c1fa61b2b7ef80192f4"
+    },
+    {
+      "file": "Cargo.toml",
+      "sameAsFrozenCandidate": true,
+      "sha256": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7"
+    },
+    {
+      "file": "Cargo.lock",
+      "sameAsFrozenCandidate": true,
+      "sha256": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa"
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "sameAsFrozenCandidate": true,
+      "sha256": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1"
+    }
+  ],
+  "historicalSamples": [
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-review-resume2/review-85-eq_to_ne-1.report.json",
+      "sha256": "a49c4f19821f3f545c83fabd6571a87d621d6b88e6603209fa738b18d8ed2ba1",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content"
+      ]
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-review-resume2/review-440-eq_to_ne-1.report.json",
+      "sha256": "5976e7ec758d63bbcd383689501e69640f3483fd499e4c918bf4ba2dd78ba56f",
+      "verdict": "KILLED",
+      "killedBy": [
+        "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory"
+      ]
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-review-resume2/review-620-delete_not-1.report.json",
+      "sha256": "01c217a620f0456557af00aa140768a3e7bed0c65f41f536c6dbf067af8976bf",
+      "verdict": "KILLED",
+      "killedBy": [
+        "review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now"
+      ]
+    }
+  ],
+  "historicalReviewFinal": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/resume-2/review-final.json",
+  "reviewFinalSha256": "3036133225287129e6a057ce437dc806e59eedfd523c13025ef5508c42dff423",
+  "dependencyDrift": [],
+  "scope": "reuse product-identical review operator results and three canonical samples; historical batches:320 tool label lacks per-run diagnostics and will be manually sampled",
+  "dependencyAssessment": {
+    "lockfiles": "Cargo.toml/Cargo.lock/pnpm-lock.yaml byte-identical to 1d17fb81",
+    "production": [
+      "review.rs",
+      "store/review.rs",
+      "store/batches.rs",
+      "run_manager.rs are byte-identical"
+    ],
+    "drift": [
+      "buffers/store::buffers: drop_draft return boolean removed; unchanged SQL and effects",
+      "platform/supervisor: group settlement accounting and tests changed under ticket 59; review/restore synthetic fixtures do not execute those process-group paths",
+      "run_manager/pause: pause fixes; not on Review::accept or Review::diff execution path"
+    ],
+    "basis": "Each of the 18 historical failures includes an unchanged review:: or restore:: assertion (not only timing-dependent end-to-end failure). New baseline for remaining suite uses current dependencies; old three canonical samples re-compared using archived receipt artifacts."
+  }
+}

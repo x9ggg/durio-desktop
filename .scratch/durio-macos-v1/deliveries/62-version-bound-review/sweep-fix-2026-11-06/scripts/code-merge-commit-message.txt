@@ -1,0 +1,5 @@
+test(review): pin review boundaries after gateway collection repair
+
+Merge ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710 into the ticket 62 branch and retain the exact staged review tests recovered from the paused index. The first hook failure remains archived; the Gateway and shared caller fixes arrive from integration.
+
+Cover malformed acceptance shapes and exactly 5 MiB of valid UTF-8 text through the host Review boundary. Both recovered survivors now have canonical killed comparisons. Reuse the unchanged 29 valid mutation results and classify self.0 to self.1 as an invalid Rust tuple-field mutation.

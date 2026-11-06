@@ -1,0 +1,57 @@
+{
+  "preMergeHead": "0739be73e6ad2529ddca60a852e1d3b84aa316ff",
+  "mergeHead": "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710",
+  "mergeIndexTree": "1fa64f2a03af2e7b531636a1310094bde9d12d1b",
+  "stagedTestBlob": "c1e81b0a9ebc45da3423c34be15184af0606dd49",
+  "restoredTestSha256": "e08c962a1594c3e31623e211537c72ca9aa36258460c132574740f818282bfac",
+  "patchAppliedExactly": true,
+  "conflicts": [],
+  "ownDeltaAgainstIntegration": [
+    "apps/desktop/src-tauri/src/review/tests.rs"
+  ],
+  "sameProductInputs": [
+    {
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "sameAsPausedProduct": true,
+      "sha256": "6eb10daef54d5139d783d988f7099fe9474bf7d8b50742a9f209c4c4bfdbc880"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/review.rs",
+      "sameAsPausedProduct": true,
+      "sha256": "544691ae09576daf58c61b81f0d502ead010bbad327f1623b992a937f44f071c"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/store/batches.rs",
+      "sameAsPausedProduct": true,
+      "sha256": "1910e365d3698d8f9203d10a52ab543de996a40dc3be7c1fa61b2b7ef80192f4"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "sameAsPausedProduct": true,
+      "sha256": "d00b75e51b6839cea4fce24fe7e0258fccb89dc8bf03fc5a17c4300e361d15cb"
+    },
+    {
+      "file": "Cargo.toml",
+      "sameAsPausedProduct": true,
+      "sha256": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7"
+    },
+    {
+      "file": "Cargo.lock",
+      "sameAsPausedProduct": true,
+      "sha256": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa"
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "sameAsPausedProduct": true,
+      "sha256": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1"
+    }
+  ],
+  "changedProductInputs": [
+    "apps/desktop/src-tauri/src/gateway.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/services.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/test_support.rs",
+    "apps/desktop/src-tauri/src/toolchain/tests.rs"
+  ],
+  "mutationApplicability": "30个被变异位点所在生产文件及锁文件与暂停时逐字节一致。29个有效杀死均有未变化的 Review/Restore/CoreStore 宿主入口断言；Gateway/监督器收束与有限寿命夹具变化不改变这些合成行为。self.0→self.1仍是结构上无效的tuple字段。通过新集成输入的正常完整hook覆盖共享生命周期，不重复仍适用的变异运行。"
+}

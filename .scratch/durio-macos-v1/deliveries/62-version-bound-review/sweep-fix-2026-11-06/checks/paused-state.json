@@ -1,0 +1,28 @@
+{
+  "time": "2026-11-06T00:31:26.358973+00:00",
+  "branch": "codex/p1-fix-62-sweep",
+  "head": "0739be73e6ad2529ddca60a852e1d3b84aa316ff",
+  "indexTree": "17cef937764487c31f7bb30ddce6bb9ba290aea9",
+  "stagedFiles": [
+    "apps/desktop/src-tauri/src/review/tests.rs"
+  ],
+  "stagedTestBlob": "c1e81b0a9ebc45da3423c34be15184af0606dd49",
+  "stagedTestSha256": "e08c962a1594c3e31623e211537c72ca9aa36258460c132574740f818282bfac",
+  "workingTestSha256": "e08c962a1594c3e31623e211537c72ca9aa36258460c132574740f818282bfac",
+  "commitCreated": false,
+  "status": [
+    "M  apps/desktop/src-tauri/src/review/tests.rs",
+    "?? .scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/"
+  ],
+  "parentDirective": "Keep staged tests and raw evidence, do not rerun infinite-fixture hook or modify Gateway; yield slot until ticket 59 dependency fix is integrated, then resume normal hook and local commits.",
+  "remainingActions": [
+    "Parent provides integrated ticket 59 fix and explicit resume pointer; inspect exact dependency/source diff, preserve current staged tests.",
+    "After natural-deadline Gateway fixtures and corrected shutdown semantics are integrated, run normal code commit hook with current product + staged tests; save next attempt separately, keep first FAIL unchanged.",
+    "After normal pnpm check PASS, create code commit without fake coauthor; record exact code SHA and hook input tree.",
+    "Update only ticket 62 and own delivery report, keep State open, commit docs/evidence, audit owned PPID1 processes and report final full HEAD."
+  ],
+  "prohibited": [
+    "No native product/default data area, real model/Keychain/signing/TCC",
+    "No remote/mainline action, no Gateway edit, no group signal/KILL cleanup, no durio-probe.sh edit"
+  ]
+}
