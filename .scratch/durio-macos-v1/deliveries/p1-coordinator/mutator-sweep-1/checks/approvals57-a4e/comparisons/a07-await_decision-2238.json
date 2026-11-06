@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-a4e/runs/approved/baseline/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/approvals57-a4e/runs/approved/a07-await_decision-2238/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "approval stays pending before its configured deadline"
+  ]
+}

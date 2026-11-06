@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -1077,7 +1077,7 @@
+             .map_err(|e| format!("审批答复没能记下，未生效：{e}"))?
+             .ok_or("审批不存在")?;
+         self.wake_tools();
+-        self.changed(&key.0);
++        self.changed(&key.1);
+         Ok(answer_of(decided))
+     }
+ 

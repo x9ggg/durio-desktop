@@ -812,3 +812,9 @@ GitHub 待同步。
 在未修改的集成9a7e产品复现切换Workspace后旧缓冲put/drop错误地采用新Workspace身份，精确RED及原始产物已保存。51重新打开、原关闭保留；73实施须核对交叉，74只先行不依赖退出接口的资源准备，整票仍受前置约束。未写远端。
 
 51草稿归属由fresh `fix51_workspace_owner` 在独立工作树认领；单一归属修复由该代理负责，73保留并核对自己的草稿串行和退出版本屏障。
+
+## 2026-11-06：57 approved六点归档整合
+
+来源`721ae547`的297份新增归档（准备79、当前72产品绑定85、approved执行133）由fresh merger本地整合；8份receipt、24份原始产物、6份compare、306产品源绑定及全部新旧归档清单已核对。实际执行Git为`9adbb068`，复制产品源来自9a569dbe／93e596a9，与9a7e产品相同；不把旧sweep产品树称为当前集成。新baseline与最终恢复PASS，六点均由同一指定目标的自然断言失败有效KILLED，正常Fx.shutdown后的真实派发Collected forced=false与归属supervisor不live证明保留，未派发持久业务状态独立保留。
+
+剩余33 Fx（57五、56二、61二十四、55二）及55 home1尚未执行；旧4 compile INVALID与m11 LEGACY_INVALID、所有旧raw、释放Rust窗口后归档写入ENOSPC失败原件均保留。此次只运行文档检查与正常docs hook，未重跑Rust／full／native、未改产品，也未关闭51／73／74。README的51表行同步既有重开及责任人，旧接受历史保留；未推送、未合主线、未写GitHub。完整核对与原始日志见[final-approved-merge-20261106-1](deliveries/p1-coordinator/mutator-sweep-1/checks/final-approved-merge-20261106-1/RESULT.md)。

@@ -1,0 +1,52 @@
+{
+  "newly_completed": [
+    "a01-answer_approval-1074",
+    "a02-authorize_tool-2097",
+    "a04-authorize_tool-2098",
+    "a05-approve_access-2186",
+    "a06-ask_user-2205",
+    "a07-await_decision-2232"
+  ],
+  "remaining_fx": 33,
+  "home": 1,
+  "fx_ticket_counts": {
+    "57": 5,
+    "56": 2,
+    "61": 24,
+    "55": 2
+  },
+  "remaining57": [
+    {
+      "id": "a03-authorize_tool-2098",
+      "scope": "replaced-rule",
+      "test": "run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved",
+      "diagnostic_first": false
+    },
+    {
+      "id": "a08-await_decision-2238",
+      "scope": "stale-record-failure",
+      "test": "run_manager::tests::approvals::measurement_a_stale_approval_record_failure_stops_its_own_run_without_dispatch",
+      "diagnostic_first": true
+    },
+    {
+      "id": "a09-await_decision-2253",
+      "scope": "expiry-record-failure",
+      "test": "run_manager::tests::approvals::measurement_an_approval_expiry_record_failure_stops_its_own_run_without_dispatch",
+      "diagnostic_first": true
+    },
+    {
+      "id": "a10-await_decision-2254",
+      "scope": "expired",
+      "test": "run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs",
+      "diagnostic_first": false
+    },
+    {
+      "id": "a11-decision-2267",
+      "scope": "provider-stopped",
+      "test": "run_manager::tests::approvals::when_the_provider_stops_waiting_the_approval_goes_stale_and_a_late_approval_runs_nothing",
+      "diagnostic_first": false
+    }
+  ],
+  "runtime_authorized": false,
+  "old_invalid_separate": "4 compile-invalid + m11 LEGACY_INVALID retained, not scheduled"
+}

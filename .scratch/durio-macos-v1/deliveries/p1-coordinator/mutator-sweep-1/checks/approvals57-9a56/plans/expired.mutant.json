@@ -1,0 +1,46 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/approvals57-9a56/.measurement-ordinary/command.py",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs",
+    "--",
+    "--exact",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "--show-output"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/build.rs",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/capabilities",
+    "apps/desktop/src-tauri/icons",
+    "crates",
+    "packages/gateway/src",
+    "packages/gateway/package.json",
+    "packages/protocol/src",
+    "packages/protocol/package.json",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    ".measurement-ordinary/command.py",
+    ".measurement-ordinary/runtime-manifest.json",
+    ".measurement-ordinary/short-tmp-identity.json"
+  ],
+  "expectedTests": [
+    "run_manager::tests::approvals::an_approval_not_answered_in_time_expires_and_its_command_never_runs"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "fixed product source 9a569dbeca10dec31ea7865307722a48147fd8fc (product 93e596a949f8928774d907c101f8b15f53918a01); final integration/execution HEAD awaits root pin/lease; same new9a56 fixture/runtime/env per scope=expired; real Manager→Gateway/Pi1.4.0→finite localhost fake; current M36/protocol/store/recovery dependencies; fresh synthetic data/no actual recovery/user release; dispatched Tool requires Collected forced=false and registered fixture-owned supervisor PID read-only5s not-live proof; undisp pid/grantNone Running saved as business fact; normal owned Child/startup selfcheck unchanged; no new wait signals/global enumeration; capture/raw/cleanup invalid limits preserved"
+}

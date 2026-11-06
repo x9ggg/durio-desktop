@@ -1,0 +1,1 @@
+$ node scripts/agent-checks/documents.mjs .scratch/durio-macos-v1/README.md .scratch/durio-macos-v1/SYNC.md

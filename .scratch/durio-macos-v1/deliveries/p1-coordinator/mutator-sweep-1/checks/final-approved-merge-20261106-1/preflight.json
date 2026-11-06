@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-11-06T15:40:25.369550+00:00",
+  "integration_before": "21cfa6240a349b14922cd568acb951fc4b99e935",
+  "source_tip": "721ae547d43d4a3b73355fa5969adfce592d52a5",
+  "source_branch": "codex/p1-mutator-sweep",
+  "merge_base": "062ea4c00eab7b55fedb7de1b7aa0282866a8a88",
+  "merger_branch": "codex/merger57-approved-archive",
+  "source_clean": true,
+  "source_added_count": 297,
+  "source_commits_added_counts": {
+    "6fd9ed27": 79,
+    "9adbb068": 85,
+    "721ae547": 133
+  },
+  "int_tracked_count": 20005,
+  "all_shared_existing_sweep_entries_identical": true,
+  "hook_path": ".githooks",
+  "no_test_runtime_started": true
+}

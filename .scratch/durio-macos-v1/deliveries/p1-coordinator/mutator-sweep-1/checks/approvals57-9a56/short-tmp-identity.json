@@ -1,0 +1,12 @@
+{
+  "actual_path": "/private/tmp/d15-key84e7j",
+  "owner_uid": 501,
+  "owner_gid": 0,
+  "device": 16777230,
+  "inode": 221021922,
+  "mode": 448,
+  "is_symlink": false,
+  "created_at": "2026-11-06T11:32:52.560215+00:00",
+  "created_by_pid": 30617,
+  "ownership": "created uniquely by this preparation via tempfile.mkdtemp; not an alias or borrowed directory"
+}

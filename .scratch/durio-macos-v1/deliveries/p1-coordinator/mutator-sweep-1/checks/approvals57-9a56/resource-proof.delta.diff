@@ -1,0 +1,154 @@
+--- a/apps/desktop/src-tauri/src/run_manager/tests/measurement_approvals.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/measurement_approvals.rs
+@@ -4,6 +4,7 @@
+ 
+ use durio_platform::Platform;
+ use durio_protocol::app::{ApprovalAnswer, ApprovalDecision, ApprovalState, ApprovalView, AttemptState, WorkspaceRules};
++use durio_protocol::supervisor::ProcessCollection;
+ use futures_util::FutureExt;
+ 
+ use super::*;
+@@ -185,16 +186,31 @@
+     Ok(observed)
+ }
+ 
+-fn resource_snapshot(store: &Arc<Mutex<CoreStore>>, base_workspace: &str) -> Result<Vec<String>, String> {
++#[derive(Debug)]
++struct RegisteredSupervisor {
++    pid: u32,
++    sources: Vec<(String, String)>,
++}
++
++fn resource_snapshot(
++    store: &Arc<Mutex<CoreStore>>,
++    base_workspace: &str,
++    project_root: &Path,
++    no_dispatch_snapshot: bool,
++) -> Result<(Vec<String>, Vec<RegisteredSupervisor>, usize), String> {
+     let store = store.lock().map_err(|_| "store lock poisoned")?;
+     let mut workspaces = std::collections::BTreeSet::from([base_workspace.to_owned()]);
+     let mut observed = Vec::new();
++    let mut supervisors: std::collections::BTreeMap<u32, Vec<(String, String)>> = Default::default();
++    let mut dispatched = 0;
+     for run in store.runs().map_err(|error| error.to_string())? {
+         if matches!(&run.status, RunStatus::Accepted | RunStatus::Running) {
+             return Err(format!("Run is not terminal after Fx shutdown: {}", run.id));
+         }
+         workspaces.insert(run.workspace_id.clone());
+         let detail = store.run_detail(&run.id).map_err(|error| error.to_string())?.ok_or("Run disappeared")?;
++        // INVALID时也保留原collection/user_release/业务状态；绝不把用户解除当成OS收束。
++        println!("measurement_approval_persistent_snapshot: run={} status={:?} tools={:?} approvals={:?} gap={:?}", run.id, run.status, detail.tool_calls, detail.approvals, run.trace_gap);
+         if detail.model_requests.iter().flat_map(|request| &request.attempts).any(|attempt| attempt.state == AttemptState::InFlight) {
+             return Err(format!("in-flight Attempt after Fx shutdown: {}", run.id));
+         }
+@@ -202,6 +218,30 @@
+             if tool.command != FINITE_COMMAND {
+                 return Err(format!("tool command is outside the reviewed finite allowlist: {:?}", tool.command));
+             }
++            if !Path::new(&run.workspace_root).starts_with(project_root)
++                || tool.workspace_root != run.workspace_root
++                || tool.executor != "executionSupervisor"
++            {
++                return Err(format!("supervisor registration is outside this fixture's Run/Workspace: {}", tool.id));
++            }
++            match (tool.supervisor_pid, tool.grant.as_ref()) {
++                (None, None) => {
++                    // 未派发的Running仍只是业务事实；独立核对无派发/副作用，不要求改写成NotStarted。
++                    if !no_dispatch_snapshot || tool.process_leader.is_some() || tool.collection.is_some() {
++                        return Err(format!("missing independent no-dispatch/resource proof: {}", tool.id));
++                    }
++                }
++                (Some(pid), Some(_)) if pid > 0 => {
++                    if !matches!(tool.collection.as_ref(), Some(ProcessCollection::Collected { forced: false }))
++                        || tool.process_leader.filter(|leader| *leader > 0).is_none()
++                    {
++                        return Err(format!("finite dispatched tool lacks unforced Collected proof: {} collection={:?}", tool.id, tool.collection));
++                    }
++                    dispatched += 1;
++                    supervisors.entry(pid).or_default().push((run.id.clone(), tool.id.clone()));
++                }
++                _ => return Err(format!("inconsistent/nonpositive supervisor registration: {}", tool.id)),
++            }
+         }
+         // Running/Unknown/NotStarted/Exited均按实际持久事实保存；业务状态不是无条件资源安全gate。
+         observed.push(format!("run={} status={:?} tools={:?} approvals={:?} gap={:?}", run.id, run.status, detail.tool_calls, detail.approvals, run.trace_gap));
+@@ -214,7 +254,48 @@
+     if !store.unended_terminal_leaders_for_test().is_empty() {
+         return Err("reviewed approval scenario has an unended Terminal leader".into());
+     }
+-    Ok(observed)
++    Ok((observed, supervisors.into_iter().map(|(pid, sources)| RegisteredSupervisor { pid, sources }).collect(), dispatched))
++}
++
++/// 只观察本次临时库/Workspace登记的正PID；共用5s预算，不枚举系统进程、不回收、不发信号。
++async fn supervisors_not_live(registered: &[RegisteredSupervisor]) -> Result<Vec<String>, String> {
++    let platform = durio_platform::current();
++    let started = tokio::time::Instant::now();
++    let deadline = started + Duration::from_secs(5);
++    let mut done = std::collections::BTreeSet::new();
++    let mut previous = std::collections::BTreeMap::new();
++    let mut identities = std::collections::BTreeMap::new();
++    let mut observations: std::collections::BTreeMap<u32, Vec<String>> = Default::default();
++    loop {
++        for entry in registered {
++            if done.contains(&entry.pid) { continue; }
++            let current = platform.running_process(entry.pid)
++                .map_err(|error| format!("registered supervisor observation failed: pid={} {error}", entry.pid))?;
++            if previous.get(&entry.pid) != Some(&current) {
++                let line = format!("pid={} sources={:?} elapsed_ms={} process={current:?}", entry.pid, entry.sources, started.elapsed().as_millis());
++                println!("measurement_approval_supervisor_observation: {line}");
++                observations.entry(entry.pid).or_default().push(line);
++                previous.insert(entry.pid, current);
++            }
++            match current {
++                None => { done.insert(entry.pid); }
++                Some(process) => {
++                    if let Some(initial) = identities.insert(entry.pid, process.identity) {
++                        if initial != process.identity {
++                            return Err(format!("registered supervisor PID identity changed during read-only wait: {}", entry.pid));
++                        }
++                    }
++                }
++            }
++        }
++        if done.len() == registered.len() {
++            return Ok(registered.iter().map(|entry| format!("pid={} sources={:?} not_live=true observations={:?}", entry.pid, entry.sources, observations.get(&entry.pid))).collect());
++        }
++        if tokio::time::Instant::now() >= deadline {
++            return Err(format!("registered supervisor remains live after read-only5s: registered={registered:?} observations={observations:?}"));
++        }
++        tokio::time::sleep(Duration::from_millis(25)).await;
++    }
+ }
+ 
+ pub(super) async fn run(scenario: Scenario) -> Facts {
+@@ -223,12 +304,15 @@
+     let store = fx.store.clone();
+     let events = fx.events.clone();
+     let workspace = fx.workspace_id.clone();
++    let project_root = fx.workspace.clone();
+     let before = registered_fakes(audit_data.path());
+     let observed = std::panic::AssertUnwindSafe(capture(&fx, scenario)).catch_unwind().await;
+     // 完整正常shutdown/字段Drop，保留原Gateway/Supervisor/FakeUpstream OwnedChild策略。
+     fx.shutdown().await;
+-    let proof = (|| -> Result<Option<RunDetail>, String> {
+-        let snapshots = resource_snapshot(&store, &workspace)?;
++    let proof: Result<Option<RunDetail>, String> = async {
++        let no_dispatch_before = observed.as_ref().ok().is_some_and(|facts| facts.no_dispatch_snapshot);
++        let (snapshots, registered_supervisors, dispatched) = resource_snapshot(&store, &workspace, &project_root, no_dispatch_before)?;
++        let supervisor_exits = supervisors_not_live(&registered_supervisors).await?;
+         let before = before?;
+         let after = registered_fakes(audit_data.path())?;
+         if after.iter().any(|(_, live)| *live) {
+@@ -258,9 +342,9 @@
+         if matches!(scenario, Scenario::ProviderStopped | Scenario::StaleRecordFailure) && provider_cancel_seen != Some(true) {
+             return Err("expected real Provider cancellation frame is absent".into());
+         }
+-        println!("measurement_approval_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_terminals=true commands_allowlisted=true tool_states_observed=true no_dispatch_snapshot={no_dispatch:?} provider_cancel_seen={provider_cancel_seen:?} scenario={scenario:?} facts={snapshots:?} registered_before={before:?} registered_after={after:?} extra_pid_cleanup=false");
++        println!("measurement_approval_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_terminals=true commands_allowlisted=true tool_states_observed=true dispatched_tool_count={dispatched} all_dispatched_collected_unforced=true registered_supervisors_not_live=true supervisor_wait_signal_count=0 supervisor_exits={supervisor_exits:?} no_dispatch_snapshot={no_dispatch:?} provider_cancel_seen={provider_cancel_seen:?} scenario={scenario:?} facts={snapshots:?} registered_before={before:?} registered_after={after:?} extra_pid_cleanup=false");
+         Ok(final_detail)
+-    })();
++    }.await;
+     if let Err(error) = &proof {
+         println!("measurement_approval_fixture_invalid: {error}");
+     }

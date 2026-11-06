@@ -1,0 +1,159 @@
+{
+  "status": "PASS",
+  "method": "recomputed archived SHA256, exact plans/input deltas, same-target captured natural panic, source mutation/restoration and archived resource proof; no test invocation and no target/runtime access",
+  "real_execution_git": "9adbb0683a75d0e1f56839d524fa17276a924cd8",
+  "product_source": "9a569dbeca10dec31ea7865307722a48147fd8fc",
+  "fixture_sha256": "f12cc56cc22f0e933058c40492b3359419ba6219a871d42140f2b359e44835dd",
+  "runtime_binding_sha256": "4d760b38928422bffe1edd655b7bd2b3d6f2ea1f07e2723099fffb9e48aef1a4",
+  "entries": [
+    {
+      "id": "baseline",
+      "receipt_sha256": "a9212c968b0f1d48b3eda1b0171f6f7ef23465b0691283841c3f43abd79ed38a",
+      "verdict": "PASS",
+      "dispatches": 1,
+      "same_target_panic_diagnostics": [],
+      "artifacts": {
+        "plan.json": "656f1aaad1bd1961d244992b27e13a06675450abfbfe91d2935e4a158f169619",
+        "stdout.txt": "7681ed529d1b617ba9ab45c9c4df1ae8ae094bcbca34106369583f5dca614379",
+        "stderr.txt": "225bfbc146cb14442f3eee9854d529ac281fb1888bed0843cecf621cb8b5e5bd"
+      },
+      "startedAt": "2026-11-06T14:57:54.049Z",
+      "finishedAt": "2026-11-06T14:58:56.561Z"
+    },
+    {
+      "id": "a01-answer_approval-1074",
+      "receipt_sha256": "65e4c46cc7c7d20942d77e362aeec33e6a0c795f1c42a43dea5250ee053fdd15",
+      "verdict": "TEST_FAILED",
+      "dispatches": 1,
+      "same_target_panic_diagnostics": [
+        "answering an approval notifies its owning Run"
+      ],
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "09c430ea30148dd1cabc8998675fa5a1e07313731791e0098f6e559c94b33f0c",
+        "stderr.txt": "7455a81544a9abb0658ddfe7ae459233bc61c6e719fa90657afec36bb0fb5ffb"
+      },
+      "startedAt": "2026-11-06T15:06:34.747Z",
+      "finishedAt": "2026-11-06T15:07:21.153Z"
+    },
+    {
+      "id": "a02-authorize_tool-2097",
+      "receipt_sha256": "b5b0ba7792bf3aa8968fa61d955bf1f7f13e949612049c3fd2333b57cd89518e",
+      "verdict": "TEST_FAILED",
+      "dispatches": 0,
+      "same_target_panic_diagnostics": [
+        "an approved unchanged resource executes its finite command once"
+      ],
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "389c566d431421caac93586d106b4f64ecf9be1c59ab38e387c83cdf4992d1b3",
+        "stderr.txt": "3ce8790c0e97aa7abc9b6733a0169a826c95cde78e0ef4452e693abbb30938ce"
+      },
+      "startedAt": "2026-11-06T15:07:21.613Z",
+      "finishedAt": "2026-11-06T15:07:51.910Z"
+    },
+    {
+      "id": "a04-authorize_tool-2098",
+      "receipt_sha256": "2584b84720b91efd57808030bb2937174bcd915484fee934f0f1c5670f070f11",
+      "verdict": "TEST_FAILED",
+      "dispatches": 0,
+      "same_target_panic_diagnostics": [
+        "an approved unchanged resource executes its finite command once"
+      ],
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "3b4801f82bd325e53af5fac2242fc03befb96b338dbe910dc3ab342ac1cc02d1",
+        "stderr.txt": "7a274c4b9a58a82c5eb95bb451a85632c28cceaf21422a3dbfa4e510cdecd0c8"
+      },
+      "startedAt": "2026-11-06T15:07:52.377Z",
+      "finishedAt": "2026-11-06T15:08:22.353Z"
+    },
+    {
+      "id": "a05-approve_access-2186",
+      "receipt_sha256": "ceb5b2a941370037d1e16e963b7a8ca11fbb2a6d3d184ff515104d6984f7b8f5",
+      "verdict": "TEST_FAILED",
+      "dispatches": 0,
+      "same_target_panic_diagnostics": [
+        "outside resource requests an approval"
+      ],
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "2d1962885cdbc60d56d5bb604320a9a7d287137afde0bbeccecb46d6d5f42dbb",
+        "stderr.txt": "e1bed2eaea661947a7c79f9a57aebfd09ee0a1dab69266e76b3cdf0e227e8061"
+      },
+      "startedAt": "2026-11-06T15:08:22.808Z",
+      "finishedAt": "2026-11-06T15:08:52.354Z"
+    },
+    {
+      "id": "a06-ask_user-2205",
+      "receipt_sha256": "1a068d83ff2a2aba60e9e8baff6c4712b60d3e82447b761029eed311ba8e7218",
+      "verdict": "TEST_FAILED",
+      "dispatches": 1,
+      "same_target_panic_diagnostics": [
+        "approval deadline follows its request"
+      ],
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "63091aa7d5592544268cf43248629b387cab49febb0a2fb2be6d62ee5e7bedd4",
+        "stderr.txt": "084c92b22a12265a45657eb01cc2ab7f88c021ed7465b1eeb709566666479911"
+      },
+      "startedAt": "2026-11-06T15:08:52.781Z",
+      "finishedAt": "2026-11-06T15:09:22.774Z"
+    },
+    {
+      "id": "a07-await_decision-2232",
+      "receipt_sha256": "d0140b5e4bd5d3c37043dc475cf6eac7895ba9139e6f18ccc829ad645d37eb7c",
+      "verdict": "TEST_FAILED",
+      "dispatches": 0,
+      "same_target_panic_diagnostics": [
+        "approval stays pending before its configured deadline"
+      ],
+      "artifacts": {
+        "plan.json": "417e30d7b5fb1394cd1fb64c5cb1ea532c9f0c22d66f108eeeb1630ccff84671",
+        "stdout.txt": "b35e46c220140a64c08b66dc518e15ca1ef9fb7f62dee11cfd16dd8b6e3a3e94",
+        "stderr.txt": "5db8cc795d3939140bf6a13ae27eb893eae1614ebd5332308a00be236b0fbc06"
+      },
+      "startedAt": "2026-11-06T15:09:23.251Z",
+      "finishedAt": "2026-11-06T15:09:52.844Z"
+    },
+    {
+      "id": "restored",
+      "receipt_sha256": "702554c7f6dd91ff0469d4cce1817ee8ce98d709fd5bc2793549095ed3ac6673",
+      "verdict": "PASS",
+      "dispatches": 1,
+      "same_target_panic_diagnostics": [],
+      "artifacts": {
+        "plan.json": "656f1aaad1bd1961d244992b27e13a06675450abfbfe91d2935e4a158f169619",
+        "stdout.txt": "b86d7aec07bdafb53683e9545b8c8d85c0b04a0780255d3f545a3647636f89e9",
+        "stderr.txt": "8cf7b8cdfe25e4720d9191070b16b057ebb0269eba887202044ff06d9da62f23"
+      },
+      "startedAt": "2026-11-06T15:09:53.300Z",
+      "finishedAt": "2026-11-06T15:10:23.095Z"
+    }
+  ],
+  "receipt_count": 8,
+  "artifact_count": 24,
+  "compare_count": 6,
+  "source_product_file_count": 306,
+  "resource_interpretation": "normal consuming Fx.shutdown; dispatched commands Collected forced=false with positive leaders and registered fixture-owned supervisor observation not live; zero-dispatch persistent business state assessed independently; no extra cleanup/wrapper signals",
+  "window_release": {
+    "checked_at": "2026-11-06T15:10:59.104588+00:00",
+    "actual_git_head": "9adbb0683a75d0e1f56839d524fa17276a924cd8",
+    "worker_product_source": "9a569dbeca10dec31ea7865307722a48147fd8fc",
+    "final_int_product_equivalent": "9a7e15f98c96efae1587924073c0e9f8237fe60c",
+    "baseline": "PASS",
+    "mutants": "6 KILLED",
+    "restored": "PASS",
+    "last_receipt_finishedAt": "2026-11-06T15:10:23.095Z",
+    "all306_worker_files_plus_fixture_restored": true,
+    "owning_product_worktree_unchanged": true,
+    "runtime_private_root_identity_unchanged": true,
+    "active_rust_or_target_processes": [],
+    "target_handles": "",
+    "window_released": true,
+    "no_further_rust_authorized": true
+  },
+  "remaining_fx": 33,
+  "home": 1,
+  "limitations": "archived runtime/preflight/fixture facts bound byte-for-byte; no fresh runtime, target, native, model, actual recovery or user-release validation"
+}

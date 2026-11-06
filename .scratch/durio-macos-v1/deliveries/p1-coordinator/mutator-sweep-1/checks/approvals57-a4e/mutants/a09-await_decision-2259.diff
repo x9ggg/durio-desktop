@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -2256,7 +2256,7 @@
+                         s.end_approval(approval_id, ApprovalEnd::Expired)
+                             .map_err(|e| e.to_string())
+                     })
+-                    .map_err(|e| self.refuse_for_gap(&key.0, &format!("审批超时没能记下：{e}")))?;
++                    .map_err(|e| self.refuse_for_gap(&key.1, &format!("审批超时没能记下：{e}")))?;
+                 self.changed(&key.0);
+             }
+         }
