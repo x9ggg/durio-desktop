@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/files.rs
+@@ -306,7 +306,7 @@
+ 
+     /// 读取步成功：记下交给 Provider 的内容，供同一 ToolCall 之后的写入核对。
+     pub(super) fn remember_read(&self, key: &ToolKey, end: &ToolEnd, saved: Option<&BlobRef>) {
+-        let ok = matches!(end, ToolEnd::Exited { exit_code: 0, .. });
++        let ok = matches!(end, ToolEnd::Exited { exit_code: 1, .. });
+         if let Some(call) = unpoisoned(&self.gate.tools)
+             .get_mut(key)
+             .and_then(|tool| tool.file.as_mut())

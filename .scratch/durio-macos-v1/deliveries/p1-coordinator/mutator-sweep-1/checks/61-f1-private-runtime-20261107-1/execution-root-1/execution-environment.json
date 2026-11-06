@@ -1,0 +1,11 @@
+{
+  "PATH": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/apps/desktop/sidecars/node/bin:/Users/nineofour/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/opt/homebrew/bin:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/nineofour/.codex/tmp/arg0-macos/codex-arg02hzIfb:/Users/nineofour/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/Users/nineofour/.local/bin:/Users/nineofour/.opencode/bin:/Users/nineofour/.grok/bin:/opt/homebrew/sbin:/Users/nineofour/.cargo/bin:/Users/nineofour/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/Applications/ChatGPT.app/Contents/Resources:/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
+  "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "CARGO_INCREMENTAL": "0",
+  "CARGO_BUILD_JOBS": "2",
+  "RUST_TEST_THREADS": "1",
+  "LC_ALL": "C",
+  "TZ": "UTC",
+  "RUST_BACKTRACE": "0",
+  "TMPDIR": "/private/tmp/d61f1-qee5svt3/"
+}

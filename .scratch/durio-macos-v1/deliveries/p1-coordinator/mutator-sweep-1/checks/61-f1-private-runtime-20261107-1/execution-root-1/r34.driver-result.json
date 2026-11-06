@@ -1,0 +1,31 @@
+{
+  "point": "r34",
+  "startedAt": "2026-11-06T18:46:20.536292+00:00",
+  "source": {
+    "ledger_id": "r34",
+    "source_pin": "a8b290b397b18782eeb06a55cb54f95dcaab6395",
+    "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "function": "hand_back",
+    "line": 334,
+    "byte_range": [
+      13491,
+      13492
+    ],
+    "original_token": "0",
+    "replacement_token": "1",
+    "original_file_sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+    "mutant_file_sha256": "4747ad99347ad256c7e1d4b05fe329342377f311517cbe565fac572e657d62d2",
+    "original_function_sha256": "80854af8d6cce4a4c27ec818c2edc09eb7d159830f2dc79c25f090249ae4fb50",
+    "mutant_function_sha256": "c15dd3fd491581e0325ecf6d605335a7acaac75c2317c3498cdc4512808187dc",
+    "diff_sha256": "9f039aea17c6291bea7a9cd5ba95caee441b4dfdd643d7a020a80e74bdb0d151",
+    "exact_fqn": "run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict",
+    "baseline": "NOT_RUN",
+    "mutant": "NOT_RUN"
+  },
+  "plannedDiffSha256": "9f039aea17c6291bea7a9cd5ba95caee441b4dfdd643d7a020a80e74bdb0d151",
+  "driverExit": 0,
+  "auditExit": 0,
+  "compareExit": 0,
+  "sourceRestoredSha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+  "finishedAt": "2026-11-06T18:46:51.970204+00:00"
+}

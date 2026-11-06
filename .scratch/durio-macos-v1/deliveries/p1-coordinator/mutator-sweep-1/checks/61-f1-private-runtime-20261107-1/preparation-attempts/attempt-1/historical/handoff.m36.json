@@ -1,0 +1,29 @@
+{
+  "state": "STATIC_M36_REMAP_COMPLETE_NOT_RUNTIME_READY",
+  "source_pin": "9a7e15f98c96efae1587924073c0e9f8237fe60c",
+  "readme": "/private/tmp/durio-p1-61-file-measurement-prep-m36-20261106/attempt-2/F1/README.md",
+  "fixture": "/private/tmp/durio-p1-61-file-measurement-prep-m36-20261106/attempt-2/F1/fixture.diff",
+  "helper": "/private/tmp/durio-p1-61-file-measurement-prep-m36-20261106/attempt-2/F1/measurement_file_conflict.rs",
+  "source_manifest": "/private/tmp/durio-p1-61-file-measurement-prep-m36-20261106/attempt-2/F1/source-manifest.m36.json",
+  "source_map": "/private/tmp/durio-p1-61-file-measurement-prep-m36-20261106/attempt-2/F1/source-map.m36.json",
+  "binding_proposed": "/private/tmp/durio-p1-61-file-measurement-prep-m36-20261106/attempt-2/F1/binding.proposed.json",
+  "baseline_proposed": "/private/tmp/durio-p1-61-file-measurement-prep-m36-20261106/attempt-2/F1/baseline.m36.proposed.plan.json",
+  "restore_proposed": "/private/tmp/durio-p1-61-file-measurement-prep-m36-20261106/attempt-2/F1/restored.m36.proposed.plan.json",
+  "static_checks": [
+    "/private/tmp/durio-p1-61-file-measurement-prep-m36-20261106/attempt-2/F1/static-checks.json",
+    "/private/tmp/durio-p1-61-file-measurement-prep-m36-20261106/attempt-2/F1/final-static-checks.json"
+  ],
+  "point_ids": [
+    "r30",
+    "r32",
+    "r33",
+    "r34"
+  ],
+  "runtime_authorized": false,
+  "remaining": [
+    "actual worker/source/runtime/private-root binding",
+    "root exclusive Rust/shared-target window",
+    "Rust type/compile and fresh exact-FQN resource-proof baseline",
+    "four individual measurements and same-scope restored check"
+  ]
+}

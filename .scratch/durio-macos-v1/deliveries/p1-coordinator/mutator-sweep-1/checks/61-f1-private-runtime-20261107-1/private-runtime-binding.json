@@ -1,0 +1,615 @@
+{
+  "at": "2026-11-06T18:25:16.988724+00:00",
+  "originalArchiveUnmodified": true,
+  "sharedInstallationUnmodifiedByRoot": true,
+  "oldNonShimCoreFilesMatched": 2127,
+  "newAllRuntimeFiles": 21999,
+  "links": 602,
+  "relocatedBinShims": [
+    {
+      "path": "node_modules/.pnpm/@babel+parser@7.29.12/node_modules/@babel/parser/node_modules/.bin/parser",
+      "beforeSha256": "bceb6cff8a52b515e6da3f6442c2a0b29566dabab68a81e34bd0b20c29df9e08",
+      "afterSha256": "acffd53f32d24a510caf253247e582b91228a0f137ef6919d3caa0704794d620",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/bceb6cff8a52b515e6da3f6442c2a0b29566dabab68a81e34bd0b20c29df9e08.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@earendil-works+pi-agent-core@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+_8cc25c79d4083ac3e10a47fcff05484b/node_modules/@earendil-works/pi-agent-core/node_modules/.bin/pi-ai",
+      "beforeSha256": "0c2f669b274ae09b27169576afe45cc424dfb96063158dee390e750836bf129a",
+      "afterSha256": "e58cad4ee7ed547d2a86f9cff16e4566cee87cb7d84fd6adaa7ad8c2723fe372",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/0c2f669b274ae09b27169576afe45cc424dfb96063158dee390e750836bf129a.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/monaco-editor@0.57.0/node_modules/monaco-editor/node_modules/.bin/marked",
+      "beforeSha256": "687b4b6418e3fa62b2d52e0b9dc5ff832bed250a947213dbe6b0c05103493615",
+      "afterSha256": "319b2219ecd312b6a950d90717a1f003af6d3902526ef02bfe8f45d7bb85abce",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/687b4b6418e3fa62b2d52e0b9dc5ff832bed250a947213dbe6b0c05103493615.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/semver@6.3.1/node_modules/semver/node_modules/.bin/semver",
+      "beforeSha256": "4d253e94c47083cd96f267adfa959b064568d8ab3992ae3754f53a1ddd9aba50",
+      "afterSha256": "8d6c230a68aec94d6e4a0848348b31ca2379ca9139bf2e2f305c18591b4f8c2c",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/4d253e94c47083cd96f267adfa959b064568d8ab3992ae3754f53a1ddd9aba50.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/node_modules/.bin/esbuild",
+      "beforeSha256": "08f1bf7a9326268afeafeb36e209a8354530dd788fb407062da6a6988619ee17",
+      "afterSha256": "c20180e52411fc2923a18625f63c11bed7f6045f0112e55e71bc41ca98b2d769",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/08f1bf7a9326268afeafeb36e209a8354530dd788fb407062da6a6988619ee17.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/postcss@8.5.32/node_modules/postcss/node_modules/.bin/nanoid",
+      "beforeSha256": "50a7d2510f2794b4099ac5f96097244475e1f212306f3d367a77cbddbf8758cc",
+      "afterSha256": "38640f68e122952100420a6cf2b3d3c2a4eff337d3d14b4b06ca3634ee8e5cc1",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/50a7d2510f2794b4099ac5f96097244475e1f212306f3d367a77cbddbf8758cc.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@anthropic-ai+sdk@0.129.0/node_modules/@anthropic-ai/sdk/node_modules/.bin/anthropic-ai-sdk",
+      "beforeSha256": "86b486c007d2bf6f9683f723b8d766ec30f9473afbeadf612fafb6aea4b56f2a",
+      "afterSha256": "2ccc95198a838e5786e5ca9afc362556afd8d233dc1292438cfde2da491ca226",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/86b486c007d2bf6f9683f723b8d766ec30f9473afbeadf612fafb6aea4b56f2a.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@tauri-apps+cli@2.12.4/node_modules/@tauri-apps/cli/node_modules/.bin/tauri",
+      "beforeSha256": "cf8892b3aa87105240623f6186622b69229383cefbb6b6bda51872e8f4390a9b",
+      "afterSha256": "d4669b40d6640d580e563ad715545c80cffc3d0db7c59f65e896c7c565bffecf",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/cf8892b3aa87105240623f6186622b69229383cefbb6b6bda51872e8f4390a9b.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@babel+template@7.29.7/node_modules/@babel/template/node_modules/.bin/parser",
+      "beforeSha256": "c1faee27ab5fd7f7ee2459b89235c56cb16530a4322eae52f1f2e958c679662d",
+      "afterSha256": "3448afa1a9f08f011ea673594f05ce01496517e76c3d5c0dcd0b8bc9d5ac17f7",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/c1faee27ab5fd7f7ee2459b89235c56cb16530a4322eae52f1f2e958c679662d.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@tailwindcss+node@4.3.3/node_modules/@tailwindcss/node/node_modules/.bin/jiti",
+      "beforeSha256": "47f81ff5e61759c3b3878c5a76534456a196cd39fc199b8cae14cd1c9f8f0ae8",
+      "afterSha256": "141ba29d6780a23cf4b476c5332c625d6ef61ee61527feac96fd60e5ca747152",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/47f81ff5e61759c3b3878c5a76534456a196cd39fc199b8cae14cd1c9f8f0ae8.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/cross-spawn@7.0.6/node_modules/cross-spawn/node_modules/.bin/node-which",
+      "beforeSha256": "015f19ea2b81539d1ee574de693fcd1716cbd13f8aa131e92a6fa5c2c1d69870",
+      "afterSha256": "c0fc97fed02e7ef91fed2da2e2fe2d144a51d9414e972f13c5afa64a2098dad6",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/015f19ea2b81539d1ee574de693fcd1716cbd13f8aa131e92a6fa5c2c1d69870.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/semver@7.8.5/node_modules/semver/node_modules/.bin/semver",
+      "beforeSha256": "864cd752cdfa859bfab3db4c484feb1dc5b3b792a8c168308363e9db76348899",
+      "afterSha256": "21b4b0785adc360790acfe5d495808d9253145858e0e2d8be9d8a48ef0046718",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/864cd752cdfa859bfab3db4c484feb1dc5b3b792a8c168308363e9db76348899.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@babel+core@7.29.7/node_modules/@babel/core/node_modules/.bin/parser",
+      "beforeSha256": "4912088ad15e547d286a62c499eba231496b7b8a39dfae7dd5135ee8b3658672",
+      "afterSha256": "3655a25de0995d1a676bee370eaeec80affdc91ecf8615d902edcbe3923b893d",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/4912088ad15e547d286a62c499eba231496b7b8a39dfae7dd5135ee8b3658672.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@babel+core@7.29.7/node_modules/@babel/core/node_modules/.bin/semver",
+      "beforeSha256": "b2fb6ce665f46f4f68f1e67b4d2e4fc9623a7b369392d1ec283957889178b023",
+      "afterSha256": "f5bcc85d649d290c9d34229ef0116ae1c4ecb16bccb8a07f5c7903ea3ceb668b",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/b2fb6ce665f46f4f68f1e67b4d2e4fc9623a7b369392d1ec283957889178b023.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@babel+core@7.29.7/node_modules/@babel/core/node_modules/.bin/json5",
+      "beforeSha256": "c148e17e0a9faa762da351c8dfefaf7720f1d4e09ca6ef81bb7ab40f02fe25f0",
+      "afterSha256": "963110451549bdeabe4ebb6bc6007cdc049cae72880766a233038a9373671dd4",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/c148e17e0a9faa762da351c8dfefaf7720f1d4e09ca6ef81bb7ab40f02fe25f0.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/jsesc",
+      "beforeSha256": "17527be073cd7a3a47d4861dc097ab36dd29894f7f711ed9af07a5aaea6e7186",
+      "afterSha256": "22bae79bb417170776b806a9681bd2c20918972e3e279d2a9628d3a182f85464",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/17527be073cd7a3a47d4861dc097ab36dd29894f7f711ed9af07a5aaea6e7186.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/browserslist",
+      "beforeSha256": "fc06556564284f6310b651f17eb7849acc7703bbe13af49f0b065a506ee094ca",
+      "afterSha256": "3aa8402f932bba972ffce22e8db381b9559df88e3208362c52b7284c99cdd075",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/fc06556564284f6310b651f17eb7849acc7703bbe13af49f0b065a506ee094ca.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/jiti",
+      "beforeSha256": "2a6f447d5cf5ae186dcdb60f4c4cb3914baf2bbdb1c7624e59e98d415d49d82a",
+      "afterSha256": "5a3e8baca8118fcc3616f9e5af829bec9a3a0d3a64fc48305fb4b04756f2ea41",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/2a6f447d5cf5ae186dcdb60f4c4cb3914baf2bbdb1c7624e59e98d415d49d82a.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/nanoid",
+      "beforeSha256": "1f02309095377e726801ce4b10527cc633db61058a5534e7679288e5a90fc419",
+      "afterSha256": "df6286e7b7628702d3e15f6f733259a0bd5f3d8d5965a8811d93cc4b2c6bda63",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/1f02309095377e726801ce4b10527cc633db61058a5534e7679288e5a90fc419.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/node-which",
+      "beforeSha256": "916a20b22817e3f0af38d676ed446783c9e643ec989c64320ab979c7b9d4dfee",
+      "afterSha256": "1eb66013a082b264e4b8b6e7facd62caf0fb46e24b4e9f5dc8e5f3100339509b",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/916a20b22817e3f0af38d676ed446783c9e643ec989c64320ab979c7b9d4dfee.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/marked",
+      "beforeSha256": "5bf038f19053cc4adada82b5079879490243ace4acb60bcd098b2d89e7c35cf1",
+      "afterSha256": "1874dea0a82f78dcd74450d4c35b95c8edbf5bcb95d68da016fc54bb4b84ce6d",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/5bf038f19053cc4adada82b5079879490243ace4acb60bcd098b2d89e7c35cf1.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/baseline-browser-mapping",
+      "beforeSha256": "d224fadedd45d526a9dd4c936339bf2d9725e5c9540dfd50352bed481aeb16f9",
+      "afterSha256": "4c850563ad46a1059edbce4f105ef8df66ccc7e52365866128f183e53e690b20",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/d224fadedd45d526a9dd4c936339bf2d9725e5c9540dfd50352bed481aeb16f9.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/tauri",
+      "beforeSha256": "e396df136b041e41672fd80b161a236d3a4851608f37bfc8dda90e07a42652ab",
+      "afterSha256": "d466ba62c80d8e3af3f2b5f83dc4634bc65baa9f8eb0b5a6934001a905d24a6e",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/e396df136b041e41672fd80b161a236d3a4851608f37bfc8dda90e07a42652ab.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/parser",
+      "beforeSha256": "33b1c71ac346cdc9e0fec7ae2b47d2907f3063ea2c6fb6f81a8e3e96da8fb3de",
+      "afterSha256": "964674319204259f978369fa7920e7f552bb1be3e009e95d1fd8e5b76ec5bd39",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/33b1c71ac346cdc9e0fec7ae2b47d2907f3063ea2c6fb6f81a8e3e96da8fb3de.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/pi-ai",
+      "beforeSha256": "b468bd447113e184738cc469618fa9aa0656881dcd82c25b4e89f66be6bb5cd9",
+      "afterSha256": "a649df6229cc970c834a54a9c908b4c223d4b4e908a705491370fe243aeb0b4e",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/b468bd447113e184738cc469618fa9aa0656881dcd82c25b4e89f66be6bb5cd9.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/pi",
+      "beforeSha256": "bbefa1357dba64c5b55c5d7645e0aa78ea5e752968d229225a216c125f6daaf6",
+      "afterSha256": "62e86b72d686ffe8409be0f9192fb5433a8ba789b880e4e51d8d91dc8e4091b3",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/bbefa1357dba64c5b55c5d7645e0aa78ea5e752968d229225a216c125f6daaf6.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/semver",
+      "beforeSha256": "ad9dbf60ff0cb79e1a79a7beb1a11ad78299b77fb96ab29101e1326abd58bc60",
+      "afterSha256": "a69ddfed361c0527b1ad19961788f42d28440c33bca767e2179bf3bee5411a98",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/ad9dbf60ff0cb79e1a79a7beb1a11ad78299b77fb96ab29101e1326abd58bc60.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/vite",
+      "beforeSha256": "be06d86076350e19f3347aee13b1eefeeeaf198e33401eb9cd3336f3d671ad55",
+      "afterSha256": "62ea1aa83f913b08b76bc90e52bed49a0297feb6279c904007a6391283dd0a50",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/be06d86076350e19f3347aee13b1eefeeeaf198e33401eb9cd3336f3d671ad55.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/rollup",
+      "beforeSha256": "9d02b300daeeb24a6144e30c4753d486506ee0a83a534ddd162cfb72d208aa58",
+      "afterSha256": "f03a209d3ce55a7493a165b97527119d02538d50b6f77e3e1174dabf18bd1fdc",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/9d02b300daeeb24a6144e30c4753d486506ee0a83a534ddd162cfb72d208aa58.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/json5",
+      "beforeSha256": "512fade901707871dce7ab34445f8744738deeb41d83cf0070caabaec88475da",
+      "afterSha256": "ccfe9faf393418afe853ecf301eab572693540095c6bfd711b9e88b4a5548c3d",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/512fade901707871dce7ab34445f8744738deeb41d83cf0070caabaec88475da.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/update-browserslist-db",
+      "beforeSha256": "af66b81c64533a4913df1b3f43ea1e87c11e76449137f4a2a4067c2d14809dfb",
+      "afterSha256": "5304b7620cf815d02f296fec1a70205a6d443e192f37ab08491ed0dadeb00076",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/af66b81c64533a4913df1b3f43ea1e87c11e76449137f4a2a4067c2d14809dfb.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/yaml",
+      "beforeSha256": "33a2bcc25b859ce148b1419fc065ab85f3bb7eb7f4d08079953592cdcc88f78e",
+      "afterSha256": "51c26633b4a59bb376aee10ceb254904fa8269bedbd467848322da45b1073693",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/33a2bcc25b859ce148b1419fc065ab85f3bb7eb7f4d08079953592cdcc88f78e.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/esbuild",
+      "beforeSha256": "aa1fe30af1b789d7ebcee9b4d03d4223fac622399ab46e0f6940f6d8cdb99b42",
+      "afterSha256": "9d4ab448cb3543628beeb12c6dc69fa9be53dea31e551bb81aa26def7ea9de9a",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/aa1fe30af1b789d7ebcee9b4d03d4223fac622399ab46e0f6940f6d8cdb99b42.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/node_modules/.bin/anthropic-ai-sdk",
+      "beforeSha256": "748065815b2103eeecb9ff5899173dd42f71862d7fdd086e3c2747839d1c0523",
+      "afterSha256": "3cd3420d0cbd5eed2cfb87e573bbb2eb5f8bddb035ea6bbafc8ce3df491925d7",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/748065815b2103eeecb9ff5899173dd42f71862d7fdd086e3c2747839d1c0523.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/json5@2.2.3/node_modules/json5/node_modules/.bin/json5",
+      "beforeSha256": "72242e819ef8233def4e79096af08f78a7050e2fbe76d5448e96a6c0dd2be9ef",
+      "afterSha256": "985da6f0b95b58cca82605f63abcc62c91539c78015250b51b153459bf17c749",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/72242e819ef8233def4e79096af08f78a7050e2fbe76d5448e96a6c0dd2be9ef.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/nanoid@3.3.20/node_modules/nanoid/node_modules/.bin/nanoid",
+      "beforeSha256": "caf91d4d72577af39ae371a10e1105a799bd806333795a401c38990e5f611b3f",
+      "afterSha256": "0826b540dc39d1e4347d43e81d66acc1a147f5ff97f0c81f1fe188b1db52c45d",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/caf91d4d72577af39ae371a10e1105a799bd806333795a401c38990e5f611b3f.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@babel+traverse@7.29.12/node_modules/@babel/traverse/node_modules/.bin/parser",
+      "beforeSha256": "2bdd6526bf387d1591bd86fa302e43aace8cbe16debad4dc2365dc2dafb5f777",
+      "afterSha256": "d81f6fb8ba6856e5530e819898d3858c784397f9e0ca46ae1998c92c3763adca",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/2bdd6526bf387d1591bd86fa302e43aace8cbe16debad4dc2365dc2dafb5f777.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/jiti@2.7.0/node_modules/jiti/node_modules/.bin/jiti",
+      "beforeSha256": "22d89a4da324477d3be5eab0f71ea7daa88907faec75ba24831140706b45ec41",
+      "afterSha256": "13c657511564bc972022799c273032bd1246acec0a6075db09b1bca647fca379",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/22d89a4da324477d3be5eab0f71ea7daa88907faec75ba24831140706b45ec41.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@babel+helper-compilation-targets@7.29.7/node_modules/@babel/helper-compilation-targets/node_modules/.bin/browserslist",
+      "beforeSha256": "b15dc325bbb4dcbc8b41640678698d4245cfdd227c8b224cf391ed26f40c46bf",
+      "afterSha256": "300605b4e4cd8abcddf9afde0f47624db7e8f57f3c22c90e56c46d3f659651c9",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/b15dc325bbb4dcbc8b41640678698d4245cfdd227c8b224cf391ed26f40c46bf.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@babel+helper-compilation-targets@7.29.7/node_modules/@babel/helper-compilation-targets/node_modules/.bin/semver",
+      "beforeSha256": "962de94dd2d381a7e5664f3966cc7d38fab1e6a7d914e3507c58d860f98f518c",
+      "afterSha256": "97da29323af59abf190dc8623b60c677aad1c83c0f646e31581296a2f90dc1d5",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/962de94dd2d381a7e5664f3966cc7d38fab1e6a7d914e3507c58d860f98f518c.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/vite@7.3.7_@types+node@24.19.2_jiti@2.7.0_lightningcss@1.32.0_yaml@2.9.0/node_modules/vite/node_modules/.bin/jiti",
+      "beforeSha256": "f060d446213502af231137d9ab475f1a5e1e00ab5334e19e03786800a27bff6e",
+      "afterSha256": "9b82197c259e5f18815e4ec2e527107aa057edc8ca744bc786ee7c2ccd9ddddf",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/f060d446213502af231137d9ab475f1a5e1e00ab5334e19e03786800a27bff6e.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/vite@7.3.7_@types+node@24.19.2_jiti@2.7.0_lightningcss@1.32.0_yaml@2.9.0/node_modules/vite/node_modules/.bin/vite",
+      "beforeSha256": "ce5bc510d665f10ae5c27e2faeeac9c0ccf5c28a5d6106af88e5c7013e12178b",
+      "afterSha256": "3a758de8d742c27ca255d779686c5a5be5da17458aa4b0321e87fa874e7cb01a",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/ce5bc510d665f10ae5c27e2faeeac9c0ccf5c28a5d6106af88e5c7013e12178b.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/vite@7.3.7_@types+node@24.19.2_jiti@2.7.0_lightningcss@1.32.0_yaml@2.9.0/node_modules/vite/node_modules/.bin/rollup",
+      "beforeSha256": "9497bc953b2a4db4b8cb3d71f90103ca46896c21bc7fc857c61176bc6c4aa1da",
+      "afterSha256": "68bcefcf7a3a734ad52a570762dc4e8d3f6baf6e22b02a3585dcb2531793d2c2",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/9497bc953b2a4db4b8cb3d71f90103ca46896c21bc7fc857c61176bc6c4aa1da.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/vite@7.3.7_@types+node@24.19.2_jiti@2.7.0_lightningcss@1.32.0_yaml@2.9.0/node_modules/vite/node_modules/.bin/yaml",
+      "beforeSha256": "bf8fed3d3edf4e0bafb49ea3e305d0af93430006d6472ee897e4879ff5c1f35c",
+      "afterSha256": "0e6af1ba47777bd5a477379ddf1f85069ea2bcf1e9be7abe18cf0b838fbf056b",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/bf8fed3d3edf4e0bafb49ea3e305d0af93430006d6472ee897e4879ff5c1f35c.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/vite@7.3.7_@types+node@24.19.2_jiti@2.7.0_lightningcss@1.32.0_yaml@2.9.0/node_modules/vite/node_modules/.bin/esbuild",
+      "beforeSha256": "538db61ce58056ffbf28e7d3771614e353e24ab48bbfb3880bbc8cf88ff9dc6a",
+      "afterSha256": "1a20208814e031d5edace18bb0fe2d70f8dc731f1ed5a34589a070a46459f81b",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/538db61ce58056ffbf28e7d3771614e353e24ab48bbfb3880bbc8cf88ff9dc6a.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@babel+generator@7.29.12/node_modules/@babel/generator/node_modules/.bin/jsesc",
+      "beforeSha256": "0414551d2e4ab3206f75c9715bdc143f5a18b589c44da62a42407f47d51d1a7b",
+      "afterSha256": "b11c8d9fd15cb17f38e004f017cbdb667380cb2e579d329f2059b2d42166b8ea",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/0414551d2e4ab3206f75c9715bdc143f5a18b589c44da62a42407f47d51d1a7b.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@babel+generator@7.29.12/node_modules/@babel/generator/node_modules/.bin/parser",
+      "beforeSha256": "d6808556d93a6fa283d657bbcd72311f84f83550f917dcdf0f21bc3ec12d3c57",
+      "afterSha256": "a616b875b339a19d1ea3ce3c656cdfabebcc20f78763420b5fc5fa14fda683f2",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/d6808556d93a6fa283d657bbcd72311f84f83550f917dcdf0f21bc3ec12d3c57.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/node_modules/.bin/tsserver",
+      "beforeSha256": "61a0d123d4536e3787a9766184a2768483b07fd01dbbc897aac04ee993363c1d",
+      "afterSha256": "10aabb02300029ab0106d78da1a5e6d4050097fdfe93ab423fbe827f53527ea2",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/61a0d123d4536e3787a9766184a2768483b07fd01dbbc897aac04ee993363c1d.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/typescript@5.9.3/node_modules/typescript/node_modules/.bin/tsc",
+      "beforeSha256": "5372c4644a901648971b8a6cb3c801584a31bab0fb3f7bf637f40d541c63073e",
+      "afterSha256": "d77d50a27df3f5eb0920e8b911323bc2b847fd04171dd73ba3749f00d2736ea8",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/5372c4644a901648971b8a6cb3c801584a31bab0fb3f7bf637f40d541c63073e.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/marked@14.0.0/node_modules/marked/node_modules/.bin/marked",
+      "beforeSha256": "fab020a52e7c72ed898ab02c3baa553ee5dc8994e339c721408bfe944fb64ea9",
+      "afterSha256": "9efd21310281cfee946b150629e66825537f38e32e8765cd431a60e4bc4bb08f",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/fab020a52e7c72ed898ab02c3baa553ee5dc8994e339c721408bfe944fb64ea9.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/jsesc@3.1.0/node_modules/jsesc/node_modules/.bin/jsesc",
+      "beforeSha256": "b32f20df9e711184589581a303e44992cea7fe288ec8d9dae05b5d4d339040dc",
+      "afterSha256": "0fcb375e5db14c62594b701394d8a8146ccb2c19589fe257056528ca31eb01c6",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/b32f20df9e711184589581a303e44992cea7fe288ec8d9dae05b5d4d339040dc.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/baseline-browser-mapping@2.11.34/node_modules/baseline-browser-mapping/node_modules/.bin/baseline-browser-mapping",
+      "beforeSha256": "2edf6bfcd9dc199c85d12b548df1dd1d4aba0236b9991115af17ab23f8aaf615",
+      "afterSha256": "e859f344fa33b25380bd8510e7163b4811e12bc2c06881b1f54e3a45dce034bb",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/2edf6bfcd9dc199c85d12b548df1dd1d4aba0236b9991115af17ab23f8aaf615.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@earendil-works+pi-tui@1.4.0/node_modules/@earendil-works/pi-tui/node_modules/.bin/marked",
+      "beforeSha256": "ca703af83cb83403302fe1e9cd8eba590f9e391831fe513903ae05091fa32ec2",
+      "afterSha256": "dc0783d8b9baa4d18b29509613aec6411707522f8f5a73b7743e43f3dd6c00cf",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/ca703af83cb83403302fe1e9cd8eba590f9e391831fe513903ae05091fa32ec2.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/update-browserslist-db@1.3.4_browserslist@4.29.5/node_modules/update-browserslist-db/node_modules/.bin/browserslist",
+      "beforeSha256": "8d4857176a0283935d20b7de627c47771a47a308c3a2eea508956844479dd18f",
+      "afterSha256": "6534495bba143a32438272c44fdb25a6c1b5fc6e78c437bc057e042c71ae7724",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/8d4857176a0283935d20b7de627c47771a47a308c3a2eea508956844479dd18f.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/update-browserslist-db@1.3.4_browserslist@4.29.5/node_modules/update-browserslist-db/node_modules/.bin/update-browserslist-db",
+      "beforeSha256": "063c3940da61ef325b35bf9ed6113fa8385983bd9a20deab09a184e262194d67",
+      "afterSha256": "8569f548c577aecc0f69e341342bcad2b66d71709e478b00da3052068864ebf8",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/063c3940da61ef325b35bf9ed6113fa8385983bd9a20deab09a184e262194d67.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/jiti",
+      "beforeSha256": "8278137b9232562af2b4e5f5b5c3f200bc44b47ea8ab3becd0c8cf4ea56eb5ee",
+      "afterSha256": "deca43d621ac3f130998002cf5817ba25582c51694d39eae6a9e98e03da6d3a3",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/8278137b9232562af2b4e5f5b5c3f200bc44b47ea8ab3becd0c8cf4ea56eb5ee.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/pi-ai",
+      "beforeSha256": "8d7ae44db42f2c6556925717cb05b3b760794c0cebaa9daf4c8c12af1c76971e",
+      "afterSha256": "5b1e8d4d7d39eaf5177ea40031050841dad861da8c16dc3c9fad1e60ae730325",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/8d7ae44db42f2c6556925717cb05b3b760794c0cebaa9daf4c8c12af1c76971e.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/pi",
+      "beforeSha256": "78b50a0afed973079e7dc35c7790828e597f26932a647d6e8b4a6ef788e7b0d3",
+      "afterSha256": "8d9134f6d5d9a9d620d80ffde59a09a81a8ab711d6a8c2c28611865cf3d697bb",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/78b50a0afed973079e7dc35c7790828e597f26932a647d6e8b4a6ef788e7b0d3.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/semver",
+      "beforeSha256": "a8e40eca08a23b9b03892eeb7772cbe001cc1d671ff1e0d09c42f795995c48dd",
+      "afterSha256": "af60d5db78fde782ca456f8b1c06b024bd564e7f186e284947c76a90936512c0",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/a8e40eca08a23b9b03892eeb7772cbe001cc1d671ff1e0d09c42f795995c48dd.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/yaml",
+      "beforeSha256": "1e15e99b75d0d9d02ad279fb9a0b2898dd7f75a3f44c1f63788744157c174bf1",
+      "afterSha256": "6d4419477253e44483f244260d85daf91ab3bf7582107cbf09be2654e65c8839",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/1e15e99b75d0d9d02ad279fb9a0b2898dd7f75a3f44c1f63788744157c174bf1.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@types+babel__core@7.20.5/node_modules/@types/babel__core/node_modules/.bin/parser",
+      "beforeSha256": "16a9b7361050a36167a10c7273ead23a2a168119cb00db06a93430e4029a442e",
+      "afterSha256": "8fea1c805de9dc21f20826be405db76b398d1a7715741901692d6fe712ba5579",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/16a9b7361050a36167a10c7273ead23a2a168119cb00db06a93430e4029a442e.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/rollup@4.67.2/node_modules/rollup/node_modules/.bin/rollup",
+      "beforeSha256": "6a4cfc9887839288d96f83607f37e3abb893f37fcfc86ff43af0d451177b6858",
+      "afterSha256": "3f787d6d37e16b6e701122538e359d365d2ddbbb974157fbec3f47da7c8e1399",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/6a4cfc9887839288d96f83607f37e3abb893f37fcfc86ff43af0d451177b6858.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/marked-cjk-friendly@0.1.2_marked@18.0.11/node_modules/marked-cjk-friendly/node_modules/.bin/marked",
+      "beforeSha256": "9500b4fe597d45e9977114e1824cbee02c58ae1b64276c0d6ca1b54c87483b05",
+      "afterSha256": "8ee3d93c314e2768ede8b3b4b8da27f2e94c0a8618db8c9868a019d800be757d",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/9500b4fe597d45e9977114e1824cbee02c58ae1b64276c0d6ca1b54c87483b05.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@vitejs+plugin-react@5.2.0_vite@7.3.7_@types+node@24.19.2_jiti@2.7.0_lightningcss@1.32.0_yaml@2.9.0_/node_modules/@vitejs/plugin-react/node_modules/.bin/vite",
+      "beforeSha256": "6b99483aba9fd327e402268645f65389655952c0acd8185aca9be029ac2b540c",
+      "afterSha256": "53ff48ff7baa9ba9f9446ca194109990057be7ef834f69b752f92e37c07fa2cf",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/6b99483aba9fd327e402268645f65389655952c0acd8185aca9be029ac2b540c.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/which@2.0.2/node_modules/which/node_modules/.bin/node-which",
+      "beforeSha256": "61d135e9782b8a75db975674ec87c068b53353b5128d986da686357a3fd62ff5",
+      "afterSha256": "851923111f9ee6be1888ede768905816932f34a72e1712efbbce452a63504431",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/61d135e9782b8a75db975674ec87c068b53353b5128d986da686357a3fd62ff5.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/browserslist@4.29.5/node_modules/browserslist/node_modules/.bin/browserslist",
+      "beforeSha256": "ee62ce21f9155af80f8178f0f211adf2d2cfe18978812ae46526d68ac1ffce92",
+      "afterSha256": "59595e6a44ccc4465b7fa1a7c3fd355de88c3b70fee8d9727623396a4b4d2220",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/ee62ce21f9155af80f8178f0f211adf2d2cfe18978812ae46526d68ac1ffce92.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/browserslist@4.29.5/node_modules/browserslist/node_modules/.bin/baseline-browser-mapping",
+      "beforeSha256": "2f6b00c53595f087e0109a7377f506430d52c99a25d326e75b82d75cb12222ca",
+      "afterSha256": "514511b14aa800be6c14c9951fce8dc74916c68e4aeac4d14ec0d76191feee85",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/2f6b00c53595f087e0109a7377f506430d52c99a25d326e75b82d75cb12222ca.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/browserslist@4.29.5/node_modules/browserslist/node_modules/.bin/update-browserslist-db",
+      "beforeSha256": "0b22360f74f0b0a0f41538fbc82feff12f9e20d6f41336491dfa431c6150b388",
+      "afterSha256": "6ca285816b2d8ad97ab6b5ca0d74aa5fc49627fcc2d800277f2b684a3393e08e",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/0b22360f74f0b0a0f41538fbc82feff12f9e20d6f41336491dfa431c6150b388.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/prettier@3.9.10/node_modules/prettier/node_modules/.bin/prettier",
+      "beforeSha256": "d75cfca4299eb3cd1ddf743b7d77a2793c2ad8b5e8f684e910e20c6db53ef82f",
+      "afterSha256": "795682b1a13cbd4b2e3e017724019af7a4ed1aa4544e3f54280187a16159656f",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/d75cfca4299eb3cd1ddf743b7d77a2793c2ad8b5e8f684e910e20c6db53ef82f.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/marked@18.0.11/node_modules/marked/node_modules/.bin/marked",
+      "beforeSha256": "4c8aec8f401abee5b237c24168cccb5a945c412456aa7cdd861be7fdfa2ce372",
+      "afterSha256": "21ff13246142dbc469fd4a63b2eb153afc2915364b0c56c55cc7e16ad5204980",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/4c8aec8f401abee5b237c24168cccb5a945c412456aa7cdd861be7fdfa2ce372.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@types+babel__template@7.4.4/node_modules/@types/babel__template/node_modules/.bin/parser",
+      "beforeSha256": "c76d15b6bff79a4afd8cfc1493ab591d3e41c2d4bf5d736e0ea17e8a1b85cc20",
+      "afterSha256": "fc38f7e1424c45cf33df16fd2cf5374cb24a95c33309de70ad0c8e91f0dcb562",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/c76d15b6bff79a4afd8cfc1493ab591d3e41c2d4bf5d736e0ea17e8a1b85cc20.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/node_modules/.bin/pi-ai",
+      "beforeSha256": "fcda70afed0513989532e1d5f6f8f9872eea628185399d0ac11bfc821d73496f",
+      "afterSha256": "af55ad8ceb452c2e8df6ac968aef1b8141719a5113ab2e1917c85e6e42317598",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/fcda70afed0513989532e1d5f6f8f9872eea628185399d0ac11bfc821d73496f.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/node_modules/.bin/anthropic-ai-sdk",
+      "beforeSha256": "4ddd256f684aa8bad78897923dcfe7e0aa924540f75d685a30bab9f2876db6fa",
+      "afterSha256": "a8ab2ae023de8e4746507da96aceffe39b1762c4fc9158d39d0594ff70940680",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/4ddd256f684aa8bad78897923dcfe7e0aa924540f75d685a30bab9f2876db6fa.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/@tailwindcss+vite@4.3.3_vite@7.3.7_@types+node@24.19.2_jiti@2.7.0_lightningcss@1.32.0_yaml@2.9.0_/node_modules/@tailwindcss/vite/node_modules/.bin/vite",
+      "beforeSha256": "6401de5e1a233d2d3ae39f34e603c693d4eddbd13f6dfcb7369b12bedebc981f",
+      "afterSha256": "8e5ce46695c1f2675644ddc8d65fd7163dece98860c6a8d3de71e2be09d26535",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/6401de5e1a233d2d3ae39f34e603c693d4eddbd13f6dfcb7369b12bedebc981f.txt"
+    },
+    {
+      "path": "node_modules/.pnpm/yaml@2.9.0/node_modules/yaml/node_modules/.bin/yaml",
+      "beforeSha256": "91a4027da1c06ed89cdd84b235dcd47ce24b8b0bad8eb77d0825b8088d6896fa",
+      "afterSha256": "9a78aefc047edf25fa8e432e17b94fea85a9296ce5212a41eea53e73498d4a7c",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/91a4027da1c06ed89cdd84b235dcd47ce24b8b0bad8eb77d0825b8088d6896fa.txt"
+    },
+    {
+      "path": "node_modules/.bin/tsserver",
+      "beforeSha256": "11531fa12ca0bf64ed57ed868fe7e9d6701c8ee0a8187ec5f89e1d8653e6d555",
+      "afterSha256": "8df270bbc33a2eb24011e251dc8952d351a70d76ebdaee89ebfa0b246c3a65e8",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/11531fa12ca0bf64ed57ed868fe7e9d6701c8ee0a8187ec5f89e1d8653e6d555.txt"
+    },
+    {
+      "path": "node_modules/.bin/prettier",
+      "beforeSha256": "9e0ef0a5c67ad52b0171bd8afefc7941013310731f45bc4e39cee238c6c9ac46",
+      "afterSha256": "894e1b8bb60e0f45a225aa74fbc2628f8f5450a4e48520316bc0b10265446cd0",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/9e0ef0a5c67ad52b0171bd8afefc7941013310731f45bc4e39cee238c6c9ac46.txt"
+    },
+    {
+      "path": "node_modules/.bin/tsc",
+      "beforeSha256": "8133f7ea16d8d276ed47051745bf68c984acc97f9a951f928957d4fd20bd6fc5",
+      "afterSha256": "f0cb980a9a9faf3c5fb8ca8d1405c9185ddf615a48d32efdea07c5be046ad66c",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/8133f7ea16d8d276ed47051745bf68c984acc97f9a951f928957d4fd20bd6fc5.txt"
+    },
+    {
+      "path": "packages/gateway/node_modules/.bin/pi-ai",
+      "beforeSha256": "03dbefad88616f7d6357d58ca03244d062d782fc2e05abd854aaf3ab5ee7c57d",
+      "afterSha256": "62665c6ca89680e7165ace78fba495176bb67da334d1e5cdce96dbf8f411c89f",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/03dbefad88616f7d6357d58ca03244d062d782fc2e05abd854aaf3ab5ee7c57d.txt"
+    },
+    {
+      "path": "packages/gateway/node_modules/.bin/pi",
+      "beforeSha256": "6e4d93b8af2f509d0f037c3a7f755238c375a5ed31d7f33edd04e24fbba8e367",
+      "afterSha256": "3f0d91e51f752f9770cfa7a182d310eee8528060d36933f9dd7978c981c3745e",
+      "replacements": 7,
+      "originalSnapshot": "original-shims/6e4d93b8af2f509d0f037c3a7f755238c375a5ed31d7f33edd04e24fbba8e367.txt"
+    }
+  ],
+  "workerLinkChanges": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/node_modules/prettier",
+      "before": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules/prettier",
+      "after": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/runtime-frozen-f1-20261107-1/node_modules/prettier"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/apps/desktop/sidecars/node",
+      "before": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/apps/desktop/sidecars/node",
+      "after": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/runtime-frozen-f1-20261107-1/apps/desktop/sidecars/node"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/node_modules",
+      "before": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules",
+      "after": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/runtime-frozen-f1-20261107-1/node_modules"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/apps/desktop/sidecars",
+      "before": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/apps/desktop/sidecars",
+      "after": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/runtime-frozen-f1-20261107-1/apps/desktop/sidecars"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/packages/gateway/node_modules/@types",
+      "before": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/packages/gateway/node_modules/@types",
+      "after": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/runtime-frozen-f1-20261107-1/packages/gateway/node_modules/@types"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/packages/gateway/node_modules/.bin",
+      "before": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/packages/gateway/node_modules/.bin",
+      "after": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/runtime-frozen-f1-20261107-1/packages/gateway/node_modules/.bin"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/packages/gateway/node_modules/@earendil-works",
+      "before": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/packages/gateway/node_modules/@earendil-works",
+      "after": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/runtime-frozen-f1-20261107-1/packages/gateway/node_modules/@earendil-works"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/packages/gateway/node_modules/@durio/protocol",
+      "before": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/packages/protocol",
+      "after": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/packages/protocol"
+    }
+  ],
+  "actualReceiptHeadUnchanged": "0eadc1b0dae2e4431b6fb213c50c3ec0911747e2",
+  "noCargoOrFixture": true,
+  "runtimeAuthorized": false
+}
