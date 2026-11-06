@@ -1,0 +1,103 @@
+[
+  {
+    "name": "readonly-probe-baseline-0",
+    "verdict": "TEST_FAILED",
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "readonly_an_absent_process_group_has_no_members": "passed",
+      "readonly_group_members_have_the_requested_identity": "passed",
+      "readonly_session_members_have_the_requested_identity": "failed"
+    },
+    "phase": "green",
+    "startedAt": "2026-11-06T02:13:44.708Z",
+    "finishedAt": "2026-11-06T02:13:51.129Z",
+    "raw": "checks/platform-readonly-runs/20261106T021344Z-3ed14acf",
+    "artifacts_verified": true,
+    "inputs_unchanged": true
+  },
+  {
+    "name": "readonly-probe-baseline-1",
+    "verdict": "TEST_FAILED",
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "readonly_an_absent_process_group_has_no_members": "passed",
+      "readonly_group_members_have_the_requested_identity": "passed",
+      "readonly_session_members_have_the_requested_identity": "failed"
+    },
+    "phase": "green",
+    "startedAt": "2026-11-06T02:17:32.105Z",
+    "finishedAt": "2026-11-06T02:17:36.892Z",
+    "raw": "checks/platform-readonly-runs/20261106T021732Z-c659f5f5",
+    "artifacts_verified": true,
+    "inputs_unchanged": true
+  },
+  {
+    "name": "readonly-probe-diagnosis-0",
+    "verdict": "TEST_FAILED",
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "readonly_an_absent_process_group_has_no_members": "passed",
+      "readonly_group_members_have_the_requested_identity": "passed",
+      "readonly_session_members_have_the_requested_identity": "failed"
+    },
+    "phase": "red",
+    "startedAt": "2026-11-06T02:21:10.864Z",
+    "finishedAt": "2026-11-06T02:21:14.684Z",
+    "raw": "checks/platform-readonly-runs/20261106T022110Z-8dcbfd9d",
+    "artifacts_verified": true,
+    "inputs_unchanged": true
+  },
+  {
+    "name": "readonly-probe-diagnosis-1",
+    "verdict": "TEST_FAILED",
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "readonly_session_members_have_the_requested_identity": "failed"
+    },
+    "phase": "red",
+    "startedAt": "2026-11-06T02:32:01.235Z",
+    "finishedAt": "2026-11-06T02:32:03.885Z",
+    "raw": "checks/platform-readonly-runs/20261106T023201Z-d831b9cb",
+    "artifacts_verified": true,
+    "inputs_unchanged": true
+  },
+  {
+    "name": "readonly-probe-child-baseline-0",
+    "verdict": "PASS",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "readonly_a_separate_child_session_lists_its_member": "passed"
+    },
+    "phase": "green",
+    "startedAt": "2026-11-06T02:32:10.630Z",
+    "finishedAt": "2026-11-06T02:32:15.810Z",
+    "raw": "checks/platform-readonly-runs/20261106T023210Z-1fa7f5b1",
+    "artifacts_verified": true,
+    "inputs_unchanged": true
+  }
+]
