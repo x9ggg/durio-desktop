@@ -1,0 +1,11 @@
+{
+  "commit": "80bd2a255c3a1607e4ba8721b46ba7ab81abb093",
+  "tree": "96e65064d405252e62eb513caeb016a899f69562",
+  "payloadFilesReadBack": 285,
+  "wholeTreeExact": true,
+  "clean": true,
+  "hookRawSha256": {
+    "commit.stdout.txt": "486895ce8ab2e4775f9badeca898ecfe84377cd0d72473c984250d5918a07f24",
+    "commit.stderr.txt": "3495b03a7d92ec17125f6f36ac600b514a680df6ad4a625f706bf1c969c1d935"
+  }
+}

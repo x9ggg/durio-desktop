@@ -1,0 +1,7 @@
+{
+  "recordedAt": "2026-11-06T10:18:37.377553+00:00",
+  "phase": "before any Git mutation",
+  "error": "audit assumed plain-text marker measurement14: command_complete; actual marker is JSON",
+  "correction": "parse JSON records and require exactly one command_complete with zero signals and matching exit code",
+  "integrationUnchanged": "01053e7fa05a4255c04f63909d118b51b83bd2c3"
+}

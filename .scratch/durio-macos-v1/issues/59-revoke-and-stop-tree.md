@@ -3,15 +3,16 @@
 ID: 59
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex diagnose59_group_eperm（codex/p1-fix-59-group-eperm）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（保留此前关闭与首失败；同步本轮退出观察修复、RED/GREEN、变异和整合结论）
-Updated: 2026-11-06（修复、实际RED/GREEN与最终正常hook通过，待独立整合接受）
+Sync: pending（同步本轮真实机制修复、独立整合、证据限制及再次关闭）
+Updated: 2026-11-06（强制终止后观察修复独立整合通过，再次本地关闭）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交；剩余覆盖与阴性自检修复 cd2aa44
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -221,3 +222,11 @@ fresh 独立 merger 将集成输入 `90a9c3a384994b7d04105b87a50bd74dc6dbf015` �
 完整[本轮结果与限制](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/LOG.md)和原始证据归档保留。分支已安全ff85def，未覆盖未提交工作；最终正常hook已通过，独立整合尚待完成，保持open与当前认领。不改README/SYNC/map，不推送或操作GitHub。
 
 最终代码提交 `b16f50f0759a8bd1372b732fce856c89b771fb6d`；原生git commit hook完整pnpm check一次通过，实际提交树与预检暂存树均为 `731c69ba99fe6692f06a6aeda0ba2ea2755c92dc`。frontend326／Gateway48／fixture106、desktop775／0／18ignored、platform lib36／0、supervisor30／0及其余workspace通过，两个原真实writer用例均PASS；原始输出与绑定见[本轮最终结果](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md)。hook后仅追加文档与回执，产品源码未变；原合并失败、分配夹具INCOMPLETE、手工compare INVALID与工具标签局限全部保留。State继续open，接受与关闭交独立merger／协调者。
+
+## Closeout record（2026-11-06，强制终止后的观察修复）
+
+来源 `640bfe4a140bc44b5f4fb29c9d91b4537aee1726`、代码 `b16f50f0759a8bd1372b732fce856c89b771fb6d` 经 fresh merger 独立核对后整合至 `01053e7fa05a4255c04f63909d118b51b83bd2c3`。已经尝试强制终止后的短暂权限拒绝，现在使用原有收束截止继续只读观察；未知时不追加信号，到期仍保留未确认及实际强杀事实。原始身份核对、未强杀时拒绝及其他错误的门禁继续成立。57 前置已关闭，本轮相关验收与必需检查已核对，本票再次本地 closed／completed。
+
+真实有限 C writer 经过 Supervisor／Stop1500ms 得到实际 RED→GREEN，RSS、启动时间、cwd 与进程组有绑定。正常完整 hook 通过，含原宿主与监督器 writer 两例；复用同一产品的 Desktop 775、platform lib 36、supervisor 30 及其余零失败结果，Node 326／48／106 全过。forced／wait_to_poll CRAP 为9／1、覆盖100%，Dryer阈值0.8无重复，三个有原始断言归属的手工变异均有效 KILLED。来源252份归档及299个非归档文件绑定经独立回读。详见[整合审计与完整门禁适用性](../deliveries/59-revoke-and-stop-tree/checks/merge-group-eperm-20261106-1/RESULT.md)。
+
+保留原无限 writer 门禁的首失败，其具体 PID／syscall 时点仍无法回补。08:39未编译的合成测试准备快照与09:00实际RED全文哈希不同，准确合成RED源码快照缺口单列；本次接受依据为完整绑定的真实C来源链、当前完整检查、覆盖与正式变异。旧 Bash 分配尝试 INCOMPLETE、两项计划不一致的 INVALID、工具K标签和全部原件继续保留。50–75技术交付之外的47／76用户接受、真实数据区处置与远端同步仍按原边界执行。

@@ -1,0 +1,9 @@
+# 10个纯内存位点的归档整合
+
+来源856b102d与基线85def比较只有285份新增测量归档，原文件字节保留。协调者核对18份实际回执、54个原始产物，并用项目比较器只读重算10项，均为KILLED。每次实际运行具备command_started／command_complete，清理信号为0，未出现invalid或interrupted事件。
+
+前两次静态预检误判了完成标记的格式及事件数量，均在任何Git修改之前中止。随后读取包装器原实现，按其两个JSON事件核对，保留两份失败记录及全部原始结果。没有为修正审核脚本重跑产品测试。
+
+正常merge与普通git commit完成归档整合80bd2a255c3a1607e4ba8721b46ba7ab81abb093，实际tree96e65064d405252e62eb513caeb016a899f69562与预先计算一致，285份新增内容全部回读相等。提交hook因仅有归档而SKIP，如实保留stdout／stderr。
+
+10项结果适用固定85def的seq_range、take_step与Busy.drop和所列内存夹具。59来源同函数／token仍一致。m11旧无限循环timeout及四项compile INVALID保留，普通Turn与其余47项仍待各自范围验证。
