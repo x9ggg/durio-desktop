@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-dfrrb7/evidence/receipt.json",
+    "sha256": "f15ddefc57a766c5069b710e257e2fbb580a3a4192042370c91550b0b9fd946f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-ELTOO8/evidence/receipt.json",
+    "sha256": "694242dc9932d169ca03ec044ff3c03c1ac65ad1e8b84ea30a28eed0cf26c9ce"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "    the choice must reach the real saved-buffer wait before reopening"
+  ],
+  "killedBy": [
+    "a save waiting for drop cannot approve a same-owner reopened buffer",
+    "a save waiting for check cannot approve a same-owner reopened buffer"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=^coalesced same-path reopen replaces the previous model for w[12]$",
+    "--test-name-pattern=^a save waiting for (drop|check) cannot approve a same-owner reopened buffer$"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src",
+    "apps/desktop/sidecars/node/bin/node",
+    "pnpm-lock.yaml",
+    "apps/desktop/package.json",
+    "package.json"
+  ],
+  "expectedTests": [
+    "a save waiting for drop cannot approve a same-owner reopened buffer",
+    "a save waiting for check cannot approve a same-owner reopened buffer"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; local APFS-cloned Node 26.13.0 and dependencies; current integration editorView/followEditor plus buffer bench and actual modelPlan; no React/Monaco/native timing or Rust/real data/credentials/model"
+}

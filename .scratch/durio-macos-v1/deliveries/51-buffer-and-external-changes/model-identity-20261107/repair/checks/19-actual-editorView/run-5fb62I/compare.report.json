@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-dfrrb7/evidence/receipt.json",
+    "sha256": "f15ddefc57a766c5069b710e257e2fbb580a3a4192042370c91550b0b9fd946f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-5fb62I/evidence/receipt.json",
+    "sha256": "5de3703bbb8f05045ba63fe58c3d4d23b5440f5c3403a0625af252663520fa4c"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "\"Cannot read properties of undefined (reading 'saved')\""
+  ],
+  "killedBy": [
+    "restoring a draft after close replaces the old model and ignores its late loaded report",
+    "before the model reports in, the status bar and header use the line ending the host read"
+  ]
+}

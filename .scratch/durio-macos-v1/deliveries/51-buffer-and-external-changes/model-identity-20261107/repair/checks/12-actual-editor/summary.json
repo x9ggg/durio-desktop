@@ -1,0 +1,126 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-nadYss",
+  "results": [
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-0QUz31",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved",
+      "signature": "\"Cannot read properties of undefined (reading 'key')\"",
+      "killedBy": [
+        "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-3Z084m",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "switching Workspace keeps the original owner when persisting and discarding an existing buffer",
+      "signature": "    the original open buffer must not be relabelled as the newly selected Workspace",
+      "killedBy": [
+        "switching Workspace keeps the original owner when persisting and discarding an existing buffer"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-AMwU2L",
+      "verdict": "INVALID",
+      "reason": "outer mutator terminated before a complete evidence receipt; not a kill"
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-Ebenl6",
+      "verdict": "INVALID",
+      "reason": "outer mutator terminated before a complete evidence receipt; not a kill"
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-JanKqx",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "drafts are only kept for editable tabs of the current workspace",
+      "signature": "\"Cannot read properties of undefined (reading 'generation')\"",
+      "killedBy": [
+        "drafts are only kept for editable tabs of the current workspace",
+        "before the model reports in, the status bar and header use the line ending the host read",
+        "a save that is not possible reports false, and a successful one says it was saved"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-M7IlOi",
+      "verdict": "INVALID",
+      "reason": "outer mutator terminated before a complete evidence receipt; not a kill"
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-OXx5Q3",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "switching Workspace keeps the original owner when persisting and discarding an existing buffer",
+      "signature": "    the original open buffer must not be relabelled as the newly selected Workspace",
+      "killedBy": [
+        "switching Workspace keeps the original owner when persisting and discarding an existing buffer"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-Oexo3m",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "saving still succeeds when its own disk check reloads the saved buffer",
+      "signature": "    Expected values to be strictly equal:",
+      "killedBy": [
+        "saving still succeeds when its own disk check reloads the saved buffer",
+        "saving before sending saves every unsaved buffer under the recorded decision"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-ZVKwny",
+      "verdict": "INVALID",
+      "reason": "outer mutator terminated before a complete evidence receipt; not a kill"
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-bHzhek",
+      "verdict": "INVALID",
+      "reason": "outer mutator terminated before a complete evidence receipt; not a kill"
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-fD8Fgv",
+      "verdict": "INVALID",
+      "reason": "outer mutator terminated before a complete evidence receipt; not a kill"
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-fNdUQB",
+      "verdict": "SURVIVED",
+      "reason": "expected tests still passed",
+      "killedBy": []
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-j1a2el",
+      "verdict": "INVALID",
+      "reason": "outer mutator terminated before a complete evidence receipt; not a kill"
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-kxbWgM",
+      "verdict": "INVALID",
+      "reason": "outer mutator terminated before a complete evidence receipt; not a kill"
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-qL3flM",
+      "verdict": "SURVIVED",
+      "reason": "expected tests still passed",
+      "killedBy": []
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-t6MxTi",
+      "verdict": "INVALID",
+      "reason": "outer mutator terminated before a complete evidence receipt; not a kill"
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-wY0egH",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "restoring a draft after close replaces the old model and ignores its late loaded report",
+      "signature": "\"Cannot read properties of undefined (reading 'saved')\"",
+      "killedBy": [
+        "restoring a draft after close replaces the old model and ignores its late loaded report",
+        "before the model reports in, the status bar and header use the line ending the host read"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/16-actual-editorView/run-fkXPS2/evidence/receipt.json",
+    "sha256": "55392f45304077241defa0f21410e31fdd32ed479e215191f21142541db7d41f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/16-actual-editorView/run-hrk8Ut/evidence/receipt.json",
+    "sha256": "522181b6c0eaee9a140d57911b611b2c107db42299b438fecc6da41c24c7b797"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "    Expected values to be strictly deep-equal:"
+  ],
+  "killedBy": [
+    "renaming onto a recently closed path replaces the old destination model",
+    "renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved"
+  ]
+}

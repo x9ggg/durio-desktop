@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-nadYss/evidence/receipt.json",
+    "sha256": "1141b88ec5859c6608440c0cadbab774624b066a5fdef49a15c8ca30b9281222"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-3Z084m/evidence/receipt.json",
+    "sha256": "be8acd619fe6065029aef126569e57a37f4b7f0d44199d02d65ae777337a9f81"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "    the original open buffer must not be relabelled as the newly selected Workspace"
+  ],
+  "killedBy": [
+    "switching Workspace keeps the original owner when persisting and discarding an existing buffer"
+  ]
+}

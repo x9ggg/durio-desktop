@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-nadYss/evidence/receipt.json",
+    "sha256": "1141b88ec5859c6608440c0cadbab774624b066a5fdef49a15c8ca30b9281222"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/12-actual-editor/run-qL3flM/evidence/receipt.json",
+    "sha256": "abfcaf4f823ed8f0ee59322cff0b39951a4f1a36b1fd84bb842c931a75a24c72"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "no failing target diagnostic"
+  ],
+  "killedBy": []
+}

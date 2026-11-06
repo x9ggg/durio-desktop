@@ -1,0 +1,21 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.metrics/mutate/editorView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.metrics/mutate/turnContextView.edn
+KILLED    apps/desktop/src/turnContextView.ts:81 !== -> ===
+Function            Namespace        Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------
+addAttachment       turnContextView       0         0          0      2    n/a
+attachmentLabel     turnContextView       0         0          0      1    n/a
+composerTask        turnContextView       0         0          0     10    n/a
+contentText         turnContextView       0         0          0      1    n/a
+itemState           turnContextView       0         0          0      2    n/a
+itemTitle           turnContextView       0         0          0      1    n/a
+linesText           turnContextView       0         0          0      1    n/a
+pickSelection       turnContextView       0         0          0      1    n/a
+removeAttachment    turnContextView       0         0          0      1    n/a
+same                turnContextView       0         0          0      1    n/a
+selectionFrom       turnContextView       0         0          0      2    n/a
+treeAttachment      turnContextView       0         0          0      2    n/a
+turnContextView     turnContextView       0         0          0      3    n/a
+selectionAttachment turnContextView       1         0          0      9 100.0%
+-------------------------------------------------------------------------------
+Total                                     1         0          0     37  100.0%

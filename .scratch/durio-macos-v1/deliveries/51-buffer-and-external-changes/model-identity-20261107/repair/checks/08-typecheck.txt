@@ -1,0 +1,5 @@
+apps/desktop/src/bufferView.test.ts(205,5): error TS2322: Type '(states?: DiskState[]) => Promise<DiskState[]>' is not assignable to type '(() => Promise<void>) & ((now: DiskState[]) => Promise<DiskState[]>)'.
+  Type '(states?: DiskState[]) => Promise<DiskState[]>' is not assignable to type '() => Promise<void>'.
+    Type 'Promise<DiskState[]>' is not assignable to type 'Promise<void>'.
+      Type 'DiskState[]' is not assignable to type 'void'.
+apps/desktop/src/editorView.ts(928,18): error TS2454: Variable 'states' is used before being assigned.

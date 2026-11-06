@@ -1,0 +1,6 @@
+Error: ERR_PNPM_VERIFY_DEPS_BEFORE_RUN
+
+  × The workspace structure has changed since last install
+  help: Run "pnpm install"
+
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":1}

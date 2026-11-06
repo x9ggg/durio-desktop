@@ -1,0 +1,232 @@
+// 把 editorView 的标签状态接到一个 Monaco 编辑器实例上（票 50）。建哪些模型、显示哪个、是否只读都由
+// editorView 的纯函数决定；这里只执行，并把模型的修订号、行尾与诊断报告回去。
+import type { LineEnding } from '@durio/protocol';
+import {
+  activeView,
+  modelPlan,
+  revealTarget,
+  type Editor,
+  type EditorState,
+  type Language,
+  type Marker,
+  type ModelSpec,
+  type Reveal,
+  type Snapshot,
+} from './editorView.ts';
+import { monaco } from './monaco.ts';
+import { codeFont } from './font.ts';
+import { selectionFrom, type Selection } from './turnContextView.ts';
+
+type Model = { generation: number; model: monaco.editor.ITextModel; listener: monaco.IDisposable };
+
+const EOL: Record<LineEnding, monaco.editor.EndOfLineSequence> = {
+  lf: monaco.editor.EndOfLineSequence.LF,
+  crlf: monaco.editor.EndOfLineSequence.CRLF,
+};
+
+export const languages = (): Language[] => monaco.languages.getLanguages();
+
+const eolOf = (model: monaco.editor.ITextModel): LineEnding => (model.getEOL() === '\r\n' ? 'crlf' : 'lf');
+
+/** 没有模型时的快照：身份 -1 不属于任何标签，控制器在写入前拒绝。 */
+const EMPTY: Snapshot = { generation: -1, text: '', eol: 'lf', revision: -1 };
+
+const snapshotOf = ({ generation, model }: Model): Snapshot => ({
+  generation,
+  text: model.getValue(),
+  eol: eolOf(model),
+  revision: model.getAlternativeVersionId(),
+});
+
+/** 草稿保存的去抖时间。 */
+const DRAFT_DELAY = 400;
+
+/** 当前没有文本标签时编辑器显示的空内容。 */
+const NONE = { model: null };
+
+export class MonacoBinding {
+  private readonly models = new Map<string, Model>();
+  private readonly views = new Map<string, monaco.editor.ICodeEditorViewState | null>();
+  private readonly drafts = new Map<string, ReturnType<typeof setTimeout>>();
+  private instance?: monaco.editor.IStandaloneCodeEditor;
+  /** 当前显示的标签；没有为空串。 */
+  private active = '';
+  private onMarkers: (markers: Marker[]) => void = () => {};
+  /** 最近一次执行的导航（票 52）。 */
+  private revealed = 0;
+
+  constructor(private readonly editor: Editor) {}
+
+  /** 在 `container` 中建编辑器；⌘S 保存当前标签；诊断变化时交回当前模型的诊断。返回清理函数。 */
+  mount(container: HTMLElement, onMarkers: (markers: Marker[]) => void): () => void {
+    const ed = monaco.editor.create(container, {
+      automaticLayout: true,
+      minimap: { enabled: false },
+      fontSize: 13,
+      fontFamily: codeFont(),
+    });
+    ed.updateOptions({ accessibilitySupport: 'auto' });
+    ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => this.save(this.active));
+    const markers = monaco.editor.onDidChangeMarkers(() => onMarkers(readMarkers(ed.getModel())));
+    this.instance = ed;
+    this.onMarkers = onMarkers;
+    return () => {
+      markers.dispose();
+      ed.dispose();
+    };
+  }
+
+  /** 模型跟随标签，编辑器显示当前标签。 */
+  follow(state: EditorState) {
+    const plan = modelPlan(state.tabs, this.generations(), languages());
+    plan.dispose.forEach((key) => this.release(key));
+    plan.create.forEach((spec) => this.create(spec));
+    this.show(activeView(state, languages()));
+    this.reveal(state.reveal);
+  }
+
+  /** 标签缓冲此刻的内容；没有模型时修订号为 -1，不会与任何已保存的修订号相同。 */
+  snapshot(key: string): Snapshot {
+    const entry = this.models.get(key);
+    return entry ? snapshotOf(entry) : EMPTY;
+  }
+
+  /** 当前标签的选区（票 60：加入下一 Turn）；没有显示文本或选区为空时为 undefined。 */
+  selection(): Selection | undefined {
+    const ed = this.instance!;
+    const entry = this.models.get(this.active);
+    if (!entry || ed.getModel() !== entry.model) return undefined;
+    const selection = selectionFrom(ed.getSelection(), (range) => entry.model.getValueInRange(range));
+    return selection && { ...selection, generation: entry.generation };
+  }
+
+  save(key: string) {
+    void this.editor.save(key, this.snapshot(key));
+  }
+
+  overwrite(key: string) {
+    void this.editor.overwrite(key, this.snapshot(key));
+  }
+
+  /** 与磁盘版本并排比较（票 51）：左边是磁盘内容（只读），右边就是这个标签的缓冲，可以继续编辑。返回清理函数。 */
+  compare(container: HTMLElement, key: string, diskText: string): () => void {
+    const entry = this.models.get(key);
+    if (!entry) return () => {};
+    const original = monaco.editor.createModel(diskText, entry.model.getLanguageId());
+    const diff = monaco.editor.createDiffEditor(container, {
+      automaticLayout: true,
+      readOnly: false,
+      originalEditable: false,
+      renderSideBySide: true,
+      // 窄窗口下也保持左右并排，与「左：磁盘／右：缓冲」的说明一致。
+      useInlineViewWhenSpaceIsLimited: false,
+      minimap: { enabled: false },
+      fontSize: 13,
+      fontFamily: codeFont(),
+    });
+    diff.setModel({ original, modified: entry.model });
+    return () => {
+      diff.dispose();
+      original.dispose();
+    };
+  }
+
+  /** 切换行尾是一次可撤销的编辑，之后需要保存。 */
+  switchEol(key: string, eol: LineEnding) {
+    this.models.get(key)?.model.pushEOL(EOL[eol]);
+  }
+
+  private generations(): Map<string, number> {
+    return new Map([...this.models].map(([key, entry]) => [key, entry.generation]));
+  }
+
+  /** 新建模型并按宿主判断的行尾设置；之后的每次编辑报告修订号与行尾。 */
+  private create(spec: ModelSpec) {
+    const model = monaco.editor.createModel(spec.text, spec.language, monaco.Uri.file(spec.key));
+    model.setEOL(EOL[spec.eol]);
+    const report = () => {
+      if (this.models.get(spec.key).generation !== spec.generation) return;
+      this.editor.edited(spec.key, spec.generation, { revision: model.getAlternativeVersionId(), eol: eolOf(model) });
+      this.scheduleDraft(spec.key, spec.generation);
+    };
+    this.models.set(spec.key, { generation: spec.generation, model, listener: model.onDidChangeContent(report) });
+    this.editor.loaded(spec.key, spec.generation, { revision: model.getAlternativeVersionId(), eol: eolOf(model) });
+  }
+
+  /** 编辑停下 DRAFT_DELAY 毫秒后把缓冲交给草稿（票 51）；之间的强制退出会丢掉这段时间的编辑。 */
+  private scheduleDraft(key: string, generation: number) {
+    clearTimeout(this.drafts.get(key));
+    this.drafts.set(
+      key,
+      setTimeout(() => {
+        this.drafts.delete(key);
+        const snapshot = this.snapshot(key);
+        if (snapshot.generation === generation) void this.editor.persist(key, snapshot);
+      }, DRAFT_DELAY),
+    );
+  }
+
+  /** 释放 `modelPlan` 列出的模型；它们都在这里登记过。 */
+  private release(key: string) {
+    const entry = this.models.get(key)!;
+    clearTimeout(this.drafts.get(key));
+    this.drafts.delete(key);
+    entry.listener.dispose();
+    entry.model.dispose();
+    this.models.delete(key);
+    this.views.delete(key);
+  }
+
+  private show(view: ReturnType<typeof activeView>) {
+    const ed = this.instance!;
+    const model = this.modelOf(view.key);
+    if (ed.getModel() !== model) this.swap(ed, view.key, model);
+    ed.updateOptions({ readOnly: view.readOnly, ariaLabel: view.ariaLabel });
+  }
+
+  /** 把光标移到导航的位置（票 52）；每次导航只执行一次，且只在它的标签显示时。 */
+  private reveal(reveal: Reveal | undefined) {
+    const target = revealTarget(reveal, this.revealed, this.active);
+    if (!target) return;
+    this.revealed = target.seq;
+    const ed = this.instance!;
+    const position = { lineNumber: target.line, column: target.column };
+    ed.setPosition(position);
+    ed.revealPositionInCenter(position);
+    ed.focus();
+  }
+
+  private modelOf(key: string) {
+    return (this.models.get(key) ?? NONE).model;
+  }
+
+  /** 换到另一个标签时保留离开的标签的光标与滚动位置。 */
+  private swap(ed: monaco.editor.IStandaloneCodeEditor, key: string, model: monaco.editor.ITextModel | null) {
+    this.views.set(this.active, ed.saveViewState());
+    ed.setModel(model);
+    this.restore(ed, key);
+    this.active = key;
+    this.onMarkers(readMarkers(model));
+  }
+
+  private restore(ed: monaco.editor.IStandaloneCodeEditor, key: string) {
+    const view = this.views.get(key);
+    if (view) ed.restoreViewState(view);
+  }
+}
+
+function readMarkers(model: monaco.editor.ITextModel | null): Marker[] {
+  const markers = model ? monaco.editor.getModelMarkers({ resource: model.uri }) : [];
+  return markers.map(markerOf);
+}
+
+function markerOf(m: monaco.editor.IMarker): Marker {
+  return {
+    severity: m.severity,
+    message: m.message,
+    startLineNumber: m.startLineNumber,
+    startColumn: m.startColumn,
+    source: m.source,
+    code: typeof m.code === 'object' ? m.code.value : m.code,
+  };
+}

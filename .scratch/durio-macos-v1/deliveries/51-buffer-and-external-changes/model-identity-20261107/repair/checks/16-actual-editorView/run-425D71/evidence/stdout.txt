@@ -1,0 +1,322 @@
+TAP version 13
+# Subtest: a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+ok 1 - a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+  ---
+  duration_ms: 10.208625
+  type: 'test'
+  ...
+# Subtest: an answered, expired or stale approval shows its real state and can no longer be answered
+ok 2 - an answered, expired or stale approval shows its real state and can no longer be answered
+  ---
+  duration_ms: 0.337375
+  type: 'test'
+  ...
+# Subtest: an answer is sent as the decision the user chose, and the host reply says whether it took effect
+ok 3 - an answer is sent as the decision the user chose, and the host reply says whether it took effect
+  ---
+  duration_ms: 0.19075
+  type: 'test'
+  ...
+# Subtest: a command shows the access granted beyond the default scope and where each came from
+ok 4 - a command shows the access granted beyond the default scope and where each came from
+  ---
+  duration_ms: 0.1195
+  type: 'test'
+  ...
+# Subtest: a running command whose run gained access after it started is marked as needing a restart for it
+ok 5 - a running command whose run gained access after it started is marked as needing a restart for it
+  ---
+  duration_ms: 0.291292
+  type: 'test'
+  ...
+# Subtest: saved workspace rules show their version and whether each still applies
+ok 6 - saved workspace rules show their version and whether each still applies
+  ---
+  duration_ms: 0.166625
+  type: 'test'
+  ...
+# Subtest: 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+ok 7 - 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+  ---
+  duration_ms: 0.133375
+  type: 'test'
+  ...
+# Subtest: 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+ok 8 - 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+  ---
+  duration_ms: 0.112709
+  type: 'test'
+  ...
+# Subtest: coalesced same-path reopen replaces the previous model for w1
+ok 9 - coalesced same-path reopen replaces the previous model for w1
+  ---
+  duration_ms: 1.846875
+  type: 'test'
+  ...
+# Subtest: coalesced same-path reopen replaces the previous model for w2
+ok 10 - coalesced same-path reopen replaces the previous model for w2
+  ---
+  duration_ms: 0.198375
+  type: 'test'
+  ...
+# Subtest: a save waiting for drop cannot approve a same-owner reopened buffer
+ok 11 - a save waiting for drop cannot approve a same-owner reopened buffer
+  ---
+  duration_ms: 10.290625
+  type: 'test'
+  ...
+# Subtest: a save waiting for check cannot approve a same-owner reopened buffer
+ok 12 - a save waiting for check cannot approve a same-owner reopened buffer
+  ---
+  duration_ms: 2.073875
+  type: 'test'
+  ...
+# Subtest: restoring a draft after close replaces the old model and ignores its late loaded report
+ok 13 - restoring a draft after close replaces the old model and ignores its late loaded report
+  ---
+  duration_ms: 0.317917
+  type: 'test'
+  ...
+# Subtest: saving still succeeds when its own disk check reloads the saved buffer
+ok 14 - saving still succeeds when its own disk check reloads the saved buffer
+  ---
+  duration_ms: 1.668375
+  type: 'test'
+  ...
+# Subtest: renaming onto a recently closed path replaces the old destination model
+ok 15 - renaming onto a recently closed path replaces the old destination model
+  ---
+  duration_ms: 0.436
+  type: 'test'
+  ...
+# Subtest: switching Workspace keeps the original owner when persisting and discarding an existing buffer
+ok 16 - switching Workspace keeps the original owner when persisting and discarding an existing buffer
+  ---
+  duration_ms: 0.287041
+  type: 'test'
+  ...
+# Subtest: a late draft acknowledgement cannot mark a new buffer at the same path as drafted
+ok 17 - a late draft acknowledgement cannot mark a new buffer at the same path as drafted
+  ---
+  duration_ms: 0.346792
+  type: 'test'
+  ...
+# Subtest: a late save cannot change the base or delete the draft of a new Workspace buffer at the same path
+not ok 18 - a late save cannot change the base or delete the draft of a new Workspace buffer at the same path
+  ---
+  duration_ms: 0.874083
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/bufferView.test.ts:325:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/bufferView.test.ts:342:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice
+ok 19 - a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice
+  ---
+  duration_ms: 0.462
+  type: 'test'
+  ...
+# Subtest: new edits made while save as is pending keep their original buffer and recovery draft
+ok 20 - new edits made while save as is pending keep their original buffer and recovery draft
+  ---
+  duration_ms: 0.22
+  type: 'test'
+  ...
+# Subtest: save as into the selected Workspace captures its owner before deleting the old draft
+ok 21 - save as into the selected Workspace captures its owner before deleting the old draft
+  ---
+  duration_ms: 0.255916
+  type: 'test'
+  ...
+# Subtest: a clean tab changed on disk is read again quietly and says so briefly
+ok 22 - a clean tab changed on disk is read again quietly and says so briefly
+  ---
+  duration_ms: 0.239125
+  type: 'test'
+  ...
+# Subtest: a dirty tab changed on disk keeps the buffer and offers compare, replace or save as
+ok 23 - a dirty tab changed on disk keeps the buffer and offers compare, replace or save as
+  ---
+  duration_ms: 0.248458
+  type: 'test'
+  ...
+# Subtest: only tabs at or under the changed paths are checked, and other workspaces are ignored
+ok 24 - only tabs at or under the changed paths are checked, and other workspaces are ignored
+  ---
+  duration_ms: 0.199042
+  type: 'test'
+  ...
+# Subtest: a file deleted on disk keeps its tab and content, and can be recreated or saved as
+ok 25 - a file deleted on disk keeps its tab and content, and can be recreated or saved as
+  ---
+  duration_ms: 0.248917
+  type: 'test'
+  ...
+# Subtest: a resync checks every open tab: no event is not proof that nothing changed
+ok 26 - a resync checks every open tab: no event is not proof that nothing changed
+  ---
+  duration_ms: 0.205875
+  type: 'test'
+  ...
+# Subtest: when the disk is back at the base version the external mark goes away
+ok 27 - when the disk is back at the base version the external mark goes away
+  ---
+  duration_ms: 4.375458
+  type: 'test'
+  ...
+# Subtest: a check answered while the tab is saving is not applied, and the tab is checked again after the save
+ok 28 - a check answered while the tab is saving is not applied, and the tab is checked again after the save
+  ---
+  duration_ms: 0.838667
+  type: 'test'
+  ...
+# Subtest: compare reads the disk version for a side-by-side view; overwriting uses the version that was compared
+ok 29 - compare reads the disk version for a side-by-side view; overwriting uses the version that was compared
+  ---
+  duration_ms: 0.32725
+  type: 'test'
+  ...
+# Subtest: replacing with the disk version reloads the tab and forgets its draft
+ok 30 - replacing with the disk version reloads the tab and forgets its draft
+  ---
+  duration_ms: 0.114792
+  type: 'test'
+  ...
+# Subtest: save as never overwrites: an existing target is reported and the tab is unchanged
+ok 31 - save as never overwrites: an existing target is reported and the tab is unchanged
+  ---
+  duration_ms: 0.169584
+  type: 'test'
+  ...
+# Subtest: save as moves the buffer to the new file and leaves the original on disk alone
+ok 32 - save as moves the buffer to the new file and leaves the original on disk alone
+  ---
+  duration_ms: 0.109
+  type: 'test'
+  ...
+# Subtest: an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved
+ok 33 - an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved
+  ---
+  duration_ms: 0.126291
+  type: 'test'
+  ...
+# Subtest: undoing back to the saved text drops the draft; a clean tab never writes one
+ok 34 - undoing back to the saved text drops the draft; a clean tab never writes one
+  ---
+  duration_ms: 0.092375
+  type: 'test'
+  ...
+# Subtest: a draft that cannot be kept is reported: the buffer would not survive a forced exit
+ok 35 - a draft that cannot be kept is reported: the buffer would not survive a forced exit
+  ---
+  duration_ms: 0.127459
+  type: 'test'
+  ...
+# Subtest: a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material
+ok 36 - a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material
+  ---
+  duration_ms: 4.709166
+  type: 'test'
+  ...
+# Subtest: discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question
+ok 37 - discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question
+  ---
+  duration_ms: 0.392667
+  type: 'test'
+  ...
+# Subtest: after a forced exit, drafts come back as unsaved recovered tabs without writing the disk
+ok 38 - after a forced exit, drafts come back as unsaved recovered tabs without writing the disk
+  ---
+  duration_ms: 0.192834
+  type: 'test'
+  ...
+# Subtest: damaged or unreadable recovery material is shown, not silently skipped
+ok 39 - damaged or unreadable recovery material is shown, not silently skipped
+  ---
+  duration_ms: 0.194292
+  type: 'test'
+  ...
+# Subtest: without unsaved buffers a task is sent without asking
+ok 40 - without unsaved buffers a task is sent without asking
+  ---
+  duration_ms: 0.158167
+  type: 'test'
+  ...
+# Subtest: with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing
+ok 41 - with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing
+  ---
+  duration_ms: 0.123625
+  type: 'test'
+  ...
+# Subtest: using only the disk version sends, keeps the buffer and keeps saying the task did not include it
+ok 42 - using only the disk version sends, keeps the buffer and keeps saying the task did not include it
+  ---
+  duration_ms: 1.1755
+  type: 'test'
+  ...
+# Subtest: saving before sending saves every unsaved buffer under the recorded decision
+ok 43 - saving before sending saves every unsaved buffer under the recorded decision
+  ---
+  duration_ms: 1.431417
+  type: 'test'
+  ...
+# Subtest: a save that fails before sending does not send and keeps the gate open with the reason
+ok 44 - a save that fails before sending does not send and keeps the gate open with the reason
+  ---
+  duration_ms: 1.365166
+  type: 'test'
+  ...
+# Subtest: a decision that cannot be recorded sends nothing and saves nothing
+ok 45 - a decision that cannot be recorded sends nothing and saves nothing
+  ---
+  duration_ms: 0.139875
+  type: 'test'
+  ...
+# Subtest: sending in a Workspace gates only its own buffers and records no other Workspace files
+ok 46 - sending in a Workspace gates only its own buffers and records no other Workspace files
+  ---
+  duration_ms: 0.11925
+  type: 'test'
+  ...
+# Subtest: a send decision answered after changing Workspace neither saves old files nor sends into the new selection
+ok 47 - a send decision answered after changing Workspace neither saves old files nor sends into the new selection
+  ---
+  duration_ms: 0.106084
+  type: 'test'
+  ...
+# Interrupted while running: apps/desktop/src/bufferView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/bufferView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/costView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/costView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/editorView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/editorView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/fileTreeView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/fileTreeView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/gatewayStatusFeed.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/gatewayStatusFeed.test.ts:1:1
+# Interrupted while running: apps/desktop/src/gatewayView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/gatewayView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/modelServiceView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/modelServiceView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/monacoBinding.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/monacoBinding.test.ts:1:1
+# Interrupted while running: apps/desktop/src/pauseView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/pauseView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/priceBookView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/priceBookView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/recoveryReleaseView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/recoveryReleaseView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/recoveryView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/recoveryView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/restoreView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/restoreView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/reviewView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/reviewView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/runView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/runView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/searchView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/searchView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/startupView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/startupView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/terminalView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/terminalView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/toolchainView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/toolchainView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/turnContextView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/turnContextView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/usageView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/usageView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/verificationView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/verificationView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/workspaceView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/16-actual-editorView/run-425D71/apps/desktop/src/workspaceView.test.ts:1:1

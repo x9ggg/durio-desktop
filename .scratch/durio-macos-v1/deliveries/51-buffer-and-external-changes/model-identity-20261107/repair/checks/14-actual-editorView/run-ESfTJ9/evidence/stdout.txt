@@ -1,0 +1,72 @@
+TAP version 13
+# Subtest: a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+ok 1 - a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+  ---
+  duration_ms: 29.853959
+  type: 'test'
+  ...
+# Subtest: an answered, expired or stale approval shows its real state and can no longer be answered
+ok 2 - an answered, expired or stale approval shows its real state and can no longer be answered
+  ---
+  duration_ms: 0.289958
+  type: 'test'
+  ...
+# Subtest: an answer is sent as the decision the user chose, and the host reply says whether it took effect
+ok 3 - an answer is sent as the decision the user chose, and the host reply says whether it took effect
+  ---
+  duration_ms: 0.172083
+  type: 'test'
+  ...
+# Subtest: a command shows the access granted beyond the default scope and where each came from
+ok 4 - a command shows the access granted beyond the default scope and where each came from
+  ---
+  duration_ms: 0.115459
+  type: 'test'
+  ...
+# Subtest: a running command whose run gained access after it started is marked as needing a restart for it
+ok 5 - a running command whose run gained access after it started is marked as needing a restart for it
+  ---
+  duration_ms: 16.286875
+  type: 'test'
+  ...
+# Subtest: saved workspace rules show their version and whether each still applies
+ok 6 - saved workspace rules show their version and whether each still applies
+  ---
+  duration_ms: 0.220375
+  type: 'test'
+  ...
+# Subtest: 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+ok 7 - 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+  ---
+  duration_ms: 0.134458
+  type: 'test'
+  ...
+# Subtest: 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+ok 8 - 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+  ---
+  duration_ms: 0.105875
+  type: 'test'
+  ...
+# Interrupted while running: apps/desktop/src/bufferView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/bufferView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/costView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/costView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/editorView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/editorView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/fileTreeView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/fileTreeView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/gatewayStatusFeed.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/gatewayStatusFeed.test.ts:1:1
+# Interrupted while running: apps/desktop/src/gatewayView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/gatewayView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/modelServiceView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/modelServiceView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/monacoBinding.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/monacoBinding.test.ts:1:1
+# Interrupted while running: apps/desktop/src/pauseView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/pauseView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/priceBookView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/priceBookView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/recoveryReleaseView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/recoveryReleaseView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/recoveryView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/recoveryView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/restoreView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/restoreView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/reviewView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/reviewView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/runView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/runView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/searchView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/searchView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/startupView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/startupView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/terminalView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/terminalView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/toolchainView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/toolchainView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/turnContextView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/turnContextView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/usageView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/usageView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/verificationView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/verificationView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/workspaceView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-ESfTJ9/apps/desktop/src/workspaceView.test.ts:1:1

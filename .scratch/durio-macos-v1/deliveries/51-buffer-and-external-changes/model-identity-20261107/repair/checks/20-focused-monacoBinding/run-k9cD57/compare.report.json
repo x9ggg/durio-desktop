@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/20-focused-monacoBinding/run-kruGGy/evidence/receipt.json",
+    "sha256": "2c7b72f646a7281e03fb1ad2d44e43ca5183058bd83acb281b6af9000e22e1a4"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/20-focused-monacoBinding/run-k9cD57/evidence/receipt.json",
+    "sha256": "9fd607d153561fa6f089a18d6b6d596af271dd7450a13c8e86641f9969a8463e"
+  },
+  "actualChanges": [
+    "apps/desktop/src/monacoBinding.ts"
+  ],
+  "failureContains": [
+    "    the replacement model still persists its actual text and line ending to its owner"
+  ],
+  "killedBy": [
+    "model replacement cancels the old draft timer and ignores edits from the disposed model"
+  ]
+}

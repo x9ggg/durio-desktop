@@ -1,0 +1,268 @@
+TAP version 13
+# Subtest: a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+ok 1 - a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered
+  ---
+  duration_ms: 7.425417
+  type: 'test'
+  ...
+# Subtest: an answered, expired or stale approval shows its real state and can no longer be answered
+ok 2 - an answered, expired or stale approval shows its real state and can no longer be answered
+  ---
+  duration_ms: 0.305625
+  type: 'test'
+  ...
+# Subtest: an answer is sent as the decision the user chose, and the host reply says whether it took effect
+ok 3 - an answer is sent as the decision the user chose, and the host reply says whether it took effect
+  ---
+  duration_ms: 0.171542
+  type: 'test'
+  ...
+# Subtest: a command shows the access granted beyond the default scope and where each came from
+ok 4 - a command shows the access granted beyond the default scope and where each came from
+  ---
+  duration_ms: 0.117
+  type: 'test'
+  ...
+# Subtest: a running command whose run gained access after it started is marked as needing a restart for it
+ok 5 - a running command whose run gained access after it started is marked as needing a restart for it
+  ---
+  duration_ms: 2.210167
+  type: 'test'
+  ...
+# Subtest: saved workspace rules show their version and whether each still applies
+ok 6 - saved workspace rules show their version and whether each still applies
+  ---
+  duration_ms: 0.407458
+  type: 'test'
+  ...
+# Subtest: 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+ok 7 - 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened
+  ---
+  duration_ms: 0.511208
+  type: 'test'
+  ...
+# Subtest: 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+ok 8 - 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule
+  ---
+  duration_ms: 0.181833
+  type: 'test'
+  ...
+# Subtest: coalesced same-path reopen replaces the previous model for w1
+ok 9 - coalesced same-path reopen replaces the previous model for w1
+  ---
+  duration_ms: 1.97575
+  type: 'test'
+  ...
+# Subtest: coalesced same-path reopen replaces the previous model for w2
+ok 10 - coalesced same-path reopen replaces the previous model for w2
+  ---
+  duration_ms: 0.208084
+  type: 'test'
+  ...
+# Subtest: a save waiting for drop cannot approve a same-owner reopened buffer
+not ok 11 - a save waiting for drop cannot approve a same-owner reopened buffer
+  ---
+  duration_ms: 1.584667
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:201:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    the choice must reach the real saved-buffer wait before reopening
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:221:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a save waiting for check cannot approve a same-owner reopened buffer
+not ok 12 - a save waiting for check cannot approve a same-owner reopened buffer
+  ---
+  duration_ms: 0.246625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:201:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    the choice must reach the real saved-buffer wait before reopening
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:221:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: restoring a draft after close replaces the old model and ignores its late loaded report
+ok 13 - restoring a draft after close replaces the old model and ignores its late loaded report
+  ---
+  duration_ms: 0.317458
+  type: 'test'
+  ...
+# Subtest: saving still succeeds when its own disk check reloads the saved buffer
+ok 14 - saving still succeeds when its own disk check reloads the saved buffer
+  ---
+  duration_ms: 2.6205
+  type: 'test'
+  ...
+# Subtest: renaming onto a recently closed path replaces the old destination model
+ok 15 - renaming onto a recently closed path replaces the old destination model
+  ---
+  duration_ms: 12.773458
+  type: 'test'
+  ...
+# Subtest: switching Workspace keeps the original owner when persisting and discarding an existing buffer
+not ok 16 - switching Workspace keeps the original owner when persisting and discarding an existing buffer
+  ---
+  duration_ms: 0.686459
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:289:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the original open buffer must not be relabelled as the newly selected Workspace
+    + actual - expected
+    
+      {
+    +   dropOwners: [],
+    +   drops: [],
+    +   putOwner: undefined
+    -   dropOwners: [
+    -     'w1'
+    -   ],
+    -   drops: [
+    -     '/ws/a.ts'
+    -   ],
+    -   putOwner: 'w1'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    putOwner: 'w1'
+    dropOwners:
+      0: 'w1'
+    drops:
+      0: '/ws/a.ts'
+  actual:
+    dropOwners:
+    drops:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:298:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a late draft acknowledgement cannot mark a new buffer at the same path as drafted
+not ok 17 - a late draft acknowledgement cannot mark a new buffer at the same path as drafted
+  ---
+  duration_ms: 0.272167
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:305:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'workspaceId')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:321:35)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a late save cannot change the base or delete the draft of a new Workspace buffer at the same path
+not ok 18 - a late save cannot change the base or delete the draft of a new Workspace buffer at the same path
+  ---
+  duration_ms: 0.309042
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:325:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:342:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice
+not ok 19 - a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice
+  ---
+  duration_ms: 0.3455
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:346:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:364:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: new edits made while save as is pending keep their original buffer and recovery draft
+not ok 20 - new edits made while save as is pending keep their original buffer and recovery draft
+  ---
+  duration_ms: 0.221208
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:369:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:387:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Interrupted while running: apps/desktop/src/bufferView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/bufferView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/costView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/costView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/editorView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/editorView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/fileTreeView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/fileTreeView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/gatewayStatusFeed.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/gatewayStatusFeed.test.ts:1:1
+# Interrupted while running: apps/desktop/src/gatewayView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/gatewayView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/modelServiceView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/modelServiceView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/monacoBinding.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/monacoBinding.test.ts:1:1
+# Interrupted while running: apps/desktop/src/pauseView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/pauseView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/priceBookView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/priceBookView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/recoveryReleaseView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/recoveryReleaseView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/recoveryView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/recoveryView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/restoreView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/restoreView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/reviewView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/reviewView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/runView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/runView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/searchView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/searchView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/startupView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/startupView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/terminalView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/terminalView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/toolchainView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/toolchainView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/turnContextView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/turnContextView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/usageView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/usageView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/verificationView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/verificationView.test.ts:1:1
+# Interrupted while running: apps/desktop/src/workspaceView.test.ts at /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/14-actual-editorView/run-iu4Elh/apps/desktop/src/workspaceView.test.ts:1:1

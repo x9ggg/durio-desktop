@@ -1,0 +1,153 @@
+{
+  "at": "2026-11-06T19:29:32.312Z",
+  "integration": "f426bf4d77005534ee259895570cd9338230eef0",
+  "stagedTree": "55a476e41e16938f0e17e87464bcfcb36def57c1",
+  "coverageInputsMatched": 71,
+  "changedRustFiles": [
+    {
+      "path": "apps/desktop/src-tauri/src/data_area.rs",
+      "ownSha256": "acca3b4eac000bbb1cda974e222049c263b462231ddd14650ceac6d2d40129b9",
+      "warmSha256": "617f685dde13f543edf4c9cef98f5a48e8c652a331c3b760c4ecd648f8d68fc2"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/editor/tests.rs",
+      "ownSha256": "8034f63a5fc7edc7640d0187e62207acb410b8dd6241ccaf944432c9ed04dd2c",
+      "warmSha256": "4cb7ac87acb2c37c8457584b60434bf2eef73d3facc9677548c3b2ada6c6cbf6"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/gateway.rs",
+      "ownSha256": "3098edf2bd624b7f752c53b029af4328ea51897ea352acdde2a4d9ec77ac2b7c",
+      "warmSha256": "e2c05f1ca54ef17eb41e19e9728879424b6fa50ef030bf0ee5666566bde20c01"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/host.rs",
+      "ownSha256": "dc8e6836eba375597a1c5ca15271425a30dba9dda5fada8ac0a1aebd61f7a089",
+      "warmSha256": "ebc0db9f387712eeda2dd8aee810eccf106acb8ef7bd7ec1cf75307c8c351f4c"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/lifecycle.rs",
+      "ownSha256": null,
+      "warmSha256": "d49dbe225e520ae900c96613ebad9b7ae88fd8c4d5a94cfec879e2389ec8f38a"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "ownSha256": "ce476428c47a1a6c5e91bca3333268be7bb26144b8f0111c909351ebc9900464",
+      "warmSha256": "bbb117da7bfe72189334a48a73925567eb43d72363c46f9dfc61d8bbfd6b0565"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/native_quit.rs",
+      "ownSha256": null,
+      "warmSha256": "601b08d1e2f09900c911c0f0c9dfe43ff072acc97739e51fd6e745521d399726"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/relay.rs",
+      "ownSha256": "fa4a854d8c2d3637e48e15e89defd0aba2bb34c9567bd5b45f3d4f1f493e45f1",
+      "warmSha256": "4f6b74e570b14b227747afc86f6d99edfbcc6a25f64f75bbbd3cf2f947f58f94"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/relay/tests.rs",
+      "ownSha256": "556a80edf99329a609da57af1de2b901e28ea6685ab5b78cabbf8730ceb2182c",
+      "warmSha256": "d8111859d6765752caa6003093b44c08c1c9e5894d0040b84fa419779c1eaa96"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore/tests.rs",
+      "ownSha256": "17e630a8605796f8fc1fbfe48c9708bea43d227b97fd0d155bfed969fcfea393",
+      "warmSha256": "e253de0d2d49119aa7834c9f5ab0211c87cb21590322ec748e059296e3e045bf"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager.rs",
+      "ownSha256": "b1fc5fd31376b881875338c90199eb8b15e0eb2f1552aab4c6ca216b35ac43f7",
+      "warmSha256": "0cdb7cca6bfad0114188046e264e7815a32f3781d65648ed7976fbec380086f1"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "ownSha256": "048955844d7a0450565547023c8f3556ef354f41816973e7595918d4706faaf5",
+      "warmSha256": "ae63c387da54a62e45459165ce725ea653bda5453a1ea01d0a213a5ed928c46b"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager/tests/quit.rs",
+      "ownSha256": null,
+      "warmSha256": "3a021734e7ea2a974787d019695c4bd8bfd581c93f0c9b7575b9c10505b0cedc"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs",
+      "ownSha256": "e1895ee889ebf4001b38780f14a732a40c7cb736efc0e1f01ffacbd3aafb97a2",
+      "warmSha256": "6d8049f07b9697898b358904b84389c68bdf7e054a2920f7a1485b04fc03ca30"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs",
+      "ownSha256": null,
+      "warmSha256": "6021c9b3e6425803bf6ed10704015153b552c70ea70506ee61a274c2908ab2b3"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs",
+      "ownSha256": "db9b12a931816ac410c1cd8267300ab643a6146ee4a7940280284ad91a54248f",
+      "warmSha256": "05ce46ecc01050ced1b3a9333ff78f0fea6b2fb8f3f95f85d8f5f401ba09df06"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/recovery.rs",
+      "ownSha256": "2333f303026b783ef46e1fc7ea6ee0714dc06346c8ec56976a084bace417f5ca",
+      "warmSha256": "107d282bc0ad3bc066845c99ba96cc672e608604a2838bcbf748c5a7bdc32863"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/supervisor.rs",
+      "ownSha256": "2ea84be294cf99928f079bfad01ac015f24de87d23ae36c9cf986ae2c84c6994",
+      "warmSha256": "2b469b17b90bccbfb10e600dd38e782830c9841553abf9b00b12aa6709c7bc04"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/supervisor/tests/quit.rs",
+      "ownSha256": null,
+      "warmSha256": "bfc579ff4f7d7ac086637fd75edfa8194d3f387a9ea4c89bbc65789e9454fa6f"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/terminal.rs",
+      "ownSha256": "692a1dadd8f82e24d1dfdb6827fcc3a7d7971b71cca8a79c949f5d70d4bf4812",
+      "warmSha256": "c9fd73576eb283c8d192e7bd9ea590165cc41ac9207b02bcb199dacdd3939d97"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/terminal/tests.rs",
+      "ownSha256": "ce6ed985bbba02e72019a8a5270cf6efcec409029080d272af387aea1fb523f9",
+      "warmSha256": "ef57e2047a2b9475ecec50ac977060972280483ae3aa9c972c8206613a0b1c80"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/terminal/tests/quit.rs",
+      "ownSha256": null,
+      "warmSha256": "ed1f58ec98129c10eb3a3122307d5491cf7bc531ec2e6869904495cc921275e7"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/test_support.rs",
+      "ownSha256": "8821d54d3ee397f88c835f358d44364909443b89c6f7f5b2ddd824ccb2af0ee3",
+      "warmSha256": "74fed6c941a7b34c08361e142ba0c30d8d745283924bf48147216cd629578478"
+    },
+    {
+      "path": "crates/protocol/src/lib.rs",
+      "ownSha256": "7cebf6dd3f3f692371197da03b82ce9df78fe241dba88ebd744356d1b384ec0c",
+      "warmSha256": "991fdbd702aa78012f43bc7e0da43bdca9952f5cac47bdaab8492258821f6e00"
+    },
+    {
+      "path": "crates/protocol/src/lifecycle.rs",
+      "ownSha256": null,
+      "warmSha256": "de00d615c4ae49e7fcf8181c79a9e4669f581f228af9f2f56d2dc37e92d02d07"
+    }
+  ],
+  "testExecutables": [
+    "durio_desktop-3dc79e5bfb07947a"
+  ],
+  "fingerprints": [
+    "durio-desktop-0e216f1798488595",
+    "durio-desktop-3dc79e5bfb07947a",
+    "durio-desktop-b0c5816da81d8f52",
+    "durio-desktop-native73-2c5f6d299cb0dd16",
+    "durio-desktop-native73-52a35b2a75994c06",
+    "durio-desktop-native73-5c52a306a7ee1bee",
+    "durio-desktop-native73-8b8641ee2d6b8762",
+    "durio-desktop-native73-eca86b80f19859e5",
+    "durio-protocol-84f23e59cba0af05",
+    "durio-protocol-b8346d533442dfe0"
+  ],
+  "changedLocalPackages": [
+    "durio-desktop",
+    "durio-protocol"
+  ],
+  "allOtherRustSourceBytesMatch": true
+}

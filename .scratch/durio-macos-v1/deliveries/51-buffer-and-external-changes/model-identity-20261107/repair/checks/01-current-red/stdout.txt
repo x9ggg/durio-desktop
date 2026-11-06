@@ -1,0 +1,68 @@
+TAP version 13
+# Subtest: coalesced same-path reopen replaces the previous model for w1
+not ok 1 - coalesced same-path reopen replaces the previous model for w1
+  ---
+  duration_ms: 2.196041
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/src/bufferView.test.ts:177:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    the reopened file must replace the prior model even if render skipped the closed state
+    + actual - expected
+    
+    + []
+    - [
+    -   'FRESH_OPEN_TEXT\n'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: |-
+      FRESH_OPEN_TEXT
+      
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/src/bufferView.test.ts:186:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: coalesced same-path reopen replaces the previous model for w2
+not ok 2 - coalesced same-path reopen replaces the previous model for w2
+  ---
+  duration_ms: 0.305834
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/src/bufferView.test.ts:177:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    the reopened file must replace the prior model even if render skipped the closed state
+    + actual - expected
+    
+    + []
+    - [
+    -   'FRESH_OPEN_TEXT\n'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: |-
+      FRESH_OPEN_TEXT
+      
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/src/bufferView.test.ts:186:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 132.137334

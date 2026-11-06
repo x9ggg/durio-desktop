@@ -1,0 +1,9 @@
+apps/desktop/src/editorView.ts 169ms (unchanged)
+apps/desktop/src/monacoBinding.ts 18ms (unchanged)
+apps/desktop/src/turnContextView.ts 12ms (unchanged)
+apps/desktop/src/editorView.test.ts 50ms
+apps/desktop/src/bufferView.test.ts 87ms
+apps/desktop/src/turnContextView.test.ts 9ms
+apps/desktop/src/monacoBinding.test.ts 7ms
+apps/desktop/src/fixtures/monaco.fixture.ts 3ms
+apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts 3ms

@@ -1,0 +1,401 @@
+{
+  "at": "2026-11-06T19:42:04.654Z",
+  "productCommit": "b59a254dcf991c16483cfde7345e537ea5a0080f",
+  "sourceTree": "55a476e41e16938f0e17e87464bcfcb36def57c1",
+  "sourceHashes": {
+    "apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts": "9c6ed6073a19587fac46a3e8673fc69e318a6c8d283fa5df47a6afa093db77b2",
+    "apps/desktop/src/bufferView.test.ts": "0221d22f62c2d7535b7ba7fa509192bf75c71bcb692a3942a6606d30edf0b6aa",
+    "apps/desktop/src/editorView.test.ts": "459250431f5ab08e3e99d4719bfb26358b1e1978814b59438824fda69d091e0f",
+    "apps/desktop/src/editorView.ts": "ece2961a46cba0a88c18bc96e01d974bc50ef27c2365f24893e7d9b4b76f3caa",
+    "apps/desktop/src/fixtures/monaco.fixture.ts": "ea3d27fc5e4734fefaf45280138984caae55b90bc99310f4b1e019558c0ac311",
+    "apps/desktop/src/monacoBinding.test.ts": "36516d48f1f2bfb65b8ea60475c170eb816c863d1dad87aaec1de0c6c6849fa8",
+    "apps/desktop/src/monacoBinding.ts": "4e114bd66801dda8049976b644102732bdf129c7bbea9dd6e0cfbe48afa0b805",
+    "apps/desktop/src/turnContextView.test.ts": "8346e17a185281419398bc2c491483bf6141612e4e9ec526fb3aab22ab2e45fd",
+    "apps/desktop/src/turnContextView.ts": "de119bef9ecd2714506a7d745716c148b57d57228e55cdc516b3374e017925b8"
+  },
+  "rust": {
+    "summaries": [
+      {
+        "passed": 791,
+        "failed": 0,
+        "ignored": 21
+      },
+      {
+        "passed": 36,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 11,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 30,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      }
+    ],
+    "total": {
+      "passed": 923,
+      "failed": 0,
+      "ignored": 25
+    }
+  },
+  "node": {
+    "desktop": {
+      "passed": 367,
+      "failed": 0
+    },
+    "gateway": {
+      "passed": 48,
+      "failed": 0
+    },
+    "fixtures": {
+      "passed": 125,
+      "failed": 0
+    }
+  },
+  "binaries": [
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-259892bbead69c5d",
+      "sha256": "21873fcf2cbf28f18e8eb8e7cbffc91bd385b436ded1523f034e0e9c42042a83",
+      "bytes": 70239376,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-259892bbead69c5d.d",
+        "sha256": "cd4d14bd32c1b80de2a2dd0d522712c3de47fac5e08da83b244668689f3e3e27"
+      },
+      "ownDesktopManifestLiteral": true,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_platform-5a92f608e97a3a19",
+      "sha256": "01d4da12b9021f5e0decd1a4adceef3549a1a3df9abf44c91803eb40c87f77fa",
+      "bytes": 3767328,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_platform-5a92f608e97a3a19.d",
+        "sha256": "d82a84528ef4d63df2a57eeaf70cbfafc87c825cc93ad828437e422b3dea2bc6"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/account-e83d9d338d32bcdf",
+      "sha256": "7feb62ce54a25c584b9aa08ee8802c7983d1a1550e572a2513e1e812c9daddab",
+      "bytes": 1423976,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/account-e83d9d338d32bcdf.d",
+        "sha256": "072fe2a193a71492a55dd87a1ad6500a4d27f11c784a9eb6bfb4209de80ec317"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/file_operations-cd1d99e1e937bab7",
+      "sha256": "78deffd6e358f89d2023d92013f8ff60727a0581f634498679518091a10c5622",
+      "bytes": 1451552,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/file_operations-cd1d99e1e937bab7.d",
+        "sha256": "f386d3b1cc2244a58b31890bad7a75cb2cefeaf89598707a9d9539d1cb487ae2"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/keychain-33e5333f5c4d0e7f",
+      "sha256": "800da8bf4b6323bb54b40e933c68bd4e386c0be39ccc2e20e10d0a22e83c8e68",
+      "bytes": 1398072,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/keychain-33e5333f5c4d0e7f.d",
+        "sha256": "329304e164f256d814c3c21b045dc7753d4ca377267cb7360754988614b669d5"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/listening-5673d1ff8f72993c",
+      "sha256": "6939914f72c6cab5019ff5cc63513726acb8727b79ee7ae2192375a25a3df381",
+      "bytes": 1318808,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/listening-5673d1ff8f72993c.d",
+        "sha256": "a4a3a8e9c16f787284bcfb7a784b84022f397f059096e0ec3724e3deeadabb15"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/open_externally-ef3949143144edf1",
+      "sha256": "926110b7fcc7d71336f64c1fa2c73d6c7c3dd7ad82716e154717d08262535be9",
+      "bytes": 1374112,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/open_externally-ef3949143144edf1.d",
+        "sha256": "01d85e94058f599f930818a23548e40b9f85c2a82c4f489e4b830b302cc638e8"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/process_group-841df91d93615159",
+      "sha256": "27ae76eed4ba1c5ecd1519b6ec8dced9381230e8e493de21f0dd6e7d83e3fe68",
+      "bytes": 3696368,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/process_group-841df91d93615159.d",
+        "sha256": "1e78cacd271f3a9a5c2a557e9489a9c15f7fb1d0725766ec649190d8a6ed9d7b"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/session-2a84f1c48e0ccab7",
+      "sha256": "8c8e37319db7aa1065e95c01eca68e71624515acff5fffbc42d110b6ec4421db",
+      "bytes": 3492952,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/session-2a84f1c48e0ccab7.d",
+        "sha256": "597e93218b49b6a2aa1b5af3e169c4d3ede987d785b2e5ba7e440306df9a6e03"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/session_control-b40b08b651eb6a00",
+      "sha256": "c73f73646f40ad2b978046c9bb4bec837c19a0b4b23ccad95f27e876309be4f1",
+      "bytes": 1221600,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/session_control-b40b08b651eb6a00.d",
+        "sha256": "16444896cc9a881e7969e64c7025158cc21fdbed2b695b685df8b8b7ebca5381"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/session_members-9cd39ff66312b029",
+      "sha256": "e3734cc00d11a402aaa4cc2c0890359844e4fd6c7eea60afa1963982c92b0c49",
+      "bytes": 1501392,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/session_members-9cd39ff66312b029.d",
+        "sha256": "0f8db905b8de824fff82e4c86a6a268876fa8eae9db0c47ae8456fefad64cf79"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/signal_process-1df10120b522e7f9",
+      "sha256": "f682b07d5eb2934547dfd50961f90e3d36d77561a3510408337c8eff7733c717",
+      "bytes": 1245936,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/signal_process-1df10120b522e7f9.d",
+        "sha256": "ca2d9dc869579fd7ea58b4e88d0ca76c25a713f756946dd2365abc52f1445ab2"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/terminal-8b9063e947cea46e",
+      "sha256": "d7be0976746be2b32fc9a8cf196b67a396d06203a78a4be0271af7314dbcc3c2",
+      "bytes": 1138520,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/terminal-8b9063e947cea46e.d",
+        "sha256": "31a38b6822f02c3ef11d29f227d3dd8e6bf611282cff36e8dd5b27e7afae48cb"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/workspace_roots-fb10cf0fbf9e5b9f",
+      "sha256": "8058b28176e4eb5bd0d40c2c7f8e4542e5a43c366fa838c027dee5412368aff7",
+      "bytes": 1588944,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/workspace_roots-fb10cf0fbf9e5b9f.d",
+        "sha256": "eb7e3769a7fd3e1d6d1b7f0f606ee931a56b39b1dd6efbf9c7fe939496906105"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_protocol-4bed0f474fe937d7",
+      "sha256": "172c7aa3da0095a57753f0c0a6a322a630660ed3ab22d17e54510aa90bba1429",
+      "bytes": 1630832,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_protocol-4bed0f474fe937d7.d",
+        "sha256": "57c0d42ede8d991b8b85b5dfdc9214a65251d61e37d7adf92ebb0c96a86a3edb"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/gen_ts-1dbf10f1787995ad",
+      "sha256": "eb3fbefb37ea7d0305c4fc17a19ff9f2a948c33fa521a9e8ff24bd860f24f3b9",
+      "bytes": 1029912,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/gen_ts-1dbf10f1787995ad.d",
+        "sha256": "22d86ec9367bd89a66a27d079887d929b4107c15949b80a9811608219795e1d3"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/gen_ts-b9f00687435c8352",
+      "sha256": "494ea9804401eb8f114db5da0ea678dd61a07e05281bfc67f7ef4950fc64b2e0",
+      "bytes": 2790760,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/gen_ts-b9f00687435c8352.d",
+        "sha256": "f1a767da9701aca1e81ecbe4b5fd58cda13bb35cad7959b4c25129609e1545e8"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_supervisor-c18c370dcfa1389e",
+      "sha256": "8541305971c53b4bb216e2db4222b7758859da8a31c937ec9ef57c14d598366c",
+      "bytes": 1735072,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_supervisor-c18c370dcfa1389e.d",
+        "sha256": "979570e45720842daaf061c02e686d34886adde2119121c4da48b8ca8f1fcb07"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_supervisor-93bcfbcb0edd54ec",
+      "sha256": "4f0850c8dc78aa3a7a5edbcfe52d0d83814b2fba2b76c94f897dd4682c3d1e3c",
+      "bytes": 3277328,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_supervisor-93bcfbcb0edd54ec.d",
+        "sha256": "dab5a66a5b1eea6abeb49af5ebf58071b9d94c70a17d6fffdfd84d12e3a29c22"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    },
+    {
+      "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/supervisor-fcded4f8284c4a30",
+      "sha256": "70d1afdde1f7b5fbf626453b80575b798d64b2f4f0b1d3bac99ee44045b8885e",
+      "bytes": 5182184,
+      "depInfo": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/supervisor-fcded4f8284c4a30.d",
+        "sha256": "f00690b839f5c33d74642296aba4811ff6460409a8797383de16b5ab6530b42e"
+      },
+      "ownDesktopManifestLiteral": false,
+      "warmOwnerDesktopManifestLiteral": false
+    }
+  ],
+  "rawLogs": [
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/32-normal-hook-assets-ready/stdout.txt",
+      "sha256": "a5587d802e0161dccc38e59222193fb3952952e1641c1735985a64ccf45893ac"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/32-normal-hook-assets-ready/stderr.txt",
+      "sha256": "65eb946d886d0b2c0708e1726e7e57c43b1a415b8a94e37637e428b4cd0cd76e"
+    }
+  ],
+  "note": "Actual completed summaries only; binary hashes are observed after the normal hook on the exclusive warm target. No test was rerun for this audit.",
+  "retainedExecutables": [
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-259892bbead69c5d",
+      "archive": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/33-normal-hook-binding/durio_desktop-259892bbead69c5d.gz",
+      "sourceSha256": "21873fcf2cbf28f18e8eb8e7cbffc91bd385b436ded1523f034e0e9c42042a83",
+      "retainedSha256": "21873fcf2cbf28f18e8eb8e7cbffc91bd385b436ded1523f034e0e9c42042a83"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_protocol-4bed0f474fe937d7",
+      "archive": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/33-normal-hook-binding/durio_protocol-4bed0f474fe937d7.gz",
+      "sourceSha256": "172c7aa3da0095a57753f0c0a6a322a630660ed3ab22d17e54510aa90bba1429",
+      "retainedSha256": "172c7aa3da0095a57753f0c0a6a322a630660ed3ab22d17e54510aa90bba1429"
+    }
+  ]
+}

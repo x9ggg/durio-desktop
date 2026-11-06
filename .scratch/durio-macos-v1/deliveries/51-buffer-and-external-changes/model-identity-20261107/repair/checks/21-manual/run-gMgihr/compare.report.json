@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/21-manual/run-LELTuF/evidence/receipt.json",
+    "sha256": "d975586c5febb8f4d5d58d532483aa6a80be493811341a8ba88706ac1da05dbc"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/21-manual/run-gMgihr/evidence/receipt.json",
+    "sha256": "66e1ea8b6dc932f473e303b2410de9b408d625a023f401e14d2963cc95189d6d"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "    the reopened file must replace the prior model even if render skipped the closed state"
+  ],
+  "killedBy": [
+    "coalesced same-path reopen replaces the previous model for w1",
+    "coalesced same-path reopen replaces the previous model for w2"
+  ]
+}

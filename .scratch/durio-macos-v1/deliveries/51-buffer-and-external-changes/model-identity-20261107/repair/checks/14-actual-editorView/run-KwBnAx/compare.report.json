@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "mutant run is TIMEOUT, not a test assertion failure",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/14-actual-editorView/run-AwALUx/evidence/receipt.json",
+    "sha256": "8f0dacdbe15f739d34dacc91b9c56686301ba62e3622289a960f7668bfac111f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/14-actual-editorView/run-KwBnAx/evidence/receipt.json",
+    "sha256": "b348ac1f7a009b5d3237e92e2bb8445d7ff8d0a065260e8b68a863fcdd717c19"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "no failing target diagnostic"
+  ],
+  "killedBy": []
+}

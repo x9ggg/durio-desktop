@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/20-focused-editorView/run-1fbLFi/evidence/receipt.json",
+    "sha256": "a3984e11904825ec355322940a80ad0c9c0896d65d20cc4e0bb206221db25472"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/20-focused-editorView/run-ZgcJNG/evidence/receipt.json",
+    "sha256": "9b788f65f71e8525a5bbf16a94d293bcc6a81b817e866cf7dad1030152199a65"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "'the host was asked to save 1 time(s)'"
+  ],
+  "killedBy": [
+    "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved"
+  ]
+}

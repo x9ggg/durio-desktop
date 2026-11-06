@@ -1,0 +1,32 @@
+{
+  "startedAt": "2026-11-06T19:37:32.024Z",
+  "finishedAt": "2026-11-06T19:40:40.515Z",
+  "exitCode": 0,
+  "signal": null,
+  "error": null,
+  "argv": [
+    "git",
+    "commit",
+    "-m",
+    "fix(editor): bind model callbacks and snapshots to buffer lifetimes"
+  ],
+  "environmentOverrides": {
+    "PATH": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/node/bin:/Users/nineofour/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/opt/homebrew/bin:/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-path:/Users/nineofour/.codex/tmp/arg0-macos/codex-arg02hzIfb:/Users/nineofour/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/Users/nineofour/.local/bin:/Users/nineofour/.opencode/bin:/Users/nineofour/.grok/bin:/opt/homebrew/sbin:/Users/nineofour/.cargo/bin:/Users/nineofour/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/Applications/ChatGPT.app/Contents/Resources:/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS",
+    "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target",
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "before": {
+    "head": "f426bf4d77005534ee259895570cd9338230eef0",
+    "tree": "55a476e41e16938f0e17e87464bcfcb36def57c1"
+  },
+  "after": {
+    "head": "b59a254dcf991c16483cfde7345e537ea5a0080f",
+    "tree": "55a476e41e16938f0e17e87464bcfcb36def57c1",
+    "status": "?? .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/"
+  },
+  "node": {
+    "version": "v26.13.0",
+    "sha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4"
+  },
+  "hooksPath": ".githooks"
+}

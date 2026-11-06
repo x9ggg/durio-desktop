@@ -1,0 +1,5 @@
+apps/desktop/src/bufferView.test.ts(236,35): error TS2322: Type 'Promise<{ target: string; content: { state: "intact"; file: OpenedFile; }; disk: DiskState; }[]>' is not assignable to type 'Promise<RecoveredDraft[]>'.
+  Type '{ target: string; content: { state: "intact"; file: OpenedFile; }; disk: DiskState; }[]' is not assignable to type 'RecoveredDraft[]'.
+    Type '{ target: string; content: { state: "intact"; file: OpenedFile; }; disk: DiskState; }' is missing the following properties from type 'RecoveredDraft': path, savedAt
+apps/desktop/src/bufferView.test.ts(264,97): error TS2339: Property 'text' does not exist on type 'FileContent'.
+  Property 'text' does not exist on type '{ kind: "image"; mime: string; data: string; }'.

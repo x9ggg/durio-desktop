@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: coalesced same-path reopen replaces the previous model for w1
+ok 1 - coalesced same-path reopen replaces the previous model for w1
+  ---
+  duration_ms: 2.677583
+  type: 'test'
+  ...
+# Subtest: coalesced same-path reopen replaces the previous model for w2
+ok 2 - coalesced same-path reopen replaces the previous model for w2
+  ---
+  duration_ms: 0.1775
+  type: 'test'
+  ...
+# Subtest: a save waiting for drop cannot approve a same-owner reopened buffer
+ok 3 - a save waiting for drop cannot approve a same-owner reopened buffer
+  ---
+  duration_ms: 0.637875
+  type: 'test'
+  ...
+# Subtest: a save waiting for check cannot approve a same-owner reopened buffer
+ok 4 - a save waiting for check cannot approve a same-owner reopened buffer
+  ---
+  duration_ms: 0.308792
+  type: 'test'
+  ...
+# Subtest: restoring a draft after close replaces the old model and ignores its late loaded report
+ok 5 - restoring a draft after close replaces the old model and ignores its late loaded report
+  ---
+  duration_ms: 0.256208
+  type: 'test'
+  ...
+# Subtest: saving still succeeds when its own disk check reloads the saved buffer
+ok 6 - saving still succeeds when its own disk check reloads the saved buffer
+  ---
+  duration_ms: 0.858875
+  type: 'test'
+  ...
+# Subtest: renaming onto a recently closed path replaces the old destination model
+ok 7 - renaming onto a recently closed path replaces the old destination model
+  ---
+  duration_ms: 0.431167
+  type: 'test'
+  ...
+# Subtest: an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again
+ok 8 - an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again
+  ---
+  duration_ms: 1.214709
+  type: 'test'
+  ...
+# Subtest: closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved
+ok 9 - closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved
+  ---
+  duration_ms: 0.698125
+  type: 'test'
+  ...
+# Subtest: before the model reports in, the status bar and header use the line ending the host read
+ok 10 - before the model reports in, the status bar and header use the line ending the host read
+  ---
+  duration_ms: 0.676709
+  type: 'test'
+  ...
+# Subtest: a delayed old model edit cannot initialize or dirty the same-path reopened buffer
+ok 11 - a delayed old model edit cannot initialize or dirty the same-path reopened buffer
+  ---
+  duration_ms: 11.211125
+  type: 'test'
+  ...
+# Subtest: a snapshot taken before model synchronization cannot save old bytes through the reopened tab
+ok 12 - a snapshot taken before model synchronization cannot save old bytes through the reopened tab
+  ---
+  duration_ms: 0.62475
+  type: 'test'
+  ...
+# Subtest: an old displayed model selection cannot be attached with the reopened file version
+ok 13 - an old displayed model selection cannot be attached with the reopened file version
+  ---
+  duration_ms: 0.366916
+  type: 'test'
+  ...
+# Subtest: an old model snapshot cannot discard a new dirty buffer through the close dialog
+ok 14 - an old model snapshot cannot discard a new dirty buffer through the close dialog
+  ---
+  duration_ms: 0.310125
+  type: 'test'
+  ...
+# Subtest: model replacement cancels the old draft timer and ignores edits from the disposed model
+not ok 15 - model replacement cancels the old draft timer and ignores edits from the disposed model
+  ---
+  duration_ms: 1.376292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/20-focused-monacoBinding/run-k9cD57/apps/desktop/src/monacoBinding.test.ts:140:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the replacement model still persists its actual text and line ending to its owner
+    + actual - expected
+    
+    + []
+    - [
+    -   {
+    -     eol: 'crlf',
+    -     text: 'fresh edited\r\n',
+    -     workspaceId: 'w1'
+    -   }
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      text: |-
+        fresh edited
+        
+      eol: 'crlf'
+      workspaceId: 'w1'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/20-focused-monacoBinding/run-k9cD57/apps/desktop/src/monacoBinding.test.ts:155:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer
+ok 16 - an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer
+  ---
+  duration_ms: 0.374125
+  type: 'test'
+  ...
+# Subtest: a tree move cannot carry text from an obsolete model into the fresh buffer
+ok 17 - a tree move cannot carry text from an obsolete model into the fresh buffer
+  ---
+  duration_ms: 0.427042
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 16
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 868.969625

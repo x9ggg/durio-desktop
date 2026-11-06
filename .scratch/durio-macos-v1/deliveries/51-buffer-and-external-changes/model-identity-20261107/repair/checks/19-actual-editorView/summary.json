@@ -1,0 +1,162 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-dfrrb7",
+  "results": [
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-2GDL7r",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "a save waiting for drop cannot approve a same-owner reopened buffer",
+      "signature": "    the choice must reach the real saved-buffer wait before reopening",
+      "killedBy": [
+        "a save waiting for drop cannot approve a same-owner reopened buffer",
+        "a save waiting for check cannot approve a same-owner reopened buffer"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-5fb62I",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "restoring a draft after close replaces the old model and ignores its late loaded report",
+      "signature": "\"Cannot read properties of undefined (reading 'saved')\"",
+      "killedBy": [
+        "restoring a draft after close replaces the old model and ignores its late loaded report",
+        "before the model reports in, the status bar and header use the line ending the host read"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-A6XVGh",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "switching Workspace keeps the original owner when persisting and discarding an existing buffer",
+      "signature": "    the original open buffer must not be relabelled as the newly selected Workspace",
+      "killedBy": [
+        "switching Workspace keeps the original owner when persisting and discarding an existing buffer"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-ELTOO8",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "a save waiting for drop cannot approve a same-owner reopened buffer",
+      "signature": "    the choice must reach the real saved-buffer wait before reopening",
+      "killedBy": [
+        "a save waiting for drop cannot approve a same-owner reopened buffer",
+        "a save waiting for check cannot approve a same-owner reopened buffer"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-G7mSLr",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "renaming onto a recently closed path replaces the old destination model",
+      "signature": "    Expected values to be strictly deep-equal:",
+      "killedBy": [
+        "renaming onto a recently closed path replaces the old destination model",
+        "renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-QbxLI2",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved",
+      "signature": "    cancelling must not send a save request",
+      "killedBy": [
+        "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-TinkP1",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "drafts are only kept for editable tabs of the current workspace",
+      "signature": "\"Cannot read properties of undefined (reading 'generation')\"",
+      "killedBy": [
+        "drafts are only kept for editable tabs of the current workspace",
+        "before the model reports in, the status bar and header use the line ending the host read",
+        "a save that is not possible reports false, and a successful one says it was saved"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-VWdxqA",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "switching Workspace keeps the original owner when persisting and discarding an existing buffer",
+      "signature": "    the original open buffer must not be relabelled as the newly selected Workspace",
+      "killedBy": [
+        "switching Workspace keeps the original owner when persisting and discarding an existing buffer"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-WcjI08",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "renaming onto a recently closed path replaces the old destination model",
+      "signature": "    Expected values to be strictly deep-equal:",
+      "killedBy": [
+        "renaming onto a recently closed path replaces the old destination model",
+        "renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-ZrLxjL",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "switching Workspace keeps the original owner when persisting and discarding an existing buffer",
+      "signature": "    the original open buffer must not be relabelled as the newly selected Workspace",
+      "killedBy": [
+        "switching Workspace keeps the original owner when persisting and discarding an existing buffer"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-aeay6u",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "a save waiting for drop cannot approve a same-owner reopened buffer",
+      "signature": "    the pending save cannot authorize sending a newly reopened buffer",
+      "killedBy": [
+        "a save waiting for drop cannot approve a same-owner reopened buffer"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-duU1AR",
+      "verdict": "INVALID",
+      "reason": "mutant run is TIMEOUT, not a test assertion failure",
+      "target": "a late save cannot change the base or delete the draft of a new Workspace buffer at the same path",
+      "signature": "    Expected values to be strictly equal:",
+      "killedBy": []
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-hP1NKm",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved",
+      "signature": "\"Cannot read properties of undefined (reading 'key')\"",
+      "killedBy": [
+        "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-iJGKyO",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "a tree move cannot carry text from an obsolete model into the fresh buffer",
+      "signature": "    a rename must keep the fresh buffer when its model snapshot is obsolete",
+      "killedBy": [
+        "a tree move cannot carry text from an obsolete model into the fresh buffer"
+      ]
+    },
+    {
+      "run": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-lesCSg",
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "target": "renaming onto a recently closed path replaces the old destination model",
+      "signature": "    Expected values to be strictly deep-equal:",
+      "killedBy": [
+        "renaming onto a recently closed path replaces the old destination model",
+        "renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved",
+        "a rename elsewhere or of a sibling with a common prefix leaves tabs alone"
+      ]
+    }
+  ]
+}

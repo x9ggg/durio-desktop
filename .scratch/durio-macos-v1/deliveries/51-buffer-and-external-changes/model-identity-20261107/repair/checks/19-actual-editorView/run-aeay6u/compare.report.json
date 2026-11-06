@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-dfrrb7/evidence/receipt.json",
+    "sha256": "f15ddefc57a766c5069b710e257e2fbb580a3a4192042370c91550b0b9fd946f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/19-actual-editorView/run-aeay6u/evidence/receipt.json",
+    "sha256": "5138d8e05b99e145b017d6ae18cf612770971e6a7e020737d1b876cda57e07fa"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "    the pending save cannot authorize sending a newly reopened buffer"
+  ],
+  "killedBy": [
+    "a save waiting for drop cannot approve a same-owner reopened buffer"
+  ]
+}

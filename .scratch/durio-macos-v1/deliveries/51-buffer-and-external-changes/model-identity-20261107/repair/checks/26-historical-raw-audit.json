@@ -1,0 +1,397 @@
+{
+  "at": "2026-11-06T19:22:40.127Z",
+  "scope": "Only first actual mutator round 12 and the nine source directories identified in 26-before; existing receipts, raw files, comparison reports and hashes were not overwritten.",
+  "completedReceipts": 9,
+  "completedArtifactsAllMatch": true,
+  "affectedRuns": 9,
+  "affectedRunsWithoutCompletedReceipt": 9,
+  "results": [
+    {
+      "run": "run-0QUz31",
+      "affectedByTermination": false,
+      "completedReceipt": true,
+      "receiptVerdict": "TEST_FAILED",
+      "receiptSha256": "57c0983f8ca915f355d65c3087fe83088b09a9199e37ee53e90ac73401b51339",
+      "artifactChecks": [
+        {
+          "name": "plan.json",
+          "recordedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305",
+          "observedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305"
+        },
+        {
+          "name": "stdout.txt",
+          "recordedSha256": "0a27cce3b5354dde10c8802b81575326ebc6e89978e8f1761bb02feaa3f0b9fc",
+          "observedSha256": "0a27cce3b5354dde10c8802b81575326ebc6e89978e8f1761bb02feaa3f0b9fc"
+        },
+        {
+          "name": "stderr.txt",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "artifactsMatch": true
+    },
+    {
+      "run": "run-3Z084m",
+      "affectedByTermination": false,
+      "completedReceipt": true,
+      "receiptVerdict": "TEST_FAILED",
+      "receiptSha256": "be8acd619fe6065029aef126569e57a37f4b7f0d44199d02d65ae777337a9f81",
+      "artifactChecks": [
+        {
+          "name": "plan.json",
+          "recordedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305",
+          "observedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305"
+        },
+        {
+          "name": "stdout.txt",
+          "recordedSha256": "b32f8a83350192fc2606900f800813f1c095511f44eb582f351cdbdadb6b8982",
+          "observedSha256": "b32f8a83350192fc2606900f800813f1c095511f44eb582f351cdbdadb6b8982"
+        },
+        {
+          "name": "stderr.txt",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "artifactsMatch": true
+    },
+    {
+      "run": "run-AMwU2L",
+      "affectedByTermination": true,
+      "completedReceipt": false,
+      "priorSummaryVerdict": "INVALID",
+      "priorSummaryReason": "outer mutator terminated before a complete evidence receipt; not a kill",
+      "currentRaw": {
+        "stdout.txt": {
+          "observedSha256": "370565808bb98d2c44a2280e0c5fba8d9bc78335e589fdb849c29f602557de0d",
+          "observedBytes": 86081
+        },
+        "stderr.txt": {
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedBytes": 0
+        }
+      },
+      "byteChangeConclusion": "No completed receipt and no pre-termination raw digest were recorded; current hashes are observations only, so byte-level change cannot be determined. This remains INVALID and is not a kill."
+    },
+    {
+      "run": "run-Ebenl6",
+      "affectedByTermination": true,
+      "completedReceipt": false,
+      "priorSummaryVerdict": "INVALID",
+      "priorSummaryReason": "outer mutator terminated before a complete evidence receipt; not a kill",
+      "currentRaw": {
+        "stdout.txt": {
+          "observedSha256": "8a2e1e3f2ba77303ff36c1a931a2e11c8eeaee2bb55eed6fb5e479f2f59d4f6b",
+          "observedBytes": 72298
+        },
+        "stderr.txt": {
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedBytes": 0
+        }
+      },
+      "byteChangeConclusion": "No completed receipt and no pre-termination raw digest were recorded; current hashes are observations only, so byte-level change cannot be determined. This remains INVALID and is not a kill."
+    },
+    {
+      "run": "run-JanKqx",
+      "affectedByTermination": false,
+      "completedReceipt": true,
+      "receiptVerdict": "TEST_FAILED",
+      "receiptSha256": "78ca12e37e6420dde3bf5a46e669880942df097396e48612395ae6edf186e660",
+      "artifactChecks": [
+        {
+          "name": "plan.json",
+          "recordedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305",
+          "observedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305"
+        },
+        {
+          "name": "stdout.txt",
+          "recordedSha256": "f00128cedef999ca8d4affb8480296d529a91185b267f551404e984244a95ef9",
+          "observedSha256": "f00128cedef999ca8d4affb8480296d529a91185b267f551404e984244a95ef9"
+        },
+        {
+          "name": "stderr.txt",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "artifactsMatch": true
+    },
+    {
+      "run": "run-M7IlOi",
+      "affectedByTermination": true,
+      "completedReceipt": false,
+      "priorSummaryVerdict": "INVALID",
+      "priorSummaryReason": "outer mutator terminated before a complete evidence receipt; not a kill",
+      "currentRaw": {
+        "stdout.txt": {
+          "observedSha256": "2a66bf5e817c6f83085a80a9a6aafde81e29de58311e18d2b4da6a292270fa5e",
+          "observedBytes": 86100
+        },
+        "stderr.txt": {
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedBytes": 0
+        }
+      },
+      "byteChangeConclusion": "No completed receipt and no pre-termination raw digest were recorded; current hashes are observations only, so byte-level change cannot be determined. This remains INVALID and is not a kill."
+    },
+    {
+      "run": "run-OXx5Q3",
+      "affectedByTermination": false,
+      "completedReceipt": true,
+      "receiptVerdict": "TEST_FAILED",
+      "receiptSha256": "cfddb202a8cd8904172dc07fcfc99902c66966012bcb75d2a9d23f4f70618a45",
+      "artifactChecks": [
+        {
+          "name": "plan.json",
+          "recordedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305",
+          "observedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305"
+        },
+        {
+          "name": "stdout.txt",
+          "recordedSha256": "992b43d8734fbcdd8f154a64fe7c37d406eacd7c768804feee97491990e1e51d",
+          "observedSha256": "992b43d8734fbcdd8f154a64fe7c37d406eacd7c768804feee97491990e1e51d"
+        },
+        {
+          "name": "stderr.txt",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "artifactsMatch": true
+    },
+    {
+      "run": "run-Oexo3m",
+      "affectedByTermination": false,
+      "completedReceipt": true,
+      "receiptVerdict": "TEST_FAILED",
+      "receiptSha256": "b1d3d705a0faa7ee2c73bf41e4e37ea2bebd6f3b1221d3b9b0cf42e7609ae6a5",
+      "artifactChecks": [
+        {
+          "name": "plan.json",
+          "recordedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305",
+          "observedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305"
+        },
+        {
+          "name": "stdout.txt",
+          "recordedSha256": "ef1d13192e9556a16968bdeb0085eabf5907eceb934c8965770b6930554e5c75",
+          "observedSha256": "ef1d13192e9556a16968bdeb0085eabf5907eceb934c8965770b6930554e5c75"
+        },
+        {
+          "name": "stderr.txt",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "artifactsMatch": true
+    },
+    {
+      "run": "run-ZVKwny",
+      "affectedByTermination": true,
+      "completedReceipt": false,
+      "priorSummaryVerdict": "INVALID",
+      "priorSummaryReason": "outer mutator terminated before a complete evidence receipt; not a kill",
+      "currentRaw": {
+        "stdout.txt": {
+          "observedSha256": "169578d67fe4f88017e5186c33956045c236cb187ab105aea38afeeb60fb6af6",
+          "observedBytes": 85115
+        },
+        "stderr.txt": {
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedBytes": 0
+        }
+      },
+      "byteChangeConclusion": "No completed receipt and no pre-termination raw digest were recorded; current hashes are observations only, so byte-level change cannot be determined. This remains INVALID and is not a kill."
+    },
+    {
+      "run": "run-bHzhek",
+      "affectedByTermination": true,
+      "completedReceipt": false,
+      "priorSummaryVerdict": "INVALID",
+      "priorSummaryReason": "outer mutator terminated before a complete evidence receipt; not a kill",
+      "currentRaw": {
+        "stdout.txt": {
+          "observedSha256": "4db50ebf4dc6c006fe6e276e0848b6b6996278326d96b42f875634d0b710b90b",
+          "observedBytes": 80081
+        },
+        "stderr.txt": {
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedBytes": 0
+        }
+      },
+      "byteChangeConclusion": "No completed receipt and no pre-termination raw digest were recorded; current hashes are observations only, so byte-level change cannot be determined. This remains INVALID and is not a kill."
+    },
+    {
+      "run": "run-fD8Fgv",
+      "affectedByTermination": true,
+      "completedReceipt": false,
+      "priorSummaryVerdict": "INVALID",
+      "priorSummaryReason": "outer mutator terminated before a complete evidence receipt; not a kill",
+      "currentRaw": {
+        "stdout.txt": {
+          "observedSha256": "0f9512522a07ccc64794cf8c37a120d3d21288d6f51f17d91b73dfa1c026115a",
+          "observedBytes": 79957
+        },
+        "stderr.txt": {
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedBytes": 0
+        }
+      },
+      "byteChangeConclusion": "No completed receipt and no pre-termination raw digest were recorded; current hashes are observations only, so byte-level change cannot be determined. This remains INVALID and is not a kill."
+    },
+    {
+      "run": "run-fNdUQB",
+      "affectedByTermination": false,
+      "completedReceipt": true,
+      "receiptVerdict": "PASS",
+      "receiptSha256": "4f2d0db4caefcf8aad717b6d006e6691ac36b10b969edebccde98201939fbb83",
+      "artifactChecks": [
+        {
+          "name": "plan.json",
+          "recordedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305",
+          "observedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305"
+        },
+        {
+          "name": "stdout.txt",
+          "recordedSha256": "b4d4a91073e6ad92a6712ea7b2fcc6ebd38a247df034fb2a8939284c86e9d977",
+          "observedSha256": "b4d4a91073e6ad92a6712ea7b2fcc6ebd38a247df034fb2a8939284c86e9d977"
+        },
+        {
+          "name": "stderr.txt",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "artifactsMatch": true
+    },
+    {
+      "run": "run-j1a2el",
+      "affectedByTermination": true,
+      "completedReceipt": false,
+      "priorSummaryVerdict": "INVALID",
+      "priorSummaryReason": "outer mutator terminated before a complete evidence receipt; not a kill",
+      "currentRaw": {
+        "stdout.txt": {
+          "observedSha256": "54a06a53e09eaf544a982c5bcfa858f9a49ad1391f67301741797a5f555817fe",
+          "observedBytes": 86085
+        },
+        "stderr.txt": {
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedBytes": 0
+        }
+      },
+      "byteChangeConclusion": "No completed receipt and no pre-termination raw digest were recorded; current hashes are observations only, so byte-level change cannot be determined. This remains INVALID and is not a kill."
+    },
+    {
+      "run": "run-kxbWgM",
+      "affectedByTermination": true,
+      "completedReceipt": false,
+      "priorSummaryVerdict": "INVALID",
+      "priorSummaryReason": "outer mutator terminated before a complete evidence receipt; not a kill",
+      "currentRaw": {
+        "stdout.txt": {
+          "observedSha256": "599f4da664b206ed6708eb8771cad8786a052fecaa4b19f23c34ea85f58b4ed0",
+          "observedBytes": 86092
+        },
+        "stderr.txt": {
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedBytes": 0
+        }
+      },
+      "byteChangeConclusion": "No completed receipt and no pre-termination raw digest were recorded; current hashes are observations only, so byte-level change cannot be determined. This remains INVALID and is not a kill."
+    },
+    {
+      "run": "run-nadYss",
+      "affectedByTermination": false,
+      "completedReceipt": true,
+      "receiptVerdict": "PASS",
+      "receiptSha256": "1141b88ec5859c6608440c0cadbab774624b066a5fdef49a15c8ca30b9281222",
+      "artifactChecks": [
+        {
+          "name": "plan.json",
+          "recordedSha256": "c606b39c1521861675b1c0930ce0d47ca085963b73c055b6df2a849c0e8aacd3",
+          "observedSha256": "c606b39c1521861675b1c0930ce0d47ca085963b73c055b6df2a849c0e8aacd3"
+        },
+        {
+          "name": "stdout.txt",
+          "recordedSha256": "736ab9f0bcaabc1519d62b03bf9e4b28d0ba1e73763feec7997ebf938aeb363a",
+          "observedSha256": "736ab9f0bcaabc1519d62b03bf9e4b28d0ba1e73763feec7997ebf938aeb363a"
+        },
+        {
+          "name": "stderr.txt",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "artifactsMatch": true
+    },
+    {
+      "run": "run-qL3flM",
+      "affectedByTermination": false,
+      "completedReceipt": true,
+      "receiptVerdict": "PASS",
+      "receiptSha256": "abfcaf4f823ed8f0ee59322cff0b39951a4f1a36b1fd84bb842c931a75a24c72",
+      "artifactChecks": [
+        {
+          "name": "plan.json",
+          "recordedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305",
+          "observedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305"
+        },
+        {
+          "name": "stdout.txt",
+          "recordedSha256": "cf6bf5e72b608c2ad4d01c87703051ec3672ff60a3b5c946c11e2fa918136801",
+          "observedSha256": "cf6bf5e72b608c2ad4d01c87703051ec3672ff60a3b5c946c11e2fa918136801"
+        },
+        {
+          "name": "stderr.txt",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "artifactsMatch": true
+    },
+    {
+      "run": "run-t6MxTi",
+      "affectedByTermination": true,
+      "completedReceipt": false,
+      "priorSummaryVerdict": "INVALID",
+      "priorSummaryReason": "outer mutator terminated before a complete evidence receipt; not a kill",
+      "currentRaw": {
+        "stdout.txt": {
+          "observedSha256": "d28fd526d6070cf1b5e453001087881196526c7bbf49d07e41b8cdb9a322094b",
+          "observedBytes": 81800
+        },
+        "stderr.txt": {
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedBytes": 0
+        }
+      },
+      "byteChangeConclusion": "No completed receipt and no pre-termination raw digest were recorded; current hashes are observations only, so byte-level change cannot be determined. This remains INVALID and is not a kill."
+    },
+    {
+      "run": "run-wY0egH",
+      "affectedByTermination": false,
+      "completedReceipt": true,
+      "receiptVerdict": "TEST_FAILED",
+      "receiptSha256": "002c55cc01beeb70e3427bd0f654898923039a6bceea089b4e2d77ee31b277be",
+      "artifactChecks": [
+        {
+          "name": "plan.json",
+          "recordedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305",
+          "observedSha256": "19cc384427a85df5358d106fa70698cb0892d4fcc16273222d4b964cb19fb305"
+        },
+        {
+          "name": "stdout.txt",
+          "recordedSha256": "e24bb89cdf58b5c2ce18b378659a0197cd73ade432e70b85f6fe00cb3a608376",
+          "observedSha256": "e24bb89cdf58b5c2ce18b378659a0197cd73ade432e70b85f6fe00cb3a608376"
+        },
+        {
+          "name": "stderr.txt",
+          "recordedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "observedSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "artifactsMatch": true
+    }
+  ]
+}

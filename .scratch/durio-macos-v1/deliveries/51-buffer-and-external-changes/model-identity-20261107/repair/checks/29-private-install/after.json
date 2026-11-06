@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-06T19:32:03.605Z",
+  "status": 0,
+  "signal": null,
+  "inputs": {
+    "package.json": "e848130ae604ed1250c533440f3dffc55ed1a315aa590aca77167d7d01548d05",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "pnpm-workspace.yaml": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93",
+    "apps/desktop/package.json": "514658a2a28da7849d13be53c51ed1cf6bada5ddb52ca59623ca1f66dd1e55c4",
+    "packages/gateway/package.json": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c"
+  },
+  "products": {
+    "apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts": "9c6ed6073a19587fac46a3e8673fc69e318a6c8d283fa5df47a6afa093db77b2",
+    "apps/desktop/src/bufferView.test.ts": "0221d22f62c2d7535b7ba7fa509192bf75c71bcb692a3942a6606d30edf0b6aa",
+    "apps/desktop/src/editorView.test.ts": "459250431f5ab08e3e99d4719bfb26358b1e1978814b59438824fda69d091e0f",
+    "apps/desktop/src/editorView.ts": "ece2961a46cba0a88c18bc96e01d974bc50ef27c2365f24893e7d9b4b76f3caa",
+    "apps/desktop/src/fixtures/monaco.fixture.ts": "ea3d27fc5e4734fefaf45280138984caae55b90bc99310f4b1e019558c0ac311",
+    "apps/desktop/src/monacoBinding.test.ts": "36516d48f1f2bfb65b8ea60475c170eb816c863d1dad87aaec1de0c6c6849fa8",
+    "apps/desktop/src/monacoBinding.ts": "4e114bd66801dda8049976b644102732bdf129c7bbea9dd6e0cfbe48afa0b805",
+    "apps/desktop/src/turnContextView.test.ts": "8346e17a185281419398bc2c491483bf6141612e4e9ec526fb3aab22ab2e45fd",
+    "apps/desktop/src/turnContextView.ts": "de119bef9ecd2714506a7d745716c148b57d57228e55cdc516b3374e017925b8"
+  },
+  "lockAndManifestsUnchanged": true,
+  "productsUnchanged": true
+}

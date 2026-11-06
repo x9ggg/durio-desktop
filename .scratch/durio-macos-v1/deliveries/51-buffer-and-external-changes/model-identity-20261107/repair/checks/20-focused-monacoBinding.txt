@@ -1,0 +1,34 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.metrics/mutate/editorView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.metrics/mutate/monacoBinding.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.metrics/mutate/monacoBinding.MonacoBinding.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.metrics/mutate/turnContextView.edn
+KILLED    apps/desktop/src/monacoBinding.ts:148 ?. -> .
+KILLED    apps/desktop/src/monacoBinding.ts:148 !== -> ===
+KILLED    apps/desktop/src/monacoBinding.ts:164 === -> !==
+Function      Namespace                    Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------
+compare       monacoBinding.MonacoBinding       0         0          0      7    n/a
+constructor   monacoBinding.MonacoBinding       0         0          0      0    n/a
+eolOf         monacoBinding                     0         0          0      1    n/a
+follow        monacoBinding.MonacoBinding       0         0          0      0    n/a
+generations   monacoBinding.MonacoBinding       0         0          0      0    n/a
+languages     monacoBinding                     0         0          0      0    n/a
+markerOf      monacoBinding                     0         0          0      1    n/a
+modelOf       monacoBinding.MonacoBinding       0         0          0      1    n/a
+mount         monacoBinding.MonacoBinding       0         0          0      2    n/a
+overwrite     monacoBinding.MonacoBinding       0         0          0      0    n/a
+readMarkers   monacoBinding                     0         0          0      0    n/a
+release       monacoBinding.MonacoBinding       0         0          0      0    n/a
+restore       monacoBinding.MonacoBinding       0         0          0      0    n/a
+reveal        monacoBinding.MonacoBinding       0         0          0      1    n/a
+save          monacoBinding.MonacoBinding       0         0          0      0    n/a
+selection     monacoBinding.MonacoBinding       0         0          0      4    n/a
+show          monacoBinding.MonacoBinding       0         0          0      1    n/a
+snapshot      monacoBinding.MonacoBinding       0         0          0      0    n/a
+snapshotOf    monacoBinding                     0         0          0      0    n/a
+swap          monacoBinding.MonacoBinding       0         0          0      0    n/a
+switchEol     monacoBinding.MonacoBinding       0         0          0      1    n/a
+create        monacoBinding.MonacoBinding       2         0          0      2 100.0%
+scheduleDraft monacoBinding.MonacoBinding       1         0          0      1 100.0%
+-------------------------------------------------------------------------------------
+Total                                           3         0          0     22  100.0%

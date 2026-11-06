@@ -1,0 +1,35 @@
+{
+  "at": "2026-11-06T19:47:36.375Z",
+  "branch": "codex/p1-fix-51-model-identity",
+  "productCommit": "b59a254dcf991c16483cfde7345e537ea5a0080f",
+  "productTree": "55a476e41e16938f0e17e87464bcfcb36def57c1",
+  "integration": "f426bf4d77005534ee259895570cd9338230eef0",
+  "sourceHashes": {
+    "apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts": "9c6ed6073a19587fac46a3e8673fc69e318a6c8d283fa5df47a6afa093db77b2",
+    "apps/desktop/src/bufferView.test.ts": "0221d22f62c2d7535b7ba7fa509192bf75c71bcb692a3942a6606d30edf0b6aa",
+    "apps/desktop/src/editorView.test.ts": "459250431f5ab08e3e99d4719bfb26358b1e1978814b59438824fda69d091e0f",
+    "apps/desktop/src/editorView.ts": "ece2961a46cba0a88c18bc96e01d974bc50ef27c2365f24893e7d9b4b76f3caa",
+    "apps/desktop/src/fixtures/monaco.fixture.ts": "ea3d27fc5e4734fefaf45280138984caae55b90bc99310f4b1e019558c0ac311",
+    "apps/desktop/src/monacoBinding.test.ts": "36516d48f1f2bfb65b8ea60475c170eb816c863d1dad87aaec1de0c6c6849fa8",
+    "apps/desktop/src/monacoBinding.ts": "4e114bd66801dda8049976b644102732bdf129c7bbea9dd6e0cfbe48afa0b805",
+    "apps/desktop/src/turnContextView.test.ts": "8346e17a185281419398bc2c491483bf6141612e4e9ec526fb3aab22ab2e45fd",
+    "apps/desktop/src/turnContextView.ts": "de119bef9ecd2714506a7d745716c148b57d57228e55cdc516b3374e017925b8"
+  },
+  "sourceEqualsProductCommit": true,
+  "coverageInputs": 71,
+  "coverageInputsAllMatch": true,
+  "normalHook": {
+    "result": "checks/32-normal-hook-assets-ready/result.json",
+    "sha256": "449ccb887377ed59b1322f79d2da36d1b5a2ae315c974d7902b9d9890a19834f"
+  },
+  "binaryBinding": {
+    "result": "checks/33-normal-hook-binding/result.json",
+    "sha256": "3e17686850ce35a27f64a2150a56d72ef93c140a00968d11ef73564284660b49"
+  },
+  "rustRelease": {
+    "result": "checks/33-normal-hook-binding/release.json",
+    "sha256": "84ac8af5c35a2c1df6811e13a792f54f401444c260874079abc3e981c37935ae"
+  },
+  "remainingTrackedWork": false,
+  "note": "Only this delivery directory remains untracked; final pure evidence commit identity and clean readback are recorded by Git and the handback, with no self-referential hash."
+}

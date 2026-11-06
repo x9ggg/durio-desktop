@@ -1,0 +1,12 @@
+{
+  "overlay": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/mutation-workers/run-ad24d743-3849-40c2-bffd-96e966ca674f/worker-0",
+  "working": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/target/51-model-identity-mutator/20-focused-monacoBinding/run-nDiJTO",
+  "changes": [
+    "apps/desktop/src/monacoBinding.ts"
+  ],
+  "runtime": {
+    "node": "v26.13.0",
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "sha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4"
+  }
+}

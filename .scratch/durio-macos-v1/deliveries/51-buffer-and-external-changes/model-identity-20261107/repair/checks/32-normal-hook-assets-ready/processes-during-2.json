@@ -1,0 +1,6 @@
+{
+  "at": "2026-11-06T19:40:43.361Z",
+  "note": "Corrected the first probe: actual argv[0] is relative. Root wrapper cwd is verified before capturing its real descendants. Counts are running processes, not passed tests.",
+  "roots": [],
+  "processes": []
+}

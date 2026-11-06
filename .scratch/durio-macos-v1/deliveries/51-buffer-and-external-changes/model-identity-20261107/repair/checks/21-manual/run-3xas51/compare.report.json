@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/21-manual/run-LELTuF/evidence/receipt.json",
+    "sha256": "d975586c5febb8f4d5d58d532483aa6a80be493811341a8ba88706ac1da05dbc"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/21-manual/run-3xas51/evidence/receipt.json",
+    "sha256": "4ce40683871ae6ce25d1debf2b9320346bb52682cf37dedfb1a723111f0d8da2"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "    an obsolete snapshot cannot create a file using the new buffer identity"
+  ],
+  "killedBy": [
+    "an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer"
+  ]
+}

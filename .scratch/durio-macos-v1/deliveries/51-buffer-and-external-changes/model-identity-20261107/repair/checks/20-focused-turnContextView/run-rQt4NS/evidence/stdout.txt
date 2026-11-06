@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: coalesced same-path reopen replaces the previous model for w1
+ok 1 - coalesced same-path reopen replaces the previous model for w1
+  ---
+  duration_ms: 1.937875
+  type: 'test'
+  ...
+# Subtest: coalesced same-path reopen replaces the previous model for w2
+ok 2 - coalesced same-path reopen replaces the previous model for w2
+  ---
+  duration_ms: 0.211792
+  type: 'test'
+  ...
+# Subtest: a save waiting for drop cannot approve a same-owner reopened buffer
+ok 3 - a save waiting for drop cannot approve a same-owner reopened buffer
+  ---
+  duration_ms: 0.712917
+  type: 'test'
+  ...
+# Subtest: a save waiting for check cannot approve a same-owner reopened buffer
+ok 4 - a save waiting for check cannot approve a same-owner reopened buffer
+  ---
+  duration_ms: 0.388209
+  type: 'test'
+  ...
+# Subtest: restoring a draft after close replaces the old model and ignores its late loaded report
+ok 5 - restoring a draft after close replaces the old model and ignores its late loaded report
+  ---
+  duration_ms: 3.497583
+  type: 'test'
+  ...
+# Subtest: saving still succeeds when its own disk check reloads the saved buffer
+ok 6 - saving still succeeds when its own disk check reloads the saved buffer
+  ---
+  duration_ms: 0.584292
+  type: 'test'
+  ...
+# Subtest: renaming onto a recently closed path replaces the old destination model
+ok 7 - renaming onto a recently closed path replaces the old destination model
+  ---
+  duration_ms: 0.649125
+  type: 'test'
+  ...
+# Subtest: an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again
+ok 8 - an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again
+  ---
+  duration_ms: 1.174917
+  type: 'test'
+  ...
+# Subtest: closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved
+ok 9 - closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved
+  ---
+  duration_ms: 0.887541
+  type: 'test'
+  ...
+# Subtest: before the model reports in, the status bar and header use the line ending the host read
+ok 10 - before the model reports in, the status bar and header use the line ending the host read
+  ---
+  duration_ms: 0.632875
+  type: 'test'
+  ...
+# Subtest: a delayed old model edit cannot initialize or dirty the same-path reopened buffer
+ok 11 - a delayed old model edit cannot initialize or dirty the same-path reopened buffer
+  ---
+  duration_ms: 1.890375
+  type: 'test'
+  ...
+# Subtest: a snapshot taken before model synchronization cannot save old bytes through the reopened tab
+ok 12 - a snapshot taken before model synchronization cannot save old bytes through the reopened tab
+  ---
+  duration_ms: 0.587334
+  type: 'test'
+  ...
+# Subtest: an old displayed model selection cannot be attached with the reopened file version
+ok 13 - an old displayed model selection cannot be attached with the reopened file version
+  ---
+  duration_ms: 0.370959
+  type: 'test'
+  ...
+# Subtest: an old model snapshot cannot discard a new dirty buffer through the close dialog
+ok 14 - an old model snapshot cannot discard a new dirty buffer through the close dialog
+  ---
+  duration_ms: 0.329875
+  type: 'test'
+  ...
+# Subtest: model replacement cancels the old draft timer and ignores edits from the disposed model
+ok 15 - model replacement cancels the old draft timer and ignores edits from the disposed model
+  ---
+  duration_ms: 0.845
+  type: 'test'
+  ...
+# Subtest: an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer
+ok 16 - an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer
+  ---
+  duration_ms: 0.340417
+  type: 'test'
+  ...
+# Subtest: a tree move cannot carry text from an obsolete model into the fresh buffer
+ok 17 - a tree move cannot carry text from an obsolete model into the fresh buffer
+  ---
+  duration_ms: 9.290708
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 949.198041

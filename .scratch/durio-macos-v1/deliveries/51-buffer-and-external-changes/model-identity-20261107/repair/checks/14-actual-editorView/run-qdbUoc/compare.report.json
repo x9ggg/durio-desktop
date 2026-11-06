@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/14-actual-editorView/run-AwALUx/evidence/receipt.json",
+    "sha256": "8f0dacdbe15f739d34dacc91b9c56686301ba62e3622289a960f7668bfac111f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/checks/14-actual-editorView/run-qdbUoc/evidence/receipt.json",
+    "sha256": "2ff067c3c232a744e95b65a7405578ccc74d32da10136c54207f3b877744f976"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "\"Cannot read properties of undefined (reading 'key')\""
+  ],
+  "killedBy": [
+    "closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved"
+  ]
+}

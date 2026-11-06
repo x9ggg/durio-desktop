@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-06T19:43:30.668Z",
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target",
+  "remainingRustOrTargetExecutors": [],
+  "lsof": {
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "released": true,
+  "note": "The earlier text grep matched its own audit shell, not a Rust executor. This probe matches actual argv[0] basenames and records lsof exit status; no signals or cleanup were issued."
+}
