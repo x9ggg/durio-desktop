@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "test command, scope, environment or baseline identity differs",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-baseline-1/receipt.json",
+    "sha256": "c58120e3ba0c605a9d099c37531ca1d37cd5eee230b6ea51bb66222488bcf37f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-1/receipt.json",
+    "sha256": "feb489ccef827df880a147692cb029a6640078f9555d467ec051d5e8e3caa2e3"
+  },
+  "actualChanges": [
+    "crates/platform/src/group.rs"
+  ],
+  "failureContains": [
+    "Lingering([43])"
+  ],
+  "killedBy": []
+}

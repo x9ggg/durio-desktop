@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop",
+  "git": {
+    "head": "27bc7720b38517a2022402a120ef6506ffdce4bd",
+    "branch": "codex/p1-merge-75-service-identity"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T08:11:49.322Z",
+  "finishedAt": "2026-11-06T08:11:52.496Z",
+  "plan": {
+    "argv": [
+      "pnpm",
+      "protocol:gen"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "crates/protocol",
+      "packages/protocol/src/index.ts",
+      "Cargo.toml",
+      "Cargo.lock",
+      "package.json"
+    ],
+    "timeoutMs": 180000,
+    "environment": "macOS arm64; normal Rust toolchain and existing local target; RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2; compiler instrumentation unset; protocol generation/check only, no real service/data or GUI"
+  },
+  "inputs": {
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/protocol/src/app.rs": "e4b706a94c4569bc45b3bade88e0e219879f26b46707c8b96866ed048215784d",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "f57aa7271bc820dd78137f3e2d8febde1f229f362d866ba8bf48c1f724112668",
+    "crates/protocol/src/lib.rs": "75287adc22d74fcf914b255b839648fc6ad3e7428db2e6bf1330bfdbc0238a5e",
+    "crates/protocol/src/supervisor.rs": "929936052e4567d8298d4a552197beab1d466fe5b37539f9b24b3835dccb396f",
+    "crates/protocol/src/terminal.rs": "f2e55cffb36b467372eda3506e5bedeb047fc443439c3459687203097342e7c2",
+    "crates/protocol/src/verification.rs": "b7e3e827addcb1a4c8b61f2ecfc8e74f9454ae27c4414bf8bf8857c50286023d",
+    "crates/protocol/tests/gen_ts.rs": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "packages/protocol/src/index.ts": "4f77f1d1384b432b69d568a62e0b324f1455d52fec007e00d769c43c782110f9"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/protocol/src/app.rs": "e4b706a94c4569bc45b3bade88e0e219879f26b46707c8b96866ed048215784d",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "f57aa7271bc820dd78137f3e2d8febde1f229f362d866ba8bf48c1f724112668",
+    "crates/protocol/src/lib.rs": "75287adc22d74fcf914b255b839648fc6ad3e7428db2e6bf1330bfdbc0238a5e",
+    "crates/protocol/src/supervisor.rs": "929936052e4567d8298d4a552197beab1d466fe5b37539f9b24b3835dccb396f",
+    "crates/protocol/src/terminal.rs": "f2e55cffb36b467372eda3506e5bedeb047fc443439c3459687203097342e7c2",
+    "crates/protocol/src/verification.rs": "b7e3e827addcb1a4c8b61f2ecfc8e74f9454ae27c4414bf8bf8857c50286023d",
+    "crates/protocol/tests/gen_ts.rs": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "packages/protocol/src/index.ts": "4f77f1d1384b432b69d568a62e0b324f1455d52fec007e00d769c43c782110f9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "c386931dfe1392e80fa951c9f6eb3839921d87655fe7cf345ce87cce1f6a023b",
+    "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr.txt": "1952718d975c113af85ceb9d5c109b8a50e1ba7d20fd2f47e9348532836aa2a4"
+  }
+}

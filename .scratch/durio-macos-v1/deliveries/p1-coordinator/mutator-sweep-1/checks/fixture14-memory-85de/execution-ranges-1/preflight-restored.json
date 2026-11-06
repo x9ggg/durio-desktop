@@ -1,0 +1,9 @@
+{
+  "free_bytes": 6123765760,
+  "disk_floor_bytes": 5368709120,
+  "worker_hashes_match": true,
+  "head": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+  "previous_command_complete": true,
+  "previous_signals_sent": 0,
+  "scope": "ranges restored only"
+}

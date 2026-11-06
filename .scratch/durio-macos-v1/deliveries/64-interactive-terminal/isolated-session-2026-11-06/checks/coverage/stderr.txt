@@ -1,0 +1,5 @@
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.67s
+     Running unittests src/lib.rs (target/debug/deps/durio_platform-7812f945441131db)
+     Running tests/session_members.rs (target/debug/deps/session_members-14596136f366b802)
+     Running tests/signal_process.rs (target/debug/deps/signal_process-d757e47a36aeaf82)

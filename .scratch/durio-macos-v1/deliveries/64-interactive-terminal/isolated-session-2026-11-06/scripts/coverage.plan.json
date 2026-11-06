@@ -1,0 +1,40 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--lib",
+    "--test",
+    "session_members",
+    "--test",
+    "signal_process",
+    "--message-format=json",
+    "--",
+    "--color",
+    "never",
+    "--show-output"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/scripts/coverage-rustc.py"
+  ],
+  "expectedTests": [
+    "macos::tests::a_signal_error_proves_absence_only_for_esrch",
+    "macos::tests::bsd_identity_keeps_pid_group_and_the_full_microsecond_start",
+    "macos::tests::an_interrupted_wait_retries_but_other_errors_do_not",
+    "macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path",
+    "the_callers_session_lists_the_caller_as_a_positive_process",
+    "a_known_finite_child_is_listed_in_its_own_session",
+    "an_absent_group_has_no_members_and_a_positive_init_leader_is_retained",
+    "term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit",
+    "term_reports_delivery_to_the_same_finite_child_group_and_retains_its_real_signal_exit",
+    "a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；RUST_TEST_THREADS=4；RUSTC_WORKSPACE_WRAPPER仅插桩durio_platform/session_members/signal_process，共用本树暖target；LLVM_PROFILE_FILE为本轮独立%m/%p路径，子自查显式传递；llvm-profdata/llvm-cov由本机Rust toolchain提供；无Keychain/GUI/真实用户文件"
+}

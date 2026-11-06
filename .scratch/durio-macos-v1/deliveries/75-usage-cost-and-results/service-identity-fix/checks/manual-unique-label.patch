@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/store.rs
++++ apps/desktop/src-tauri/src/store.rs
+@@ -967,7 +967,7 @@
+         effective_at INTEGER NOT NULL,
+         note TEXT NOT NULL,
+         saved_at INTEGER NOT NULL,
+-        UNIQUE (service_id, model_id, protocol, version)
++        UNIQUE (model_service, model_id, protocol, version)
+     ) STRICT;
+     INSERT INTO price_rule (seq, model_service, model_id, protocol, version, currency, input_per_mtok,
+         cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at)

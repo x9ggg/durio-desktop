@@ -1,0 +1,7 @@
+[codex/p1-fix-59-group-eperm 640bfe4] docs: record verified process collection repair
+ 8 files changed, 2211 insertions(+), 4 deletions(-)
+ create mode 100644 .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1-input.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1-result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/processes-after-full.json

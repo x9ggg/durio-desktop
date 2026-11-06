@@ -1,0 +1,28 @@
+{
+  "recordedAt": "2026-11-06T10:03:37.568238+00:00",
+  "verdict": "PASS",
+  "initialAudit": {
+    "file": "AUDIT.json",
+    "verdict": "FAIL",
+    "checkCount": 57,
+    "passed": 56,
+    "failedCheckPreserved": "synthetic RED retains original production prefix and real failures"
+  },
+  "followup": "BINDING-FOLLOWUP.json",
+  "withdrawnUnsupportedCheck": "synthetic RED retains original production prefix and real failures",
+  "acceptedEvidence": [
+    "fully bound native C old-implementation RED and fix GREEN",
+    "same final product prefix in native GREEN and actual lib-test coverage",
+    "exact normal full-hook source/commit/tree binding",
+    "three formally revalidated saved KILLED comparisons",
+    "final exact-source six-case restored PASS"
+  ],
+  "limitations": [
+    "Executed synthetic RED full test source is not archived; the preparation snapshot cannot prove that RED/GREEN differed only in product code.",
+    "The original infinite writer failure has no recorded PID; controlled finite native C evidence does not retrospectively identify that original exit window.",
+    "Initial INVALID comparisons, Bash allocation INCOMPLETE and mutator labels without per-point stdout remain unchanged.",
+    "Ignored tests and all existing acceptance boundaries remain unclaimed."
+  ],
+  "reranRust": false,
+  "issue59State": "open"
+}

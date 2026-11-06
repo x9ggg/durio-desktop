@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--test",
+    "session_members",
+    "the_callers_session_lists_the_caller_as_a_positive_process",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "the_callers_session_lists_the_caller_as_a_positive_process"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；本树锁定依赖；RUST_TEST_THREADS=4；只读公开API，无信号、无宿主数据"
+}

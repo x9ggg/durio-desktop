@@ -1,0 +1,6 @@
+
+running 1 test
+test run_manager::tests::model_policy::a_price_scope_records_the_registered_service_identity_in_run_history ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 787 filtered out; finished in 0.96s
+

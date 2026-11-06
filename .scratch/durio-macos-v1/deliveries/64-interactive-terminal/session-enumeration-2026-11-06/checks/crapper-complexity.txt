@@ -1,0 +1,53 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+listening_address              durio_platform::macos                  7   N/A       N/A
+directory_identity             durio_platform::macos::MacOs           7   N/A       N/A
+session_members                durio_platform::macos::MacOs           7   N/A       N/A
+signal_process                 durio_platform::macos::MacOs           7   N/A       N/A
+signal_process_group           durio_platform::macos::MacOs           7   N/A       N/A
+bsd_info                       durio_platform::macos                  6   N/A       N/A
+list_fds                       durio_platform::macos                  6   N/A       N/A
+listening_sockets              durio_platform::macos::MacOs           6   N/A       N/A
+access_failure                 durio_platform::macos::MacOs           5   N/A       N/A
+process_group_alive            durio_platform::macos::MacOs           5   N/A       N/A
+list_pids                      durio_platform::macos                  4   N/A       N/A
+retry_interrupted              durio_platform::macos                  4   N/A       N/A
+open_externally                durio_platform::macos::MacOs           4   N/A       N/A
+open_terminal                  durio_platform::macos::MacOs           4   N/A       N/A
+rename_exclusive               durio_platform::macos::MacOs           4   N/A       N/A
+system_location                durio_platform::macos::MacOs           4   N/A       N/A
+killpg                         durio_platform::macos                  3   N/A       N/A
+statfs                         durio_platform::macos                  3   N/A       N/A
+wait_unreaped                  durio_platform::macos                  3   N/A       N/A
+exit_cause                     durio_platform::macos::MacOs           3   N/A       N/A
+exited_member                  durio_platform::macos::MacOs           3   N/A       N/A
+move_to_trash                  durio_platform::macos::MacOs           3   N/A       N/A
+account_field                  durio_platform::macos                  2   N/A       N/A
+pass_fd                        durio_platform::macos                  2   N/A       N/A
+same_volume                    durio_platform::macos                  2   N/A       N/A
+syscall                        durio_platform::macos                  2   N/A       N/A
+take_terminal                  durio_platform::macos                  2   N/A       N/A
+volume_uuid                    durio_platform::macos                  2   N/A       N/A
+child_exited                   durio_platform::macos::MacOs           2   N/A       N/A
+create_private_dir             durio_platform::macos::MacOs           2   N/A       N/A
+process_group_members          durio_platform::macos::MacOs           2   N/A       N/A
+running_process                durio_platform::macos::MacOs           2   N/A       N/A
+account_path                   durio_platform::macos                  1   N/A       N/A
+c_text                         durio_platform::macos                  1   N/A       N/A
+close_on_exec                  durio_platform::macos                  1   N/A       N/A
+enter_session                  durio_platform::macos                  1   N/A       N/A
+process_from_bsd               durio_platform::macos                  1   N/A       N/A
+window_size                    durio_platform::macos                  1   N/A       N/A
+credential_store               durio_platform::macos::MacOs           1   N/A       N/A
+login_shell                    durio_platform::macos::MacOs           1   N/A       N/A
+node_executable                durio_platform::macos::MacOs           1   N/A       N/A
+own_process_group              durio_platform::macos::MacOs           1   N/A       N/A
+own_session                    durio_platform::macos::MacOs           1   N/A       N/A
+resize_terminal                durio_platform::macos::MacOs           1   N/A       N/A
+user_home                      durio_platform::macos::MacOs           1   N/A       N/A
+user_id                        durio_platform::macos::MacOs           1   N/A       N/A
+wait_child_exited              durio_platform::macos::MacOs           1   N/A       N/A

@@ -1,0 +1,8 @@
+{
+  "verdict": "AUDIT_PRECONDITION_FAILED",
+  "failure": "assert current bytes equal all 9 ticket final source bindings",
+  "path": "apps/desktop/src-tauri/src/terminal.rs",
+  "reason": "integration contains the already reviewed ticket72 reconciliation/start-time changes; this file must match integration input rather than the older ticket64 base",
+  "action": "retain this audit failure; origin-by-origin merge source audit follows; current joint checks and normal hook required",
+  "noTestOrProductFailure": true
+}

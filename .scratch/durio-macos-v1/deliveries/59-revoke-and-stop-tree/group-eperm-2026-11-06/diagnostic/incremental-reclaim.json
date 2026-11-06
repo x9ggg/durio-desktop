@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-11-06T09:08:25.608256+00:00",
+  "path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/target/debug/incremental",
+  "duBefore": "4037560\t/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/target/debug/incremental",
+  "rawCoverageCandidates": [],
+  "lsofExit": 1,
+  "lsofStdout": "",
+  "lsofStderr": "",
+  "ownTargetCompilerBlockers": [],
+  "authority": "root explicitly authorized only this unused CARGO_INCREMENTAL=0 cache",
+  "freeBytesBefore": 5434994688,
+  "removed": true,
+  "freeBytesAfter": 5433909248,
+  "kept": [
+    "target/debug/deps",
+    "target/debug/durio-supervisor",
+    "all delivery raw/coverage/binary evidence"
+  ]
+}

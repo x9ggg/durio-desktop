@@ -1,0 +1,51 @@
+# 口径：共享 CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/target（本 worktree 的 target），--timeout-factor 60 --max-workers 1 --mutate-all --no-coverage；HITL 新文件整文件变异；测试命令：CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/target cargo test -q -p durio-desktop -- prices:: store:: --test-threads=4；HEAD e4e29018562777942e2b805e029c6c08b92c4f4a + 工作区改动；开始 04:10  4:10  up 6 days,  9:06, 11 users, load averages: 98.68 100.10 93.66
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/costView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/prices.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/prices/Prices.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification/Facts.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification/Opening.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/priceBookView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/usageView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/verificationView.edn
+SURVIVED  apps/desktop/src-tauri/src/prices.rs:37 0 -> 1
+KILLED    apps/desktop/src-tauri/src/prices.rs:52 == -> !=
+KILLED    apps/desktop/src-tauri/src/prices.rs:54 && -> ||
+KILLED    apps/desktop/src-tauri/src/prices.rs:54 < -> <=
+SURVIVED  apps/desktop/src-tauri/src/prices.rs:69 0 -> 1
+KILLED    apps/desktop/src-tauri/src/prices.rs:80 == -> !=
+KILLED    apps/desktop/src-tauri/src/prices.rs:82 && -> ||
+KILLED    apps/desktop/src-tauri/src/prices.rs:82 < -> <=
+KILLED    apps/desktop/src-tauri/src/prices.rs:105 delete !
+KILLED    apps/desktop/src-tauri/src/prices.rs:113 delete !
+KILLED    apps/desktop/src-tauri/src/prices.rs:120 delete !
+KILLED    apps/desktop/src-tauri/src/prices.rs:120 || -> &&
+KILLED    apps/desktop/src-tauri/src/prices.rs:120 delete !
+KILLED    apps/desktop/src-tauri/src/prices.rs:123 == -> !=
+KILLED    apps/desktop/src-tauri/src/prices.rs:126 delete !
+KILLED    apps/desktop/src-tauri/src/prices.rs:126 || -> &&
+KILLED    apps/desktop/src-tauri/src/prices.rs:126 == -> !=
+KILLED    apps/desktop/src-tauri/src/prices.rs:133 == -> !=
+KILLED    apps/desktop/src-tauri/src/prices.rs:133 && -> ||
+KILLED    apps/desktop/src-tauri/src/prices.rs:139 delete !
+KILLED    apps/desktop/src-tauri/src/prices.rs:140 && -> ||
+KILLED    apps/desktop/src-tauri/src/prices.rs:140 delete !
+KILLED    apps/desktop/src-tauri/src/prices.rs:141 && -> ||
+Function     Namespace                      Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------
+book         durio_desktop::prices::Prices       0         0          0      0    n/a
+new          durio_desktop::prices::Prices       0         0          0      0    n/a
+refused      durio_desktop::prices               0         0          0      0    n/a
+unread       durio_desktop::prices               0         0          0      0    n/a
+unsaved      durio_desktop::prices               0         0          0      0    n/a
+save_rate    durio_desktop::prices::Prices       3         1          0      4  75.0%
+save_rule    durio_desktop::prices::Prices       3         1          0      4  75.0%
+currency     durio_desktop::prices               2         0          0      2 100.0%
+decimal      durio_desktop::prices               4         0          0      4 100.0%
+rate_problem durio_desktop::prices               7         0          0      7 100.0%
+rule_problem durio_desktop::prices               2         0          0      2 100.0%
+--------------------------------------------------------------------------------------
+Total                                           21         2          0     23   91.3%

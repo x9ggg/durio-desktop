@@ -1,0 +1,56 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/mutation-workers/run-f1770bc7-efb9-438e-9c38-95357ce07755/worker-0/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.00s
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a)
+
+running 6 tests
+test terminal::tests::an_instance_the_host_does_not_know_has_no_output_and_nothing_dropped ... ok
+test terminal::tests::finite_control_keeps_both_inputs_rejects_pipe_resize_and_restarts_only_after_the_end ... ok
+test terminal::tests::finite_ended_instances_never_become_restart_pending_when_a_rule_is_added ... ok
+test terminal::tests::finite_session_members_keep_collection_pending_until_the_last_job_exits_naturally ... ok
+test terminal::tests::kept_output_drops_the_oldest_chunks_beyond_the_limit_and_counts_their_bytes ... FAILED
+test terminal::tests::widening_each_independent_grant_dimension_requires_a_restart ... ok
+
+successes:
+
+---- terminal::tests::finite_control_keeps_both_inputs_rejects_pipe_resize_and_restarts_only_after_the_end stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 78120 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 78576 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 78712 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 78778 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+---- terminal::tests::finite_ended_instances_never_become_restart_pending_when_a_rule_is_added stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 80850 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 80993 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+---- terminal::tests::finite_session_members_keep_collection_pending_until_the_last_job_exits_naturally stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 81159 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 81301 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+
+successes:
+    terminal::tests::an_instance_the_host_does_not_know_has_no_output_and_nothing_dropped
+    terminal::tests::finite_control_keeps_both_inputs_rejects_pipe_resize_and_restarts_only_after_the_end
+    terminal::tests::finite_ended_instances_never_become_restart_pending_when_a_rule_is_added
+    terminal::tests::finite_session_members_keep_collection_pending_until_the_last_job_exits_naturally
+    terminal::tests::widening_each_independent_grant_dimension_requires_a_restart
+
+failures:
+
+---- terminal::tests::kept_output_drops_the_oldest_chunks_beyond_the_limit_and_counts_their_bytes stdout ----
+
+thread 'terminal::tests::kept_output_drops_the_oldest_chunks_beyond_the_limit_and_counts_their_bytes' (476295052) panicked at apps/desktop/src-tauri/src/terminal/tests.rs:909:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    terminal::tests::kept_output_drops_the_oldest_chunks_beyond_the_limit_and_counts_their_bytes
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 730 filtered out; finished in 5.79s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

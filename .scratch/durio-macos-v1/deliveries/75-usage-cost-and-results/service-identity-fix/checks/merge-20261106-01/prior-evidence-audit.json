@@ -1,0 +1,118 @@
+{
+  "archivedOriginalFilesVerified": 391,
+  "fullhook3RawAndInputBindingVerified": true,
+  "receiptsVerified": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/coverage-compile/receipt.json",
+      "verdict": "PASS",
+      "testCount": 0
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/coverage-host-tests/receipt.json",
+      "verdict": "PASS",
+      "testCount": 20
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/green-history/receipt.json",
+      "verdict": "COMPILE_ERROR",
+      "testCount": 0
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/green-history-2/receipt.json",
+      "verdict": "PASS",
+      "testCount": 3
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/green-upgrade-fixtures/receipt.json",
+      "verdict": "PASS",
+      "testCount": 6
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-accept-no-identity/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 1
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-baseline-binding/receipt.json",
+      "verdict": "PASS",
+      "testCount": 1
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-baseline-frontend/receipt.json",
+      "verdict": "PASS",
+      "testCount": 68
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-baseline-prices/receipt.json",
+      "verdict": "PASS",
+      "testCount": 8
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-form-revision/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 68
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-name-match/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 68
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-no-old-backfill/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 8
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-price-row-no-identity/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 8
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-read-no-identity/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 8
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-service-guard/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 8
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-unique-label/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 8
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-version-label/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 8
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-write-no-identity/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 1
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/red-identity-history/receipt.json",
+      "verdict": "RUNNER_ERROR",
+      "testCount": 0
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/red-identity-history-2/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 1
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/red-identity-ui/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 6
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/red-price-boundary/receipt.json",
+      "verdict": "TEST_FAILED",
+      "testCount": 1
+    }
+  ],
+  "note": "Historical failures remain failures; no receipt identity or raw output rewritten.",
+  "receiptArtifactFilesVerified": 66
+}

@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/mutation_group.py"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock",
+    "target/coverage/rust/lcov.info",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/mutation_group.py",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/safe-group-tests.sh"
+  ],
+  "timeoutMs": 600000,
+  "environment": "CARGO_INCREMENTAL=0；一个worker/timeout-factor60；独立绝对热缓存；仅六个合成测试；手工deadline clamp删除与两个新增guard位点；无真实进程fixture；每次恢复绑定和检查"
+}

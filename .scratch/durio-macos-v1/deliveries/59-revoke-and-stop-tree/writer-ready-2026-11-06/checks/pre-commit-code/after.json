@@ -1,0 +1,13 @@
+{
+  "finishedAt": "2026-11-06T04:44:39.778415+00:00",
+  "verdict": "FAIL_INFRASTRUCTURE",
+  "commandExitCode": 1,
+  "pnpmCheckExitCode": 101,
+  "headAfter": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+  "stagedTreeAfter": "b4c2c177089608d414fc05338281bf8453d6271f",
+  "outputSha256": "7fcd7fd89b71d8f3495cb3c0d582dcd79197dd89764c5f675538bb15329d2d05",
+  "RUST_TEST_THREADS": "4",
+  "causeObserved": "Rust compilation/linking failed with No space left on device (os error 28); this full run did not reach the Rust tests",
+  "productFailure": false,
+  "codeCommitCreated": false
+}

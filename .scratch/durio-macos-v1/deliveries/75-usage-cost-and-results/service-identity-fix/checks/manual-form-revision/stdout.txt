@@ -1,0 +1,468 @@
+TAP version 13
+# Subtest: 票 75: price scope follows the stable service through a rename and never a deleted namesake
+ok 1 - 票 75: price scope follows the stable service through a rename and never a deleted namesake
+  ---
+  duration_ms: 0.715417
+  type: 'test'
+  ...
+# Subtest: 票 75: legacy rules and calls without a provable service identity stay unknown
+ok 2 - 票 75: legacy rules and calls without a provable service identity stay unknown
+  ---
+  duration_ms: 0.210166
+  type: 'test'
+  ...
+# Subtest: 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+ok 3 - 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+  ---
+  duration_ms: 0.395792
+  type: 'test'
+  ...
+# Subtest: 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+ok 4 - 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+  ---
+  duration_ms: 7.391667
+  type: 'test'
+  ...
+# Subtest: 票 75: a late usage report is never priced and does not change the cost of the final report
+ok 5 - 票 75: a late usage report is never priced and does not change the cost of the final report
+  ---
+  duration_ms: 0.125125
+  type: 'test'
+  ...
+# Subtest: 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+ok 6 - 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+  ---
+  duration_ms: 3.128334
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope adds known costs per currency and names the attempts it could not price
+ok 7 - 票 75: a scope adds known costs per currency and names the attempts it could not price
+  ---
+  duration_ms: 0.383917
+  type: 'test'
+  ...
+# Subtest: the credential line names the reference and keeps the keychain status code
+ok 8 - the credential line names the reference and keeps the keychain status code
+  ---
+  duration_ms: 0.972375
+  type: 'test'
+  ...
+# Subtest: the active line says which source this launch uses, and why it cannot be used
+ok 9 - the active line says which source this launch uses, and why it cannot be used
+  ---
+  duration_ms: 0.201208
+  type: 'test'
+  ...
+# Subtest: a saved revision applies to new runs at once; only the development seam or a deleted service is explained
+ok 10 - a saved revision applies to new runs at once; only the development seam or a deleted service is explained
+  ---
+  duration_ms: 0.111625
+  type: 'test'
+  ...
+# Subtest: each refusal says what to fix and never claims the keychain changed when it did not
+ok 11 - each refusal says what to fix and never claims the keychain changed when it did not
+  ---
+  duration_ms: 0.128917
+  type: 'test'
+  ...
+# Subtest: until the settings are read the panel shows neither the current settings nor the form
+ok 12 - until the settings are read the panel shows neither the current settings nor the form
+  ---
+  duration_ms: 0.096583
+  type: 'test'
+  ...
+# Subtest: the read settings show what this launch uses, the saved revision with its credential, and when it applies
+ok 13 - the read settings show what this launch uses, the saved revision with its credential, and when it applies
+  ---
+  duration_ms: 16.502625
+  type: 'test'
+  ...
+# Subtest: the service line says what each state blocks, and only the changes that apply are offered
+ok 14 - the service line says what each state blocks, and only the changes that apply are offered
+  ---
+  duration_ms: 0.200708
+  type: 'test'
+  ...
+# Subtest: the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice
+ok 15 - the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice
+  ---
+  duration_ms: 0.139375
+  type: 'test'
+  ...
+# Subtest: the form starts from the saved revision, or from defaults when nothing is saved
+ok 16 - the form starts from the saved revision, or from defaults when nothing is saved
+  ---
+  duration_ms: 0.387833
+  type: 'test'
+  ...
+# Subtest: saving sends the form, leaves an empty credential out, and clears the credential once saved
+ok 17 - saving sends the form, leaves an empty credential out, and clears the credential once saved
+  ---
+  duration_ms: 0.32025
+  type: 'test'
+  ...
+# Subtest: a refused save keeps the form and the shown settings and says why
+ok 18 - a refused save keeps the form and the shown settings and says why
+  ---
+  duration_ms: 0.121
+  type: 'test'
+  ...
+# Subtest: a failing host call is reported and the panel can save again
+ok 19 - a failing host call is reported and the panel can save again
+  ---
+  duration_ms: 0.299792
+  type: 'test'
+  ...
+# Subtest: a service change shows the state the host reports and the running runs it affects
+ok 20 - a service change shows the state the host reports and the running runs it affects
+  ---
+  duration_ms: 0.371458
+  type: 'test'
+  ...
+# Subtest: 票 75: the price rule form becomes a request; a blank time means from now and a bad time is not sent
+not ok 21 - 票 75: the price rule form becomes a request; a blank time means from now and a bad time is not sent
+  ---
+  duration_ms: 1.450417
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/apps/desktop/src/priceBookView.test.ts:24:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        request: {
+          cachedInputPerMtok: '0.5',
+          currency: 'USD',
+          effectiveAt: null,
+    ...
+          protocol: 'openai-responses',
+    +     serviceId: 3
+    -     serviceId: 11
+        }
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    request:
+      serviceId: 11
+      modelId: 'm1'
+      protocol: 'openai-responses'
+      currency: 'USD'
+      inputPerMtok: '2'
+      cachedInputPerMtok: '0.5'
+      outputPerMtok: '8'
+      effectiveAt: ~
+      note: 'pricing page'
+  actual:
+    request:
+      modelId: 'm1'
+      protocol: 'openai-responses'
+      currency: 'USD'
+      inputPerMtok: '2'
+      cachedInputPerMtok: '0.5'
+      outputPerMtok: '8'
+      effectiveAt: ~
+      note: 'pricing page'
+      serviceId: 3
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/apps/desktop/src/priceBookView.test.ts:35:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: 票 75: the exchange rate form becomes a request the same way
+ok 22 - 票 75: the exchange rate form becomes a request the same way
+  ---
+  duration_ms: 0.170958
+  type: 'test'
+  ...
+# Subtest: 票 75: every saved version is listed with its scope, unit prices, time and user-configured source
+ok 23 - 票 75: every saved version is listed with its scope, unit prices, time and user-configured source
+  ---
+  duration_ms: 18.195542
+  type: 'test'
+  ...
+# Subtest: 票 75: the host answer is shown as recorded or as the reason it was refused
+ok 24 - 票 75: the host answer is shown as recorded or as the reason it was refused
+  ---
+  duration_ms: 0.138958
+  type: 'test'
+  ...
+# Subtest: 票 75: a form is sent only when it parses; the answer, the new book or the failure comes back to show
+ok 25 - 票 75: a form is sent only when it parses; the answer, the new book or the failure comes back to show
+  ---
+  duration_ms: 0.315209
+  type: 'test'
+  ...
+# Subtest: run status names the stage and detail that the host recorded
+ok 26 - run status names the stage and detail that the host recorded
+  ---
+  duration_ms: 0.978084
+  type: 'test'
+  ...
+# Subtest: usage shows missing fields as not returned, never as zero
+ok 27 - usage shows missing fields as not returned, never as zero
+  ---
+  duration_ms: 0.24675
+  type: 'test'
+  ...
+# Subtest: an interrupted attempt shows its partial usage and says the final usage is unknown
+ok 28 - an interrupted attempt shows its partial usage and says the final usage is unknown
+  ---
+  duration_ms: 0.091458
+  type: 'test'
+  ...
+# Subtest: the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+ok 29 - the final report wins field by field; a field it leaves out keeps the partial value, marked as such
+  ---
+  duration_ms: 0.083375
+  type: 'test'
+  ...
+# Subtest: 票 71: late reports are listed apart as not adopted and change none of the values
+ok 30 - 票 71: late reports are listed apart as not adopted and change none of the values
+  ---
+  duration_ms: 0.097333
+  type: 'test'
+  ...
+# Subtest: 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording
+ok 31 - 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording
+  ---
+  duration_ms: 1.491833
+  type: 'test'
+  ...
+# Subtest: trace state reports gaps and unfinished records instead of claiming completeness
+ok 32 - trace state reports gaps and unfinished records instead of claiming completeness
+  ---
+  duration_ms: 0.591958
+  type: 'test'
+  ...
+# Subtest: attempt labels carry the HTTP status and failure
+ok 33 - attempt labels carry the HTTP status and failure
+  ---
+  duration_ms: 0.1275
+  type: 'test'
+  ...
+# Subtest: output: live text while running, the stored output once the run has ended
+ok 34 - output: live text while running, the stored output once the run has ended
+  ---
+  duration_ms: 0.111417
+  type: 'test'
+  ...
+# Subtest: a reopened view shows the output the host recorded so far until live text arrives
+ok 35 - a reopened view shows the output the host recorded so far until live text arrives
+  ---
+  duration_ms: 0.12325
+  type: 'test'
+  ...
+# Subtest: a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+ok 36 - a submission keeps its idempotency key until the host has received it, and changed content gets a new one
+  ---
+  duration_ms: 0.156292
+  type: 'test'
+  ...
+# Subtest: a submission to the host carries its content, key and the gate decision that let it through
+ok 37 - a submission to the host carries its content, key and the gate decision that let it through
+  ---
+  duration_ms: 0.094291
+  type: 'test'
+  ...
+# Subtest: the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+ok 38 - the host’s reply to a submission: the received run, the original run of a repeat, or a conflict
+  ---
+  duration_ms: 0.096666
+  type: 'test'
+  ...
+# Subtest: request bodies are shown as formatted JSON when they are JSON
+ok 39 - request bodies are shown as formatted JSON when they are JSON
+  ---
+  duration_ms: 0.102416
+  type: 'test'
+  ...
+# Subtest: only the latest of overlapping reads is applied
+ok 40 - only the latest of overlapping reads is applied
+  ---
+  duration_ms: 0.131125
+  type: 'test'
+  ...
+# Subtest: the composer sends only with input, an available current workspace and a host that can dispatch
+ok 41 - the composer sends only with input, an available current workspace and a host that can dispatch
+  ---
+  duration_ms: 0.072417
+  type: 'test'
+  ...
+# Subtest: the composer sends to the current workspace and says where, or that no folder is open
+ok 42 - the composer sends to the current workspace and says where, or that no folder is open
+  ---
+  duration_ms: 0.076375
+  type: 'test'
+  ...
+# Subtest: the binding facts show the chosen source and the parameters with where they came from
+ok 43 - the binding facts show the chosen source and the parameters with where they came from
+  ---
+  duration_ms: 0.171959
+  type: 'test'
+  ...
+# Subtest: the readiness line states why dispatch is blocked, or which model path is used
+ok 44 - the readiness line states why dispatch is blocked, or which model path is used
+  ---
+  duration_ms: 0.078667
+  type: 'test'
+  ...
+# Subtest: the isolation line says what the startup self-check found and what still works after a failure
+ok 45 - the isolation line says what the startup self-check found and what still works after a failure
+  ---
+  duration_ms: 0.064042
+  type: 'test'
+  ...
+# Subtest: a run row shows status, output and any trace gap
+ok 46 - a run row shows status, output and any trace gap
+  ---
+  duration_ms: 0.119708
+  type: 'test'
+  ...
+# Subtest: saved records render as the request payload and ordered response events
+ok 47 - saved records render as the request payload and ordered response events
+  ---
+  duration_ms: 0.128083
+  type: 'test'
+  ...
+# Subtest: 票 71: a record whose content is gone, one still to come and one never saved read apart
+ok 48 - 票 71: a record whose content is gone, one still to come and one never saved read apart
+  ---
+  duration_ms: 0.061292
+  type: 'test'
+  ...
+# Subtest: trace details are shown only for the selected run
+ok 49 - trace details are shown only for the selected run
+  ---
+  duration_ms: 0.047167
+  type: 'test'
+  ...
+# Subtest: a tool call shows its command, executor, workspace and the requests it came from and went to
+ok 50 - a tool call shows its command, executor, workspace and the requests it came from and went to
+  ---
+  duration_ms: 0.210625
+  type: 'test'
+  ...
+# Subtest: a failed, unknown or unstarted command is never shown as a success
+ok 51 - a failed, unknown or unstarted command is never shown as a success
+  ---
+  duration_ms: 0.15125
+  type: 'test'
+  ...
+# Subtest: a stop request is shown next to how the command actually ended, never instead of it
+ok 52 - a stop request is shown next to how the command actually ended, never instead of it
+  ---
+  duration_ms: 0.128417
+  type: 'test'
+  ...
+# Subtest: 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+ok 53 - 票 59: why the host stopped a command and how its process group was collected are shown beside its real end
+  ---
+  duration_ms: 0.087334
+  type: 'test'
+  ...
+# Subtest: 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+ok 54 - 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart
+  ---
+  duration_ms: 0.115666
+  type: 'test'
+  ...
+# Subtest: a model request names the tool calls whose results it first carried
+ok 55 - a model request names the tool calls whose results it first carried
+  ---
+  duration_ms: 0.063667
+  type: 'test'
+  ...
+# Subtest: the full output and the model view are shown separately, with missing records said as missing
+ok 56 - the full output and the model view are shown separately, with missing records said as missing
+  ---
+  duration_ms: 0.070292
+  type: 'test'
+  ...
+# Subtest: 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+ok 57 - 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered
+  ---
+  duration_ms: 0.0405
+  type: 'test'
+  ...
+# Subtest: a change batch shows its identity, baseline version and what is protected
+ok 58 - a change batch shows its identity, baseline version and what is protected
+  ---
+  duration_ms: 4.818041
+  type: 'test'
+  ...
+# Subtest: an incomplete baseline is shown as blocked with every unprotected path and why
+ok 59 - an incomplete baseline is shown as blocked with every unprotected path and why
+  ---
+  duration_ms: 0.255167
+  type: 'test'
+  ...
+# Subtest: a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+ok 60 - a batch still capturing, or whose writer ended before its baseline was saved, claims no baseline
+  ---
+  duration_ms: 0.904875
+  type: 'test'
+  ...
+# Subtest: 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+ok 61 - 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0
+  ---
+  duration_ms: 1.051916
+  type: 'test'
+  ...
+# Subtest: 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+ok 62 - 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks
+  ---
+  duration_ms: 0.18375
+  type: 'test'
+  ...
+# Subtest: 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+ok 63 - 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported
+  ---
+  duration_ms: 0.102458
+  type: 'test'
+  ...
+# Subtest: 票 75: late reports and partial snapshots are not added on top of the final values
+ok 64 - 票 75: late reports and partial snapshots are not added on top of the final values
+  ---
+  duration_ms: 0.115458
+  type: 'test'
+  ...
+# Subtest: 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+ok 65 - 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription
+  ---
+  duration_ms: 0.093334
+  type: 'test'
+  ...
+# Subtest: 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+ok 66 - 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers
+  ---
+  duration_ms: 0.367459
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope without any model call says so instead of showing zero usage
+ok 67 - 票 75: a scope without any model call says so instead of showing zero usage
+  ---
+  duration_ms: 0.130458
+  type: 'test'
+  ...
+# Subtest: 票 75: the task scope is read from every run of the selected run’s task and no other
+ok 68 - 票 75: the task scope is read from every run of the selected run’s task and no other
+  ---
+  duration_ms: 0.250542
+  type: 'test'
+  ...
+1..68
+# tests 68
+# suites 0
+# pass 67
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 150.896875

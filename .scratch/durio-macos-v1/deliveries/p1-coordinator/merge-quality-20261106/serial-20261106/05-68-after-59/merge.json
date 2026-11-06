@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "git",
+    "merge",
+    "--no-commit",
+    "--no-ff",
+    "65935cf00aea828eb946e307f59759d091f88335"
+  ],
+  "exitCode": 0,
+  "unmerged": "",
+  "head": "102462425bb5a16972be3392e39bd3f862a2ea3f",
+  "mergeHead": "65935cf00aea828eb946e307f59759d091f88335"
+}

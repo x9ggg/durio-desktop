@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { AttemptView, ExchangeRate, PriceBook, PriceRule, ReportedUsage } from '@durio/protocol';
 import { attemptCost, attemptCostLines, costSummaryLines, type CostScope } from './costView.ts';
 
-const scope: CostScope = { modelService: 'OpenDesign', modelId: 'm1', protocol: 'openai-responses' };
+const scope: CostScope = { serviceId: 1, modelService: 'OpenDesign', modelId: 'm1', protocol: 'openai-responses' };
 const T0 = Date.UTC(2026, 10, 1);
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -63,6 +63,37 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
 // (800 × 2 + 200 × 0.5 + 100 × 8) / 1e6 = 0.0025
 const PRICED = '参考费用（估算，非实际扣款）：USD 0.0025';
 
+test('票 75: price scope follows the stable service through a rename and never a deleted namesake', () => {
+  const original = { ...scope, serviceId: 11 };
+  const prices = book([{ ...priceRule(), serviceId: 11 }]);
+  const renamed = { ...original, modelService: 'renamed' };
+  assert.equal(attemptCost(attempt(), renamed, prices).kind, 'priced', 'a rename keeps the service price');
+  const recreated = { ...original, serviceId: 12 };
+  assert.equal(
+    attemptCost(attempt(), recreated, prices).kind,
+    'unknown',
+    'a new service cannot borrow its namesake price',
+  );
+  assert.equal(attemptCost(attempt(), { ...original, protocol: 'another-protocol' }, prices).kind, 'unknown');
+  const withOtherVersions = book([...prices.rules, { ...priceRule(), serviceId: 12, version: 99 }]);
+  const own = attemptCost(attempt(), original, withOtherVersions);
+  assert.equal(own.kind === 'priced' && own.revisedTo, null, 'another service version is not a price revision');
+});
+
+test('票 75: legacy rules and calls without a provable service identity stay unknown', () => {
+  const legacy = book([{ ...priceRule(), serviceId: null }]);
+  assert.equal(
+    attemptCost(attempt(), scope, legacy).kind,
+    'unknown',
+    'unbound name rules never price a registered service',
+  );
+  for (const serviceId of [null, undefined]) {
+    const cost = attemptCost(attempt(), { ...scope, serviceId: serviceId ?? null }, legacy);
+    assert.equal(cost.kind, 'unknown');
+    assert.match(attemptCostLines(cost).join(' '), /服务身份未知/);
+  }
+});
+
 test('票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription', () => {
   const none = attemptCost(attempt(), scope, book([]));
   assert.deepEqual(attemptCostLines(none), [
@@ -91,7 +122,7 @@ test('票 75: an attempt is priced by the rule in effect when it was sent, with 
   const early = attemptCost(attempt(), scope, book(rules));
   assert.deepEqual(attemptCostLines(early), [
     PRICED,
-    `价格规则 v1（OpenDesign · m1 · openai-responses，生效于 ${iso(T0)}，来源：用户配置 · pricing page）`,
+    `价格规则 v1（OpenDesign · 服务 #1 · m1 · openai-responses，生效于 ${iso(T0)}，来源：用户配置 · pricing page）`,
     '此后价格已修订为 v2，未重估',
   ]);
   const late = attemptCost(attempt({ sentAt: T0 + 200 }), scope, book(rules));

@@ -1,0 +1,23 @@
+
+running 4 tests
+test the_isolated_caller_session_probe ... ignored, the parent explicitly runs this probe after setsid and exec
+test an_absent_group_has_no_members_and_a_positive_init_leader_is_retained ... ok
+test the_callers_session_lists_the_caller_as_a_positive_process ... ok
+test a_known_finite_child_is_listed_in_its_own_session ... ok
+
+successes:
+
+---- the_callers_session_lists_the_caller_as_a_positive_process stdout ----
+isolated caller: pid=19459 sid=19459
+
+---- a_known_finite_child_is_listed_in_its_own_session stdout ----
+known finite child: pid=19456 sid=19456
+
+
+successes:
+    a_known_finite_child_is_listed_in_its_own_session
+    an_absent_group_has_no_members_and_a_positive_init_leader_is_retained
+    the_callers_session_lists_the_caller_as_a_positive_process
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.01s
+

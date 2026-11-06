@@ -1,0 +1,21 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/apps/desktop/src-tauri)
+error[E0382]: borrow of moved value: `fx`
+   --> apps/desktop/src-tauri/src/run_manager/tests/model_policy.rs:147:19
+    |
+111 |     let fx = fx_with(Model::Keychain, GatewayLaunch::development).await;
+    |         -- move occurs because `fx` has type `run_manager::tests::Fx`, which does not implement the `Copy` trait
+...
+146 |     fx.shutdown().await;
+    |        ---------- `fx` moved due to this method call
+147 |     let fixture = fx.data.join("price-history.json");
+    |                   ^^^^^^^ value borrowed here after move
+    |
+note: `run_manager::tests::Fx::shutdown` takes ownership of the receiver `self`, which moves `fx`
+   --> apps/desktop/src-tauri/src/run_manager/tests.rs:361:27
+    |
+361 |     async fn shutdown(mut self) {
+    |                           ^^^^
+    = note: borrow occurs due to deref coercion to `std::path::Path`
+
+For more information about this error, try `rustc --explain E0382`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error

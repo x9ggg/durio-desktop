@@ -18,3 +18,7 @@
 - 首轮没有新迁移。HITL 实施后新增迁移 1 条：价格规则表 `price_rule` 与汇率表 `exchange_rate`。
 - HITL 实施后，协议新增 `PriceRule`、`ExchangeRate`、`PriceBook`、`NewPriceRule`、`NewExchangeRate`、`PriceBookAnswer`，也都是 Tauri 视图类型，`PROTOCOL_VERSION` 仍为 11。新增命令 `price_book`、`save_price_rule`、`save_exchange_rate`。
 - 前端从 `runView.ts` 导出了 `COUNTS` 与 `Count`。
+
+## 2026-11-06 稳定服务身份纠错
+
+本票因独立预审确认的服务同名串价重开。修复与新证据见 [service-identity-fix](service-identity-fix/README.md)；本文件以上材料保留为历史证据，不代表已覆盖该缺陷。

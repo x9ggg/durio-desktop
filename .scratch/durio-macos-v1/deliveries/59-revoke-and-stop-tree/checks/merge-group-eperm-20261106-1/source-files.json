@@ -1,0 +1,1262 @@
+[
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/LOG.md",
+    "sha256": "84c2c40c2372ec28b2f8ea2ebe4d6bc910dab5f9b492a4db5b1eeebfd72514bc",
+    "bytes": 5128
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/PLAN.md",
+    "sha256": "892a6a41ee3095503583a61a35079115962ca668d00be46a72ebfde5e29e10bc",
+    "bytes": 4604
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md",
+    "sha256": "3da9ac9a15d090595deb06bf9837d0ebef5d818fa5cf76d6fa775002d8e48ee4",
+    "bytes": 8782
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/bounded-pair-1/plan.json",
+    "sha256": "806f209259c9c409e4ddb033618e9aa498a802effcaea325590c7c79baabd77c",
+    "bytes": 1009
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/bounded-pair-1/receipt.json",
+    "sha256": "388bfb5c447e809970b34bb0759d78a82b8c7f4db252bb3c2da856aca0f5c0dd",
+    "bytes": 9891
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/bounded-pair-1/stderr.txt",
+    "sha256": "8b546eb180b0dab6d949db63290fed80296988a625c9a2561b4f1a987f36e568",
+    "bytes": 1472
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/bounded-pair-1/stdout.txt",
+    "sha256": "05c8a20c7348becefa1a13dc055d1bc3dc25f303a0e0dc5fcea659e6780ef512",
+    "bytes": 2278
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/bounded-writer-1/plan.json",
+    "sha256": "7bd9becd628eadb6e61f7633f0b0452b28b26b776d01c99fc8ddb6a331ed8e6b",
+    "bytes": 786
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/bounded-writer-1/receipt.json",
+    "sha256": "92c3aeba3cd0e10f44d8df621f4deaa5fcdf3ee2a250728e63c90f6b842e7bc9",
+    "bytes": 9134
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/bounded-writer-1/stderr.txt",
+    "sha256": "af35b9743f9ff9f19063b03e51ff11e3231b23ff42d4b183c267415fcc9c30fd",
+    "bytes": 2419
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/bounded-writer-1/stdout.txt",
+    "sha256": "4550d6dcd65c8348438ca29d4706bca511ce4a6c685d2d622b5ac61190753fd5",
+    "bytes": 218
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-bounded-writer-1/plan.json",
+    "sha256": "7a15f92b667ba1662720a7bcfc943bed8833a62a5def17b4b7eace7b53247389",
+    "bytes": 468
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-bounded-writer-1/receipt.json",
+    "sha256": "121432892015a478e9a88d23ba2a0f7aa6e66bd4abeceadd03d29b2f2db62b20",
+    "bytes": 8686
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-bounded-writer-1/stderr.txt",
+    "sha256": "c518f3fafc8cc8123a8c6b318c4537edbbffad8de16a2b4f21ef8edb5f2f76bd",
+    "bytes": 612
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-bounded-writer-1/stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-fixed-supervisor-1/plan.json",
+    "sha256": "3b3bc64c843a4db4d9dd29e1be18263dfd7df88f455a2f5c06f05448d29aee67",
+    "bytes": 488
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-fixed-supervisor-1/receipt.json",
+    "sha256": "23bdb1f0c29adef0256436be2f56ee5110f99fa323167bfeb2a70de038597aa5",
+    "bytes": 8704
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-fixed-supervisor-1/stderr.txt",
+    "sha256": "962aecaba799335cff1e48abe937605a4186c61100565c03913440bd6472a53a",
+    "bytes": 334
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-fixed-supervisor-1/stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-native-writer-1/plan.json",
+    "sha256": "5004636ff3b0158eaa4dfa1eccb27809bb3210ec2f2c3da57566203da33bf744",
+    "bytes": 740
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-native-writer-1/receipt.json",
+    "sha256": "a7daa5cd15dc81abace9187f39a18ed0daaa5e05ccd74d5b4d2b4ce4f879e297",
+    "bytes": 2034
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-native-writer-1/stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/build-native-writer-1/stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-baseline-1/plan.json",
+    "sha256": "59c571d04a62311ff6363b0d9106a46724cdcecd20ecda8f8c254f09412d86a9",
+    "bytes": 1173
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-baseline-1/receipt.json",
+    "sha256": "d017fcb0616cecab3d3969f3914f813e446853ca398a7d0b0eb367fc7148fc5d",
+    "bytes": 7136
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-baseline-1/stderr.txt",
+    "sha256": "fa8fa9229e26eec200ab6b4b1339b2b69a36d4dbe2471884db7a616030cda863",
+    "bytes": 311
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-baseline-1/stdout.txt",
+    "sha256": "fde326db062a3413be1bc12d949dd2b6bfc2c872b12a663201ffef7d120a18af",
+    "bytes": 651
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-baseline-1.runner.txt",
+    "sha256": "da3d3bba8a4fa923451332c3c0ea4146601ec77afbf63f9b17c3feefb3a466db",
+    "bytes": 209
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-mutant-1/plan.json",
+    "sha256": "b8905496b6d1bc8a3c8783887dc63f8d53a06697467d2ae315550b5dd13ce2e2",
+    "bytes": 1174
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-mutant-1/receipt.json",
+    "sha256": "c4aa164f19e2415ef4a3f86375275e14c2a8aa63e48fb4dc9064344d2a94bd89",
+    "bytes": 7146
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-mutant-1/stderr.txt",
+    "sha256": "c7048a9fd03cc41db59b2510e9a4dcd3c78d4f1ce7cf07b38142725e178a8673",
+    "bytes": 371
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-mutant-1/stdout.txt",
+    "sha256": "bd377ed8686b54853a1aba501eb0f3305309e71df811cf563575beab99161c96",
+    "bytes": 1154
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-mutant-1.runner.txt",
+    "sha256": "d6d5465b6bb978cbbf41c652eec9f97a3436e6961380a68ca5a1cb62e15bc14d",
+    "bytes": 214
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-restored-1/plan.json",
+    "sha256": "59c571d04a62311ff6363b0d9106a46724cdcecd20ecda8f8c254f09412d86a9",
+    "bytes": 1173
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-restored-1/receipt.json",
+    "sha256": "8ee6f494eeb3026b0f8afba351ae82b19bcb68da0c0b1a732fa7982489388888",
+    "bytes": 7136
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-restored-1/stderr.txt",
+    "sha256": "30351cf9efb9974ea14a57b4960818b32b506def6a42e42d9baae6406dd8e1b0",
+    "bytes": 311
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-restored-1/stdout.txt",
+    "sha256": "abeb4cb6a2628cfa4f4ca6325ec6b3b061541521f89cb6719b4581c6ae28dfe2",
+    "bytes": 651
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-restored-1.runner.txt",
+    "sha256": "85e1034ea20b15dfdb6c4047fba0986fa3d5188a88b68af3770fb55c6b4609c3",
+    "bytes": 209
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-group-1/plan.json",
+    "sha256": "2491e427174be9cf6c9ab47c2ea20700d4670576f6dd6c6140539224e390e4ee",
+    "bytes": 1152
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-group-1/receipt.json",
+    "sha256": "5a4a977027f6b7b301c7aebfd222721e439aeee9790e1662aca6cb5bb75d09b8",
+    "bytes": 8434
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-group-1/stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-group-1/stdout.txt",
+    "sha256": "d4a72674e8ca3eecc8620e895c2b146a5d709b162741d26a16817ae6da930a69",
+    "bytes": 1906
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-raw-1/compile.jsonl",
+    "sha256": "a2042b6ab5f7f893942fe151f32ba06e71175700cc8e92974d1dc46ea29303c5",
+    "bytes": 27629
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-raw-1/compile.stderr.txt",
+    "sha256": "2f7b94b13e74081b64c9f5ce31494d787fe7a36d99a73f360ae8ee97eeb38e07",
+    "bytes": 202
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-raw-1/harness.lcov",
+    "sha256": "e1e0c4752fc8171039e3e0db1eb9b1a3e2b2202faf869f0bb7436f6b2f5e7648",
+    "bytes": 62924
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-raw-1/harness.profdata",
+    "sha256": "9c24caeced0882828975eb07aef5039fd3e535f140b1687470df007b73e779ad",
+    "bytes": 18808
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-raw-1/instrument-platform-test.py",
+    "sha256": "4b9e096b5e6a0df3c6af070e41864acb799374dab6894af6c2bf37a7495ca99f",
+    "bytes": 233
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-raw-1/metadata.json",
+    "sha256": "6e69f3a3c3dd97cf9a766bd9bf700e46496e4ed252923d5777190f3ef118988e",
+    "bytes": 1187
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-raw-1/platform-group-harness",
+    "sha256": "b35e04919676be45044ba558a57a024edad713ad0ccedda4a0f860d145d140cc",
+    "bytes": 3177872
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-raw-1/profiles/98502-15025040464056185695_0.profraw",
+    "sha256": "1133cf6c9e3f603a1426390b7c615841bc3c2ca0a8d0b91e628ec3d6b625808e",
+    "bytes": 16568
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/crap.edn",
+    "sha256": "114f5d5318cb18345b282689ada9bc4b20d8bb11197f216801cf5bfdd52fa1eb",
+    "bytes": 2117
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/crapper-1/plan.json",
+    "sha256": "996621b5b4e70e7e8fed52632ecf0c218be939edbd347c922db7f5933174627f",
+    "bytes": 391
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/crapper-1/receipt.json",
+    "sha256": "c2220cfedff55510c780aa0a0851347ce57270e859a9c86ae74e32eb112935a4",
+    "bytes": 1723
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/crapper-1/stderr.txt",
+    "sha256": "30d85158de9dea34e3bf1a6ff286adbe78a1368086ad953493221a5feef8b000",
+    "bytes": 100
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/crapper-1/stdout.txt",
+    "sha256": "e500227a8d63e9db2f90dda8ce447c21b0b2717ebd41cd6645da8842244817ec",
+    "bytes": 1979
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/dependencies-1/plan.json",
+    "sha256": "804248edba77573acc889fb1c81e31b19043c3b48a878aa3222df7a4d4149cfe",
+    "bytes": 487
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/dependencies-1/receipt.json",
+    "sha256": "2e918eb5b074f9e5c7a44dab52695d695ba20af4b101d13920dab4097f97198b",
+    "bytes": 2581
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/dependencies-1/stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/dependencies-1/stdout.txt",
+    "sha256": "91b470440773cd3acb42617e8dae08a1a1658134c022405ed04ea6fa985c00f6",
+    "bytes": 601
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/dry.edn",
+    "sha256": "d4096cccbc2108ff3f8dca9d20dbc6ebf313423ad28abf5b50a196ce923a91d5",
+    "bytes": 17
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/dryer-1/plan.json",
+    "sha256": "65666e5b075de9a442800bfe8e31220d92b680f13f67cad6b6be3bf3773cf413",
+    "bytes": 388
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/dryer-1/receipt.json",
+    "sha256": "d579ac8fd681e5ed9b0f7ab1e7f1d535f443195f33fd46f1e5e9bec1436ffbe4",
+    "bytes": 1722
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/dryer-1/stderr.txt",
+    "sha256": "c97c7517cf6da9d0a9bb87253af9aae92095a766c9b1a0f2234e7fdd8f0ea681",
+    "bytes": 99
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/dryer-1/stdout.txt",
+    "sha256": "0b3c8989c7694f6c580fdff18178f5b9268b2d104d6a7b7e1e36be9f5d818740",
+    "bytes": 31
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/green-bounded-observation-1/plan.json",
+    "sha256": "595aadbe8953ed486eef2b0d2ad86f3b67e4ab0580d0bdb271c7c795988c0ecb",
+    "bytes": 1506
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/green-bounded-observation-1/receipt.json",
+    "sha256": "e1dede7ce86b9fc9d890738ada7d24dc6e7a1c05f84c534170c5f9e1b33ae7dd",
+    "bytes": 7117
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/green-bounded-observation-1/stderr.txt",
+    "sha256": "10112bf1f4e356d84ca0472b68eadbc34bf87cf37e50a51ab494e318476b89b2",
+    "bytes": 288
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/green-bounded-observation-1/stdout.txt",
+    "sha256": "7e2d90bc193fdde941c6c5f4c8751b4ad9407f14df0167019dc1893e4aecd193",
+    "bytes": 651
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-1/plan.json",
+    "sha256": "fec74d1fd7356e6a2afc211a68a840ed86b733b08813bf0ff73d068721b97752",
+    "bytes": 1516
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-1/receipt.json",
+    "sha256": "feb489ccef827df880a147692cb029a6640078f9555d467ec051d5e8e3caa2e3",
+    "bytes": 7136
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-1/stderr.txt",
+    "sha256": "0055f3a9ee5986e573ae45b7bf3e86e02d338e07c12b2f1b31cf431bcb4b23bb",
+    "bytes": 348
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-1/stdout.txt",
+    "sha256": "2ade84b15e038346f55956ba54ae6ce44c49016abd364081d8536f67a2295f86",
+    "bytes": 1108
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-1.runner.txt",
+    "sha256": "913cbacb4efa01816b188bfd5bbd84a54d4d2b6a84084c9ea03c11212abf9987",
+    "bytes": 217
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-2/plan.json",
+    "sha256": "f32982018b5a95fab47ef46d03dea25e55b41f941014f1e7e2649e8ab8f599ba",
+    "bytes": 1517
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-2/receipt.json",
+    "sha256": "6e54392218094999c32f8710de18f1a0df114fc7b9c45ae167c49168ce4026c1",
+    "bytes": 7137
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-2/stderr.txt",
+    "sha256": "0055f3a9ee5986e573ae45b7bf3e86e02d338e07c12b2f1b31cf431bcb4b23bb",
+    "bytes": 348
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-2/stdout.txt",
+    "sha256": "a58519046938d304ddb0f6e38545b0152d74aeee00f0997e1139e31909ea5bf3",
+    "bytes": 1108
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-2.runner.txt",
+    "sha256": "d5399556700479110374ec3385e259d796da6b27deedb1fbea49a8f0423bdcdc",
+    "bytes": 217
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-deadline-le-1/plan.json",
+    "sha256": "fec74d1fd7356e6a2afc211a68a840ed86b733b08813bf0ff73d068721b97752",
+    "bytes": 1516
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-deadline-le-1/receipt.json",
+    "sha256": "da8d05282ef08240c1378b28c95233f3c03a6590b42fee5ab5f44a054065f43a",
+    "bytes": 7136
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-deadline-le-1/stderr.txt",
+    "sha256": "d82a8e38d912debc4d9e3a334b4c5f4a899fe5942dec46a281247ad796c3038f",
+    "bytes": 348
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-deadline-le-1/stdout.txt",
+    "sha256": "a61b30dbf4aed5fe9345bac968a489295d7a86e1e4873f9176a410ab659398be",
+    "bytes": 1160
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-deadline-le-1.runner.txt",
+    "sha256": "5688da56063bdf500b6b0c905ce38b7adf35305dd5d8b1ec124c1476c9700dee",
+    "bytes": 219
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-deadline-le-2/plan.json",
+    "sha256": "f32982018b5a95fab47ef46d03dea25e55b41f941014f1e7e2649e8ab8f599ba",
+    "bytes": 1517
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-deadline-le-2/receipt.json",
+    "sha256": "e4a33393f700bfb537d98b9cd7cec26958fe102c7b7b95bdde3ac032373d9424",
+    "bytes": 7137
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-deadline-le-2/stderr.txt",
+    "sha256": "f11a76879168aa2c09f3993ccb79ced78140cce57e97683bd52a9ebb565e2825",
+    "bytes": 348
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-deadline-le-2/stdout.txt",
+    "sha256": "ab9334ae916551e5fd0ef10e1a886ec51bb36d6354d2fe4429e6b7b217039e7c",
+    "bytes": 1160
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-deadline-le-2.runner.txt",
+    "sha256": "a9843af4acd862f4a8d110c078e72349293a84d8db60ffd9b5fa70ed337718c4",
+    "bytes": 219
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-baseline-1/plan.json",
+    "sha256": "ade2965e7420aea025440d8ea332c24faf36abbb9fd056510514b0c5b37520a8",
+    "bytes": 1516
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-baseline-1/receipt.json",
+    "sha256": "c58120e3ba0c605a9d099c37531ca1d37cd5eee230b6ea51bb66222488bcf37f",
+    "bytes": 7127
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-baseline-1/stderr.txt",
+    "sha256": "ac812ab4630b7415b3d9d0efa7a1e9b6dbf88fd5761e671c8a1d245017fd953b",
+    "bytes": 288
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-baseline-1/stdout.txt",
+    "sha256": "f3bce6ab44d76bafe84c66e62d100e8643f4b157efe4eba10a0990342f7c129a",
+    "bytes": 651
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-restored-1/plan.json",
+    "sha256": "ade2965e7420aea025440d8ea332c24faf36abbb9fd056510514b0c5b37520a8",
+    "bytes": 1516
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-restored-1/receipt.json",
+    "sha256": "85eefa145ae8c1d4b89b4bc9a72b6aacd5f5e0f828e570dab1f0aaad6b2a6200",
+    "bytes": 7127
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-restored-1/stderr.txt",
+    "sha256": "7a0f0ae8d3158152ae7b2035c3cdc1f9ab29ba61eb8b55da5ec03843ca4578df",
+    "bytes": 288
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-restored-1/stdout.txt",
+    "sha256": "2bc46f84356ecd1b6f4054fc19e0a64d12ac1c7a0388f6db5bb76134d521a599",
+    "bytes": 651
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-restored-1.runner.txt",
+    "sha256": "d7c87036982e42fb2e07f9afabb58e4c62c29db3736d29595d54871455312f3c",
+    "bytes": 216
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-restored-2/plan.json",
+    "sha256": "ade2965e7420aea025440d8ea332c24faf36abbb9fd056510514b0c5b37520a8",
+    "bytes": 1516
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-restored-2/receipt.json",
+    "sha256": "333e07a207abb5f2f2fd389fa4abc9df8a06ced638ee43750b24cd1847a06c4f",
+    "bytes": 7127
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-restored-2/stderr.txt",
+    "sha256": "dff9d7780572bceeca85d183c5d3c1e8d83a734c1ecd16b77c6768770f088ee7",
+    "bytes": 288
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-restored-2/stdout.txt",
+    "sha256": "6c5fcb7cbfdc0d747269a5cba879821eab77907416c9b6f006762e4a70980a84",
+    "bytes": 651
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-restored-2.runner.txt",
+    "sha256": "4635bddcc655ffb579f5cb42aeed8646d04ce1255077a68ce63414a47e4d0a61",
+    "bytes": 216
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/manual-clamp-compare.txt",
+    "sha256": "21657f203f9d3176e658710f34cc6bbeb7b2b986c1735a3085e8932f4ca53e6c",
+    "bytes": 351
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/manual-clamp-report.json",
+    "sha256": "f1372766840d6b9169482930644c80fa583ce20cceffdf54b35c2c482dd2a327",
+    "bytes": 1067
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/manual-guard-and-to-or-compare-2.txt",
+    "sha256": "ade8c2f3f075130325c1e75037a2a7327de0ff1489af97f6e78131fcdf4628ed",
+    "bytes": 363
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/manual-guard-and-to-or-report-2.json",
+    "sha256": "cb11ac6dd77032fa76a7473f6401f8cafdd4ff1f107980ca47fd304d0a3ee36e",
+    "bytes": 1032
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/manual-guard-and-to-or-report.json",
+    "sha256": "8ac2e0f8065681e317bfb7f6645ae1a255c16096507f4e8c017df6f6c770d6b0",
+    "bytes": 885
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/manual-guard-deadline-le-compare-2.txt",
+    "sha256": "714b793611caf6c4c4593bad92a3f8c79a0d38d8e3d2027cc5a760077423f518",
+    "bytes": 365
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/manual-guard-deadline-le-report-2.json",
+    "sha256": "fa73d145b97055a361c05cea53c59172edda0f68aa139abbb11e8cb4e0d62c39",
+    "bytes": 1085
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/manual-guard-deadline-le-report.json",
+    "sha256": "383ff215db287a826bb0987ac14fd2beae657f41d547de9d2de5219059d04b39",
+    "bytes": 938
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/memory-writer-1/plan.json",
+    "sha256": "11082bd0279ab058d24ebe0c0c4261a9328ee0e5e26bd6c1dd43a8b3d4e3e45d",
+    "bytes": 1166
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/memory-writer-1/receipt.json",
+    "sha256": "abfd8760afff9b82aa7f6a25fb850c58d8150bfdcdab39fa5c5669fe9a2df7e9",
+    "bytes": 10376
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/memory-writer-1/stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/memory-writer-1/stdout.txt",
+    "sha256": "b138144953764abe6c1179566c88feb13c19714c07a775b10c246404f3e46646",
+    "bytes": 84
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutation-group-1/plan.json",
+    "sha256": "420049f66b54da6502a34dbef5718e882254bfefd09f8251c6a843968678b59e",
+    "bytes": 801
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutation-group-1/receipt.json",
+    "sha256": "17e6f13fae379820e6fcb5d24efba832a5e65ddc4a0c3b130da30f4f47457920",
+    "bytes": 6767
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutation-group-1/stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutation-group-1/stdout.txt",
+    "sha256": "ec6c09f538c2c6899a424e4050a515a64f7da7802c2d9b7934c552d2805adecd",
+    "bytes": 100
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-new-guard-1/plan.json",
+    "sha256": "c98abe0e34807388d45ebc7f552429f19675e2ce69f967362ef24eb53e9a4316",
+    "bytes": 955
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-new-guard-1/receipt.json",
+    "sha256": "b7f23889a940a835bc414a5a60adc1595db94663ecbe1114590d5d23b67d3f54",
+    "bytes": 6569
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-new-guard-1/stderr.txt",
+    "sha256": "12bc09744b0d91bf4ebadf94f8fcf79f288ff130756894ee001d397c465f16fa",
+    "bytes": 1081
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-new-guard-1/stdout.txt",
+    "sha256": "2fc1f3f1a859a1fa4c4a89ada906bb76a4d15657232808727fb0148a466b0ae4",
+    "bytes": 2483
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-new-guard-1.runner.txt",
+    "sha256": "9fb5e2f79517511426bbd54fb9730c1f1e76488b0188874a504add9c78defa21",
+    "bytes": 212
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-scan-1/plan.json",
+    "sha256": "fb9b3943f0adad59dfc16d2de1c3f57e8583bc5a8a20611f8af751dc8aec8759",
+    "bytes": 279
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-scan-1/receipt.json",
+    "sha256": "a287b0c851c2eacfd2d684eaec3804ad17b4c3327e77353758cce9ac4a645f78",
+    "bytes": 1397
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-scan-1/stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-scan-1/stdout.txt",
+    "sha256": "9b524773692378fb2460ce8f7e0cabba6aed855cfe3ea89d30c1eb66121fc19a",
+    "bytes": 1857
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-tool-metrics/durio_platform/group/GroupStop.edn",
+    "sha256": "5527ac19ebdb2b973d0848b970885a98507f4a90cee63265f974d164cc8b203b",
+    "bytes": 374
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/mutator-tool-metrics/durio_platform/group.edn",
+    "sha256": "f79dafb9e047cda60ef8fa0130b377312307f34456f939709f5453c4eaa4174c",
+    "bytes": 4534
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/native-memory-writer-1/plan.json",
+    "sha256": "df92432605d80f1d53a5c240b81b64f337227c69f4be8466e57c6d2255b1e16a",
+    "bytes": 1491
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/native-memory-writer-1/receipt.json",
+    "sha256": "328a7c4fcf4bb548b1a4802c35befb5098ff6889ca36a1fc9737d5e087331f65",
+    "bytes": 11562
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/native-memory-writer-1/stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/native-memory-writer-1/stdout.txt",
+    "sha256": "9c84fc8b01b9ce47ed97fce8ca1296a2caf93093d9fd1ee64b6b6cf888968bde",
+    "bytes": 335
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/native-memory-writer-green-1/plan.json",
+    "sha256": "f1a1fba6398533b3bee3b329a98f7d8bbd7686426831948c055ff3783f48fa89",
+    "bytes": 1603
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/native-memory-writer-green-1/receipt.json",
+    "sha256": "210a7d0a3ac9fbb8a409df0afea0a8500285c17942ec798619475da2b35a1e2d",
+    "bytes": 11679
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/native-memory-writer-green-1/stderr.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/native-memory-writer-green-1/stdout.txt",
+    "sha256": "9c1038e1566778c0bc6dffe60940fc7f593af76392c0d9894858c7df40a442fd",
+    "bytes": 90
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1-input.json",
+    "sha256": "8df60d8bc82e01beae0b15384824e3c0fe235c3440be5b42b145b3074a8878a1",
+    "bytes": 32367
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1-result.json",
+    "sha256": "d015aacc3a93e12519a5439dbb0d82c4ff2e638b01b8b3a40ad90c616a5109c3",
+    "bytes": 3032
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1.stderr.txt",
+    "sha256": "d42728e9d095c9f45d1f82440b97d0a7cca31e6573916160cf16ba08ab544f59",
+    "bytes": 159121
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1.stdout.txt",
+    "sha256": "6bedaaa93b1a2f8f1539ca7a4ebf07f8ac9dc3bd4f8e2e9b9c5a04984ff61b3e",
+    "bytes": 34877
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/processes-after-full.json",
+    "sha256": "fd2c2e1f0a66610d28522b227375a4cf2b5b5138f2d86e6cf995915a0a4951ba",
+    "bytes": 265
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/red-bounded-observation-1/plan.json",
+    "sha256": "e71a048a422be463a72d4117395e7c19d715774ebeb222461a03daa8b32fccf5",
+    "bytes": 1504
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/red-bounded-observation-1/receipt.json",
+    "sha256": "47ecd8adb36a0778351a6d8e49c457e02d30b1aecee7323ae6c6fa265585b8a8",
+    "bytes": 7124
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/red-bounded-observation-1/stderr.txt",
+    "sha256": "0af62261bcfa1f0ae2189c2d66cb40a267a6cbdb3dfee785352ce4ac30a145c1",
+    "bytes": 375
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/red-bounded-observation-1/stdout.txt",
+    "sha256": "c140cd211ae546ab211c820266055ce9edce27163fb6ac56960349e8f81b36f0",
+    "bytes": 2226
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-artifact-binding.json",
+    "sha256": "5f07a4c7ec6c9ae0cff6190cb41269b5a057acffdc0545fa6fda546a6b808b86",
+    "bytes": 2065
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-crates__platform__src__macos.rs",
+    "sha256": "0bdde78f0f657e7cf17c6a11fc6eeb240ae01c3bce53da0bd6e92af80b48a7f0",
+    "bytes": 32150
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-crates__supervisor__src__main.rs",
+    "sha256": "4826377575f2bc6a1572c41bd03096775ac5e136fcfa2b9d00246260950e4647",
+    "bytes": 18383
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-crates__supervisor__tests__supervisor.rs",
+    "sha256": "8853a7ba544ec44a10576110659473dbb30b1c6cfcf56f4d5f28b982a2ca1273",
+    "bytes": 47187
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-durio-supervisor",
+    "sha256": "c2abb5b2073d7ee79ad305c65ec46cacce6888cefeca151306696954d914e741",
+    "bytes": 4822320
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-supervisor-405c762ec475a6ac",
+    "sha256": "15bf01f9558b4fcac328f6ff78d584b687b9b78c6e13657951835746859521cd",
+    "bytes": 4545688
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-pair-1-timeline.json",
+    "sha256": "150650aa1e2cbd27f196505535ebd4e04e07337d3430ae5bf298507b374833e3",
+    "bytes": 2168
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/coverage-applicability-after-test-boundary.json",
+    "sha256": "f641db5b0cc3d127fe3b7d3c5a13959301e9febffca043a67b3fe54e140ab209",
+    "bytes": 553
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/coverage_group.py",
+    "sha256": "ab6049f30c24213a660adeca7d339067f04661f675af13fe86acc3d949b1557a",
+    "bytes": 3689
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/ff-85def-result.json",
+    "sha256": "7fa20eac7b9444b9692b3543417a1dec28ce7e673885627c1017c0349f4327bf",
+    "bytes": 174857
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/final-product-coverage-binding.json",
+    "sha256": "5dd4869660fef7a2e882e779db580d570a1a598f4b40c5718657ab26055e5996",
+    "bytes": 381
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/incremental-reclaim.json",
+    "sha256": "295cc91b3e2cc49db4ec48a0488ff502416f593932b1a1c16615e717903cf0ed",
+    "bytes": 718
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/instrumentation-v2.patch",
+    "sha256": "f48ad969ed48027108a7da2a06e428fbbdad90d4a266d9701f2de1cc50b9bd10",
+    "bytes": 7840
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/instrumentation-v3.patch",
+    "sha256": "14e5e546a0c3daeae8439bf378109bddbf4037974e348c098f03d7ac8245b699",
+    "bytes": 8015
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/instrumentation.patch",
+    "sha256": "760e19ebe22ed7d1c2dc1a5cf74d68ee3f30af57523053d6bb4c906d4e325192",
+    "bytes": 7563
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-clamp-comparison.json",
+    "sha256": "ad8bf5a0f5981a10041d7c074cd1921abb5e5a6eb9231511fd4f15495cd6bfc8",
+    "bytes": 579
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-clamp-mutant.patch",
+    "sha256": "d009c03ecea66ea5e89fe3323586327b69df29592112338077e6e5116b8f7a98",
+    "bytes": 545
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-clamp-restoration.json",
+    "sha256": "6bc0053f562c2fbfea3c523a7ba48642c5e3cd27a2f9d6d828e23b37830a9e61",
+    "bytes": 116
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-and-to-or-comparison-2.json",
+    "sha256": "d7976f0fce3a5b3d5825c9524ca533b18b4ee5e7b8e800e381fb06f04bc7995f",
+    "bytes": 544
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-and-to-or-comparison.json",
+    "sha256": "90314535af8ca1dac9fc7983e164d8dfd8264094cec57aade49ff63f384bf780",
+    "bytes": 544
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-and-to-or.patch",
+    "sha256": "cec23a3448a0d43cdb1e358b4be91e37a7e059d4dc3b13157ca307a4515c4a93",
+    "bytes": 424
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-deadline-le-comparison-2.json",
+    "sha256": "2f2043cc3530e7f5680ca840038a963229b7ab56d690871836ecfe5ad083c5d0",
+    "bytes": 597
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-deadline-le-comparison.json",
+    "sha256": "0ab2dee14c090aeed572522b3dfef5d1b0d2f54095548828cf8704704252d504",
+    "bytes": 597
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-deadline-le.patch",
+    "sha256": "7c224eafbe75727ffd9f24d51ee09dd9281e56a33eb230787783166a3aec0ec2",
+    "bytes": 427
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-restoration-2.json",
+    "sha256": "dde55d93ce4ec2b772cc61656160dc56b6ba223bb6d80f6dd02fb49b9514ee42",
+    "bytes": 533
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-restoration.json",
+    "sha256": "1bf7f2632a2e1ba2bba9ce14c897ffd78a12b76e71dd5059b1b991079e0fc48d",
+    "bytes": 614
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer-config.json",
+    "sha256": "c1d0a547cd6381fe9d73c82f733757e0a2a246fd976d2b7032d72b9500a3cdfa",
+    "bytes": 586
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer-native",
+    "sha256": "1944d00e7a67c90a0e36722709b3389b403cc00b54d4d7506ae5516f53eea54b",
+    "bytes": 34472
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer.c",
+    "sha256": "b4d3691e7f2fa53fe156fd0a18cf54e5b89999ed1839c069c8b5fb4a192a85b9",
+    "bytes": 2267
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory_writer_native_probe.py",
+    "sha256": "a2f48e196a1b76151284bf24963fadacb168964485bc4dd80421c8246e7699f9",
+    "bytes": 13721
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory_writer_probe.py",
+    "sha256": "ebe3464283e005b79648ec4ff459a7cdf959dce65a57a54a0371626a64d81b88",
+    "bytes": 12484
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/mutation-cache-clone.json",
+    "sha256": "beb6510907eb3435660cd71364077badecff15d28b67c919670a99d65ec5996c",
+    "bytes": 482
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/mutation_group.py",
+    "sha256": "84ac5137a9ac14d7db5ee9a7a68be87a66e33ea4197692b33ea6ee9c3be0a456",
+    "bytes": 5313
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/native-green-durio-supervisor",
+    "sha256": "ceb01ffc31a92de6c023f740d05c4d2aa1b1c441c71ac0c6196db75374f69f12",
+    "bytes": 4795952
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/native-green-group.rs",
+    "sha256": "b96a251630f11be1c2b64ee796fac38bfd8539af49ca0fe7ac7a665ef4d876fa",
+    "bytes": 39459
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/native-memory-writer-config.json",
+    "sha256": "99345258fcbc6619b5c340f368c3fbde17cb6dd2032a5ef83ad8450c172d2cf0",
+    "bytes": 922
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/native-memory-writer-green-config.json",
+    "sha256": "0a5e88a9aa40a959c1e41ed651c5bc2ae43b80f069895c5892cc0b6261b55654",
+    "bytes": 922
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/native-red-binding.json",
+    "sha256": "f4951f13e80f3f2f2bf48472dfd219a46c5aef96ef63db98d547d086ff4817db",
+    "bytes": 2949
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/original-crates__platform__src__macos.rs",
+    "sha256": "927ceb5df1d22068b30a2d5de751a368079f08a927cfcf5bd5812e8e540a8407",
+    "bytes": 31280
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/original-crates__supervisor__src__main.rs",
+    "sha256": "ca39f861d1addee07bc3989f5add105984b1f163a4bc2a103142b486ec181813",
+    "bytes": 18196
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/original-crates__supervisor__tests__supervisor.rs",
+    "sha256": "561b93c20cd7b57a54714157620fd12215b51cebc81bda05de747525e77871f3",
+    "bytes": 45615
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/original-source-binding.json",
+    "sha256": "3464a93bbf6de4e2d39d6e5209899f4eaaa5849c5eb8c27dc3feae05aba68fbe",
+    "bytes": 1090
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/pre-85def-group.patch",
+    "sha256": "ed46305aaccea64e6a773398d4505f23bd03fe8197283f04ea95a688ba89308c",
+    "bytes": 10297
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/pre-85def-group.rs",
+    "sha256": "b96a251630f11be1c2b64ee796fac38bfd8539af49ca0fe7ac7a665ef4d876fa",
+    "bytes": 39459
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/pre-85def-merge-preparation.json",
+    "sha256": "3ac6169b2da323907f7703a988fc220b145f500fa48d1b9e143fd365573fc0c4",
+    "bytes": 453
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/pre-fix-tests-binding.json",
+    "sha256": "3f9923d3b94fd62e84c40ec8b52da5e1094ee499b99ae30e865627c490020c2b",
+    "bytes": 347
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/prepared-source-binding.json",
+    "sha256": "160a0db90ba2cc35d06169c95cb6bf27ec37aa6a583f9125a1ca09987936e3bd",
+    "bytes": 646
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/prepared-v2-source-binding.json",
+    "sha256": "2e360a80afb9268238f3a0953a4b8640a0ead00fd3b1a7e8ba8e6eead8c03969",
+    "bytes": 788
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/prepared-v3-source-binding.json",
+    "sha256": "306eaf825a78371b9e8e51c27775e458f94a366f1102fbb6d4db7a5b3758be25",
+    "bytes": 725
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/safe-group-tests.sh",
+    "sha256": "0a20ecda32cad63724c1dd5c88f49d0d5a8dd945b48f079554375aec94ccadbf",
+    "bytes": 770
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/sidecar-cache-setup.json",
+    "sha256": "cf1e6bb72d66e39726f7e2299c391a414621c4ca2cdcdaa89d9bc0b6472ead3a",
+    "bytes": 482
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/source-target-preclone.json",
+    "sha256": "d31913091c56854570bdc5e102a6c0fa5aa959669f80a6a49ea6cc68d67c1c7a",
+    "bytes": 339
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/target-clone.json",
+    "sha256": "d9dabb76753aef722edad4fc6aee9fc89dae49f2e9bac41ca151da805a2951f2",
+    "bytes": 403
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/bounded-pair.json",
+    "sha256": "806f209259c9c409e4ddb033618e9aa498a802effcaea325590c7c79baabd77c",
+    "bytes": 1009
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/bounded-writer.json",
+    "sha256": "7bd9becd628eadb6e61f7633f0b0452b28b26b776d01c99fc8ddb6a331ed8e6b",
+    "bytes": 786
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/build-bounded-writer.json",
+    "sha256": "7a15f92b667ba1662720a7bcfc943bed8833a62a5def17b4b7eace7b53247389",
+    "bytes": 468
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/build-fixed-supervisor.json",
+    "sha256": "3b3bc64c843a4db4d9dd29e1be18263dfd7df88f455a2f5c06f05448d29aee67",
+    "bytes": 488
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/build-native-writer.json",
+    "sha256": "5004636ff3b0158eaa4dfa1eccb27809bb3210ec2f2c3da57566203da33bf744",
+    "bytes": 740
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/clamp-baseline-1.json",
+    "sha256": "59c571d04a62311ff6363b0d9106a46724cdcecd20ecda8f8c254f09412d86a9",
+    "bytes": 1173
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/clamp-mutant-1.json",
+    "sha256": "b8905496b6d1bc8a3c8783887dc63f8d53a06697467d2ae315550b5dd13ce2e2",
+    "bytes": 1174
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/clamp-restored-1.json",
+    "sha256": "59c571d04a62311ff6363b0d9106a46724cdcecd20ecda8f8c254f09412d86a9",
+    "bytes": 1173
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/coverage-group.json",
+    "sha256": "2491e427174be9cf6c9ab47c2ea20700d4670576f6dd6c6140539224e390e4ee",
+    "bytes": 1152
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/crapper.json",
+    "sha256": "996621b5b4e70e7e8fed52632ecf0c218be939edbd347c922db7f5933174627f",
+    "bytes": 391
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/dependencies.json",
+    "sha256": "804248edba77573acc889fb1c81e31b19043c3b48a878aa3222df7a4d4149cfe",
+    "bytes": 487
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/dryer.json",
+    "sha256": "65666e5b075de9a442800bfe8e31220d92b680f13f67cad6b6be3bf3773cf413",
+    "bytes": 388
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/green-bounded-observation.json",
+    "sha256": "595aadbe8953ed486eef2b0d2ad86f3b67e4ab0580d0bdb271c7c795988c0ecb",
+    "bytes": 1506
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/guard-and-to-or-2.json",
+    "sha256": "f32982018b5a95fab47ef46d03dea25e55b41f941014f1e7e2649e8ab8f599ba",
+    "bytes": 1517
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/guard-and-to-or.json",
+    "sha256": "fec74d1fd7356e6a2afc211a68a840ed86b733b08813bf0ff73d068721b97752",
+    "bytes": 1516
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/guard-deadline-le-2.json",
+    "sha256": "f32982018b5a95fab47ef46d03dea25e55b41f941014f1e7e2649e8ab8f599ba",
+    "bytes": 1517
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/guard-deadline-le.json",
+    "sha256": "fec74d1fd7356e6a2afc211a68a840ed86b733b08813bf0ff73d068721b97752",
+    "bytes": 1516
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/guard-manual-baseline.json",
+    "sha256": "ade2965e7420aea025440d8ea332c24faf36abbb9fd056510514b0c5b37520a8",
+    "bytes": 1516
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/guard-manual-restored-2.json",
+    "sha256": "ade2965e7420aea025440d8ea332c24faf36abbb9fd056510514b0c5b37520a8",
+    "bytes": 1516
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/guard-manual-restored.json",
+    "sha256": "ade2965e7420aea025440d8ea332c24faf36abbb9fd056510514b0c5b37520a8",
+    "bytes": 1516
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/memory-writer.json",
+    "sha256": "11082bd0279ab058d24ebe0c0c4261a9328ee0e5e26bd6c1dd43a8b3d4e3e45d",
+    "bytes": 1166
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/mutation-group.json",
+    "sha256": "420049f66b54da6502a34dbef5718e882254bfefd09f8251c6a843968678b59e",
+    "bytes": 801
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/mutator-new-guard-1.json",
+    "sha256": "c98abe0e34807388d45ebc7f552429f19675e2ce69f967362ef24eb53e9a4316",
+    "bytes": 955
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/mutator-new-guard.json",
+    "sha256": "90f7142b68f56b15fea76bf5d7562a1757525f45c4fd98a6bfd61caedfa7117c",
+    "bytes": 837
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/mutator-scan.json",
+    "sha256": "fb9b3943f0adad59dfc16d2de1c3f57e8583bc5a8a20611f8af751dc8aec8759",
+    "bytes": 279
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/native-memory-writer-green.json",
+    "sha256": "f1a1fba6398533b3bee3b329a98f7d8bbd7686426831948c055ff3783f48fa89",
+    "bytes": 1603
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/native-memory-writer.json",
+    "sha256": "df92432605d80f1d53a5c240b81b64f337227c69f4be8466e57c6d2255b1e16a",
+    "bytes": 1491
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/plans/red-bounded-observation.json",
+    "sha256": "e71a048a422be463a72d4117395e7c19d715774ebeb222461a03daa8b32fccf5",
+    "bytes": 1504
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/memory-writer-1/command-diff.patch",
+    "sha256": "5c9d51ab29653fc4bc131d65b9e5e21270e18cad8bea521f2fe2dc0e2a3b4f0c",
+    "bytes": 455
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/memory-writer-1/frames.jsonl",
+    "sha256": "0c589304974627a15f91ea3a95074fec8566762ddf4d9538ad3911c81188a187",
+    "bytes": 184
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/memory-writer-1/shell.pid",
+    "sha256": "7676fbb597c5cf67ede863ba6780578ce1b35817897e75951060696cdfa9c6f3",
+    "bytes": 6
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/memory-writer-1/supervisor.stderr.txt",
+    "sha256": "1ab90da44819c24b3b659425d71445b6fe4a132401bd52a705259eac1977f7bb",
+    "bytes": 915
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/memory-writer-1/supervisor.stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/memory-writer-1/timeline.jsonl",
+    "sha256": "9372952cd6653efd6db5e14790a5eb9d2473d0d28ac16b86992116954736496e",
+    "bytes": 3126
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/memory-writer-1/writer.pid",
+    "sha256": "946a26a053b9824caa0cc407980b8b808460ccb84793ffd24506eff42ab4aa7e",
+    "bytes": 6
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-1/command-diff.patch",
+    "sha256": "75a94ba2777b46a0dfe8f4d532713f6d6b2959aa71daed6ac414af38e21e6add",
+    "bytes": 347
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-1/frames.jsonl",
+    "sha256": "816c0fc6e84e297002a4a53b2bb16550a65bd7fc9a537ffba6d4bee2ac7aeadb",
+    "bytes": 470
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-1/result.json",
+    "sha256": "5ed6aa80acff1fa946a3db9a02e701b669763b53dc84bef6650774f19bb96948",
+    "bytes": 490
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-1/shell.pid",
+    "sha256": "01711805ab7a8ddf9b1f3ec8d6b6ea8393d1622a48f80ad47ad44f85328ddfce",
+    "bytes": 6
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-1/supervisor.stderr.txt",
+    "sha256": "e63419c0a92eb85b5168dc05255405be302bbac4254418376edddd064800048f",
+    "bytes": 915
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-1/supervisor.stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-1/timeline.jsonl",
+    "sha256": "0585abf13e184d0d8a776557903b432e1cdf32439adc54f1c27dd335c603fb9a",
+    "bytes": 5434
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-1/writer.log",
+    "sha256": "2f3d0ab37681d56fcfaa57ac87b3aabb8d57cbbd26cf4cbae0e90e34a9daefdc",
+    "bytes": 138
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-1/writer.pid",
+    "sha256": "5cc77e747ea27294fdcadc009e70aea4311e954526dbad7ac320400f5a76618e",
+    "bytes": 6
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-green-1/command-diff.patch",
+    "sha256": "75a94ba2777b46a0dfe8f4d532713f6d6b2959aa71daed6ac414af38e21e6add",
+    "bytes": 347
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-green-1/frames.jsonl",
+    "sha256": "d4bb5f36232c853f2c76d58305ebf622d38786a8458f66dad1864cc8f13e9ab5",
+    "bytes": 393
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-green-1/result.json",
+    "sha256": "cd4de4f98150511cee125db6d558244e221ead212e7b79a48ac9983c228f8f81",
+    "bytes": 407
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-green-1/shell.pid",
+    "sha256": "681d6c2a1da99a59d9c24c92ded5bd4e5de0cb5b1ae790cd31978a9c1e5162bf",
+    "bytes": 6
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-green-1/supervisor.stderr.txt",
+    "sha256": "046e3b874fbaa73522bb2118d33db34e4a2e6a717cc9c1883d87133b52a40759",
+    "bytes": 108
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-green-1/supervisor.stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-green-1/timeline.jsonl",
+    "sha256": "12f30699ee2987a88b19f441cf7e6d9d500841b7485d06a98c00397d7c4161f0",
+    "bytes": 5277
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-green-1/writer.log",
+    "sha256": "e03fe1f6fce5384165c7e0137521c66e5a16f82a67d7752b8c1ce9c11b349c34",
+    "bytes": 126
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-green-1/writer.pid",
+    "sha256": "58afd92367d5a3ca7664c4b268aa646b9a9ade228045d041cc3a832db187c09b",
+    "bytes": 6
+  }
+]

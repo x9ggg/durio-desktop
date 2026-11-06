@@ -1,0 +1,1 @@
+{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md"],"failed":[],"excluded":[]}

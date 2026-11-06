@@ -1,0 +1,5 @@
+--- observed-v3-small-bash-writer
++++ finite-native-memory-writer-mechanism-probe
+@@ -1 +1 @@
+-(trap '' TERM; SECONDS=0; for ((i=0; i<500 && SECONDS<8; i++)); do echo x >> writer.log; sleep 0.02; done) & echo $! > writer.pid; echo $$ > shell.pid; wait
++./finite-memory-writer 600000000 writer.log & echo $! > writer.pid; echo $$ > shell.pid; wait

@@ -3,16 +3,17 @@
 ID: 64
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex fix64_session（独立枚举修复与覆盖；完整关闭仍待 59）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 59
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（已认领独立枚举修复与覆盖）
-Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
+Sync: pending（同步独立整合、重开后本地关闭及全部历史证据）
+Updated: 2026-11-06（协调者核对通过，重开后再次本地关闭）
+Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；自身会话枚举与安全补测 dea92606；受控自身 session 与 errno 分类 d5c0920e；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -140,3 +141,35 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-06：未施加变异的 `1122a57c` 平台代码在独立新 session 中查询自身会话，实际返回 PermissionDenied。只读原始 `PROC_ALL_PIDS` 缓冲确认内核返回了 PID 0；`getsid(0)` 的特殊语义指向当前调用者，而 `running_process(0)` 被拒绝。已用父调用者查询自己创建的有限寿命子 session 作阳性对照，正确返回已知子 PID 并自然退出，无任何信号。证据在独立 sweep 的 `mutator-sweep-1/checks/readonly-probe-*` 与即将冻结的 phase12。当前只证明成员枚举错误，不声称发生过错误终止或控制进程。修复后再在通过的只读入口上复核相关位点，不能在失败基线上开始变异。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：第 12 批原始证据已冻结于 `299672ad` 并归入集成 `9cad3565`。fresh implementer 在 `codex/p1-fix-64-session`、独立工作树 `/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop` 认领枚举修复和剩余 49 位点。59 仍开放，当前工作限于可独立证明的平台与终端部分，整票关闭继续等待前置。枚举变异只运行只读探针，禁止把发现的成员交给信号或清理。已完成和剩余精确索引见 `deliveries/p1-coordinator/mutator-sweep-1/summary/resume-12/`。
+- 2026-11-06：fresh Codex 实现者在 `codex/p1-fix-64-session`、基线 `9cad3565b1cd4028cb279db9a361f3eb57559e14` 修复自身 session 枚举：在 libproc 返回边界过滤非正 PID，保留合法 PID 1 与原权限错误。公开 API 回归先真实 EPERM RED 后 GREEN；旧四份 RED 及阳性对照原字节保留。余 49 旧位点为 37 个实际测试失败、9 个存活、3 个 E0609 编译 INVALID；新增过滤两个位点另计。13 个标准 compare 有效 KILLED；保留首次信号／INCOMPLETE 与夹具失败。存活含一个未安全证明的 ESRCH 返回值分支，不称全杀死或全域等价。详见[本轮交付](../deliveries/64-interactive-terminal/session-enumeration-2026-11-06/README.md)。CRAP `list_pids` 为 4.0，未新增迁移或协议；最终提交与正常门禁绑定见该目录 `checks/commit-binding.json`。64、59 保持 open，完整收口由协调者负责；未推送、未写 GitHub，未操作原生 GUI、真实模型、Keychain、签名、TCC 或默认宿主数据。
+- 2026-11-06：本轮代码提交 `dea92606a714015561c2ea230957da99335e366a` 已经正常 pre-commit `pnpm check` PASS，暂存树与提交树 `a3436a3d01bc6ac211bfa77b89214bc7d665b3c6` 一致；Rust847 passed／0 failed／19 ignored。最终源码逐文件与提交核对一致，PPID1/cwd只读审计无本树残留。后续纯记录提交复用该门禁；本票保持open，待独立整合者核对，ESRCH安全覆盖缺口及限定存活范围见本轮交付。
+
+## Independent integration（2026-11-06，保持 open）
+
+fresh Codex merger 将 integration `5f48b50fc7c59b00c722a27407930c65f76bc388` 合入本票候选 `ee36f8402c8d271dc683142a96a75648b869b833`，合并提交 `826d3bad30d75f03d082922bf83568bfeb32a1c1`。仅本票文本冲突，保留双方历史；产品源码无冲突。README／SYNC 保留 integration 原字节，迁移仍为 75=v33、72=v34，没有新增迁移或协议变更。59 最新 `refused` 的 None 阴性自检守卫、bounded stop、Gateway 非回收观察与实际 collect，72 persistent Pending／Review／Restore 守卫，63 after_write 边界均保留。
+
+当前 21 项宿主联测、2 项监督器有限命令回归、2 项只读公开平台 API 回归通过。宿主联测首次误把 `finite_fx` 辅助函数列为 expectedTest，实际 21 项均通过但回执为 INCOMPLETE；原计划／回执／输出保留，修正清单后另存有效 PASS，没有产品源码变化。正常 merge commit 的完整 pre-commit `pnpm check` PASS（`RUST_TEST_THREADS=4`；desktop 769／0／18 ignored，Rust 全 Workspace 汇总 895／0／21 ignored）；ignored 不算通过。256 个产品输入检查前后相同，检查前暂存树和提交树均为 `c72c23767c88ead608bbd7f01008360456007a5c`。
+
+本轮 593 份归档、31 份回执及 canonical 13 K／1 INVALID 原始哈希核对通过；49 旧位点仍按 37 个实际失败、9 个存活、3 个 E0609 编译 INVALID 记录，新增过滤两个失败另计。8 个存活仅保留限定解释，ESRCH false→true 仍是安全覆盖缺口；没有向已回收、可能复用或无归属 PID 发信号。State 保持 open，59 writer-readiness 后续与本票接受／关闭仍交协调者；72 A／B 未答，73 不启动。整合绑定、独立双轴核对、首次审计／INCOMPLETE 与全部限制见[本轮整合记录](../deliveries/64-interactive-terminal/checks/merge-session-2026-11-06/RESULT.md)。未推送、未写 GitHub 或主线；未操作 GUI、真实模型、Keychain、签名、TCC 或默认宿主数据。
+
+## 受控自身 session 与安全 errno 分类补测（2026-11-06，待独立 merger）
+
+fresh Codex `fix64_isolated_probe` 在独立工作树 `/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop`、分支 `codex/p1-fix-64-isolated-session`、干净基线 `fcf0edca41ed2eb68110fc48cdb3251eed3a45ac` 修复测试前提并做行为保持重构。详见[本轮交付](../deliveries/64-interactive-terminal/isolated-session-2026-11-06/README.md)。
+
+75 正常完整 hook 中，公开自身 session 测试实际因 EPERM 失败；原始日志逐字节复制并保留 SHA。本次没有保存到导致该次 EPERM 的具体 PID，不作身份推断。测试直接查询 Codex 的 ambient session，可能包含不可读成员；生产 API 传播权限错误是既定 fail-closed 契约。本树未改动版本这次恰好 PASS，保留记录但不当有效 RED。
+
+公开自查现由父持有的 Child 在 `setsid` 后 exec 实际 test harness，子探针断言 `SID == PID` 并调用实际 `session_members`；父核对临时证明文件排除零命中。另保留已知有限子 session 阳性，两者自然 wait，枚举列表只用于断言。顶层 ignored helper 只由父显式执行，ignored 不计通过。隔离副本精确撤销非正 PID 过滤后，真实父入口因原 API 的 EPERM 失败，标准 compare 为 KILLED；恢复 SHA 并 touch 后通过。
+
+`signal_process` 与 `signal_process_group` 共用一个私有纯 `signal_error(io::Error) -> io::Result<bool>`；API、参数保护和原成功分支不改。纯分类覆盖 ESRCH=false、EPERM／EINVAL／EIO 原 errno 与无 errno 错误；现有有限 Child 的真实 TERM／拒绝回归保持，另补同一有限独立组 Child TERM 的真实 SIGTERM 结果。没有向缺失、已回收、可能复用或无归属 PID 发信号。此项是 refactor，无原始 RED；旧 ESRCH 存活记录保持原字节，新 false→true 及 ==→!= 均由纯分类失败和标准 compare KILLED 证明，不冒充 OS 缺 PID 信号调用。
+
+10 项定向覆盖通过、1 helper 顶层 ignored；覆盖率只插桩本 crate 与测试，不 cold 全依赖。改动产品函数 CRAP：新分类 2.0、单进程信号 5.0、组信号 6.6；测试夹具最高 2.7。dryer ≥0.8 无重复；mutator 仅选新分类两点，两个标准比较复核均 KILLED。首次 canonical symlink 入口未执行、无回执，保留为 INVALID 并在新目录重做。原 49 位点矩阵、原 S 与各次原始归档不改。
+
+正常代码提交 `d5c0920e68a43c66c2a50fd456271460bcb7b9ba` 的完整 pre-commit `pnpm check` PASS，保持内部 4 线程并发、`CARGO_INCREMENTAL=0`、`CARGO_BUILD_JOBS=2`。Desktop Rust 769／0／18 ignored；Rust 全 Workspace 合计 898／0／22 ignored；ignored 不计通过。放行暂存树与提交树同为 `8882c015f6d5eb54e04846be78bdbc4d55ebbde3`，产品输入检查前后相同，覆盖源码与提交字节一致。原始输出、绑定和最终只读审计见本轮交付 `checks/normal-hook-binding.json`、`pre-commit-code.txt`、`post-hook-process-audit.json`；可读 cwd／本树 executable 范围无本树 PPID1 残留，没有手工清理信号。无 ENOSPC，正常本地提交无 Co-Authored-By。后续纯记录归档复用此门禁。
+
+State 保持 open，待独立 merger 与协调者核对。无迁移、协议或公共接口变化；未推送、未写 GitHub、未合 main，未操作 GUI、真实模型、Keychain、签名、TCC 或默认宿主数据。
+
+## Closeout record（2026-11-06，复核后本地关闭）
+
+59 在本次协调收口中关闭。自身会话非正 PID 过滤、隔离 session 真实自查与两个信号入口共用 errno 分类已独立整合至 c03d483e292c6cfbc6dde3121c6860e1694cd6e4。复用正常完整 hook Rust898／0／22 ignored及当前150份归档、16回执、3个标准 KILLED 和256产品输入核对；既有真实 WebView 终端观察继续按原范围适用。原49旧点的37失败／9存活／3编译INVALID保留，ESRCH存活由共享纯分类有效比较补足，其余8个限定存活解释沿用，不宣称全域等价。没有向缺失PID发信号，原EPERM成员身份仍未知。见 [隔离自查整合](../deliveries/64-interactive-terminal/checks/merge-isolated-session-2026-11-06/RESULT.md)与[本轮范围](../deliveries/64-interactive-terminal/isolated-session-2026-11-06/README.md)。本票五项验收成立，进程组外 setsid 与 debug 原生证据的限制保留。
+
+本次按既有授权设为 closed／completed 并清除认领。历史关闭、重开、首失败及无效运行保持原文。GitHub 待同步，阶段47／76仍由用户接受与关闭。

@@ -1,0 +1,40 @@
+
+running 4 tests
+test readonly_a_separate_child_session_lists_its_member ... ok
+test readonly_an_absent_process_group_has_no_members ... FAILED
+test readonly_group_members_have_the_requested_identity ... ok
+test readonly_session_members_have_the_requested_identity ... ok
+
+successes:
+
+---- readonly_a_separate_child_session_lists_its_member stdout ----
+readonly separate-session caller=Seen { pid: 1248, started_micros: 1793933475348612, group: 1248, session: 1248 }, child_before=Seen { pid: 1680, started_micros: 1793933475699416, group: 1680, session: 1680 }, child_after=Seen { pid: 1680, started_micros: 1793933475699416, group: 1680, session: 1680 }, returned=[1680]
+readonly separate-session known_child=1680, normal_wait=ExitStatus(unix_wait_status(0))
+
+---- readonly_group_members_have_the_requested_identity stdout ----
+readonly group: own=1248, target=1248, stable={1248}, returned={1248}
+
+---- readonly_session_members_have_the_requested_identity stdout ----
+readonly session query caller=Seen { pid: 1248, started_micros: 1793933475348612, group: 1248, session: 1248 }
+readonly session: own=1248, target=1248, stable={1248}, returned={1248}
+
+
+successes:
+    readonly_a_separate_child_session_lists_its_member
+    readonly_group_members_have_the_requested_identity
+    readonly_session_members_have_the_requested_identity
+
+failures:
+
+---- readonly_an_absent_process_group_has_no_members stdout ----
+
+thread 'readonly_an_absent_process_group_has_no_members' (473920307) panicked at /Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/fixtures/platform_readonly.rs:260:10:
+an absent group is an empty list, not a query error: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    readonly_an_absent_process_group_has_no_members
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.18s
+

@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-06T04:06:14.794571+00:00",
+  "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2\nBuildVersion:\t\t26B123\n",
+  "arch": "arm64",
+  "rustTestThreadsSet": false,
+  "rustTestThreads": null,
+  "hostNode": "v26.8.2",
+  "pinnedNode": "v26.13.0",
+  "pnpm": "12.16.1",
+  "sourceSha256": "8eb6f191e27df10af5f8dfd7ea99d1b3f0b04b6d08d0af7908700711d787bbc5"
+}

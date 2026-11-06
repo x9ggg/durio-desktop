@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/supervisor.rs
++++ apps/desktop/src-tauri/src/supervisor.rs
+@@ -409,7 +409,7 @@
+         let written = std::fs::read_to_string(self.workspace.join("written.txt")).ok();
+         match &outcome {
+             ExecOutcome::Finished {
+-                exit: Some(ExecExit::Code { code: 0 }),
++                exit: Some(ExecExit::Code { code: 1 }),
+                 output,
+                 ..
+             } if output.contains(CANARY_TEXT) && written.as_deref() == Some("written\n") => Ok(()),

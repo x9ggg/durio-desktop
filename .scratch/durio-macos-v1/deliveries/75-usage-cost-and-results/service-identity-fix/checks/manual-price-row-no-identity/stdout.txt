@@ -1,0 +1,39 @@
+
+running 8 tests
+test prices::tests::exchange_rates_are_appended_per_currency_pair_and_checked_at_the_boundary ... ok
+test prices::tests::a_later_price_version_cannot_take_effect_before_it_is_saved ... FAILED
+test prices::tests::a_deleted_service_cannot_be_targeted_by_a_stale_price_form_for_its_namesake ... ok
+test prices::tests::concurrent_price_saves_serialize_versions_without_rewriting_either_rule ... FAILED
+test prices::tests::price_rules_are_appended_as_versions_of_their_scope_and_never_rewritten ... ok
+test prices::tests::price_rules_that_do_not_hold_are_refused_and_nothing_is_written ... ok
+test prices::tests::versions_follow_a_service_through_rename_and_restart_for_a_recreated_namesake ... FAILED
+test store::prices::tests::upgrading_only_recovers_run_service_identity_from_exact_saved_revisions_and_keeps_name_rules_unbound ... ok
+
+failures:
+
+---- prices::tests::a_later_price_version_cannot_take_effect_before_it_is_saved stdout ----
+
+thread 'prices::tests::a_later_price_version_cannot_take_effect_before_it_is_saved' (494541275) panicked at apps/desktop/src-tauri/src/prices/tests.rs:208:44:
+saved: PriceBook { rules: [PriceRule { service_id: None, model_service: "OpenDesign", model_id: "m1", protocol: "openai-responses", version: 1, currency: "USD", input_per_mtok: "1", cached_input_per_mtok: "0.1", output_per_mtok: "4", effective_at: 1000, note: "from the pricing page", saved_at: 1793942726403 }, PriceRule { service_id: None, model_service: "OpenDesign", model_id: "m1", protocol: "openai-responses", version: 2, currency: "USD", input_per_mtok: "2", cached_input_per_mtok: "0.1", output_per_mtok: "4", effective_at: 2000, note: "from the pricing page", saved_at: 1793942726404 }], rates: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- prices::tests::concurrent_price_saves_serialize_versions_without_rewriting_either_rule stdout ----
+
+thread 'prices::tests::concurrent_price_saves_serialize_versions_without_rewriting_either_rule' (494541276) panicked at apps/desktop/src-tauri/src/prices/tests.rs:171:5:
+assertion failed: rules.iter().all(|r| r.service_id == Some(1))
+
+---- prices::tests::versions_follow_a_service_through_rename_and_restart_for_a_recreated_namesake stdout ----
+
+thread 'prices::tests::versions_follow_a_service_through_rename_and_restart_for_a_recreated_namesake' (494542152) panicked at apps/desktop/src-tauri/src/prices/tests.rs:106:5:
+assertion `left == right` failed
+  left: (None, 2, "renamed")
+ right: (Some(1), 2, "renamed")
+
+
+failures:
+    prices::tests::a_later_price_version_cannot_take_effect_before_it_is_saved
+    prices::tests::concurrent_price_saves_serialize_versions_without_rewriting_either_rule
+    prices::tests::versions_follow_a_service_through_rename_and_restart_for_a_recreated_namesake
+
+test result: FAILED. 5 passed; 3 failed; 0 ignored; 0 measured; 780 filtered out; finished in 0.73s
+

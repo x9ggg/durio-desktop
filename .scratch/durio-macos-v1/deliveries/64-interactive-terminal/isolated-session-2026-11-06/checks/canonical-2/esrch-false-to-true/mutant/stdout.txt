@@ -1,0 +1,22 @@
+
+running 1 test
+test macos::tests::a_signal_error_proves_absence_only_for_esrch ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- macos::tests::a_signal_error_proves_absence_only_for_esrch stdout ----
+
+thread 'macos::tests::a_signal_error_proves_absence_only_for_esrch' (503744335) panicked at crates/platform/src/macos.rs:741:9:
+ESRCH is absence, never successful signal delivery
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    macos::tests::a_signal_error_proves_absence_only_for_esrch
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.00s
+

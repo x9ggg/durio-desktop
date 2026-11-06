@@ -1,0 +1,101 @@
+# 口径同 mutator-ts-2；补边界与顺序用例、去掉等价写法之后；costView.ts 全文件，usageView.ts 改动行 1,2,11,12,15,16,17,18,19,22,24,25,28,29,30,33,34,41,48,65,90,94,95,96,97,98,99；HEAD e4e29018562777942e2b805e029c6c08b92c4f4a + 工作区改动
+WARNING: 56 covered mutations selected in apps/desktop/src/costView.ts.
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/costView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification/Facts.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification/Opening.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/priceBookView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/usageView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/verificationView.edn
+KILLED    apps/desktop/src/costView.ts:39 <= -> <
+KILLED    apps/desktop/src/costView.ts:40 - -> +
+KILLED    apps/desktop/src/costView.ts:40 || -> &&
+KILLED    apps/desktop/src/costView.ts:40 - -> +
+KILLED    apps/desktop/src/costView.ts:41 delete -
+KILLED    apps/desktop/src/costView.ts:41 1 -> 0
+KILLED    apps/desktop/src/costView.ts:48 === -> !==
+KILLED    apps/desktop/src/costView.ts:48 && -> ||
+KILLED    apps/desktop/src/costView.ts:48 === -> !==
+KILLED    apps/desktop/src/costView.ts:48 && -> ||
+KILLED    apps/desktop/src/costView.ts:48 === -> !==
+KILLED    apps/desktop/src/costView.ts:51 delete !
+KILLED    apps/desktop/src/costView.ts:53 - -> +
+KILLED    apps/desktop/src/costView.ts:53 * -> /
+KILLED    apps/desktop/src/costView.ts:53 + -> -
+KILLED    apps/desktop/src/costView.ts:54 * -> /
+KILLED    apps/desktop/src/costView.ts:54 + -> -
+KILLED    apps/desktop/src/costView.ts:55 * -> /
+KILLED    apps/desktop/src/costView.ts:55 / -> *
+KILLED    apps/desktop/src/costView.ts:63 > -> >=
+KILLED    apps/desktop/src/costView.ts:73 delete !
+KILLED    apps/desktop/src/costView.ts:75 === -> !==
+KILLED    apps/desktop/src/costView.ts:75 || -> &&
+KILLED    apps/desktop/src/costView.ts:75 === -> !==
+KILLED    apps/desktop/src/costView.ts:75 || -> &&
+KILLED    apps/desktop/src/costView.ts:75 === -> !==
+KILLED    apps/desktop/src/costView.ts:78 === -> !==
+KILLED    apps/desktop/src/costView.ts:84 !== -> ===
+KILLED    apps/desktop/src/costView.ts:87 === -> !==
+KILLED    apps/desktop/src/costView.ts:87 && -> ||
+KILLED    apps/desktop/src/costView.ts:87 === -> !==
+KILLED    apps/desktop/src/costView.ts:90 * -> /
+KILLED    apps/desktop/src/costView.ts:95 === -> !==
+KILLED    apps/desktop/src/costView.ts:101 === -> !==
+KILLED    apps/desktop/src/costView.ts:103 === -> !==
+KILLED    apps/desktop/src/costView.ts:114 === -> !==
+KILLED    apps/desktop/src/costView.ts:114 0 -> 1
+KILLED    apps/desktop/src/costView.ts:115 === -> !==
+KILLED    apps/desktop/src/costView.ts:116 - -> +
+KILLED    apps/desktop/src/costView.ts:117 === -> !==
+KILLED    apps/desktop/src/costView.ts:117 0 -> 1
+KILLED    apps/desktop/src/costView.ts:120 === -> !==
+KILLED    apps/desktop/src/costView.ts:121 === -> !==
+KILLED    apps/desktop/src/costView.ts:121 0 -> 1
+KILLED    apps/desktop/src/costView.ts:127 > -> >=
+KILLED    apps/desktop/src/costView.ts:127 1 -> 0
+KILLED    apps/desktop/src/costView.ts:130 === -> !==
+KILLED    apps/desktop/src/costView.ts:137 + -> -
+KILLED    apps/desktop/src/costView.ts:137 0 -> 1
+KILLED    apps/desktop/src/costView.ts:142 === -> !==
+KILLED    apps/desktop/src/costView.ts:143 !== -> ===
+KILLED    apps/desktop/src/costView.ts:144 - -> +
+KILLED    apps/desktop/src/costView.ts:146 === -> !==
+KILLED    apps/desktop/src/costView.ts:146 0 -> 1
+KILLED    apps/desktop/src/costView.ts:147 === -> !==
+KILLED    apps/desktop/src/costView.ts:147 0 -> 1
+Function         Namespace  Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------
+iso              costView        0         0          0      0    n/a
+money            costView        0         0          0      0    n/a
+attemptCost      costView       14         0          0     14 100.0%
+attemptCostLines costView        3         0          0      3 100.0%
+billable         costView        7         0          0      7 100.0%
+conversionLines  costView        7         0          0      7 100.0%
+convert          costView        5         0          0      5 100.0%
+costSummaryLines costView       12         0          0     12 100.0%
+inEffect         costView        6         0          0      6 100.0%
+sum              costView        2         0          0      2 100.0%
+----------------------------------------------------------------------
+Total                           56         0          0     56  100.0%
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/costView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/store/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/store/verification/CoreStore.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification/Facts.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification/Opening.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/durio_desktop/verification/Verification.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/priceBookView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/usageView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.metrics/mutate/verificationView.edn
+Function      Namespace  Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------
+coverage      usageView       0         0          0     12    n/a
+readTaskUsage usageView       0         0          0      1    n/a
+requestUsage  usageView       0         0          0      0    n/a
+summarize     usageView       0         0          0     12    n/a
+taskUsage     usageView       0         0          0      0    n/a
+-------------------------------------------------------------------
+Total                         0         0          0     25     n/a

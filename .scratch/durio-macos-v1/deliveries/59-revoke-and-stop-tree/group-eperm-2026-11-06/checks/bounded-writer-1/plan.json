@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-supervisor",
+    "--test",
+    "supervisor",
+    "a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held",
+    "--",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "check",
+  "inputs": [
+    "crates/platform",
+    "crates/supervisor",
+    "crates/protocol",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held"
+  ],
+  "timeoutMs": 40000,
+  "environment": "macOS arm64；单次有限 writer 诊断；真实 Supervisor/Seatbelt/Stop；合成控制凭证；临时错误边界日志，不作为变异比较"
+}

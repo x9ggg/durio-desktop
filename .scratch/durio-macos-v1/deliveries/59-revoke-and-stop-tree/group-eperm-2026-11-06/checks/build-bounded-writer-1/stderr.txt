@@ -1,0 +1,7 @@
+   Compiling security-framework v3.7.0
+   Compiling tokio v1.54.1
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/crates/protocol)
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/crates/platform)
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/crates/supervisor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.99s
+  Executable tests/supervisor.rs (target/debug/deps/supervisor-405c762ec475a6ac)

@@ -1,0 +1,305 @@
+{
+  "receipts": [
+    {
+      "file": "checks/ambient-before/receipt.json",
+      "sha256": "4e2622ff48b118325e107a431d931d2aee78b4b17ea15f2266d4f0f119b76db8",
+      "verdict": "PASS",
+      "phase": "red",
+      "tests": {
+        "the_callers_session_lists_the_caller_as_a_positive_process": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/canonical-2/esrch-false-to-true/baseline/receipt.json",
+      "sha256": "8faccf204a1fca0401f65f34577c212d9fceccae4af216baa41c2df451412469",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/canonical-2/esrch-false-to-true/mutant/receipt.json",
+      "sha256": "864891b48df6e7508625e9a232839215d87a2e9d313648b4b36bec2aa95c87ba",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "tests": {
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch": "failed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/canonical-2/esrch-false-to-true/restored/receipt.json",
+      "sha256": "bde57f87d09d5cdd4f66e2a03347f108c98221395c4ea3656739100c79765fd3",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/canonical-2/esrch-guard-equality/baseline/receipt.json",
+      "sha256": "7abea3fd0fbcd174149a5a955b80764b7cd85c0f9708b0c04f4506eb4dd73c33",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/canonical-2/esrch-guard-equality/mutant/receipt.json",
+      "sha256": "c142a03e0f83ce0864470a18bfb6f83d4b2c200e6dc177db8eef3fc6189d3731",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "tests": {
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch": "failed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/canonical-2/esrch-guard-equality/restored/receipt.json",
+      "sha256": "f561544e022be669baaa45e72eb3aa0082187f2d4f660ef3c4a7f2f65bb8af54",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/canonical-2/positive-pid-filter/baseline/receipt.json",
+      "sha256": "2bc5c843a3626247a2f07e3478fd4bc0e52408800a3cedc9ffafc1f1bc73cdbf",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "the_callers_session_lists_the_caller_as_a_positive_process": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/canonical-2/positive-pid-filter/mutant/receipt.json",
+      "sha256": "d21084a31c0020beb0335a8cf3c197ce7fc55c554a064186b10ee586ec6fe1c3",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "tests": {
+        "the_callers_session_lists_the_caller_as_a_positive_process": "failed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/canonical-2/positive-pid-filter/restored/receipt.json",
+      "sha256": "c260f3ef5f81e02378d2cc96526527a1a0523aa2324d62adc9f9c2048529c87d",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "the_callers_session_lists_the_caller_as_a_positive_process": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/clippy/receipt.json",
+      "sha256": "509ad6e33c2711753cbc521a9ff018401bc40eea779d4c785b753b675c64d19f",
+      "verdict": "PASS",
+      "phase": "check",
+      "tests": {},
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/coverage/receipt.json",
+      "sha256": "5f53563b04e76ef2ddfee5282e2a4f4021a6f6f62f53842106734871a5739661",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one": "passed",
+        "group::tests::a_member_that_cannot_be_inspected_leaves_the_stop_unconfirmed": "passed",
+        "group::tests::a_dead_listing_cannot_hide_a_live_member_after_a_denied_probe": "passed",
+        "group::tests::a_non_permission_probe_error_is_not_replaced_by_zombie_proof": "passed",
+        "group::tests::an_answering_group_hidden_by_two_listings_stays_unconfirmed": "passed",
+        "group::tests::an_owned_exit_does_not_reinterpret_other_failures": "passed",
+        "group::tests::an_owned_exit_is_confirmed_only_with_both_exit_and_group_proof": "passed",
+        "group::tests::an_unverified_recorded_leader_never_receives_a_signal": "passed",
+        "group::tests::changed_or_unverifiable_zombies_never_confirm_a_denied_probe": "passed",
+        "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted": "passed",
+        "group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline": "passed",
+        "group::tests::only_the_same_verified_zombies_in_both_snapshots_confirm_collection": "passed",
+        "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection": "passed",
+        "group::tests::cooperative_and_forced_exits_preserve_which_signal_finished_the_group": "passed",
+        "keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept": "passed",
+        "keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept": "passed",
+        "keychain::tests::a_missing_item_is_reported_as_missing": "passed",
+        "group::tests::without_a_grace_the_stop_is_a_kill_from_the_start": "passed",
+        "group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected": "passed",
+        "group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected": "passed",
+        "keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result": "passed",
+        "keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite": "passed",
+        "keychain::tests::any_other_status_is_kept_as_an_unclassified_failure": "passed",
+        "keychain::tests::only_success_is_ok_and_any_other_status_is_classified": "passed",
+        "keychain::tests::the_login_keychain_is_the_login_file_in_the_account_keychain_folder": "passed",
+        "keychain::tests::without_an_account_home_the_login_keychain_is_unavailable_as_no_such_keychain": "passed",
+        "macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path": "passed",
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch": "passed",
+        "macos::tests::an_interrupted_wait_retries_but_other_errors_do_not": "passed",
+        "macos::tests::bsd_identity_keeps_pid_group_and_the_full_microsecond_start": "passed",
+        "keychain::tests::a_read_looks_only_in_the_login_keychain_file": "passed",
+        "keychain::tests::a_new_item_is_added_to_the_login_keychain_file": "passed",
+        "keychain::tests::an_existing_item_is_updated_only_in_the_login_keychain_file": "passed",
+        "the_isolated_caller_session_probe": "skipped",
+        "an_absent_group_has_no_members_and_a_positive_init_leader_is_retained": "passed",
+        "the_callers_session_lists_the_caller_as_a_positive_process": "passed",
+        "a_known_finite_child_is_listed_in_its_own_session": "passed",
+        "term_reports_delivery_to_the_same_finite_child_group_and_retains_its_real_signal_exit": "passed",
+        "term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit": "passed",
+        "a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/session-green/receipt.json",
+      "sha256": "3acfa413f581baaca7605d6e046fa479aae84a8c9fb0d90a4759f16ff596ba49",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "the_isolated_caller_session_probe": "skipped",
+        "an_absent_group_has_no_members_and_a_positive_init_leader_is_retained": "passed",
+        "the_callers_session_lists_the_caller_as_a_positive_process": "passed",
+        "a_known_finite_child_is_listed_in_its_own_session": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/signal-before/receipt.json",
+      "sha256": "bb89f3900b370fa15b1f95af68d9cb51eaf17594f46744145a0f035f629b01ae",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit": "passed",
+        "a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/signal-green/receipt.json",
+      "sha256": "271968ee38343d1852f2a0faafdf2063fe9165a98341e9eb7348f24f9565345d",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one": "passed",
+        "group::tests::a_member_that_cannot_be_inspected_leaves_the_stop_unconfirmed": "passed",
+        "group::tests::a_dead_listing_cannot_hide_a_live_member_after_a_denied_probe": "passed",
+        "group::tests::a_non_permission_probe_error_is_not_replaced_by_zombie_proof": "passed",
+        "group::tests::an_answering_group_hidden_by_two_listings_stays_unconfirmed": "passed",
+        "group::tests::an_owned_exit_does_not_reinterpret_other_failures": "passed",
+        "group::tests::an_owned_exit_is_confirmed_only_with_both_exit_and_group_proof": "passed",
+        "group::tests::an_unverified_recorded_leader_never_receives_a_signal": "passed",
+        "group::tests::changed_or_unverifiable_zombies_never_confirm_a_denied_probe": "passed",
+        "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted": "passed",
+        "group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline": "passed",
+        "group::tests::only_the_same_verified_zombies_in_both_snapshots_confirm_collection": "passed",
+        "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection": "passed",
+        "group::tests::cooperative_and_forced_exits_preserve_which_signal_finished_the_group": "passed",
+        "keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept": "passed",
+        "keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept": "passed",
+        "keychain::tests::a_missing_item_is_reported_as_missing": "passed",
+        "group::tests::without_a_grace_the_stop_is_a_kill_from_the_start": "passed",
+        "group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected": "passed",
+        "group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected": "passed",
+        "keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result": "passed",
+        "keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite": "passed",
+        "keychain::tests::any_other_status_is_kept_as_an_unclassified_failure": "passed",
+        "keychain::tests::only_success_is_ok_and_any_other_status_is_classified": "passed",
+        "keychain::tests::the_login_keychain_is_the_login_file_in_the_account_keychain_folder": "passed",
+        "keychain::tests::without_an_account_home_the_login_keychain_is_unavailable_as_no_such_keychain": "passed",
+        "macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path": "passed",
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch": "passed",
+        "macos::tests::an_interrupted_wait_retries_but_other_errors_do_not": "passed",
+        "macos::tests::bsd_identity_keeps_pid_group_and_the_full_microsecond_start": "passed",
+        "keychain::tests::a_read_looks_only_in_the_login_keychain_file": "passed",
+        "keychain::tests::an_existing_item_is_updated_only_in_the_login_keychain_file": "passed",
+        "keychain::tests::a_new_item_is_added_to_the_login_keychain_file": "passed",
+        "term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit": "passed",
+        "a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end": "passed"
+      },
+      "unchangedDuringRun": true
+    },
+    {
+      "file": "checks/signal-green-with-group/receipt.json",
+      "sha256": "56512d1f2fe41f44f3230d139e3ac8cb77da9ca7ccbe6191638bfaaf85780ef9",
+      "verdict": "PASS",
+      "phase": "green",
+      "tests": {
+        "group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one": "passed",
+        "group::tests::a_dead_listing_cannot_hide_a_live_member_after_a_denied_probe": "passed",
+        "group::tests::a_member_that_cannot_be_inspected_leaves_the_stop_unconfirmed": "passed",
+        "group::tests::a_non_permission_probe_error_is_not_replaced_by_zombie_proof": "passed",
+        "group::tests::an_answering_group_hidden_by_two_listings_stays_unconfirmed": "passed",
+        "group::tests::an_owned_exit_does_not_reinterpret_other_failures": "passed",
+        "group::tests::an_owned_exit_is_confirmed_only_with_both_exit_and_group_proof": "passed",
+        "group::tests::an_unverified_recorded_leader_never_receives_a_signal": "passed",
+        "group::tests::changed_or_unverifiable_zombies_never_confirm_a_denied_probe": "passed",
+        "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted": "passed",
+        "group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline": "passed",
+        "group::tests::only_the_same_verified_zombies_in_both_snapshots_confirm_collection": "passed",
+        "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection": "passed",
+        "group::tests::cooperative_and_forced_exits_preserve_which_signal_finished_the_group": "passed",
+        "keychain::tests::a_cancelled_or_refused_access_is_a_denial_with_its_status_kept": "passed",
+        "keychain::tests::a_keychain_that_cannot_be_used_is_unavailable_with_its_status_kept": "passed",
+        "keychain::tests::a_missing_item_is_reported_as_missing": "passed",
+        "group::tests::without_a_grace_the_stop_is_a_kill_from_the_start": "passed",
+        "group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected": "passed",
+        "group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected": "passed",
+        "keychain::tests::an_item_that_already_exists_is_overwritten_and_the_overwrite_decides_the_result": "passed",
+        "keychain::tests::any_other_add_result_is_the_write_result_without_an_overwrite": "passed",
+        "keychain::tests::any_other_status_is_kept_as_an_unclassified_failure": "passed",
+        "keychain::tests::only_success_is_ok_and_any_other_status_is_classified": "passed",
+        "keychain::tests::the_login_keychain_is_the_login_file_in_the_account_keychain_folder": "passed",
+        "keychain::tests::without_an_account_home_the_login_keychain_is_unavailable_as_no_such_keychain": "passed",
+        "macos::tests::a_missing_account_field_is_an_error_and_a_present_one_is_that_path": "passed",
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch": "passed",
+        "macos::tests::an_interrupted_wait_retries_but_other_errors_do_not": "passed",
+        "macos::tests::bsd_identity_keeps_pid_group_and_the_full_microsecond_start": "passed",
+        "keychain::tests::a_new_item_is_added_to_the_login_keychain_file": "passed",
+        "keychain::tests::an_existing_item_is_updated_only_in_the_login_keychain_file": "passed",
+        "keychain::tests::a_read_looks_only_in_the_login_keychain_file": "passed",
+        "term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit": "passed",
+        "term_reports_delivery_to_the_same_finite_child_group_and_retains_its_real_signal_exit": "passed",
+        "a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end": "passed"
+      },
+      "unchangedDuringRun": true
+    }
+  ],
+  "canonical": [
+    {
+      "file": "checks/canonical-2/esrch-false-to-true/report.json",
+      "sha256": "4a85868fb57aa267cf01a47d3ab1d9479cede0860e59000a98f1c399898f716b",
+      "verdict": "KILLED",
+      "killedBy": [
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch"
+      ]
+    },
+    {
+      "file": "checks/canonical-2/esrch-guard-equality/report.json",
+      "sha256": "5cacd6d16751da008e26740fde78e7efa088fa35a9503f66355fda301a91cf04",
+      "verdict": "KILLED",
+      "killedBy": [
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch"
+      ]
+    },
+    {
+      "file": "checks/canonical-2/positive-pid-filter/report.json",
+      "sha256": "1352c84063b26509f341f4c4433e24e22ebfc410c4f514fbc8db153f711e412e",
+      "verdict": "KILLED",
+      "killedBy": [
+        "the_callers_session_lists_the_caller_as_a_positive_process"
+      ]
+    }
+  ],
+  "newStaticMutationSites": 2,
+  "actualCanonicalKills": 3,
+  "classificationCanonicalKills": 2,
+  "historical49Unchanged": true,
+  "noOsMissingPidSignalClaim": true
+}

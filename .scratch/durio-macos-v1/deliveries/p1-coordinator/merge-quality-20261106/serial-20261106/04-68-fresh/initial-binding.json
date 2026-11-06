@@ -1,0 +1,17 @@
+{
+  "startedAt": "2026-11-06T08:52:19.173797+00:00",
+  "sourceRef": "refs/heads/codex/p1-fix-68-requirement-view",
+  "source": "102462425bb5a16972be3392e39bd3f862a2ea3f",
+  "sourceTree": "0492031705f52455c106b89b9691b169e2dbc2ab",
+  "mergerRef": "refs/heads/codex/p1-merge-68-requirement-view",
+  "integrationRef": "refs/heads/codex/p1-remaining",
+  "integration": "85defb3ad6492353170bc7bbddfbba4379a80fb9",
+  "integrationTree": "b1626f9ca52a6b6938e45b0451f64269a3f26bef",
+  "mergeBase": "2c413e4304068066192eb3e117cd327b1c0e883a",
+  "oldPrepared68Ref": {
+    "ref": "refs/codex/merge-quality/68-prepared-20261106",
+    "sha": "2089bb6ed276644dfbeec50afbda7f7569332c6e"
+  },
+  "sourceAndIntegrationWereCleanBeforeBranchCreation": true,
+  "scope": "No full/Rust checks until coordinator window. Preserve 59/68 open; old EPERM remains unresolved."
+}

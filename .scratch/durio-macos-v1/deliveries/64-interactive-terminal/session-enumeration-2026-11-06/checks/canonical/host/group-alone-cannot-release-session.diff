@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/terminal.rs
++++ apps/desktop/src-tauri/src/terminal.rs
+@@ -920,7 +920,7 @@
+ /// 进程组与会话里都已没有运行中的成员（查看失败不算）。
+ fn settled(platform: &impl Platform, group: u32) -> bool {
+     durio_platform::running_members(platform, group).is_ok_and(|r| r.is_empty())
+-        && session_empty(platform, group)
++        || session_empty(platform, group)
+ }
+ 
+ fn session_empty(platform: &impl Platform, session: u32) -> bool {

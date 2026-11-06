@@ -40,6 +40,10 @@ async fn connected() -> Host {
 
 /// 同 [`connected`]，但监督器本身经 `launcher` 启动（例如已在另一个 Seatbelt 边界内）。
 async fn connected_via(launcher: &[&str]) -> Host {
+    connected_scoped(launcher, true).await
+}
+
+async fn connected_scoped(launcher: &[&str], kill_on_drop: bool) -> Host {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().canonicalize().unwrap();
     let socket = root.join("s.sock");
@@ -61,7 +65,7 @@ async fn connected_via(launcher: &[&str]) -> Host {
         .envs(coverage_env())
         .env("SUPERVISOR_OWN_VAR", CANARY)
         .stdin(Stdio::null())
-        .kill_on_drop(true)
+        .kill_on_drop(kill_on_drop)
         .spawn()
         .unwrap();
     let (stream, _) = tokio::time::timeout(Duration::from_secs(10), listener.accept())
@@ -864,6 +868,133 @@ impl Host {
 }
 
 const SIZE: TermSize = TermSize { rows: 24, cols: 80 };
+
+/// 有限命令 scope 的监督器身份；失败时只 TERM 自己拉起且身份仍相同的正 PID，不使用 Child::kill 或组信号。
+struct FiniteOwner(durio_platform::ProcessIdentity);
+
+impl FiniteOwner {
+    fn of(host: &Host) -> Self {
+        let pid = host.child.id().unwrap();
+        let process = durio_platform::current()
+            .running_process(pid)
+            .unwrap()
+            .unwrap();
+        assert_eq!(process.identity.pid, pid);
+        Self(process.identity)
+    }
+}
+
+impl Drop for FiniteOwner {
+    fn drop(&mut self) {
+        let platform = durio_platform::current();
+        if platform
+            .running_process(self.0.pid)
+            .is_ok_and(|p| p.is_some_and(|p| p.identity == self.0))
+        {
+            let _ = platform.signal_process(self.0.pid, durio_platform::GroupSignal::Terminate);
+        }
+    }
+}
+
+async fn finite_exited(
+    host: &mut Host,
+    out: &mut Streamed,
+) -> (Option<ExecExit>, ProcessCollection) {
+    loop {
+        match host.next_frame().await {
+            SupervisorFrame::Output { stream, data, .. } => {
+                assert!(
+                    !data.is_empty(),
+                    "EOF ends a stream rather than producing empty output frames"
+                );
+                out.push(stream, data);
+            }
+            SupervisorFrame::Exited {
+                exit, collection, ..
+            } => return (exit, collection),
+            SupervisorFrame::Started { .. } => {}
+            other => panic!("finite command must retain its real result: {other:?}"),
+        }
+    }
+}
+
+#[tokio::test]
+async fn finite_interactive_input_and_output_keep_their_bytes_and_real_end() {
+    let mut host = connected_scoped(&[], false).await;
+    let _owner = FiniteOwner::of(&host);
+    for (exec_id, terminal) in [(81, None), (82, Some(SIZE))] {
+        let script = "read -r -t 2 first; printf 'FIRST:%s\\n' \"$first\"; \
+                      read -r -t 2 second; printf 'SECOND:%s\\n' \"$second\"; exit 4";
+        host.send(host.spawn(exec_id, script, terminal)).await;
+        host.send(SupervisorCommand::Input {
+            exec_id,
+            data: b"one\n".to_vec(),
+            close: false,
+        })
+        .await;
+        let mut out = Streamed::default();
+        host.output_until(&mut out, |o| {
+            Streamed::text(if terminal.is_some() {
+                &o.terminal
+            } else {
+                &o.stdout
+            })
+            .contains("FIRST:one")
+        })
+        .await;
+        host.send(SupervisorCommand::Input {
+            exec_id,
+            data: b"two\n".to_vec(),
+            close: true,
+        })
+        .await;
+        let (exit, collection) = finite_exited(&mut host, &mut out).await;
+        let text = Streamed::text(if terminal.is_some() {
+            &out.terminal
+        } else {
+            &out.stdout
+        });
+        assert!(
+            text.contains("SECOND:two"),
+            "both inputs reach the finite command: {text}"
+        );
+        assert_eq!(exit, Some(ExecExit::Code { code: 4 }));
+        assert_eq!(collection, ProcessCollection::Collected { forced: false });
+    }
+    assert!(host.hang_up().await.success());
+}
+
+#[tokio::test]
+async fn finite_interactive_boundary_failure_is_never_reported_as_an_executed_command() {
+    let mut host = connected_scoped(
+        &["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)"],
+        false,
+    )
+    .await;
+    let _owner = FiniteOwner::of(&host);
+    for (exec_id, terminal) in [(83, None), (84, Some(SIZE))] {
+        host.send(host.spawn(exec_id, "printf forbidden > ran.txt", terminal))
+            .await;
+        loop {
+            match host.next_frame().await {
+                SupervisorFrame::StartFailed { detail, .. } => {
+                    assert!(detail.contains("无法进入执行边界"), "{detail}");
+                    break;
+                }
+                SupervisorFrame::Output { data, .. } => {
+                    assert!(
+                        !data.is_empty(),
+                        "EOF ends a failed-boundary stream without empty frames"
+                    );
+                }
+                SupervisorFrame::Started { .. } => {}
+                other => panic!("a failed boundary must be reported before execution: {other:?}"),
+            }
+        }
+    }
+    assert!(!host.work.join("ran.txt").exists());
+    assert!(host.hang_up().await.success());
+}
 
 #[tokio::test]
 async fn a_terminal_process_gets_a_terminal_of_the_given_size_follows_a_resize_and_reads_input() {

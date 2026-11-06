@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "crapper",
+    "--no-coverage",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; installed local metric tools, exact Bash implementation and new JavaScript test fixture only; no language toolchain install or Rust/product checks; capability and complexity report only"
+}

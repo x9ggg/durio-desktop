@@ -1,0 +1,74 @@
+{
+  "reviewer": "fresh independent merger merge64_session; local pass on both axes, independent of implementation",
+  "recordedAt": "2026-11-06T04:30:56.456097+00:00",
+  "scope": {
+    "ticket": "ee36f8402c8d271dc683142a96a75648b869b833",
+    "integration": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+    "stagedTree": "c72c23767c88ead608bbd7f01008360456007a5c"
+  },
+  "standards": {
+    "newBlockingFindings": 0,
+    "sources": [
+      "AGENTS.md",
+      "docs/agents/testing.md",
+      "docs/agents/issue-tracker.md",
+      "docs/agents/domain.md",
+      "docs/agents/research.md",
+      "GLOSSARY.md",
+      "docs/adr/0002-native-seatbelt-boundary-over-vm.md",
+      "code-review SKILL.md smell baseline"
+    ],
+    "reason": "Product change is localized to positive PID filtering after the actual libproc prefix; existing interfaces and error propagation remain. Added fixture helpers preserve default cleanup behavior and turn it off only for bounded mutation scopes. Only ticket text conflicted; both histories retained. Archived raw evidence is unchanged."
+  },
+  "spec": {
+    "newBlockingFindings": 0,
+    "reason": "The public own-session regression records real EPERM before the fix and success after it. PID 1 remains legal, permission errors remain errors. Source review retains input/stop instance binding, session-wide pending collection, read-only settle, current 72 writer guards and current 59 child ownership. Current end-to-end checks are recorded separately rather than inferred from mutant counts.",
+    "remaining": [
+      "Ticket 64 stays open pending root acceptance and prerequisite 59 writer-readiness follow-up.",
+      "ESRCH false-to-true remains an explicit safe-coverage gap; signal_process only exposes TERM/KILL and cannot be used as a signal-0 probe. No signal to reaped, reusable or unowned PIDs.",
+      "Eight other survivors have only the limited explanations below, not a universal all-killed or equivalence conclusion."
+    ]
+  },
+  "survivorReview": [
+    {
+      "site": "macos.rs PROC_ALL_PIDS arg 0->1",
+      "assessment": "Retain six observed read-only controls as finite local evidence; no universal kernel claim."
+    },
+    {
+      "site": "macos.rs initialized PID buffer 0->1",
+      "assessment": "Only the kernel-written prefix is consumed; initialization does not enter the normal result."
+    },
+    {
+      "site": "macos.rs byte count multiplication->division",
+      "assessment": "A smaller initial byte budget increases retry/growth work; the successful result still uses the actual written prefix. No performance-bound equivalence claim."
+    },
+    {
+      "site": "macos.rs truncate division->multiplication",
+      "assessment": "On this implementation the untrimmed tail remains initialized zero and the new positive-PID filter removes it. This argument does not apply to the old unfiltered code."
+    },
+    {
+      "site": "macos.rs no-control-terminal return 0->1",
+      "assessment": "The syscall adapter accepts nonnegative results on this branch."
+    },
+    {
+      "site": "macos.rs TIOCSCTTY arg 0->1",
+      "assessment": "Retain only the independent new-PTY/new-session observations; other ownership cases are unproven."
+    },
+    {
+      "site": "interactive.rs output buffer initialization 0->1",
+      "assessment": "Only successfully read bytes are sent."
+    },
+    {
+      "site": "terminal.rs ended watch true->false",
+      "assessment": "Current restart consumer ignores watch Closed errors and rereads the stored end after notification or close; do not generalize to arbitrary consumers."
+    }
+  ],
+  "preservedIntegrationContracts": [
+    "59 refused requires Some(exit); None cannot pass the negative isolation self-check.",
+    "59 bounded-stop regressions and Gateway/host WNOWAIT observation precede actual collection/reaping.",
+    "72 persistent Pending keeps Review/Restore guarded; safe NotSettled replaces assumptions about missing results.",
+    "63 after_write remains cfg(test), after actual put/remove and before readback.",
+    "Migration order/source unchanged: 75=v33, 72=v34."
+  ],
+  "verificationState": "Static, provenance and archive audits plus read-only 2/2 passed. 22+2 current joint tests and normal fullhook are pending/in progress; see actual receipts and commit-binding, not this review, for their outcomes."
+}

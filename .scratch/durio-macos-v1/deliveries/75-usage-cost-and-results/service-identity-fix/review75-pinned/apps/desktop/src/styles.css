@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@theme inline {
+  --color-base: var(--bg-base);
+  --color-raised: var(--bg-raised);
+  --color-subtle: var(--bg-subtle);
+  --color-line: var(--line);
+  --color-primary: var(--fg-primary);
+  --color-body: var(--fg-body);
+  --color-muted: var(--fg-muted);
+  --color-faint: var(--fg-faint);
+  --color-brand: var(--ac-brand);
+  --color-active: var(--ac-active);
+  --color-ok: var(--ac-ok);
+  --color-err: var(--ac-err);
+  --color-durio: var(--durio);
+  --color-on-durio: var(--on-durio);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+body {
+  margin: 0;
+  background: var(--bg-base);
+  color: var(--fg-body);
+  font-family: var(--font-sans);
+}

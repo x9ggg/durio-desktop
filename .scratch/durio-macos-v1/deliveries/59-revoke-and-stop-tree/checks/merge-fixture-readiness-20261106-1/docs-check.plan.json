@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "pnpm",
+    "docs:check",
+    ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md",
+    ".prettierrc.json",
+    ".prettierignore",
+    "package.json",
+    "pnpm-lock.yaml",
+    "scripts/agent-checks/documents.mjs"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; existing project Node/pnpm; maintained ticket documentation only; no Rust or product check rerun"
+}

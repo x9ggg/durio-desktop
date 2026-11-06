@@ -1,0 +1,21 @@
+{
+  "recordedAt": "2026-11-06T08:57:24.495217+00:00",
+  "scope": "/Users/nineofour/.codex/worktrees/durio-p1-fix-68-requirement-view/Durio-desktop/target/debug/incremental",
+  "cacheRootIsRealDirectory": true,
+  "files": 8172,
+  "logicalBytes": 4339347592,
+  "duKiB": "4253652",
+  "symlinks": [],
+  "rawCoverageEvidenceCandidates": [],
+  "lsofExitCode": 1,
+  "openHandles": false,
+  "lsofStderrEmpty": true,
+  "sourceBuilderProcesses": [],
+  "reclaimAllowed": true,
+  "kept": [
+    "target/debug/deps",
+    "all binaries",
+    "coverage",
+    "all evidence"
+  ]
+}

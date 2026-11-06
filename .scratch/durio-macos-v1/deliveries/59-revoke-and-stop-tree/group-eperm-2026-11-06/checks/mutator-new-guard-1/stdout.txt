@@ -1,0 +1,26 @@
+KILLED    crates/platform/src/group.rs:168 && -> ||
+KILLED    crates/platform/src/group.rs:168 < -> <=
+Function               Namespace                         Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------------
+after_kill             durio_platform::group::GroupStop       0         0          0      0    n/a
+confirm_owned_group    durio_platform::group                  0         0          0      1    n/a
+cooperated             durio_platform::group                  0         0          0      5    n/a
+exited_group           durio_platform::group                  0         0          0      2    n/a
+exited_snapshot        durio_platform::group                  0         0          0      0    n/a
+listed_running         durio_platform::group                  0         0          0      1    n/a
+observed_running       durio_platform::group                  0         0          0      2    n/a
+running_members        durio_platform::group                  0         0          0      5    n/a
+running_or_unconfirmed durio_platform::group                  0         0          0      0    n/a
+session_running        durio_platform::group                  0         0          0      0    n/a
+session_within         durio_platform::group                  0         0          0      0    n/a
+signal                 durio_platform::group                  0         0          0      2    n/a
+signal_session         durio_platform::group                  0         0          0      0    n/a
+stop_group             durio_platform::group                  0         0          0      0    n/a
+stop_session           durio_platform::group                  0         0          0      0    n/a
+stop_within            durio_platform::group                  0         0          0      0    n/a
+stopped_within         durio_platform::group                  0         0          0      2    n/a
+unconfirmed            durio_platform::group                  0         0          0      1    n/a
+wait_to_poll           durio_platform::group                  0         0          0      0    n/a
+forced                 durio_platform::group                  2         0          0      6 100.0%
+---------------------------------------------------------------------------------------------------
+Total                                                         2         0          0     27  100.0%

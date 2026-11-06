@@ -1,0 +1,7 @@
+{
+  "recordedAt": "2026-11-06T07:41:36.223178+00:00",
+  "externalFinalizationDirectory": "/private/tmp/durio-merge-quality-finalization-20261106-kt_jvx0g",
+  "normalDocsCommitCapture": "/private/tmp/durio-merge-quality-finalization-20261106-kt_jvx0g/docs-commit",
+  "fastForwardCapture": "/private/tmp/durio-merge-quality-finalization-20261106-kt_jvx0g/fast-forward.json",
+  "reason": "Normal archive commit and FF outputs are stored outside the committed archive to keep the final tree clean without recursive commits; no check:evidence wrapper is used for git."
+}

@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -1232,7 +1232,7 @@
+             decided
+         };
+         self.wake_tools();
+-        self.changed(&decided.1.run_id);
++        self.changed(&decided.0.run_id);
+         Ok(answer_of(decided))
+     }
+ 

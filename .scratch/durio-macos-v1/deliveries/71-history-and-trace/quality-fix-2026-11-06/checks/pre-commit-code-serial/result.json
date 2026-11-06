@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-11-06T04:01:32.781461+00:00",
+  "commitCreated": false,
+  "gitCommitExitCode": 1,
+  "hookResult": {
+    "status": "FAIL",
+    "checks": "pnpm check",
+    "exitCode": 101
+  },
+  "explicitEnvironment": {
+    "RUST_TEST_THREADS": "1"
+  },
+  "firstFailedTest": "editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards",
+  "observed": "the child reports the outcome: expected marker absent at editor/tests.rs:1288",
+  "previousStopAndTerminalFailuresPassed": true,
+  "rustResult": "758 passed; 1 failed; 18 ignored; 374.53s",
+  "outputSha256": "c8897e951595ed2dd3c9f65b8340e3b38c9827b1f9a6d7c951115f6ca04e8ba6",
+  "headAfter": "ed7f19e0789afbabb4770754b488230e1cd8f9ec",
+  "stagedTreeAfter": "7d8be9d707f0ad0e0395c3e18d22f550115f144b"
+}

@@ -1,0 +1,41 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/verificationView.test.ts",
+    "apps/desktop/src/runView.test.ts",
+    "apps/desktop/src/usageView.test.ts",
+    "apps/desktop/src/costView.test.ts",
+    "apps/desktop/src/modelServiceView.test.ts",
+    "apps/desktop/src/priceBookView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/verificationView.ts",
+    "apps/desktop/src/verificationView.test.ts",
+    "apps/desktop/src/runView.ts",
+    "apps/desktop/src/runView.test.ts",
+    "apps/desktop/src/usageView.ts",
+    "apps/desktop/src/usageView.test.ts",
+    "apps/desktop/src/costView.ts",
+    "apps/desktop/src/costView.test.ts",
+    "apps/desktop/src/modelServiceView.ts",
+    "apps/desktop/src/modelServiceView.test.ts",
+    "apps/desktop/src/priceBookView.ts",
+    "apps/desktop/src/priceBookView.test.ts",
+    "packages/protocol/src/index.ts",
+    "apps/desktop/package.json",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "requirement plan rows follow the current confirmation judgment and its invalidation reasons",
+    "requirement plan rows without a current judgment do not infer confirmation from a passing command",
+    "票 71: late reports are listed apart as not adopted and change none of the values",
+    "票 75: price scope follows the stable service through a rename and never a deleted namesake"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包固定 Node v26.13.0；68 需求视图与集成 71 usage／75 稳定服务价格视图；纯合成输入，无 GUI／模型／Keychain／默认宿主数据"
+}

@@ -1,0 +1,29 @@
+{
+  "priorReceiptOriginalRoot": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop",
+  "priorReceiptPath": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/writer-ready-2026-11-06/checks/green-writer/receipt.json",
+  "changedInputFiles": [
+    {
+      "path": "apps/desktop/src-tauri/src/supervisor.rs",
+      "prior": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c",
+      "current": "2ea84be294cf99928f079bfad01ac015f24de87d23ae36c9cf986ae2c84c6994"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/terminal/tests.rs",
+      "prior": "9441bdd10ce194f575d9450ecd6cd6588409e64fe67c587d262cbdf70f5205a3",
+      "current": "767b827527989e2e421011462677a3349c7c0d8e048c5cf27c9bbc87dbf34d8b"
+    },
+    {
+      "path": "crates/platform/src/macos.rs",
+      "prior": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+      "current": "e4aa36a34efcecfb87e7363ed341215c611fc05bca01e278cc80aee2cc52a582"
+    },
+    {
+      "path": "crates/supervisor/tests/supervisor.rs",
+      "prior": "04bf216663ce0ba74cacd6f8419918ae11de29de8a3304c5d84fdba0db17f648",
+      "current": "561b93c20cd7b57a54714157620fd12215b51cebc81bda05de747525e77871f3"
+    }
+  ],
+  "writerSourceSha256": "8eb6f191e27df10af5f8dfd7ea99d1b3f0b04b6d08d0af7908700711d787bbc5",
+  "reuse": "prior writer baseline/green retained as historical targeted behavior evidence; candidate fullhook will exercise writer again on current full tree",
+  "limits": "writer first fullhook failure causality not proven; no retrospective RED claim"
+}

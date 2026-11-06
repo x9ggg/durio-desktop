@@ -1,0 +1,369 @@
+{
+  "startedAt": "2026-11-06T09:57:31.847086+00:00",
+  "finishedAt": "2026-11-06T09:57:33.511461+00:00",
+  "verdict": "FAIL",
+  "checkCount": 57,
+  "failedChecks": [
+    "synthetic RED retains original production prefix and real failures"
+  ],
+  "checks": [
+    {
+      "name": "pinned source head and retained implementer ref",
+      "passed": true
+    },
+    {
+      "name": "pinned clean integration worktree",
+      "passed": true
+    },
+    {
+      "name": "integration is a real source ancestor",
+      "passed": true
+    },
+    {
+      "name": "all non-scratch code/inputs/configuration identical to full-checked code commit",
+      "passed": true,
+      "fileCount": 299
+    },
+    {
+      "name": "existing base content preserved except intended source and ticket",
+      "passed": true,
+      "changedExistingPaths": [
+        ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md",
+        "crates/platform/src/group.rs"
+      ],
+      "preservedExistingFiles": 17871
+    },
+    {
+      "name": "all added candidate content belongs to the new diagnostic archive",
+      "passed": true,
+      "addedFiles": 252
+    },
+    {
+      "name": "coordinator README/SYNC/map unchanged",
+      "passed": true
+    },
+    {
+      "name": "tracked product worktree bytes match pinned source",
+      "passed": true
+    },
+    {
+      "name": "full gate exact source and commit tree binding",
+      "passed": true
+    },
+    {
+      "name": "full gate staged path list matches actual normal commit",
+      "passed": true,
+      "pathCount": 249
+    },
+    {
+      "name": "full gate raw stdout hash",
+      "passed": true
+    },
+    {
+      "name": "full gate raw stderr hash",
+      "passed": true
+    },
+    {
+      "name": "raw full gate confirms PASS, Node counts and all Rust results",
+      "passed": true,
+      "nodePassCounts": [
+        "326",
+        "48",
+        "106"
+      ],
+      "rustResults": [
+        "ok. 775 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 126.42s",
+        "ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s",
+        "ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s",
+        "ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.01s",
+        "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s",
+        "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "name": "both inherited real writer cases actually passed",
+      "passed": true,
+      "lines": [
+        "test run_manager::tests::stop::a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_and_writes_no_more ... ok",
+        "test a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held ... ok"
+      ]
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: bounded-pair-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: bounded-writer-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: build-bounded-writer-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: build-fixed-supervisor-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: build-native-writer-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: clamp-baseline-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: clamp-mutant-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: clamp-restored-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: coverage-group-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: crapper-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: dependencies-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: dryer-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: green-bounded-observation-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: guard-and-to-or-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: guard-and-to-or-2",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: guard-deadline-le-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: guard-deadline-le-2",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: guard-manual-baseline-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: guard-manual-restored-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: guard-manual-restored-2",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: memory-writer-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: mutation-group-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: mutator-new-guard-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: mutator-scan-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: native-memory-writer-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: native-memory-writer-green-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "saved receipt artifacts and stable inputs: red-bounded-observation-1",
+      "passed": true,
+      "artifactErrors": []
+    },
+    {
+      "name": "frozen source/binary hashes: diagnostic/original-source-binding.json",
+      "passed": true,
+      "fileCount": 3
+    },
+    {
+      "name": "frozen source/binary hashes: diagnostic/bounded-1-artifact-binding.json",
+      "passed": true,
+      "fileCount": 5
+    },
+    {
+      "name": "frozen source/binary hashes: diagnostic/native-red-binding.json",
+      "passed": true,
+      "fileCount": 8
+    },
+    {
+      "name": "pre-diagnostic sources are exact original Git blobs",
+      "passed": true
+    },
+    {
+      "name": "synthetic RED retains original production prefix and real failures",
+      "passed": false
+    },
+    {
+      "name": "native GREEN and actual coverage retain identical production prefix",
+      "passed": true
+    },
+    {
+      "name": "actual lib-test coverage artifacts remain intact",
+      "passed": true,
+      "startedAt": "2026-11-06T09:08:26.105Z",
+      "finishedAt": "2026-11-06T09:08:28.168Z"
+    },
+    {
+      "name": "changed product functions satisfy recorded metrics",
+      "passed": true
+    },
+    {
+      "name": "native mechanism observations: native-memory-writer-1",
+      "passed": true
+    },
+    {
+      "name": "native mechanism observations: native-memory-writer-green-1",
+      "passed": true
+    },
+    {
+      "name": "saved comparison revalidated: clamp",
+      "passed": true,
+      "argv": [
+        "pnpm",
+        "check:evidence",
+        "compare",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-clamp-comparison.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/merge-group-eperm-20261106-1/compare-clamp.json"
+      ],
+      "exitCode": 0,
+      "verdict": "KILLED",
+      "killedBy": [
+        "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted"
+      ]
+    },
+    {
+      "name": "saved comparison revalidated: and-to-or",
+      "passed": true,
+      "argv": [
+        "pnpm",
+        "check:evidence",
+        "compare",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-and-to-or-comparison-2.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/merge-group-eperm-20261106-1/compare-and-to-or.json"
+      ],
+      "exitCode": 0,
+      "verdict": "KILLED",
+      "killedBy": [
+        "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted"
+      ]
+    },
+    {
+      "name": "saved comparison revalidated: deadline-le",
+      "passed": true,
+      "argv": [
+        "pnpm",
+        "check:evidence",
+        "compare",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-deadline-le-comparison-2.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/merge-group-eperm-20261106-1/compare-deadline-le.json"
+      ],
+      "exitCode": 0,
+      "verdict": "KILLED",
+      "killedBy": [
+        "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted"
+      ]
+    },
+    {
+      "name": "saved comparison revalidated: and-to-or-invalid",
+      "passed": true,
+      "argv": [
+        "pnpm",
+        "check:evidence",
+        "compare",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-and-to-or-comparison.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/merge-group-eperm-20261106-1/compare-and-to-or-invalid.json"
+      ],
+      "exitCode": 1,
+      "verdict": "INVALID",
+      "killedBy": []
+    },
+    {
+      "name": "saved comparison revalidated: deadline-le-invalid",
+      "passed": true,
+      "argv": [
+        "pnpm",
+        "check:evidence",
+        "compare",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-deadline-le-comparison.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/merge-group-eperm-20261106-1/compare-deadline-le-invalid.json"
+      ],
+      "exitCode": 1,
+      "verdict": "INVALID",
+      "killedBy": []
+    },
+    {
+      "name": "normal final source documentation commit exact tree/raw binding",
+      "passed": true
+    }
+  ]
+}

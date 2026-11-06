@@ -659,14 +659,14 @@ fn insert_turn_and_run(
         "INSERT INTO run (id, task_id, turn_id, agent_instance_id, project_id, workspace_id, workspace_root,
             agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id, protocol,
             upstream_base_url, relay_endpoint, credential_source, status, accepted_at, model_source,
-            model_parameters)
+            model_parameters, model_service_id)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'accepted', ?18,
-            ?19, ?20)",
+            ?19, ?20, ?21)",
         params![
             new.run_id, chain.task, turn_id, chain.agent, project_id, new.workspace_id, root,
             b.agent_provider, b.sdk_package, b.sdk_version, b.adapter_version, b.model_service,
             b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, b.credential_source, now,
-            b.model_source.as_ref().map(json), b.parameters.as_ref().map(json)
+            b.model_source.as_ref().map(json), b.parameters.as_ref().map(json), b.service_id
         ],
     )?;
     Ok(turn_id)
@@ -675,7 +675,8 @@ fn insert_turn_and_run(
 fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<ProviderBinding> {
     conn.query_row(
         "SELECT agent_provider, sdk_package, sdk_version, adapter_version, model_service, model_id,
-            protocol, upstream_base_url, relay_endpoint, credential_source, model_source, model_parameters
+            protocol, upstream_base_url, relay_endpoint, credential_source, model_source, model_parameters,
+            model_service_id
          FROM run WHERE id = ?1",
         [run_id],
         binding_row,
@@ -684,8 +685,9 @@ fn binding(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<Provid
 
 fn binding_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProviderBinding> {
     let (agent_provider, sdk_package, sdk_version, adapter_version) = leading_text_columns(r)?;
-    let (model_source, parameters) = chosen_columns(r)?;
+    let (model_source, parameters, service_id) = chosen_columns(r)?;
     Ok(ProviderBinding {
+        service_id,
         agent_provider,
         sdk_package,
         sdk_version,
@@ -701,11 +703,15 @@ fn binding_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ProviderBinding> {
     })
 }
 
-/// Binding 查询的第 11、12 列：受理时选用的来源与交给 Provider 的参数（票 70，旧 Run 为缺失）。
-fn chosen_columns(
-    r: &rusqlite::Row<'_>,
-) -> rusqlite::Result<(Option<ModelSource>, Option<ModelParameters>)> {
-    Ok((parsed_json(r.get(10)?)?, parsed_json(r.get(11)?)?))
+type ChosenColumns = (Option<ModelSource>, Option<ModelParameters>, Option<i64>);
+
+/// Binding 查询的第 11–13 列：受理时选用的来源、参数与稳定服务身份（旧 Run 无依据时为缺失）。
+fn chosen_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<ChosenColumns> {
+    Ok((
+        parsed_json(r.get(10)?)?,
+        parsed_json(r.get(11)?)?,
+        r.get(12)?,
+    ))
 }
 
 /// 该 Run 的模型调用（按序号）及各自的 Attempt。
@@ -869,6 +875,7 @@ pub(super) mod tests {
             sdk_package: "@earendil-works/pi-coding-agent".into(),
             sdk_version: "1.4.0".into(),
             adapter_version: "0.1.0".into(),
+            service_id: None,
             model_service: "fake-upstream (test)".into(),
             model_id: "fake-model".into(),
             protocol: "openai-responses".into(),

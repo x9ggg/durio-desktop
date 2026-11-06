@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -1112,7 +1112,7 @@
+     fn stop_for(self: &Arc<Self>, run_id: &str, reason: &str) -> Result<StopAnswer, String> {
+         let stopped = {
+             let mut tools = unpoisoned(&self.gate.tools);
+-            if !self.is_live(run_id) {
++            if self.is_live(run_id) {
+                 None
+             } else if unpoisoned(&self.gate.stops)
+                 .insert(run_id.to_owned(), reason.to_owned())

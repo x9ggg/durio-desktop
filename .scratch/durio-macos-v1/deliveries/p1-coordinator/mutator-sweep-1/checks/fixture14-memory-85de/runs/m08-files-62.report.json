@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture14-memory-85de/runs/baseline-accepted/receipt.json",
+    "sha256": "8b457341a98431d93f65847f0792eb81f006d89e99bebf1259c662dc6b6728e8"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture14-memory-85de/runs/m08-files-62/receipt.json",
+    "sha256": "41e8976d252a4d6bde03886f13a3bb8f1626dae3eee57030fc0069f2dc1af7a7"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs"
+  ],
+  "failureContains": [
+    "accepted read keeps its number kind and in-step state"
+  ],
+  "killedBy": [
+    "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary"
+  ]
+}

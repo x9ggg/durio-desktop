@@ -1,0 +1,15 @@
+Scope: all 4 workspace projects
+✓ Lockfile passes supply-chain policies (verified 2h ago)
+Lockfile is up to date, resolution step is skipped
+Packages are cloned from the content-addressable store to the virtual store.
+  Content-addressable store is at: /Users/nineofour/Library/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Packages: +207
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 207, reused 207, downloaded 0, added 207, done
+
+devDependencies:
++ prettier 3.9.10
++ typescript 5.9.3
+
+Done in 998ms using pnpm v12.16.1

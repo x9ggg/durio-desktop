@@ -1,0 +1,6 @@
+Trying simple merge with 102462425bb5a16972be3392e39bd3f862a2ea3f
+Trying simple merge with 48a5fe95af782d17acea7bf089b64dec3bcacbd5
+Simple merge did not work, trying automatic merge.
+Auto-merging .scratch/durio-macos-v1/issues/71-history-and-trace.md
+Automated merge did not work.
+Should not be doing an octopus.

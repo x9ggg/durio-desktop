@@ -1,0 +1,7 @@
+[DEBUG-59-EPERM] killpg group=19920 signal=0 rc=-1 errno=Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+[DEBUG-59-EPERM] exited_info pid=19923 group=19920 status=2 start=1793953277.654394
+[DEBUG-59-EPERM] stop_group leader=19920 collection=Unconfirmed { kind: PermissionDenied, detail: "无法查看进程组成员：Operation not permitted (os error 1)", forced: true }
+[DEBUG-59-EPERM] killpg group=19920 signal=0 rc=-1 errno=Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+[DEBUG-59-EPERM] exited_info pid=19923 group=19920 status=2 start=1793953277.654394
+[DEBUG-59-EPERM] confirm_owned_group leader=19920 collection=Unconfirmed { kind: PermissionDenied, detail: "无法查看进程组成员：Operation not permitted (os error 1)", forced: true }
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令

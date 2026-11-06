@@ -1,0 +1,25 @@
+{
+  "recordedAt": "2026-11-06T05:56:32.564285+00:00",
+  "branch": "codex/p1-fix-50-child-report",
+  "preArchiveHead": "bdeca67981a59aae0dd20f0f430033a8b78a2ffc",
+  "codeCommit": "0e3fa0a544874462732bd20f300fc4a930704dfb",
+  "docsCommit": "bdeca67981a59aae0dd20f0f430033a8b78a2ffc",
+  "integrationBase": "8c9e81a00f19a1c167088d0aaafa78875e9c81a0",
+  "normalHookResult": "PASS",
+  "normalHookReceiptVerdictUnchanged": "SOURCE_CHANGED",
+  "normalHookBindingSha256": "c7b91295f2b13ec52b906ae719c8b7d5131cca14ae09a2b7af947218427db242",
+  "normalHookReceiptSha256": "efab5294f8298b376ff24468d840f88bb2e690b72c14e7355302ccefc051df0f",
+  "docsHookResult": "PASS / documents only",
+  "docsHookRawPath": "docs-commit-raw.txt",
+  "docsHookRawSha256": "4e4b53406ef21eda1675cd4710beed54cc842cb1795c27c9bc7fcbd12e582baa",
+  "all253NormalHookInputHashesStillMatch": true,
+  "originalRawEvidenceFilesStillMatch": 12,
+  "nonArchiveChangedPaths": [
+    "apps/desktop/src-tauri/src/editor/tests.rs"
+  ],
+  "sourceSha256": "8034f63a5fc7edc7640d0187e62207acb410b8dd6241ccaf944432c9ed04dd2c",
+  "minimumCodeDiff": "1\t1\tapps/desktop/src-tauri/src/editor/tests.rs",
+  "productStatusChanged": false,
+  "noFullGateRetry": true,
+  "noPushOrIntegrationWrite": true
+}

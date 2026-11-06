@@ -1,0 +1,7 @@
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop) bash .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/safe-group-tests.sh
+crates/platform/src/group.rs:168 && -> ||
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/target/mutation-workers/run-cf3d30be-150b-473e-8f9e-cb3290d3aae2/worker-0) bash .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/safe-group-tests.sh
+crates/platform/src/group.rs:168 < -> <=
++ (/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/target/mutation-workers/run-cf3d30be-150b-473e-8f9e-cb3290d3aae2/worker-0) bash .scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/safe-group-tests.sh
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.metrics/mutate/durio_platform/group.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.metrics/mutate/durio_platform/group/GroupStop.edn

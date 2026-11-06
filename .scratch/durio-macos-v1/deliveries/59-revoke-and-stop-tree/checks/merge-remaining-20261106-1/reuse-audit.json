@@ -1,0 +1,2413 @@
+{
+  "preservation": {
+    "count": 1440,
+    "changed": []
+  },
+  "attribution": {
+    "original59": 64,
+    "historicalMeasured39": 39,
+    "remaining59": 25,
+    "exactMultisetComplete": true,
+    "classification": {
+      "59:KILLED": 22,
+      "59:INVALID": 2,
+      "59:SURVIVED": 1,
+      "58:KILLED": 2
+    }
+  },
+  "remainingReports": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1051-01.report.json",
+      "sha256": "f51d536c8e91adf93a9fa2b6115853215097c779007b4a337443c9272ec86239",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1051-01/receipt.json",
+          "sha256": "b55681938379ff68ec24414eb7de74b67e47e05eda460e1fa0203b49bb754c05",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1082-02.report.json",
+      "sha256": "b1368dd6f2b16200b601bf75e793d74348059c96347df38c020291c98f8c8d14",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1082-02/receipt.json",
+          "sha256": "ac087ae306c27dadb2168f78f2bc3622a7c09153708f80524cb51c5747aa7c6c",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1082-03.report.json",
+      "sha256": "8720560c873a70f9c0f0841d268ca2e29f16830dc819458c30d67dad8e3fbcb8",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1082-03/receipt.json",
+          "sha256": "869a3d37ae0148c35bf6f0062d0e680a32305191112bb09eacf789f6d0ac538c",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1128-04.report.json",
+      "sha256": "36f3f43dd93923dbbf75bb7e8ce7797120caf475c58817411c32d6e21ea113a7",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1128-04/receipt.json",
+          "sha256": "5a5c199f19bec5c466b4bb4ff96385622d672392f8f6d644f1b0fbc60e91f2db",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1154-05.report.json",
+      "sha256": "7b11fb8021fcb56cea694edd05b2481be984355db7526b6c8f7a613c3db0e524",
+      "verdict": "INVALID",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": false,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-approve/receipt.json",
+          "sha256": "e262ed3a04497a01e0800e8524cdd4c3eb4083e5072ebfd55bdbb2cf0aa3606b",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1154-05/receipt.json",
+          "sha256": "9cfa20280ff10e46097cdf6ec25e6207c708ba2a537a333a2d53ce1a8c8b2b76",
+          "verdict": "COMPILE_ERROR",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1154-06.report.json",
+      "sha256": "8ae7a4b14e8209aba4f0edc5e1b94abf387037a8c75d62de355e93473bc54183",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::an_approval_revoked_after_authorization_but_before_dispatch_keeps_the_command_from_running"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-approve/receipt.json",
+          "sha256": "e262ed3a04497a01e0800e8524cdd4c3eb4083e5072ebfd55bdbb2cf0aa3606b",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1154-06/receipt.json",
+          "sha256": "0925bbaf54ed9484c492789efad0f6bd12e3ec3b404119bb6c7bf77684dbbb90",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1169-07.report.json",
+      "sha256": "39658faacbf6bcf9499211513059c833941ede9d050a528b4125805ba6f9ecee",
+      "verdict": "INVALID",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": false,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-approve/receipt.json",
+          "sha256": "e262ed3a04497a01e0800e8524cdd4c3eb4083e5072ebfd55bdbb2cf0aa3606b",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1169-07/receipt.json",
+          "sha256": "da880fc4eac126410ac4a24b1fd5150c0d0349747416debb16050ff2e11dc36e",
+          "verdict": "COMPILE_ERROR",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1185-08.report.json",
+      "sha256": "f6422cc697c2dc1d785486ac23ff0d53c0533f088897b6d2072384971005c3c2",
+      "verdict": "SURVIVED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": false,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-rule/receipt.json",
+          "sha256": "e0bdaf038226cf04402403d8eaf84a5c03ea28b4226570eeca4b6f58cfc46116",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1185-08/receipt.json",
+          "sha256": "6233c134863f59252d5323af2ff753c7e85537c3cbac71ee52ecbc3105a27974",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1768-09.report.json",
+      "sha256": "fb5b8c4ee09fd97ee09499aacbc46cd200114580bdd70c804451d33f09c6bf98",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1768-09/receipt.json",
+          "sha256": "3fd8e5263fc4164cc1a87271a7bd72df9d5deab79a652aa1018a1d0b972cc6fa",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1768-10.report.json",
+      "sha256": "31b82aaba5af6c98b27f5ea461691c454411c741b0fdc975e969aff979d34036",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1768-10/receipt.json",
+          "sha256": "5b55a8675253b474110273bff7397312f2aaa9784a453a024f787d5fe3c6d696",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1768-11.report.json",
+      "sha256": "431963f9a5e13fa9a262ab1133b1df30ccb8a5e1b07712e5a83ea162666c99f1",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1768-11/receipt.json",
+          "sha256": "5710f0e4c4cf6542daf4f77b1418671d3f6e63b9a8ad0ace34ec24bd57f66795",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1776-12.report.json",
+      "sha256": "713bf23267506c9d6fcc447d62abcf80abd02d6c373dea52fb0219ed4b540256",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1776-12/receipt.json",
+          "sha256": "6184f56c1ccb0a52d84504716cb7a829f98e023064acbeb41073519b1bd4fe6a",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1776-13.report.json",
+      "sha256": "46db74424b01cb35133cd894ff8cd67a31c069d7161e94660e6b87e1bdf9a50d",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1776-13/receipt.json",
+          "sha256": "2882156d851c1afa04b78008853b7b48d89e6bfed63387112e5f7006ebe14382",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1781-14.report.json",
+      "sha256": "4e38836b7b4b6dd1acbe8f34fcce74e77609a2c9693c1f5f346cb3087ff34497",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1781-14/receipt.json",
+          "sha256": "5332dd3781962d16c604f86d29a25904e2bd009750dbfdfa0e3d95fd694d09b0",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1781-15.report.json",
+      "sha256": "768934af8aabcfc047818c442b0f1d55c660911cf61560b73e0d3a2d588a4cb8",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1781-15/receipt.json",
+          "sha256": "8883d54469f49e4ad4bf29f940f1b0888cdc07131a4d5840faec3653a0056352",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2423-16.report.json",
+      "sha256": "18e712f60c6b249cf64d093ca9bb9d53a244915416994f5b4f2723fea8d2d26f",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2423-16/receipt.json",
+          "sha256": "2bb8b94056280148aa56320c3dedadfe34d635c1a305e34880f547cc35d16f83",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-58-rm-2426-17.report.json",
+      "sha256": "c514d4458c504641bbb363989b6a672b2ac16e94eca79a81dbb0174a5adf1c00",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+          "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-58-rm-2426-17/receipt.json",
+          "sha256": "4f6d241a9d528bab4874de31fbce515e129ccfc74cd54fe9f0b47143abcf192d",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-58-rm-2463-18.report.json",
+      "sha256": "92d694293dc7fbcb3c2f95d5c63497b2f0532ead65be1c1ba84e9780a15e988a",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::pause::a_pause_landing_after_the_last_wait_but_before_dispatch_keeps_the_command_back"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-pause/receipt.json",
+          "sha256": "405459d39de01c52f9381432d9324f4aeaa981e8701bca4f5eb10e8f7301e2a7",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-58-rm-2463-18/receipt.json",
+          "sha256": "8cee9e8b0e7253f9232052401052ed0c813cfbdc663c813da171e77a99d4569e",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-rm-2660-19.report.json",
+      "sha256": "eca8b28b4bea8433a5f02c1502c42740814bb41b13cba85e838f8a4907998687",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::settling_a_read_only_command_refreshes_its_originating_run_without_a_change_batch"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-baseline-notify/receipt.json",
+          "sha256": "1d51d7a1af6a98386bf06c85ab7611ce8ce7754a6e8099b47e41125e631de643",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-rm-2660-19/receipt.json",
+          "sha256": "3092a3223715249cfdcb6b8f7bee4b1b444a4db9aeef24d488514917149d6daa",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2663-20.report.json",
+      "sha256": "6580c280d639c78a8e0f91238d5a3cc35b347b308b5e16d7851a6cb0b9268002",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-hold/receipt.json",
+          "sha256": "a91725eb2ad7a441e2a836a546d9017e3cb72539f1038bd8b695d366716c1ca3",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2663-20/receipt.json",
+          "sha256": "d3ba3fc15a170454576c4efb3c3e14c165e10078dbed4a4e347a44905d0cd56c",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2678-21.report.json",
+      "sha256": "44fef77a5bc967cb7b48c554de6e4a4ebe8471741faef1f09386cd8fd3a90bf9",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/run_manager.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-hold/receipt.json",
+          "sha256": "a91725eb2ad7a441e2a836a546d9017e3cb72539f1038bd8b695d366716c1ca3",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2678-21/receipt.json",
+          "sha256": "e553783681e72d06fb5e983973c33d595c3251712f66eb153752e5b794fc2bd8",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-sup-324-22.report.json",
+      "sha256": "d03ff378eb178a1638cc4e7bad94e53994f427b39a5818a0b819498c7ec0d083",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/supervisor.rs"
+      ],
+      "killedBy": [
+        "supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-cancel/receipt.json",
+          "sha256": "c96420cf21a48a964f77c4311870de48f7831865b0caa7c35c1fac0d10022eb2",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-sup-324-22/receipt.json",
+          "sha256": "288cbb3d03ed0acc69bc3589615153acfb3fbe0be68fbe4a1669e50cdb4a3c10",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-sup-407-23.report.json",
+      "sha256": "470c0d9d54452ee970b158b8e79a3886347f38e2deff0ec038d62ef35b8595bb",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/supervisor.rs"
+      ],
+      "killedBy": [
+        "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-probe/receipt.json",
+          "sha256": "4236ef375170c7825b6cca5600f27a5e8dbeaf9882e34072778164188074ac69",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-sup-407-23/receipt.json",
+          "sha256": "7e09e14d9bb4f3e4262a022a3b537e7fd75a42cc98d49e92b89a56c528eb499b",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-sup-440-24.report.json",
+      "sha256": "6b24eeb4d7ee3f4f9a550c8d6105d83d938a52c326e629c805bc1dcd8569abc2",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/supervisor.rs"
+      ],
+      "killedBy": [
+        "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-baseline-probe/receipt.json",
+          "sha256": "e80d8a987fbe2e80d7743e244d45bcb44e1224aa204fc5da430b29fb1771de20",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-sup-440-24/receipt.json",
+          "sha256": "68bf63f2313065221fe6c7f312f076bb2f93e04ec2215858602293f179498adf",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-sup-440-25.report.json",
+      "sha256": "f55d0586ef623ce12a034ba9782f3a24aa65feae84fcd5141da3d6e50d8b616d",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/supervisor.rs"
+      ],
+      "killedBy": [
+        "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-baseline-probe/receipt.json",
+          "sha256": "e80d8a987fbe2e80d7743e244d45bcb44e1224aa204fc5da430b29fb1771de20",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-sup-440-25/receipt.json",
+          "sha256": "d923cd7362cf5ce9ab158b272301e691a248dab4681e3e4c9c441ea4b0c17367",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-sup-440-26.report.json",
+      "sha256": "07631cb4dabcad665ae211c378836cb9cedf620dee04cfb75a7862ac6bff9072",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/supervisor.rs"
+      ],
+      "killedBy": [
+        "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-baseline-probe/receipt.json",
+          "sha256": "e80d8a987fbe2e80d7743e244d45bcb44e1224aa204fc5da430b29fb1771de20",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-sup-440-26/receipt.json",
+          "sha256": "1ca5e71f66a5fe45076363ee05f20684658543840e82b82ef6a2ba9289cd4a1c",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r4-mutant-59-sup-440-27.report.json",
+      "sha256": "3e986489179be16e9d25f12e35c10603c31a3af20878b80ec40a9aa5fe1c2a61",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/supervisor.rs"
+      ],
+      "killedBy": [
+        "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r4-baseline-probe/receipt.json",
+          "sha256": "cd13b23f97deb8bb16ba7b3e624f9111c39eb23451eb2f5041e6a6e5e1f7843e",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r4-mutant-59-sup-440-27/receipt.json",
+          "sha256": "9c069f95940facadd77d1d33dccecc85e6643343316fedf8db0e6e9a9a3ee8f6",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    }
+  ],
+  "repair10": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-grace-boundary-r2.report.json",
+      "sha256": "8b5018618ff4cd08756141b5eb9fd5ece8f4ba5140cf1fda55c60523dfcf0508",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "crates/platform/src/group.rs"
+      ],
+      "killedBy": [
+        "group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-safe-3/receipt.json",
+          "sha256": "dae0f87cac21cb0be51b1ce321fde2056a08a5ba4c721c181177bc7ce4f9052f",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-grace-boundary-r2/receipt.json",
+          "sha256": "bb2f27eca1c3d8e30463f7a16ecd4d0060f561077dff3bfac87796f597115198",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-kill-boundary.report.json",
+      "sha256": "075a7e3dc1465a8bbf3d8a4a2f99a3dd329f5ab17d9f7fdef05cae42e29eb191",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "crates/platform/src/group.rs"
+      ],
+      "killedBy": [
+        "group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-safe-3/receipt.json",
+          "sha256": "dae0f87cac21cb0be51b1ce321fde2056a08a5ba4c721c181177bc7ce4f9052f",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-kill-boundary/receipt.json",
+          "sha256": "cb96ebce215480856012c85de3fe6163f09b41413811e28815e3bd2588706eb2",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-old-group-or.report.json",
+      "sha256": "a7c830adfd2065f8f4d3c62a5990362b349c99528d1528eddb8967d978c8d214",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "crates/platform/src/group.rs"
+      ],
+      "killedBy": [
+        "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-safe-3/receipt.json",
+          "sha256": "dae0f87cac21cb0be51b1ce321fde2056a08a5ba4c721c181177bc7ce4f9052f",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-old-group-or/receipt.json",
+          "sha256": "679bc947a82d0c34e2d2315bceadae92b09639add9f1375d9326c694d4e71fb8",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-old-group-and.report.json",
+      "sha256": "d4f638b636c3fc16b597c262c943e05fa371314c83ef3689f02ea7c37b21b579",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "crates/platform/src/group.rs"
+      ],
+      "killedBy": [
+        "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-safe-3/receipt.json",
+          "sha256": "dae0f87cac21cb0be51b1ce321fde2056a08a5ba4c721c181177bc7ce4f9052f",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-old-group-and/receipt.json",
+          "sha256": "321867154f5e600c80dd8c6b73dc6ea10d6fc6e1d5d6b476fb566c737d561f4e",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-eintr.report.json",
+      "sha256": "4b5e387b0d3824f5cd524c13360cdbfb4a78e40d7c5fdfe890ab041ddd6abb2e",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "crates/platform/src/macos.rs"
+      ],
+      "killedBy": [
+        "macos::tests::an_interrupted_wait_retries_but_other_errors_do_not"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-safe-3/receipt.json",
+          "sha256": "dae0f87cac21cb0be51b1ce321fde2056a08a5ba4c721c181177bc7ce4f9052f",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-eintr/receipt.json",
+          "sha256": "32b7460bebf8a1c7039a9b8a931f0e574eb5a88e1877a6125bd167fe21f7082f",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-relay-final-check.report.json",
+      "sha256": "a45deffea79114696e675ddf4d0dc1ca640e116f016005e598aeef9c7bd86de9",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/relay.rs"
+      ],
+      "killedBy": [
+        "relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-relay/receipt.json",
+          "sha256": "09d3108c0a70c311d388319eb105e222e35589551e5dd5d0ac09e3448be55bcd",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-relay-final-check/receipt.json",
+          "sha256": "660b43883c057a3286614a0f928c44ed722e1a8d288fe5f26c5d5b6096000d89",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-kill-fact.report.json",
+      "sha256": "264a5b19b10b853a462203d89d0de4a27227b73fd861811471e0bdda1096ac62",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "crates/platform/src/group.rs"
+      ],
+      "killedBy": [
+        "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-collection-final/receipt.json",
+          "sha256": "e422325da08f92280d287660c1a269a349d88650b77ddb76f30d5b6ed004d878",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-kill-fact/receipt.json",
+          "sha256": "386ca994ac36c6dabb21fcf4b7d775c9af99078a3c7cb1ccde85fbbb6ec7c38f",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-owned-group-proof.report.json",
+      "sha256": "60680df2d7d9b05112c06c4140fedd34227cebab53101715044e9d0424f04a55",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "crates/platform/src/group.rs"
+      ],
+      "killedBy": [
+        "group::tests::an_owned_exit_is_confirmed_only_with_both_exit_and_group_proof"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-collection-final/receipt.json",
+          "sha256": "e422325da08f92280d287660c1a269a349d88650b77ddb76f30d5b6ed004d878",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-owned-group-proof/receipt.json",
+          "sha256": "84b093b52f43717d80d378d8177233dcf5cf6a03cfb2410d955a0837c85d50d7",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-supervisor-wait.report.json",
+      "sha256": "20a31d53c9b3bd087148d90062e6f01475204b051f075d8cb109f0d9bab9c04c",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "crates/supervisor/src/main.rs"
+      ],
+      "killedBy": [
+        "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-supervisor-final/receipt.json",
+          "sha256": "919dc6db952bfe75d14a3c0ff76b7fc64f9c525df059ffb965f163667da0799a",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-supervisor-wait/receipt.json",
+          "sha256": "19d13323ee5b2a57a2349d3965be5249d2cde2e33b46204b0093284355e99da7",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-supervisor-recheck.report.json",
+      "sha256": "ecd61ba52db5152d448d172b68d332d9ac2f38af417a3eca369686b2debf877c",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "crates/supervisor/src/main.rs"
+      ],
+      "killedBy": [
+        "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/baseline-supervisor-final/receipt.json",
+          "sha256": "919dc6db952bfe75d14a3c0ff76b7fc64f9c525df059ffb965f163667da0799a",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/repair-2026-11-06/checks/manual-supervisor-recheck/receipt.json",
+          "sha256": "6640bda5e218ac09cfc0f14027ddaf18bec57069dfff9431b00cb0b4c60ae533",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    }
+  ],
+  "gateway9": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/compare-callers-cleanup-reaps.json",
+      "sha256": "1ddfe848a6947d83e4d3ba8cead8d1ffc977c2036b1c83bba36a5e47c1a90c4a",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/supervisor.rs"
+      ],
+      "killedBy": [
+        "supervisor::tests::a_supervisor_exit_wait_keeps_the_group_owned_until_collection"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/callers-baseline/receipt.json",
+          "sha256": "8839a461e25090eac5951e143f73c9e2d15121308981388b0f5dfb66d124ed93",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/callers-cleanup-reaps/receipt.json",
+          "sha256": "9150030ee902dd90c21d09c92cdd6f04132a1575217d809828d957fe0ff3745b",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/compare-callers-handshake-reaps.json",
+      "sha256": "115f8abd16a5eaef37ce38e4bd2fd105f6908e865b9399301c398aa3f59e41e3",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/supervisor.rs"
+      ],
+      "killedBy": [
+        "supervisor::tests::an_early_supervisor_exit_collects_its_finite_descendant_before_returning"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/callers-baseline/receipt.json",
+          "sha256": "8839a461e25090eac5951e143f73c9e2d15121308981388b0f5dfb66d124ed93",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/callers-handshake-reaps/receipt.json",
+          "sha256": "b830f205f403431ae9ec6d22cff6497d22d2eb316f4a1e78661acf973c4348c2",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/compare-inverse-owned-child-guard.json",
+      "sha256": "e31314ad1d6e119d4e190b388beb3d16c91ca0c28ba3367095e8198371756065",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/gateway.rs"
+      ],
+      "killedBy": [
+        "gateway::tests::terminate_refuses_a_group_without_its_owned_child"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-baseline/receipt.json",
+          "sha256": "ce8a2cc0a1847e8521463f7c84d5732b3f52fadd6be989535c53547b96c1bec1",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-inverse-owned-child-guard/receipt.json",
+          "sha256": "63685ff6912df9991871453bb06fb6837c8ed294f4079135c809b619d4cb882a",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/compare-log-drain.json",
+      "sha256": "400ad50d8617d40e221d90928fe8e6a423120fd3a0e2283b0fa82231c5600a1a",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/gateway.rs"
+      ],
+      "killedBy": [
+        "gateway::tests::an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-log-drain-baseline/receipt.json",
+          "sha256": "c45087cf2c4a66cafb564e7c9f12da0a63db69a5e598780d99f5260fd1f8398a",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-log-drain-mutant/receipt.json",
+          "sha256": "a9cda39a14ad07128edb9047cc6cdfe86266267550ef3a3924010f8632e12b07",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/compare-monitor-reaps-before-collection.json",
+      "sha256": "37c020a2cb48ca9d5cfe7f9dad95c87f34093cb19c3cf16cd25cb034f5481e35",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/gateway.rs"
+      ],
+      "killedBy": [
+        "gateway::tests::an_exited_gateway_keeps_its_group_owned_until_its_finite_descendant_is_collected"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-baseline/receipt.json",
+          "sha256": "ce8a2cc0a1847e8521463f7c84d5732b3f52fadd6be989535c53547b96c1bec1",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-monitor-reaps-before-collection/receipt.json",
+          "sha256": "0927af8916ccb54fe77cfa4a9928aaa483f0df8df0bdbf6b2e18091672a2e163",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/compare-without-independent-wait.json",
+      "sha256": "537600c9798290c6fd9ea7514db879e1b8161308d18b90a2a12f6d6161821863",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/gateway.rs"
+      ],
+      "killedBy": [
+        "gateway::tests::terminate_rechecks_the_owned_exit_after_a_probe_denial"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-baseline/receipt.json",
+          "sha256": "ce8a2cc0a1847e8521463f7c84d5732b3f52fadd6be989535c53547b96c1bec1",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-without-independent-wait/receipt.json",
+          "sha256": "81de6b22f965afa0dae13478577cb3a542f7c53b8efbef4b9c3d304b49a304ed",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/compare-without-os-ownership.json",
+      "sha256": "15f3df7cc244e5ad22a3a02dae87e8823dfb971397fa203a97a1df2cec5a30d5",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/gateway.rs"
+      ],
+      "killedBy": [
+        "gateway::tests::terminate_does_not_signal_when_the_os_cannot_confirm_child_ownership"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-baseline/receipt.json",
+          "sha256": "ce8a2cc0a1847e8521463f7c84d5732b3f52fadd6be989535c53547b96c1bec1",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-without-os-ownership/receipt.json",
+          "sha256": "9d7439b5d629eac898d6b468cf6b2a2dd2c0f5f86f659279570f5c23aab460f5",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/compare-without-recheck.json",
+      "sha256": "8ffab71151ff63a07f59bc86e37a33e2bae834b19f215c0402edc2a25ad1520a",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/gateway.rs"
+      ],
+      "killedBy": [
+        "gateway::tests::terminate_rechecks_the_owned_exit_after_a_probe_denial"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-baseline/receipt.json",
+          "sha256": "ce8a2cc0a1847e8521463f7c84d5732b3f52fadd6be989535c53547b96c1bec1",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-without-recheck/receipt.json",
+          "sha256": "48e9b3ba10431df29afb324f26c466b9873a41a41909bcf2dd9bec4877942fb3",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/compare-wrong-forced-fact.json",
+      "sha256": "d9e64b50f9fedf81d58e96dd7162c4cbb723778ff653bfd2fa6e6cf88d796f43",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/gateway.rs"
+      ],
+      "killedBy": [
+        "gateway::tests::terminate_rechecks_the_owned_exit_after_a_probe_denial"
+      ],
+      "testStatusMatches": true,
+      "diagnosticsInRawStdout": true,
+      "receipts": {
+        "baseline": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-baseline/receipt.json",
+          "sha256": "ce8a2cc0a1847e8521463f7c84d5732b3f52fadd6be989535c53547b96c1bec1",
+          "verdict": "PASS",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        },
+        "mutant": {
+          "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/gateway-exit-fix-2026-11-06/checks/manual-wrong-forced-fact/receipt.json",
+          "sha256": "73bba737acf7e5c01a90cc129dac8fb9ddea59d79c7ffb7a10e65d867927ea8e",
+          "verdict": "TEST_FAILED",
+          "artifacts": {
+            "plan.json": true,
+            "stdout.txt": true,
+            "stderr.txt": true
+          },
+          "referenceHashMatches": true
+        }
+      }
+    }
+  ],
+  "missingExitGuard": {
+    "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/manual-missing-exit-guard.report.json",
+    "sha256": "84085f9668021a16bb27579488524de5a37d296ca7de9676a5775b76227d25dc",
+    "verdict": "KILLED",
+    "actualChanges": [
+      "apps/desktop/src-tauri/src/supervisor.rs"
+    ],
+    "killedBy": [
+      "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+    ],
+    "testStatusMatches": true,
+    "diagnosticsInRawStdout": true,
+    "receipts": {
+      "baseline": {
+        "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r4-baseline-probe/receipt.json",
+        "sha256": "cd13b23f97deb8bb16ba7b3e624f9111c39eb23451eb2f5041e6a6e5e1f7843e",
+        "verdict": "PASS",
+        "artifacts": {
+          "plan.json": true,
+          "stdout.txt": true,
+          "stderr.txt": true
+        },
+        "referenceHashMatches": true
+      },
+      "mutant": {
+        "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/manual-missing-exit-guard/receipt.json",
+        "sha256": "1981d8d696470161066a7a04f28abe9ed7fb48f5f0c3b8e4d96b290a83601216",
+        "verdict": "TEST_FAILED",
+        "artifacts": {
+          "plan.json": true,
+          "stdout.txt": true,
+          "stderr.txt": true
+        },
+        "referenceHashMatches": true
+      }
+    }
+  },
+  "indexedReceipts": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/baseline-1/receipt.json",
+      "sha256": "6f01eecb507351bdc1d507b5421324e1f11ef775b42642fffbeaa53355566ab7",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/baseline-approve/receipt.json",
+      "sha256": "74f3456f0246853a2fb221a150f736dc7dc6fa526b167c07205d5bbc776c249e",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/baseline-cancel/receipt.json",
+      "sha256": "7d0d2f9b595d40657fbe7a7450abfa53c50583dbae3ef8fed409afb53e8c4b2a",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/baseline-core/receipt.json",
+      "sha256": "32dcd8765fed02d950e516d287a1e5726106b5f90d4d268c5686d68881acdde5",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/baseline-hold/receipt.json",
+      "sha256": "57b902d3861534a802a4975dcd09092d6ea9834dd2b5fd31919fd3273bf5eb9e",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/baseline-pause/receipt.json",
+      "sha256": "038e6e44b4d5b804c436acf62d46bd91383a79fc0356e17f91c9c7bf34332ea0",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/baseline-probe/receipt.json",
+      "sha256": "c7e9a98f7789b361fc4b760f91c1e1f72588227d4e7d418cd78cce2f302936a0",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/baseline-rule/receipt.json",
+      "sha256": "0f6ebbba6fb275ab4ff758eb0b828d79099909eb93f5687389b932999c711586",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/coverage-harness/receipt.json",
+      "sha256": "35f25c7dc5cf5efe0e484ecd24248aa0546b3e5abd85a55109b87da7433b8e23",
+      "verdict": "COMPILE_ERROR",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/coverage-harness-2/receipt.json",
+      "sha256": "5aa43925b66ed5d917eaf108d094794a4e67357683e2f20037072a677d6ace93",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/green-unknown-exit/receipt.json",
+      "sha256": "9a2c3e43c68830a8cd8488f5b2107913178237e526a4b3c8fcef230276d18b2b",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/manual-missing-exit-guard/receipt.json",
+      "sha256": "1981d8d696470161066a7a04f28abe9ed7fb48f5f0c3b8e4d96b290a83601216",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/mutant-59-rm-1051-01/receipt.json",
+      "sha256": "adbf6128021b24e0a9d387ec335dc5984374b56f776c6e050d297de6bc609236",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/mutant-59-rm-1082-02/receipt.json",
+      "sha256": "baad53a228742deb3126b884e99f45aa40b0b2b1c8d9553a3127c6f82854f615",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/mutant-59-rm-1082-03/receipt.json",
+      "sha256": "9d61d00533dcfd8910a4472b7cbd88670f836801630eb18fd5b127615d991318",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-approve/receipt.json",
+      "sha256": "e262ed3a04497a01e0800e8524cdd4c3eb4083e5072ebfd55bdbb2cf0aa3606b",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-cancel/receipt.json",
+      "sha256": "c96420cf21a48a964f77c4311870de48f7831865b0caa7c35c1fac0d10022eb2",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+      "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-hold/receipt.json",
+      "sha256": "a91725eb2ad7a441e2a836a546d9017e3cb72539f1038bd8b695d366716c1ca3",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-pause/receipt.json",
+      "sha256": "405459d39de01c52f9381432d9324f4aeaa981e8701bca4f5eb10e8f7301e2a7",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-probe/receipt.json",
+      "sha256": "4236ef375170c7825b6cca5600f27a5e8dbeaf9882e34072778164188074ac69",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-rule/receipt.json",
+      "sha256": "e0bdaf038226cf04402403d8eaf84a5c03ea28b4226570eeca4b6f58cfc46116",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-58-rm-2426-17/receipt.json",
+      "sha256": "4f6d241a9d528bab4874de31fbce515e129ccfc74cd54fe9f0b47143abcf192d",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-58-rm-2463-18/receipt.json",
+      "sha256": "8cee9e8b0e7253f9232052401052ed0c813cfbdc663c813da171e77a99d4569e",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1051-01/receipt.json",
+      "sha256": "b55681938379ff68ec24414eb7de74b67e47e05eda460e1fa0203b49bb754c05",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1082-02/receipt.json",
+      "sha256": "ac087ae306c27dadb2168f78f2bc3622a7c09153708f80524cb51c5747aa7c6c",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1082-03/receipt.json",
+      "sha256": "869a3d37ae0148c35bf6f0062d0e680a32305191112bb09eacf789f6d0ac538c",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1128-04/receipt.json",
+      "sha256": "5a5c199f19bec5c466b4bb4ff96385622d672392f8f6d644f1b0fbc60e91f2db",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1154-05/receipt.json",
+      "sha256": "9cfa20280ff10e46097cdf6ec25e6207c708ba2a537a333a2d53ce1a8c8b2b76",
+      "verdict": "COMPILE_ERROR",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1154-06/receipt.json",
+      "sha256": "0925bbaf54ed9484c492789efad0f6bd12e3ec3b404119bb6c7bf77684dbbb90",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1169-07/receipt.json",
+      "sha256": "da880fc4eac126410ac4a24b1fd5150c0d0349747416debb16050ff2e11dc36e",
+      "verdict": "COMPILE_ERROR",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1185-08/receipt.json",
+      "sha256": "6233c134863f59252d5323af2ff753c7e85537c3cbac71ee52ecbc3105a27974",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1768-09/receipt.json",
+      "sha256": "3fd8e5263fc4164cc1a87271a7bd72df9d5deab79a652aa1018a1d0b972cc6fa",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1768-10/receipt.json",
+      "sha256": "5b55a8675253b474110273bff7397312f2aaa9784a453a024f787d5fe3c6d696",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1768-11/receipt.json",
+      "sha256": "5710f0e4c4cf6542daf4f77b1418671d3f6e63b9a8ad0ace34ec24bd57f66795",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1776-12/receipt.json",
+      "sha256": "6184f56c1ccb0a52d84504716cb7a829f98e023064acbeb41073519b1bd4fe6a",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1776-13/receipt.json",
+      "sha256": "2882156d851c1afa04b78008853b7b48d89e6bfed63387112e5f7006ebe14382",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1781-14/receipt.json",
+      "sha256": "5332dd3781962d16c604f86d29a25904e2bd009750dbfdfa0e3d95fd694d09b0",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1781-15/receipt.json",
+      "sha256": "8883d54469f49e4ad4bf29f940f1b0888cdc07131a4d5840faec3653a0056352",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2423-16/receipt.json",
+      "sha256": "2bb8b94056280148aa56320c3dedadfe34d635c1a305e34880f547cc35d16f83",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2660-19/receipt.json",
+      "sha256": "6430945736c8384bf2df3961d76be30cc5f7a178e45c177eb00f905f0ad4892c",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2663-20/receipt.json",
+      "sha256": "d3ba3fc15a170454576c4efb3c3e14c165e10078dbed4a4e347a44905d0cd56c",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2678-21/receipt.json",
+      "sha256": "e553783681e72d06fb5e983973c33d595c3251712f66eb153752e5b794fc2bd8",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-sup-324-22/receipt.json",
+      "sha256": "288cbb3d03ed0acc69bc3589615153acfb3fbe0be68fbe4a1669e50cdb4a3c10",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-sup-407-23/receipt.json",
+      "sha256": "7e09e14d9bb4f3e4262a022a3b537e7fd75a42cc98d49e92b89a56c528eb499b",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-baseline-notify/receipt.json",
+      "sha256": "1d51d7a1af6a98386bf06c85ab7611ce8ce7754a6e8099b47e41125e631de643",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-baseline-probe/receipt.json",
+      "sha256": "e80d8a987fbe2e80d7743e244d45bcb44e1224aa204fc5da430b29fb1771de20",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-rm-2660-19/receipt.json",
+      "sha256": "3092a3223715249cfdcb6b8f7bee4b1b444a4db9aeef24d488514917149d6daa",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-sup-440-24/receipt.json",
+      "sha256": "68bf63f2313065221fe6c7f312f076bb2f93e04ec2215858602293f179498adf",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-sup-440-25/receipt.json",
+      "sha256": "d923cd7362cf5ce9ab158b272301e691a248dab4681e3e4c9c441ea4b0c17367",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-sup-440-26/receipt.json",
+      "sha256": "1ca5e71f66a5fe45076363ee05f20684658543840e82b82ef6a2ba9289cd4a1c",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r3-mutant-59-sup-440-27/receipt.json",
+      "sha256": "6cb1e86fbafac63539dfe1fc17a37164b63b08aaec988a1e4ac39bc8f72472c7",
+      "verdict": "COMPILE_ERROR",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r4-baseline-probe/receipt.json",
+      "sha256": "cd13b23f97deb8bb16ba7b3e624f9111c39eb23451eb2f5041e6a6e5e1f7843e",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r4-mutant-59-sup-440-27/receipt.json",
+      "sha256": "9c069f95940facadd77d1d33dccecc85e6643343316fedf8db0e6e9a9a3ee8f6",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/red-unknown-exit/receipt.json",
+      "sha256": "0def06a1deafbefe0d44af674fb990e597aeede3e1d5a74f7c96d6591de05676",
+      "verdict": "TEST_FAILED",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/restored-final/receipt.json",
+      "sha256": "1a8eb265b28648c53dfcd284049190eaabf45aa8fda9225e9461f2d780abce6d",
+      "verdict": "PASS",
+      "artifacts": {
+        "plan.json": true,
+        "stdout.txt": true,
+        "stderr.txt": true
+      },
+      "indexHashMatches": true
+    }
+  ],
+  "sourceBindings": {
+    "ticket": {
+      "apps/desktop/src-tauri/src/supervisor.rs": true,
+      "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": true,
+      "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs": true
+    },
+    "integration": {
+      "apps/desktop/src-tauri/src/run_manager.rs": true,
+      "apps/desktop/src-tauri/src/gateway.rs": true,
+      "apps/desktop/src-tauri/src/review.rs": true,
+      "apps/desktop/src-tauri/src/restore.rs": true,
+      "apps/desktop/src-tauri/src/restore/tests.rs": true,
+      "apps/desktop/src-tauri/src/store.rs": true,
+      "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs": true,
+      ".scratch/durio-macos-v1/README.md": true,
+      ".scratch/durio-macos-v1/SYNC.md": true
+    },
+    "repairFinal": {
+      "crates/platform/src/group.rs": true,
+      "crates/platform/src/lib.rs": true,
+      "crates/platform/src/macos.rs": true,
+      "crates/supervisor/src/main.rs": true,
+      "apps/desktop/src-tauri/src/relay.rs": true
+    }
+  },
+  "migrations": {
+    "count": 34,
+    "ticket75": 33,
+    "ticket72": 34
+  },
+  "ruleVersionEquivalence": true,
+  "timerComparison": {
+    "backgroundUnderflow": true,
+    "mainObservableAssertion": true,
+    "extraComparisonVerdict": "INVALID"
+  },
+  "applicability": "当前三份票源码与原候选逐字节相同；集成只增加63 Restore测试接缝与边界覆盖。RM生产逻辑、59全部被测行、72持久Pending gate、Gateway WNOWAIT和平台收束均保留。旧r2的bounded测试后来只提取sleep配置并新增无批次通知用例；r3/r4补杀对应独立失效方式。历史32个原始失败标签不扩称为32份canonical，旧4S/timeout/两个编译INVALID按后续真实证据单独处置；10+9手工比较与本轮25点相互补充。实际OS/Seatbelt入口由本次定向与正常hook验证，有限协议夹具不能单独替代。",
+  "pass": true
+}

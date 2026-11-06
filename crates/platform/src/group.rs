@@ -159,7 +159,18 @@ async fn forced(
     let kill_ends = tokio::time::Instant::now() + kill_wait;
     let mut attempted = false;
     loop {
-        let running = running().map_err(|stopped| stopped.after_kill(attempted))?;
+        // 发过 Kill 后，退出中的成员可能暂时不能被核实。权限拒绝期间只在同一个截止内观察，
+        // 不追加信号，也不把拒绝当作已收束。
+        let running = match running() {
+            Err(GroupStop::Unconfirmed {
+                kind: io::ErrorKind::PermissionDenied,
+                ..
+            }) if attempted && tokio::time::Instant::now() < kill_ends => {
+                wait_to_poll(kill_ends).await;
+                continue;
+            }
+            observed => observed.map_err(|stopped| stopped.after_kill(attempted))?,
+        };
         if running.is_empty() {
             return Ok(GroupStop::Collected { forced: attempted });
         }
@@ -168,8 +179,13 @@ async fn forced(
         }
         send(GroupSignal::Kill).map_err(|stopped| stopped.after_kill(attempted))?;
         attempted = true;
-        tokio::time::sleep(KILL_POLL).await;
+        wait_to_poll(kill_ends).await;
     }
+}
+
+async fn wait_to_poll(deadline: tokio::time::Instant) {
+    let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+    tokio::time::sleep(KILL_POLL.min(remaining)).await;
 }
 
 /// 自有、尚未回收的组长经过独立退出等待后，只读核对此前的权限拒绝。组长确已退出且整个组的退出可核实才
@@ -321,6 +337,10 @@ mod tests {
         fail_on_read: Option<u32>,
         fail_after: Option<GroupSignal>,
         leader_exit: io::Result<bool>,
+        recorded_leader: Option<ProcessIdentity>,
+        leader_after_kill: Option<ProcessIdentity>,
+        observation_deadline: Option<tokio::time::Instant>,
+        deadline_observed: std::cell::Cell<bool>,
     }
 
     impl Stubborn {
@@ -343,6 +363,10 @@ mod tests {
                 fail_on_read: None,
                 fail_after: None,
                 leader_exit: Ok(false),
+                recorded_leader: None,
+                leader_after_kill: None,
+                observation_deadline: None,
+                deadline_observed: std::cell::Cell::new(false),
             }
         }
     }
@@ -361,12 +385,31 @@ mod tests {
                     .fail_after
                     .is_some_and(|signal| self.signals.borrow().contains(&signal))
             {
+                if self
+                    .observation_deadline
+                    .is_some_and(|deadline| tokio::time::Instant::now() >= deadline)
+                {
+                    assert!(
+                        !self.deadline_observed.replace(true),
+                        "an unconfirmed stop must not observe again after the kill deadline"
+                    );
+                }
                 return Err(io::Error::from(io::ErrorKind::PermissionDenied));
             }
-            if pid == 42
-                || self
-                    .exit_on
-                    .is_some_and(|signal| self.signals.borrow().contains(&signal))
+            if pid == 42 {
+                let identity = if self.signals.borrow().contains(&GroupSignal::Kill) {
+                    self.leader_after_kill.or(self.recorded_leader)
+                } else {
+                    self.recorded_leader
+                };
+                return Ok(identity.map(|identity| RunningProcess {
+                    identity,
+                    group: 42,
+                }));
+            }
+            if self
+                .exit_on
+                .is_some_and(|signal| self.signals.borrow().contains(&signal))
             {
                 return Ok(None);
             }
@@ -802,8 +845,11 @@ mod tests {
         assert!(platform.signals.borrow().is_empty());
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted() {
+        use std::future::Future;
+        use std::task::{Context, Poll, Waker};
+
         let plan = StopPlan {
             grace: Duration::ZERO,
             ..BRIEF
@@ -812,23 +858,165 @@ mod tests {
             fail_on_read: Some(2),
             ..Stubborn::running()
         };
+        let before_started = tokio::time::Instant::now();
         let unconfirmed = stop_group(&before, 42, Leader::Owned, plan).await;
         assert!(
             matches!(unconfirmed, GroupStop::Unconfirmed { forced: false, .. }),
             "{unconfirmed:?}"
         );
         assert!(before.signals.borrow().is_empty());
+        assert_eq!(before_started.elapsed(), Duration::ZERO);
 
-        let after = Stubborn {
-            fail_after: Some(GroupSignal::Kill),
+        for kill_wait in [BRIEF.kill_wait, Duration::from_millis(2)] {
+            let started = tokio::time::Instant::now();
+            let after = Stubborn {
+                fail_after: Some(GroupSignal::Kill),
+                observation_deadline: Some(started + kill_wait),
+                ..Stubborn::running()
+            };
+            let mut stopping = Box::pin(stop_group(
+                &after,
+                42,
+                Leader::Owned,
+                StopPlan { kill_wait, ..plan },
+            ));
+            let mut context = Context::from_waker(Waker::noop());
+            assert!(stopping.as_mut().poll(&mut context).is_pending());
+            let denied_at = KILL_POLL + Duration::from_micros(500);
+            tokio::time::advance(denied_at).await;
+            assert!(
+                stopping.as_mut().poll(&mut context).is_pending(),
+                "denial after a kill keeps observing inside the existing budget"
+            );
+            tokio::time::advance(kill_wait - denied_at).await;
+            let Poll::Ready(unconfirmed) = stopping.as_mut().poll(&mut context) else {
+                panic!("a denied observation must stop at the original kill deadline");
+            };
+            assert_eq!(
+                started.elapsed(),
+                kill_wait,
+                "a denied observation uses only the existing kill deadline"
+            );
+            assert_eq!(*after.signals.borrow(), vec![GroupSignal::Kill]);
+            assert!(
+                matches!(
+                    unconfirmed,
+                    GroupStop::Unconfirmed {
+                        kind: io::ErrorKind::PermissionDenied,
+                        forced: true,
+                        ..
+                    }
+                ),
+                "the attempted kill must survive loss of observation: {unconfirmed:?}"
+            );
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_denied_observation_after_a_kill_waits_for_the_actual_group_exit() {
+        let platform = Stubborn {
+            fail_on_read: Some(3),
+            exit_on: Some(GroupSignal::Kill),
             ..Stubborn::running()
         };
-        let unconfirmed = stop_group(&after, 42, Leader::Owned, plan).await;
-        assert_eq!(*after.signals.borrow(), vec![GroupSignal::Kill]);
-        assert!(
-            matches!(unconfirmed, GroupStop::Unconfirmed { forced: true, .. }),
-            "the attempted kill must survive loss of observation: {unconfirmed:?}"
+        let started = tokio::time::Instant::now();
+        let stopped = stop_group(
+            &platform,
+            42,
+            Leader::Owned,
+            StopPlan {
+                grace: Duration::ZERO,
+                ..BRIEF
+            },
+        )
+        .await;
+
+        assert_eq!(stopped, GroupStop::Collected { forced: true });
+        assert_eq!(started.elapsed(), KILL_POLL * 2);
+        assert_eq!(
+            *platform.signals.borrow(),
+            vec![GroupSignal::Kill],
+            "the denied interval only observes; it does not signal again"
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_recorded_leader_replaced_during_a_denied_observation_is_not_signalled_again() {
+        let recorded = zombie();
+        let platform = Stubborn {
+            fail_on_read: Some(4),
+            recorded_leader: Some(recorded),
+            leader_after_kill: Some(ProcessIdentity {
+                started_micros: recorded.started_micros + 1,
+                ..recorded
+            }),
+            ..Stubborn::running()
+        };
+        let stopped = stop_group(
+            &platform,
+            42,
+            Leader::Recorded(recorded),
+            StopPlan {
+                grace: Duration::ZERO,
+                ..BRIEF
+            },
+        )
+        .await;
+
+        assert!(
+            matches!(
+                stopped,
+                GroupStop::Unconfirmed {
+                    kind: io::ErrorKind::NotFound,
+                    forced: true,
+                    ..
+                }
+            ),
+            "the recovered observation must still check recorded identity: {stopped:?}"
+        );
+        assert_eq!(*platform.signals.borrow(), vec![GroupSignal::Kill]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_non_permission_error_after_a_kill_remains_immediate() {
+        for kind in [
+            io::ErrorKind::NotFound,
+            io::ErrorKind::Interrupted,
+            io::ErrorKind::Other,
+        ] {
+            let signals = RefCell::new(Vec::new());
+            let running = || {
+                if signals.borrow().is_empty() {
+                    Ok(vec![43])
+                } else {
+                    Err(GroupStop::Unconfirmed {
+                        kind,
+                        detail: "observation or identity failed".into(),
+                        forced: false,
+                    })
+                }
+            };
+            let send = |signal| {
+                signals.borrow_mut().push(signal);
+                Ok(())
+            };
+            let started = tokio::time::Instant::now();
+            let stopped = forced(&running, &send, BRIEF.kill_wait).await.unwrap_err();
+
+            assert!(
+                matches!(
+                    stopped,
+                    GroupStop::Unconfirmed {
+                        kind: actual,
+                        forced: true,
+                        ..
+                    } if actual == kind
+                ),
+                "{stopped:?}"
+            );
+            assert_eq!(started.elapsed(), KILL_POLL);
+            assert_eq!(*signals.borrow(), vec![GroupSignal::Kill]);
+        }
     }
 
     /// 票 59：列表里还没有那个刚 fork 出来的子进程，但 killpg(0) 仍能送达：不能据空列表报告已收束。

@@ -1,0 +1,10 @@
+{
+  "at": "2026-11-06T05:12:05.693200+00:00",
+  "worktree": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-fixture-readiness/Durio-desktop",
+  "scope": "read-only PPID=1, positive PID, command path or cwd under this worktree",
+  "matched": [],
+  "matchedCount": 0,
+  "signalsSent": [],
+  "cleanup": "none",
+  "lsofExitCode": 1
+}

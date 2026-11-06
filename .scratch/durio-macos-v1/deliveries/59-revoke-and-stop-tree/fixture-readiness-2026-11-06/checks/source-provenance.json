@@ -1,0 +1,269 @@
+{
+  "sourceWorktree": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop",
+  "sourceBranch": "codex/p1-fix-59-writer-ready",
+  "sourceHead": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+  "sourceStagedTree": "b4c2c177089608d414fc05338281bf8453d6271f",
+  "sourceStopPath": "apps/desktop/src-tauri/src/run_manager/tests/stop.rs",
+  "sourceStopHeadBlob": "ab3bcecc40247394924bf1bb4ad11e1dc7930a08",
+  "sourceStopStagedBlob": "99f6b2a2ff1f925be26cd3e93e37d719ffe1c395",
+  "sourceStopSha256": "8eb6f191e27df10af5f8dfd7ea99d1b3f0b04b6d08d0af7908700711d787bbc5",
+  "destinationWorktree": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-fixture-readiness/Durio-desktop",
+  "destinationBase": "fb985336d31d1d58c5407a45da19062d03667212",
+  "stopPreimageMatchedSourceHead": true,
+  "supervisorPreimageMatchedSourceHead": true,
+  "supervisorPreimageSha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c",
+  "sourceArchive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/writer-ready-2026-11-06",
+  "copiedArchive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-fixture-readiness/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/writer-ready-2026-11-06",
+  "copyMode": "byte-for-byte; original absolute paths and identities inside artifacts preserved",
+  "sourceFiles": [
+    {
+      "relativePath": "LOG.md",
+      "bytes": 5752,
+      "sha256": "df40f3134231cdf6fbb93e1115ced9e34199b5f99640ec1083a796550450488b"
+    },
+    {
+      "relativePath": "RESULT.md",
+      "bytes": 6756,
+      "sha256": "63432b208343f6a6ee5d0f59dc40b601b180735d009df0cfae0073f711a01f90"
+    },
+    {
+      "relativePath": "checks/baseline-writer/plan.json",
+      "bytes": 906,
+      "sha256": "7f9a9ba0dc15ec515acd126e4f2b5972d27f174160eda38dcddeb4be78619d6b"
+    },
+    {
+      "relativePath": "checks/baseline-writer/receipt.json",
+      "bytes": 37080,
+      "sha256": "6fe6b35071997e18f625301b326c6b3f364a374532a79ec66805fe148bbee825"
+    },
+    {
+      "relativePath": "checks/baseline-writer/stderr.txt",
+      "bytes": 690,
+      "sha256": "a2b5f8a6b57d8ecc70aab51b2a86bb6ae1ae8bdde528056461c2860e6a826daa"
+    },
+    {
+      "relativePath": "checks/baseline-writer/stdout.txt",
+      "bytes": 240,
+      "sha256": "02d9a24777ee3b741ba460b35b08e484ecd40b90e09da007deb6a0fec080a50f"
+    },
+    {
+      "relativePath": "checks/change.patch",
+      "bytes": 1547,
+      "sha256": "35b7cf4f240d1fb0600294379442bfe273f895972e3ef91091ea2d4e69769e0d"
+    },
+    {
+      "relativePath": "checks/crapper-no-coverage/plan.json",
+      "bytes": 484,
+      "sha256": "8fccb2b366ac9aaa9b2844d567279b4a39b2636272d527268291b46db0514c23"
+    },
+    {
+      "relativePath": "checks/crapper-no-coverage/receipt.json",
+      "bytes": 1652,
+      "sha256": "b907371abdfbbb454773ee4cd6239f76ed9ec0024e200f838f6d6ffd951fc5a2"
+    },
+    {
+      "relativePath": "checks/crapper-no-coverage/stderr.txt",
+      "bytes": 101,
+      "sha256": "066ddbf2fe958b5389b2104e78cae6828e7ea3ae7db0a22cc4eaaffece6ecfca"
+    },
+    {
+      "relativePath": "checks/crapper-no-coverage/stdout.txt",
+      "bytes": 4435,
+      "sha256": "d1112d93fdba2d22e2424107136d31f93dcd3d171c78b00a0f0a7dac66f3751c"
+    },
+    {
+      "relativePath": "checks/dryer/plan.json",
+      "bytes": 491,
+      "sha256": "dfdec095b1da5c38c8dad2e87f1e4aa39909e7a82caaa2839b4ebab55a2c582a"
+    },
+    {
+      "relativePath": "checks/dryer/receipt.json",
+      "bytes": 1661,
+      "sha256": "dca3b7e92e8a1dfab7252cce5bb1f646fe1023f21b48227ec5dc72094e8882bd"
+    },
+    {
+      "relativePath": "checks/dryer/stderr.txt",
+      "bytes": 100,
+      "sha256": "76fa16eb5e788be41434ffbec5593f5360b241223b1d2d6217eeec5c8e8ccacd"
+    },
+    {
+      "relativePath": "checks/dryer/stdout.txt",
+      "bytes": 31,
+      "sha256": "0b3c8989c7694f6c580fdff18178f5b9268b2d104d6a7b7e1e36be9f5d818740"
+    },
+    {
+      "relativePath": "checks/environment.json",
+      "bytes": 369,
+      "sha256": "3c9969839aa016a67e66abbaddb27b04d91373e431ff6e91390f7252ef6149a9"
+    },
+    {
+      "relativePath": "checks/format/plan.json",
+      "bytes": 440,
+      "sha256": "22d2c537c8c56fcc7c44bc382c77dba7c1d4456349f46057bdd296c6a5c321b0"
+    },
+    {
+      "relativePath": "checks/format/receipt.json",
+      "bytes": 1610,
+      "sha256": "e1d943ad676c9a47b4c3ac1811c1bb025b5dd4443dbc3b66c637b6444611d80e"
+    },
+    {
+      "relativePath": "checks/format/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "relativePath": "checks/format/stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "relativePath": "checks/green-writer/plan.json",
+      "bytes": 906,
+      "sha256": "7f9a9ba0dc15ec515acd126e4f2b5972d27f174160eda38dcddeb4be78619d6b"
+    },
+    {
+      "relativePath": "checks/green-writer/receipt.json",
+      "bytes": 37080,
+      "sha256": "e8ebb9a53b15e73ce12cb12cf6e53b87bdefe4f1f178659bfa1b0d8d05ae4e28"
+    },
+    {
+      "relativePath": "checks/green-writer/stderr.txt",
+      "bytes": 295,
+      "sha256": "bb42f47fda9e2d7dcdc185fd37c4394b7853573c16a98ff7441c39ff89620f29"
+    },
+    {
+      "relativePath": "checks/green-writer/stdout.txt",
+      "bytes": 239,
+      "sha256": "3df594fd713fcd86a772776f528349c1653abae3d341ce04fec1494ebf89e0cb"
+    },
+    {
+      "relativePath": "checks/incremental-cleanup.json",
+      "bytes": 9571,
+      "sha256": "94cb2a464d69450dd4013b9922bac208186b23b58f5029d170f431b5a850b522"
+    },
+    {
+      "relativePath": "checks/mutator-scan/plan.json",
+      "bytes": 477,
+      "sha256": "3d354fc56a08593a08772257f1288d2f69fc0b3d1090686bdf3768f962a4bbc2"
+    },
+    {
+      "relativePath": "checks/mutator-scan/receipt.json",
+      "bytes": 1645,
+      "sha256": "b19a839622f3c45b7438d995b7abd11719b56c11838af3d5bad5a9d226b06c4d"
+    },
+    {
+      "relativePath": "checks/mutator-scan/stderr.txt",
+      "bytes": 149,
+      "sha256": "1296da2a6a2d0d07dbb63e65f7dde2f923ab4eba6e19d846e955abacc90350c4"
+    },
+    {
+      "relativePath": "checks/mutator-scan/stdout.txt",
+      "bytes": 27,
+      "sha256": "23b1a985013505bb2c040aabb9af6fbd28fa9b38a32470a2a96e5ef0bcbd4020"
+    },
+    {
+      "relativePath": "checks/orphan-probe-diagnostic.json",
+      "bytes": 26229,
+      "sha256": "cd721b4e6e7547fe55f474f6b9580a912862a68058f22ea6d5491a02d9ebad95"
+    },
+    {
+      "relativePath": "checks/orphans-after-focused.json",
+      "bytes": 290,
+      "sha256": "0a3a8fe7608a6c7ebc6a8b9b8ca1219d46e0932505e9a7afcdee46e235d0359e"
+    },
+    {
+      "relativePath": "checks/orphans-after-fullhook-retry-1.json",
+      "bytes": 310,
+      "sha256": "d31213f73584e201e1783e718a2aa121fde1dbf991d18aa4007887ac8467806c"
+    },
+    {
+      "relativePath": "checks/pre-commit-code/after.json",
+      "bytes": 579,
+      "sha256": "45bde22723bd6c1ba09ef0f1254e27a39fca9104608a036308fee438f22382a1"
+    },
+    {
+      "relativePath": "checks/pre-commit-code/before.json",
+      "bytes": 550,
+      "sha256": "b1a8d4611d6644927aa6a07a01021da64fb27aac2037c9521be9e23f7fd63165"
+    },
+    {
+      "relativePath": "checks/pre-commit-code/output.txt",
+      "bytes": 67731,
+      "sha256": "7fcd7fd89b71d8f3495cb3c0d582dcd79197dd89764c5f675538bb15329d2d05"
+    },
+    {
+      "relativePath": "checks/pre-commit-code-retry-1/after.json",
+      "bytes": 995,
+      "sha256": "b72ba65cc166985355fcbc419bdf94d470549e41e4db980efd79eb34ac1ddd0e"
+    },
+    {
+      "relativePath": "checks/pre-commit-code-retry-1/before.json",
+      "bytes": 830,
+      "sha256": "cd682caacca58a506030683f981afd4f91ee775c2ca2ce7bec19696002775bd7"
+    },
+    {
+      "relativePath": "checks/pre-commit-code-retry-1/output.txt",
+      "bytes": 141554,
+      "sha256": "737bdc71c2d94f36a3c7e8fbfbb59b1b6f93143a0d9264c151af63cd90b54085"
+    },
+    {
+      "relativePath": "checks/ready-state.json",
+      "bytes": 407,
+      "sha256": "2824c124acd696af78c0204e02e05102fc9990164b23faaf3d5619801c7f1fcf"
+    },
+    {
+      "relativePath": "checks/summary.json",
+      "bytes": 1874,
+      "sha256": "f12b9f8e68d8a4f26ce1378694369798ce5b32179daf59dab25b403b62e70a5b"
+    },
+    {
+      "relativePath": "scripts/baseline-writer.json",
+      "bytes": 906,
+      "sha256": "7f9a9ba0dc15ec515acd126e4f2b5972d27f174160eda38dcddeb4be78619d6b"
+    },
+    {
+      "relativePath": "scripts/commit-code-message.txt",
+      "bytes": 365,
+      "sha256": "98a579d69b3427311c98649e97bac0eac5d4823cb609cc5a3e4cb398fee77f89"
+    },
+    {
+      "relativePath": "scripts/crapper-no-coverage.json",
+      "bytes": 484,
+      "sha256": "8fccb2b366ac9aaa9b2844d567279b4a39b2636272d527268291b46db0514c23"
+    },
+    {
+      "relativePath": "scripts/dryer.json",
+      "bytes": 491,
+      "sha256": "dfdec095b1da5c38c8dad2e87f1e4aa39909e7a82caaa2839b4ebab55a2c582a"
+    },
+    {
+      "relativePath": "scripts/format.json",
+      "bytes": 440,
+      "sha256": "22d2c537c8c56fcc7c44bc382c77dba7c1d4456349f46057bdd296c6a5c321b0"
+    },
+    {
+      "relativePath": "scripts/green-writer.json",
+      "bytes": 906,
+      "sha256": "7f9a9ba0dc15ec515acd126e4f2b5972d27f174160eda38dcddeb4be78619d6b"
+    },
+    {
+      "relativePath": "scripts/mutator-scan.json",
+      "bytes": 477,
+      "sha256": "3d354fc56a08593a08772257f1288d2f69fc0b3d1090686bdf3768f962a4bbc2"
+    }
+  ],
+  "sourceArchiveFileCount": 47,
+  "sourceArchiveBytes": 360152,
+  "sourceTicket": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop/.scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md",
+  "sourceTicketSha256": "51cfc94c6b78640dd1cd51ca5b2c2006595ddc81ef5b74d5cca56f4d51a013eb",
+  "sourceTicketSectionSha256": "61a6c7979e813104ec187fac4e0a2ed27d680fbaa4a33bf263f23b9206cf7352",
+  "sourceTicketSectionCopiedVerbatim": true,
+  "importedPatchSha256": "35b7cf4f240d1fb0600294379442bfe273f895972e3ef91091ea2d4e69769e0d",
+  "historicalSupervisorFailure": {
+    "output": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/writer-ready-2026-11-06/checks/pre-commit-code-retry-1/output.txt",
+    "sha256": "737bdc71c2d94f36a3c7e8fbfbb59b1b6f93143a0d9264c151af63cd90b54085",
+    "result": "763 passed; 1 failed; 18 ignored",
+    "failure": "ParseIntError { kind: Empty } at supervisor.rs:1245:57"
+  },
+  "scope": "test-only fixture readiness; source checkout read-only; copied records retain their historical status and do not claim this candidate passed"
+}

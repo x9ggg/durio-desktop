@@ -208,6 +208,7 @@ mod tests {
             sdk_package: "@earendil-works/pi-coding-agent".into(),
             sdk_version: "1.4.0".into(),
             adapter_version: "0.1.0".into(),
+            service_id: None,
             model_service: "first".into(),
             model_id: "model-a".into(),
             protocol: "openai-responses".into(),

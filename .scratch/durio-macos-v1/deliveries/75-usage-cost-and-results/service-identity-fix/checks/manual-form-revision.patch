@@ -1,0 +1,11 @@
+--- apps/desktop/src/priceBookView.ts
++++ apps/desktop/src/priceBookView.ts
+@@ -40,7 +40,7 @@
+ ): { request: NewPriceRule } | { error: string } {
+   const target = priceTarget(saved);
+   if (!target) return { error: '请先保存模型服务，再为该服务维护价格规则' };
+-  return timed({ ...form, serviceId: target.serviceId });
++  return timed({ ...form, serviceId: target.revision });
+ }
+ 
+ export const rateRequest = (form: RateForm): { request: NewExchangeRate } | { error: string } => timed(form);

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+    "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1768-10/receipt.json",
+    "sha256": "5b55a8675253b474110273bff7397312f2aaa9784a453a024f787d5fe3c6d696"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "stopping and releasing one run must leave another run's command untouched"
+  ],
+  "killedBy": [
+    "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched"
+  ]
+}

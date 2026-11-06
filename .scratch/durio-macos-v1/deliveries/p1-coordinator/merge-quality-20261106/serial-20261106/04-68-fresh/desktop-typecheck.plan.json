@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "pnpm",
+    "--filter",
+    "@durio/desktop",
+    "typecheck"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/tsconfig.json",
+    "apps/desktop/package.json",
+    "packages/protocol/src/index.ts",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；现有锁文件与依赖；仅桌面 TypeScript 类型检查，无 Rust／GUI／模型／宿主数据"
+}

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop",
+  "git": {
+    "head": "676479febb2c741e254f22417c06ad1bcbb8ab00",
+    "branch": "codex/p1-fix-59-group-eperm"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T09:09:46.058Z",
+  "finishedAt": "2026-11-06T09:09:46.158Z",
+  "plan": {
+    "argv": [
+      "dryer",
+      "--threshold",
+      "0.8",
+      "crates/platform/src/group.rs"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "crates/platform/src/group.rs",
+      "target/coverage/rust/lcov.info"
+    ],
+    "timeoutMs": 60000,
+    "environment": "only static local tool; uses actual newly captured platform group harness coverage; does not compile or run Rust"
+  },
+  "inputs": {
+    "crates/platform/src/group.rs": "b96a251630f11be1c2b64ee796fac38bfd8539af49ca0fe7ac7a665ef4d876fa",
+    "target/coverage/rust/lcov.info": "e1e0c4752fc8171039e3e0db1eb9b1a3e2b2202faf869f0bb7436f6b2f5e7648"
+  },
+  "inputsAfter": {
+    "crates/platform/src/group.rs": "b96a251630f11be1c2b64ee796fac38bfd8539af49ca0fe7ac7a665ef4d876fa",
+    "target/coverage/rust/lcov.info": "e1e0c4752fc8171039e3e0db1eb9b1a3e2b2202faf869f0bb7436f6b2f5e7648"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "65666e5b075de9a442800bfe8e31220d92b680f13f67cad6b6be3bf3773cf413",
+    "stdout.txt": "0b3c8989c7694f6c580fdff18178f5b9268b2d104d6a7b7e1e36be9f5d818740",
+    "stderr.txt": "c97c7517cf6da9d0a9bb87253af9aae92095a766c9b1a0f2234e7fdd8f0ea681"
+  }
+}

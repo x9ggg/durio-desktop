@@ -1,0 +1,24 @@
+# 59 writer 就绪前提修复行动日志
+
+- 2026-11-06：确认唯一责任工作树与分支 `codex/p1-fix-59-writer-ready`，干净基线 `5f48b50fc7c59b00c722a27407930c65f76bc388`；不写 integration／其他票／其他工作树。
+- 读取本树 AGENTS、领域／调研／检查／tracker 约定、59 责任票与 47 相关决议、共同简报及 `implement-spec`／`ub-mode`／`tdd`。当前协调指示覆盖旧简报 Co-Author、GUI、清理与推送默认项；只本地提交、无虚假署名。
+- 静态核对：`fake-model.mjs` 的 writer 子 shell 先 `trap '' TERM` 后首写 `durio-writer.log`，父 shell 独立写 `$!` 到 PID 文件；当前测试仅等待 shell 与 writer PID，缺少子 shell trap 完成的顺序事实。
+- 读取并哈希原 71 normal-hook 首失败：`/Users/nineofour/.codex/worktrees/durio-p1-fix-71-usage-metrics/Durio-desktop/.scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code/output.txt`；SHA-256 `568faf2ffd233a47b4fb90c021de4de237c5a97abc2231dfe5689127fbbe654a`。该例实际 `forced: false`、预期 `true`，总计 758 passed／1 failed／18 ignored；不重造首 RED，也不宣称已直接捕获该次失败的确切原因。
+- 先保存本树未改测试的单例 baseline，再做最小测试等待修正；旧用例可能 PASS，不能据此否认缺失前提，也不将其称作 RED。
+- 未改代码的本树定向 baseline PASS：1 passed／0 failed／0 ignored／781 filtered；编译 42.56s、测试 15.20s，回执 `checks/baseline-writer/receipt.json`。这不是有效 RED。
+- 只改既有 writer 用例：沿用 10s 有限上限与 25ms 轮询，等待非空日志后顺序调用 Stop；保留 shell 真实 exit 143／signal 15、forced=true、两个 PID 已退出及 200ms 后内容不变。未增加新 helper、用例或进程夹具。
+- 环境核对：macOS 27.2 build 26B123 arm64，cargo／rustc 1.99.1，宿主 Node v26.8.2，pnpm 12.16.1，固定执行 Node v26.13.0；RUST_TEST_THREADS 未设置。读取 printenv 因变量不存在以 exit 1 结束，非检查失败；后续用环境存在性直接记录。
+- 改后相同真实入口单例 PASS 1／0；输入前后哈希一致，源码 SHA-256 `8eb6f191e27df10af5f8dfd7ea99d1b3f0b04b6d08d0af7908700711d787bbc5`。`cargo fmt --all --check` PASS。
+- 静态工具仅改动测试文件：crapper --no-coverage 的本例 CC=2、CRAP N/A；dryer 0.8 无重复；mutator scan 明确排除测试，无产品变异点，不声称覆盖或杀死。原始输出与计划均保存在 checks／scripts。
+- 记录 trap→首写→非空等待成功→顺序 Stop 的真实控制顺序。保持原有退出／强制／不再写入断言，不新增无独立失效方式的用例。首失败因果局限及另一处端口 occupied 未归因事实单列。
+- 只更新责任票与本交付目录；责任票 State=open、Assignee 未变；docs:format／docs:check 责任票及 git diff --check PASS。所有修改范围已核对。
+- 定向后只读核对 PPID=1 且 cwd 在本树的进程为空；未发送清理信号。只暂存 stop.rs，暂存树 `b4c2c177089608d414fc05338281bf8453d6271f`；未运行最终 fullhook／commit，等协调者串行排程。
+- 协调者放行首个最终正常 hook；核对 HEAD=5f48b50f、暂存树=b4c2c177089608d414fc05338281bf8453d6271f 后，以 RUST_TEST_THREADS=4 运行正常 git commit／pre-commit，未重复已通过定向。原始完整输出在 checks/pre-commit-code/output.txt。
+- 首 hook 在 Rust 编译／链接因 No space left on device (os error 28) 失败，未进入本轮 Rust 测试，未产生提交；已立即向协调者报 FAIL 并释放排程。协议、格式、文档、类型、clippy、Node 检查通过不替代完整检查。输出 SHA-256=7fcd7fd89b71d8f3495cb3c0d582dcd79197dd89764c5f675538bb15329d2d05；不追认为产品失败或 RED。
+- 磁盘仅剩116Mi时，git write-tree创建index.lock失败，here-doc也无法创建临时文件；这些原始工具结果已通知协调者，未清洗hook输出。只读hash确认暂存blob=99f6b2a2ff1f925be26cd3e93e37d719ffe1c395，源码hash不变。
+- 收到明确授权后，仅清理本树 target/debug/incremental。清理前无活动Cargo/rustc，目录与祖先非symlink，内部无raw/coverage/receipt/output；68个既有可执行文件身份与字节数/mtime保持。checks/incremental-cleanup.json记录全部条件；没有删除其他树或缓存。
+- 空间恢复后保存首hook after.json：FAIL_INFRASTRUCTURE，HEAD与暂存树仍原值；未重跑fullhook。后续按协调者要求使用 CARGO_INCREMENTAL=0，并等待新放行窗口。
+- 协调者回收已整合空闲缓存并重新放行一次完整正常hook；核对同一HEAD／暂存树／源码及首ENOSPC原件hash后，采用 RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2。原始输出存 checks/pre-commit-code-retry-1/output.txt，既有定向不重复。
+- 完整重试进入782项desktop测试；writer用例PASS，最终763 passed／1 failed／18 ignored、120.18s。唯一失败 supervisor::tests::abandoning_a_handshake_ends_only_the_owned_finite_supervisor 在supervisor.rs:1245解析空PID时unwrap panic。输出SHA-256=737bdc71c2d94f36a3c7e8fbfbb59b1b6f93143a0d9264c151af63cd90b54085；已即时报FAIL／释放排程。
+- 重试after记录HEAD与暂存树仍原值，源码hash不变，结束仍约9.2GiB可用；无提交、无自动再次重试。只读核对finite-handshake脚本echo PID、等待方read成功即parse，没有修改其它fixture，后续交协调者决定范围与窗口。
+- 完整重试失败后，只读核对本树cwd下PPID=1进程：0个；未发送清理信号，明细checks/orphans-after-fullhook-retry-1.json。

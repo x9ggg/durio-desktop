@@ -1,0 +1,20 @@
+{
+  "runner_exit": 0,
+  "receipt_verdict": "TEST_FAILED",
+  "valid_command_complete": true,
+  "events": [
+    {
+      "measurement14": "command_started",
+      "pid": 24274,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/resume14-memory-85de",
+      "limit_seconds": 900
+    },
+    {
+      "measurement14": "command_complete",
+      "exit_code": 101,
+      "signals_sent": 0,
+      "elapsed_seconds": 26.382173708057962
+    }
+  ],
+  "receipt_sha256": "fd68501c1cc499ff23ce9b637920c463a3c85e4bf1470e110d2aade344d4aeed"
+}

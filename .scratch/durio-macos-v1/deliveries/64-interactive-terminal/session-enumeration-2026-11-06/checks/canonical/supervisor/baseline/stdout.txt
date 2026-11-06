@@ -1,0 +1,7 @@
+
+running 2 tests
+test finite_interactive_boundary_failure_is_never_reported_as_an_executed_command ... ok
+test finite_interactive_input_and_output_keep_their_bytes_and_real_end ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.42s
+

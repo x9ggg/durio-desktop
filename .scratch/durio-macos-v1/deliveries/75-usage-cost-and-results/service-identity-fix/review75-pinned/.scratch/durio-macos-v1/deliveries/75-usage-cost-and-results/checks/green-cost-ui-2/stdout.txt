@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+ok 1 - 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+  ---
+  duration_ms: 8.19475
+  type: 'test'
+  ...
+# Subtest: 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+ok 2 - 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+  ---
+  duration_ms: 9.029667
+  type: 'test'
+  ...
+# Subtest: 票 75: a late usage report is never priced and does not change the cost of the final report
+ok 3 - 票 75: a late usage report is never priced and does not change the cost of the final report
+  ---
+  duration_ms: 0.152416
+  type: 'test'
+  ...
+# Subtest: 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+ok 4 - 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+  ---
+  duration_ms: 0.214375
+  type: 'test'
+  ...
+# Subtest: 票 75: a scope adds known costs per currency and names the attempts it could not price
+ok 5 - 票 75: a scope adds known costs per currency and names the attempts it could not price
+  ---
+  duration_ms: 0.330417
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 508.302625

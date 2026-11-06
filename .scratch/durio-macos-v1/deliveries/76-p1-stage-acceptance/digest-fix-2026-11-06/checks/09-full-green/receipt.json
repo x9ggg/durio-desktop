@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-76-digest/Durio-desktop",
+  "git": {
+    "head": "93ec9d81b89402a73089b386ca2131cdc418334f",
+    "branch": "codex/p1-fix-76-digest"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T04:22:49.810Z",
+  "finishedAt": "2026-11-06T04:22:51.432Z",
+  "plan": {
+    "argv": [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+    ],
+    "expectedTests": [
+      "an external receipt keeps evidence files with matching basenames",
+      "an in-tree receipt preserves an existing partial-named evidence file",
+      "a nested receipt excludes only its staging file and keeps sorted same-named inputs",
+      "relative paths and an output directory alias exclude the actual in-tree staging file",
+      "empty evidence produces headers without a stdin digest",
+      "existing output files and directories are refused without changing them",
+      "a hash failure after one valid entry leaves no receipt or staging debris",
+      "a find failure cannot publish a complete-looking receipt",
+      "a sort failure cannot publish a complete-looking receipt",
+      "an existing dangling output symlink is refused and preserved",
+      "an output file created during hashing is preserved instead of overwritten"
+    ],
+    "timeoutMs": 10000,
+    "environment": "macOS arm64; host Node v26.8.2; /bin/bash 3.2; system find/sort/shasum; synthetic mkdtemp evidence and command-failure shims only; no product or real data"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs": "8b0d231832a642771cc18d1c25a425e1a39a84919c361591c28d4690dc36e377",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "a513498f97c597c7b37b0be12ca1746bec1013cadeff9d3076b428ba80bebc35"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs": "8b0d231832a642771cc18d1c25a425e1a39a84919c361591c28d4690dc36e377",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "a513498f97c597c7b37b0be12ca1746bec1013cadeff9d3076b428ba80bebc35"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "an external receipt keeps evidence files with matching basenames": "passed",
+    "an in-tree receipt preserves an existing partial-named evidence file": "passed",
+    "a nested receipt excludes only its staging file and keeps sorted same-named inputs": "passed",
+    "relative paths and an output directory alias exclude the actual in-tree staging file": "passed",
+    "empty evidence produces headers without a stdin digest": "passed",
+    "existing output files and directories are refused without changing them": "passed",
+    "a hash failure after one valid entry leaves no receipt or staging debris": "passed",
+    "a find failure cannot publish a complete-looking receipt": "passed",
+    "a sort failure cannot publish a complete-looking receipt": "passed",
+    "an existing dangling output symlink is refused and preserved": "passed",
+    "an output file created during hashing is preserved instead of overwritten": "passed"
+  },
+  "artifacts": {
+    "plan.json": "e199ef6a106a5c6c1287f2dd1db87b1f8970e0b75d8a8010b87937627995727c",
+    "stdout.txt": "fc651410613c846cb2ace50e14b8d28309a3f626918a9fca26928137bb4038ce",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

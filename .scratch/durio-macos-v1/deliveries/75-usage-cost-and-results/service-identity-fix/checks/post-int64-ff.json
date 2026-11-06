@@ -1,0 +1,15 @@
+{
+  "backup": "/private/tmp/durio75-before-int64-gke_sqoe",
+  "beforeHead": "8c9e81a00f19a1c167088d0aaafa78875e9c81a0",
+  "afterHead": "53d57777a195e6f1924ca6bcd086ab0056dea18e",
+  "beforeStagedTree": "24997aa1a3b624842c856e2c4429f82262fda67b",
+  "afterStagedTree": "b8a58defa32ae91ebd97d55883fdee2622528370",
+  "protectedFilesUnchanged": 639,
+  "ownedIndexBlobsUnchanged": 639,
+  "incomingOverlap": [],
+  "inheritedProductionOrTests": [
+    "crates/platform/src/macos.rs",
+    "crates/platform/tests/session_members.rs",
+    "crates/platform/tests/signal_process.rs"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "verdict": "PASS",
+  "artifacts": 593,
+  "manifest_sha256": "93f51b1393c42cc9fae95bb4d4e73c40af2e95c828c098648bc1d1637797355a",
+  "scope": "delivery archive only; no app data or process action"
+}

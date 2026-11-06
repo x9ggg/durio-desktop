@@ -1,0 +1,12 @@
+{
+  "parent": "9cad3565b1cd4028cb279db9a361f3eb57559e14",
+  "index_tree": "a3436a3d01bc6ac211bfa77b89214bc7d665b3c6",
+  "started_at": "2026-11-06T03:32:40.518835+00:00",
+  "environment": "RUST_TEST_THREADS=4; normal pre-commit hook; no bypass",
+  "stdout": "checks/pre-commit-code.txt",
+  "exit_code": 0,
+  "finished_at": "2026-11-06T03:36:31.614725+00:00",
+  "output_sha256": "debaad2b3f316e1eb3eaadf2e88b245a27d587c286b41918123c03acc037cfea",
+  "commit": "dea92606a714015561c2ea230957da99335e366a",
+  "commit_tree": "a3436a3d01bc6ac211bfa77b89214bc7d665b3c6"
+}

@@ -1,0 +1,9 @@
+{
+  "recordedAt": "2026-11-06T09:12:49.620890+00:00",
+  "coverageSource": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/coverage-raw-1/metadata.json",
+  "productionPrefixUnchanged": true,
+  "productionPrefixSha256": "3221cb2dabf8d14102f677dae0cd84ce1298c9d7802099bcba75331461548247",
+  "change": "test-only delayed poll at 1.5ms before a 2ms deadline; catches deletion of the deadline clamp without relying on sub-ms Tokio sleep precision",
+  "productLinesUnchanged": true,
+  "selectedNewMutationLine": 168
+}

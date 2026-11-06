@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/terminal.rs
++++ apps/desktop/src-tauri/src/terminal.rs
+@@ -515,7 +515,7 @@
+     /// 调整实例伪终端的尺寸。
+     pub fn resize(&self, instance_id: &str, size: TermSize) -> TerminalAnswer {
+         self.with_live(instance_id, |live| {
+-            if !live.pty {
++            if live.pty {
+                 return Err("这个终端经管道运行，没有终端尺寸".into());
+             }
+             live.supervisor.resize(live.exec_id, size);

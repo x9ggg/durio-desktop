@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+    "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1781-15/receipt.json",
+    "sha256": "8883d54469f49e4ad4bf29f940f1b0888cdc07131a4d5840faec3653a0056352"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "a late result still within the effective grace must stay observable"
+  ],
+  "killedBy": [
+    "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched"
+  ]
+}

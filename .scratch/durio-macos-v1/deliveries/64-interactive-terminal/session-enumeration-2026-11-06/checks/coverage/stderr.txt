@@ -1,0 +1,31 @@
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling libc v0.2.191
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling core-foundation-sys v0.8.7
+   Compiling bitflags v2.13.2
+   Compiling rustix v1.1.6
+   Compiling getrandom v0.4.3
+   Compiling pin-project-lite v0.2.17
+   Compiling bytes v1.12.1
+   Compiling cfg-if v1.0.5
+   Compiling fastrand v2.5.0
+   Compiling once_cell v1.21.4
+   Compiling errno v0.3.14
+   Compiling mio v1.2.4
+   Compiling security-framework-sys v2.17.0
+   Compiling core-foundation v0.10.1
+   Compiling signal-hook-registry v1.4.8
+   Compiling syn v3.0.9
+   Compiling security-framework v3.7.0
+   Compiling tempfile v3.27.0
+   Compiling tokio-macros v2.7.2
+   Compiling tokio v1.54.1
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.50s
+     Running tests/session_control.rs (target/llvm-cov-target/debug/deps/session_control-a0ca492627b3c9a0)
+     Running tests/session_members.rs (target/llvm-cov-target/debug/deps/session_members-b8b4002afa7ad0c9)
+     Running tests/signal_process.rs (target/llvm-cov-target/debug/deps/signal_process-7e8e3aea37887766)
+
+    Finished report saved to target/coverage/rust/lcov.info

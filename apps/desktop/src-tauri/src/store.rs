@@ -943,6 +943,37 @@ const MIGRATIONS: &[&str] = &["
     UPDATE tool_call SET handed_over_at = requested_at WHERE state = 'running';
     ALTER TABLE terminal_instance ADD COLUMN process_started INTEGER;
     ALTER TABLE run ADD COLUMN reconciled_at INTEGER;
+", "
+    -- 票 75：参考价格与 Run 绑定复用模型配置的稳定服务身份。旧名称价格没有选择身份的证据，保留全部原值为未绑定；
+    -- 旧 Run 仅从其持久设置修订精确回填，不按名称、地址或时间猜配。开发接缝和缺失来源继续为空。
+    ALTER TABLE run ADD COLUMN model_service_id INTEGER REFERENCES model_service(id);
+    UPDATE run SET model_service_id = (
+        SELECT service_id FROM model_settings WHERE revision = json_extract(run.model_source, '$.revision')
+    ) WHERE CASE WHEN json_valid(model_source) THEN
+        json_extract(model_source, '$.kind') = 'settings' AND json_type(model_source, '$.revision') = 'integer'
+    ELSE 0 END;
+    ALTER TABLE price_rule RENAME TO price_rule_without_identity;
+    CREATE TABLE price_rule (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,
+        service_id INTEGER REFERENCES model_service(id),
+        model_service TEXT NOT NULL,
+        model_id TEXT NOT NULL,
+        protocol TEXT NOT NULL,
+        version INTEGER NOT NULL CHECK (version > 0),
+        currency TEXT NOT NULL,
+        input_per_mtok TEXT NOT NULL,
+        cached_input_per_mtok TEXT NOT NULL,
+        output_per_mtok TEXT NOT NULL,
+        effective_at INTEGER NOT NULL,
+        note TEXT NOT NULL,
+        saved_at INTEGER NOT NULL,
+        UNIQUE (service_id, model_id, protocol, version)
+    ) STRICT;
+    INSERT INTO price_rule (seq, model_service, model_id, protocol, version, currency, input_per_mtok,
+        cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at)
+    SELECT seq, model_service, model_id, protocol, version, currency, input_per_mtok,
+        cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at FROM price_rule_without_identity;
+    DROP TABLE price_rule_without_identity;
 "];
 
 pub struct CoreStore {
@@ -1041,6 +1072,22 @@ impl CoreStore {
     #[cfg(test)]
     pub fn inject_failure_for_test(&self, sql: &str) {
         self.conn.execute_batch(sql).unwrap();
+    }
+
+    /// 旧库升级夹具从当前空价格库构造旧版本时，先撤去票 75 的身份列并恢复原价格表。
+    /// 只允许没有价格/汇率的测试夹具，不能把真实绑定价格降成旧名称规则。
+    #[cfg(test)]
+    pub(in crate::store) fn revert_service_price_identity_for_test(&self) {
+        assert_eq!(self.row_count_for_test("price_rule"), 0);
+        assert_eq!(self.row_count_for_test("exchange_rate"), 0);
+        self.inject_failure_for_test(
+            "ALTER TABLE run DROP COLUMN model_service_id; DROP TABLE price_rule; DROP TABLE exchange_rate;",
+        );
+        let old = MIGRATIONS
+            .iter()
+            .find(|sql| sql.contains("-- 票 75：用户维护的参考价格规则与汇率"))
+            .unwrap();
+        self.inject_failure_for_test(old);
     }
 
     /// 测试用：某张表现有的行数。

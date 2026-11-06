@@ -1,0 +1,11 @@
+{
+  "initialReceipt": "contracts-green/receipt.json",
+  "verdict": "INCOMPLETE",
+  "actualRun": "21 passed, 0 failed, inputs unchanged, exit 0",
+  "cause": "The expectedTests list incorrectly included a helper function without a test attribute.",
+  "removedExpectedHelper": [
+    "terminal::tests::finite_fx"
+  ],
+  "productSourceChanged": false,
+  "action": "Keep original plan/receipt/stdout/stderr intact; rerun identical actual test command using corrected expectedTests in contracts-green-2, not a relabel of old receipt."
+}

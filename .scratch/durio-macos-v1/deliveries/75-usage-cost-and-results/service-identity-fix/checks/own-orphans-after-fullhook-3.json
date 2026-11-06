@@ -1,0 +1,5 @@
+{
+  "scope": "PPID=1 and cwd exactly this worktree; read-only ps/lsof inventory, no signals",
+  "worktree": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop",
+  "processes": []
+}

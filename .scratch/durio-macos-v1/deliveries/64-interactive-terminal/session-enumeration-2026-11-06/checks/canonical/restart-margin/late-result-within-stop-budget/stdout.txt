@@ -1,0 +1,20 @@
+
+running 1 test
+test terminal::tests::finite_restart_keeps_waiting_for_a_result_within_the_collection_budget ... FAILED
+
+failures:
+
+---- terminal::tests::finite_restart_keeps_waiting_for_a_result_within_the_collection_budget stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 3762 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'terminal::tests::finite_restart_keeps_waiting_for_a_result_within_the_collection_budget' (477731156) panicked at apps/desktop/src-tauri/src/terminal/tests.rs:270:10:
+a result arriving after two seconds is still inside the stop/collection budget: "旧实例尚未结束，未启动新实例"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    terminal::tests::finite_restart_keeps_waiting_for_a_result_within_the_collection_budget
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 736 filtered out; finished in 2.71s
+

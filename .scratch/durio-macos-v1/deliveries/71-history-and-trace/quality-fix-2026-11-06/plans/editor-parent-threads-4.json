@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "target/debug/deps/durio_desktop-259892bbead69c5d",
+    "--exact",
+    "editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "target/debug/deps/durio_desktop-259892bbead69c5d",
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "scripts/agent-checks/evidence.mjs"
+  ],
+  "expectedTests": [
+    "editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；第三轮正常 hook 的同一实际测试二进制，不经 cargo 重编；显式 RUST_TEST_THREADS=4。此父用例的 child 仍按既有 --exact/--ignored/--nocapture 参数经 pipe 捕获输出；源码、二进制及其余父环境保持相同。仅诊断环境与测试解析的交互，不宣称票 71 新 RED。"
+}

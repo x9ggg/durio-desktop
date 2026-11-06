@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-11-06T09:47:38.241000+00:00",
+  "headBefore": "b16f50f0759a8bd1372b732fce856c89b771fb6d",
+  "stagedTreeBefore": "589a60e2916208d6bfac1efd3edab849dd44061e",
+  "paths": [
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/LOG.md",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1-input.json",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1-result.json",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1.stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/pre-commit-1.stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/processes-after-full.json",
+    ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md"
+  ],
+  "productSourceSha256": "091a9e7715985a2acbdacfe377e63536003e323c5f1ab1d5892d8d4b473a2ad4",
+  "docsAndArchiveOnly": true,
+  "normalHook": true,
+  "commitWrappedInEvidence": false
+}

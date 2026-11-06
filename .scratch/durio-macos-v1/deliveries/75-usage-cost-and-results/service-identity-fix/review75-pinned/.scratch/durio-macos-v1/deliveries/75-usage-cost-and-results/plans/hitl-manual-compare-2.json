@@ -1,0 +1,1 @@
+{"baseline":".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/checks/hitl-manual-baseline/receipt.json","mutant":".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/checks/hitl-manual-mutant-2/receipt.json","changedInputs":["apps/desktop/src-tauri/src/prices.rs"],"failureContains":["currency: \"usd\""]}

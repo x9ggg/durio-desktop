@@ -1,0 +1,8 @@
+merge: integrate codex/p1-remaining into ticket 64
+
+Keep the PID enumeration fix and bounded terminal regressions with current
+59 ownership checks, 72 persistent writer guards, and 63 restore probes.
+Only the ticket 64 record conflicted; retain both histories.
+
+No new migration or protocol change. Ticket 64 stays open with the ESRCH
+safe-coverage gap and prerequisite 59 still open.

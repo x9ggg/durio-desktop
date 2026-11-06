@@ -1,0 +1,20 @@
+
+running 2 tests
+test a_finite_session_keeps_its_passed_descriptor_without_a_terminal ... ok
+test a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor ... FAILED
+
+failures:
+
+---- a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor stdout ----
+passed descriptor 3
+
+thread 'a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor' (477944039) panicked at crates/platform/tests/session_control.rs:43:10:
+enter an isolated session: Os { code: 19, kind: Uncategorized, message: "Operation not supported by device" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

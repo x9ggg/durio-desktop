@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/canonical/enumeration/baseline/receipt.json",
+    "sha256": "b3757e6affe7f6299016a2fc3396d1c764004a190adb325afab169867adc20ad"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/checks/canonical/enumeration/all-stable-members/receipt.json",
+    "sha256": "b0781c7e35f4c7efffc707e3c346ba878a9cc9789bbe56a273d059b06a4b5cb5"
+  },
+  "actualChanges": [
+    "crates/platform/src/macos.rs"
+  ],
+  "failureContains": [
+    "readable session 1 omitted stable Seen { pid: 612, started_micros: 1793358339798127, group: 612, session: 1 }: [66376, 84215, 44718, 54560, "
+  ],
+  "killedBy": [
+    "readonly_all_readable_sessions_include_their_stable_members"
+  ]
+}

@@ -1,0 +1,35 @@
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/mutation-workers/run-4d740834-0e68-48ac-8ceb-a71e11b080ad/worker-0/crates/platform)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.65s
+     Running tests/session_control.rs (/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/target/debug/deps/session_control-16cc86700a4c9a9c)
+
+running 2 tests
+test a_finite_session_keeps_its_passed_descriptor_without_a_terminal ... FAILED
+test a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a_finite_session_keeps_its_passed_descriptor_without_a_terminal stdout ----
+passed descriptor 3
+
+thread 'a_finite_session_keeps_its_passed_descriptor_without_a_terminal' (474894260) panicked at crates/platform/tests/session_control.rs:46:5:
+the isolated session retains fd3 and its own terminal: exit status: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor stdout ----
+passed descriptor 3
+
+thread 'a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor' (474894275) panicked at crates/platform/tests/session_control.rs:46:5:
+the isolated session retains fd3 and its own terminal: exit status: 1
+
+
+failures:
+    a_finite_session_keeps_its_passed_descriptor_without_a_terminal
+    a_finite_session_takes_only_its_stdout_terminal_and_keeps_its_passed_descriptor
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p durio-platform --test session_control`

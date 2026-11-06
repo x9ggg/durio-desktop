@@ -1,0 +1,14 @@
+{
+  "conflicts": [],
+  "verificationProductPathsExact": [
+    "apps/desktop/src/verificationView.ts",
+    "apps/desktop/src/verificationView.test.ts"
+  ],
+  "runView71SourceStillExact": true,
+  "integrationProtectedPathsExact": 10,
+  "ticket68State": "open",
+  "ticket71State": "open",
+  "stagedTree": "2089bb6ed276644dfbeec50afbda7f7569332c6e",
+  "newMigrationCount": 0,
+  "protocolChanges": false
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-hold/receipt.json",
+    "sha256": "a91725eb2ad7a441e2a836a546d9017e3cb72539f1038bd8b695d366716c1ca3"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-2663-20/receipt.json",
+    "sha256": "d3ba3fc15a170454576c4efb3c3e14c165e10078dbed4a4e347a44905d0cd56c"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: settlement preserves the collection's force fact"
+  ],
+  "killedBy": [
+    "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits"
+  ]
+}

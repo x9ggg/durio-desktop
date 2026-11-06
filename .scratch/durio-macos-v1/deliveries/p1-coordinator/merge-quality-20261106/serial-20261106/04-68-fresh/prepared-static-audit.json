@@ -1,0 +1,62 @@
+{
+  "source": "102462425bb5a16972be3392e39bd3f862a2ea3f",
+  "integration": "85defb3ad6492353170bc7bbddfbba4379a80fb9",
+  "preparedIndexTree": "e54d11abb7d64afa53f751d8e6ff2204ba8f78e4",
+  "noMergeConflicts": true,
+  "productDeltaFromIntegration": [
+    "apps/desktop/src/verificationView.ts",
+    "apps/desktop/src/verificationView.test.ts"
+  ],
+  "allSourceChangedFilesExact": 67,
+  "metadataExactlyPreservedFromIntegration": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md",
+    ".scratch/durio-macos-v1/issues/71-history-and-trace.md",
+    ".scratch/durio-macos-v1/issues/75-usage-cost-and-results.md"
+  ],
+  "storeAndProtocolExactlyPreservedFromIntegration": [
+    "apps/desktop/src-tauri/src/store.rs",
+    "packages/protocol/src/index.ts"
+  ],
+  "oldSerialEvidenceFilesExact": 55,
+  "sourceEvidenceInputApplicability": [
+    {
+      "path": "apps/desktop/src/verificationView.ts",
+      "sourceSha256": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec",
+      "combinedSha256": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec",
+      "same": true
+    },
+    {
+      "path": "apps/desktop/src/verificationView.test.ts",
+      "sourceSha256": "4978349b5925a4a9e6f201700d0e7bcd7e8fedc1617fb620c1a81776c3720232",
+      "combinedSha256": "4978349b5925a4a9e6f201700d0e7bcd7e8fedc1617fb620c1a81776c3720232",
+      "same": true
+    },
+    {
+      "path": "packages/protocol/src/index.ts",
+      "sourceSha256": "ef560aee7a7724da67e988f57f157dc2fb66c46a765209911687913546797daf",
+      "combinedSha256": "4f77f1d1384b432b69d568a62e0b324f1455d52fec007e00d769c43c782110f9",
+      "same": false
+    },
+    {
+      "path": "apps/desktop/package.json",
+      "sourceSha256": "514658a2a28da7849d13be53c51ed1cf6bada5ddb52ca59623ca1f66dd1e55c4",
+      "combinedSha256": "514658a2a28da7849d13be53c51ed1cf6bada5ddb52ca59623ca1f66dd1e55c4",
+      "same": true
+    },
+    {
+      "path": "package.json",
+      "sourceSha256": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+      "combinedSha256": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+      "same": true
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "sourceSha256": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+      "combinedSha256": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+      "same": true
+    }
+  ],
+  "reuse": "Source implementation, RED, quality and mutation facts retained; shared protocol changed by stable service identity integration, so rerun combined Node view tests and desktop typecheck. Full normal hook requires coordinator window."
+}

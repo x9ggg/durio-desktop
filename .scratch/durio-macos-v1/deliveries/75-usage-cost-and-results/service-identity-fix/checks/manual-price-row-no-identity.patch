@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/store/prices.rs
++++ apps/desktop/src-tauri/src/store/prices.rs
+@@ -126,7 +126,7 @@
+         service_id,
+     ): RuleColumns = row.try_into()?;
+     Ok(PriceRule {
+-        service_id,
++        service_id: None,
+         model_service,
+         model_id,
+         protocol,

@@ -1,0 +1,2 @@
+$ node scripts/agent-checks/evidence.mjs compare /Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/manual-guard-and-to-or-comparison.json /Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/checks/merge-group-eperm-20261106-1/compare-and-to-or-invalid.json
+[ELIFECYCLE] Command failed with exit code 1.

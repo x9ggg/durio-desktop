@@ -1,0 +1,26 @@
+{
+  "package": {
+    "name": "c8",
+    "version": "12.0.0",
+    "root": "/Users/nineofour/.npm/_npx/ce601f5be3f19082/node_modules/c8"
+  },
+  "note": "CLI --version 输出 unknown；以实际解析到的缓存包 package.json 和入口哈希标识，不改写原始 CLI 记录。",
+  "files": {
+    "/Users/nineofour/.npm/_npx/ce601f5be3f19082/node_modules/c8/package.json": {
+      "sha256": "2b5b56fcc53b1e8ec88b4413f3e49901bca7494873faeb3ba3f6d988bac0e247",
+      "mtimeNs": 1793547363142492658
+    },
+    "/Users/nineofour/.npm/_npx/ce601f5be3f19082/node_modules/c8/bin/c8.js": {
+      "sha256": "8ce3a7707ed63963c773abcbd549d971fe285c9061a15c1f3ba8c36c2d44f4b5",
+      "mtimeNs": 1793547363069300332
+    },
+    "/Users/nineofour/.npm/_npx/ce601f5be3f19082/node_modules/c8/lib/parse-args.js": {
+      "sha256": "e8d47f9ca08847947111f89f22eab918af3f4e198250005896096d4c195fe674",
+      "mtimeNs": 1793547363108580011
+    },
+    "/Users/nineofour/.npm/_npx/ce601f5be3f19082/node_modules/c8/lib/report.js": {
+      "sha256": "97bf905b75fce0a78a4714800e561f580aed4a19da8cafcd1b40e3a802ea24a3",
+      "mtimeNs": 1793547363141891492
+    }
+  }
+}

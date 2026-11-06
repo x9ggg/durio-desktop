@@ -1,0 +1,25 @@
+
+running 20 tests
+test prices::tests::exchange_rates_are_appended_per_currency_pair_and_checked_at_the_boundary ... ok
+test prices::tests::a_later_price_version_cannot_take_effect_before_it_is_saved ... ok
+test prices::tests::a_deleted_service_cannot_be_targeted_by_a_stale_price_form_for_its_namesake ... ok
+test prices::tests::concurrent_price_saves_serialize_versions_without_rewriting_either_rule ... ok
+test prices::tests::price_rules_are_appended_as_versions_of_their_scope_and_never_rewritten ... ok
+test prices::tests::price_rules_that_do_not_hold_are_refused_and_nothing_is_written ... ok
+test prices::tests::versions_follow_a_service_through_rename_and_restart_for_a_recreated_namesake ... ok
+test store::runs::tests::a_finished_attempt_keeps_missing_usage_as_missing_and_reported_usage_as_reported ... ok
+test store::prices::tests::upgrading_only_recovers_run_service_identity_from_exact_saved_revisions_and_keeps_name_rules_unbound ... ok
+test store::runs::tests::a_retry_is_the_next_attempt_of_the_same_model_request ... ok
+test store::runs::tests::a_run_record_survives_reopening_the_core_store ... ok
+test store::runs::tests::a_stop_request_is_kept_apart_from_how_the_run_ended_and_only_the_first_counts ... ok
+test store::runs::tests::an_accepted_input_is_one_run_linked_to_its_own_session_task_turn_and_agent_instance ... ok
+test store::runs::tests::an_input_for_an_unknown_workspace_is_not_accepted_and_leaves_nothing_behind ... ok
+test store::runs::tests::attempts_left_in_flight_by_the_last_run_become_unrecorded_once ... ok
+test store::runs::tests::late_reports_are_saved_apart_from_the_final_report_and_read_back ... ok
+test store::runs::tests::model_requests_are_numbered_per_run_and_each_has_its_own_attempt ... ok
+test store::runs::tests::the_first_terminal_status_and_the_first_trace_gap_are_kept ... ok
+test store::runs::tests::unfinished_runs_fail_together_when_the_gateway_goes_away ... ok
+test run_manager::tests::model_policy::a_price_scope_records_the_registered_service_identity_in_run_history ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 768 filtered out; finished in 10.93s
+

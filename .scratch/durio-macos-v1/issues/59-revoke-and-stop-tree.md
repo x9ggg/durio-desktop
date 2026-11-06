@@ -3,16 +3,17 @@
 ID: 59
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex fix59_remaining（codex/p1-fix-59-remaining）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、收束修复与整合检查；保持 open）
-Updated: 2026-11-06（收束修复已本地整合，保持 open，待协调者核对）
-Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交
+Sync: pending（同步本轮真实机制修复、独立整合、证据限制及再次关闭）
+Updated: 2026-11-06（强制终止后观察修复独立整合通过，再次本地关闭）
+Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交；剩余覆盖与阴性自检修复 cd2aa44
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -153,3 +154,79 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 - 2026-11-06：Gateway 独立代码提交 `e1c985dee03639f87eac8db78f701918eaaa7574`，正常第二次 pre-commit 的 pnpm check PASS（desktop 712/0/16 ignored、platform lib 32/0、supervisor native 28/0）。提交树与被检暂存树一致；9 份有效手工比较、最终 CRAP 最高7.1及 dryer 无候选；hook 后 cwd／命令路径孤儿清单均空。原服务首次启动失败仍未定，保持 open；票62未提交测试未纳入此结论，票72整合须接非回收等待。
 
 - 2026-11-06：72 完成独立整合核对后，从 `ba1c29bf` 在 `codex/p1-fix-59-remaining` 创建独立树，fresh implementer 继续 run_manager／supervisor 剩余位点和旧存活／无效结果的精确对账。已适用的两轮收束修复与 72 检查复用。禁止危险 fork 变异夹具和组信号清理，完整关闭待后续整合核对。
+
+## Remaining ownership coverage（2026-11-06，保持 open，待独立整合）
+
+分支 `codex/p1-fix-59-remaining`，基线 `ba1c29bf12844447f220ae22a6a67538f1574988`（含最新 72），代码提交 `cd2aa4493e594f78d90a2025cb2042a8fcd111cb`。只写本票、本交付目录及必要源码；完整[结果](../deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/RESULT.md)、[逐点表](../deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/remaining-points.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/LOG.md)与原始回执保留。
+
+新增实际缺陷：59 将退出改为 Option 后，`supervisor::refused` 的 `None != Some(Code0)` 会让缺失实际退出的阴性自检通过。既有 each_probe 先取得有效 RED，再要求明确 `Some(exit)`；Code0 拒绝，非零 Code／明确 Signal 保持原有语义，None 拒绝，canary 检查不变。回退 guard 的 canonical compare KILLED。此共享自检也服务票 55，整合时同步影响；没有新迁移或协议／共享接口变更。
+
+| 验收项                         | 本轮补测与复用范围                                                                                                                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 停止／撤销与最终派发一致     | 真实 stop_run 入口在冻结 Provider 宽限时必须立即交出 Stop；两个 Run 的命令互不误停，批准撤销既有真实入口补测有效 K；原最终派发／中继两种顺序证据复用                                     |
+| 2 协作／强制与实际退出分别记录 | 有效宽限内保留监督器协议回报，迟迟不答复的监督器按安全网上限关闭；两个旧时间加法“等价”存活均被有效 K 推翻。真实 OS 退出／后代收束复用既有有限进程证据与本次正常 hook                     |
+| 3 声明范围真实状态             | 自有有限 sleep 组在 Pending 时只读观察，未自然退出前不释放；不从组长退出或 socket 结束推断整组成功；平台源码与最终 8187b0ac 逐字节相同                                                   |
+| 4 未决保持占用与真实视图       | Pending 阻止后续 Workspace 写入，真实组自然消失才释放；空／非空 running 的 force 事实保留。无 Change Batch 的只读入口独立验证收束刷新原 Run，不被批次自身通知掩盖                        |
+| 5 真实入口、迟到与缺口         | 有限协议夹具经 RunManager／真实 Pi＋假上游入口，含宽限内迟到回报、只读通知及取消握手；原始握手／迟到／缺口／孤儿 writer 用例在正常 hook 通过。没有把模拟协议退出称为新的实际 OS 退出证据 |
+
+精确归属为本票 RM19＋host supervisor6 共25点：22 canonical K、2审批元组互换编译 INVALID、1规则版本占位等价 S。该 S 只经按规则身份、忽略版本的 source_key 消费，0/1 不影响权限／持久记录／通知。58 的两个旧 RM 遗漏点也有效 K，只有本目录记录，不改58 tracker或产品行为。旧四存活及 relay timeout 的后续有效 K、Gateway 两个 pattern 编译 INVALID、既有10＋9手工 K均复用，不重写历史。
+
+最终恢复7测 PASS；当前实际 test harness 单独插桩的 refused 覆盖100%、CRAP4.0，dryer0.8无候选。正常 pre-commit 的 pnpm check PASS：desktop757／0／18ignored、platform lib32／0、supervisor native28／0，其余workspace零失败；被检暂存树与实际代码提交树一致。hook后本树cwd／命令路径PPID1清单为空，无清理信号。
+
+首轮预算元数据不一致的 INVALID、首存活、两次坐标安全停机、误删一元否定的编译 INVALID、首次多target指标命令失败与所有原输出都保留。安全网首个时间点的额外 compare 因工具只解析首个 panic 而 INVALID；主测试的用户可观察断言实际也失败，完整说明在交付结果，不把额外 INVALID 计作 K。
+
+未开原生 GUI、未访问默认宿主数据区，未调用真实模型／Keychain／签名／TCC；未推送、未合主线、未写GitHub、未加虚假coauthor。既有进程组外setsid范围限制保留。无新增待授权动作；State保持open，Assignee保留，整票接受与关闭交独立merger／协调者。
+
+- 2026-11-06：fresh 独立 merger 将 integration `2c413e4304068066192eb3e117cd327b1c0e883a` 合入本票候选 `77ee1c939981503e3dd5d5f1503a5ea6034825fe`，仅保留两边记录解决本票文本冲突，产品无冲突。合并提交 `cefdc7b4b69d026311b214eaac8a34a1fe5edf63`；当前 72 项定向检查及正常 hook 的 pnpm check PASS（desktop 764／0／18 ignored，platform lib 32／0，supervisor native 28／0）。原 59 目录 1440 件字节不变，64 个旧点按 39＋25 精确对齐；完整[独立整合结果](../deliveries/59-revoke-and-stop-tree/checks/merge-remaining-20261106-1/RESULT.md)保留所有原比较、首失败与限制。State 保持 open，接受与关闭仍交协调者；71 候选两次既有测试首失败的独立修复不纳入本次修改。
+
+## Writer readiness repair（2026-11-06，保持 open）
+
+分支 `codex/p1-fix-59-writer-ready`，干净基线 `5f48b50fc7c59b00c722a27407930c65f76bc388`。仅修正既有真实入口 writer 用例的停止前提：父 shell 写出的 PID 不能证明后台子 shell 已安装 TERM trap；现在以子 shell 在 trap 之后写出的首个非空日志为准备事实，沿用 10s 有限等待与 25ms 轮询，等待成功后才调用 `stop_run`。真实 shell exit 143／signal 15、`forced: true`、shell／writer 已退出与停止后不再写入的断言全部保留；未改产品收束、夹具命令、端口或检查数量。
+
+本树改前基线与改后该单例均 PASS 1／0，格式检查 PASS；静态工具范围仅限改动测试文件。71 的首次全 hook 失败原件与 SHA-256 已引用保留；当前顺序缺口有静态证据，但未直接捕获该次失败的确切原因，不宣称因果已被证明，也不重造 RED。完整[结果与限制](../deliveries/59-revoke-and-stop-tree/writer-ready-2026-11-06/RESULT.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/writer-ready-2026-11-06/LOG.md)与 `check:evidence` 原始回执保留。首个最终正常 hook 使用 `RUST_TEST_THREADS=4`，在 Rust 编译／链接因 `No space left on device` 失败，未进入本轮 Rust 测试、未产生提交；原件保留，不作产品失败。按协调者单次明确授权只清理本树已空闲的 `target/debug/incremental`，保留证据／覆盖率／68 个现有可执行文件。协调者腾盘后放行的重试使用 `RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2`；writer 通过，desktop 为 763 passed／1 failed／18 ignored，唯一失败是既有 `abandoning_a_handshake_ends_only_the_owned_finite_supervisor` 在 PID 文件为空时立即解析 `unwrap`。失败原件与哈希保留，未改该夹具、未自动重试、未产生提交；后续交协调者处理范围与窗口。State 仍 open，Assignee 保留，整合与关闭交独立 merger／协调者。
+
+## Fixture readiness repair（2026-11-06，保持 open）
+
+fresh 分支 `codex/p1-fix-59-fixture-readiness`，干净基线 `fb985336d31d1d58c5407a45da19062d03667212`，代码提交 `34cbbb985d87be4d0ba7aab0673e873bb6fdd50e`。只修既有两个测试的就绪前提：原 writer 已准备的 +9/-1 等待补丁核对旧 HEAD 前像后精确搬入，保持 trap→首日志→Stop 顺序；supervisor 等待读取且 PID 解析成功后才取消握手，沿用现有 `pid_in` 语义，原10ms轮询、5s握手期限、3s有限child、实际身份与退出断言均保留。没有改产品收束逻辑、新增sleep、放宽assert或另造timing夹具。
+
+旧 writer HEAD／stage／stop blob与47文件360152字节全部原样保留，来源manifest绑定逐文件SHA与原始路径身份；原ENOSPC、writer首失败因果局限、旧集中PASS与最新空PID失败均未抹去。supervisor修复前源码与旧失败HEAD逐字节相同，直接复用实际完整hook的空PID RED；没有追认新RED。完整[结果、来源与限制](../deliveries/59-revoke-and-stop-tree/fixture-readiness-2026-11-06/RESULT.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/fixture-readiness-2026-11-06/LOG.md)和[来源manifest](../deliveries/59-revoke-and-stop-tree/fixture-readiness-2026-11-06/checks/source-provenance.json)保留。
+
+本轮原supervisor真实入口1／0，正常pre-commit的pnpm check PASS：desktop769／0／18ignored、platform lib32／0、supervisor native30／0，其余workspace零失败。统一 `RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2`，范围与内部并发保留。两个本轮用例在当前完整hook均PASS；被检暂存树与实际代码提交树同为 `768d870412f97f1d0524d266173b2aa0904dfa53`，源码字节未变。静态工具的测试排除／覆盖率N/A如实记录，不重跑cold LLVM或把零新增产品位点称KILLED。
+
+hook后首只读快照有一个本树platform cwd的PPID1有限sleep60；原身份／首快照保留，未发信号，后续自然到期后同范围快照为0。State仍open，Sync仍pending，整合接受与关闭交独立merger／协调者；不改其他票／README／SYNC／map，不推送、不合主线、不写GitHub，不做真实模型／Keychain／签名／TCC／默认数据／GUI或虚假署名。
+
+## Fixture readiness 独立整合（2026-11-06，保持 open）
+
+fresh 独立 merger 将集成输入 `90a9c3a384994b7d04105b87a50bd74dc6dbf015` 合入候选 `e2e5cf5aeb8b712a6a912947b114fc954eb8cd71`，正常合并提交 `d264ffe62b679bd0b4aeb2e60985ff1aeeb38933`。无冲突，仅吸收集成侧45份归档；297个非 `.scratch/` 跟踪文件与已检代码 `34cbbb985d87be4d0ba7aab0673e873bb6fdd50e` 完全一致。31项独立审计通过，153份定向输入哈希仍适用；旧59归档1551个blob、旧writer来源47文件360152字节和全部首失败原件保持。
+
+复用上述当前完整hook的769／0／18ignored及其余workspace通过结果；72个继承合同在该原输出逐一通过，恢复／终端／重启门控与75 v33／72 v34共34条迁移保留。合并hook真实结果为SKIP（45个暂存路径均为归档，无受维护内容），未绕过hook、未重跑产品检查；原输出与提交树绑定见[独立整合结果](../deliveries/59-revoke-and-stop-tree/checks/merge-fixture-readiness-20261106-1/RESULT.md)。规范轴与规格轴各0项发现。71首writer失败的因果局限、测试指标N/A、ignored原生／真实凭证范围及进程组外setsid限制全部保留。59仍open，接受与关闭交协调者；未关闭63／64／68／71，72 A／B未答、73未启动，不扩展阶段接受。
+
+## Closeout record（2026-11-06，复核后本地关闭）
+
+撤销与停止、Gateway 真实消费入口、阴性自检及测试就绪条件已修复并独立整合。协调者核对本票五项验收继续成立，57 前置已完成。采用当前集成 c03d483e 及 59 整合 5f48b50f／8c9e81a0 的适用证据，原实际失败、64个归属点分类、未知 writer 首失败因果与组外 setsid 边界继续保留。正常完整 hook 769／0／18 ignored、真实入口定向与提交绑定的依据见 [最终夹具整合](../deliveries/59-revoke-and-stop-tree/checks/merge-fixture-readiness-20261106-1/RESULT.md)及[剩余归属整合](../deliveries/59-revoke-and-stop-tree/checks/merge-remaining-20261106-1/RESULT.md)。没有新增运行或重写旧判定。
+
+本次按既有授权设为 closed／completed 并清除认领。历史关闭、重开、首失败及无效运行保持原文。GitHub 待同步，阶段47／76仍由用户接受与关闭。
+
+## 继承进程收束门禁调查（2026-11-06，重开）
+
+68 的正常合并 hook 中，既有 `a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held` 实际返回带 EPERM 的 Pending，预期 Collected forced=true。其余本轮 frontend326／Gateway48／fixture106／desktop769通过，supervisor29通过、1失败。前两轮同一147个Rust／Cargo输入和相同harness路径的该例均通过，当前原因未定；没有据此认定68的TS变更造成进程缺陷。保留 [首失败及来源绑定](../deliveries/p1-coordinator/merge-quality-20261106/README.md)。
+
+本票为这项必需门禁重新开放，保留刚完成的修复、独立整合与关闭记录。fresh implementer从676479fe准备有限受控诊断，优先区分退出期间查询竞态与权限拒绝来源；权限错误仍须保持未确认，不能直接吞掉或用重跑通过替代原因。新缺陷修复与相关门禁核对后再关闭。
+
+## 强杀后退出观察修复（2026-11-06，保持 open）
+
+本轮已证明一个真实机制缺陷：自有leader早已退出，后台writer在Kill后仍处于可查询但非SZOMB的退出窗口，killpg(0)返回EPERM；旧forced立即返回Unconfirmed，原kill_wait预算尚未用尽，立即Owned重核也仍不能证明writer退出。600MB有限C writer通过真实Supervisor/Stop1500ms取得有效RED；RSS、启动时刻、cwd、500ms leader Z/writer仍活、真实SIGTERM15、最终writer消失与写入稳定均成立，只有collection断言失败。原合并hook没有具体PID，仍不追认那次无限Bash输入的精确因果。
+
+最小产品改动仅在group.rs：已尝试Kill后，PermissionDenied只在原kill_ends内继续只读观察，不追加信号；到期仍未知保留Unconfirmed/forced事实。Kill前失败、其他错误、Recorded身份失配与整组退出证明继续沿用；confirm_owned_group没有叠加等待。六例合成RED命中3条、原保护3条通过；同六例GREEN和相同C机制入口GREEN通过。真实platform test harness的group20例通过，触及函数CRAP9/1、覆盖100%，dryer0.8无候选；三个新增语义点均有有效手工KILLED，原工具标签与compare INVALID保留并分别说明。
+
+完整[本轮结果与限制](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/LOG.md)和原始证据归档保留。分支已安全ff85def，未覆盖未提交工作；最终正常hook已通过，独立整合尚待完成，保持open与当前认领。不改README/SYNC/map，不推送或操作GitHub。
+
+最终代码提交 `b16f50f0759a8bd1372b732fce856c89b771fb6d`；原生git commit hook完整pnpm check一次通过，实际提交树与预检暂存树均为 `731c69ba99fe6692f06a6aeda0ba2ea2755c92dc`。frontend326／Gateway48／fixture106、desktop775／0／18ignored、platform lib36／0、supervisor30／0及其余workspace通过，两个原真实writer用例均PASS；原始输出与绑定见[本轮最终结果](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md)。hook后仅追加文档与回执，产品源码未变；原合并失败、分配夹具INCOMPLETE、手工compare INVALID与工具标签局限全部保留。State继续open，接受与关闭交独立merger／协调者。
+
+## Closeout record（2026-11-06，强制终止后的观察修复）
+
+来源 `640bfe4a140bc44b5f4fb29c9d91b4537aee1726`、代码 `b16f50f0759a8bd1372b732fce856c89b771fb6d` 经 fresh merger 独立核对后整合至 `01053e7fa05a4255c04f63909d118b51b83bd2c3`。已经尝试强制终止后的短暂权限拒绝，现在使用原有收束截止继续只读观察；未知时不追加信号，到期仍保留未确认及实际强杀事实。原始身份核对、未强杀时拒绝及其他错误的门禁继续成立。57 前置已关闭，本轮相关验收与必需检查已核对，本票再次本地 closed／completed。
+
+真实有限 C writer 经过 Supervisor／Stop1500ms 得到实际 RED→GREEN，RSS、启动时间、cwd 与进程组有绑定。正常完整 hook 通过，含原宿主与监督器 writer 两例；复用同一产品的 Desktop 775、platform lib 36、supervisor 30 及其余零失败结果，Node 326／48／106 全过。forced／wait_to_poll CRAP 为9／1、覆盖100%，Dryer阈值0.8无重复，三个有原始断言归属的手工变异均有效 KILLED。来源252份归档及299个非归档文件绑定经独立回读。详见[整合审计与完整门禁适用性](../deliveries/59-revoke-and-stop-tree/checks/merge-group-eperm-20261106-1/RESULT.md)。
+
+保留原无限 writer 门禁的首失败，其具体 PID／syscall 时点仍无法回补。08:39未编译的合成测试准备快照与09:00实际RED全文哈希不同，准确合成RED源码快照缺口单列；本次接受依据为完整绑定的真实C来源链、当前完整检查、覆盖与正式变异。旧 Bash 分配尝试 INCOMPLETE、两项计划不一致的 INVALID、工具K标签和全部原件继续保留。50–75技术交付之外的47／76用户接受、真实数据区处置与远端同步仍按原边界执行。

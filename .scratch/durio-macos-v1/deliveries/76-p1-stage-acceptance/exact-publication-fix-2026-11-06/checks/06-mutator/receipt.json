@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-76-exact-publication/Durio-desktop",
+  "git": {
+    "head": "7442bd67fadf9813e8ba4aef5c65d250baa68391",
+    "branch": "codex/p1-fix-76-exact-publication"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T07:32:53.845Z",
+  "finishedAt": "2026-11-06T07:32:53.947Z",
+  "plan": {
+    "argv": [
+      "mutator",
+      "--scan",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; installed local metric tools, exact Bash implementation and new JavaScript test fixture only; no language toolchain install or Rust/product checks; capability and complexity report only"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs": "ce3014d33f635fe35a8ce0347070d71ef13762bad2e9065fc7e5f6fd27d711d2",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "e3046c9d7dffd7dcfc0d1ae0e80656a1497b6754644d528c7a0ac0d0bac878d0"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs": "ce3014d33f635fe35a8ce0347070d71ef13762bad2e9065fc7e5f6fd27d711d2",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "e3046c9d7dffd7dcfc0d1ae0e80656a1497b6754644d528c7a0ac0d0bac878d0"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "61efc58dd96d0ea359ffd47a069fcf9cf6231f3b649b88993b9fda8785c4ca8e",
+    "stdout.txt": "23b1a985013505bb2c040aabb9af6fbd28fa9b38a32470a2a96e5ef0bcbd4020",
+    "stderr.txt": "fc1076e6c664a3a511c93b0f65c1e54a4d8f39bba2f5d4e31c478d95d1351e1e"
+  }
+}

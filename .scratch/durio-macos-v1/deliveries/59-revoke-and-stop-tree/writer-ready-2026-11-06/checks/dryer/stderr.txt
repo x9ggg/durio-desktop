@@ -1,0 +1,1 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-59-writer-ready/Durio-desktop/.metrics/dry.edn

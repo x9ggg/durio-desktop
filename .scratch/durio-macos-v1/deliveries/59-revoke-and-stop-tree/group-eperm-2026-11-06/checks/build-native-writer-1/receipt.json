@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop",
+  "git": {
+    "head": "676479febb2c741e254f22417c06ad1bcbb8ab00",
+    "branch": "codex/p1-fix-59-group-eperm"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T08:28:08.470Z",
+  "finishedAt": "2026-11-06T08:28:08.723Z",
+  "plan": {
+    "argv": [
+      "clang",
+      "-std=c11",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O2",
+      "-isysroot",
+      "/Library/Developer/CommandLineTools/SDKs/MacOSX27.2.sdk",
+      ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer.c",
+      "-o",
+      ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer-native"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer.c"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64/SDK27.2；仅编译已批准的有限C writer夹具；不运行、不调用Rust"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer.c": "b4d3691e7f2fa53fe156fd0a18cf54e5b89999ed1839c069c8b5fb4a192a85b9"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer.c": "b4d3691e7f2fa53fe156fd0a18cf54e5b89999ed1839c069c8b5fb4a192a85b9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "5004636ff3b0158eaa4dfa1eccb27809bb3210ec2f2c3da57566203da33bf744",
+    "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

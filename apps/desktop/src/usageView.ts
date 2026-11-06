@@ -92,7 +92,7 @@ export async function readTaskUsage(taskId: string, call: Call, book: PriceBook)
   const ids = runs.filter((r) => r.taskId === taskId).map((r) => r.id);
   const details = await Promise.all(ids.map((runId) => call<RunDetail | null>('run_detail', { runId })));
   // 读不到 Trace 的 Run 没有 Binding：作用范围为空，不会匹配任何价格规则。
-  const none: CostScope = { modelService: '', modelId: '', protocol: '' };
+  const none: CostScope = { serviceId: null, modelService: '', modelId: '', protocol: '' };
   return taskUsage(
     details.map((d) => (d ? { scope: d.binding, requests: d.modelRequests } : { scope: none, requests: [] })),
     book,

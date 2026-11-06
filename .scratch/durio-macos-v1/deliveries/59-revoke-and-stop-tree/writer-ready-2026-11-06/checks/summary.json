@@ -1,0 +1,78 @@
+{
+  "baseline-writer": {
+    "verdict": "PASS",
+    "startedAt": "2026-11-06T04:03:23.232Z",
+    "finishedAt": "2026-11-06T04:04:21.919Z",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::stop::a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_and_writes_no_more": "passed"
+    }
+  },
+  "green-writer": {
+    "verdict": "PASS",
+    "startedAt": "2026-11-06T04:04:41.577Z",
+    "finishedAt": "2026-11-06T04:04:51.171Z",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::stop::a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_and_writes_no_more": "passed"
+    }
+  },
+  "format": {
+    "verdict": "PASS",
+    "startedAt": "2026-11-06T04:05:05.100Z",
+    "finishedAt": "2026-11-06T04:05:05.724Z",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {}
+  },
+  "crapper-no-coverage": {
+    "verdict": "PASS",
+    "startedAt": "2026-11-06T04:05:05.100Z",
+    "finishedAt": "2026-11-06T04:05:05.211Z",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {}
+  },
+  "dryer": {
+    "verdict": "PASS",
+    "startedAt": "2026-11-06T04:05:05.100Z",
+    "finishedAt": "2026-11-06T04:05:05.224Z",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {}
+  },
+  "mutator-scan": {
+    "verdict": "PASS",
+    "startedAt": "2026-11-06T04:05:05.100Z",
+    "finishedAt": "2026-11-06T04:05:05.164Z",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {}
+  }
+}

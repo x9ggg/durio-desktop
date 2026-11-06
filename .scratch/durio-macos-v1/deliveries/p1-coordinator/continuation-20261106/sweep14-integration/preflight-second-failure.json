@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-11-06T10:20:26.634624+00:00",
+  "phase": "before any Git mutation",
+  "premiseRemoved": "the wrapper emits only one JSON event",
+  "observedProtocol": [
+    "command_started",
+    "command_complete"
+  ],
+  "observedChecks": 18,
+  "correction": "validate both declared wrapper events and completion fields, reject invalid/interrupted events",
+  "integrationUnchanged": "01053e7fa05a4255c04f63909d118b51b83bd2c3"
+}

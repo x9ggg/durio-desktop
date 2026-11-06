@@ -1,0 +1,5 @@
+merge: integrate codex/p1-remaining into ticket 59
+
+Absorb the integration-only scratch archives without conflicts. Product, test, and configuration bytes remain identical to checked code 34cbbb985d87be4d0ba7aab0673e873bb6fdd50e.
+
+Reuse that normal full pre-commit result under RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2; both readiness tests and all inherited contracts passed. The merge stages only 45 scratch archive files and retains ticket 59 open.

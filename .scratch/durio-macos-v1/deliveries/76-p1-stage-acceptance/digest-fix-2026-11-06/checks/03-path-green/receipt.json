@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-76-digest/Durio-desktop",
+  "git": {
+    "head": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+    "branch": "codex/p1-fix-76-digest"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T04:17:18.910Z",
+  "finishedAt": "2026-11-06T04:17:19.099Z",
+  "plan": {
+    "argv": [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+    ],
+    "expectedTests": [
+      "an external receipt keeps evidence files with matching basenames"
+    ],
+    "timeoutMs": 10000,
+    "environment": "macOS arm64; host Node; /bin/bash 3.2; system find/sort/shasum; synthetic mkdtemp evidence only; no product or real data"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs": "6ccef5d1b58c2033ed351bd847a7ce87a31697d04cea0a5d6b06cafc7ed14fd3",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "33bc8cfc509ce6ea7b276d3cb435d6cde3feae9f8469b606e68e6ce939703d33"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs": "6ccef5d1b58c2033ed351bd847a7ce87a31697d04cea0a5d6b06cafc7ed14fd3",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "33bc8cfc509ce6ea7b276d3cb435d6cde3feae9f8469b606e68e6ce939703d33"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "an external receipt keeps evidence files with matching basenames": "passed"
+  },
+  "artifacts": {
+    "plan.json": "3007affe0c570ba0113bba5b515409612d1f1337460a9e705025744596c3b248",
+    "stdout.txt": "88beab5c89fe4105e7e7d6af8d96b737b0b6966f899da0d3676f2876471e9ad6",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

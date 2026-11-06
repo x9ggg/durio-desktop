@@ -1,0 +1,87 @@
+{
+  "recordedAt": "2026-11-06T08:12:45.229678+00:00",
+  "startedAt": "2026-11-06T08:10:37.405Z",
+  "finishedAt": "2026-11-06T08:10:39.327Z",
+  "observedHarnessSeconds": 1.91,
+  "tests": {
+    "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit": "passed",
+    "a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held": "passed"
+  },
+  "sourceAndBinariesUnchanged": true,
+  "perEventTimestampsAvailable": false,
+  "writerGroup": [
+    {
+      "step": 1,
+      "event": "killpg0",
+      "group": 94032,
+      "errno": 1
+    },
+    {
+      "step": 2,
+      "event": "two identical zombie proofs",
+      "pid": 94032,
+      "group": 94032,
+      "status": 5,
+      "startedMicros": 1793952637424517
+    },
+    {
+      "step": 3,
+      "event": "stop_group then confirm_owned_group",
+      "collection": "Collected",
+      "forced": true
+    },
+    {
+      "step": 4,
+      "event": "writer gone within original 5s wait",
+      "writer": 94047,
+      "gone": true
+    }
+  ],
+  "memoryLeaderGroup": [
+    {
+      "step": 1,
+      "event": "killpg0",
+      "group": 94033,
+      "errno": 1
+    },
+    {
+      "step": 2,
+      "event": "BSD queried with include_exited=true",
+      "pid": 94033,
+      "status": 2,
+      "startedMicros": 1793952637424581
+    },
+    {
+      "step": 3,
+      "event": "stop_group",
+      "collection": "Unconfirmed",
+      "kind": "PermissionDenied",
+      "forced": false
+    },
+    {
+      "step": 4,
+      "event": "wait_for_exit and read-only confirm",
+      "killpg0Errno": 1,
+      "pid": 94033,
+      "status": 5,
+      "startedMicros": 1793952637424581,
+      "sameZombieProofs": 2,
+      "collection": "Collected",
+      "forced": false
+    }
+  ],
+  "exactPidsPostcheck": {
+    "pids": [
+      94030,
+      94032,
+      94047,
+      94033
+    ],
+    "exitCode": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "extraSignalsSent": false,
+  "scope": "only recorded exact PIDs; not all-machine process state",
+  "conclusion": "Both selected cases passed. Memory leader observed an unsettled non-zombie state before owned wait; writer-side source of original failure remains unknown."
+}

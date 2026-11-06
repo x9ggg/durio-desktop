@@ -1,0 +1,1799 @@
+{
+  "recordedAt": "2026-11-06T06:03:12.600308+00:00",
+  "base": "8c9e81a00f19a1c167088d0aaafa78875e9c81a0",
+  "mergeBranch": "codex/p1-merge-quality",
+  "sources": {
+    "50": {
+      "head": "2d074dfe5ea73c8c400b0c964f14770ff9e5f812",
+      "tree": "ad744bea75fa60527fc075bf28f51ad11d2c6e2e",
+      "parents": [
+        "bdeca67981a59aae0dd20f0f430033a8b78a2ffc"
+      ],
+      "mergeBase": "8c9e81a00f19a1c167088d0aaafa78875e9c81a0",
+      "commits": [
+        "2d074dfe5ea73c8c400b0c964f14770ff9e5f812 docs: archive child report hook output and commit binding",
+        "bdeca67981a59aae0dd20f0f430033a8b78a2ffc docs: record editor child report verification and process deviation",
+        "0e3fa0a544874462732bd20f300fc4a930704dfb test(editor): start the child outcome on a new line"
+      ],
+      "changedPaths": [
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/LOG.md",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/RESULT.md",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/closeout-binding.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/crapper.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/diagnosis-provenance.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/docs-commit-raw.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/docs-format-after-ff.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/docs-format-closeout.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/docs-format-final.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/dryer.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/fast-forward.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1.plan.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/plan.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4.plan.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4/plan.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/mutator-scan.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2-input.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2.plan.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2/plan.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-binding.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/post-fast-forward.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/pre-commit-code-after-ff.plan.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/pre-commit-code.plan.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/pre-fast-forward-snapshot.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1.plan.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1/plan.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/staged-candidate-after-ff.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/staged-candidate.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/tool-runs.json",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/verification-summary.json",
+        ".scratch/durio-macos-v1/issues/50-edit-and-save.md",
+        "apps/desktop/src-tauri/src/editor/tests.rs"
+      ],
+      "productPaths": [
+        "apps/desktop/src-tauri/src/editor/tests.rs"
+      ],
+      "patchSha256": "779497977363b0110b78322637567fd9ec59137ce1073b8b10fb452a7df58f56",
+      "fileSha256": {
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/LOG.md": "36731e1d13be863c0e78765d1d5fb83d1c0996a6467b48753a1d2faee7b3e0b7",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/RESULT.md": "2b4e91ed180325958213f6cfdfbd64a8d00e33f75711a854d3830ca89f3a1a20",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/closeout-binding.json": "8b5bfb4933c4e5336a20444b744c1f801b4cee94adc51426961b1226de91bbfe",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/crapper.txt": "5644cf3b1d24f515890937cb81e7f21e6c8523eef4d9eec8635c792edc8c147d",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/diagnosis-provenance.json": "ede823bd1fe15d21dad0a93ca08dda968854341d6e3b6e7cca9a7e3b7d88413a",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/docs-commit-raw.txt": "4e4b53406ef21eda1675cd4710beed54cc842cb1795c27c9bc7fcbd12e582baa",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/docs-format-after-ff.txt": "580e6c72466c85852c06762dc69d6486cd7cfda13a62f4b916a205ebcdd87304",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/docs-format-closeout.txt": "580e6c72466c85852c06762dc69d6486cd7cfda13a62f4b916a205ebcdd87304",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/docs-format-final.txt": "580e6c72466c85852c06762dc69d6486cd7cfda13a62f4b916a205ebcdd87304",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/dryer.txt": "7124e6f2955d150a088de6534dbb24a7b515ffae7af6bccb86dd24c4c2d8549a",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/fast-forward.txt": "125628a257df9bfa3ccdf91e7746fcf2da417fb4d5bfe31abab1fc007a908698",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1.plan.json": "925e97236f05fd2c817e5129b851cbf6beea3e59b8fa840ecbe2e38cf8e32002",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/plan.json": "925e97236f05fd2c817e5129b851cbf6beea3e59b8fa840ecbe2e38cf8e32002",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/receipt.json": "9ded0b68cb1c8837e257106134b078cc0a02d5b7d50fbf3bdfd62333727c79cc",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/stderr.txt": "847e6d1dbfe708248e24ef24091ba5b6c5d45f7b95b5fb3ff7c82966100a7608",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/stdout.txt": "7b669d3cf87069de393cbd7b6ccd8b4ffb96cc496851b899ec2ecfcef62d4651",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4.plan.json": "f85613b73057120233669370e758a1066626fd3f607530f4bba7ed2f2530aba0",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4/plan.json": "f85613b73057120233669370e758a1066626fd3f607530f4bba7ed2f2530aba0",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4/receipt.json": "d6cd239083e14b618d632835c79ac935dd4ce26ea1d1a546085abbf7df8a1975",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4/stderr.txt": "c37493c22fe9bfa46cfe787846acb6e2c03c706b7553a333fbdda7dddf8ae572",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4/stdout.txt": "ba76dad1ccc34306ac79e9e44df65e40995f11d24753d1be22159d2e12fabb35",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/mutator-scan.txt": "b83313bfd277e62fee1d37c41b05f0a26d3f506df56a12ce76afe02f9a1fe04b",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2-input.json": "7be1eac04ff33482d6a38793dd687550c3b6572fec5547bb08ffa3ee6a84ed5e",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2.plan.json": "38c45f3efca4a3f6a183286eb50b3301b50221ca66ea636faf4473b094e6103f",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2/plan.json": "38c45f3efca4a3f6a183286eb50b3301b50221ca66ea636faf4473b094e6103f",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2/receipt.json": "efab5294f8298b376ff24468d840f88bb2e690b72c14e7355302ccefc051df0f",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2/stderr.txt": "ed1ddcfc3aeb19e3833a802eb6fb051c42f6975afee974746728acda1b1a262d",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2/stdout.txt": "92c6f920d28513f09d7c5565a2280888c515f18c2358bd34a06400c9068a3b31",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-binding.json": "c7b91295f2b13ec52b906ae719c8b7d5131cca14ae09a2b7af947218427db242",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/post-fast-forward.json": "a34a627c7298045db6b1f2f7262a7bed52a10dab75d9f0f6d18e0954fe38d33c",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/pre-commit-code-after-ff.plan.json": "378fc9dd780dd2d166993edb6d8d7ee70902ef4ca0ffb912acb8cbbc3e24362d",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/pre-commit-code.plan.json": "39a78cc40f9e81f9c150b367c4e1a55dcfd437a6484a6f6a713267a5842689c9",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/pre-fast-forward-snapshot.json": "30dca967d89cf120d8afdab36d7228a074e0549dceef383f545e2493296cbee2",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1.plan.json": "ce65ef433bf9c7af91882e8820fb1c5ca25bdcc71e49c4d4e698bbb1bfe46545",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1/plan.json": "ce65ef433bf9c7af91882e8820fb1c5ca25bdcc71e49c4d4e698bbb1bfe46545",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1/receipt.json": "9e72e93867ae489cdd5a4cd36c51b9291c9e187d9ec8201fc4821541bf734ac2",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1/stderr.txt": "60bc4d614e53e4e3b02b2a6dee885f9f24d6eb812d44b358dc101277cabe6454",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1/stdout.txt": "fa26ee0b13485461699f3fe347b41573a5f181f4ad6557eceaf2fd743b9b06c8",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/staged-candidate-after-ff.json": "788a1598a6cc0167ef6a42cdd9ab563e4e5349c33db5d3dfa17faf0358f9cd9b",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/staged-candidate.json": "640131109c8787836d96e20396d229117a93823a85faa8caa89d097115d212dc",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/tool-runs.json": "e7ff76c55751f12949d4f7aca360dd30e1aa2c153336940eb2b43da9d198f401",
+        ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/verification-summary.json": "abc3e32917ee77ccedfa4732b97fa8bf710411f88d55f1b824e4cfdf413409a6",
+        ".scratch/durio-macos-v1/issues/50-edit-and-save.md": "c29835c670c347669223247f4b6e4d315879bdf25cad316699145096d91abfba",
+        "apps/desktop/src-tauri/src/editor/tests.rs": "8034f63a5fc7edc7640d0187e62207acb410b8dd6241ccaf944432c9ed04dd2c"
+      },
+      "receipts": [
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/receipt.json",
+          "sha256": "9ded0b68cb1c8837e257106134b078cc0a02d5b7d50fbf3bdfd62333727c79cc",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "925e97236f05fd2c817e5129b851cbf6beea3e59b8fa840ecbe2e38cf8e32002",
+              "actual": "925e97236f05fd2c817e5129b851cbf6beea3e59b8fa840ecbe2e38cf8e32002",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "7b669d3cf87069de393cbd7b6ccd8b4ffb96cc496851b899ec2ecfcef62d4651",
+              "actual": "7b669d3cf87069de393cbd7b6ccd8b4ffb96cc496851b899ec2ecfcef62d4651",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "847e6d1dbfe708248e24ef24091ba5b6c5d45f7b95b5fb3ff7c82966100a7608",
+              "actual": "847e6d1dbfe708248e24ef24091ba5b6c5d45f7b95b5fb3ff7c82966100a7608",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-4/receipt.json",
+          "sha256": "d6cd239083e14b618d632835c79ac935dd4ce26ea1d1a546085abbf7df8a1975",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "f85613b73057120233669370e758a1066626fd3f607530f4bba7ed2f2530aba0",
+              "actual": "f85613b73057120233669370e758a1066626fd3f607530f4bba7ed2f2530aba0",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "ba76dad1ccc34306ac79e9e44df65e40995f11d24753d1be22159d2e12fabb35",
+              "actual": "ba76dad1ccc34306ac79e9e44df65e40995f11d24753d1be22159d2e12fabb35",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "c37493c22fe9bfa46cfe787846acb6e2c03c706b7553a333fbdda7dddf8ae572",
+              "actual": "c37493c22fe9bfa46cfe787846acb6e2c03c706b7553a333fbdda7dddf8ae572",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/normal-hook-4-0-2/receipt.json",
+          "sha256": "efab5294f8298b376ff24468d840f88bb2e690b72c14e7355302ccefc051df0f",
+          "verdict": "SOURCE_CHANGED",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 0,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "38c45f3efca4a3f6a183286eb50b3301b50221ca66ea636faf4473b094e6103f",
+              "actual": "38c45f3efca4a3f6a183286eb50b3301b50221ca66ea636faf4473b094e6103f",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "92c6f920d28513f09d7c5565a2280888c515f18c2358bd34a06400c9068a3b31",
+              "actual": "92c6f920d28513f09d7c5565a2280888c515f18c2358bd34a06400c9068a3b31",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "ed1ddcfc3aeb19e3833a802eb6fb051c42f6975afee974746728acda1b1a262d",
+              "actual": "ed1ddcfc3aeb19e3833a802eb6fb051c42f6975afee974746728acda1b1a262d",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/red-threads-1/receipt.json",
+          "sha256": "9e72e93867ae489cdd5a4cd36c51b9291c9e187d9ec8201fc4821541bf734ac2",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 101,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "ce65ef433bf9c7af91882e8820fb1c5ca25bdcc71e49c4d4e698bbb1bfe46545",
+              "actual": "ce65ef433bf9c7af91882e8820fb1c5ca25bdcc71e49c4d4e698bbb1bfe46545",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "fa26ee0b13485461699f3fe347b41573a5f181f4ad6557eceaf2fd743b9b06c8",
+              "actual": "fa26ee0b13485461699f3fe347b41573a5f181f4ad6557eceaf2fd743b9b06c8",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "60bc4d614e53e4e3b02b2a6dee885f9f24d6eb812d44b358dc101277cabe6454",
+              "actual": "60bc4d614e53e4e3b02b2a6dee885f9f24d6eb812d44b358dc101277cabe6454",
+              "matches": true
+            }
+          }
+        }
+      ]
+    },
+    "68": {
+      "head": "102462425bb5a16972be3392e39bd3f862a2ea3f",
+      "tree": "0492031705f52455c106b89b9691b169e2dbc2ab",
+      "parents": [
+        "925aff739e0be7c5c66a0dacab295350d106b8ed"
+      ],
+      "mergeBase": "2c413e4304068066192eb3e117cd327b1c0e883a",
+      "commits": [
+        "102462425bb5a16972be3392e39bd3f862a2ea3f docs: record requirement view repair verification",
+        "925aff739e0be7c5c66a0dacab295350d106b8ed fix: show current requirement judgment in verification plan"
+      ],
+      "changedPaths": [
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/LOG.md",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/REPORT.md",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/c8-full-frontend.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/code-hook-binding.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/code-hook-start.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-confirmation-as-tool-call.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-dropped-invalidation.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-fixed-unverified.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-wrong-item-key.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/crapper-ui.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/dryer-ui-and-tests.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/dryer-ui.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/full-frontend.lcov",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-after-mutations/plan.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-after-mutations/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-after-mutations/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-after-mutations/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/plan.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/manual-mutations.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-confirmation-as-tool-call/plan.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-confirmation-as-tool-call/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-confirmation-as-tool-call/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-confirmation-as-tool-call/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-dropped-invalidation/plan.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-dropped-invalidation/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-dropped-invalidation/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-dropped-invalidation/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-fixed-unverified/plan.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-fixed-unverified/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-fixed-unverified/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-fixed-unverified/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/plan.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutator-manual.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutator-scan.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutator-ui.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/pinned-node-version.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/pre-commit-code.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/process-audit-after-hook.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/process-audit-before-hook.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/process-audit-final.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/process-recovery.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/red-current-requirement/plan.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/red-current-requirement/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/red-current-requirement/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/red-current-requirement/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/commit-message.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/compare-confirmation-as-tool-call.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/compare-dropped-invalidation.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/compare-fixed-unverified.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/compare-wrong-item-key.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/docs-commit-message.txt",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/green-current-requirement.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/mutant-confirmation-as-tool-call.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/mutant-dropped-invalidation.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/mutant-fixed-unverified.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/mutant-wrong-item-key.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/red-current-requirement.json",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/scripts/verify-mutations.mjs",
+        ".scratch/durio-macos-v1/issues/68-verification-and-bounded-repair.md",
+        "apps/desktop/src/verificationView.test.ts",
+        "apps/desktop/src/verificationView.ts"
+      ],
+      "productPaths": [
+        "apps/desktop/src/verificationView.test.ts",
+        "apps/desktop/src/verificationView.ts"
+      ],
+      "patchSha256": "826e81da4b836ce25ce731aa77c30ba72e53c5f18ec4ea802259f55b74b6ac59",
+      "fileSha256": {
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/LOG.md": "3e40e59037bfbf35d0d50840c5372550728651ddf52e5694db8e99193b0d1619",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/REPORT.md": "e7e8622d5b38277bd9917cb3a8815241a885e54bbb4bbb2fd582c386726d7e0c",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/c8-full-frontend.txt": "885941aafe87bbf841a4f97e03c2eb9fe94f4831e1918fc677f983368d0d72a1",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/code-hook-binding.json": "2f30ff67d9b13b274f091a9edb605377e26d5fa07a9e286e5a57c8a2428f27f1",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/code-hook-start.json": "3c20faeec482163c076644eb798c5af190b166869426fcf9d190e39dc6623fa9",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-confirmation-as-tool-call.json": "7c996ae1efb5a63095f4cf79aad7ec48ecba096d6d70c42cc0efbfe6b86cc245",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-dropped-invalidation.json": "87a52d09a4c30736b5a26fe4a62821a4d7c68d09b5da66acc5e085a200435a3f",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-fixed-unverified.json": "f4bdb84eaee2a619fc319e117204da7384caa4978d7768eff87c9e7a861e714d",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/compare-wrong-item-key.json": "ee8b77ca5eb5a1620a0ebc71aa88d0decb4c73b94187d98801a9500b5751e859",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/crapper-ui.txt": "637d6353b4d392dc390977974f2ab781a84ab2ca25df1b5370b29a8ebd790437",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/dryer-ui-and-tests.txt": "cac395cdc1a543d87406f121de57bc38097f5af33feae5d95eb73699eac7b187",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/dryer-ui.txt": "cac395cdc1a543d87406f121de57bc38097f5af33feae5d95eb73699eac7b187",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/full-frontend.lcov": "a2e801f0bfd0f96bc89331960b120a29461e7ebdea7d924db735e92191e00063",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-after-mutations/plan.json": "2d8f7dd00fa1477f51e7e4756f3091ada43b5d5a01a414330f7196d07b724a67",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-after-mutations/receipt.json": "1af0e8e5114ce809a748320eed0e52e26919fe3793a65aa7bf66d3f2b2cb5b38",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-after-mutations/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-after-mutations/stdout.txt": "fac753ee0d919d1993fc33e0d34766408bb91ff5a94f7c7b38f01a6c6ee7b2c9",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/plan.json": "2d8f7dd00fa1477f51e7e4756f3091ada43b5d5a01a414330f7196d07b724a67",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/receipt.json": "fb9ca84a96a10c0e657e959f1ddea0b474f19083ecfa5247a844f45df0cd3d9b",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/stdout.txt": "4995e743149763da612a971e1875690094322a87d34ba63aa3ac0311a1152644",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/manual-mutations.json": "ddc7cc200e69d80e440396c7199df57e9595fefbb329823c4ea71c35169e2268",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-confirmation-as-tool-call/plan.json": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-confirmation-as-tool-call/receipt.json": "95b09caabbee84ddf13d437bb6f1b7091d085549a7f9ccf4e7056e547f291225",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-confirmation-as-tool-call/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-confirmation-as-tool-call/stdout.txt": "f7d5435418ba1bceafb955c3f95c08e62d71b87e64cc4974b7be5f3a8b64d87c",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-dropped-invalidation/plan.json": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-dropped-invalidation/receipt.json": "271009bbd7aebaf0c356f411ed89502036d8c9623d378af07ad435255b5ea02e",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-dropped-invalidation/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-dropped-invalidation/stdout.txt": "d6b1af3a74074a686acafacd4a89ad4c6be1c6e5f76f258436a29357c5f18ab9",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-fixed-unverified/plan.json": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-fixed-unverified/receipt.json": "b3f8a7490494a5fcf378fa31087aab167cd89889174563b75dcea83c078ca246",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-fixed-unverified/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-fixed-unverified/stdout.txt": "0b5dbb01bc7884424866ddc65d6a353e935542ad50699a4cc27cdde472d974da",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/plan.json": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/receipt.json": "6934fee23eeb724816a5396d7b3c8b0cfd98712e0b5e3dc7504030d97d697ec3",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/stdout.txt": "2b208eb5bd63a647056311679bd4a0b23d3c032e659dd7e4090b7864574c322a",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutator-manual.txt": "11dbb2f32970f42f0ca3738a81719f386d0c05b2f69ff5a78be42241310be5e6",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutator-scan.txt": "be3cdba7b2a9b34e7ff304414d0dbd94c2238fdc0fe22db650fa5a7144be7045",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutator-ui.txt": "6dc6fbba235b088494f8a63b8e825b195f0708e48080032faf0f5a7fe9bee4bd",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/pinned-node-version.txt": "d4b8a831ea4925f1c54be7746ec0b846cb04bbc35295b64ccdb2101bfcf5d70c",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/pre-commit-code.txt": "616fbe7d5b5eaaa7f03716e14d3a28d33d8c4da65cd73436a3d011268642d6b4",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/process-audit-after-hook.txt": "e2fe022e4b9a2a5c431fbfc8652172d6ce81e196fad444a859e30b41b3201fb3",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/process-audit-before-hook.txt": "1f6ebd64632c38e59d3c54bd4616ead9e06926c3ebb3c1d77097a98c99396ead",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/process-audit-final.txt": "07516dcf4f4c76006f17357b7ec4024a47401dde8d884a6c589c149484257817",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/process-recovery.json": "5dd35b297f18ca5f474bb6425b48ba432520da180c5e1124036098dfe8b39ed4",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/red-current-requirement/plan.json": "6d67efbd186362d4e0c8b29619e09a336dfb8d9e87b2534071b43dcc22cf04dd",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/red-current-requirement/receipt.json": "7efb40bc18bcf52caf92edf572277c9878ba81584abeb09413363d74725f482b",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/red-current-requirement/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/red-current-requirement/stdout.txt": "2e9832505672b46de13740ba7b00527c9d3782fffff4cc321a6af7b36b94ba8a",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/commit-message.txt": "7008d43072131a782c0c907e125c2a48d98a625e49bc772a2db9134a880a1c3c",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/compare-confirmation-as-tool-call.json": "833a07a8fcea37c9e4c630720186300600ead2dae4fe4ba96f3236cdec7d8ed0",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/compare-dropped-invalidation.json": "17f5e6ead59d943adcdd9384c026e183c14d165c47707f87877b32b27afd3e95",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/compare-fixed-unverified.json": "7c474fa47194ba6c0e8e67c993d433ec21a606c5c048da6968c73ce784a3ab7f",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/compare-wrong-item-key.json": "c5ba2d7b596f82a1a6c5d7d66db0c0a6df5c417d3a24bfa75d50970fcdda32bf",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/docs-commit-message.txt": "a3c1608ca3cc5b4a39eac04591fd09a95763b15ef82f119d1b890a579c02fadc",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/green-current-requirement.json": "2d8f7dd00fa1477f51e7e4756f3091ada43b5d5a01a414330f7196d07b724a67",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/mutant-confirmation-as-tool-call.json": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/mutant-dropped-invalidation.json": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/mutant-fixed-unverified.json": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/mutant-wrong-item-key.json": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/plans/red-current-requirement.json": "6d67efbd186362d4e0c8b29619e09a336dfb8d9e87b2534071b43dcc22cf04dd",
+        ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/scripts/verify-mutations.mjs": "63ec6678bd41ad952767402c5b56cc0da5695175707b34d5f56c97077c598aef",
+        ".scratch/durio-macos-v1/issues/68-verification-and-bounded-repair.md": "8c289cefc08cdc902951a3182dd67ac44f5cdf6197f077aa66f8a5089340b0f1",
+        "apps/desktop/src/verificationView.test.ts": "4978349b5925a4a9e6f201700d0e7bcd7e8fedc1617fb620c1a81776c3720232",
+        "apps/desktop/src/verificationView.ts": "591d704b22ff67ec27509f6e994832540ae801ea83b06280e9deb0e209be2fec"
+      },
+      "receipts": [
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-after-mutations/receipt.json",
+          "sha256": "1af0e8e5114ce809a748320eed0e52e26919fe3793a65aa7bf66d3f2b2cb5b38",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 17,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "2d8f7dd00fa1477f51e7e4756f3091ada43b5d5a01a414330f7196d07b724a67",
+              "actual": "2d8f7dd00fa1477f51e7e4756f3091ada43b5d5a01a414330f7196d07b724a67",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "fac753ee0d919d1993fc33e0d34766408bb91ff5a94f7c7b38f01a6c6ee7b2c9",
+              "actual": "fac753ee0d919d1993fc33e0d34766408bb91ff5a94f7c7b38f01a6c6ee7b2c9",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/green-current-requirement/receipt.json",
+          "sha256": "fb9ca84a96a10c0e657e959f1ddea0b474f19083ecfa5247a844f45df0cd3d9b",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 17,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "2d8f7dd00fa1477f51e7e4756f3091ada43b5d5a01a414330f7196d07b724a67",
+              "actual": "2d8f7dd00fa1477f51e7e4756f3091ada43b5d5a01a414330f7196d07b724a67",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "4995e743149763da612a971e1875690094322a87d34ba63aa3ac0311a1152644",
+              "actual": "4995e743149763da612a971e1875690094322a87d34ba63aa3ac0311a1152644",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-confirmation-as-tool-call/receipt.json",
+          "sha256": "95b09caabbee84ddf13d437bb6f1b7091d085549a7f9ccf4e7056e547f291225",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 17,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+              "actual": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "f7d5435418ba1bceafb955c3f95c08e62d71b87e64cc4974b7be5f3a8b64d87c",
+              "actual": "f7d5435418ba1bceafb955c3f95c08e62d71b87e64cc4974b7be5f3a8b64d87c",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-dropped-invalidation/receipt.json",
+          "sha256": "271009bbd7aebaf0c356f411ed89502036d8c9623d378af07ad435255b5ea02e",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 17,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+              "actual": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "d6b1af3a74074a686acafacd4a89ad4c6be1c6e5f76f258436a29357c5f18ab9",
+              "actual": "d6b1af3a74074a686acafacd4a89ad4c6be1c6e5f76f258436a29357c5f18ab9",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-fixed-unverified/receipt.json",
+          "sha256": "b3f8a7490494a5fcf378fa31087aab167cd89889174563b75dcea83c078ca246",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 17,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+              "actual": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "0b5dbb01bc7884424866ddc65d6a353e935542ad50699a4cc27cdde472d974da",
+              "actual": "0b5dbb01bc7884424866ddc65d6a353e935542ad50699a4cc27cdde472d974da",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/mutant-wrong-item-key/receipt.json",
+          "sha256": "6934fee23eeb724816a5396d7b3c8b0cfd98712e0b5e3dc7504030d97d697ec3",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 17,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+              "actual": "694bb924f490884b075de586e6501fe24fb36f95954e1fb1aef7b9d2ab8427f4",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "2b208eb5bd63a647056311679bd4a0b23d3c032e659dd7e4090b7864574c322a",
+              "actual": "2b208eb5bd63a647056311679bd4a0b23d3c032e659dd7e4090b7864574c322a",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/checks/red-current-requirement/receipt.json",
+          "sha256": "7efb40bc18bcf52caf92edf572277c9878ba81584abeb09413363d74725f482b",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "6d67efbd186362d4e0c8b29619e09a336dfb8d9e87b2534071b43dcc22cf04dd",
+              "actual": "6d67efbd186362d4e0c8b29619e09a336dfb8d9e87b2534071b43dcc22cf04dd",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "2e9832505672b46de13740ba7b00527c9d3782fffff4cc321a6af7b36b94ba8a",
+              "actual": "2e9832505672b46de13740ba7b00527c9d3782fffff4cc321a6af7b36b94ba8a",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        }
+      ]
+    },
+    "71": {
+      "head": "48a5fe95af782d17acea7bf089b64dec3bcacbd5",
+      "tree": "e9404a31560370dc2f24620196f3cc986ab1dfd4",
+      "parents": [
+        "d82f351a025c5dcdf669475b533b984f83dba382"
+      ],
+      "mergeBase": "ed7f19e0789afbabb4770754b488230e1cd8f9ec",
+      "commits": [
+        "48a5fe95af782d17acea7bf089b64dec3bcacbd5 docs(71): 归档 usage 重构质量证据与检查绑定",
+        "d82f351a025c5dcdf669475b533b984f83dba382 refactor(trace): 分离 usage 来源文案与字段展示"
+      ],
+      "changedPaths": [
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/.gitignore",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/README.md",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-mutations/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-mutations/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-mutations/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-mutations/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/before-refactor/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/before-refactor/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/before-refactor/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/before-refactor/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/c8-resolution.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/code-commit-message-serial.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/code-commit-message-threads-4.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/code-commit-message.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/coverage-lcov.info",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/crapper/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/crapper/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/crapper/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/crapper/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/dryer/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/dryer/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/dryer/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/dryer/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/summary.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-1/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-1/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-1/stdout.txt.gz",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-4/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-4/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-4/stdout.txt.gz",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-1/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-1/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-1/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-1/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-4/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-4/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-4/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-4/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/final-source-sha256.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/frontend-coverage/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/frontend-coverage/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/frontend-coverage/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/frontend-coverage/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-failure-focused/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-failure-focused/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-failure-focused/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-failure-focused/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-port-failure-focused/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-port-failure-focused/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-port-failure-focused/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-port-failure-focused/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source-report.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source.diff",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority-report.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority.diff",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/mutator/plan.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/mutator/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/mutator/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/mutator/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/orphans-after-diagnosis.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/orphans-after-fullhook.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/orphans-before-retry.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-retry-1/input.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-retry-1/output.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-retry-1/result.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-serial/input.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-serial/output.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-serial/result.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-threads-4/input.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-threads-4/output.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-threads-4/result.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code/input.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code/output.txt",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code/result.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/toolchain.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/crapper.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/dryer.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/editor-parent-threads-1.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/editor-parent-threads-4.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/frontend-coverage.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/hook-failure-focused.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/hook-port-failure-focused.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/manual-snapshot-source-comparison.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/manual-source-priority-comparison.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/mutator.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/usage-green.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/usage-mutant.json",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/scripts/probe-child-output.py",
+        ".scratch/durio-macos-v1/issues/71-history-and-trace.md",
+        "apps/desktop/src/runView.ts"
+      ],
+      "productPaths": [
+        "apps/desktop/src/runView.ts"
+      ],
+      "patchSha256": "8cc6c4b5428fa660b41199f268b5bc7163fb5745b3ae24518172cdbadd36ee3f",
+      "fileSha256": {
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/.gitignore": "6190ef76b9e8728082bf0a5969b13e496a0ee43ba63d637c81e7adb013c6617f",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/README.md": "01635890a96776caa012a4d7dc30680bc6b9d6264c92792182f2359151d67f13",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-mutations/plan.json": "b963d58d7671f7144829a020108d110c49a4d6c955635d693498fd231e0294d7",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-mutations/receipt.json": "8d2a7ca6164a4760b836a2e8aa3e0d8e013a3c35c002c34a6c37d6785aa43460",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-mutations/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-mutations/stdout.txt": "d5051edc68b9f6326ebf4f21f2ca1696600a424d801a0531e718f0f14ccec933",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/plan.json": "b963d58d7671f7144829a020108d110c49a4d6c955635d693498fd231e0294d7",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/receipt.json": "10414e24fc18d08df1ed86c3d43aa82faf1ea5fea341fc237766505af0f0971c",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/stdout.txt": "87d35814da9ecd5a1bc383340d55c2c7a8d55b6e70cbf2b768adfdbab8c5011f",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/before-refactor/plan.json": "b963d58d7671f7144829a020108d110c49a4d6c955635d693498fd231e0294d7",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/before-refactor/receipt.json": "1d6bb5d719877e6b17d24cea567b260893bead701fa7459ce4b389b6d93383fb",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/before-refactor/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/before-refactor/stdout.txt": "144a04b0651f4c5e95e3208347f14c0db56d8ceedc42dcad928749b2ffaf76ab",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/c8-resolution.json": "df36b292696f1d0d760a84d3ffca0fdf252274dde1e185d5dd3fe05398378d51",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/code-commit-message-serial.txt": "c624ac0e7ad56055fae76c6ff0a363705dc998ea389e902f4b78a58777490ce4",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/code-commit-message-threads-4.txt": "55fce04b65fed03e82e990d980ffa8d4e3d1ab46664a29fd818e7222938d6889",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/code-commit-message.txt": "dd24dd0b567c51d9507262cb07737d80a62dfcb7e052244d83bcd62b7a47a287",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/coverage-lcov.info": "c3d451ebcee7f7b6c0ac6f3143fcdfcb82216af4d74dcc9d7fb84fa56051df46",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/crapper/plan.json": "35b0574bf7fe0394988631dac8cd560d164dabe9d9e35a688deb26123af49ff3",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/crapper/receipt.json": "80f658d2fe2bacf54479e73f7fd5d615ebe3dd26c1f1c1662dc9b33fa76cd4cc",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/crapper/stderr.txt": "031bc5b864857f21c510d49d6b4088afabed0baa648ba0587297a70e092dc371",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/crapper/stdout.txt": "4d97227a46d60418c849efa30339c0285b2e9a43bd254a51cc70b449802acc02",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/dryer/plan.json": "d1cca24450fe537e17af30ecefb0bec1ebd007002bbcd7b1c379adc762fe8b6a",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/dryer/receipt.json": "276a08b335d1de0e0931d95ae56538cabbdf7980950e93681ab295a609e1adc7",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/dryer/stderr.txt": "ef5ad256d9523ffc03e9192734581a4c8a49ff22dc163e2f5a093ba45afe9639",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/dryer/stdout.txt": "0b3c8989c7694f6c580fdff18178f5b9268b2d104d6a7b7e1e36be9f5d818740",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/summary.json": "ea2b9f1ecc5a4717022d0426dbd8ae790f9a9fd083146146d9c67134c23482a8",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-1/receipt.json": "8bcf21fcb12403596bc113fcb6824ec66b0b7d889803dfe76186f947882d8e08",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-1/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-1/stdout.txt.gz": "6f68a8a31e57ffca4adf69238cfff88d209fde5cce2b2368e424e683f8882d2b",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-4/receipt.json": "474897d8c3eb1a0fdaa2319f6ba1994771ac8d9a3c1b1aed7940ef89e30bdecc",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-4/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-4/stdout.txt.gz": "b5b4a8681bf435cc93e3963cb19cabf75cda922c7926e53c80bea0985217914b",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-1/plan.json": "5e23ea5b1180e5a6ae657384eedf73960ed88ae131d9c39f777b680f15f50404",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-1/receipt.json": "157188cf4f0dae360dc5cfc5e04f226ec5c264b4c9ca275a9b07857cff8e76e0",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-1/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-1/stdout.txt": "d221fad53a2e471e6e776d7341f27aa1128c203230b492a925de3920c3dbee1a",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-4/plan.json": "525a14833b7b959e05b57257cbae3d32711bc9d879c219b4265dc4717e8a6673",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-4/receipt.json": "57cf5461bbbef8e28408158aca7af03388cd6a50cbb23cd27ae59875c2b420a8",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-4/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-4/stdout.txt": "746af3f621d8be24d28861f10deef23dfb13bf6675a8a5a07929d18e53b13dcd",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/final-source-sha256.txt": "ad0c5717a48740757ec9f57dc6b70e1829d2bc9f5260b999026c4fafb275e83c",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/frontend-coverage/plan.json": "30b805b32c94f4700b899234037a2b7979f74a665b10368edc28129936b93de1",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/frontend-coverage/receipt.json": "daeac3e93a44f8140c786c23e50c70c5caf349ffd5a5fa7d1219ab6ffb965063",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/frontend-coverage/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/frontend-coverage/stdout.txt": "4a746dc26ef4caa0119ad8cb794a6ab44de0d5a1edbc6a45502e15bf10251749",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-failure-focused/plan.json": "152c77e1dacf39152d3d928cb0d1abba1e361acac2d180f01f2e8ae2fac1928d",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-failure-focused/receipt.json": "88751413fedc8107b0a71d68d7dc7c1422e35e819a1885e52100f5199cef068a",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-failure-focused/stderr.txt": "29870cbf062309b169b583dd9637a6bdf572955c0d5b721c0edde34a9d77157d",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-failure-focused/stdout.txt": "1384f1fa0ff63deb4f1dda8265adb39404c05d50cd4c6a786e940102525570b0",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-port-failure-focused/plan.json": "2fd88137fb6080c39615aa544dc6cf3d41e57cf039c496d423e0342e4decbaa2",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-port-failure-focused/receipt.json": "792ca652390ba0c08f45311b0b3f7725e0a15c1c1ab713b43dbebf6351a4b26c",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-port-failure-focused/stderr.txt": "ffaf30fdd3a7d75a7fbe95774eb2b41f83ad98309730709fc7b97313725b0938",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-port-failure-focused/stdout.txt": "55a2f64cbe761e7a54385ccf05d6d52581c529d6138c59fdb984d032d348e614",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source-report.json": "e793550a726d5303119fc3fe840bd8ab4043f48a2f2df3d5af445a29631d7a70",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source.diff": "a0d7451890d71d6ff3291d4e86d3737e5cfd53c35c340781b763b7e077f6933e",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source/plan.json": "35603a35ebe849464e82cfb5673ae50409401883441710519f4eb4fc20d0b258",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source/receipt.json": "e0fb683f5f1c3da4ce16d5c8b593274efff9ed10b9a3afa76a04512cb52a9e25",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source/stdout.txt": "23a54778d4cd07ab165d053034f6c365f2d40add60a2740f4200a8bba632ecf1",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority-report.json": "542a533a93425005d592e33725a0a393fd4f62674c6012b36613b9f2bc0a91c5",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority.diff": "7e456799d5c3524264dad89624c0f23968cd1de4e28a40669312f8fd0d9aec42",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority/plan.json": "35603a35ebe849464e82cfb5673ae50409401883441710519f4eb4fc20d0b258",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority/receipt.json": "d20a3f1ca90100f07c666953a48ee27d91263cb2677a895401488e287806e3ea",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority/stdout.txt": "2d89053b34fd96c665dceacc123768f00052a716547a98d6e3bc4bb305d00d0b",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/mutator/plan.json": "4add96dbd5bc23ad4534318042308be759f651830f47a54ae98d6b4a8854283b",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/mutator/receipt.json": "c8bef361451fe03728ee71db8fd4cb09ba943b1977585128ec4dcf58e1c0473f",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/mutator/stderr.txt": "e4cc0486e79973d0270838987710ac8d7bba5362e954b7950cef45eb03e84a80",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/mutator/stdout.txt": "b3ae5eb88bb9e54c21845ecf5cae3afa13b0e94c6aad45a29a5efa3320e4121c",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/orphans-after-diagnosis.json": "f83f196bb4c9c0f53a084c27abfd9e1c014095d82dde3ca32454c54a2ac18963",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/orphans-after-fullhook.json": "46155e8bb0468b956079ec10e6c9481ac15991df6970000429b187173bce492e",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/orphans-before-retry.json": "2cfb2aa5c85d18e1919c8b62aed21f960f8b9417c1840f1f86abaca967cf0430",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-retry-1/input.json": "8b8c6263d04d34b689080eccd75a08a68dec733a003d4be51a8d7e5b5214e214",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-retry-1/output.txt": "3711c31fa985c3d895572223245c4b6472bc39d30dfce2e833af305c226e5ece",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-retry-1/result.json": "a6b0f8baeb2f180c9f280d8d33f5f9f89092bec6fbc488f859517347c3c89851",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-serial/input.json": "6663926d9638fc8a9bdbf5ed895cfc5430f4340979cb9bfb80a353d1b71121eb",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-serial/output.txt": "c8897e951595ed2dd3c9f65b8340e3b38c9827b1f9a6d7c951115f6ca04e8ba6",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-serial/result.json": "a161d5018b481d9a593c323fe1b7d2a7f3c6f6604866e8b4a97950a15567c51a",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-threads-4/input.json": "c63b3f96a3b22fbe2f46e3e1d1b02c17675d7d35513a723ff38008e6e71af490",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-threads-4/output.txt": "e9f5277890f6d3532f4fc51334f1f801c06bf62ed0955765fb16e25224658dfd",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code-threads-4/result.json": "cb5d4a7e552a98dfb179a3ed86fa05bc405911898257e374f2404609ae84b0cc",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code/input.json": "3f5c581e102f7abaef78c1a3102bcde027957c3b75f5f7fa9dc572293560d9b4",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code/output.txt": "568faf2ffd233a47b4fb90c021de4de237c5a97abc2231dfe5689127fbbe654a",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/pre-commit-code/result.json": "b607f8f57c7d4ca4d8739326fad7be03884ab0eb5e8e95c90c4003c4c8499607",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/toolchain.json": "9516d6d4a2a6882f6037dce070e76527259467bab0005d78e1c2d7c38d7fd353",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/crapper.json": "35b0574bf7fe0394988631dac8cd560d164dabe9d9e35a688deb26123af49ff3",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/dryer.json": "d1cca24450fe537e17af30ecefb0bec1ebd007002bbcd7b1c379adc762fe8b6a",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/editor-parent-threads-1.json": "5e23ea5b1180e5a6ae657384eedf73960ed88ae131d9c39f777b680f15f50404",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/editor-parent-threads-4.json": "525a14833b7b959e05b57257cbae3d32711bc9d879c219b4265dc4717e8a6673",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/frontend-coverage.json": "30b805b32c94f4700b899234037a2b7979f74a665b10368edc28129936b93de1",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/hook-failure-focused.json": "152c77e1dacf39152d3d928cb0d1abba1e361acac2d180f01f2e8ae2fac1928d",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/hook-port-failure-focused.json": "2fd88137fb6080c39615aa544dc6cf3d41e57cf039c496d423e0342e4decbaa2",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/manual-snapshot-source-comparison.json": "0a152bdb20e1a5b83e63240cc4016f3e983054d961b46c3349c443b796457c97",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/manual-source-priority-comparison.json": "c621fbe943cb9b71c39e08566ee9484d6d771055f507becd14dcd33617a7c198",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/mutator.json": "4add96dbd5bc23ad4534318042308be759f651830f47a54ae98d6b4a8854283b",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/usage-green.json": "b963d58d7671f7144829a020108d110c49a4d6c955635d693498fd231e0294d7",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/plans/usage-mutant.json": "35603a35ebe849464e82cfb5673ae50409401883441710519f4eb4fc20d0b258",
+        ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/scripts/probe-child-output.py": "7b494fdabdd5d4e351909d7963926bfe161315ed0278193c6bc146e03d463599",
+        ".scratch/durio-macos-v1/issues/71-history-and-trace.md": "9a6b4d9ccea0e99c0caf47dddcc9397237741eff6ae270b1519d84f526739863",
+        "apps/desktop/src/runView.ts": "35a10d794978fdf891bab146f4ab7b0511283da930869cac561b541be1a1c683"
+      },
+      "receipts": [
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-mutations/receipt.json",
+          "sha256": "8d2a7ca6164a4760b836a2e8aa3e0d8e013a3c35c002c34a6c37d6785aa43460",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 35,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "b963d58d7671f7144829a020108d110c49a4d6c955635d693498fd231e0294d7",
+              "actual": "b963d58d7671f7144829a020108d110c49a4d6c955635d693498fd231e0294d7",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "d5051edc68b9f6326ebf4f21f2ca1696600a424d801a0531e718f0f14ccec933",
+              "actual": "d5051edc68b9f6326ebf4f21f2ca1696600a424d801a0531e718f0f14ccec933",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/receipt.json",
+          "sha256": "10414e24fc18d08df1ed86c3d43aa82faf1ea5fea341fc237766505af0f0971c",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 35,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "b963d58d7671f7144829a020108d110c49a4d6c955635d693498fd231e0294d7",
+              "actual": "b963d58d7671f7144829a020108d110c49a4d6c955635d693498fd231e0294d7",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "87d35814da9ecd5a1bc383340d55c2c7a8d55b6e70cbf2b768adfdbab8c5011f",
+              "actual": "87d35814da9ecd5a1bc383340d55c2c7a8d55b6e70cbf2b768adfdbab8c5011f",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/before-refactor/receipt.json",
+          "sha256": "1d6bb5d719877e6b17d24cea567b260893bead701fa7459ce4b389b6d93383fb",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 35,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "b963d58d7671f7144829a020108d110c49a4d6c955635d693498fd231e0294d7",
+              "actual": "b963d58d7671f7144829a020108d110c49a4d6c955635d693498fd231e0294d7",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "144a04b0651f4c5e95e3208347f14c0db56d8ceedc42dcad928749b2ffaf76ab",
+              "actual": "144a04b0651f4c5e95e3208347f14c0db56d8ceedc42dcad928749b2ffaf76ab",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/crapper/receipt.json",
+          "sha256": "80f658d2fe2bacf54479e73f7fd5d615ebe3dd26c1f1c1662dc9b33fa76cd4cc",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 0,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "35b0574bf7fe0394988631dac8cd560d164dabe9d9e35a688deb26123af49ff3",
+              "actual": "35b0574bf7fe0394988631dac8cd560d164dabe9d9e35a688deb26123af49ff3",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "4d97227a46d60418c849efa30339c0285b2e9a43bd254a51cc70b449802acc02",
+              "actual": "4d97227a46d60418c849efa30339c0285b2e9a43bd254a51cc70b449802acc02",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "031bc5b864857f21c510d49d6b4088afabed0baa648ba0587297a70e092dc371",
+              "actual": "031bc5b864857f21c510d49d6b4088afabed0baa648ba0587297a70e092dc371",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/dryer/receipt.json",
+          "sha256": "276a08b335d1de0e0931d95ae56538cabbdf7980950e93681ab295a609e1adc7",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 0,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "d1cca24450fe537e17af30ecefb0bec1ebd007002bbcd7b1c379adc762fe8b6a",
+              "actual": "d1cca24450fe537e17af30ecefb0bec1ebd007002bbcd7b1c379adc762fe8b6a",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "0b3c8989c7694f6c580fdff18178f5b9268b2d104d6a7b7e1e36be9f5d818740",
+              "actual": "0b3c8989c7694f6c580fdff18178f5b9268b2d104d6a7b7e1e36be9f5d818740",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "ef5ad256d9523ffc03e9192734581a4c8a49ff22dc163e2f5a093ba45afe9639",
+              "actual": "ef5ad256d9523ffc03e9192734581a4c8a49ff22dc163e2f5a093ba45afe9639",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-1/receipt.json",
+          "sha256": "8bcf21fcb12403596bc113fcb6824ec66b0b7d889803dfe76186f947882d8e08",
+          "verdict": null,
+          "process": null,
+          "inputHashesStable": null,
+          "testCount": null,
+          "artifactChecks": {}
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-child-output-probe/threads-4/receipt.json",
+          "sha256": "474897d8c3eb1a0fdaa2319f6ba1994771ac8d9a3c1b1aed7940ef89e30bdecc",
+          "verdict": null,
+          "process": null,
+          "inputHashesStable": null,
+          "testCount": null,
+          "artifactChecks": {}
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-1/receipt.json",
+          "sha256": "157188cf4f0dae360dc5cfc5e04f226ec5c264b4c9ca275a9b07857cff8e76e0",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 101,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "5e23ea5b1180e5a6ae657384eedf73960ed88ae131d9c39f777b680f15f50404",
+              "actual": "5e23ea5b1180e5a6ae657384eedf73960ed88ae131d9c39f777b680f15f50404",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "d221fad53a2e471e6e776d7341f27aa1128c203230b492a925de3920c3dbee1a",
+              "actual": "d221fad53a2e471e6e776d7341f27aa1128c203230b492a925de3920c3dbee1a",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/editor-parent-threads-4/receipt.json",
+          "sha256": "57cf5461bbbef8e28408158aca7af03388cd6a50cbb23cd27ae59875c2b420a8",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "525a14833b7b959e05b57257cbae3d32711bc9d879c219b4265dc4717e8a6673",
+              "actual": "525a14833b7b959e05b57257cbae3d32711bc9d879c219b4265dc4717e8a6673",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "746af3f621d8be24d28861f10deef23dfb13bf6675a8a5a07929d18e53b13dcd",
+              "actual": "746af3f621d8be24d28861f10deef23dfb13bf6675a8a5a07929d18e53b13dcd",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/frontend-coverage/receipt.json",
+          "sha256": "daeac3e93a44f8140c786c23e50c70c5caf349ffd5a5fa7d1219ab6ffb965063",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 0,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "30b805b32c94f4700b899234037a2b7979f74a665b10368edc28129936b93de1",
+              "actual": "30b805b32c94f4700b899234037a2b7979f74a665b10368edc28129936b93de1",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "4a746dc26ef4caa0119ad8cb794a6ab44de0d5a1edbc6a45502e15bf10251749",
+              "actual": "4a746dc26ef4caa0119ad8cb794a6ab44de0d5a1edbc6a45502e15bf10251749",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-failure-focused/receipt.json",
+          "sha256": "88751413fedc8107b0a71d68d7dc7c1422e35e819a1885e52100f5199cef068a",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "152c77e1dacf39152d3d928cb0d1abba1e361acac2d180f01f2e8ae2fac1928d",
+              "actual": "152c77e1dacf39152d3d928cb0d1abba1e361acac2d180f01f2e8ae2fac1928d",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "1384f1fa0ff63deb4f1dda8265adb39404c05d50cd4c6a786e940102525570b0",
+              "actual": "1384f1fa0ff63deb4f1dda8265adb39404c05d50cd4c6a786e940102525570b0",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "29870cbf062309b169b583dd9637a6bdf572955c0d5b721c0edde34a9d77157d",
+              "actual": "29870cbf062309b169b583dd9637a6bdf572955c0d5b721c0edde34a9d77157d",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/hook-port-failure-focused/receipt.json",
+          "sha256": "792ca652390ba0c08f45311b0b3f7725e0a15c1c1ab713b43dbebf6351a4b26c",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "2fd88137fb6080c39615aa544dc6cf3d41e57cf039c496d423e0342e4decbaa2",
+              "actual": "2fd88137fb6080c39615aa544dc6cf3d41e57cf039c496d423e0342e4decbaa2",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "55a2f64cbe761e7a54385ccf05d6d52581c529d6138c59fdb984d032d348e614",
+              "actual": "55a2f64cbe761e7a54385ccf05d6d52581c529d6138c59fdb984d032d348e614",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "ffaf30fdd3a7d75a7fbe95774eb2b41f83ad98309730709fc7b97313725b0938",
+              "actual": "ffaf30fdd3a7d75a7fbe95774eb2b41f83ad98309730709fc7b97313725b0938",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source/receipt.json",
+          "sha256": "e0fb683f5f1c3da4ce16d5c8b593274efff9ed10b9a3afa76a04512cb52a9e25",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 35,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "35603a35ebe849464e82cfb5673ae50409401883441710519f4eb4fc20d0b258",
+              "actual": "35603a35ebe849464e82cfb5673ae50409401883441710519f4eb4fc20d0b258",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "23a54778d4cd07ab165d053034f6c365f2d40add60a2740f4200a8bba632ecf1",
+              "actual": "23a54778d4cd07ab165d053034f6c365f2d40add60a2740f4200a8bba632ecf1",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority/receipt.json",
+          "sha256": "d20a3f1ca90100f07c666953a48ee27d91263cb2677a895401488e287806e3ea",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 35,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "35603a35ebe849464e82cfb5673ae50409401883441710519f4eb4fc20d0b258",
+              "actual": "35603a35ebe849464e82cfb5673ae50409401883441710519f4eb4fc20d0b258",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "2d89053b34fd96c665dceacc123768f00052a716547a98d6e3bc4bb305d00d0b",
+              "actual": "2d89053b34fd96c665dceacc123768f00052a716547a98d6e3bc4bb305d00d0b",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/mutator/receipt.json",
+          "sha256": "c8bef361451fe03728ee71db8fd4cb09ba943b1977585128ec4dcf58e1c0473f",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 0,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "4add96dbd5bc23ad4534318042308be759f651830f47a54ae98d6b4a8854283b",
+              "actual": "4add96dbd5bc23ad4534318042308be759f651830f47a54ae98d6b4a8854283b",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "b3ae5eb88bb9e54c21845ecf5cae3afa13b0e94c6aad45a29a5efa3320e4121c",
+              "actual": "b3ae5eb88bb9e54c21845ecf5cae3afa13b0e94c6aad45a29a5efa3320e4121c",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e4cc0486e79973d0270838987710ac8d7bba5362e954b7950cef45eb03e84a80",
+              "actual": "e4cc0486e79973d0270838987710ac8d7bba5362e954b7950cef45eb03e84a80",
+              "matches": true
+            }
+          }
+        }
+      ]
+    },
+    "76": {
+      "head": "c71237c9d3361a22fd0b733a958ce880acd812bf",
+      "tree": "243bb6470908f0176c9ac199882ab1f91a7ad3c9",
+      "parents": [
+        "93ec9d81b89402a73089b386ca2131cdc418334f"
+      ],
+      "mergeBase": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+      "commits": [
+        "c71237c9d3361a22fd0b733a958ce880acd812bf fix(acceptance): preserve digest evidence and failed outputs",
+        "93ec9d81b89402a73089b386ca2131cdc418334f fix(acceptance): include same-named evidence files in receipts"
+      ],
+      "changedPaths": [
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/LOG.md",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/01-path-red/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/01-path-red/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/01-path-red/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/01-path-red/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/02-path-red/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/02-path-red/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/02-path-red/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/02-path-red/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/03-path-green/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/03-path-green/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/03-path-green/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/03-path-green/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/04-staging-red/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/04-staging-red/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/04-staging-red/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/04-staging-red/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/05-staging-green/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/05-staging-green/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/05-staging-green/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/05-staging-green/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/06-pipeline-red/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/06-pipeline-red/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/06-pipeline-red/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/06-pipeline-red/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/07-pipeline-green/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/07-pipeline-green/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/07-pipeline-green/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/07-pipeline-green/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/08-publication-red/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/08-publication-red/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/08-publication-red/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/08-publication-red/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/09-full-green/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/09-full-green/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/09-full-green/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/09-full-green/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/10-crapper/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/10-crapper/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/10-crapper/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/10-crapper/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/11-dryer/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/11-dryer/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/11-dryer/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/11-dryer/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/12-mutator/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/12-mutator/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/12-mutator/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/12-mutator/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/13-final-green/plan.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/13-final-green/receipt.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/13-final-green/stderr.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/13-final-green/stdout.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/original/01-root-alias-test.mjs.txt",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/original/evidence-digest.sh",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/01-path-red.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/02-path-red.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/03-path-green.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/04-staging-red.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/05-staging-green.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/06-pipeline-red.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/07-pipeline-green.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/08-publication-red.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/09-full-green.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/10-crapper.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/11-dryer.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/12-mutator.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/13-final-green.json",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+        ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md"
+      ],
+      "productPaths": [],
+      "patchSha256": "05a1dcd4a1a81f568d826a9391459e09c9bbd84746e5baa781c9d5676ddcc23a",
+      "fileSha256": {
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/LOG.md": "3766c12fe6ee9121ac15f630d6c3a991437ce3a29318064ade02ce01e74897af",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/01-path-red/plan.json": "5005d6a80529729abe67955af166bc19f5a1d111104d4dc1a4ad35d428a05652",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/01-path-red/receipt.json": "4cdc98c54416101718728eb4a704c927359b5c84666f2b8875d0a0f0aa8622cd",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/01-path-red/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/01-path-red/stdout.txt": "0cac5f34f475109d2c5c32d28e8a572e94b98f3ab84f413edc7020a1f497c830",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/02-path-red/plan.json": "5005d6a80529729abe67955af166bc19f5a1d111104d4dc1a4ad35d428a05652",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/02-path-red/receipt.json": "b37db7e9b47c9c6e18a33e5f5a551e2df6613b1f43011ec9737ebc4aed5f9119",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/02-path-red/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/02-path-red/stdout.txt": "c6f60be60900d499c2b7b91af8c9818a766f2a50f10ec5a2d43dbfab001460ba",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/03-path-green/plan.json": "3007affe0c570ba0113bba5b515409612d1f1337460a9e705025744596c3b248",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/03-path-green/receipt.json": "4b6d82abf0ca77965c1b198042ef3859199ef25c635472d3fd9511d31b66a22d",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/03-path-green/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/03-path-green/stdout.txt": "88beab5c89fe4105e7e7d6af8d96b737b0b6966f899da0d3676f2876471e9ad6",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/04-staging-red/plan.json": "021dd639c9556edb8a6763616de20059848152c9fb314a1c5ef20859c933dcc4",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/04-staging-red/receipt.json": "b63e939040e6a3d5392939e96e450c1f8ae6276911b773b351a11c4522a7f019",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/04-staging-red/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/04-staging-red/stdout.txt": "a9a8371b768e811113ba8ea0c1f6d6c56044ad84d7192b0fd8f40f58a0448454",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/05-staging-green/plan.json": "47a292f07e2c679215d0d7de8fbc5faaf845c64ee52c6f5c2c5fb0978b25ea51",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/05-staging-green/receipt.json": "15db47020990983fdb827f85b6a80efe6994492780e740575aa7318ddf4c5eb1",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/05-staging-green/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/05-staging-green/stdout.txt": "258758edba211b114ff7a59aebc6d336064f6dea10d2794796c3e691d7ae384a",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/06-pipeline-red/plan.json": "2565ab70a3976a5937e81493c689c298abf6c381f467dcd93d45a27296be298f",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/06-pipeline-red/receipt.json": "c1b7d5c3f7a536710cbed1f50abc4c33e6b7dd4c2e36a873b2159691711b9cbe",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/06-pipeline-red/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/06-pipeline-red/stdout.txt": "01b6e6f5ecbde93fe2abbfd94ef075a8642ebead4b9b0af7200c2a871b6c47ab",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/07-pipeline-green/plan.json": "619936e0f97de1f7090029281b6f2fa46907eb2161979e272ed56a406ca5d027",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/07-pipeline-green/receipt.json": "e9e171a9b7d1d0566e7542c0bc4ea5742ec190487bc74922248d694c8af29e3a",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/07-pipeline-green/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/07-pipeline-green/stdout.txt": "d8234e3fb15fc65d74030e42812ab6f44a1c18233767f4fe667cf050f7508e03",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/08-publication-red/plan.json": "60361753ff89b685e96f6c8d928185c1a2dc71ba65fd7a507e6beacdcaa0755e",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/08-publication-red/receipt.json": "ce542008fff7fb532fe7d00df1fbed037536d7cc3e86bb632cf2dfa9a3c7eb02",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/08-publication-red/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/08-publication-red/stdout.txt": "a565b25d04be88fe1a1ef53c0897cfec1748ca1ac11516281dac3fbc46c3ec10",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/09-full-green/plan.json": "e199ef6a106a5c6c1287f2dd1db87b1f8970e0b75d8a8010b87937627995727c",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/09-full-green/receipt.json": "76ea304342bf22bf0ec787d11b17579a4cbddca74b07f5984883666f6b807096",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/09-full-green/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/09-full-green/stdout.txt": "fc651410613c846cb2ace50e14b8d28309a3f626918a9fca26928137bb4038ce",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/10-crapper/plan.json": "6c969fc61e5ad5b4711d494e1343db71398df41facfb8929efbbdc987abe0e3b",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/10-crapper/receipt.json": "41ed660678625af2214b067cf930f8600c343421b119fc15586eb43f776e8880",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/10-crapper/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/10-crapper/stdout.txt": "fb706a8b0d0b4fecf6aaa7af6cfa54e95d2315a20a00f6f808bae3829fd213e7",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/11-dryer/plan.json": "a98c83f0345b543cd438ae471512ae35072117b7c08260becdd044a2b88ee894",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/11-dryer/receipt.json": "300327ab1d11150091c949e620d068140abedbc1f23cb4efef115eb22d86cbba",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/11-dryer/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/11-dryer/stdout.txt": "fb706a8b0d0b4fecf6aaa7af6cfa54e95d2315a20a00f6f808bae3829fd213e7",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/12-mutator/plan.json": "594ceeded0ac2057daa9a297d395a4ad36b02b7083236acb6d8a92c4ba4c75c8",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/12-mutator/receipt.json": "45c91090013e09bd5bb85eea983606058a6e5486cd51d85499b7bf640262fa54",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/12-mutator/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/12-mutator/stdout.txt": "23b1a985013505bb2c040aabb9af6fbd28fa9b38a32470a2a96e5ef0bcbd4020",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/13-final-green/plan.json": "bc64440f2aa97d4b074c26cde0c133fdc71f666dfd0e2b4ac64360f1d42322b7",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/13-final-green/receipt.json": "e10ea0ec270540d398d5c16c5025ce0d31b00367641bec31e0df04dae8b1d11e",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/13-final-green/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/13-final-green/stdout.txt": "b9c1921a2de7bf2546f5a7149f8ed170520fd106831baa95a5261586862947f5",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs": "dee2df92b0c90558a171dd795334e9cf5a40f4243a7cbfc691b47c818251c695",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/original/01-root-alias-test.mjs.txt": "9a23902f9396a8e8b79ba12f18cc1cd3e608c605ffd4650c9ea4209ead47ba34",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/original/evidence-digest.sh": "470fc984644dd7468ee7d9bf898175fdd2414baea7ab69c56431239b18dd2b63",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/01-path-red.json": "3f39cb640e0194b09f376949934421286c96fab2c993623e0f720c0429efb0e4",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/02-path-red.json": "3f39cb640e0194b09f376949934421286c96fab2c993623e0f720c0429efb0e4",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/03-path-green.json": "3007affe0c570ba0113bba5b515409612d1f1337460a9e705025744596c3b248",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/04-staging-red.json": "021dd639c9556edb8a6763616de20059848152c9fb314a1c5ef20859c933dcc4",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/05-staging-green.json": "47a292f07e2c679215d0d7de8fbc5faaf845c64ee52c6f5c2c5fb0978b25ea51",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/06-pipeline-red.json": "2565ab70a3976a5937e81493c689c298abf6c381f467dcd93d45a27296be298f",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/07-pipeline-green.json": "619936e0f97de1f7090029281b6f2fa46907eb2161979e272ed56a406ca5d027",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/08-publication-red.json": "60361753ff89b685e96f6c8d928185c1a2dc71ba65fd7a507e6beacdcaa0755e",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/09-full-green.json": "e199ef6a106a5c6c1287f2dd1db87b1f8970e0b75d8a8010b87937627995727c",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/10-crapper.json": "6c969fc61e5ad5b4711d494e1343db71398df41facfb8929efbbdc987abe0e3b",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/11-dryer.json": "a98c83f0345b543cd438ae471512ae35072117b7c08260becdd044a2b88ee894",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/12-mutator.json": "594ceeded0ac2057daa9a297d395a4ad36b02b7083236acb6d8a92c4ba4c75c8",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/plans/13-final-green.json": "bc64440f2aa97d4b074c26cde0c133fdc71f666dfd0e2b4ac64360f1d42322b7",
+        ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "6d58d4e4434e55aa976cf56e73f650ecc14fe15007b941fefc5c6ab41a25a7c9",
+        ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": "5a1dfca6e2991bb15553a9c2e0c05c88d2641468b6cc9aa0ceb798f1390b731b"
+      },
+      "receipts": [
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/01-path-red/receipt.json",
+          "sha256": "4cdc98c54416101718728eb4a704c927359b5c84666f2b8875d0a0f0aa8622cd",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "5005d6a80529729abe67955af166bc19f5a1d111104d4dc1a4ad35d428a05652",
+              "actual": "5005d6a80529729abe67955af166bc19f5a1d111104d4dc1a4ad35d428a05652",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "0cac5f34f475109d2c5c32d28e8a572e94b98f3ab84f413edc7020a1f497c830",
+              "actual": "0cac5f34f475109d2c5c32d28e8a572e94b98f3ab84f413edc7020a1f497c830",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/02-path-red/receipt.json",
+          "sha256": "b37db7e9b47c9c6e18a33e5f5a551e2df6613b1f43011ec9737ebc4aed5f9119",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "5005d6a80529729abe67955af166bc19f5a1d111104d4dc1a4ad35d428a05652",
+              "actual": "5005d6a80529729abe67955af166bc19f5a1d111104d4dc1a4ad35d428a05652",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "c6f60be60900d499c2b7b91af8c9818a766f2a50f10ec5a2d43dbfab001460ba",
+              "actual": "c6f60be60900d499c2b7b91af8c9818a766f2a50f10ec5a2d43dbfab001460ba",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/03-path-green/receipt.json",
+          "sha256": "4b6d82abf0ca77965c1b198042ef3859199ef25c635472d3fd9511d31b66a22d",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 1,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "3007affe0c570ba0113bba5b515409612d1f1337460a9e705025744596c3b248",
+              "actual": "3007affe0c570ba0113bba5b515409612d1f1337460a9e705025744596c3b248",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "88beab5c89fe4105e7e7d6af8d96b737b0b6966f899da0d3676f2876471e9ad6",
+              "actual": "88beab5c89fe4105e7e7d6af8d96b737b0b6966f899da0d3676f2876471e9ad6",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/04-staging-red/receipt.json",
+          "sha256": "b63e939040e6a3d5392939e96e450c1f8ae6276911b773b351a11c4522a7f019",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 2,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "021dd639c9556edb8a6763616de20059848152c9fb314a1c5ef20859c933dcc4",
+              "actual": "021dd639c9556edb8a6763616de20059848152c9fb314a1c5ef20859c933dcc4",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "a9a8371b768e811113ba8ea0c1f6d6c56044ad84d7192b0fd8f40f58a0448454",
+              "actual": "a9a8371b768e811113ba8ea0c1f6d6c56044ad84d7192b0fd8f40f58a0448454",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/05-staging-green/receipt.json",
+          "sha256": "15db47020990983fdb827f85b6a80efe6994492780e740575aa7318ddf4c5eb1",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 2,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "47a292f07e2c679215d0d7de8fbc5faaf845c64ee52c6f5c2c5fb0978b25ea51",
+              "actual": "47a292f07e2c679215d0d7de8fbc5faaf845c64ee52c6f5c2c5fb0978b25ea51",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "258758edba211b114ff7a59aebc6d336064f6dea10d2794796c3e691d7ae384a",
+              "actual": "258758edba211b114ff7a59aebc6d336064f6dea10d2794796c3e691d7ae384a",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/06-pipeline-red/receipt.json",
+          "sha256": "c1b7d5c3f7a536710cbed1f50abc4c33e6b7dd4c2e36a873b2159691711b9cbe",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 9,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "2565ab70a3976a5937e81493c689c298abf6c381f467dcd93d45a27296be298f",
+              "actual": "2565ab70a3976a5937e81493c689c298abf6c381f467dcd93d45a27296be298f",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "01b6e6f5ecbde93fe2abbfd94ef075a8642ebead4b9b0af7200c2a871b6c47ab",
+              "actual": "01b6e6f5ecbde93fe2abbfd94ef075a8642ebead4b9b0af7200c2a871b6c47ab",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/07-pipeline-green/receipt.json",
+          "sha256": "e9e171a9b7d1d0566e7542c0bc4ea5742ec190487bc74922248d694c8af29e3a",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 9,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "619936e0f97de1f7090029281b6f2fa46907eb2161979e272ed56a406ca5d027",
+              "actual": "619936e0f97de1f7090029281b6f2fa46907eb2161979e272ed56a406ca5d027",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "d8234e3fb15fc65d74030e42812ab6f44a1c18233767f4fe667cf050f7508e03",
+              "actual": "d8234e3fb15fc65d74030e42812ab6f44a1c18233767f4fe667cf050f7508e03",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/08-publication-red/receipt.json",
+          "sha256": "ce542008fff7fb532fe7d00df1fbed037536d7cc3e86bb632cf2dfa9a3c7eb02",
+          "verdict": "TEST_FAILED",
+          "process": {
+            "exitCode": 1,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 11,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "60361753ff89b685e96f6c8d928185c1a2dc71ba65fd7a507e6beacdcaa0755e",
+              "actual": "60361753ff89b685e96f6c8d928185c1a2dc71ba65fd7a507e6beacdcaa0755e",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "a565b25d04be88fe1a1ef53c0897cfec1748ca1ac11516281dac3fbc46c3ec10",
+              "actual": "a565b25d04be88fe1a1ef53c0897cfec1748ca1ac11516281dac3fbc46c3ec10",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/09-full-green/receipt.json",
+          "sha256": "76ea304342bf22bf0ec787d11b17579a4cbddca74b07f5984883666f6b807096",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 11,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "e199ef6a106a5c6c1287f2dd1db87b1f8970e0b75d8a8010b87937627995727c",
+              "actual": "e199ef6a106a5c6c1287f2dd1db87b1f8970e0b75d8a8010b87937627995727c",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "fc651410613c846cb2ace50e14b8d28309a3f626918a9fca26928137bb4038ce",
+              "actual": "fc651410613c846cb2ace50e14b8d28309a3f626918a9fca26928137bb4038ce",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/10-crapper/receipt.json",
+          "sha256": "41ed660678625af2214b067cf930f8600c343421b119fc15586eb43f776e8880",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 0,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "6c969fc61e5ad5b4711d494e1343db71398df41facfb8929efbbdc987abe0e3b",
+              "actual": "6c969fc61e5ad5b4711d494e1343db71398df41facfb8929efbbdc987abe0e3b",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "fb706a8b0d0b4fecf6aaa7af6cfa54e95d2315a20a00f6f808bae3829fd213e7",
+              "actual": "fb706a8b0d0b4fecf6aaa7af6cfa54e95d2315a20a00f6f808bae3829fd213e7",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/11-dryer/receipt.json",
+          "sha256": "300327ab1d11150091c949e620d068140abedbc1f23cb4efef115eb22d86cbba",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 0,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "a98c83f0345b543cd438ae471512ae35072117b7c08260becdd044a2b88ee894",
+              "actual": "a98c83f0345b543cd438ae471512ae35072117b7c08260becdd044a2b88ee894",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "fb706a8b0d0b4fecf6aaa7af6cfa54e95d2315a20a00f6f808bae3829fd213e7",
+              "actual": "fb706a8b0d0b4fecf6aaa7af6cfa54e95d2315a20a00f6f808bae3829fd213e7",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/12-mutator/receipt.json",
+          "sha256": "45c91090013e09bd5bb85eea983606058a6e5486cd51d85499b7bf640262fa54",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 0,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "594ceeded0ac2057daa9a297d395a4ad36b02b7083236acb6d8a92c4ba4c75c8",
+              "actual": "594ceeded0ac2057daa9a297d395a4ad36b02b7083236acb6d8a92c4ba4c75c8",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "23b1a985013505bb2c040aabb9af6fbd28fa9b38a32470a2a96e5ef0bcbd4020",
+              "actual": "23b1a985013505bb2c040aabb9af6fbd28fa9b38a32470a2a96e5ef0bcbd4020",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        },
+        {
+          "path": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/checks/13-final-green/receipt.json",
+          "sha256": "e10ea0ec270540d398d5c16c5025ce0d31b00367641bec31e0df04dae8b1d11e",
+          "verdict": "PASS",
+          "process": {
+            "exitCode": 0,
+            "signal": null,
+            "timedOut": false,
+            "error": null
+          },
+          "inputHashesStable": true,
+          "testCount": 12,
+          "artifactChecks": {
+            "plan.json": {
+              "expected": "bc64440f2aa97d4b074c26cde0c133fdc71f666dfd0e2b4ac64360f1d42322b7",
+              "actual": "bc64440f2aa97d4b074c26cde0c133fdc71f666dfd0e2b4ac64360f1d42322b7",
+              "matches": true
+            },
+            "stdout.txt": {
+              "expected": "b9c1921a2de7bf2546f5a7149f8ed170520fd106831baa95a5261586862947f5",
+              "actual": "b9c1921a2de7bf2546f5a7149f8ed170520fd106831baa95a5261586862947f5",
+              "matches": true
+            },
+            "stderr.txt": {
+              "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "matches": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "integrationProtectedSha256": {
+    ".scratch/durio-macos-v1/README.md": "f49c6840f0b85262cadd27a0a7232949534c325ce0db9e081329b3712d2c3f22",
+    ".scratch/durio-macos-v1/SYNC.md": "665de4a8cdfe9bcaceb3b03405013af04ca0761a68806bce5607cab1088419be",
+    "packages/protocol/src/index.ts": "ef560aee7a7724da67e988f57f157dc2fb66c46a765209911687913546797daf",
+    "crates/protocol/src/lib.rs": "75287adc22d74fcf914b255b839648fc6ad3e7428db2e6bf1330bfdbc0238a5e",
+    "apps/desktop/src-tauri/src/store.rs": "e7eb3110559ba1a99dfe92e2263d293c72e494ce2e617d61017cc686b880c069",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": "048955844d7a0450565547023c8f3556ef354f41816973e7595918d4706faaf5"
+  }
+}

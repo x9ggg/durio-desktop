@@ -1,0 +1,19 @@
+
+running 2 tests
+test a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end ... FAILED
+test term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit ... ok
+
+failures:
+
+---- a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end stdout ----
+
+thread 'a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end' (478323323) panicked at crates/platform/tests/signal_process.rs:96:5:
+the isolated denied TERM preserves its error: exit status: 101: a denied TERM is an error, never an absent or collected child
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_denied_term_stays_an_error_and_the_known_finite_child_runs_to_its_own_end
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+

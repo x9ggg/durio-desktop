@@ -242,6 +242,7 @@ fn upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline() {
         .unwrap();
     let mut old = fx();
     accept(&mut old, "old-run");
+    old.store.revert_service_price_identity_for_test();
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE exchange_rate; DROP TABLE price_rule;
          ALTER TABLE tool_call DROP COLUMN process_started; ALTER TABLE tool_call DROP COLUMN handed_over_at;

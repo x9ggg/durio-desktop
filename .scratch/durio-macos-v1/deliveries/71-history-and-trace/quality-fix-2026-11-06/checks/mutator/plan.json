@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "mutator",
+    "--use-existing-coverage",
+    "--mutate-all",
+    "--lines",
+    "75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106",
+    "--timeout-factor",
+    "60",
+    "--max-workers",
+    "1",
+    "--test-command",
+    "apps/desktop/sidecars/node/bin/node --test --test-reporter=tap apps/desktop/src/runView.test.ts",
+    "apps/desktop/src/runView.ts"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src",
+    "apps/desktop/package.json",
+    "apps/desktop/tsconfig.json",
+    "package.json",
+    "pnpm-lock.yaml",
+    "scripts/agent-checks/evidence.mjs",
+    "target/coverage/typescript/apps__desktop/lcov.info"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；复用本轮完整前端覆盖；仅 usageRows 与 usageSource 行 75–106；单 worker，timeout-factor 60；若工具没有识别点，另用必要精确手工变异，不把 0 点说成行为证明。"
+}

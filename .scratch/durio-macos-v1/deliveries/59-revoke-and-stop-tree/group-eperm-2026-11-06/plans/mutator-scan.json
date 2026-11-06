@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "mutator",
+    "--scan",
+    "crates/platform/src/group.rs"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "crates/platform/src/group.rs"
+  ],
+  "timeoutMs": 60000,
+  "environment": "static mutation-site scan only; no tests or compilation"
+}

@@ -1,0 +1,9 @@
+{
+  "head": "fcf0edca41ed2eb68110fc48cdb3251eed3a45ac",
+  "files": {
+    "crates/platform/src/macos.rs": "927ceb5df1d22068b30a2d5de751a368079f08a927cfcf5bd5812e8e540a8407",
+    "crates/platform/tests/session_members.rs": "41412e5aa458fbba13fc3b48f6c32ea663e1cccd3cd166bc78476eb7f886eb50",
+    "crates/platform/tests/signal_process.rs": "f79b70c13a3fcb90f20dbf1b8b476e20234fefd06f2801e456cb13691467c5c3"
+  },
+  "coverageInputShaMatches": true
+}

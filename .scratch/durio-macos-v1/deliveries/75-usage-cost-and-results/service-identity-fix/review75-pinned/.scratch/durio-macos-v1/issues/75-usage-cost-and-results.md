@@ -1,0 +1,208 @@
+# 75：展示有来源的费用与结果率
+
+ID: 75
+Type: task
+Status: ready-for-agent
+State: closed
+Resolution: completed（协调者核对通过，本地关闭）
+Assignee: none
+Blocked by: 68, 71
+Parent: 47
+Stage: P1
+GitHub: none
+GitHub last known: not-created
+Sync: pending（恢复后同步交付、依赖和本地关闭记录）
+Updated: 2026-11-06（集成分支已快进，协调者核对后本地关闭）
+
+父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
+
+**What to build:** 参考价格、换算和用量保留来源与未知；Task 结果率使用 Verification 及明确分母。
+
+**Blocked by:** [68：判断完成、复用证据与有限修复](68-verification-and-bounded-repair.md)、[71：重开后查询历史与完整 Trace](71-history-and-trace.md)。
+
+## Acceptance criteria
+
+- [ ] 在实际请求／任务范围展示可追溯的用量与参考费用，保留原始值、单位、来源和价格规则版本；缺失用量或价格显示未知，不填零。
+- [ ] 启用可选币种换算时保留原币种、汇率来源及适用时间／版本，费用明确为参考估算，不冒充实际扣款或账单。
+- [ ] Task 结果率按 Verification 事实及明确时间／对象范围计算，显示分子、分母和缺口；HTTP 200、Run completed 或重复 Run 不直接充当任务成功。
+- [ ] 迟到 usage 去重后正确更新相应范围，partial／final 与估算不被重复累加，历史价格修订不偷偷重写原依据。
+- [ ] 验证缺失／零值、迟到用量、价格修订、可选换算与不同 Verification 结果的分母；不猜摊订阅月费。
+
+## Scope and verification
+
+只交付 P1 单路径统计表达，不建设账单／余额同步、模型比较或排名。
+
+验证沿用[父规格的 Testing Decisions](47-p1-create-and-run.md#testing-decisions)与[18 行验收映射](47-p1-create-and-run.md#18-行验收映射)；本票通过只证明本切片，不自动宣告整个 P1 通过。领域依据：[票 15](15-model-services.md)、[票 11](11-trace-and-usage.md)、[票 12](12-verification.md)。以现行决议为准，原型与旧记录不覆盖父规格的收口顺序。
+
+## 实施记录（2026-11-06）
+
+Implementation commits:
+
+- `0a5c33f4` feat(75)：请求与 Task 范围的 usage 汇总，以及按 Verification 计算的 Task 结果率。hook 通过（`checks/pre-commit-2.txt`），这是首轮代码提交上的 `pnpm check`；最终代码提交见下文「HITL 裁定实施」。首次提交时 hook 的环境里没有 cargo，失败记录保留在 `checks/pre-commit-1-failed-no-cargo-env.txt`。
+
+交付目录：[deliveries/75-usage-cost-and-results](../deliveries/75-usage-cost-and-results/README.md)。
+
+### 设计分歧（待裁定，未实现）
+
+价格从哪里来、换算汇率从哪里来、改价后如何重估，验收原文都没有指定。代码里也没有任何价格或汇率入口。按协调者要求，这三项写入了 [design-question.md](../deliveries/75-usage-cost-and-results/design-question.md)，每项附推荐与选项：
+
+- **Q1 参考价格**：推荐用户在模型服务面板手工维护追加式的价格规则（A）。不推荐内置价格表（B），因为那会冒充 OpenDesign 的单价。C 是 P1 不提供。
+- **Q2 换算**：推荐用户手工录入汇率（A）。B 是 P1 不提供；C 外部汇率 API 不推荐。
+- **Q3 改价重估**：推荐只按发送时有效的价格版本计价，另提示已修订（A）。
+
+裁定前，参考费用一律显示「未知 · 没有适用的价格规则（不计为 0，不按订阅月费分摊）」。
+
+### 验收项
+
+1. **部分证明。** 用量部分已证明，参考费用部分在裁定前只显示未知。
+   - 实现：Trace 中每个模型请求、以及选中 Run 所属的 Task，各有一张 usage 汇总卡片（`usageView.ts`、`UsageCard.tsx`）。逐字段只累加最终报告；某字段不是每个 Attempt 都报告时显示「已知小计 N · 另有 k 次 Attempt 未知」，一次都没有报告时显示「未知」。真实的 0 照常显示为 0。原始值、来源与各 Attempt 的明细沿用票 44／71 的 Attempt 卡片。
+   - 测试：`usageView.test.ts` 的 8 个「票 75」用例。RED 见 `checks/red-usage-ui`、`checks/red-task-read-ui`，green 见 `checks/green-usage-ui`、`checks/green-task-read-ui`。
+   - 原生观察：`native/ax-1…`、`ax-2…`，截图 `native/2-task-scope-subtotal-and-unknown-cost.png`。
+   - 价格规则版本无法展示，因为还没有价格来源（Q1）。
+2. **未实施。** 可选币种换算等 Q2 裁定。
+3. **已证明。** Task 结果率取自 Verification 事实。
+   - 宿主：`Verification::task_results` 把当前 Workspace 的每个 Task 计一次。有 Run 在受理或执行中的计为「未完成」；没有计划的计为「缺 Verification」；其余按此刻重算的 VerifyReport 归为通过、失败或待验证。带缺口结束的 Task 另行标注，但不改变归类。
+   - 界面：显示分子与分母（通过 / 通过 + 失败）、对象和时间范围、未计入分母的各类数量。分母为 0 时显示「无可用结果」。
+   - Rust 测试：`verification::tests::every_task_of_the_workspace_is_counted_once_by_its_verification_never_by_its_runs` 覆盖两个 Run 的 Task 只计一次、其他 Workspace 的 Task 不计入、证据过期后通过变为待验证。`a_task_outcome_follows_its_report_and_an_active_run_holds_it_open` 覆盖各归类。RED 见 `checks/red-results-rust`，green 见 `checks/green-results-rust`。
+   - TS 测试：`verificationView.test.ts` 的 2 个「票 75」用例。RED 见 `checks/red-results-ui`，green 见 `checks/green-results-ui`。
+   - 原生观察：`native/3-result-rate-two-tasks-pending.png` 和 `ax-5…`。界面显示 2 个 Task 都待验证、分母为 0。
+4. **部分证明。** 迟到 usage 与重复累加部分已证明，价格修订部分待 Q1、Q3。
+   - 按票 71 的裁定，迟到报告不参与汇总，范围汇总只显示「k 次 Attempt 有迟到报告（未采用…）」。
+   - 部分快照与迟到报告都不会叠加到最终值上。用例「late reports and partial snapshots are not added…」覆盖这一点；原生观察见 `native/ax-4…`：终值 5／3／8 不变，迟到报告单列。
+   - 估算类 usage 目前不存在，没有可叠加的对象。
+5. **部分证明。** 已覆盖：缺失与零值、迟到用量、不同 Verification 结果对分母的影响、不分摊订阅月费。未覆盖：价格修订与可选换算，等 Q1–Q3 裁定。
+
+### 实施时自行确定的口径（可推翻，已写入 design-question.md 末节）
+
+- 请求范围包含同一 ModelRequest 下的全部 Attempt，重试也计入（票 70）。Task 范围包含该 Task 全部 Run 的全部请求，每个 Attempt 只计一次。
+- 结果率的对象范围是当前 Workspace 的全部 Task；时间范围是这些 Task 的受理时间，从最早到最晚，截至判断时刻。暂不提供时间筛选。
+
+### 检查与质量
+
+- 每个行为变化都先取得 RED，再写实现。`readTaskUsage` 是因为 crapper 指出 `TaskUsageCard` 的 CRAP 为 20，才从组件中移出；移出时同样先取 RED（`red-task-read-ui`）。
+- crapper：
+  - TS：新函数都低于 10（`checks/crapper-ts-2.txt`），其中 `summarize` 7、`resultRate` 6、`coverage` 5、`TaskUsageCard` 2、`ResultRateSection` 6。`usageRows` 为 10，属于既有函数；本票只给它所在模块加了导出，没有修改它。
+  - Rust：`task_results` 9、`workspace_tasks` 8、`task_outcome` 6（`checks/crapper-rust-1.txt`）。`main.rs` 中的 `on_run_event` 20、`forward_status` 12 是既有函数，本票未改。
+- dryer：改动的 TS 文件之间没有重复（`checks/dryer-ts-1.txt`）。
+- mutator TS（`checks/mutator-ts-1.txt`）：42 个 KILLED，1 个存活。存活的是 `usageView.ts:87` `?? -> ||`，属于等价变异：`modelRequests` 总是数组，`||` 与 `??` 结果相同。
+- mutator Rust（`checks/mutator-rust-1/`）：口径为共享本 worktree 的 `target`、`--timeout-factor 60 --max-workers 1`、只变异改动行。报告全部 KILLED。手工抽样复核如下：
+  - `verification.rs:681 delete !`：KILLED（`manual-compare-1b.json`）。第一次比较因计划里的环境说明不同，判为 INVALID，原样保留为 `manual-compare-1.json`。
+  - `verification.rs:702 true -> false`：mutator 报 KILLED，实际是编译失败（match 不完整），比较判为 INVALID（`manual-compare-2.json`）。`task_outcome` 的 702–706 各变异都属此类，这些分支由单元测试逐一覆盖。
+  - 另施加两个语义变异：Passed 映射为 Failed，KILLED（`manual-compare-3b.json`；首次比较的诊断串不对，判为 INVALID，保留为 `manual-compare-3.json`）；SQL 不把 `accepted` 计为进行中，KILLED（`manual-compare-4.json`）。
+- 原生观察（`native/`）：
+  - 环境：隔离 HOME（会话 scratchpad 的 `t75/native`），按简报取得并已释放 GUI 锁。开发接缝 `DURIO_MODEL_*` 指向本机假上游，使用合成凭证。工具链经产品「发现工具链」登记在隔离数据区。宿主是 `desktop-check.sh` 构建的 debug 版。宿主日志已核对，不含合成凭证值。
+  - 第三轮在同一 Task 内发送 `durio-fake:late-usage`，落到的却是 no-usage 场景。原因在假上游：它按整个请求体匹配场景，而请求体里含有前一轮的 `durio-fake:no-usage`。这不是产品缺陷。之后改为在新 Task 中发送 late-usage。
+  - 结果率没有在原生界面上做出「通过」：把 `script:test` 改为排除需要操作原生下拉框，自动化没能选中选项。那次提交的调整没有改变必需性，在隔离数据区留下了一个 v2 计划版本。「通过」与「失败」的归类由 Rust 测试证明。
+- 收尾：没有遗留的孤儿进程（按 cwd 检查本 worktree 与 scratchpad）；已删除 `target/llvm-cov-target` 与 `target/mutation-workers`。
+
+### 接口与冲突面
+
+- 没有新迁移。
+- 协议新增 `TaskOutcome`、`TaskResult`、`TaskResults`；它们不是控制帧，`PROTOCOL_VERSION` 仍为 11。新增 Tauri 命令 `task_results`。
+- 可能与并行票冲突的文件：`RunsPanel.tsx`（`TraceDetail` 新增 `revision` 参数和两张卡片，约 8 行）、`runView.ts`（只加了两个 `export`）、`main.rs`（新增命令）、`crates/protocol/src/{lib,verification}.rs`、`packages/protocol/src/index.ts`、`store/verification.rs`、`verification.rs`。
+- 没有改 `store.rs` 和 `run_manager.rs`。
+
+### 未覆盖与继续条件
+
+- 验收 1 的价格部分、验收 2、验收 4 的价格修订部分、验收 5 的价格与换算部分：等 design-question.md 中 Q1–Q3 的 HITL 裁定后，按 TDD 实施。
+- 没有用到需要授权的操作：真实模型、钥匙串、签名、TCC 都未涉及。
+
+### HITL 裁定实施（2026-11-06）
+
+用户裁定 Q1–Q3 全部采用 A（经协调者转达，原文追加在 [design-question.md](../deliveries/75-usage-cost-and-results/design-question.md) 末尾）。超出验收原文的入口按裁定记入。所有行为变化都先取得 RED，再写实现。
+
+Implementation commits（续）：
+
+- `0c7be74b` feat(75)：价格规则与汇率的录入、按发送时刻计价、换算并列与改价提示。hook 通过（`checks/pre-commit-3.txt`），这是最终代码提交上的 `pnpm check`。
+
+实现：
+
+- **价格规则与汇率**：模型服务面板新增「参考价格与换算」（`PriceBookPanel.tsx`、`priceBookView.ts`）。
+  - 宿主 `prices.rs` 在系统边界校验：服务、model ID、协议不能为空；币种为三位大写字母；单价与汇率为十进制数，汇率大于 0，原币种与目标币种不能相同。
+  - 只追加：版本在作用范围内递增（价格按服务 + model ID + 协议，汇率按币种对），旧版本不改写。
+  - 已有版本时，新版本的生效时刻不能早于保存时刻。这保证已按旧版本计价的 Attempt 不被改写；第一个版本可以从过去生效。
+  - 新迁移 1 条（`price_rule`、`exchange_rate` 两张表），追加在末尾，首行注释 `-- 票 75：…`。
+  - 新增 Tauri 命令 `price_book`、`save_price_rule`、`save_exchange_rate`。
+- **计价**（`costView.ts`）：
+  - 每个 Attempt 只用最终 usage 报告的输入、缓存输入、输出与发送时刻，按当时生效的规则版本计价：(输入 − 缓存) × 输入单价 + 缓存 × 缓存单价 + 输出 × 输出单价，除以 10⁶。推理 token 按 Responses 口径计在输出内。
+  - 显示规则版本、生效时刻和来源「用户配置」。有更新版本时提示「此后价格已修订为 vN，未重估」。
+  - 缺少字段、没有发送时刻或没有生效规则时显示未知，不计为 0，不按订阅月费分摊。迟到报告与部分快照不计价。
+- **换算**：对汇率中出现过的每个其他币种，按发送时刻适用的版本换算，与原额并列并标为参考估算；没有适用汇率时为未知。
+- **范围汇总**：请求与 Task 范围按币种列出已知小计和无法计价的 Attempt 数；不同币种分列不相加；按币种对汇总换算。Task 范围按各 Run 自己的 Binding 匹配规则。
+
+验收项（更新上文）：
+
+- AC1 **已证明**：请求与 Task 范围的参考费用，带规则版本、单位（每百万 token）、来源；缺价为未知。
+  - 测试：`costView.test.ts` 5 个用例，RED `checks/red-cost-ui`，green `green-cost-ui`、`green-cost-ui-2`；`usageView.test.ts` 4 个用例，RED `red-usage-cost-ui`，green `green-usage-cost-ui`。
+  - 原生观察：`native/hitl-2…`、`hitl-3…`、`hitl-ax-1…`。
+- AC2 **已证明**：换算与原额并列、标参考估算；缺少适用汇率时为未知。
+  - 测试：用例「conversion sits beside…」与 scope 汇总用例。
+  - 原生观察：`hitl-2`、`hitl-3`。
+- AC4 **已证明**：改价后旧 Attempt 仍按旧版本计价并提示修订；后续版本不能回溯生效，宿主拒绝。
+  - Rust 测试：`prices::tests::a_later_price_version_cannot_take_effect_before_it_is_saved` 等 4 个，RED `red-price-book-rust`，green `green-price-book-rust`。
+  - 原生观察：`hitl-3`；回溯保存汇率被拒，见 `hitl-ax-5…`。
+- AC5 **已证明**：缺价、规则只按发送时刻生效（含恰好等于生效时刻、列表顺序、同一时刻取大版本）、改价、Task 汇总、部分有价部分未知、换算缺汇率、不摊月费、迟到报告不计价，都有用例。
+
+原生观察（`native/hitl-*`）：
+
+- 环境：隔离 HOME（scratchpad `t75/native2`），按简报取得并已释放 GUI 锁；开发接缝 `DURIO_MODEL_*` 指向本机假上游，合成凭证；工具链经产品「发现工具链」登记在隔离数据区。宿主日志已核对，不含合成凭证值。
+- 运行的宿主：同一时间 Rust 变异在本 worktree 的 `target` 里重建测试二进制，所以我把 `desktop-check.sh build` 产出的二进制连同 `durio-supervisor` 复制到 scratchpad 再启动。第一次只复制了宿主，隔离自检失败（找不到监督器），日志见 `hitl-app-1-no-supervisor.log`；补上后正常。
+- 经界面录入：价格 v1（2026-01-01 起生效，输入 2 / 缓存 0.5 / 输出 8 USD）和汇率 USD→CNY 7.1。
+  - 第 1 轮：USD 0.000034，换算 CNY 0.0002414。
+  - 再录入价格 v2（输入 4，从保存时刻生效）后，第 1 轮的 Attempt 仍按 v1 计价，并提示「此后价格已修订为 v2，未重估」（`hitl-3`）。
+  - 第 2 轮按 v2 计价：USD 0.000044（`hitl-2`）。
+  - Task 汇总为 USD 0.000078、CNY 0.0005538（`hitl-1`）。
+  - 价格表与表单见 `hitl-0`。
+- 结果率「通过」这次做出来了。cmux 的 `set_value` 对 WKWebView 的 `<select>` 仍然报错（没有 AX 子元素），但用 `press_key down` 聚焦并展开原生菜单后，菜单项出现在 AX 树里，按下「排除」即选中。
+  - 随后填理由并调整，计划到 v3；再确认需求条目。
+  - VerifyReport 变为「全部必需条件通过」，结果率显示「1 / 1（100%）」（`hitl-4`、`hitl-ax-4…`）。
+- 顺带观察（不属本票，未处理）：需求条目卡片在确认后仍写着「未验证 · 需要需求审阅或用户验收」，而 VerifyReport 已据确认判为通过。这一处卡片文案属于票 67／68 的条目视图。
+
+检查与质量（HITL 改动）：
+
+- crapper TS（`checks/crapper-ts-5.txt`）：新函数都低于 10。
+  - 首测 `PriceBookPanel` CRAP 56，`attemptCost` CC 13（`crapper-ts-3.txt`）。之后做了三处拆分：保存逻辑移入可测的 `savePrice`（先取 RED `red-price-save-ui`），计价拆出 `billable` 与 `convert`，答复处理拆出 `applySaved`。
+  - 拆分后 `PriceBookPanel` 为 2，`applySaved` 6，`readTaskUsage` 由 9 降到更低。
+  - `usageRows` 为 10，不是本票引起：本票对它只把 `COUNTS`／`Count` 改为导出。它的最后一次修改是 `682feb94`（票 71 原生观察的修正：未记录调用的 usage 显示为未知），复杂度由那次增加。
+- crapper Rust（`checks/crapper-rust-4.txt`）：
+  - `price_book` 原为 CC 25：`?` 太多（`crapper-rust-3.txt`），改为用 rusqlite 的元组转换读行（`rule_row`／`rate_row`）。
+  - `save_rule`／`save_rate` 8，`rule_problem`／`rate_problem` 6。
+  - `main.rs` 的 `on_run_event`（CRAP 20）与 `forward_status`（12）不是本票改的，只记录出处：最近一次修改分别是 `92cfd743`（票 48）与 `19266db1`（票 43）。
+  - `host.rs` 的 `Host::start`（CC 6，覆盖 19%，CRAP 24.8）在本票中只多了一行无分支的 `Prices::new` 构造，复杂度没有变；它的覆盖不足属于既有状况，未处理。同文件的 `change_model_service`、`register`（各 12）本票未改。
+- 第一次 Rust 覆盖率运行时，5 个旧库升级用例失败（`crapper-rust-2-invalid-upgrade-fixtures-failed.txt`）。原因：这些夹具逐条撤销后来的迁移来造旧库，本票新增的两张表没有被撤销。已在 5 个夹具里补上 `DROP TABLE exchange_rate; DROP TABLE price_rule;`。
+- dryer：没有重复（`checks/dryer-ts-4.txt`）。首测发现 `priceRuleRequest` 与 `rateRequest` 重复，已合并为 `timed`。
+- mutator TS：
+  - 首轮 `mutator-ts-2.txt` 存活 8 个：生效时刻边界、排序与平局各缺用例；`?? null` 与 `rate && amount` 为等价写法；`usageView` 中两处 `??` 为等价变异。
+  - 补了边界、顺序、平局用例，并改为判别联合与三元，消除等价写法。复跑 `mutator-ts-3.txt` 56 个全部 KILLED。
+- mutator Rust（`checks/mutator-rust-2/`）：口径为共享本 worktree 的 `target`、`--timeout-factor 60 --max-workers 1`，整文件变异，负载约 100。
+  - 结果 23 个 KILLED，2 个存活。存活的是 `prices.rs:37`／`69` 的 `0 -> 1`：交给核心库前的占位版本号，核心库会重算，属于等价变异。
+  - 手工抽样两个 KILLED 复核，比较结果均为 KILLED：`54 < -> <=`（`hitl-manual-compare-1.json`）、`133 && -> ||`（`hitl-manual-compare-2.json`）。
+
+接口与冲突面（HITL）：
+
+- 新迁移 1 条（价格规则与汇率两张表）。
+- 协议新增 `PriceRule`、`ExchangeRate`、`PriceBook`、`NewPriceRule`、`NewExchangeRate`、`PriceBookAnswer`，都在 `crates/protocol/src/app.rs`。它们是 Tauri 视图类型，不是控制帧，`PROTOCOL_VERSION` 保持 11。
+- 新增 Tauri 命令 `price_book`、`save_price_rule`、`save_exchange_rate`。
+- 可能与并行票冲突的文件：`store.rs`（迁移末尾）、`host.rs`（`prices` 字段，3 行）、`main.rs`（三个命令）、`RunsPanel.tsx`（`usePriceBook`、`AttemptCard` 的费用行）、`ModelServicePanel.tsx`（1 行），以及 `store/{batches,pauses,turns,verification}/tests.rs` 的旧库夹具（各 1 行）。
+
+## Closeout record（2026-11-06，本地关闭）
+
+集成分支从 `056f99be` 快进到 `1d17fb81b577c2037f75a1b58d2f0882b292b362`。代码提交为 `0a5c33f4` 和 `0c7be74b`。原有 32 条迁移保留，价格和汇率为第 33 条，控制协议 v11。
+
+| 验收项        | 协调者复核的证据                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 用量与费用  | `green-usage-ui`、`green-cost-ui-2`、`green-usage-cost-ui`。原生 `hitl-1` 显示两个 Run 按各自发送时有效的价格计价，合计 USD 0.000078。 |
+| 2 可选换算    | `hitl-2` 和 `hitl-3` 将原额、汇率版本与 CNY 参考估算并列；相应测试覆盖缺汇率。                                                         |
+| 3 Task 结果率 | `green-results-rust`、`green-results-ui` 和 `hitl-4`。确认必需条目后显示 1 / 1，另有待验证和缺口用例。                                 |
+| 4 迟到与改价  | 71 的迟到报告单列，`green-usage-ui` 验证无重复累计；`hitl-3` 保留 v1 依据并显示 v2 修订提示；`hitl-ax-5` 记录回溯生效的修订被拒。      |
+| 5 边界        | `green-price-book-rust`、`green-cost-ui-2` 及上述分母用例覆盖真实零、缺失、价格修订、换算与多 Run。                                    |
+
+原始结果见[交付目录](../deliveries/75-usage-cost-and-results/)。Merger 核对了 28 份 receipt 的产物哈希。`checks/pre-commit-3.txt` 的 `pnpm check` 通过，暂存树与最终代码提交一致；后续提交仅含交付材料。保留旧库夹具首次失败和首次原生启动缺监督器的记录。原生观察使用隔离数据、debug 构建和本机假上游。最终评审仍需核对同名服务的价格范围、需求条目显示及上文列出的既有指标。票 76 的另一前置仍为 74。
+
+## Comments
+
+- 2026-11-03：用户确认 29 张纵向切片后，本票作为 47 的子票在本地发布；标题、范围与直接依赖沿用已确认方案。未认领、未实施、未提交、未推送或写 GitHub，父票 47 保持不变。
+- 2026-11-06：票 68／70／71 交接（协调者登记）：71——Attempt 的可信终值只取首个终止事件，迟到报告单列（`attempt.late_usage`）且不参与汇总；usage 未知与 0 分开显示（未记录 Attempt 的 usage 为「未知」）。70——逻辑 ModelRequest 关联各次 Attempt，重试计入同一请求。68／67——Verification 计划、VerifyReport 与修复事实在核心库（`store/verification*`），Task 结果率的分子分母须取自这些事实。票 15：订阅制不按请求摊月费。
+- 2026-11-06：前置已关闭，认领实施；本票分支 `codex/p1-75-usage-cost-and-results`。未推送、未写 GitHub。
+- 2026-11-06：implementer 交付 `0a5c33f4`。用量汇总与结果率已实现；价格来源、换算与重估待 HITL 裁定（交付目录 design-question.md）。State 保持 open。
+- 2026-11-06：HITL 裁定 Q1–Q3 全部采用 A（经协调者转达），已在同一分支实施价格规则、汇率、按发送时刻计价与改价提示；State 保持 open。

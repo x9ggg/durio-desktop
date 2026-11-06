@@ -1,0 +1,9 @@
+{
+  "candidate": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+  "baseline": "056f99be1e29767496b22c08879745ef75cf81c5",
+  "sources": {
+    "apps/desktop/src/costView.ts": "8c023a1edeb76befdf5b2bf24917d2c922497c17b58b2e13dd5faa40821fe80b",
+    "apps/desktop/src-tauri/src/run_manager.rs": "52bace5618eac2709904cf9238c35e6f23c496d72e5f377f5fc0e40a4f92f52d",
+    "apps/desktop/src-tauri/src/store/model_settings.rs": "4f09c78bf4ce8e5069b05dc318a32f566874cbfcd0e874bf0b45e2b13ed5be6e"
+  }
+}

@@ -1,0 +1,15 @@
+# 76 精确目标发布修复日志
+
+- 2026-11-06：核对用户授权与 `implement-spec`、`ub-mode`、`tdd`，读取适用 AGENTS、issue-tracker、testing、domain、research、术语表、平台 ADR、76 票与方案。此任务仅修复验收辅助脚本及合成准备，不认领、启动或接受整票。
+- 新建独立工作树 `codex/p1-fix-76-exact-publication`，从固定集成 `53d57777a195e6f1924ca6bcd086ab0056dea18e` 起步；目标路径和分支原先不存在。先经 `merge-tree --write-tree` 确认无冲突，再正常本地 merge 旧修复 `c71237c9d3361a22fd0b733a958ce880acd812bf`，得到 `7442bd67fadf9813e8ba4aef5c65d250baa68391`。差异仅限 76 脚本、交付和责任票，未触碰旧工作树或集成工作树。
+- 精简环境仅复制集成已验证的 `apps/desktop/sidecars/node/bin/node`，原件与副本均为 `v26.13.0`、SHA-256 `533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4`；Prettier 3.9.10 最初仅建立指向同一集成既有包目录的本树指针。未复制其他 sidecar 或 Cargo target。首次 `pnpm check:evidence` 因本树缺少 pnpm 的模块状态而自动从本机已有 cache 恢复了 207 个工作区包（输出 `reused 207, downloaded 0`，本树 `node_modules` 377 MiB）；该额外恢复随后只在本树清理，并恢复原 Prettier 小指针。后续直接用 pinned Node 调用同一 `scripts/agent-checks/evidence.mjs` 入口，避免再次触发恢复；未安装宿主工具。
+- 修改前确认真实脚本与首个有效 RED 的导出脚本完全相同，SHA-256 `6d58d4e4434e55aa976cf56e73f650ecc14fe15007b941fefc5c6ab41a25a7c9`。原始探针 8 个文件完整保存在 `original-red-probe/`，逐文件校验信息与原来源见 `source-manifest.json`；原始 receipt 的路径、Git 身份、Node 版本及字节均未改写。
+- 沿用真实 `/bin/bash plan/evidence-digest.sh <input> <output>` 入口和哈希期间创建目标的确定性交错。新增合成夹具覆盖迟到目录、目录 symlink、文件 symlink、悬空 symlink，检查拒绝发布、链接与目标内容保留、临时文件清理和输入不变。
+- `checks/01-current-entry-red` 在当前合并来源上实际重现：迟到目录、目录 symlink、悬空 symlink 三项均因脚本 status 0 在 `LATE_DIRECTORY_MUST_REFUSE_PUBLICATION` 失败；文件 symlink 一项通过。输入前后哈希相同，无超时、信号、启动错误或 skip。此轮不替换原来源首个有效 RED。
+- 根据本机 `/usr/share/man/man1/ln.1` 的 `link` 简单模式说明（两参数直接执行 `link(2)`），将 `mv -n` 和事后临时文件检查替换为 `/bin/link "$tmp" "$out_abs"`。发布点只进行一次精确路径的原子创建，目标已存在时不替换、不进入目录、不跟随目标 symlink；原 EXIT trap 负责成功及失败清理。输出父目录与临时文件位于同一文件系统；该文件系统须支持硬链接，不支持时保留错误并安全失败。此适用限制明确写入脚本，不引入下载或用户安装的依赖。
+- `checks/02-exact-publication-green` 的新增 4 项通过；因最终发布操作改变，再通过同一证据入口执行原 12 项与新增 4 项，`checks/03-canonical-green` 为 16/16 PASS，无 skip／TODO、signal、timeout 或输入漂移。原 12 项测试文件和历史 receipts 未改，仍保留其原来源；新 canonical receipt 绑定当前合并来源和修复后的实际脚本字节。
+- 对新 JavaScript 夹具及 Bash 脚本实际执行 crapper、dryer、mutator，见 `checks/04-crapper`、`05-dryer`、`06-mutator`。crapper `--no-coverage` 输出空函数表（本夹具使用回调，未产出逐函数分数）；dryer 输出 `No source files to analyze.`；mutator `--scan` 跳过测试文件并输出 `No source files to mutate.`。Bash 不受三工具支持，JS 夹具没有可报告的 CRAP／重复度／自动变异结论；命令 receipt 的 PASS 只表示工具正常完成，不表示指标达标或变异全杀。
+- `/bin/bash -n`、pinned Node `--check` 和显式 Prettier `--check --ignore-path /dev/null` 针对新增夹具均通过。没有产品实现、共享工具或依赖声明变更，因此未启动全量 `pnpm check`、Rust、GUI、模型、Keychain、签名、TCC 或真实开发数据访问。
+- 正常本地代码提交 `9aa0048396b84c02b68b78046b47dafb4c34de36` 固定最小发布修复、新测试、RED／GREEN 和来源归档；正常 pre-commit 回读为 `SKIP / no maintained content to check`，逐项列出了按仓库约定排除的交付文档，没有绕过 hook、包装 commit 为检查证据或启动产品检查。差异空白检查只排除原始 stdout／stderr，未改它们的字节。
+- 更新 76 责任票的后续修复记录和日期，保留 open、未认领、原依赖和 pending 同步状态；README／SYNC／map 的集成索引归协调者维护，本树不改。增加 `candidate-source.json` 验证 canonical receipt 的三项输入与代码提交及当前文件一致，复用已通过确定性检查，不因文档收尾重跑行为测试。
+- `checks/07-maintained-docs` 经项目 `docs:check` 相同的 `documents.mjs` 入口显式检查 76 责任票，结果 PASS，实际 `checked` 正好 1 份维护文档；没有把交付归档的 excluded 当作通过。再次核对 8 份原 RED 来源文件及旧 12 项夹具哈希均未改变。代码提交后的修改仅含交付记录、来源绑定和 76 责任票，收尾文档提交继续使用正常 hook。

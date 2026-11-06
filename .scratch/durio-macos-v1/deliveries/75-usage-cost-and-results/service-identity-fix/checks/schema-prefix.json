@@ -1,0 +1,8 @@
+{
+  "base": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+  "unchangedExistingMigrationBytes": 50363,
+  "sha256": "5220f4c2565194c242223b6d899e54e3b7f7d4f2910ee29a871a83c7381a1f9f",
+  "appendedMigrations": 1,
+  "controlProtocolVersion": 11,
+  "controlFramesChanged": false
+}

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-50-child-report/Durio-desktop",
+  "git": {
+    "head": "2d074dfe5ea73c8c400b0c964f14770ff9e5f812",
+    "branch": "codex/p1-merge-quality"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T07:14:22.990Z",
+  "finishedAt": "2026-11-06T07:14:26.564Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe/late-directory.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe/evidence-digest.sh",
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe/late-directory.test.mjs"
+    ],
+    "expectedTests": [
+      "a directory created during hashing is preserved without publishing into it",
+      "a directory-symlink created during hashing is preserved without publishing into it"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64；pinned Node；pinned c71237c9 script exact export；synthetic temporary directories only；no Rust or real evidence/app data"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe/evidence-digest.sh": "6d58d4e4434e55aa976cf56e73f650ecc14fe15007b941fefc5c6ab41a25a7c9",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe/late-directory.test.mjs": "34addbc3db5e4d5a214591b752492f6cf54b44f3ed7d6993882ad5452dffd610"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe/evidence-digest.sh": "6d58d4e4434e55aa976cf56e73f650ecc14fe15007b941fefc5c6ab41a25a7c9",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe/late-directory.test.mjs": "34addbc3db5e4d5a214591b752492f6cf54b44f3ed7d6993882ad5452dffd610"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "a directory created during hashing is preserved without publishing into it": "failed",
+    "a directory-symlink created during hashing is preserved without publishing into it": "failed"
+  },
+  "artifacts": {
+    "plan.json": "46cae20488aa84aed5a869cbfc494df83b4238f7be8c592d40a83deb90505a33",
+    "stdout.txt": "e81ac7a7efbc0d3cbe88bf32a8ebc7af34db82c8713acdf6a5bcabef7a69943f",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

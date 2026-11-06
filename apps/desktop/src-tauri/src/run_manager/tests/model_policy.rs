@@ -43,6 +43,143 @@ fn bearer(key: &str) -> String {
     format!("Bearer {key}")
 }
 
+/// 票 75：通过实际受理、发送与历史查询入口，Binding 必须包含配置已有的稳定服务身份。
+#[tokio::test]
+async fn a_price_scope_records_the_registered_service_identity_in_run_history() {
+    let fx = fx_with(Model::Keychain, GatewayLaunch::development).await;
+    let expected = fx
+        .store
+        .lock()
+        .unwrap()
+        .model_settings()
+        .unwrap()
+        .unwrap()
+        .service_id;
+    let run = fx.start("say hello");
+    let detail = fx.finished(&run.id).await;
+    let terminal_count = fx.terminals.list().unwrap().len();
+    fx.shutdown().await;
+    assert!(
+        detail.tool_calls.is_empty(),
+        "the identity fixture must not execute tools"
+    );
+    assert_eq!(
+        terminal_count, 0,
+        "the identity fixture must not start terminals"
+    );
+    let binding = serde_json::to_value(&detail.binding).unwrap();
+    assert_eq!(
+        binding["serviceId"],
+        serde_json::json!(expected),
+        "the persisted binding must use service_id rather than its display name"
+    );
+}
+
+fn price_version(
+    prices: &crate::prices::Prices,
+    service_id: i64,
+    input: &str,
+    at: Option<i64>,
+) -> durio_protocol::app::PriceBook {
+    let answer = prices
+        .save_rule(&durio_protocol::app::NewPriceRule {
+            service_id,
+            model_id: "fake-model".into(),
+            protocol: "openai-responses".into(),
+            currency: "USD".into(),
+            input_per_mtok: input.into(),
+            cached_input_per_mtok: "0.1".into(),
+            output_per_mtok: "4".into(),
+            effective_at: at,
+            note: "synthetic user price".into(),
+        })
+        .unwrap();
+    match answer {
+        durio_protocol::app::PriceBookAnswer::Saved { book } => book,
+        other => panic!("saved: {other:?}"),
+    }
+}
+
+fn price_run(fx: &Fx, task_id: Option<&str>) -> RunSummary {
+    let submission = TurnSubmission {
+        task_id: task_id.map(str::to_owned),
+        ..new_turn(&fx.workspace_id, "say hello", &key())
+    };
+    match fx.manager.start_run(&submission).unwrap() {
+        RunAcceptance::Accepted {
+            run,
+            replayed: false,
+        } => run,
+        other => panic!("accepted: {other:?}"),
+    }
+}
+
+/// 价格配置、真实 Pi 发送、历史查询与前端请求/Task 估算贯通；同一个 Task 先改名再删除重建同名服务。
+#[tokio::test]
+async fn service_prices_survive_renames_but_never_cross_a_recreated_service_in_real_history() {
+    let fx = fx_with(Model::Keychain, GatewayLaunch::development).await;
+    let first = fx.store.lock().unwrap().model_settings().unwrap().unwrap();
+    let prices = crate::prices::Prices::new(fx.store.clone());
+    price_version(&prices, first.service_id, "1", Some(0));
+    let original = price_run(&fx, None);
+    fx.finished(&original.id).await;
+    let renamed = ModelSettings {
+        label: "renamed".into(),
+        ..first.settings.clone()
+    };
+    fx.store
+        .lock()
+        .unwrap()
+        .save_model_settings(&renamed)
+        .unwrap();
+    price_version(&prices, first.service_id, "2", None);
+    let renamed_run = price_run(&fx, Some(&original.task_id));
+    fx.finished(&renamed_run.id).await;
+    fx.manager
+        .change_model_service(ModelServiceChange::Delete)
+        .unwrap();
+    let second = fx
+        .store
+        .lock()
+        .unwrap()
+        .save_model_settings(&first.settings)
+        .unwrap();
+    let recreated = price_run(&fx, Some(&original.task_id));
+    fx.finished(&recreated.id).await;
+    let before = prices.book().unwrap();
+    let after = price_version(&prices, second.service_id, "9", Some(0));
+    let details: Vec<_> = [&original, &renamed_run, &recreated]
+        .iter()
+        .map(|run| fx.manager.run_detail(&run.id).unwrap().unwrap())
+        .collect();
+    let export = tempfile::tempdir().unwrap();
+    let fixture = export.path().join("price-history.json");
+    std::fs::write(
+        &fixture,
+        serde_json::to_vec(
+            &serde_json::json!({ "details": details, "before": before, "after": after }),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    fx.shutdown().await;
+    let desktop = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap();
+    let result = std::process::Command::new(desktop.join("sidecars/node/bin/node"))
+        .arg(desktop.join("src-tauri/src/run_manager/tests/price_history.mjs"))
+        .arg(fixture)
+        .env_clear()
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "frontend cost integration: {} {}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+}
+
 /// 在途 Run 期间保存的新修订（地址与 model ID 都变了）只供之后的 Run：在途 Run 的后续调用仍按受理时的修订发送，
 /// Binding 记下各自选用的修订与交给 Provider 的参数（来源是 adapter 默认值，未经验证）。
 #[tokio::test]
@@ -320,5 +457,10 @@ async fn pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_ne
         }
     ));
     assert_eq!(fx.upstream.captured().await.len(), 1);
+    assert_eq!(
+        failed.binding.service_id, unreachable.binding.service_id,
+        "retries and a renamed configuration keep the frozen service identity"
+    );
+    assert!(failed.binding.service_id.is_some());
     fx.shutdown().await;
 }

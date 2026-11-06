@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory_writer_native_probe.py",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/native-memory-writer-green-config.json",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/probe-data/native-memory-writer-green-1"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "crates/supervisor",
+    "crates/protocol",
+    "Cargo.toml",
+    "Cargo.lock",
+    "target/debug/durio-supervisor",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory_writer_native_probe.py",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/native-memory-writer-green-config.json",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer.c",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer-native"
+  ],
+  "expectedTests": [
+    "a_finite_native_memory_writer_is_collected_after_the_real_stop"
+  ],
+  "timeoutMs": 40000,
+  "environment": "macOS arm64；同一v3已编译Supervisor真实协议；有限C writer mmap+触页600MB；触页/写循环同8秒单调期限；实际RSS/start/cwd门槛后Stop1.5秒；捕获提前Finished；单次机制回归，不追认原fixture；去临时logging的最小修复binary，唯一fixture/Host脚本/C writer保持原RED字节"
+}

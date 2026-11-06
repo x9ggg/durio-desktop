@@ -13,7 +13,7 @@ impl CoreStore {
             .conn
             .prepare(
                 "SELECT model_service, model_id, protocol, version, currency, input_per_mtok,
-                        cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at
+                        cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at, service_id
                  FROM price_rule ORDER BY seq",
             )?
             .query_map([], rule_row)?
@@ -34,14 +34,14 @@ impl CoreStore {
         let tx = self.conn.transaction()?;
         let version: u32 = tx.query_row(
             "SELECT coalesce(max(version), 0) + 1 FROM price_rule
-             WHERE model_service = ?1 AND model_id = ?2 AND protocol = ?3",
-            params![rule.model_service, rule.model_id, rule.protocol],
+             WHERE service_id = ?1 AND model_id = ?2 AND protocol = ?3",
+            params![rule.service_id, rule.model_id, rule.protocol],
             |r| r.get(0),
         )?;
         tx.execute(
             "INSERT INTO price_rule (model_service, model_id, protocol, version, currency, input_per_mtok,
-                 cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                 cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at, service_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
                 rule.model_service,
                 rule.model_id,
@@ -53,7 +53,8 @@ impl CoreStore {
                 rule.output_per_mtok,
                 rule.effective_at,
                 rule.note,
-                rule.saved_at
+                rule.saved_at,
+                rule.service_id
             ],
         )?;
         tx.commit()?;
@@ -105,6 +106,7 @@ type RuleColumns = (
     i64,
     String,
     i64,
+    Option<i64>,
 );
 
 /// `price_rule` 的一行（列序同 [`CoreStore::price_book`] 的查询）。
@@ -121,8 +123,10 @@ fn rule_row(row: &Row) -> rusqlite::Result<PriceRule> {
         effective_at,
         note,
         saved_at,
+        service_id,
     ): RuleColumns = row.try_into()?;
     Ok(PriceRule {
+        service_id,
         model_service,
         model_id,
         protocol,
@@ -151,3 +155,6 @@ fn rate_row(row: &Row) -> rusqlite::Result<ExchangeRate> {
         saved_at,
     })
 }
+
+#[cfg(test)]
+mod tests;

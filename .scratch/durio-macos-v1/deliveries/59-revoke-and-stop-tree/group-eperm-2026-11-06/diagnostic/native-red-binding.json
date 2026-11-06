@@ -1,0 +1,57 @@
+{
+  "recordedAt": "2026-11-06T08:33:39.371464+00:00",
+  "classification": "valid amplified mechanism RED; not exact original infinite fixture reproduction",
+  "receipt": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/native-memory-writer-1/receipt.json",
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "a_finite_native_memory_writer_is_collected_after_the_real_stop": "failed"
+  },
+  "inputsUnchanged": true,
+  "artifacts": {
+    "plan.json": "df92432605d80f1d53a5c240b81b64f337227c69f4be8466e57c6d2255b1e16a",
+    "stdout.txt": "9c84fc8b01b9ce47ed97fce8ca1296a2caf93093d9fd1ee64b6b6cf888968bde",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "frozenSources": [
+    {
+      "input": "crates/platform/src/macos.rs",
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-crates__platform__src__macos.rs",
+      "sha256": "0bdde78f0f657e7cf17c6a11fc6eeb240ae01c3bce53da0bd6e92af80b48a7f0"
+    },
+    {
+      "input": "crates/supervisor/src/main.rs",
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-crates__supervisor__src__main.rs",
+      "sha256": "4826377575f2bc6a1572c41bd03096775ac5e136fcfa2b9d00246260950e4647"
+    },
+    {
+      "input": "crates/supervisor/tests/supervisor.rs",
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-crates__supervisor__tests__supervisor.rs",
+      "sha256": "8853a7ba544ec44a10576110659473dbb30b1c6cfcf56f4d5f28b982a2ca1273"
+    },
+    {
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer-native",
+      "sha256": "1944d00e7a67c90a0e36722709b3389b403cc00b54d4d7506ae5516f53eea54b",
+      "bytes": 34472
+    },
+    {
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer.c",
+      "sha256": "b4d3691e7f2fa53fe156fd0a18cf54e5b89999ed1839c069c8b5fb4a192a85b9",
+      "bytes": 2267
+    },
+    {
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory_writer_native_probe.py",
+      "sha256": "a2f48e196a1b76151284bf24963fadacb168964485bc4dd80421c8246e7699f9",
+      "bytes": 13721
+    },
+    {
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/native-memory-writer-config.json",
+      "sha256": "99345258fcbc6619b5c340f368c3fbde17cb6dd2032a5ef83ad8450c172d2cf0",
+      "bytes": 922
+    },
+    {
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-durio-supervisor",
+      "sha256": "c2abb5b2073d7ee79ad305c65ec46cacce6888cefeca151306696954d914e741",
+      "bytes": 4822320
+    }
+  ]
+}

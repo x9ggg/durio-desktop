@@ -1,0 +1,14 @@
+{
+  "source75OnlyPathsPreserved": 634,
+  "integrationOnlyPathsPreserved": 213,
+  "sharedPaths": 1,
+  "sharedWithDifferentInputs": [
+    {
+      "path": "apps/desktop/src/runView.ts",
+      "equalSource75": false,
+      "equalIntegration": false
+    }
+  ],
+  "unmergedEntries": "",
+  "preparedIndexTree": "1592c3b4fc92d5b8bcc1a2cead8d2162822b8d27"
+}

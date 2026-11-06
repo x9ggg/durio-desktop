@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "mutator",
+    "--scan",
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS 27.2 arm64；只改测试前提；静态工具按唯一变更测试文件选范围；无产品函数变更。crapper明确不运行覆盖率；mutator只扫描，不把零位点视作杀死证明。"
+}

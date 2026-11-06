@@ -88,6 +88,7 @@ pub(crate) fn accept_run(store: &Mutex<CoreStore>, workspace_id: &str, run_id: &
         sdk_package: "@earendil-works/pi-coding-agent".into(),
         sdk_version: "1.4.0".into(),
         adapter_version: "0.1.0".into(),
+        service_id: None,
         model_service: "fake-upstream (test)".into(),
         model_id: "fake-model".into(),
         protocol: "openai-responses".into(),

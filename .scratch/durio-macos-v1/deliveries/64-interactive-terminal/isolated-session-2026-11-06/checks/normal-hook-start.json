@@ -1,0 +1,21 @@
+{
+  "startedAt": "2026-11-06T06:50:00.351289+00:00",
+  "branch": "codex/p1-fix-64-isolated-session",
+  "head": "fcf0edca41ed2eb68110fc48cdb3251eed3a45ac",
+  "stagedTree": "8882c015f6d5eb54e04846be78bdbc4d55ebbde3",
+  "productInputs": 256,
+  "environment": {
+    "RUST_TEST_THREADS": "4",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "authorization": "root message: 现在放行64正常完整hook",
+  "codeBytesMatchPriorSourceBindings": true,
+  "touchOwningSourceBeforeNormalBuild": true,
+  "command": [
+    "git",
+    "commit",
+    "-F",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/scripts/commit-message.txt"
+  ]
+}

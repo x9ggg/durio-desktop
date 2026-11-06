@@ -364,6 +364,7 @@ fn upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule
             },
         )
         .unwrap();
+    old.store.revert_service_price_identity_for_test();
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE exchange_rate; DROP TABLE price_rule;
          ALTER TABLE tool_call DROP COLUMN process_started; ALTER TABLE tool_call DROP COLUMN handed_over_at;

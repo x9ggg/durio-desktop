@@ -1,0 +1,5 @@
+docs(64): 归档独立整合与未决安全边界
+
+Archive normal merge hook, current joint checks, source and staged-tree
+bindings, original audit/INCOMPLETE records, and limited survivor review.
+Keep ticket 64 open for prerequisite 59 and the ESRCH safe-coverage gap.

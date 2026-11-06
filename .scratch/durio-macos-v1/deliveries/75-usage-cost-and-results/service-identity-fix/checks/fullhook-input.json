@@ -1,0 +1,9 @@
+{
+  "head": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+  "stagedTree": "8c66f63736447de2058a2adb5a3194cfb74e991e",
+  "compilerEnvironmentClear": true,
+  "RUST_TEST_THREADS": 4,
+  "CARGO_INCREMENTAL": 0,
+  "CARGO_BUILD_JOBS": 2,
+  "allMutatedSourcesRestored": true
+}

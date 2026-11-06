@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-baseline-1/receipt.json",
+    "sha256": "d017fcb0616cecab3d3969f3914f813e446853ca398a7d0b0eb367fc7148fc5d"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/clamp-mutant-1/receipt.json",
+    "sha256": "c4aa164f19e2415ef4a3f86375275e14c2a8aa63e48fb4dc9064344d2a94bd89"
+  },
+  "actualChanges": [
+    "crates/platform/src/group.rs"
+  ],
+  "failureContains": [
+    "a denied observation must stop at the original kill deadline"
+  ],
+  "killedBy": [
+    "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted"
+  ]
+}

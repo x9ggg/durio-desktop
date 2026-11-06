@@ -1,0 +1,5 @@
+--- observed-v3-small-writer
++++ same-writer-with-one-builtin-allocation
+@@ -1 +1 @@
+-(trap '' TERM; SECONDS=0; for ((i=0; i<500 && SECONDS<8; i++)); do echo x >> writer.log; sleep 0.02; done) & echo $! > writer.pid; echo $$ > shell.pid; wait
++(trap '' TERM; SECONDS=0; printf -v durio59_memory '%600000000s' '' || exit 42; for ((i=0; i<500 && SECONDS<8; i++)); do echo x >> writer.log; sleep 0.02; done) & echo $! > writer.pid; echo $$ > shell.pid; wait

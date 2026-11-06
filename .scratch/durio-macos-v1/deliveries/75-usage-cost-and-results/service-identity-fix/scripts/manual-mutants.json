@@ -1,0 +1,102 @@
+[
+  {
+    "id": "name-match",
+    "scope": "frontend",
+    "file": "apps/desktop/src/costView.ts",
+    "old": "r.serviceId === scope.serviceId",
+    "new": "r.modelService === scope.modelService",
+    "failureContains": [
+      "a rename keeps the service price"
+    ]
+  },
+  {
+    "id": "form-revision",
+    "scope": "frontend",
+    "file": "apps/desktop/src/priceBookView.ts",
+    "old": "serviceId: target.serviceId",
+    "new": "serviceId: target.revision",
+    "failureContains": [
+      "Expected values to be strictly deep-equal"
+    ]
+  },
+  {
+    "id": "version-label",
+    "scope": "prices",
+    "file": "apps/desktop/src-tauri/src/store/prices.rs",
+    "old": "WHERE service_id = ?1 AND model_id = ?2 AND protocol = ?3",
+    "new": "WHERE model_service = ?1 AND model_id = ?2 AND protocol = ?3",
+    "failureContains": [
+      "UNIQUE constraint failed"
+    ]
+  },
+  {
+    "id": "unique-label",
+    "scope": "prices",
+    "file": "apps/desktop/src-tauri/src/store.rs",
+    "old": "UNIQUE (service_id, model_id, protocol, version)",
+    "new": "UNIQUE (model_service, model_id, protocol, version)",
+    "failureContains": [
+      "UNIQUE constraint failed"
+    ]
+  },
+  {
+    "id": "read-no-identity",
+    "scope": "prices",
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "old": "        r.get(12)?,",
+    "new": "        None,",
+    "failureContains": [
+      "the old name still belongs to service A"
+    ]
+  },
+  {
+    "id": "write-no-identity",
+    "scope": "binding",
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "old": "b.parameters.as_ref().map(json), b.service_id",
+    "new": "b.parameters.as_ref().map(json), Option::<i64>::None",
+    "failureContains": [
+      "the persisted binding must use service_id rather than its display name"
+    ]
+  },
+  {
+    "id": "accept-no-identity",
+    "scope": "binding",
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "old": "let binding = ProviderBinding {\n            service_id: model.upstream().service_id,",
+    "new": "let binding = ProviderBinding {\n            service_id: None,",
+    "failureContains": [
+      "the persisted binding must use service_id rather than its display name"
+    ]
+  },
+  {
+    "id": "no-old-backfill",
+    "scope": "prices",
+    "file": "apps/desktop/src-tauri/src/store.rs",
+    "old": ") WHERE CASE WHEN json_valid(model_source) THEN",
+    "new": ") WHERE 0 AND CASE WHEN json_valid(model_source) THEN",
+    "failureContains": [
+      "the old name still belongs to service A"
+    ]
+  },
+  {
+    "id": "price-row-no-identity",
+    "scope": "prices",
+    "file": "apps/desktop/src-tauri/src/store/prices.rs",
+    "old": "    Ok(PriceRule {\n        service_id,",
+    "new": "    Ok(PriceRule {\n        service_id: None,",
+    "failureContains": [
+      "left: (None, 2, \"renamed\")"
+    ]
+  },
+  {
+    "id": "service-guard",
+    "scope": "prices",
+    "file": "apps/desktop/src-tauri/src/prices.rs",
+    "old": "saved.service_id == id && saved.state",
+    "new": "saved.service_id != id && saved.state",
+    "failureContains": [
+      "refused: 所选模型服务"
+    ]
+  }
+]

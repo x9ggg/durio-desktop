@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-11-06T09:06:42.857799+00:00",
+  "head": "676479febb2c741e254f22417c06ad1bcbb8ab00",
+  "incoming": "85defb3ad6492353170bc7bbddfbba4379a80fb9",
+  "groupBaseUnchanged": true,
+  "savedGroupBlob": "a29ec12e61cd32c8073a55d57ed17cc67d7ff1c5",
+  "savedGroupSha256": "b96a251630f11be1c2b64ee796fac38bfd8539af49ca0fe7ac7a665ef4d876fa",
+  "incomingAddsOverlappingUntracked": [],
+  "workingSourceChanged": false,
+  "mergePerformed": false
+}

@@ -1,0 +1,21 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/.metrics/mutate/costView.edn
+KILLED    apps/desktop/src/costView.ts:48 == -> !=
+KILLED    apps/desktop/src/costView.ts:50 === -> !==
+KILLED    apps/desktop/src/costView.ts:50 && -> ||
+KILLED    apps/desktop/src/costView.ts:50 === -> !==
+KILLED    apps/desktop/src/costView.ts:50 && -> ||
+KILLED    apps/desktop/src/costView.ts:50 === -> !==
+Function         Namespace  Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------
+attemptCostLines costView        0         0          0      3    n/a
+billable         costView        0         0          0      7    n/a
+conversionLines  costView        0         0          0      7    n/a
+convert          costView        0         0          0      5    n/a
+costSummaryLines costView        0         0          0     12    n/a
+inEffect         costView        0         0          0      6    n/a
+iso              costView        0         0          0      0    n/a
+money            costView        0         0          0      0    n/a
+sum              costView        0         0          0      2    n/a
+attemptCost      costView        6         0          0     15 100.0%
+----------------------------------------------------------------------
+Total                            6         0          0     57  100.0%

@@ -346,6 +346,7 @@ fn upgrading_from_before_ticket_67_keeps_the_runs_and_starts_without_plans_or_ch
         .unwrap();
     let mut old = fx();
     let run = accept(&mut old, "r1");
+    old.store.revert_service_price_identity_for_test();
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE exchange_rate; DROP TABLE price_rule;
          ALTER TABLE tool_call DROP COLUMN process_started; ALTER TABLE tool_call DROP COLUMN handed_over_at;
@@ -595,6 +596,7 @@ fn upgrading_from_before_ticket_68_keeps_the_plans_and_starts_without_decisions(
         .store
         .save_discovered_plan(&run.task_id, &run.turn_id, &[requirement_item()])
         .unwrap();
+    old.store.revert_service_price_identity_for_test();
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE exchange_rate; DROP TABLE price_rule;
          ALTER TABLE tool_call DROP COLUMN process_started; ALTER TABLE tool_call DROP COLUMN handed_over_at;

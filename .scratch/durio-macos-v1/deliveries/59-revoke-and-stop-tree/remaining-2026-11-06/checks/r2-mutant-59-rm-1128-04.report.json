@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-baseline-core/receipt.json",
+    "sha256": "58ca13d72bb7b693c2d686b32fd22f7649cd57098367c3bc95d701aa433037d6"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/remaining-2026-11-06/checks/r2-mutant-59-rm-1128-04/receipt.json",
+    "sha256": "5a5c199f19bec5c466b4bb4ff96385622d672392f8f6d644f1b0fbc60e91f2db"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "run did not finish: Ok(Some(RunDetail { run: RunSummary { id: \"01a1aedb-6ca9-73a0-b181-44e965bc47fa\", task_id: \"01a1aedb-6ca9-73a0-b181-44eb6e0726c6\", session_id: \"01a1aedb-6ca9-73a0-b181-44ea09dc7058\", turn_id: \"01a1aedb-6ca9-73a0-b181-44eddd30990a\", turn_seq: 1, workspace_id: \"01a1aedb-69e3-7708-afb9-8a73c73a7063\", workspace_root: \"/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpbyqMX3\", input: \"hello\", status: Running, output: None, trace_gap: None, accepted_at: 1793934978217, ended_at: None, model_request_count: 0, stop_request: Some(RunStopRequest { requested_at: 1793934978225, reason: \"用户请求停止\" }), unsettled_processes: 0, pause: None, reconciled_at: None }, binding: ProviderBinding { agent_provider: \"pi-sdk\", sdk_package: \"fake\", sdk_version: \"0\", adapter_version: \"0\", model_service: \"fake-upstream (test)\", model_id: \"fake-model\", protocol: \"openai-responses\", upstream_base_url: \"http://127.0.0.1:61936/v1\", relay_endpoint: \"http://127.0.0.1:61947/runs/01a1aedb-6ca9-73a0-b181-44e965bc47fa/v1\", credential_source: Some(\"环境变量 DURIO_FAKE_UPSTREAM_KEY\"), model_source: Some(Environment), parameters: Some(ModelParameters { limits: ModelLimits { context_window: 128000, max_output_tokens: 16384, reasoning: false }, source: AdapterDefault, rules_version: None }) }, model_requests: [], tool_calls: [], change_batches: [], turn: TurnView { id: \"01a1aedb-6ca9-73a0-b181-44eddd30990a\", gate_choice: None, context: Some([ContextItem { ordinal: 1, role: InstructionFile, path: Some(\"AGENTS.md\"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 2, role: InstructionFile, path: Some(\"CLAUDE.md\"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 3, role: ProjectManifest, path: Some(\"package.json\"), lines: None, version: None, state: Absent }, ContextItem { ordinal: 4, role: ProjectFacts, path: None, lines: None, version: None, state: Sent { snapshot: \"45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f\", bytes: 648, truncated: false } }]) }, approvals: [], controls: [] }))"
+  ],
+  "killedBy": [
+    "run_manager::tests::stop::a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_grace"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "sourceDirectory": "/Users/nineofour/.codex/worktrees/durio-p1-fix-50-child-report/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/76-late-directory-probe",
+  "sourceScriptCommit": "c71237c9d3361a22fd0b733a958ce880acd812bf",
+  "sourceScriptPath": ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+  "sourceScriptSha256": "6d58d4e4434e55aa976cf56e73f650ecc14fe15007b941fefc5c6ab41a25a7c9",
+  "sameCurrentScriptBeforeFix": true,
+  "integrationBase": "53d57777a195e6f1924ca6bcd086ab0056dea18e",
+  "priorRepairMerge": "7442bd67fadf9813e8ba4aef5c65d250baa68391",
+  "preservedCopy": "original-red-probe",
+  "filesSha256": {
+    "README.md": "bc4b285ad025602c5e2f3587412d03a30b6f14088d6fec35624e8aa7aff85813",
+    "evidence-digest.sh": "6d58d4e4434e55aa976cf56e73f650ecc14fe15007b941fefc5c6ab41a25a7c9",
+    "late-directory.test.mjs": "34addbc3db5e4d5a214591b752492f6cf54b44f3ed7d6993882ad5452dffd610",
+    "red/plan.json": "46cae20488aa84aed5a869cbfc494df83b4238f7be8c592d40a83deb90505a33",
+    "red/receipt.json": "13038a0db0fa23fdd9ccbc4cf7c3cc3cf10fd990c9537925efe30f6872e21991",
+    "red/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "red/stdout.txt": "e81ac7a7efbc0d3cbe88bf32a8ebc7af34db82c8713acdf6a5bcabef7a69943f",
+    "red.plan.json": "46cae20488aa84aed5a869cbfc494df83b4238f7be8c592d40a83deb90505a33"
+  },
+  "note": "Original first valid RED is preserved byte for byte. It belongs to the original probe root and has not been relabeled as a current-tree run."
+}

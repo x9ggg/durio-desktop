@@ -1,0 +1,47 @@
+
+running 6 tests
+test readonly_a_separate_child_session_lists_its_member ... ok
+test readonly_all_readable_sessions_include_their_stable_members ... ok
+test readonly_an_absent_process_group_has_no_members ... ok
+test readonly_group_members_have_the_requested_identity ... ok
+test readonly_session_members_have_the_requested_identity ... ok
+test readonly_the_kernel_init_group_retains_its_positive_leader ... FAILED
+
+successes:
+
+---- readonly_a_separate_child_session_lists_its_member stdout ----
+readonly separate-session caller=Seen { pid: 60859, started_micros: 1793933719753172, group: 60859, session: 60859 }, child_before=Seen { pid: 61475, started_micros: 1793933720340494, group: 61475, session: 61475 }, child_after=Seen { pid: 61475, started_micros: 1793933720340494, group: 61475, session: 61475 }, returned=[61475]
+readonly separate-session known_child=61475, normal_wait=ExitStatus(unix_wait_status(0))
+
+---- readonly_an_absent_process_group_has_no_members stdout ----
+readonly absent group=2147483647, returned=[]
+
+---- readonly_group_members_have_the_requested_identity stdout ----
+readonly group: own=60859, target=60859, stable={60859}, returned={60859}
+
+---- readonly_session_members_have_the_requested_identity stdout ----
+readonly session query caller=Seen { pid: 60859, started_micros: 1793933719753172, group: 60859, session: 60859 }
+readonly session: own=60859, target=60859, stable={60859}, returned={60859}
+
+
+successes:
+    readonly_a_separate_child_session_lists_its_member
+    readonly_all_readable_sessions_include_their_stable_members
+    readonly_an_absent_process_group_has_no_members
+    readonly_group_members_have_the_requested_identity
+    readonly_session_members_have_the_requested_identity
+
+failures:
+
+---- readonly_the_kernel_init_group_retains_its_positive_leader stdout ----
+
+thread 'readonly_the_kernel_init_group_retains_its_positive_leader' (474442987) panicked at /Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/session-enumeration-2026-11-06/fixtures/platform_readonly.rs:294:24:
+the init process can be read independently
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    readonly_the_kernel_init_group_retains_its_positive_leader
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.32s
+

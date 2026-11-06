@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--test",
+    "signal_process",
+    "--",
+    "--color",
+    "never",
+    "--test-threads=1"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "term_reports_delivery_to_the_same_finite_child_and_retains_its_real_signal_exit"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；RUST_TEST_THREADS=4；当前工作树暖target串行；仅本轮有限寿命子进程，stdout控制终端独立；无枚举清理、组信号或KILL"
+}

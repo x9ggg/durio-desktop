@@ -13,6 +13,8 @@ use super::pause::pausing;
 use super::*;
 use crate::relay::SendSeam;
 
+mod bounded;
+
 const USER_STOP: &str = "用户请求停止";
 const STOP_REFUSAL: &str = "Run 已停止（用户请求停止），命令未执行";
 
@@ -161,6 +163,15 @@ async fn a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_and
     let run = fx.start("durio-fake:shell-writer");
     let (tool_id, _, shell) = fx.slow_command_running(&run.id).await;
     let writer = pid_in(&fx.workspace, "durio-writer.pid").await;
+    let log = fx.workspace.join("durio-writer.log");
+    // PID 由父 shell 写出；子 shell 的首次日志才证明它已经安装忽略 TERM 的 trap。
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while !std::fs::read_to_string(&log).is_ok_and(|written| !written.is_empty()) {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await
+    .expect("the writer never wrote after installing its TERM trap");
     stopping(fx.manager.stop_run(&run.id));
     let tool = fx.tool_ended(&run.id, &tool_id).await;
 
@@ -178,7 +189,6 @@ async fn a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_and
         "the writer left behind had to be killed"
     );
     assert!(gone(shell).await && gone(writer).await);
-    let log = fx.workspace.join("durio-writer.log");
     let written = std::fs::read_to_string(&log).unwrap();
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert_eq!(
