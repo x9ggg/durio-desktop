@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-supervisor",
+    "--test",
+    "supervisor",
+    "--no-run"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "crates/platform",
+    "crates/supervisor",
+    "crates/protocol",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0；dev/test debug=2；仅构建已批准v3有限writer诊断；不运行测试"
+}

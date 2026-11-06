@@ -1,0 +1,1 @@
+{"verdict":"KILLED","out":"/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/manual-guard-and-to-or-report-2.json","reason":"passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning"}

@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-platform",
+    "--lib",
+    "--",
+    "group::tests::a_denied_observation_after_a_kill_waits_for_the_actual_group_exit",
+    "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted",
+    "group::tests::a_recorded_leader_replaced_during_a_denied_observation_is_not_signalled_again",
+    "group::tests::a_non_permission_error_after_a_kill_remains_immediate",
+    "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection",
+    "group::tests::an_unverified_recorded_leader_never_receives_a_signal",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "group::tests::a_denied_observation_after_a_kill_waits_for_the_actual_group_exit",
+    "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted",
+    "group::tests::a_recorded_leader_replaced_during_a_denied_observation_is_not_signalled_again",
+    "group::tests::a_non_permission_error_after_a_kill_remains_immediate",
+    "group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection",
+    "group::tests::an_unverified_recorded_leader_never_receives_a_signal"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；CARGO_BUILD_JOBS=4 CARGO_INCREMENTAL=0 dev/test debug=2；仅6个确定性合成用例，新增路径用暂停时钟；不启动真实writer或模型"
+}

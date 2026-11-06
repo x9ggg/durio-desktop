@@ -1,0 +1,22 @@
+{:entries [
+  {:name "signal_session", :namespace "durio_platform::group", :complexity 3, :coverage 0.0, :crap 12.0}
+  {:name "forced", :namespace "durio_platform::group", :complexity 9, :coverage 100.0, :crap 9.0}
+  {:name "running_members", :namespace "durio_platform::group", :complexity 9, :coverage 100.0, :crap 9.0}
+  {:name "cooperated", :namespace "durio_platform::group", :complexity 6, :coverage 100.0, :crap 6.0}
+  {:name "stop_session", :namespace "durio_platform::group", :complexity 2, :coverage 0.0, :crap 6.0}
+  {:name "confirm_owned_group", :namespace "durio_platform::group", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "exited_snapshot", :namespace "durio_platform::group", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "listed_running", :namespace "durio_platform::group", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "observed_running", :namespace "durio_platform::group", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "stopped_within", :namespace "durio_platform::group", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "signal", :namespace "durio_platform::group", :complexity 4, :coverage 100.0, :crap 4.0}
+  {:name "exited_group", :namespace "durio_platform::group", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "session_running", :namespace "durio_platform::group", :complexity 1, :coverage 0.0, :crap 2.0}
+  {:name "session_within", :namespace "durio_platform::group", :complexity 1, :coverage 0.0, :crap 2.0}
+  {:name "stop_group", :namespace "durio_platform::group", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "after_kill", :namespace "durio_platform::group::GroupStop", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "running_or_unconfirmed", :namespace "durio_platform::group", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "stop_within", :namespace "durio_platform::group", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "unconfirmed", :namespace "durio_platform::group", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "wait_to_poll", :namespace "durio_platform::group", :complexity 1, :coverage 100.0, :crap 1.0}
+]}

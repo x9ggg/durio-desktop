@@ -1,0 +1,22 @@
+
+running 2 tests
+test a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit ... ok
+test a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held ... ok
+
+successes:
+
+---- a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held stdout ----
+[DEBUG-59-EPERM] fixture command="(trap '' TERM; SECONDS=0; for ((i=0; i<500 && SECONDS<8; i++)); do echo x >> writer.log; sleep 0.02; done) & echo $! > writer.pid; echo $$ > shell.pid; wait"
+[DEBUG-59-EPERM] fixture role=supervisor pid=94030 identity=Ok(Some(RunningProcess { identity: ProcessIdentity { pid: 94030, started_micros: 1793952637418158 }, group: 93997 })) expected_cwd=/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpYUFdlJ/home/projects/work cwd_exit=exit status: 0 cwd="p94030\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop\n"
+[DEBUG-59-EPERM] fixture role=leader pid=94032 identity=Ok(Some(RunningProcess { identity: ProcessIdentity { pid: 94032, started_micros: 1793952637424517 }, group: 94032 })) expected_cwd=/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpYUFdlJ/home/projects/work cwd_exit=exit status: 0 cwd="p94032\nfcwd\nn/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpYUFdlJ/home/projects/work\n"
+[DEBUG-59-EPERM] fixture role=writer pid=94047 identity=Ok(Some(RunningProcess { identity: ProcessIdentity { pid: 94047, started_micros: 1793952637438459 }, group: 94032 })) expected_cwd=/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpYUFdlJ/home/projects/work cwd_exit=exit status: 0 cwd="p94047\nfcwd\nn/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpYUFdlJ/home/projects/work\n"
+[DEBUG-59-EPERM] finished leader=94032 writer=94047 exit=Signal { signal: 15 } collection=Collected { forced: true } writer_state=""
+[DEBUG-59-EPERM] finite_cleanup leader=94032 writer=94047 writer_gone_within_original_wait=true cleanup_gone=true writer_state=""
+
+
+successes:
+    a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held
+    a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.91s
+

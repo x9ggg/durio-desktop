@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-manual-baseline-1/receipt.json",
+    "sha256": "c58120e3ba0c605a9d099c37531ca1d37cd5eee230b6ea51bb66222488bcf37f"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-59-group-eperm/Durio-desktop/.scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/checks/guard-and-to-or-2/receipt.json",
+    "sha256": "6e54392218094999c32f8710de18f1a0df114fc7b9c45ae167c49168ce4026c1"
+  },
+  "actualChanges": [
+    "crates/platform/src/group.rs"
+  ],
+  "failureContains": [
+    "Lingering([43])"
+  ],
+  "killedBy": [
+    "group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted"
+  ]
+}

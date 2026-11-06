@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "target/debug/deps/supervisor-405c762ec475a6ac",
+    "a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held",
+    "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit",
+    "--exact",
+    "--test-threads=4",
+    "--show-output",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "check",
+  "inputs": [
+    "crates/platform",
+    "crates/supervisor",
+    "crates/protocol",
+    "Cargo.toml",
+    "Cargo.lock",
+    "target/debug/deps/supervisor-405c762ec475a6ac",
+    "target/debug/durio-supervisor"
+  ],
+  "expectedTests": [
+    "a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held",
+    "a_leader_still_exiting_when_its_group_is_empty_reports_its_real_exit"
+  ],
+  "timeoutMs": 40000,
+  "environment": "macOS arm64；同一v3源码及已编译harness；4测试线程只选两个精确目标；有限writer与既有600MB leader-exit；不编译、不扩大轮次；合成凭证"
+}

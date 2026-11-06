@@ -1,0 +1,52 @@
+{
+  "recordedAt": "2026-11-06T08:02:00.708072+00:00",
+  "artifacts": [
+    {
+      "source": "target/debug/durio-supervisor",
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-durio-supervisor",
+      "sha256": "c2abb5b2073d7ee79ad305c65ec46cacce6888cefeca151306696954d914e741",
+      "bytes": 4822320
+    },
+    {
+      "source": "target/debug/deps/supervisor-405c762ec475a6ac",
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-supervisor-405c762ec475a6ac",
+      "sha256": "15bf01f9558b4fcac328f6ff78d584b687b9b78c6e13657951835746859521cd",
+      "bytes": 4545688
+    },
+    {
+      "source": "crates/platform/src/macos.rs",
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-crates__platform__src__macos.rs",
+      "sha256": "0bdde78f0f657e7cf17c6a11fc6eeb240ae01c3bce53da0bd6e92af80b48a7f0",
+      "bytes": 32150
+    },
+    {
+      "source": "crates/supervisor/src/main.rs",
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-crates__supervisor__src__main.rs",
+      "sha256": "4826377575f2bc6a1572c41bd03096775ac5e136fcfa2b9d00246260950e4647",
+      "bytes": 18383
+    },
+    {
+      "source": "crates/supervisor/tests/supervisor.rs",
+      "archive": ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/bounded-1-crates__supervisor__tests__supervisor.rs",
+      "sha256": "8853a7ba544ec44a10576110659473dbb30b1c6cfcf56f4d5f28b982a2ca1273",
+      "bytes": 47187
+    }
+  ],
+  "ownedPids": [
+    31566,
+    32558,
+    32563
+  ],
+  "psArgv": [
+    "/bin/ps",
+    "-p",
+    "31566,32558,32563",
+    "-o",
+    "pid=,ppid=,pgid=,lstart=,stat="
+  ],
+  "psExitCode": 1,
+  "psStdout": "",
+  "psStderr": "",
+  "extraSignalsSent": false,
+  "scope": "only the three exact PIDs recorded by bounded-writer-1; no claim about all machine processes"
+}

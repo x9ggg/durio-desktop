@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "pnpm",
+    "install",
+    "--offline",
+    "--frozen-lockfile",
+    "--ignore-scripts"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "apps/desktop/package.json",
+    "packages/gateway/package.json",
+    "packages/protocol/package.json"
+  ],
+  "timeoutMs": 180000,
+  "environment": "offline dependency setup only; frozen lock; ignore lifecycle scripts; no models or Rust tests"
+}

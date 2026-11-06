@@ -1,0 +1,3 @@
+{"type": "hello", "protocolVersion": 11, "runId": "run-1", "token": "synthetic-supervisor-token"}
+{"type": "started", "execId": 10, "leader": 31496, "startedMicros": 1793953840472652}
+{"type": "finished", "execId": 10, "exit": {"kind": "signal", "signal": 15}, "output": "[finite-memory-writer] pid=31506 group=31496 touched=600000000\n", "collection": {"state": "pending", "running": [], "detail": "无法查看进程组成员：Operation not permitted (os error 1)"}}

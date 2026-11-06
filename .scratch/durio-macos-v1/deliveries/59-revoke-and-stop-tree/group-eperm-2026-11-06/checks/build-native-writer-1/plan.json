@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "clang",
+    "-std=c11",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-O2",
+    "-isysroot",
+    "/Library/Developer/CommandLineTools/SDKs/MacOSX27.2.sdk",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer.c",
+    "-o",
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer-native"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/diagnostic/memory-writer.c"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64/SDK27.2；仅编译已批准的有限C writer夹具；不运行、不调用Rust"
+}

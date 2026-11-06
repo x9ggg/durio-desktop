@@ -1,0 +1,20 @@
+{
+  "recordedAt": "2026-11-06T07:56:09.401528+00:00",
+  "phase": "prepared v3; not yet compiled or executed",
+  "reason": "record exact command string received by real Supervisor test",
+  "patchSha256": "14e5e546a0c3daeae8439bf378109bddbf4037974e348c098f03d7ac8245b699",
+  "files": [
+    {
+      "path": "crates/platform/src/macos.rs",
+      "sha256": "0bdde78f0f657e7cf17c6a11fc6eeb240ae01c3bce53da0bd6e92af80b48a7f0"
+    },
+    {
+      "path": "crates/supervisor/src/main.rs",
+      "sha256": "4826377575f2bc6a1572c41bd03096775ac5e136fcfa2b9d00246260950e4647"
+    },
+    {
+      "path": "crates/supervisor/tests/supervisor.rs",
+      "sha256": "8853a7ba544ec44a10576110659473dbb30b1c6cfcf56f4d5f28b982a2ca1273"
+    }
+  ]
+}

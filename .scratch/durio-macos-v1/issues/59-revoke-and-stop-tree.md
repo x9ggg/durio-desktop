@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（保留此前关闭，追加继承进程收束门禁失败及本次重开调查）
-Updated: 2026-11-06（完整合并门禁出现未决 EPERM，重开调查）
+Sync: pending（保留此前关闭与首失败；同步本轮退出观察修复、RED/GREEN、变异和整合结论）
+Updated: 2026-11-06（真实机制RED与最小修复已验证，待最终正常hook及独立整合）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交；剩余覆盖与阴性自检修复 cd2aa44
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -211,3 +211,11 @@ fresh 独立 merger 将集成输入 `90a9c3a384994b7d04105b87a50bd74dc6dbf015` �
 68 的正常合并 hook 中，既有 `a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held` 实际返回带 EPERM 的 Pending，预期 Collected forced=true。其余本轮 frontend326／Gateway48／fixture106／desktop769通过，supervisor29通过、1失败。前两轮同一147个Rust／Cargo输入和相同harness路径的该例均通过，当前原因未定；没有据此认定68的TS变更造成进程缺陷。保留 [首失败及来源绑定](../deliveries/p1-coordinator/merge-quality-20261106/README.md)。
 
 本票为这项必需门禁重新开放，保留刚完成的修复、独立整合与关闭记录。fresh implementer从676479fe准备有限受控诊断，优先区分退出期间查询竞态与权限拒绝来源；权限错误仍须保持未确认，不能直接吞掉或用重跑通过替代原因。新缺陷修复与相关门禁核对后再关闭。
+
+## 强杀后退出观察修复（2026-11-06，保持 open）
+
+本轮已证明一个真实机制缺陷：自有leader早已退出，后台writer在Kill后仍处于可查询但非SZOMB的退出窗口，killpg(0)返回EPERM；旧forced立即返回Unconfirmed，原kill_wait预算尚未用尽，立即Owned重核也仍不能证明writer退出。600MB有限C writer通过真实Supervisor/Stop1500ms取得有效RED；RSS、启动时刻、cwd、500ms leader Z/writer仍活、真实SIGTERM15、最终writer消失与写入稳定均成立，只有collection断言失败。原合并hook没有具体PID，仍不追认那次无限Bash输入的精确因果。
+
+最小产品改动仅在group.rs：已尝试Kill后，PermissionDenied只在原kill_ends内继续只读观察，不追加信号；到期仍未知保留Unconfirmed/forced事实。Kill前失败、其他错误、Recorded身份失配与整组退出证明继续沿用；confirm_owned_group没有叠加等待。六例合成RED命中3条、原保护3条通过；同六例GREEN和相同C机制入口GREEN通过。真实platform test harness的group20例通过，触及函数CRAP9/1、覆盖100%，dryer0.8无候选；三个新增语义点均有有效手工KILLED，原工具标签与compare INVALID保留并分别说明。
+
+完整[本轮结果与限制](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/LOG.md)和原始证据归档保留。分支已安全ff85def，未覆盖未提交工作；最终正常hook及独立整合尚待完成，保持open与当前认领。不改README/SYNC/map，不推送或操作GitHub。
