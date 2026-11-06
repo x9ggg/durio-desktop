@@ -1,0 +1,102 @@
+{
+  "raw": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-store-terminals.txt",
+  "raw_sha256": "42c9b332eff7db8cf883b902d6d7345318cc92b2585870c8a0d90ba6d4b59207",
+  "head": "d6fb4f141cdb2228dc5fc6168adfa01eddd03b06",
+  "product_candidate": "1122a57c",
+  "file": "apps/desktop/src-tauri/src/store/terminals.rs",
+  "tickets": [
+    "64"
+  ],
+  "selected_count": 3,
+  "baseline": {
+    "id": "20261106T013820Z-fec11d46",
+    "verdict": "PASS",
+    "passed": 7,
+    "failed": 0,
+    "failedTests": [],
+    "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-store-terminals.jsonl.d/20261106T013820Z-fec11d46.out",
+    "end": {
+      "event": "end",
+      "id": "20261106T013820Z-fec11d46",
+      "seconds": 28.04189212503843,
+      "rc": 0,
+      "timed_out": false,
+      "output_sha256": "e73729ddcbe2d261a974fa5de6b6c9cc89fc215b4c4ac9f86906a3e7cbdf9e9a"
+    }
+  },
+  "batch_finished": true,
+  "blocked": false,
+  "runs": [
+    {
+      "id": "20261106T013849Z-6a4cc459",
+      "verdict": "TEST_FAILED",
+      "passed": 6,
+      "failed": 1,
+      "failedTests": [
+        "store::terminals::tests::the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-store-terminals.jsonl.d/20261106T013849Z-6a4cc459.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T013849Z-6a4cc459",
+        "seconds": 26.261150249978527,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "e966741b22d4af104ea31fa8ebfb5d42d4b22f66d9f98ddbb344b1bb8377be57"
+      },
+      "ticket": "64",
+      "line": 160,
+      "desc": "== -> !=",
+      "nth": 1,
+      "function": "request_terminal_stop",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/terminals.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-764a27e9-631a-48e2-a444-72ab33537318/worker-0/apps/desktop/src-tauri/src/store/terminals.rs\n@@ -160 +160 @@\n-        Ok(changed == 1)\n+        Ok(changed != 1)\n"
+    },
+    {
+      "id": "20261106T013915Z-e149c2c1",
+      "verdict": "TEST_FAILED",
+      "passed": 6,
+      "failed": 1,
+      "failedTests": [
+        "store::terminals::tests::the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-store-terminals.jsonl.d/20261106T013915Z-e149c2c1.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T013915Z-e149c2c1",
+        "seconds": 25.053142999997362,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "9062e073f56251e6b5e12e8431d49c994207248023bde296b5a5b0a8157abda2"
+      },
+      "ticket": "64",
+      "line": 160,
+      "desc": "1 -> 0",
+      "nth": 1,
+      "function": "request_terminal_stop",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/terminals.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-764a27e9-631a-48e2-a444-72ab33537318/worker-0/apps/desktop/src-tauri/src/store/terminals.rs\n@@ -160 +160 @@\n-        Ok(changed == 1)\n+        Ok(changed == 0)\n"
+    },
+    {
+      "id": "20261106T013940Z-074b7fc1",
+      "verdict": "SURVIVED",
+      "passed": 7,
+      "failed": 0,
+      "failedTests": [],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-store-terminals.jsonl.d/20261106T013940Z-074b7fc1.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T013940Z-074b7fc1",
+        "seconds": 27.475083750090562,
+        "rc": 0,
+        "timed_out": false,
+        "output_sha256": "0a33b4a2fd1ad456f241bdfd5d98ab9c967e1491bf9b00ca7e8f302a81a995c8"
+      },
+      "ticket": "64",
+      "line": 378,
+      "desc": "false -> true",
+      "nth": 1,
+      "function": "instance",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/terminals.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-764a27e9-631a-48e2-a444-72ab33537318/worker-0/apps/desktop/src-tauri/src/store/terminals.rs\n@@ -378 +378 @@\n-        restart_pending: false,\n+        restart_pending: true,\n"
+    }
+  ],
+  "not_started": []
+}

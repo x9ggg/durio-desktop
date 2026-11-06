@@ -1,0 +1,74 @@
+
+running 17 tests
+test group::tests::a_dead_listing_cannot_hide_a_live_member_after_a_denied_probe ... ok
+test group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected ... FAILED
+test group::tests::a_member_that_cannot_be_inspected_leaves_the_stop_unconfirmed ... ok
+test group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one ... FAILED
+test group::tests::a_non_permission_probe_error_is_not_replaced_by_zombie_proof ... ok
+test group::tests::an_answering_group_hidden_by_two_listings_stays_unconfirmed ... ok
+test group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected ... FAILED
+test group::tests::an_owned_exit_does_not_reinterpret_other_failures ... ok
+test group::tests::an_owned_exit_is_confirmed_only_with_both_exit_and_group_proof ... ok
+test group::tests::an_unconfirmed_stop_keeps_only_a_kill_that_was_actually_attempted ... ok
+test group::tests::an_unverified_recorded_leader_never_receives_a_signal ... ok
+test group::tests::changed_or_unverifiable_zombies_never_confirm_a_denied_probe ... ok
+test group::tests::cooperative_and_forced_exits_preserve_which_signal_finished_the_group ... FAILED
+test group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline ... FAILED
+test group::tests::only_the_same_verified_zombies_in_both_snapshots_confirm_collection ... FAILED
+test group::tests::visibility_gap_with_a_denied_probe_does_not_confirm_collection ... ok
+test group::tests::without_a_grace_the_stop_is_a_kill_from_the_start ... ok
+
+failures:
+
+---- group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected stdout ----
+
+thread 'group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected' (465050459) panicked at crates/platform/src/group.rs:657:9:
+assertion `left == right` failed: cooperative first
+  left: Kill
+ right: Terminate
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one stdout ----
+
+thread 'group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one' (465050593) panicked at crates/platform/src/group.rs:907:9:
+nothing to stop
+
+---- group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected stdout ----
+
+thread 'group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected' (465050608) panicked at crates/platform/src/group.rs:845:9:
+assertion `left == right` failed: the stop went on instead of ending at the empty listing
+  left: Some(Kill)
+ right: Some(Terminate)
+
+---- group::tests::cooperative_and_forced_exits_preserve_which_signal_finished_the_group stdout ----
+
+thread 'group::tests::cooperative_and_forced_exits_preserve_which_signal_finished_the_group' (465050851) panicked at crates/platform/src/group.rs:672:13:
+assertion `left == right` failed
+  left: Lingering([43])
+ right: Collected { forced: false }
+
+---- group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline stdout ----
+
+thread 'group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline' (465051009) panicked at crates/platform/src/group.rs:632:9:
+assertion `left == right` failed
+  left: [Kill]
+ right: [Terminate]
+
+---- group::tests::only_the_same_verified_zombies_in_both_snapshots_confirm_collection stdout ----
+
+thread 'group::tests::only_the_same_verified_zombies_in_both_snapshots_confirm_collection' (465051014) panicked at crates/platform/src/group.rs:557:9:
+assertion `left == right` failed
+  left: Lingering([43])
+ right: Collected { forced: false }
+
+
+failures:
+    group::tests::a_member_still_running_when_the_kill_wait_ends_is_reported_not_collected
+    group::tests::a_member_that_moved_to_another_group_is_not_counted_as_running_in_this_one
+    group::tests::an_empty_listing_while_the_group_still_answers_is_not_taken_as_collected
+    group::tests::cooperative_and_forced_exits_preserve_which_signal_finished_the_group
+    group::tests::grace_and_kill_deadlines_do_not_extend_at_the_exact_deadline
+    group::tests::only_the_same_verified_zombies_in_both_snapshots_confirm_collection
+
+test result: FAILED. 11 passed; 6 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.42s
+
