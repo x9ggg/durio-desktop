@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/boundary-manual/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/boundary-manual/review-613-gt_to_ge-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/review.rs"
+  ],
+  "failureContains": [
+    "the complete 5 MiB baseline remains text"
+  ]
+}

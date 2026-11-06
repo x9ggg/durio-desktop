@@ -1,0 +1,17 @@
+{
+  "head": "bccc84bb1bfa39dea75a6f7f0469e2c77d7e2443",
+  "stagedTree": "4ca7d5ef61de74e61a74019bea6b65f3969325b8",
+  "files": {
+    "apps/desktop/src-tauri/src/run_manager.rs": "1d9841159c51a6301ca9760dd426dbf81d136f023165e9cbb15bc1fa9c4d4dec",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": "8fff76d78d8853dbf0d8d085d69a6772c4cadeff6c334aef2863e2206f68c601"
+  },
+  "environment": {
+    "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/target",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "1",
+    "RUST_TEST_THREADS": "4"
+  },
+  "startedAt": "2026-11-06T01:35:44.371736+00:00",
+  "previousHook": "checks/pre-commit-code.txt",
+  "reason": "本票50MB等待夹具已修正，4线程限制本机多工作树负载；原全并发失败保留，未改prices或Gateway。"
+}

@@ -1,0 +1,56 @@
+{
+  "raw": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-supervisor-lib.txt",
+  "raw_sha256": "813242cfcd3ee0a32216a5ebb546a83c40171f268311493ca65c97b8de96f3bf",
+  "head": "d6fb4f141cdb2228dc5fc6168adfa01eddd03b06",
+  "product_candidate": "1122a57c",
+  "file": "crates/supervisor/src/lib.rs",
+  "tickets": [
+    "64"
+  ],
+  "selected_count": 1,
+  "baseline": {
+    "id": "20261106T013808Z-6402c503",
+    "verdict": "PASS",
+    "passed": 2,
+    "failed": 0,
+    "failedTests": [],
+    "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-supervisor-lib.jsonl.d/20261106T013808Z-6402c503.out",
+    "end": {
+      "event": "end",
+      "id": "20261106T013808Z-6402c503",
+      "seconds": 8.122079125023447,
+      "rc": 0,
+      "timed_out": false,
+      "output_sha256": "6bb30e5b6dc8885980c6ef800064df46e0e6b507c7bce95039128be8d4b37c28"
+    }
+  },
+  "batch_finished": true,
+  "blocked": false,
+  "runs": [
+    {
+      "id": "20261106T013817Z-842fd0eb",
+      "verdict": "TEST_FAILED",
+      "passed": 1,
+      "failed": 1,
+      "failedTests": [
+        "tests::a_group_and_its_session_read_as_collected_only_when_both_are"
+      ],
+      "output": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/resume11-pure/mutator-supervisor-lib.jsonl.d/20261106T013817Z-842fd0eb.out",
+      "end": {
+        "event": "end",
+        "id": "20261106T013817Z-842fd0eb",
+        "seconds": 3.008263041963801,
+        "rc": 101,
+        "timed_out": false,
+        "output_sha256": "69ac412b3a85a062029d81b973096165a84aa8078df59f6d90aee808bb3d9b44"
+      },
+      "ticket": "64",
+      "line": 27,
+      "desc": "|| -> &&",
+      "nth": 1,
+      "function": "combined",
+      "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/crates/supervisor/src/lib.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/run-b9da3759-abe5-4b7c-9950-de10ac7fdc9a/worker-0/crates/supervisor/src/lib.rs\n@@ -27 +27 @@\n-            GroupStop::Collected { forced: a || b }\n+            GroupStop::Collected { forced: a && b }\n"
+    }
+  ],
+  "not_started": []
+}

@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/baseline-corrected/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-fix-53-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/ctime-or/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/baseline.rs"
+  ],
+  "failureContains": [
+    "a ctime-only version change blocks the write batch"
+  ]
+}

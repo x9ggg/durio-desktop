@@ -1,0 +1,19 @@
+{
+  "time": "2026-11-06T01:45:56.164435+00:00",
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop",
+  "ppid1Records": 971,
+  "visibleCwdCount": 652,
+  "lsofExit": 1,
+  "ownedByCwd": [
+    {
+      "pid": 39705,
+      "ppid": 1,
+      "started": "Fri Nov 6 09:45:28 2026",
+      "stat": "S",
+      "command": "sleep 60",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/crates/platform"
+    }
+  ],
+  "executablePathMatches": [],
+  "signalsSent": []
+}

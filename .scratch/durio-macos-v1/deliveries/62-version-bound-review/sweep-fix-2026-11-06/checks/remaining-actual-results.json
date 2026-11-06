@@ -1,0 +1,397 @@
+[
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-run-manager.jsonl",
+    "id": "20261106T002202Z-8852a0ea",
+    "baseline": true,
+    "verdict": "PASS",
+    "failedTests": [],
+    "compileError": false,
+    "results": [
+      [
+        "ok",
+        "39",
+        "0",
+        "1"
+      ]
+    ],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-run-manager.jsonl.d/20261106T002202Z-8852a0ea.out",
+    "sha256": "c69083b3857c9f071d7baed9135228597ed0f00c673c982823a95ec74f3f8458",
+    "end": {
+      "event": "end",
+      "id": "20261106T002202Z-8852a0ea",
+      "seconds": 26.69679316598922,
+      "rc": 0,
+      "timed_out": false,
+      "output_sha256": "c69083b3857c9f071d7baed9135228597ed0f00c673c982823a95ec74f3f8458"
+    },
+    "diff": ""
+  },
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-run-manager.jsonl",
+    "id": "20261106T002230Z-24914e49",
+    "baseline": false,
+    "verdict": "INVALID",
+    "failedTests": [],
+    "compileError": true,
+    "results": [],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-run-manager.jsonl.d/20261106T002230Z-24914e49.out",
+    "sha256": "110ec793ddcb4fad89bc47e3a1d55b9ca59736b6c434105925dca04e8d476653",
+    "end": {
+      "event": "end",
+      "id": "20261106T002230Z-24914e49",
+      "seconds": 10.47653900005389,
+      "rc": 101,
+      "timed_out": false,
+      "output_sha256": "110ec793ddcb4fad89bc47e3a1d55b9ca59736b6c434105925dca04e8d476653"
+    },
+    "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/run_manager.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-466be1ae-8e8f-4e8f-9fc9-4e01721506d7/worker-0/apps/desktop/src-tauri/src/run_manager.rs\n@@ -441 +441 @@\n-        let Some(settle) = self.0.take() else {\n+        let Some(settle) = self.1.take() else {\n"
+  },
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl",
+    "id": "20261106T001722Z-d606fcae",
+    "baseline": true,
+    "verdict": "PASS",
+    "failedTests": [],
+    "compileError": false,
+    "results": [
+      [
+        "ok",
+        "39",
+        "0",
+        "1"
+      ]
+    ],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001722Z-d606fcae.out",
+    "sha256": "9cc0f6215583734f1138788921ccf5eb84282418807548bc3e3bd64aa2013fc9",
+    "end": {
+      "event": "end",
+      "id": "20261106T001722Z-d606fcae",
+      "seconds": 25.452601250028238,
+      "rc": 0,
+      "timed_out": false,
+      "output_sha256": "9cc0f6215583734f1138788921ccf5eb84282418807548bc3e3bd64aa2013fc9"
+    },
+    "diff": ""
+  },
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl",
+    "id": "20261106T001748Z-e4fe2528",
+    "baseline": false,
+    "verdict": "KILLED",
+    "failedTests": [
+      "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+      "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+      "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+      "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+      "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+      "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+      "restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items",
+      "restore::tests::an_unconfirmed_result_cannot_be_restored",
+      "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+      "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+      "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+      "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+      "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored",
+      "review::tests::a_batch_keeps_its_first_result",
+      "review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link",
+      "review::tests::a_five_mib_text_still_has_an_inline_diff_but_one_more_byte_does_not",
+      "review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted",
+      "review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits",
+      "review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits",
+      "review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline",
+      "review::tests::a_view_older_than_the_disk_records_no_acceptance",
+      "review::tests::accepting_a_file_binds_the_decision_to_the_version_shown",
+      "review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing",
+      "review::tests::an_acceptance_requires_one_file_or_a_nonempty_batch",
+      "review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance",
+      "review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution",
+      "review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed",
+      "review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations",
+      "review::tests::only_the_batchs_own_changes_can_be_accepted",
+      "review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now"
+    ],
+    "compileError": false,
+    "results": [
+      [
+        "FAILED",
+        "9",
+        "30",
+        "1"
+      ]
+    ],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001748Z-e4fe2528.out",
+    "sha256": "9f6ebd01216e4c355f55af90eec4bd6e4c96bd0584b6339cc7164df1521b6445",
+    "end": {
+      "event": "end",
+      "id": "20261106T001748Z-e4fe2528",
+      "seconds": 28.029592958046123,
+      "rc": 101,
+      "timed_out": false,
+      "output_sha256": "9f6ebd01216e4c355f55af90eec4bd6e4c96bd0584b6339cc7164df1521b6445"
+    },
+    "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -65 +65 @@\n-        if tx.changes() != 1 {\n+        if tx.changes() == 1 {\n"
+  },
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl",
+    "id": "20261106T001816Z-e9d20e71",
+    "baseline": false,
+    "verdict": "KILLED",
+    "failedTests": [
+      "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+      "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+      "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+      "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+      "restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace",
+      "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+      "restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items",
+      "restore::tests::an_unconfirmed_result_cannot_be_restored",
+      "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+      "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+      "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+      "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+      "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored",
+      "review::tests::a_batch_keeps_its_first_result",
+      "review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link",
+      "review::tests::a_five_mib_text_still_has_an_inline_diff_but_one_more_byte_does_not",
+      "review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted",
+      "review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits",
+      "review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits",
+      "review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline",
+      "review::tests::a_view_older_than_the_disk_records_no_acceptance",
+      "review::tests::accepting_a_file_binds_the_decision_to_the_version_shown",
+      "review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing",
+      "review::tests::an_acceptance_requires_one_file_or_a_nonempty_batch",
+      "review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance",
+      "review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution",
+      "review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed",
+      "review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations",
+      "review::tests::only_the_batchs_own_changes_can_be_accepted",
+      "review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now"
+    ],
+    "compileError": false,
+    "results": [
+      [
+        "FAILED",
+        "9",
+        "30",
+        "1"
+      ]
+    ],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001816Z-e9d20e71.out",
+    "sha256": "e539047ef14288edd6365df12813bb0b078f7066dc1f899486f9265ed5789e97",
+    "end": {
+      "event": "end",
+      "id": "20261106T001816Z-e9d20e71",
+      "seconds": 24.22117670904845,
+      "rc": 101,
+      "timed_out": false,
+      "output_sha256": "e539047ef14288edd6365df12813bb0b078f7066dc1f899486f9265ed5789e97"
+    },
+    "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -65 +65 @@\n-        if tx.changes() != 1 {\n+        if tx.changes() != 0 {\n"
+  },
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl",
+    "id": "20261106T001840Z-c9c834bb",
+    "baseline": false,
+    "verdict": "KILLED",
+    "failedTests": [
+      "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+      "review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits",
+      "review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits"
+    ],
+    "compileError": false,
+    "results": [
+      [
+        "FAILED",
+        "36",
+        "3",
+        "1"
+      ]
+    ],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001840Z-c9c834bb.out",
+    "sha256": "4e9829ef0e4299d488e5c4b1e7563c8b7bb9141b4afe369199600a9f22e0626d",
+    "end": {
+      "event": "end",
+      "id": "20261106T001840Z-c9c834bb",
+      "seconds": 29.25101445801556,
+      "rc": 101,
+      "timed_out": false,
+      "output_sha256": "4e9829ef0e4299d488e5c4b1e7563c8b7bb9141b4afe369199600a9f22e0626d"
+    },
+    "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -121 +121 @@\n-                    sha256: r.get(0)?,\n+                    sha256: r.get(1)?,\n"
+  },
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl",
+    "id": "20261106T001910Z-c7579314",
+    "baseline": false,
+    "verdict": "KILLED",
+    "failedTests": [
+      "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+      "review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits",
+      "review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits"
+    ],
+    "compileError": false,
+    "results": [
+      [
+        "FAILED",
+        "36",
+        "3",
+        "1"
+      ]
+    ],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001910Z-c7579314.out",
+    "sha256": "f53ae039578c8086e45c630153187ec615e32e5cea1ac9a8e95f24a338ba85a1",
+    "end": {
+      "event": "end",
+      "id": "20261106T001910Z-c7579314",
+      "seconds": 37.9387040840229,
+      "rc": 101,
+      "timed_out": false,
+      "output_sha256": "f53ae039578c8086e45c630153187ec615e32e5cea1ac9a8e95f24a338ba85a1"
+    },
+    "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -122 +122 @@\n-                    ended_at: r.get(1)?,\n+                    ended_at: r.get(0)?,\n"
+  },
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl",
+    "id": "20261106T001948Z-3267b103",
+    "baseline": false,
+    "verdict": "KILLED",
+    "failedTests": [
+      "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+      "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+      "review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits",
+      "review::tests::accepting_a_file_binds_the_decision_to_the_version_shown",
+      "review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing",
+      "review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution"
+    ],
+    "compileError": false,
+    "results": [
+      [
+        "FAILED",
+        "33",
+        "6",
+        "1"
+      ]
+    ],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T001948Z-3267b103.out",
+    "sha256": "093950ffc5578ea6e2ad6f1e9c24d23c6225d62bbd800eeb78442e7aff6bcecc",
+    "end": {
+      "event": "end",
+      "id": "20261106T001948Z-3267b103",
+      "seconds": 47.02151549991686,
+      "rc": 101,
+      "timed_out": false,
+      "output_sha256": "093950ffc5578ea6e2ad6f1e9c24d23c6225d62bbd800eeb78442e7aff6bcecc"
+    },
+    "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -158 +158 @@\n-                    version: parse_json(&r.get::<_, String>(1)?)?,\n+                    version: parse_json(&r.get::<_, String>(0)?)?,\n"
+  },
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl",
+    "id": "20261106T002035Z-5dbc03ec",
+    "baseline": false,
+    "verdict": "KILLED",
+    "failedTests": [
+      "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+      "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+      "review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits",
+      "review::tests::accepting_a_file_binds_the_decision_to_the_version_shown",
+      "review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing",
+      "review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution"
+    ],
+    "compileError": false,
+    "results": [
+      [
+        "FAILED",
+        "33",
+        "6",
+        "1"
+      ]
+    ],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T002035Z-5dbc03ec.out",
+    "sha256": "1a5f0b17781d17dcad73265a0d1c1ea24bee76f6c255e4820f0fb8d77cd91a30",
+    "end": {
+      "event": "end",
+      "id": "20261106T002035Z-5dbc03ec",
+      "seconds": 25.178235166007653,
+      "rc": 101,
+      "timed_out": false,
+      "output_sha256": "1a5f0b17781d17dcad73265a0d1c1ea24bee76f6c255e4820f0fb8d77cd91a30"
+    },
+    "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -162 +162 @@\n-                Ok((r.get(0)?, acceptance))\n+                Ok((r.get(1)?, acceptance))\n"
+  },
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl",
+    "id": "20261106T002100Z-d520eb27",
+    "baseline": false,
+    "verdict": "KILLED",
+    "failedTests": [
+      "restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended",
+      "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted",
+      "restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory",
+      "restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown",
+      "restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content",
+      "restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items",
+      "restore::tests::an_unconfirmed_result_cannot_be_restored",
+      "restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written",
+      "restore::tests::missing_restore_material_is_a_conflict_not_a_guess",
+      "restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items",
+      "restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else",
+      "restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored",
+      "review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits",
+      "review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline",
+      "review::tests::accepting_a_file_binds_the_decision_to_the_version_shown",
+      "review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing",
+      "review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution",
+      "review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed"
+    ],
+    "compileError": false,
+    "results": [
+      [
+        "FAILED",
+        "21",
+        "18",
+        "1"
+      ]
+    ],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T002100Z-d520eb27.out",
+    "sha256": "32de057311c76f3f836139b1adeb89107a5fabf00d16aaaa82c092a4076b309c",
+    "end": {
+      "event": "end",
+      "id": "20261106T002100Z-d520eb27",
+      "seconds": 25.622065374976955,
+      "rc": 101,
+      "timed_out": false,
+      "output_sha256": "32de057311c76f3f836139b1adeb89107a5fabf00d16aaaa82c092a4076b309c"
+    },
+    "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -186 +186 @@\n-        r.get(0)?,\n+        r.get(1)?,\n"
+  },
+  {
+    "log": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl",
+    "id": "20261106T002125Z-a8f45956",
+    "baseline": false,
+    "verdict": "KILLED",
+    "failedTests": [
+      "review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline"
+    ],
+    "compileError": false,
+    "results": [
+      [
+        "FAILED",
+        "38",
+        "1",
+        "1"
+      ]
+    ],
+    "output": ".scratch/durio-macos-v1/deliveries/62-version-bound-review/sweep-fix-2026-11-06/checks/mutator-store-review.jsonl.d/20261106T002125Z-a8f45956.out",
+    "sha256": "edeb1469c5056f687384e58876ac4bdc0841f57fb8c0fc4349bd2e5bbe0e1052",
+    "end": {
+      "event": "end",
+      "id": "20261106T002125Z-a8f45956",
+      "seconds": 25.068836708087474,
+      "rc": 101,
+      "timed_out": false,
+      "output_sha256": "edeb1469c5056f687384e58876ac4bdc0841f57fb8c0fc4349bd2e5bbe0e1052"
+    },
+    "diff": "--- /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/apps/desktop/src-tauri/src/store/review.rs\n+++ /Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/target/mutation-workers/run-3c6f298a-0e06-49fa-9670-0f4d55549cad/worker-0/apps/desktop/src-tauri/src/store/review.rs\n@@ -187 +187 @@\n-        r.get(1)?,\n+        r.get(0)?,\n"
+  }
+]

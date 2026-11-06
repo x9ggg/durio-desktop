@@ -1,0 +1,13 @@
+diff --git a/crates/platform/src/group.rs b/crates/platform/src/group.rs
+index 34a01723..d312a86a 100644
+--- a/crates/platform/src/group.rs
++++ b/crates/platform/src/group.rs
+@@ -123,7 +123,7 @@ async fn stopped_within(
+     send: &impl Fn(GroupSignal) -> Result<(), GroupStop>,
+     plan: StopPlan,
+ ) -> Result<GroupStop, GroupStop> {
+-    if running()?.is_empty() || cooperated(running, send, plan.grace).await? {
++    if running()?.is_empty() && cooperated(running, send, plan.grace).await? {
+         return Ok(GroupStop::Collected { forced: false });
+     }
+     forced(running, send, plan.kill_wait).await

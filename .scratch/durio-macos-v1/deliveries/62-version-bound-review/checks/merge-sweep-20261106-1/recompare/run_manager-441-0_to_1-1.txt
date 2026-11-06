@@ -1,0 +1,1 @@
+{"verdict":"INVALID","out":"/Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/62-version-bound-review/checks/merge-sweep-20261106-1/recompare/run_manager-441-0_to_1-1.report.json","reason":"mutant run is COMPILE_ERROR, not a test assertion failure"}

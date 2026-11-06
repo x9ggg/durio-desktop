@@ -3,16 +3,17 @@
 ID: 62
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 62 修复 implementer（codex/p1-fix-62-sweep）
+State: closed
+Resolution: completed（审阅边界补测与后续消费者修复核对后再次关闭）
+Assignee: none
 Blocked by: 51, 55
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（按修正口径重开）
-Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）
+Sync: pending（同步原关闭、重开、受阻现场、恢复与再次关闭）
+Updated: 2026-11-06（修正口径复核后再次本地关闭）
+Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -89,3 +90,24 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 - 2026-11-06：51 已再次关闭，55 已关闭。认领 `review.rs` 的两个存活和本票仍缺失的修正口径位点。依据见[33 个位点的冻结结果](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-2/README.md)与 `checks/attrib-1d17fb81.json` 的票号归属；保留旧批次无效标签。
 
 - 2026-11-06：本票 30 个归属位点已形成 29 个真实失败和一个编译无效，两个原存活已补。当前完整提交 hook 因上述 Gateway 收束断言未过，已登记于 59；保留现场，处理消费者回归后再跑正常 hook，62 继续 open。
+
+## 修正口径补测交付（2026-11-06，保持 open）
+
+**Implementation commits:** `219485b3b93733239a16f8b94e018c548fe9f037`（合并指定集成 `ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710` 与本票两个宿主入口回归；正常完整hook PASS）。独立树 `codex/p1-fix-62-sweep`；原暂停HEAD `0739be73`、index tree `17cef937764487c31f7bb30ddce6bb9ba290aea9` 和测试blob均核对，精确保存/恢复patch后无冲突。详见[最终结果与验收映射](../deliveries/62-version-bound-review/sweep-fix-2026-11-06/RESULT.md)。
+
+- 本票30个Rust归属位点：`review.rs`20个有效K、`store/review.rs`8个有效K、`store/batches.rs`1个有效K、`run_manager.rs`1个INVALID；合计29个有效K、1个INVALID、0存活。按文件矩阵与逐点原始证据见 `checks/final-site-results.json`。18个冻结结果和3个历史canonical样本核对后复用；本次补齐其余位点及手工抽样，无超时/编译失败冒充杀死。
+- 两个原存活经正常 `Review::accept` / `Review::diff` 入口补测：拒绝空Batch/空File/File多文件请求，5MiB有效UTF-8仍显示完整文本，+1字节后TooLarge。真实坏操作符的首次RED及两个canonical KILLED保留在 `checks/boundary-manual/`。这是覆盖缺口修复，原产品条件正确，不追认历史TDD。
+- `run_manager.rs:441` 的 self.0→self.1 只有E0609编译错误、零测试，canonical INVALID；不计有效杀死。初次误用 `--lib` 的无效基线同样保留。
+- 原完整hook首失败（702通过/1失败/16忽略）保留在 `checks/code-hook-attempt1.txt`；Gateway的Unknown收束交叉回归由独立59实现者处理并随指定集成带入。原122份产物逐字节保留，没有改Gateway或重复无限TERM夹具。
+- 四个变异生产文件/锁文件与暂停时未变，精确输入适用性见 `checks/resume-input-applicability.json`；无需重做仍适用的29个原始变异。新集成加本票补测共用的正常hook `checks/code-hook-attempt2.txt` 完整 `pnpm check` PASS：desktop714通过/0失败/16忽略，前端320、Gateway48、脚本106通过；此前Gateway失败目标与两个新Review测试均通过。实际提交树与被检暂存树一致，见 `checks/code-commit-result.json`。
+- crapper对新增函数保守Cov0%时为6和2，均<10；dryer0.8无重复候选；mutator采用本树绝对热target、60倍、单worker，全部首失败/无效/存活与修复证据保留。新增迁移0条，协议/共享接口无变更。
+- 收尾识别本树cwd下一个PPID1 sleep60，重核启动时间/命令/cwd后只对PID39705发TERM，已退出；最终可见cwd/PS路径无本树孤儿，回执见本交付目录。未用组信号/KILL清理。
+- 原五项验收的自动入口本次完整hook均有通过记录；原生走查仍限原构建，未重跑原生产品/真实默认区、真实模型、Keychain/凭证、签名或TCC；未推送、未写远端、未合并主线，未改durio-probe.sh。State保持open，Assignee保留，待独立merger整合核对。
+
+## Closeout record（2026-11-06，重开后再次本地关闭）
+
+交付 `0a43a894`（代码合并 `219485b3`）经合并 `4ee7f211` 整合到 `e9cb8cbd`。两个正常 Review 宿主入口回归证明拒绝无效接受请求，以及 5 MiB 文本差异上限边界。[修复结果](../deliveries/62-version-bound-review/sweep-fix-2026-11-06/RESULT.md)。
+
+- 本票 30 位点完成分层核对，29 个有有效测试失败依据，另 1 个将 tuple 字段 `self.0` 改成 `self.1` 无法编译，保留 E0609 INVALID；没有未处理的真实存活。
+- 最初提交因 Gateway 收束失败受阻，暂存树／源码及 122 份产物留存。共享消费者修复合入后恢复，140 份最终产物以及原 122 份材料哈希保持。当前真实路径中的旧失败目标通过，历史失败继续保留。
+- 联合正常入口 7/7，实际合并 hook 的完整检查通过，desktop Rust 716 项通过、16 项默认忽略，`RUST_TEST_THREADS=4`。原生审阅证据沿用原实现，未新增迁移或协议。[合并记录](../deliveries/62-version-bound-review/checks/merge-sweep-20261106-1/RESULT.md)。

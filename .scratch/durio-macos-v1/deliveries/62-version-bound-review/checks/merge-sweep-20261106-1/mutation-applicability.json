@@ -1,0 +1,49 @@
+{
+  "sameInputs": [
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "sha256": "6eb10daef54d5139d783d988f7099fe9474bf7d8b50742a9f209c4c4bfdbc880",
+      "sameAsTicket": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/review.rs",
+      "sha256": "544691ae09576daf58c61b81f0d502ead010bbad327f1623b992a937f44f071c",
+      "sameAsTicket": true
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store/batches.rs",
+      "sha256": "1910e365d3698d8f9203d10a52ab543de996a40dc3be7c1fa61b2b7ef80192f4",
+      "sameAsTicket": true
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+      "sameAsTicket": true
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+      "sameAsTicket": true
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "sha256": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1",
+      "sameAsTicket": true
+    }
+  ],
+  "runManagerChange": "仅票53 cfg(test) after-read 接缝；HeldBatch tuple 定义及 Drop 的 self.0 行未变。其编译无效变异仍为 E0609 INVALID，不能计入杀死。",
+  "changedTests": [
+    "apps/desktop/src-tauri/src/run_manager/tests.rs"
+  ],
+  "normalEntrypoints": [
+    "review::tests::an_acceptance_requires_one_file_or_a_nonempty_batch",
+    "review::tests::a_five_mib_text_still_has_an_inline_diff_but_one_more_byte_does_not",
+    "run_manager::tests::a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes",
+    "run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored",
+    "run_manager::tests::what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version",
+    "run_manager::tests::a_batch_result_is_recorded_before_the_next_overlapping_writer_takes_ownership",
+    "gateway::tests::terminate_kills_only_a_group_that_ignores_terminate"
+  ],
+  "noMigrationOrProtocolChange": true,
+  "reuseDecision": "复用29个仍适用的有效失败；只重新compare原始回执，不重新运行变异。生产Review/CoreStore与锁文件不变。"
+}

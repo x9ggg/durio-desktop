@@ -1,0 +1,3 @@
+docs(62): record mutation coverage and resumed hook evidence
+
+Keep the original failed hook and all paused artifacts intact. Record the exact recovery and integration inputs, 29 valid mutation kills plus one invalid tuple-field mutation, the passing combined code hook, and the remaining native acceptance limits while ticket 62 stays open.

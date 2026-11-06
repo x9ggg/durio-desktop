@@ -1,0 +1,3 @@
+docs(53): record focused survivor coverage and original failures
+
+记录两个真实写前入口回归与有效变异比较、恢复输入哈希及限定质量指标。保留首次无效命令、全并发 hook 的等待预算与价格锁失败，区分最终受控并发结果；票保持 open，交协调者整合核对。

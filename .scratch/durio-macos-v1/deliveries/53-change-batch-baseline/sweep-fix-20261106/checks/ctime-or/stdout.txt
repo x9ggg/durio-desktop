@@ -1,0 +1,25 @@
+
+running 2 tests
+test run_manager::tests::a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes ... ok
+test run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored ... FAILED
+
+failures:
+
+---- run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 39599 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1ae71-5d0c-7643-9060-90908706a740", pid: 39600, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 40317 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored' (461951299) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3068:5:
+assertion `left == right` failed: a ctime-only version change blocks the write batch
+  left: Released
+ right: Blocked
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 719 filtered out; finished in 13.66s
+

@@ -1,0 +1,20 @@
+
+running 7 tests
+..... 5/7
+store::terminals::tests::the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once --- FAILED
+.
+failures:
+
+---- store::terminals::tests::the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once stdout ----
+
+thread 'store::terminals::tests::the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once' (464395944) panicked at apps/desktop/src-tauri/src/store/terminals/tests.rs:104:5:
+assertion failed: fx.store.request_terminal_stop("i1", "用户请求停止").unwrap()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::terminals::tests::the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 712 filtered out; finished in 0.37s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

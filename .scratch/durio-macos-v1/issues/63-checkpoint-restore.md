@@ -4,7 +4,7 @@ ID: 63
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: P1 协调者与票 63 修复 implementer（codex/p1-fix-63-sweep；先准备独立版本／存储部分，完整关闭仍等 59）
 Blocked by: 59, 62
 Parent: 47
 Stage: P1
@@ -89,3 +89,5 @@ Implementation commits: fa5887a9（宿主＋界面）、9b826429（补杀变异�
 - 2026-11-04：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
 
 - 2026-11-06：针对产品 `1d17fb81` 的 `mutator-review-retry1` 合成批次，基线与 `review.rs:474` 的 `ended_at >= captured_at → >` 变异均 39 项通过。此处使用整数毫秒，恢复记录与捕获时间相同且磁盘版本也相同时，严格大于会跳过最近写入者，影响恢复来源的显示；当前证据未显示文件内容恢复错误。详见独立 sweep 的 `summary/resume-2/review-progress-4.json` 与其原始输出。前置 62 已重开；等同批数据收齐后按入口补证。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
+
+- 2026-11-06：62 已再次关闭；59 的已知产品修复已整合但剩余归属位点仍复核，59 继续 open。按原始授权先准备与该复核独立的版本／恢复记录边界，不冒充整票就绪或关闭。使用已冻结 review.rs 的 5 个同毫秒边界，并补本票 restore/store 的修正口径结果；实际停止/未决集成结论在前置完成后核对。

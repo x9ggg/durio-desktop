@@ -1,0 +1,19 @@
+{
+  "time": "2026-11-06T01:46:24.858576+00:00",
+  "reason": "post-hook PPID1 sleep with exact current-worktree cwd and rechecked start time/command; TERM only, no group or KILL",
+  "actions": [
+    {
+      "pid": 39705,
+      "action": "SIGTERM",
+      "identity": {
+        "pid": 39705,
+        "ppid": 1,
+        "started": "Fri Nov 6 09:45:28 2026",
+        "stat": "S",
+        "command": "sleep 60",
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-62-sweep/Durio-desktop/crates/platform"
+      },
+      "after": ""
+    }
+  ]
+}

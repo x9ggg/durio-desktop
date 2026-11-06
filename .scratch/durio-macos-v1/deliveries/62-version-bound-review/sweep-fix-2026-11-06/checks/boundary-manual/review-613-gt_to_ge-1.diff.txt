@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/review.rs b/apps/desktop/src-tauri/src/review.rs
+index 20a2940a..85131bb1 100644
+--- a/apps/desktop/src-tauri/src/review.rs
++++ b/apps/desktop/src-tauri/src/review.rs
+@@ -610,7 +610,7 @@ fn object_side(version: ObjectVersion) -> DiffSide {
+ }
+ 
+ fn text_side(version: ObjectVersion, bytes: Vec<u8>) -> DiffSide {
+-    if bytes.len() > DIFF_BYTES {
++    if bytes.len() >= DIFF_BYTES {
+         return DiffSide::NotText {
+             version,
+             reason: NotTextReason::TooLarge,

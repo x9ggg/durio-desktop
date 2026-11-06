@@ -1,0 +1,13 @@
+{
+  "head": "0739be73e6ad2529ddca60a852e1d3b84aa316ff",
+  "indexTree": "17cef937764487c31f7bb30ddce6bb9ba290aea9",
+  "stagedBlob": "c1e81b0a9ebc45da3423c34be15184af0606dd49",
+  "recognizedFile": "apps/desktop/src-tauri/src/review/tests.rs",
+  "files": {
+    "staged.patch": "f1c0cd2835edf1865a8ab10e65a155404637f7e3f49a0430c1c0410f47dc7fd1",
+    "test.staged.bytes": "e08c962a1594c3e31623e211537c72ca9aa36258460c132574740f818282bfac",
+    "test.head.bytes": "b5ae19f9ed127c34daee9564c44d5bc88976dc3100109f07b076cd4c876e5934"
+  },
+  "handoffManifest": "122/122 artifacts matched before resuming",
+  "integration": "ce9b7fcb4c67d29f9a2abe9935ef225fd44b1710"
+}

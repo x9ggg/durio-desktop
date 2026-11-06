@@ -1,0 +1,5 @@
+test(review): pin acceptance shape and text diff limit
+
+Cover empty acceptance requests and a File scope carrying multiple shown files through Review::accept. Keep exactly 5 MiB of valid UTF-8 text available to Review::diff and omit text only above that limit.
+
+The two recovered survivors now fail the host-entry regression tests; canonical comparisons confirm both kills. The existing production behavior remains unchanged.

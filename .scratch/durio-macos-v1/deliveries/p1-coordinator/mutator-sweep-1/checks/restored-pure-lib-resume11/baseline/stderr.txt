@@ -1,0 +1,2 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running unittests src/lib.rs (target/mutator-target/debug/deps/durio_supervisor-7b5123da9568b11b)

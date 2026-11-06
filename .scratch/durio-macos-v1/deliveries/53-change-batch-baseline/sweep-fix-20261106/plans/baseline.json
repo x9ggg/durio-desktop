@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--lib",
+    "a_write_batch_",
+    "--",
+    "--color",
+    "never",
+    "--test-threads",
+    "1"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes",
+    "run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；本树绝对热 CARGO_TARGET_DIR；CARGO_INCREMENTAL=0，CARGO_BUILD_JOBS=1；固定 Node/Pi、localhost 假上游、临时数据区与 Workspace、合成凭证；单测试线程；未启动原生应用。"
+}

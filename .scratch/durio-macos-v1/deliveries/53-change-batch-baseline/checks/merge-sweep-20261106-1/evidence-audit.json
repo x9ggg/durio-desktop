@@ -1,0 +1,96 @@
+{
+  "time": "2026-11-06T01:47:15.318400+00:00",
+  "preservedFiles": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/RESULT.md",
+      "sha256": "ca3750e51dae963249f1098a0fd3e73f75f7de666e2bd492f0beae7a2b793c14",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/LOG.md",
+      "sha256": "5dd3155a16377858e0851759dca730c5d969e43e710c49c4a45b03e4a2a8eb82",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/baseline/receipt.json",
+      "sha256": "7d453eaf16305ff81fbcb5eb91f005b8c72e8148dfa708eef945f8024bbf4b74",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/pre-commit-code.txt",
+      "sha256": "e5d65abfdf1c41776a55245c57ef29d375e8c8019597da963a4768b38afa30ff",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/pre-commit-code.txt",
+      "sha256": "3d77c33d60bf0d6d68e3bed70d74929a657f556b7a9cedfaccfb13fe790e8d4f",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/staged-code-tree.json",
+      "sha256": "8c4fb433834510464d48f6b38884c7beb989fcfcd35f5aa4ae933a0675a06d2b",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/input-restoration.json",
+      "sha256": "98b321501d8ae46f85322347827bf22f0bd2dfcec7305f41d13a56babeb6d948",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/restoration.json",
+      "sha256": "010fb40b7d735ab8537dc8a939ddf5d1b2cb73ddcc94cb00ff6b3ddab23e9547",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/code-commit.json",
+      "sha256": "38cc224674e45ba42ed219e12f64a9600eaa9f845b46b391c528ecf59a4aa88a",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/crapper-final-only.txt",
+      "sha256": "a490af19e9cb758c36ac8eb6da010d4757d2b924aa9b05bf1f8324f8e1870b9f",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/dryer.txt",
+      "sha256": "6cec7d41196bcc6ffc90623a7a24317061f4ded4fa050e6f5d4a14aef278bd83",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/reused-source-applicability.json",
+      "sha256": "59c894963a84521470631ea57ebb2d871e4f3124fdb15658fbb34c0f992b8163",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/coverage-build.stderr.txt",
+      "sha256": "3009c8aac1b7b4b739cb3d49497624ed5069d2a56869025a3b3320446045a7c5",
+      "unchanged": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/coverage-single-target-build.stderr.txt",
+      "sha256": "45e4969f426b9dda78b7d2dace0b22084c57385afc12d837334ada88cc510657",
+      "unchanged": true
+    }
+  ],
+  "originalReports": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/exact-limit-ge-report.json",
+      "sha256": "2f2867182d6b068fa6d23fd0cee7117a5d500eda87e3d4cbf9080263dffe58a0",
+      "verdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes"
+      ],
+      "receiptHashesVerified": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/ctime-or-report.json",
+      "sha256": "14f56dbdb7820839c23ed8eb8f3c33a00dca2a7fb567f7898c96b7bd5a56c634",
+      "verdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored"
+      ],
+      "receiptHashesVerified": true
+    }
+  ],
+  "scope": "只读核对与重新compare原有证据；不生成新变异或RED，不改原冻结分类。"
+}

@@ -1,0 +1,4 @@
+Scan: 3 mutation sites in apps/desktop/src-tauri/src/baseline.rs
+  apps/desktop/src-tauri/src/baseline.rs:179 > -> >=  [defn-/file]
+  apps/desktop/src-tauri/src/baseline.rs:293 && -> ||  [defn-/same_version]
+  apps/desktop/src-tauri/src/baseline.rs:293 == -> !=  [defn-/same_version]

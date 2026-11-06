@@ -1,0 +1,4 @@
+merge: integrate codex/p1-remaining into ticket 62
+
+Merge without conflicts, preserving ticket 62 Review boundary regressions and the integrated ticket 53 RunManager capture regressions and evidence.
+Keep ticket 62 open. No migration or protocol changes; retain original Gateway failure, pause state, and resumed normal-hook records.
