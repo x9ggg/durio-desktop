@@ -1,0 +1,7 @@
+
+running 2 tests
+test tests::a_group_and_its_session_read_as_collected_only_when_both_are ... ok
+test tests::only_a_group_with_no_running_member_reads_as_collected ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+

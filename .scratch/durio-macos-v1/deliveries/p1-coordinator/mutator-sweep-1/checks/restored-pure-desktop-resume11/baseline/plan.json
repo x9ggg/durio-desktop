@@ -1,0 +1,42 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "store::terminals::tests",
+    "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome",
+    "--test-threads=1",
+    "--color",
+    "never",
+    "--skip",
+    "forced_exit_child_process",
+    "--skip",
+    "save_cut_short_child_process",
+    "--skip",
+    "seed_a_current_workspace_for_a_desktop_check"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "store::terminals::tests::a_dev_server_keeps_its_port_and_only_the_first_ready_address_of_each_instance",
+    "store::terminals::tests::a_session_reads_back_with_its_latest_instance_and_a_restart_adds_the_next_one",
+    "store::terminals::tests::an_exit_code_a_failed_start_and_an_unknown_exit_read_back_as_recorded",
+    "store::terminals::tests::an_instance_started_for_a_run_reads_back_as_owned_by_that_run",
+    "store::terminals::tests::instances_left_without_an_end_by_the_last_run_are_recorded_as_lost_and_others_are_kept",
+    "store::terminals::tests::the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once",
+    "supervisor::tests::each_probe_needs_every_part_of_its_expected_outcome"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "macOS arm64；合成Platform/纯函数/临时CoreStore或纯自检判定；Platform信号只追加内存枚举值，没有真实系统信号、Gateway或子进程；不访问默认宿主/数据、模型或Keychain；RLIMIT_CORE=0；固定产品1122a57c；共享target/mutator-target，CARGO_INCREMENTAL=0"
+}
