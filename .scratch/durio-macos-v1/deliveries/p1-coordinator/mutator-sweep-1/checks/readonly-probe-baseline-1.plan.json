@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/scripts/platform-readonly-probe.py"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/fixtures/platform_readonly.rs",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/scripts/platform-readonly-probe.py"
+  ],
+  "expectedTests": [
+    "readonly_an_absent_process_group_has_no_members",
+    "readonly_group_members_have_the_requested_identity",
+    "readonly_session_members_have_the_requested_identity"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "macOS arm64；独立只读API探针，非维护套件；ps/proc快照核对自身会话/组及不存在组；被测列表仅用于断言，绝不清理；Cargo --locked --offline只构建platform库，rustc编译独立探针；每步180s监督，只已捕获Popen后代逐PID TERM；RLIMIT_CORE=0；固定产品1122a57c；无默认宿主/数据区/模型/Keychain；测试二进制由Popen start_new_session独立开会话，只有本次测试与其已等待完的ps后代；不发信号"
+}
