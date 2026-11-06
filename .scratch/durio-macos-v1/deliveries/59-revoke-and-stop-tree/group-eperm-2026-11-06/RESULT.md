@@ -2,7 +2,7 @@
 
 已修复真实机制缺陷：尝试 Kill 后，macOS 可能暂时不把 writer 视为可运行成员，同时还不能以 SZOMB 证明它已退出；旧循环在第一次 EPERM 就结束，虽然原 kill_wait 尚有预算。现在只在这个既有截止内重新读取证据，无法观察时不再发送信号。持续拒绝到期仍为 Unconfirmed，并保留实际尝试 Kill 的事实。
 
-本票保持 open，定向变异已完成，等待最终正常 hook 和独立整合核对。原合并 hook 的具体 PID 没有记录，本轮不追认已经精确定位那次无限 writer 的退出时刻。
+本票保持 open，定向变异及最终正常 hook 已完成，等待独立整合核对。原合并 hook 的具体 PID 没有记录，本轮不追认已经精确定位那次无限 writer 的退出时刻。
 
 ## 变更范围
 
@@ -47,7 +47,11 @@ C GREEN 回报真实 leader SIGTERM15、Collected forced=true；writer 在原五
 
 两项guard首次手工运行确有真实断言失败，但mutant超时设置30秒与基线180秒不同，compare为INVALID，原记录保留而不追认。随后复用仍适用的先行通过基线，用完全一致计划取得新比较。全部正式mutant为exit101且非超时，源码按原字节恢复，[最后恢复回执](diagnostic/manual-guard-restoration-2.json)及恢复后的六例PASS保留。为稳定捕获截止错误，Stubborn预算夹具还明确拒绝截止后的第二轮未知读取；产品prefix未改，已有C与覆盖证据继续适用。
 
-最终正常 hook 尚未运行，不提前作整票关闭结论。
+最终正常原生 git commit hook 的 pnpm check 已通过；没有通过 check:evidence 包装提交。[实际提交/暂存树绑定](checks/pre-commit-1-result.json)确认代码提交 b16f50f0759a8bd1372b732fce856c89b771fb6d 的树与预检暂存树731c69ba99fe6692f06a6aeda0ba2ea2755c92dc完全相同，产品源SHA091a9e7715985a2acbdacfe377e63536003e323c5f1ab1d5892d8d4b473a2ad4没有变化。
+
+完整 [原始hook输出](checks/pre-commit-1.stderr.txt)：frontend326／Gateway48／fixture106通过；desktop775／0／18ignored、platform lib36／0、supervisor30／0，其余workspace零失败。原宿主writer与监督器writer均通过；格式、受维护文档、类型检查和Clippy也通过。ignored没有冒充已验收。完整检查后[本树精确命令/cwd范围只读核对](checks/processes-after-full.json)保留，没有发送任何清理信号，不声称全机无孤儿。
+
+本票不自行关闭；接受和FF整合由fresh merger／协调者完成。最终hook后只追加回执与说明，不改产品源码或重跑Rust。
 
 本树已安全 ff 至85defb3ad6492353170bc7bbddfbba4379a80fb9。incoming 的原 group 与旧 HEAD 原件相同；本次源码先保存原字节、patch 和 Git blob，ff 前后 SHA 相同，没有 stash 或覆盖未提交工作，[回执](diagnostic/ff-85def-result.json)保留。未提前在旧676基线跑完整 hook。
 

@@ -1,0 +1,47 @@
+{
+  "recordedAt": "2026-11-06T09:42:07.933944+00:00",
+  "exitCode": 0,
+  "headBefore": "85defb3ad6492353170bc7bbddfbba4379a80fb9",
+  "headAfter": "b16f50f0759a8bd1372b732fce856c89b771fb6d",
+  "stagedTreeBefore": "731c69ba99fe6692f06a6aeda0ba2ea2755c92dc",
+  "actualCommitTree": "731c69ba99fe6692f06a6aeda0ba2ea2755c92dc",
+  "treeMatches": true,
+  "sourceSha256After": "091a9e7715985a2acbdacfe377e63536003e323c5f1ab1d5892d8d4b473a2ad4",
+  "stdoutSha256": "6bedaaa93b1a2f8f1539ca7a4ebf07f8ac9dc3bd4f8e2e9b9c5a04984ff61b3e",
+  "stderrSha256": "d42728e9d095c9f45d1f82440b97d0a7cca31e6573916160cf16ba08ab544f59",
+  "rustResults": [
+    "ok. 775 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 126.42s",
+    "ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s",
+    "ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.23s",
+    "ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+    "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.01s",
+    "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s",
+    "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+    "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s",
+    "ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+    "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s",
+    "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+  ],
+  "nodePassCounts": [
+    "326",
+    "48",
+    "106"
+  ],
+  "writerTestLine": [
+    "test run_manager::tests::stop::a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_and_writes_no_more ... ok",
+    "test a_background_writer_that_ignores_the_stop_is_killed_after_the_grace_while_the_leader_is_held ... ok"
+  ],
+  "gitCommitWrappedInEvidence": false
+}

@@ -20,3 +20,6 @@
 - 给预算夹具增加“截止后不得再开启未知读取”的确定性边界，防止<=变异在暂停时间中自旋只能被timeout杀死；fresh六例基线PASS。首两手工mutant实际断言失败，但人为缩短超时造成compare INVALID；保留原件，恢复后复用先行基线和完全相同设置取得两项有效KILLED，最终恢复六例PASS。
 - 绑定原始工具edn报告，三项有效手工比较和所有INVALID分别留存。纠正窗口协调推测：coverage实际起于09:08:26.105Z，sweep ranges已于09:08:06.167Z结束，二者无实际重叠，无需重跑。
 - 仅从已验证50树克隆匹配fetch脚本的固定Node v26.13.0，绑定二进制SHA；pnpm offline/frozen/ignore-scripts依赖安装PASS。没有网络下载、模型调用或Rust全量重跑。
+
+- 最终正常git commit未包evidence，按BUILD_JOBS2/INCREMENTAL0/RUST_TEST_THREADS4执行完整pnpm check并一次PASS；提交b16f50f与预检暂存树731c69ba完全相同，group源SHA091a9e77不变。frontend326/Gateway48/fixture106、desktop775/0/18ignored、platform36/0、supervisor30/0及其余workspace通过，原两writer用例均通过。
+- 主体结束立即释放Rust窗口；之后仅做本树精确路径/cwd只读进程核对，无清理信号。追加实际回执、最终结果与票据说明，保持open等待fresh merger/协调者接受；不重复源码未变的Rust检查。

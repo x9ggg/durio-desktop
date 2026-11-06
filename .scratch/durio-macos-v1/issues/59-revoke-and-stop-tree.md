@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（保留此前关闭与首失败；同步本轮退出观察修复、RED/GREEN、变异和整合结论）
-Updated: 2026-11-06（真实机制RED与最小修复已验证，待最终正常hook及独立整合）
+Updated: 2026-11-06（修复、实际RED/GREEN与最终正常hook通过，待独立整合接受）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交；剩余覆盖与阴性自检修复 cd2aa44
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -218,4 +218,6 @@ fresh 独立 merger 将集成输入 `90a9c3a384994b7d04105b87a50bd74dc6dbf015` �
 
 最小产品改动仅在group.rs：已尝试Kill后，PermissionDenied只在原kill_ends内继续只读观察，不追加信号；到期仍未知保留Unconfirmed/forced事实。Kill前失败、其他错误、Recorded身份失配与整组退出证明继续沿用；confirm_owned_group没有叠加等待。六例合成RED命中3条、原保护3条通过；同六例GREEN和相同C机制入口GREEN通过。真实platform test harness的group20例通过，触及函数CRAP9/1、覆盖100%，dryer0.8无候选；三个新增语义点均有有效手工KILLED，原工具标签与compare INVALID保留并分别说明。
 
-完整[本轮结果与限制](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/LOG.md)和原始证据归档保留。分支已安全ff85def，未覆盖未提交工作；最终正常hook及独立整合尚待完成，保持open与当前认领。不改README/SYNC/map，不推送或操作GitHub。
+完整[本轮结果与限制](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md)、[行动日志](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/LOG.md)和原始证据归档保留。分支已安全ff85def，未覆盖未提交工作；最终正常hook已通过，独立整合尚待完成，保持open与当前认领。不改README/SYNC/map，不推送或操作GitHub。
+
+最终代码提交 `b16f50f0759a8bd1372b732fce856c89b771fb6d`；原生git commit hook完整pnpm check一次通过，实际提交树与预检暂存树均为 `731c69ba99fe6692f06a6aeda0ba2ea2755c92dc`。frontend326／Gateway48／fixture106、desktop775／0／18ignored、platform lib36／0、supervisor30／0及其余workspace通过，两个原真实writer用例均PASS；原始输出与绑定见[本轮最终结果](../deliveries/59-revoke-and-stop-tree/group-eperm-2026-11-06/RESULT.md)。hook后仅追加文档与回执，产品源码未变；原合并失败、分配夹具INCOMPLETE、手工compare INVALID与工具标签局限全部保留。State继续open，接受与关闭交独立merger／协调者。
