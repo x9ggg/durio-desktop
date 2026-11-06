@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-06T22:22:35.151555+00:00",
+  "acceptedIntegration": "8bd6e7c19ef51aa194109e19f4b46ddf1ee89046",
+  "productCode": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "sourceCandidate": "c96c8733944c8a8dc941116ad77ca27b99897775",
+  "nonarchiveDiffFromCode": [],
+  "sourceArchiveSubtreesPreserved": {
+    ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix": "368695fabdde940c75257cb680cd483f53a7f946",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1": "53b63ed962ffa6e90d26dfac780867b808986745"
+  },
+  "protectedOpenTickets": {
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md": "579dec2fc3cd993d7df305c0b357e9ca089d7176",
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": "388176ac6e5f279b2cebd0614301ebb983ccc002"
+  },
+  "mergerAuditSha256": "913b8fe8299e126209ef890b1bd235c530ac15dbebe9b97fdb728fa0dd31e3ba",
+  "decision": "57 local closed/completed after product repair, normal hook and independent integration review; preserve prior acceptance, failures and scope restrictions; no P1 acceptance",
+  "validationReuse": "Existing 7 behavioral GREEN, coverage/CRAP/dryer, one actual mutation site in two scenarios and normal hook are applicable; documentation only change adds no new Rust/full/native execution."
+}

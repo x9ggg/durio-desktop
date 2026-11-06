@@ -3,16 +3,16 @@
 ID: 57
 Type: task
 Status: ready-for-agent
-State: open
-Resolution: reopened（审批结束记录失败后ToolCall残留Running；原关闭与证据保留）
-Assignee: Codex（fresh fix57_recording_failure，gpt-6.1-sol max）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 56
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭历史与审批结束记录失败回归重开）
-Updated: 2026-11-07（记录失败修复、正常hook/full通过，待fresh merger）
+Sync: pending（同步原关闭/重开历史、记录失败修复与2026-11-07再次本地关闭）
+Updated: 2026-11-07（记录失败修复已整合核对，再次本地关闭）
 Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 0257d8e6、记录 3bbf1082（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -102,3 +102,13 @@ Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 
 - 新真实RED→GREEN覆盖两项原回归、首次登记/读取、结果与gap的独立拒写及双拒写。最终7个精确GREEN、7个新host-only覆盖用例及资源审计均有效；本票5个生产函数和2个测试接缝CRAP均低于10，最高8.0691，dryer0.8无重复候选。原phase green的失败基线不改称RED，不作K。
 - 实际CLI只生成共享helper的1个位点；stale/expiry各有新PASS基线→自然业务失败→恢复PASS，两个独立比较均KILLED。原a08/a09错误出口已归并，只补对应归属不变量，不声称对删除的原字节运行过K。正常子退出、资源、源与运行时证明有效；工具自身把timeout/非零统称killed的限制另有真实公式与计时排除证明。
 - 恢复二进制SHA不同于基线，实际缓存库来源沿worker同一A6源码的编译产物，如实归档，不冒称字节相同。旧K/S/INVALID/FAIL及原生/关闭历史全部保留。本轮不声称native、真实Provider/Keychain或P1整体接受；关闭仍由协调者整合核对后决定。
+
+## Recording failure closeout（2026-11-07，再次本地关闭）
+
+协调者接受整合候选 `8bd6e7c19ef51aa194109e19f4b46ddf1ee89046`：产品代码 `7511556b0ad9dca8beea66c043e0fa7a6c8e6989`、来源 `c96c8733944c8a8dc941116ad77ca27b99897775`。fresh merger 已串行合入57修复及56两点测量归档；协调者再次回读 clean 身份、产品零差异与两个来源归档子树完整性，详见[整合记录](../integrations/57-56-2026-11-07/README.md)和[关闭核对](../integrations/57-56-2026-11-07/closeout/coordinator-review.json)。
+
+本次重开的记录失败缺口已修复：已知未派发操作先阻止后续派发，再尽量保存 NotStarted；结果或 gap 再次写入失败时保留原错误及记录不可靠事实。7项真实入口回归和对应资源证明、覆盖/CRAP（5生产函数及2接缝均低于10）、dryer及1个实际共享helper位点的2场景有效变异均通过。原a08/a09出口已归并，不计作旧两位点新K；恢复binary差异及缓存库来源限定保留。
+
+正常代码提交hook完整通过：前端367、Gateway48、构建脚本125；Rust930通过、0失败、25 ignored。首轮Clippy位置错误、纯位置移动与成功hook原始输入/产物均保留。既有验收和原生证据继续按原范围复用，本次只更新关闭记录、运行必要文档门槛，不重复产品检查。状态设为 closed/completed 并清除认领。
+
+原关闭、重开、首次失败、无效/存活记录及TDD/原生限制不被本次关闭覆盖。73、74和剩余测量继续推进；父47及76保持open，其接受交用户；本次不表示Tier A或P1整体通过。未推送、未合主线、未写GitHub。

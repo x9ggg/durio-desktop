@@ -1,0 +1,180 @@
+{
+  "at": "2026-11-06T22:19:45.877715+00:00",
+  "state": "LOCAL_SERIAL_INTEGRATION_COMPLETE_INT_LEASE_RELEASED",
+  "branch": "codex/p1-remaining",
+  "finalHead": "8bd6e7c19ef51aa194109e19f4b46ddf1ee89046",
+  "finalTree": "5e556c5b6e27f52576cb058a35dc22bf8dc07439",
+  "statusPorcelain": "",
+  "initialHead": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "ff57": "c96c8733944c8a8dc941116ad77ca27b99897775",
+  "product57": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "merge56": "e0ee7fa92c7dae8487917e82bae3720c0a1ae1a2",
+  "incoming56": "cba5e8c7a55145459bb50e42c85976490624d032",
+  "documentationCommit": "8bd6e7c19ef51aa194109e19f4b46ddf1ee89046",
+  "wholeDelta": {
+    "files": 2396,
+    "statusCounts": {
+      "M": 8,
+      "A": 2388
+    },
+    "productFiles": [
+      "apps/desktop/src-tauri/src/run_manager.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/approvals.rs",
+      "apps/desktop/src-tauri/src/supervisor.rs",
+      "apps/desktop/src-tauri/src/test_support.rs"
+    ],
+    "productCount": 6
+  },
+  "productBlobsEqualNormalCode57": {
+    "apps/desktop/src-tauri/src/run_manager.rs": {
+      "code": "40f2d5e842240dd560f39948932b2037560b40be",
+      "final": "40f2d5e842240dd560f39948932b2037560b40be"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": {
+      "code": "dde87029dd10b2d084f5e7847cc71524ee58f393",
+      "final": "dde87029dd10b2d084f5e7847cc71524ee58f393"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs": {
+      "code": "987ff7a0cf983aa9621935f158a2e00744a4df4f",
+      "final": "987ff7a0cf983aa9621935f158a2e00744a4df4f"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/approvals.rs": {
+      "code": "3f4a43e74319fd34e6b1083ab1860c1e24b19896",
+      "final": "3f4a43e74319fd34e6b1083ab1860c1e24b19896"
+    },
+    "apps/desktop/src-tauri/src/supervisor.rs": {
+      "code": "a7c4e2ffa6daf6c7ba12c465fd1435736822cbd3",
+      "final": "a7c4e2ffa6daf6c7ba12c465fd1435736822cbd3"
+    },
+    "apps/desktop/src-tauri/src/test_support.rs": {
+      "code": "826a1c8441aec4c2a3128642bdcfc4b0857241c0",
+      "final": "826a1c8441aec4c2a3128642bdcfc4b0857241c0"
+    }
+  },
+  "archiveSubtrees": {
+    "57": {
+      "sourceAndFinal": "368695fabdde940c75257cb680cd483f53a7f946",
+      "preserved": true
+    },
+    "56": {
+      "sourceAndFinal": "53b63ed962ffa6e90d26dfac780867b808986745",
+      "preserved": true
+    }
+  },
+  "protectedTickets": {
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md": {
+      "originalBlob": "579dec2fc3cd993d7df305c0b357e9ca089d7176",
+      "finalBlob": "579dec2fc3cd993d7df305c0b357e9ca089d7176",
+      "unchanged": true,
+      "metadata": {
+        "ID": "47",
+        "State": "open",
+        "Assignee": "none"
+      }
+    },
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": {
+      "originalBlob": "388176ac6e5f279b2cebd0614301ebb983ccc002",
+      "finalBlob": "388176ac6e5f279b2cebd0614301ebb983ccc002",
+      "unchanged": true,
+      "metadata": {
+        "ID": "76",
+        "State": "open",
+        "Assignee": "none"
+      }
+    },
+    ".scratch/durio-macos-v1/issues/73-window-and-quit.md": {
+      "originalBlob": "3c0f33e4a876dd18483c8de2da65a3a96ce17e13",
+      "finalBlob": "3c0f33e4a876dd18483c8de2da65a3a96ce17e13",
+      "unchanged": true,
+      "metadata": {
+        "ID": "73",
+        "State": "open",
+        "Assignee": "Codex（fresh implement73_window_quit，gpt-6.1-sol max）"
+      }
+    },
+    ".scratch/durio-macos-v1/issues/74-tier-a-development-build.md": {
+      "originalBlob": "30b5aefa2611147908b2a2b5536e0734dacaea9a",
+      "finalBlob": "30b5aefa2611147908b2a2b5536e0734dacaea9a",
+      "unchanged": true,
+      "metadata": {
+        "ID": "74",
+        "State": "open",
+        "Assignee": "Codex（fresh implement74_tier_a，gpt-6.1-sol max；当前仅独立资源切片）"
+      }
+    }
+  },
+  "ticket57": "source final issue blob preserved; open for root final technical closeout",
+  "ticket61": "closed and original blob preserved; preparation not measurement",
+  "measurementLedger": {
+    "legacyOriginalSitesKilled": 32,
+    "legacy57SitesDeletedAndConsolidated": 2,
+    "new57SharedHelperSites": 1,
+    "new57ScopesKilled": 2,
+    "unmeasuredFx": 22,
+    "unmeasuredFxByOwner": {
+      "61": 20,
+      "55": 2
+    },
+    "unmeasuredHomeProbe": 1,
+    "historicalCompileInvalid": 4,
+    "historicalM11TimeoutPreserved": true
+  },
+  "measurement56": {
+    "product": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+    "receiptHead": "f6672e8feb24f74c8df4eed210e3669c47a2cdbd",
+    "executedOn751": false,
+    "staticApplicabilityAudit": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/integrations/57-56-2026-11-07/audit/56-static-applicability.json",
+    "staticApplicabilitySha256": "25b3536cd7ab692d6664ee31e5d836bcbf5a235ae0a4c9cdb7f51c517a7869a8"
+  },
+  "durableIndependentRecord": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/integrations/57-56-2026-11-07/README.md",
+  "durablePreflightAudit": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/integrations/57-56-2026-11-07/audit/preflight-audit.json",
+  "durableRawMerge56Hook": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/integrations/57-56-2026-11-07/audit/03-commit56/stderr.txt",
+  "normalDocumentHook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/integrations/57-56-2026-11-07/README.md"
+      ]
+    },
+    "checks": "documents only"
+  },
+  "rawGitResults": {
+    "01-ff57": {
+      "result": "/private/tmp/durio-p1-merge57-56-20261107-1/01-ff57/result.json",
+      "resultSha256": "92145da4d0f4b302297acd80704b7774ef0896382b3b05f3adc2807b793eb688",
+      "stdoutSha256": "af02db83f53bb109fd157de81230962af0c7a3baebaf7f24ef806d5de04dbd88",
+      "stderrSha256": "1ace0476bdb0e444de6e99326c4ad4d6ccd465b378d073e52147ba1f482138c5"
+    },
+    "02-stage56": {
+      "result": "/private/tmp/durio-p1-merge57-56-20261107-1/02-stage56/result.json",
+      "resultSha256": "7d844b87e50916dd5abcb3ac5e9c8be8f67f722f11b50203cd50ad49e73fc0f6",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "96bb6a194a796153cbd0c640642866371219451832063763d544b942a8d97c4e"
+    },
+    "03-commit56": {
+      "result": "/private/tmp/durio-p1-merge57-56-20261107-1/03-commit56/result.json",
+      "resultSha256": "a07d6cf7bcf3a2c17f110ba1a234cdf396784577af6e7497436db350d00b7e71",
+      "stdoutSha256": "57e6131be5e1c50a8bb42798e0d8e81aa03f6893bc2b64ffef55c0ba4fd1cfbf",
+      "stderrSha256": "3a0ae8efcdb7ad89301d1667c2fd7c560838b2d73056100c79378c1c23d2742f"
+    },
+    "05-doc-commit": {
+      "result": "/private/tmp/durio-p1-merge57-56-20261107-1/05-doc-commit/result.json",
+      "resultSha256": "94123513241a2ff9e1927763eb39d342f7af0e665d1a8fccfbccf8db5bc453c6",
+      "stdoutSha256": "882f4d06f04f265757edc28c0d482becd9e0101191d991afaff6a79566206bf1",
+      "stderrSha256": "c9235e1752daab9c164fd3438d041cd3cedb6e2d59ada63ccdaedf5b584c1162"
+    }
+  },
+  "docStagedTreeEqualsFinal": true,
+  "additionalAssemblyFailureSummary": "/private/tmp/durio-p1-merge57-56-20261107-1/05-doc-commit/assembly-precheck-error-summary.json",
+  "noNewRustFullNativeInstallOrSharedTargetAccess": true,
+  "noPushMainGithubOrAcceptanceClosure": true,
+  "leaseDisposition": "All INT writes finished; released to root. Do not infer authorization for another INT writer before root receives this report."
+}

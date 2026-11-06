@@ -876,3 +876,7 @@ fresh merger已通过7106b1439af5d3d9414b858c01f2fd07a8973524将codex/p1-61-f1-m
 57 保持 open，本次 merger 不代 root 作最终技术关闭；47／76 原正文与 open 状态保持，73／74 的部分交付状态不变。同步时按最终责任票回读，不能把本次整合记录当作用户接受或远端已更新。
 
 原 62 点台账当前为 32 个原位点有效 K（此前 30＋56 两点）；57 原两个错误出口已删除归并，共享 helper 的 1 site／2 scopes K 单列，不计作旧两 site 新 K。22 Fx（61 二十＋55 两）及 home/probe 1 尚未实测；原 4 compile INVALID 与 m11 历史 timeout 保留。61／55 基于 `7511556b` 的静态准备不算测量，61 仍保持关闭；后续实际结果由 root 独立协调。
+
+## 2026-11-07：57记录失败修复核对并再次关闭
+
+协调者接受整合候选 `8bd6e7c19ef51aa194109e19f4b46ddf1ee89046`，产品 `7511556b`、来源 `c96c8733` 的身份、normal hook及独立merger证据已核对；57再次closed/completed并清除认领。原关闭、重开、失败、缓存来源及原生/TDD限制全部保留，详见[责任票](issues/57-scoped-approvals.md#recording-failure-closeout2026-11-07再次本地关闭)。只运行文档门槛并复用仍适用的产品检查；剩余22 Fx/home-probe、73/74及76当次授权不因57关闭而完成。父47/76原文和open不变；未推送、合主线或写GitHub，恢复同步时须回读最终责任票。
