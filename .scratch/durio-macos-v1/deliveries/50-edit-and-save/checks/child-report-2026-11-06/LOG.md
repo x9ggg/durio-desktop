@@ -15,3 +15,4 @@
 - 封装器原回执为 SOURCE_CHANGED：命令是 git commit，evidence.mjs:236 的 gitIdentity 比较命中预期HEAD移动。全部源码输入前后哈希一致、过程exit0；保存原回执并另写normal-hook-binding.json，不改标签、不重跑。
 - 核对原RED／GREEN的12个plan／stdout／stderr／receipt文件原字节保持；补齐本票报告、责任票和正常hook绑定，随后仅做正常docs提交。
 - 明确记录流程偏差：误将git commit封装进check:evidence，未按testing约定及协调者指令只封装实际检查。原SOURCE_CHANGED回执保持；通过结论只据normalhook raw与stage/commit/source独立绑定。后续docs-only提交直接normalhook并留raw。
+- 正常docs-only提交bdeca67981a59aae0dd20f0f430033a8b78a2ffc通过（documents only）；保留原始输出docs-commit-raw.txt。最终静态核对253个完整gate输入哈希仍一致、原12个RED／GREEN文件保持、8c9e81a0起非归档差异只有editor/tests.rs一行。补录绑定后做归档提交，既有确定性检查不重跑。
