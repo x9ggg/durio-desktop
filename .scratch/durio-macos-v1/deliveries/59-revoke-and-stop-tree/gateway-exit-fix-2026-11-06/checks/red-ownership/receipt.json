@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-gateway-collection/Durio-desktop",
+  "git": {
+    "head": "2008826c8cc9a8f31c3c93ea4af99d26175279eb",
+    "branch": "codex/p1-fix-gateway-collection"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T00:38:29.277Z",
+  "finishedAt": "2026-11-06T00:38:38.357Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "-p",
+      "durio-desktop",
+      "gateway::tests::terminate_refuses_a_group_without_its_owned_child",
+      "--",
+      "--exact",
+      "--color",
+      "never"
+    ],
+    "parser": "cargo",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src-tauri/src/gateway.rs",
+      "crates/platform/src",
+      "Cargo.toml",
+      "Cargo.lock",
+      "pnpm-lock.yaml"
+    ],
+    "expectedTests": [
+      "gateway::tests::terminate_refuses_a_group_without_its_owned_child"
+    ],
+    "timeoutMs": 240000,
+    "environment": "macOS arm64；真实有限寿命 child；错误组号也只指本测试另一个已握手且忽略 TERM 的 child；记录实际信号，不接触未知 PID"
+  },
+  "inputs": {
+    "apps/desktop/src-tauri/src/gateway.rs": "1da200909d008d92618f4603878d8adacba845cf175d1b497d1d21f96b2e89c0",
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/src/group.rs": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1"
+  },
+  "inputsAfter": {
+    "apps/desktop/src-tauri/src/gateway.rs": "1da200909d008d92618f4603878d8adacba845cf175d1b497d1d21f96b2e89c0",
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/src/group.rs": "afea3acac6918465635d68b0e8d51eff1c3c1e47abbf6c7a50a336d4eafdff1d",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+    "pnpm-lock.yaml": "2a2d0ad9a0437af284a29e38c4162da8a8ee675237872f2dea49a2870da1b7e1"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "gateway::tests::terminate_refuses_a_group_without_its_owned_child": "failed"
+  },
+  "artifacts": {
+    "plan.json": "82a25e37218bacf17e586d22be0f87eb1ec753f6aae7b0e337d69cb40a0f0ac0",
+    "stdout.txt": "598b6f05261d23485a5753feb8d353174bcb5868642633a961f53958635e1d42",
+    "stderr.txt": "641a1e71a9f008479b89b1a7f6116621c11bb98578480eb1b1f4eeb67a90dc05"
+  }
+}

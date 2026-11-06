@@ -1,0 +1,14 @@
+--- apps/desktop/src-tauri/src/supervisor.rs
++++ apps/desktop/src-tauri/src/supervisor.rs
+@@ -348,10 +348,7 @@
+                 Ok(Err(_)) => Err("执行监督器握手被拒绝".to_owned()),
+                 Err(_) => Err(format!("执行监督器 {}s 内未完成握手", HANDSHAKE_TIMEOUT.as_secs())),
+             },
+-            exit = observe_child_exit(&platform, pid) => {
+-                let (_, exit) = collect_exited_child(&platform, &mut child, pid, exit).await;
+-                Err(format!("执行监督器在握手前退出（{exit:?}）"))
+-            },
++            exit = child.wait() => Err(format!("执行监督器在握手前退出（{exit:?}）")),
+         };
+         unpoisoned(&self.pending).remove(run_id);
+         // 监督器连上之后才建本 Run 的临时目录：启动失败不留下目录。

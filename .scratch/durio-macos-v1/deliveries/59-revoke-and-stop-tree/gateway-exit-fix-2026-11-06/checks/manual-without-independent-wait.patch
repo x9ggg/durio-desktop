@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/gateway.rs
++++ apps/desktop/src-tauri/src/gateway.rs
+@@ -648,7 +648,7 @@
+             ..
+         }
+     ) {
+-        let _ = tokio::time::timeout(KILL_WAIT, observe_child_exit(platform, pid)).await;
++        // mutation: omitted independent wait
+         confirm_owned_group(platform, pid, stopped)
+     } else {
+         stopped

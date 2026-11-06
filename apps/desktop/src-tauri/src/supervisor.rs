@@ -32,7 +32,9 @@ use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::data_area::AppDataArea;
-use crate::gateway::{mint_token, terminate, write_log};
+use crate::gateway::{
+    Collected, collect_exited_child, mint_token, observe_child_exit, terminate, write_log,
+};
 use crate::shared::{constant_time_eq, unpoisoned};
 
 /// P0 项目命令的 PATH：只有系统路径（工具链资源登记是 P1／P2 的事，票 21、票 25）。
@@ -346,7 +348,10 @@ impl SupervisorHub {
                 Ok(Err(_)) => Err("执行监督器握手被拒绝".to_owned()),
                 Err(_) => Err(format!("执行监督器 {}s 内未完成握手", HANDSHAKE_TIMEOUT.as_secs())),
             },
-            exit = child.wait() => Err(format!("执行监督器在握手前退出（{exit:?}）")),
+            exit = observe_child_exit(&platform, pid) => {
+                let (_, exit) = collect_exited_child(&platform, &mut child, pid, exit).await;
+                Err(format!("执行监督器在握手前退出（{exit:?}）"))
+            },
         };
         unpoisoned(&self.pending).remove(run_id);
         // 监督器连上之后才建本 Run 的临时目录：启动失败不留下目录。
@@ -810,24 +815,11 @@ async fn run_channel(
         }
     };
     // 还在队列里的命令没有交出，记为未启动。
-    ops.close();
-    while let Ok(op) = ops.try_recv() {
-        let never = || ExecOutcome::StartFailed(format!("{ended}；命令未交给执行监督器"));
-        match op {
-            Op::Exec { reply, .. } => {
-                let _ = reply.send(never());
-            }
-            Op::Spawn(spawn) => {
-                let _ = spawn.events.send(Interactive::Ended(never()));
-            }
-            Op::Stop { .. } | Op::Control(_) => {}
-        }
-    }
+    reject_queued_ops(&mut ops, &ended);
     // 关闭控制通道：监督器读到 EOF 后先终止仍在运行的命令再退出。先等它自己退出，
     // 到期仍在才收束其进程组——过早发信号会让它来不及终止命令。
     drop((lines, write));
-    let _ = tokio::time::timeout(SELF_EXIT_GRACE, child.wait()).await;
-    let collected = terminate(&durio_platform::current(), &mut child, pid).await;
+    let collected = collect_supervisor(&mut child, pid).await;
     eprintln!("[durio] 执行监督器进程组 {pid} 收束（{ended}）：{collected:?}");
     // 已交给监督器的命令结果未知；监督器已不在，宿主自己核对它们的进程组。
     let lost = async |exec_id| {
@@ -847,6 +839,28 @@ async fn run_channel(
     if let Err(e) = std::fs::remove_dir_all(&tmp) {
         eprintln!("[durio] 无法删除 Run 临时目录 {}：{e}", tmp.display());
     }
+}
+
+fn reject_queued_ops(ops: &mut mpsc::UnboundedReceiver<Op>, ended: &str) {
+    ops.close();
+    while let Ok(op) = ops.try_recv() {
+        let never = || ExecOutcome::StartFailed(format!("{ended}；命令未交给执行监督器"));
+        match op {
+            Op::Exec { reply, .. } => {
+                let _ = reply.send(never());
+            }
+            Op::Spawn(spawn) => {
+                let _ = spawn.events.send(Interactive::Ended(never()));
+            }
+            Op::Stop { .. } | Op::Control(_) => {}
+        }
+    }
+}
+
+async fn collect_supervisor(child: &mut tokio::process::Child, pid: u32) -> Collected {
+    let platform = durio_platform::current();
+    let _ = tokio::time::timeout(SELF_EXIT_GRACE, observe_child_exit(&platform, pid)).await;
+    terminate(&platform, child, pid).await
 }
 
 /// 交付监督器的一帧：记下命令进程的身份，或把结果交给等它的命令。帧不合协议时为原因。
@@ -1023,6 +1037,113 @@ mod tests {
 
     fn real(path: &Path) -> String {
         path.canonicalize().unwrap().display().to_string()
+    }
+
+    #[tokio::test]
+    async fn a_closed_dispatch_queue_replies_not_started_to_both_command_kinds() {
+        let dirs = Dirs::new();
+        let hub = dirs.hub(supervisor_program());
+        let authorized = hub.authorize("queued", dirs.cwd(), &system_basis());
+        let (ops, mut queued) = mpsc::unbounded_channel();
+        let supervisor = Supervisor {
+            pid: std::process::id(),
+            next_exec: AtomicU64::new(1),
+            ops,
+            close: Mutex::new(None),
+        };
+        let outcome = supervisor.exec(1, "echo never handed off", dirs.cwd(), &authorized);
+        let mut stream =
+            supervisor.spawn(2, "echo never handed off", dirs.cwd(), &authorized, None);
+        supervisor.stop(1, Duration::ZERO);
+        supervisor.input(2, Vec::new(), true);
+        reject_queued_ops(&mut queued, "synthetic disconnect before dispatch");
+        let one = tokio::time::timeout(KILL_WAIT, outcome).await.unwrap();
+        let two = tokio::time::timeout(KILL_WAIT, stream.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(
+            matches!(one, ExecOutcome::StartFailed(ref reason) if reason.contains("synthetic disconnect before dispatch"))
+        );
+        assert!(
+            matches!(two, Interactive::Ended(ExecOutcome::StartFailed(ref reason)) if reason.contains("synthetic disconnect before dispatch"))
+        );
+        let later = tokio::time::timeout(
+            KILL_WAIT,
+            supervisor.exec(3, "true", dirs.cwd(), &authorized),
+        )
+        .await
+        .unwrap();
+        assert!(
+            matches!(later, ExecOutcome::StartFailed(_)),
+            "the closed queue must reject later dispatch too"
+        );
+    }
+
+    #[tokio::test]
+    async fn an_early_supervisor_exit_collects_its_finite_descendant_before_returning() {
+        use std::os::unix::fs::PermissionsExt;
+        let dirs = Dirs::new();
+        let directory = dirs.work.path();
+        let program = directory.join("finite-supervisor");
+        std::fs::write(&program, format!(
+            "#!{}\nconst fs = require('node:fs');
+             setTimeout(() => {{ fs.writeFileSync({directory:?} + '/leader-expired', 'deadline'); process.exit(92); }}, 12000);
+             const child = require('node:child_process').spawn(process.execPath, ['-e', {}, 'ignore'],
+               {{ cwd: {directory:?}, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] }});
+             child.once('message', () => process.exit(7));",
+            crate::test_support::pinned_node().display(),
+            serde_json::to_string(crate::test_support::BOUNDED_CHILD_SCRIPT).unwrap(),
+        )).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let hub = dirs.hub(program);
+        let result = hub.launch_supervisor("early-exit").await;
+        let pid: u32 = std::fs::read_to_string(directory.join("ready"))
+            .unwrap()
+            .parse()
+            .unwrap();
+        let platform = durio_platform::current();
+        let survived = platform.running_process(pid).unwrap().is_some();
+        let expired =
+            directory.join("expired").exists() || directory.join("leader-expired").exists();
+        std::fs::write(directory.join("release"), "release").unwrap();
+        tokio::time::timeout(KILL_WAIT, async {
+            while platform.running_process(pid).unwrap().is_some() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(result.as_ref().is_err_and(|e| e.contains("握手前退出")));
+        assert!(!expired, "natural fixture expiry is not collection");
+        assert!(
+            !survived,
+            "the pre-handshake supervisor exit must collect its finite descendant before returning"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_supervisor_exit_wait_keeps_the_group_owned_until_collection() {
+        let platform = durio_platform::current();
+        let mut command = tokio::process::Command::new("/bin/sh");
+        command
+            .args(["-c", "exit 7"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        platform.own_process_group(&mut command);
+        let mut child = command.spawn().unwrap();
+        let pid = child.id().unwrap();
+        let collection = collect_supervisor(&mut child, pid).await;
+        assert_eq!(
+            platform.exit_cause(child.wait().await.unwrap()),
+            durio_platform::ExitCause::Code(7)
+        );
+        assert_eq!(
+            collection,
+            Collected::OnTerminate,
+            "the supervisor exit wait must not reap ownership before collection"
+        );
     }
 
     #[tokio::test]

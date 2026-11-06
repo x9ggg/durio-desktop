@@ -519,6 +519,16 @@ pub async fn registered_toolchain(
 
 /// 合成的开发服务器：在 `$1:$2` 监听，对每个连接读一行请求、在 stdout 记一行 `request` 并回一个 HTTP 应答；
 /// Workspace 里出现 `stop-serving` 后，下一个连接应答完即正常退出。只用系统自带的 perl，不联网、不装依赖。
+/// 真实单 Node 测试进程：就绪握手、可选 TERM-ignore、12 秒硬截止和到期失败标记、文件正常释放。
+pub const BOUNDED_CHILD_SCRIPT: &str = r#"
+        const fs = require('node:fs');
+        if (process.argv[1] === 'ignore') process.on('SIGTERM', () => {});
+        setTimeout(() => { fs.writeFileSync('expired', 'deadline'); process.exit(91); }, 12000);
+        setInterval(() => { if (fs.existsSync('release')) process.exit(0); }, 5);
+        fs.writeFileSync('ready', String(process.pid));
+        if (process.send) { process.send('ready'); process.disconnect(); }
+    "#;
+
 pub const SERVE_PL: &str = r#"use IO::Socket::INET;
 my $s = IO::Socket::INET->new(LocalAddr => $ARGV[0], LocalPort => $ARGV[1], Listen => 5, ReuseAddr => 1)
     or die "listen: $!\n";

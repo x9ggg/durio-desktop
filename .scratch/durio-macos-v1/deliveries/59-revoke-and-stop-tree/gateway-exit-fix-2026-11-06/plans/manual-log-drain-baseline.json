@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "gateway::tests::an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src/gateway.rs",
+    "crates/platform/src",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "gateway::tests::an_unconfirmed_collection_still_drains_a_log_that_finishes_within_its_bound"
+  ],
+  "timeoutMs": 240000,
+  "environment": "macOS arm64；真实有限寿命 ready child；暂停 Tokio 时钟下，25ms 后实际写出的日志尾行须在有界排空返回前落盘；child 以文件正常释放"
+}

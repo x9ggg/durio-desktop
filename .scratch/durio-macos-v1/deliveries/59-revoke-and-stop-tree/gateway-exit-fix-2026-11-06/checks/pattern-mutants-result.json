@@ -1,0 +1,14 @@
+[
+  {
+    "name": "pattern-false-to-true",
+    "exit": 1,
+    "verdict": "COMPILE_ERROR",
+    "behavioralKill": false
+  },
+  {
+    "name": "pattern-true-to-false",
+    "exit": 1,
+    "verdict": "COMPILE_ERROR",
+    "behavioralKill": false
+  }
+]

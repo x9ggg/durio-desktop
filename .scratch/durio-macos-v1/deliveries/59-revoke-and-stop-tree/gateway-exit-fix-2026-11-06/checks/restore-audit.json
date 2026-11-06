@@ -1,0 +1,7 @@
+{
+  "gatewaySha256": "f8fabd47ccd486f00758cea706a893a4570451cd36e0b1d9e1ff3d1e889dfb9a",
+  "matchesFinalCoverageInputs": true,
+  "matchesPreMutationSource": true,
+  "debugInstrumentationMatches": 0,
+  "noMigrationOrProtocolChange": true
+}
