@@ -1,0 +1,3 @@
+docs: archive Tier A resource hook and source bindings
+
+Preserve the successful normal hook output, exact source/artifact hashes and per-scope check counts. Retain the outer SOURCE_CHANGED verdict caused by the successful commit advancing HEAD, and keep ticket 74 partial pending ticket 73.

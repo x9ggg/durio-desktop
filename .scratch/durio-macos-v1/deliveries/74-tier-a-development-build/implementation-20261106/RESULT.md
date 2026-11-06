@@ -19,7 +19,22 @@
 | 质量 | Crapper最大7.8；Dryer无>=0.8重复。67个实际变异点严格复核为62有效K+5 INVALID_BUILD；无当前未覆盖点、存活、timeout或invalid driver。`quality/mutation-download-review.json`及 `download-comparisons/`。路径修复另以实际Mutator复核5点均有效K，路径函数100%覆盖/CRAP4与2；`mutation-alias-review.json` 与 `scope-applicability-alias.json`限定旧证据的复用范围。 |
 | 静态native依赖 | `checks/native-static-dependencies/`：固定Node/Codex/Pi-tui `.node`只见系统framework/dylib，不代表签名或加载冒烟。 |
 | 监督器 | `checks/supervisor-build/`纯编译通过，实际从本树重编protocol与supervisor；`supervisor-artifact-binding.json`绑定包URI/profile/features、二进制路径与SHA，不以mtime判定。 |
-| 前端/unsigned staging | 固定Node26.13.0重建通过：`checks/frontend-fixed-node-build/`；真实监督器及300文件unsigned staging/逐文件校验通过：`checks/unsigned-staging/`、`checks/unsigned-resource-verify/`、`unsigned-resource-binding.json`。alias修复后再次精确校验通过（`unsigned-resource-verify-after-alias/`）。正常提交hook尚待执行，不把静态资源候选写作Tier A验收。 |
+| 前端/unsigned staging | 固定Node26.13.0重建通过：`checks/frontend-fixed-node-build/`；真实监督器及300文件unsigned staging/逐文件校验通过：`checks/unsigned-staging/`、`checks/unsigned-resource-verify/`、`unsigned-resource-binding.json`。alias修复后再次精确校验通过（`unsigned-resource-verify-after-alias/`）。正常提交hook完整 `pnpm check` 已实际exit0（codecommit `4ff3d206`）；不把静态资源候选写作Tier A验收。 |
+
+## 正常hook交付
+
+产品提交：`4ff3d2069bae71c152271e16b140470921653282`。正常 `git commit` 的现有hook实际完成唯一一次完整 `pnpm check` 并exit0；代码包含独立资源切片，Rust Host/main/生命周期与51集成基线相同。
+
+| 分项 | 实际结果 |
+| --- | --- |
+| 前端／Gateway／Node fixtures | 353／48／125 passed，0 failed/skip。 |
+| Rust desktop | 812 running = 791 passed + 21 ignored；0 failed。 |
+| Rust platform／protocol／supervisor | 分别89 passed+4 ignored／5 passed／38 passed，0 failed。 |
+| 源码／产物绑定 | 289输入前后摘要相同；31产品暂存前、commit及工作区原字节一致。实际desktop binary SHA `190cb3a10b90bc9ebe3416d1ff3ada4a0b21ef1f1cd19b74c7f646c3bee1507a`，dep-info/fingerprint和独立binary副本已保留。 |
+
+`checks/normal-hook/receipt.json` 的外层判定仍为 **SOURCE_CHANGED**：通用runner把正常成功commit引发的HEAD推进也算源码身份变化。该原始判定没有改写；实际hook exit0、输入稳定与最终commit对象一致的独立证明在 `normal-hook-binding.json`，分项原始计数在 `normal-hook-counts.json`。不为预期Git状态变化重跑full。
+
+Rust窗口已释放，`rust-release-hook.json` 为ps/target handle空。merger从本分支最终档案commit进入，先看本报告、`normal-hook-binding.json`、`quality/scope-applicability-alias.json`与票74；本切片可合入，整票仍partial/open。
 
 ## 构建接缝
 

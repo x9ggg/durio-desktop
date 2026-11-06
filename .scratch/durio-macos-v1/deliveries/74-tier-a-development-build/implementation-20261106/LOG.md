@@ -40,3 +40,12 @@
 - 实际 Mutator 只选两路径函数5个点；全部保存源码/TAP/收据，项目 compare 均KILLED，无timeout/INVALID；`quality/mutation-alias-review.json`。其余12个stage函数体及另外3源码字节与前轮完全相同，`scope-applicability-alias.json`明确复用范围；不重跑无变化全扫描。
 - 五项比较已完成后归档 helper 曾误读 aggregate `.metrics/mutate.edn` 而ENOENT；实际工具为per-namespace目录。仅更正归档路径、保存实际stage.edn与该辅助失败记录，不重跑/改写既有比较，也不将辅助错误当作产品失败或变异K。
 - `checks/unsigned-resource-verify-after-alias/`重新校验原300文件unsigned候选通过；validator修复不改变该安全输出目录的资源字节。正常FF合入纯文档集成a6b1f45d，保留全部本任务WIP。Rust/full/hook继续等待协调者窗口。
+
+## 正常提交hook与窗口归还（2026-11-07）
+
+- 收到独占Rust窗口后，新ps/target lsof为空。当前73 WIP缓存的四本地包dry-run仅141文件/384.7MiB；保留3个历史本地可执行及fingerprint原件（79.4MB，APFS clone）后仅精准clean这些包所有变体，未清外部依赖或复制全target。
+- 正常 `git commit -F commit-message.txt` 调用已安装 `.githooks/pre-commit`，固定Node26.13.0、incremental0/jobs2/threads4；唯一一次完整 `pnpm check` 实际exit0。产品提交 `4ff3d2069bae71c152271e16b140470921653282`。源码未另外跑手工full。
+- 实际前端353/353、Gateway48/48、Node fixtures125/125通过；Rust desktop791通过+21ignored、platform89通过+4ignored、protocol5通过、supervisor38通过，全部0失败。协调者更正原“791项”是PASS数，实际desktop运行812；没有为该口径重复clean或full。
+- Cargo原始编译行明确为本树platform/protocol/desktop/supervisor。实际选用desktop test executable `durio_desktop-3dc79e5bfb07947a`，SHA `190cb3a10b90bc9ebe3416d1ff3ada4a0b21ef1f1cd19b74c7f646c3bee1507a`，独立APFS clone保留；dep-info/fingerprint原件入档，见 `normal-hook-binding.json`。
+- 外层通用evidence收据为SOURCE_CHANGED而非PASS，原样保留：它同时比较gitIdentity，正常成功commit按预期将HEAD从a6推进4ff。289个声明输入前后摘要字典完全一致，真实hook明确PASS/exit0，31个产品的暂存前/最终commit/工作区字节一致。单独绑定该事实，不改写外层收据、不重跑full。
+- 完成后 `rust-release-hook.json` ps无Rust/target handle空并已向协调者明确释放。随后仅归档与文档正常hook提交；不再次运行Rust。整票74继续partial/open，等73前置合入再接Host生命周期。

@@ -1,0 +1,285 @@
+{
+  "source": "checks/normal-hook/stderr.txt",
+  "node": {
+    "apps/desktop": {
+      "tests": 353,
+      "pass": 353,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "packages/gateway": {
+      "tests": 48,
+      "pass": 48,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "scripts fixtures": {
+      "tests": 125,
+      "pass": 125,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "rustByScope": {
+    "desktop": {
+      "passed": 791,
+      "failed": 0,
+      "ignored": 21
+    },
+    "platform": {
+      "passed": 89,
+      "failed": 0,
+      "ignored": 4
+    },
+    "protocol": {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    "supervisor": {
+      "passed": 38,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "rustTargets": [
+    {
+      "scope": "desktop",
+      "label": "unittests src/main.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "passed": 791,
+      "failed": 0,
+      "ignored": 21,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "unittests src/lib.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_platform-029c99aff9355ea0",
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/account.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/account-67715dbb7489db15",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/file_operations.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/file_operations-bce2d7ba5e838b69",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/keychain.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/keychain-f04e7ef5a9784c58",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/listening.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/listening-e44560174f871194",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/open_externally.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/open_externally-ff50a30bd8aead4e",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/process_group.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/process_group-f4998894cd0e3d5a",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/session.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/session-d23731ca2f650702",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/session_control.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/session_control-16c7a0c3276ac8f0",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/session_members.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/session_members-dfe9bc523c58dc53",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/signal_process.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/signal_process-3478eb24ab039e41",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/terminal.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/terminal-7b6c1eab0aa24235",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "tests/workspace_roots.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/workspace_roots-ae4ee13d4d581e66",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "protocol",
+      "label": "unittests src/lib.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_protocol-d532fa740922ca73",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "protocol",
+      "label": "unittests src/bin/gen-ts.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/gen_ts-535323bd44f07aee",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "protocol",
+      "label": "tests/gen_ts.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/gen_ts-bc0ff49f04033753",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "supervisor",
+      "label": "unittests src/lib.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_supervisor-285ca82f5064678d",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "supervisor",
+      "label": "unittests src/main.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_supervisor-6f7ce75ea6db846d",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "supervisor",
+      "label": "tests/supervisor.rs",
+      "artifact": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/supervisor-ba33248e8406d49e",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "platform",
+      "label": "Doc-tests durio_platform",
+      "artifact": null,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "protocol",
+      "label": "Doc-tests durio_protocol",
+      "artifact": null,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "scope": "supervisor",
+      "label": "Doc-tests durio_supervisor",
+      "artifact": null,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    }
+  ],
+  "gate": "protocol:check; format:check; docs:check; typecheck; lint:rust; pnpm recursive test; test:fixtures; cargo test --workspace; all actual normal hook exit0",
+  "scope": "synthetic automated checks; ignored tests remain ignored, no native app/real credentials/model/signing acceptance"
+}
