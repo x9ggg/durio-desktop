@@ -10,9 +10,9 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Implementation commits: b5510963（宿主）, 196e7229（界面）, 6157146b（dryer 重复消除，最终代码）；记录 514bd3de；合并 8bf5359d、合并树检查记录 47d8c59f；原生补证 2dbeac93、fe45a00e（并入 37ff96cd）
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（按修正口径重开）
+Implementation commits: 6f4664c6570866462161c32c2febbf7cec323cd8（2026-11-06 两处存活补测与每实例测试接缝）；原实现 b5510963（宿主）, 196e7229（界面）, 6157146b（dryer 重复消除，最终代码）；记录 514bd3de；合并 8bf5359d、合并树检查记录 47d8c59f；原生补证 2dbeac93、fe45a00e（并入 37ff96cd）
+Sync: pending（同步原关闭记录、新复核结果、两处存活补测及当前 open 状态）
+Updated: 2026-11-06（两处存活补测完成，保持 open 待整合核对）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -96,3 +96,23 @@ Updated: 2026-11-06（按修正口径重开）
 - 2026-11-06：在 `1d17fb81` 产品候选的 57 个相关通过用例中，`baseline.rs:179` 把单文件超限检查从 `>` 改为 `>=` 后仍全过，而票 09 规定仅超过 50 MB 才不纳入；该变异会把恰好 50,000,000 字节的文件误报为 TooLarge。原始报告在独立 sweep 的 `mutator-sweep-1/summary/resume-6/baseline-progress-1.json` 与对应检查输出。补测应从写前批次入口证明该边界，与事先冻结的原始结果比较；未变异产品没有被报告错误。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：按完整 46 位点矩阵认领。两个可观察存活是恰好 50,000,000 字节及只改变 ctime 的读时版本一致性；其余原始结果与真正超时／编译无效分开保留。依据 [53 冻结结论](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-6/README.md)和 `53-site-matrix.json`，不重复已证实的全部位点。
+
+## Sweep 补测记录（2026-11-06，本地待整合）
+
+分支 `codex/p1-fix-53-sweep`，起点 `bccc84bb1bfa39dea75a6f7f0469e2c77d7e2443`，本地代码提交 `6f4664c6570866462161c32c2febbf7cec323cd8`。产品原有 `>` 与 `&&` 比较正确，本轮只补真实写前入口测试、每个 RunManager 实例独立的 `cfg(test)` after_read 接缝和大文件测试的有界等待预算；没有伪造产品 RED。交付索引：[sweep-fix-20261106/RESULT.md](../deliveries/53-change-batch-baseline/sweep-fix-20261106/RESULT.md)，完整行动与失败记录：[LOG.md](../deliveries/53-change-batch-baseline/sweep-fix-20261106/LOG.md)。
+
+| 验收项                                          | 本轮结论与适用范围                                                                                                                                                     |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1：写前建立批次、重叠写入串行、已有内容属于基线 | 既有 RunManager／write_lease 证据保留；新增恰好 50,000,000 字节的既有文件在批次中全量回读一致，命令得到执行且批次最终 Released。                                       |
+| 2：受保护持久化、内容／版本回读、不用影子 Git   | 既有存储与票 55 的隔离依据保留；本轮从真实批次经 baseline::file_content 核对 50 MB 原字节，没有重跑原生或 OS 隔离验收。                                                |
+| 3：完整保护或明确缺口并阻止批次                 | 新增证明：容量恰上限应完整；读取窗口中同一 inode 等长改写后恢复原 mtime，实际 ctime 改变，批次 Blocked 并登记 ChangedDuringCapture。                                   |
+| 4：恢复依据准确、不以错误版本冒充原版本         | 新增证明：ctime 夹具先验证 dev／inode／size／mtime 相同、ctime 不同及磁盘内容已改变，再断言基线没有该文件版本、ToolCall NotStarted、没有 supervisor 或命令写入副作用。 |
+| 5：失败路径与批次／保护状态可回读               | 两个新增用例均走真实 RunManager → Gateway／Pi SDK 1.4.0 → localhost 假上游 → 写前入口，并回读实际批次与命令结果；原 UI／持久化失败与原生证据、限制保留。               |
+
+最终代码的两个用例为 `a_write_batch_accepts_a_file_of_exactly_fifty_million_bytes`、`a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored`。未变异 [baseline PASS](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/baseline/receipt.json)，两个坏操作符分别由专属批次断言有效杀死：[179 >→>=](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/exact-limit-ge-report.json)、[293 &&→||](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/ctime-or-report.json)。变异与基线的 argv／输入范围／环境一致，不把纯函数测试替代写前校验。[145 份输入 SHA 全部恢复](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/input-restoration.json)，恢复后 [LLVM 插桩 2/2 PASS](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/coverage-tests/receipt.json)。
+
+本轮 mutator 为目标行扫描加两处顺序手工施加／canonical compare，不重复全部 46 点。冻结矩阵的旧 12 个仅工具 K 标签、store 错误列号诊断元数据等价、write_lease:73 编译无效、104 原 57 测 scope 超时及其独立队列单测的有限补证均原样保留；不宣称全部重新 KILLED，不重跑 900 秒已知挂起。最终单一当前 LLVM LCOV 下，改动入口 CRAP：open_batch 6.0、start 5.0，测试 helper finished 1.0／finished_with_poll_limit 4.0，新用例各 1.0；[crapper](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/crapper-final-only.txt)、[dryer 无重复](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/dryer.txt)。
+
+首次命令误用 `--lib` 与两次覆盖构建命令选择错误均保留为无效运行，不追认为产品 RED。首次正常 hook 默认全并发为 703 passed／2 failed／16 ignored：50 MB 用例在 Capturing 时耗尽普通夹具约 15 秒等待；另一处是未改 prices 用例的合成临时数据区锁占用。已只给大文件用例延长到 3,600 次轮询（约 90 秒），其余用例保持 600 次，所有保护断言不变；价格用例未改，具体持锁者未确定。最终正常 [hook 完整 PASS](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/pre-commit-code.txt)，显式 `RUST_TEST_THREADS=4`（Desktop 705 passed／0 failed／16 ignored），与首轮环境区别及受检树见 [code-commit.json](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/code-commit.json)，原失败保留。
+
+新增迁移 0 条，协议／共享接口无变化；并行整合可能接触 `run_manager.rs` 与其 `tests.rs`。未修改 Gateway／票 59、其他票、README／SYNC；没有原生应用、真实默认数据区、真实模型／凭证、签名或 TCC 操作。hook 后一度观察到 platform cwd 的短时 `sleep 60`，未确证具体来源、未发清理信号，随后自然退出；[最终 PPID1 盘点](../deliveries/53-change-batch-baseline/sweep-fix-20261106/checks/final/orphan-audit-final.json) 的本树 cwd／参数候选为 0。只完成本轮补测，票保持 open，原生／Tier A／阶段接受限制沿用原记录，交协调者整合核对后处理。
