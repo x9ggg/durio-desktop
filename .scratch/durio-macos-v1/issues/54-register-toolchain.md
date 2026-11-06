@@ -11,8 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Updated: 2026-11-06（按修正口径重开）
-Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa；合并树检查记录 35a005ae（集成分支 codex/p1-remaining 快进至此）
+Updated: 2026-11-06（冻结存活补覆盖；保持 open）
+Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa；合并树检查记录 35a005ae（集成分支 codex/p1-remaining 快进至此）；重开补覆盖 e9ddcdf9
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -108,3 +108,21 @@ Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa
 - 2026-11-06：候选 `1d17fb81` 的 toolchain 批次在 155 个实际匹配用例的基线上，将 `toolchain.rs:167` 的两个 starts_with 条件从 OR 改为 AND 后仍全过。这会使只在一个方向包含控制路径的候选安装目录不能被该门控拒绝，原位置应同时拒绝包含控制区及位于控制区内部的授权。当前观察是覆盖缺口；尚未观察未变异产品实际放行。原始结果见独立 sweep 的 `mutator-sweep-1/summary/resume-4/toolchain-progress-1.json` 与该项 JSONL 原始输出；等完整批次一并复核。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：按已冻结的工具链复核认领修复。`27029387` 的完整 30 位点中有两个存活：控制路径包含检查、子进程 drop 时的收束。见[对应结论](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-4/README.md)。平台位点另行分清信号失败和有效断言。
+
+## Reopen repair record（2026-11-06，补覆盖，保持 open）
+
+修复分支 `codex/p1-fix-54-sweep`，基线 `a9cc4c5a`，代码提交 `e9ddcdf9`；只补 Toolchain 合成行为测试及证据，三份冻结生产文件与产品候选 `1d17fb81` 逐字一致。详细来源、可复现脚本、首次变异失败及余项见[本轮报告](../deliveries/54-register-toolchain/sweep-repair/report.md)。
+
+| 验收项                                     | 本轮结论与证据                                                                                                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 查看、明确确认、保存、持久化及身份展示   | 沿用原交付；本轮正常 Homebrew 登记作阳性对照，拒绝越界确认后旧登记不变，见 `installation_resources_inside_or_containing_control_data_are_refused` 与 `sweep-repair/checks/coverage/` |
+| 2 使用前核对与缺失／变化诊断               | 沿用原交付；新用例证明确认时重新读取控制资源边界并拒绝，未修改产品核对实现；最终 26 个 Toolchain 合成用例通过                                                                        |
+| 3 随包与项目工具链分离、安装指引           | 沿用原交付；生产代码无变化，相关既有用例在 26 项范围及最终 hook 均通过                                                                                                               |
+| 4 只读资源及控制区边界                     | 新增覆盖合成应用数据、Keychains 的祖先与后代安装根；167 OR→AND 的 canonical 比较 KILLED，见 `sweep-repair/checks/control-comparison.json`                                            |
+| 5 发现、确认、重开、变化、缺失与未执行说明 | 沿用原交付；新增真实 discover future 中止时的单个登录 shell 退出观察，419 `kill_on_drop(false)` 的 canonical 比较 KILLED，见 `sweep-repair/checks/cancel-comparison.json`            |
+
+最终 mutator 为单 worker、60×、本树独占绝对热 target，显式排除危险 fork 风暴用例；26 项基线 PASS，两变异各由预期用例断言失败，无超时／信号／监督器 TERM／BLOCKED。手工比较后简化测试观察 helper，最终 mutator 与 LLVM 覆盖均在最终输入重验。crapper：本轮新增／改动函数为 1／3／5／2，所属生产文件最大 9；dryer ≥0.8 无重复。最终代码提交 `e9ddcdf9` 的 pre-commit 完整 `pnpm check` PASS，原始输出为 `deliveries/54-register-toolchain/sweep-repair/checks/pre-commit-code.txt`。
+
+合并冻结证据后的 44 点分类：41 个实际测试失败、2 个既有等价（存储报错列号、账户缓冲初值）、1 个平台空指针过滤变异 **INVALID（SIGSEGV）**。不把 INVALID 计为 KILLED，也未重跑崩溃变异或故意以无效 C 指针调用宿主。既有有效 K 抽样没有重复。
+
+限制：419 只证明单个 shell 在 future 丢弃时的退出保护；未新增产品取消入口，未声称任意后代组取消已收束，提前 I/O 错误仍未单独注入。无产品行为变更，不新造实现前 RED，原票历史 TDD 偏差保留。无新增迁移、协议或共享接口；未读真实 Keychain、调用真实模型、使用默认数据、签名或改 TCC。本树 mutator 后及最终 PPID 1/cwd 核对无遗留；hook 一度出现的既有 platform `sleep 60` 夹具已自然退出，未发清理信号、未动 `durio-probe.sh`。State 保持 open，Assignee 保留，交协调者整合核对；无新的待授权项。

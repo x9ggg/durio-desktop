@@ -11,3 +11,5 @@
 - 最终 LLVM 只插桩 desktop 测试 crate，26 项合成用例 PASS。新增/修改函数 CRAP：fx=1、控制边界用例=3、取消用例=5、观察 helper=2；所属生产文件所有函数 ≤9。dryer ≥0.8 无重复。既有危险 fork 用例未跑，覆盖报告的 42 仅是该未改测试被排除的结果。
 - mutator/覆盖结束后按 cwd 筛查本树与 worker 的 PPID 1 进程，无遗留，不发清理信号。生产 toolchain.rs 已与 HEAD 一致，未修改平台、协议或迁移。
 - 开始暂存本轮测试与证据，由现有 pre-commit 执行完整 pnpm check；raw 输出另存 checks/pre-commit-code.txt。
+- 代码提交 e9ddcdf9abde75a5f18f8c74f3fc5140707e2edc 的现有 pre-commit 完整 pnpm check PASS；已保存 raw。hook 后曾观察到既有 platform session.rs 夹具 sleep 60（PID 67109）；核对时自然退出，最终本树 PPID 1/cwd 快照为空，未发清理信号。
+- 写本票 open 修复记录与 report.md，列明两点新 K、两个等价和 SIGSEGV INVALID；没有改主题 README/SYNC、平台或产品实现。准备文档检查与记录提交。
