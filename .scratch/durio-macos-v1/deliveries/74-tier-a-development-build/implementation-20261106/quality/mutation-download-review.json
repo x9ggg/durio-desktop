@@ -1,0 +1,1120 @@
+{
+  "baselineByScope": {
+    "files": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-pngwxS/evidence/receipt.json",
+    "runtimeAssets": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-kGIxnC/evidence/receipt.json",
+    "gatewayBundle": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-ppJ0KD/evidence/receipt.json",
+    "stage": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-jTHW2K/evidence/receipt.json"
+  },
+  "counts": {
+    "KILLED": 62,
+    "INVALID_BUILD": 5
+  },
+  "rows": [
+    {
+      "folder": "mutant-0Cj0Oy",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-0Cj0Oy/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "unbundled Gateway dependencies",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-2IprB9",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-2IprB9/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-2PRPz2",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-2PRPz2/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-2Un4rY",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-2Un4rY/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Expected \"actual\" to be strictly unequal to: 0",
+      "killedBy": [
+        "missing frontend workers abort staging without leaving a partial candidate"
+      ]
+    },
+    {
+      "folder": "mutant-2k3F7K",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-2k3F7K/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-3CvIJH",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-3CvIJH/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+      ]
+    },
+    {
+      "folder": "mutant-3L6HgG",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-3L6HgG/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+      ]
+    },
+    {
+      "folder": "mutant-6JM4Kk",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-6JM4Kk/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "not executable",
+      "killedBy": [
+        "runtime identity requires regular executable files and the complete license layout",
+        "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+        "license download and rename failures preserve verified runtime bytes and remove the temporary license",
+        "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair"
+      ]
+    },
+    {
+      "folder": "mutant-6Yg2Wf",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-6Yg2Wf/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "EEXIST:",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files"
+      ]
+    },
+    {
+      "folder": "mutant-7FaxhV",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-7FaxhV/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+      ]
+    },
+    {
+      "folder": "mutant-8hn3QH",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-8hn3QH/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "license text missing",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-98qj7f",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-98qj7f/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-CKEaPz",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-CKEaPz/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Expected values to be strictly deep-equal",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-CmP4nU",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-CmP4nU/evidence",
+      "review": "INVALID_BUILD",
+      "reason": "conservatively excluded: the Gateway bundle build aborted inside esbuild/options; no runtime bundle was exercised",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ..."
+      }
+    },
+    {
+      "folder": "mutant-DLFZ1e",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-DLFZ1e/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "cleanup failed",
+      "killedBy": [
+        "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+      ]
+    },
+    {
+      "folder": "mutant-EmiHFv",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-EmiHFv/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "cleanup failed",
+      "killedBy": [
+        "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+      ]
+    },
+    {
+      "folder": "mutant-EnSwud",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-EnSwud/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-F9jPLk",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-F9jPLk/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOENT:",
+      "killedBy": [
+        "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+        "license download and rename failures preserve verified runtime bytes and remove the temporary license"
+      ]
+    },
+    {
+      "folder": "mutant-JYS6xe",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-JYS6xe/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "runtime identity requires regular executable files and the complete license layout"
+      ]
+    },
+    {
+      "folder": "mutant-KFtR2W",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-KFtR2W/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "The \"path\" argument must be of type string",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-KVXsHj",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-KVXsHj/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOENT:",
+      "killedBy": [
+        "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+        "license download and rename failures preserve verified runtime bytes and remove the temporary license"
+      ]
+    },
+    {
+      "folder": "mutant-KzSw5Q",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-KzSw5Q/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "license text missing",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-LzjVRv",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-LzjVRv/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "runtime identity requires regular executable files and the complete license layout"
+      ]
+    },
+    {
+      "folder": "mutant-M6smSl",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-M6smSl/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-MfHGe0",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-MfHGe0/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-MhftzU",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-MhftzU/evidence",
+      "review": "INVALID_BUILD",
+      "reason": "conservatively excluded: the Gateway bundle build aborted inside esbuild/options; no runtime bundle was exercised",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ..."
+      }
+    },
+    {
+      "folder": "mutant-NK6V3E",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-NK6V3E/evidence",
+      "review": "INVALID_BUILD",
+      "reason": "conservatively excluded: the Gateway bundle build aborted inside esbuild/options; no runtime bundle was exercised",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/package.json\n    ..."
+      }
+    },
+    {
+      "folder": "mutant-R9AlKF",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-R9AlKF/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "bundle exited 1 before handshake",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-SmAw6i",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-SmAw6i/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-SsN4Lj",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-SsN4Lj/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-Sx7cMT",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-Sx7cMT/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "cleanup failed",
+      "killedBy": [
+        "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+      ]
+    },
+    {
+      "folder": "mutant-VZFUD1",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-VZFUD1/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "not executable",
+      "killedBy": [
+        "runtime identity requires regular executable files and the complete license layout",
+        "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+        "license download and rename failures preserve verified runtime bytes and remove the temporary license",
+        "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair"
+      ]
+    },
+    {
+      "folder": "mutant-VaRtbm",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-VaRtbm/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-WmXzMt",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "files",
+      "changedInputs": [
+        "scripts/tier-a/files.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-WmXzMt/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "cleanup failed",
+      "killedBy": [
+        "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+        "license download and rename failures preserve verified runtime bytes and remove the temporary license",
+        "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair"
+      ]
+    },
+    {
+      "folder": "mutant-XOWS09",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-XOWS09/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+      ]
+    },
+    {
+      "folder": "mutant-XboRkz",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-XboRkz/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOENT:",
+      "killedBy": [
+        "a failed Gateway compilation reports the compiler error and discards the partial resource directory",
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-Y5ehNa",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-Y5ehNa/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-YmsZxh",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-YmsZxh/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+      ]
+    },
+    {
+      "folder": "mutant-ZHKOHn",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-ZHKOHn/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair"
+      ]
+    },
+    {
+      "folder": "mutant-ZeekT3",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-ZeekT3/evidence",
+      "review": "INVALID_BUILD",
+      "reason": "conservatively excluded: the Gateway bundle build aborted inside esbuild/options; no runtime bundle was exercised",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ..."
+      }
+    },
+    {
+      "folder": "mutant-aZJ3l6",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-aZJ3l6/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Cannot read properties of undefined",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-bjs1pm",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "files",
+      "changedInputs": [
+        "scripts/tier-a/files.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-bjs1pm/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a failed download preserves its first HTTP error when temporary cleanup also fails",
+        "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+      ]
+    },
+    {
+      "folder": "mutant-c85hL9",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-c85hL9/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-ccCSk8",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-ccCSk8/evidence",
+      "review": "INVALID_BUILD",
+      "reason": "conservatively excluded: the Gateway bundle build aborted inside esbuild/options; no runtime bundle was exercised",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    Build failed with 1 error:\n    error: Cannot use \"external\" without \"bundle\""
+      }
+    },
+    {
+      "folder": "mutant-dGsN0T",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "files",
+      "changedInputs": [
+        "scripts/tier-a/files.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-dGsN0T/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "EEXIST:",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded",
+        "publication and cleanup permission failures retain the first rename failure and identify residual files"
+      ]
+    },
+    {
+      "folder": "mutant-i28Ijk",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-i28Ijk/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-iAhk87",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-iAhk87/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "missing asset",
+      "killedBy": [
+        "runtime verification refuses a replaced Node even when it reports the pinned version",
+        "runtime identity requires regular executable files and the complete license layout"
+      ]
+    },
+    {
+      "folder": "mutant-j9wkfs",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-j9wkfs/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-mCyKHD",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-mCyKHD/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-mFjAT8",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-mFjAT8/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-nRrHZ3",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "files",
+      "changedInputs": [
+        "scripts/tier-a/files.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-nRrHZ3/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "asset is not a regular file",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded",
+        "publication and cleanup permission failures retain the first rename failure and identify residual files"
+      ]
+    },
+    {
+      "folder": "mutant-o8APv8",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-o8APv8/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-oLqyfj",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "files",
+      "changedInputs": [
+        "scripts/tier-a/files.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-oLqyfj/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "EEXIST:",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded",
+        "publication and cleanup permission failures retain the first rename failure and identify residual files"
+      ]
+    },
+    {
+      "folder": "mutant-owECli",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-owECli/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "unbundled Gateway dependencies",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-pDDiax",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-pDDiax/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "license text missing",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-pS8gON",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "gatewayBundle",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-pS8gON/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "unbundled Gateway dependencies",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-pzmP5L",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-pzmP5L/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair"
+      ]
+    },
+    {
+      "folder": "mutant-rcgTp3",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-rcgTp3/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-rsKk8z",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "files",
+      "changedInputs": [
+        "scripts/tier-a/files.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-rsKk8z/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "cleanup failed",
+      "killedBy": [
+        "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+        "license download and rename failures preserve verified runtime bytes and remove the temporary license",
+        "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair"
+      ]
+    },
+    {
+      "folder": "mutant-vCeWJx",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-vCeWJx/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "unsupported resource manifest schema",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files"
+      ]
+    },
+    {
+      "folder": "mutant-vGmblP",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-vGmblP/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-vpmeQP",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-vpmeQP/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-xkqfZR",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-xkqfZR/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-y0v5h7",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-y0v5h7/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-yWNq2x",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-yWNq2x/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOTEMPTY",
+      "killedBy": [
+        "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+      ]
+    },
+    {
+      "folder": "mutant-yvEmxw",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "stage",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-yvEmxw/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-zw8KlJ",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "scope": "runtimeAssets",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-zw8KlJ/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "runtime verification refuses a replaced Node even when it reports the pinned version"
+      ]
+    }
+  ],
+  "uncovered": "0 current mutation sites; original download/install/cleanup sites now exercised through local HTTP and filesystem faults",
+  "earlierCriticalHash": "critical-hash-comparison.json",
+  "policy": "Raw tool 67K is not the conclusion. 62 completed behavioral TAP failures pass project compare; five esbuild-aborted cases remain INVALID_BUILD; zero uncovered sites, timeout kills, invalid drivers or survivors."
+}

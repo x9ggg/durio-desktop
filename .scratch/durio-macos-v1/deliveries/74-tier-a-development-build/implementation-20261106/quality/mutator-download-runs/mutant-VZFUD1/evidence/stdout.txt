@@ -1,0 +1,114 @@
+TAP version 13
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+ok 1 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 84.602167
+  type: 'test'
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+not ok 2 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 96.153166
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.test.ts:31:1'
+  failureType: 'testCodeFailure'
+  error: 'Node: asset is not executable: /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/apps/desktop/sidecars/node/bin/node'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:58:13)
+    verifyRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:63:58)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.test.ts:42:5)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+not ok 3 - verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+  ---
+  duration_ms: 108.925916
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:9:1'
+  failureType: 'testCodeFailure'
+  error: 'Fixture runtime: asset is not executable: /private/tmp/durio-assets-NVgHYp/path with spaces/nested/sidecars/fixture/bin/node'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:58:13)
+    verifyRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:63:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:166:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:14:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+ok 4 - HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+  ---
+  duration_ms: 151.443667
+  type: 'test'
+  ...
+# Subtest: license download and rename failures preserve verified runtime bytes and remove the temporary license
+not ok 5 - license download and rename failures preserve verified runtime bytes and remove the temporary license
+  ---
+  duration_ms: 109.041916
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:81:1'
+  failureType: 'testCodeFailure'
+  error: 'Fixture runtime: asset is not executable: /private/tmp/durio-assets-hM4G8R/sidecars/fixture/bin/node'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:58:13)
+    verifyRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:63:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:166:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:86:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+not ok 6 - an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+  ---
+  duration_ms: 98.229125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:112:1'
+  failureType: 'testCodeFailure'
+  error: 'Fixture runtime: asset is not executable: /private/tmp/durio-assets-igR0dn/sidecars/fixture/bin/node'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:58:13)
+    verifyRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:63:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:166:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:118:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the production CLI rejects catalog overrides and its default curl refuses local HTTP
+ok 7 - the production CLI rejects catalog overrides and its default curl refuses local HTTP
+  ---
+  duration_ms: 174.73025
+  type: 'test'
+  ...
+# Subtest: a failed download preserves its first HTTP error when temporary cleanup also fails
+ok 8 - a failed download preserves its first HTTP error when temporary cleanup also fails
+  ---
+  duration_ms: 84.747583
+  type: 'test'
+  ...
+# Subtest: a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+ok 9 - a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+  ---
+  duration_ms: 87.330042
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 5
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 918.488917

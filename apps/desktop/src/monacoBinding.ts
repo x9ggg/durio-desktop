@@ -14,6 +14,7 @@ import {
   type Snapshot,
 } from './editorView.ts';
 import { monaco } from './monaco.ts';
+import { codeFont } from './font.ts';
 import { selectionFrom, type Selection } from './turnContextView.ts';
 
 type Model = { generation: number; model: monaco.editor.ITextModel; listener: monaco.IDisposable };
@@ -57,7 +58,12 @@ export class MonacoBinding {
 
   /** 在 `container` 中建编辑器；⌘S 保存当前标签；诊断变化时交回当前模型的诊断。返回清理函数。 */
   mount(container: HTMLElement, onMarkers: (markers: Marker[]) => void): () => void {
-    const ed = monaco.editor.create(container, { automaticLayout: true, minimap: { enabled: false }, fontSize: 13 });
+    const ed = monaco.editor.create(container, {
+      automaticLayout: true,
+      minimap: { enabled: false },
+      fontSize: 13,
+      fontFamily: codeFont(),
+    });
     ed.updateOptions({ accessibilitySupport: 'auto' });
     ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => this.save(this.active));
     const markers = monaco.editor.onDidChangeMarkers(() => onMarkers(readMarkers(ed.getModel())));
@@ -112,6 +118,7 @@ export class MonacoBinding {
       useInlineViewWhenSpaceIsLimited: false,
       minimap: { enabled: false },
       fontSize: 13,
+      fontFamily: codeFont(),
     });
     diff.setModel({ original, modified: entry.model });
     return () => {

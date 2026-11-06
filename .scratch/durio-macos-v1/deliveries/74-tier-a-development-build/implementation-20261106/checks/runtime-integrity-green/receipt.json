@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop",
+  "git": {
+    "head": "44e162b285f8879ac50d7baf04ca60cf0b362cf1",
+    "branch": "codex/p1-74-tier-a"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T16:01:25.373Z",
+  "finishedAt": "2026-11-06T16:01:25.594Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/tier-a/runtimeAssets.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "scripts/fetch-sidecars.mjs",
+      "scripts/tier-a"
+    ],
+    "expectedTests": [
+      "runtime verification refuses a replaced Node even when it reports the pinned version"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node v26.13.0; temporary synthetic HOME/assets; no credentials or real application data"
+  },
+  "inputs": {
+    "scripts/fetch-sidecars.mjs": "3433db3d990f342078f149e08335ddc3e76b33ee747e893e92960d6280da94a7",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "9eb95c633114d1c58a9b92eaa0941be3bb5ea959dea3a358280de1a474ed304d",
+    "scripts/tier-a/runtimeAssets.ts": "9d803d2307ca6dfd20e1718d0d6c03c83ffe6053fd792a34f2120e0ad8cd0004"
+  },
+  "inputsAfter": {
+    "scripts/fetch-sidecars.mjs": "3433db3d990f342078f149e08335ddc3e76b33ee747e893e92960d6280da94a7",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "9eb95c633114d1c58a9b92eaa0941be3bb5ea959dea3a358280de1a474ed304d",
+    "scripts/tier-a/runtimeAssets.ts": "9d803d2307ca6dfd20e1718d0d6c03c83ffe6053fd792a34f2120e0ad8cd0004"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "runtime verification refuses a replaced Node even when it reports the pinned version": "passed"
+  },
+  "artifacts": {
+    "plan.json": "e50e2422ae8106ad483c9234bd75219def3831d88bff83da98ab309a53aa5619",
+    "stdout.txt": "fee82cef9966ed4fd33fb0665a34a170618a5f7c46d6dac8a24b526b92c52051",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

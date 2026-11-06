@@ -1,0 +1,42 @@
+{
+  "crapper": {
+    "argv": [
+      "/Users/nineofour/.local/bin/crapper",
+      "--use-existing-coverage",
+      "--threshold",
+      "9.99",
+      "scripts/tier-a/runtimeAssets.ts",
+      "scripts/tier-a/files.ts",
+      "scripts/tier-a/gatewayBundle.ts",
+      "scripts/tier-a/stage.ts",
+      "apps/desktop/src/font.ts"
+    ],
+    "exitCode": 0,
+    "maximumCrap": 7.765625
+  },
+  "dryer": {
+    "argv": [
+      "/Users/nineofour/.local/bin/dryer",
+      "--threshold",
+      "0.8",
+      "scripts/tier-a/runtimeAssets.ts",
+      "scripts/tier-a/files.ts",
+      "scripts/tier-a/gatewayBundle.ts",
+      "scripts/tier-a/stage.ts",
+      "apps/desktop/src/font.ts"
+    ],
+    "exitCode": 0,
+    "duplicatesAtOrAboveThreshold": 0
+  },
+  "mutator": {
+    "actualPerScopeArgv": "mutator-download-processes.json",
+    "rawOuterReceipt": "../checks/mutator-downloads/receipt.json",
+    "strictReview": "mutation-download-review.json"
+  },
+  "sourceSha256": {
+    "scripts/tier-a/runtimeAssets.ts": "6a75da334045f7f6454289ee1243cc3fd7aec5dd541daa1b0339452626b5abe4",
+    "scripts/tier-a/files.ts": "a173ed63eff9fd1f9e76f9161e72db6f3daba839dfe2f3f668624bb5448c42d1",
+    "scripts/tier-a/gatewayBundle.ts": "b5eb894bc4acc3b8383d2290b0dd493fa87dd5d29c2fd08a0f0f581c5a991358",
+    "scripts/tier-a/stage.ts": "7c2e2923b8359a4bde802d7f35f189314e2c6bf355e7e7b18aa2e659fdea1d7b"
+  }
+}

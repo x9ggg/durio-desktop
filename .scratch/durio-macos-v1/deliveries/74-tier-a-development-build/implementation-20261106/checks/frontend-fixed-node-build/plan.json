@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "pnpm",
+    "--filter",
+    "@durio/desktop",
+    "build"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/public",
+    "apps/desktop/index.html",
+    "apps/desktop/vite.config.ts",
+    "apps/desktop/package.json",
+    "packages/protocol/src/index.ts",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 120000,
+  "environment": "fixed Node v26.13.0 by PATH prefix; pnpm 12.16.1; current 9f024e source with 51 integrated; frontend production build only, no native app/signature/default data"
+}

@@ -1,0 +1,60 @@
+TAP version 13
+# Subtest: a relocated production Gateway reports the actual adapter and Pi SDK versions
+ok 1 - a relocated production Gateway reports the actual adapter and Pi SDK versions
+  ---
+  duration_ms: 2346.678375
+  type: 'test'
+  ...
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+ok 2 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 171.897208
+  type: 'test'
+  ...
+# Subtest: runtime identity requires a regular file and cached official bytes can be reverified without network
+ok 3 - runtime identity requires a regular file and cached official bytes can be reverified without network
+  ---
+  duration_ms: 1224.035667
+  type: 'test'
+  ...
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+ok 4 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 6249.496292
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 5 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 483.52
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 6 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 458.920709
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7544.687791
+# start of coverage report
+# -----------------------------------------------------------------------------------------
+# file               | line % | branch % | funcs % | uncovered lines
+# -----------------------------------------------------------------------------------------
+# scripts            |        |          |         | 
+#  tier-a            |        |          |         | 
+#   files.ts         | 100.00 |    90.91 |  100.00 | 
+#   gatewayBundle.ts |  95.00 |    86.21 |  100.00 | 122-123 190-192 196-200
+#   runtimeAssets.ts |  68.00 |    83.78 |   81.25 | 79-99 101-108 110-126 132-133 141-148
+#   stage.ts         |  98.96 |    73.81 |  100.00 | 39-40
+# -----------------------------------------------------------------------------------------
+# all files          |  88.61 |    82.43 |   95.00 | 
+# -----------------------------------------------------------------------------------------
+# end of coverage report

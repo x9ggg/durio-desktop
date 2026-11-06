@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/baseline-laYFSF/evidence/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-O91wol/evidence/receipt.json",
+  "changedInputs": [
+    "scripts/tier-a/files.ts"
+  ],
+  "failureContains": [
+    "EEXIST:"
+  ]
+}

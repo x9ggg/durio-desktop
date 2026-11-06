@@ -20,6 +20,7 @@ import {
   type WorkspaceView,
 } from '@durio/protocol';
 import { DOT } from './runView.ts';
+import { codeFont } from './font.ts';
 import {
   followScreen,
   followTerminals,
@@ -293,7 +294,12 @@ function useScreen(
   const [view, setView] = useState<ScreenView>();
   const instanceId = terminal.instance.instanceId;
   useEffect(() => {
-    const term = new Terminal({ rows: size.rows, cols: size.cols, disableStdin: !terminal.pty });
+    const term = new Terminal({
+      rows: size.rows,
+      cols: size.cols,
+      disableStdin: !terminal.pty,
+      fontFamily: codeFont(),
+    });
     term.open(host.current!);
     const next = followScreen(instanceId, terminal.pty, {
       write: (bytes) => term.write(bytes),

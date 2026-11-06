@@ -1,0 +1,44 @@
+KILLED    scripts/tier-a/stage.ts:25 < -> <=
+KILLED    scripts/tier-a/stage.ts:25 || -> &&
+KILLED    scripts/tier-a/stage.ts:26 0 -> 1
+KILLED    scripts/tier-a/stage.ts:26 !== -> ===
+KILLED    scripts/tier-a/stage.ts:26 || -> &&
+KILLED    scripts/tier-a/stage.ts:27 !== -> ===
+KILLED    scripts/tier-a/stage.ts:27 || -> &&
+KILLED    scripts/tier-a/stage.ts:28 !== -> ===
+KILLED    scripts/tier-a/stage.ts:35 delete !
+KILLED    scripts/tier-a/stage.ts:40 delete !
+KILLED    scripts/tier-a/stage.ts:40 && -> ||
+KILLED    scripts/tier-a/stage.ts:47 || -> &&
+KILLED    scripts/tier-a/stage.ts:60 delete !
+KILLED    scripts/tier-a/stage.ts:71 0 -> 1
+KILLED    scripts/tier-a/stage.ts:71 !== -> ===
+KILLED    scripts/tier-a/stage.ts:71 && -> ||
+KILLED    scripts/tier-a/stage.ts:71 delete !
+KILLED    scripts/tier-a/stage.ts:77 !== -> ===
+KILLED    scripts/tier-a/stage.ts:84 !== -> ===
+KILLED    scripts/tier-a/stage.ts:84 || -> &&
+KILLED    scripts/tier-a/stage.ts:84 !== -> ===
+KILLED    scripts/tier-a/stage.ts:95 === -> !==
+KILLED    scripts/tier-a/stage.ts:110 delete !
+KILLED    scripts/tier-a/stage.ts:144 true -> false
+KILLED    scripts/tier-a/stage.ts:158 1 -> 0
+KILLED    scripts/tier-a/stage.ts:172 !== -> ===
+KILLED    scripts/tier-a/stage.ts:172 1 -> 0
+Function               Namespace             Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------
+copyDirectory          scripts.tier-a.stage       0         0          0      0    n/a
+tauriConfig            scripts.tier-a.stage       0         0          0      0    n/a
+verifyFiles            scripts.tier-a.stage       0         0          0      0    n/a
+assertArm64Executable  scripts.tier-a.stage       8         0          0      8 100.0%
+copyFrontendLicenses   scripts.tier-a.stage       1         0          0      1 100.0%
+copyRuntimes           scripts.tier-a.stage       1         0          0      1 100.0%
+safeFile               scripts.tier-a.stage       1         0          0      1 100.0%
+stageResources         scripts.tier-a.stage       2         0          0      2 100.0%
+validateFrontend       scripts.tier-a.stage       3         0          0      3 100.0%
+validateInputs         scripts.tier-a.stage       4         0          0      4 100.0%
+validateOutputLocation scripts.tier-a.stage       4         0          0      4 100.0%
+verifyInventory        scripts.tier-a.stage       1         0          0      1 100.0%
+verifyStaged           scripts.tier-a.stage       2         0          0      2 100.0%
+---------------------------------------------------------------------------------------
+Total                                            27         0          0     27  100.0%

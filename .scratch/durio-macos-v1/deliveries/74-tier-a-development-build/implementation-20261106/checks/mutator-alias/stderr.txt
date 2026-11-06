@@ -1,0 +1,4 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.metrics/mutate/scripts.tier-a.files.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.metrics/mutate/scripts.tier-a.gatewayBundle.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.metrics/mutate/scripts.tier-a.runtimeAssets.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.metrics/mutate/scripts.tier-a.stage.edn

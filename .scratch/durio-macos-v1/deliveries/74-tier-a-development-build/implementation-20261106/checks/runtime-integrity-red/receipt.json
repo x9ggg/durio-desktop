@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop",
+  "git": {
+    "head": "44e162b285f8879ac50d7baf04ca60cf0b362cf1",
+    "branch": "codex/p1-74-tier-a"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:55:41.300Z",
+  "finishedAt": "2026-11-06T15:55:41.505Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/tier-a/runtimeAssets.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "scripts/fetch-sidecars.mjs",
+      "scripts/tier-a"
+    ],
+    "expectedTests": [
+      "runtime verification refuses a replaced Node even when it reports the pinned version"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node v26.13.0; temporary synthetic HOME/assets; no credentials or real application data"
+  },
+  "inputs": {
+    "scripts/fetch-sidecars.mjs": "67791514e8a4b2b7827d8e9646162753b0d6b84c500f5219ef632fb5e28f0b21",
+    "scripts/tier-a/runtimeAssets.test.ts": "9eb95c633114d1c58a9b92eaa0941be3bb5ea959dea3a358280de1a474ed304d"
+  },
+  "inputsAfter": {
+    "scripts/fetch-sidecars.mjs": "67791514e8a4b2b7827d8e9646162753b0d6b84c500f5219ef632fb5e28f0b21",
+    "scripts/tier-a/runtimeAssets.test.ts": "9eb95c633114d1c58a9b92eaa0941be3bb5ea959dea3a358280de1a474ed304d"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "runtime verification refuses a replaced Node even when it reports the pinned version": "failed"
+  },
+  "artifacts": {
+    "plan.json": "559e300db00ffa518b32f5268c637a78361040eae8e151837fd820383d023581",
+    "stdout.txt": "3cb9315ea7b64aa16cbfe5ae464c2b0dbe4354f88471840ff6ea3ba6213b86fa",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

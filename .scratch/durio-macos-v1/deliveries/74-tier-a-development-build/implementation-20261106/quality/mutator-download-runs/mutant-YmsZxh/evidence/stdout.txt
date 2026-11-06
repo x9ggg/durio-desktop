@@ -1,0 +1,192 @@
+TAP version 13
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+not ok 1 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 81.810375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.test.ts:11:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Node.*sha256 mismatch/. Input:
+    
+    'Node: asset is not a regular file: /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-runtime assets-YrliKz/node/bin/node\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Node: asset is not a regular file: /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-runtime assets-YrliKz/node/bin/node
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.test.ts:24:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+not ok 2 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 1.279542
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.test.ts:31:1'
+  failureType: 'testCodeFailure'
+  error: 'fixture: asset is not a regular file: /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-asset-kind-zICV3H/source'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:44:39)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.test.ts:37:5)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+not ok 3 - verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+  ---
+  duration_ms: 82.165708
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:9:1'
+  failureType: 'testCodeFailure'
+  error: 'Fixture runtime: asset is not a regular file: /private/tmp/durio-assets-Yvyx2d/path with spaces/nested/sidecars/.download-tLtxOU/archive.tar.gz'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:44:39)
+    download (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:103:3)
+    installArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:119:5)
+    ensureArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:139:5)
+    ensureArchives (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:188:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:164:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:14:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+not ok 4 - HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+  ---
+  duration_ms: 108.331666
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:35:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /sha256 mismatch/. Input:
+    
+    'Error: Fixture runtime: asset is not a regular file: /private/tmp/durio-assets-ZGlIOl/failure-2/.download-ejvjng/archive.tar.gz'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'Fixture runtime: asset is not a regular file: /private/tmp/durio-assets-ZGlIOl/failure-2/.download-ejvjng/archive.tar.gz'
+  stack: |-
+    verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:44:39)
+    download (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:103:3)
+    installArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:119:5)
+    ensureArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:139:5)
+    ensureArchives (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:188:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:164:3)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:69:27
+    getActual (node:assert:580:5)
+    strict.throws (node:assert:728:24)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:69:14)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:69:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: license download and rename failures preserve verified runtime bytes and remove the temporary license
+not ok 5 - license download and rename failures preserve verified runtime bytes and remove the temporary license
+  ---
+  duration_ms: 88.499625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:81:1'
+  failureType: 'testCodeFailure'
+  error: 'Fixture runtime: asset is not a regular file: /private/tmp/durio-assets-joEz2f/sidecars/.download-2vOMZN/archive.tar.gz'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:44:39)
+    download (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:103:3)
+    installArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:119:5)
+    ensureArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:139:5)
+    ensureArchives (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:188:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:164:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:86:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+not ok 6 - an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+  ---
+  duration_ms: 78.47375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:112:1'
+  failureType: 'testCodeFailure'
+  error: 'Fixture runtime: asset is not a regular file: /private/tmp/durio-assets-pYMVcZ/sidecars/.download-jAuKxn/archive.tar.gz'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:44:39)
+    download (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:103:3)
+    installArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:119:5)
+    ensureArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:139:5)
+    ensureArchives (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:188:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:164:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:118:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the production CLI rejects catalog overrides and its default curl refuses local HTTP
+ok 7 - the production CLI rejects catalog overrides and its default curl refuses local HTTP
+  ---
+  duration_ms: 157.291
+  type: 'test'
+  ...
+# Subtest: a failed download preserves its first HTTP error when temporary cleanup also fails
+ok 8 - a failed download preserves its first HTTP error when temporary cleanup also fails
+  ---
+  duration_ms: 81.080292
+  type: 'test'
+  ...
+# Subtest: a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+not ok 9 - a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+  ---
+  duration_ms: 73.79575
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:188:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^cleanup failed for /. Input:
+    
+    "Fixture runtime: asset is not a regular file: /private/tmp/durio-assets-5vY1CZ/sidecars/.download-qeNRV1/archive.tar.gz; cleanup failed for /private/tmp/durio-assets-5vY1CZ/sidecars/.download-qeNRV1: ENOTEMPTY, Directory not empty: '/private/tmp/durio-assets-5vY1CZ/sidecars/.download-qeNRV1'"
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: "Fixture runtime: asset is not a regular file: /private/tmp/durio-assets-5vY1CZ/sidecars/.download-qeNRV1/archive.tar.gz; cleanup failed for /private/tmp/durio-assets-5vY1CZ/sidecars/.download-qeNRV1: ENOTEMPTY, Directory not empty: '/private/tmp/durio-assets-5vY1CZ/sidecars/.download-qeNRV1'"
+  operator: 'match'
+  stack: |-
+    Object.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:205:16)
+    expectedException (node:assert:547:17)
+    expectsError (node:assert:672:21)
+    strict.throws (node:assert:728:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:202:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 2
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 775.921125

@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（74独立资源切片认领；整票仍等待73及具体候选授权）
-Updated: 2026-11-06（独立资源切片认领，保留73前置）
+Updated: 2026-11-07（独立资源实施与Node核验，保留73前置）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -59,3 +59,13 @@ Updated: 2026-11-06（独立资源切片认领，保留73前置）
 ## 独立资源实施（2026-11-06）
 
 沿用用户已授权先推进不受前置影响部分：fresh implement74_tier_a 在独立工作树准备固定运行时来源/许可/哈希、Gateway生产bundle、资源staging、字体与静态布局、对应Node行为回归及质量检查。先正常FF集成的纯归档/状态更新，不复制51/73未提交产品。当前不改73退出接线或Host/main生命周期，不启动原生应用、Rust大构建或真实签名/凭证/TCC动作；后续依73合入与协调者检查窗口继续。整票不标完成，父47/76不关闭。
+
+## 独立资源实施记录（2026-11-07）
+
+fresh implement74_tier_a 在独占分支 `codex/p1-74-tier-a` 实施固定官方 Node/Codex 的归档及入包文件摘要/许可、真正的 Gateway ESM bundle/Pi运行时资产、资源 staging、同源 worker CSP、Info.plist、最小 entitlements 与 Geist Mono/OFL 接线。[实施报告](../deliveries/74-tier-a-development-build/implementation-20261106/RESULT.md)及[日志](../deliveries/74-tier-a-development-build/implementation-20261106/LOG.md)保留首个 RED、失败/无效轮次、源码与原始检查。
+
+Node 当前18项行为通过；真实 Mutator 按相关scope复核为62有效K、5在esbuild构建阶段终止的INVALID_BUILD，不计作可运行候选；原下载/安装/失败清理未覆盖点已通过本机HTTP、真实curl/tar和自有临时文件权限故障补足，当前无未覆盖变异点、存活或timeout。Crapper最大7.8，Dryer无>=0.8重复。未把这些结果扩成WebView/原生/签名验收。
+
+本树已正常合入51及合成TLS授权记录至 `9f024e59`；监督器在协调者独占窗口内从本树真实重编，正在完成unsigned staging与正常提交hook。未启动.app、未签名、未读真实默认开发数据/cache或Keychain/TCC；73前置、五步启动/Host接线及最终具体候选专项授权仍保留，74不关闭。
+
+- 2026-11-07：协调复核发现output父目录symlink alias可隐藏资源源树嵌套，有限RED→GREEN已修复；受影响stage8项/路径函数5个有效K通过，其余函数体SHA复用范围及300文件unsigned复验见implementation交付。normal hook仍等串行窗口，整票保持open。

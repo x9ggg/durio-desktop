@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-pngwxS/evidence/receipt.json",
+    "sha256": "6f60faff6a15dfe9b00bbc51ae6b6f3d2b69d32c8e0087d18aff4fc767868e2a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-rsKk8z/evidence/receipt.json",
+    "sha256": "ff83b4f1be28f0384dd741a61fdf93f9fd7c0ef9c6101eb180f123ad80152b97"
+  },
+  "actualChanges": [
+    "scripts/tier-a/files.ts"
+  ],
+  "failureContains": [
+    "cleanup failed"
+  ],
+  "killedBy": [
+    "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+    "license download and rename failures preserve verified runtime bytes and remove the temporary license",
+    "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair"
+  ]
+}

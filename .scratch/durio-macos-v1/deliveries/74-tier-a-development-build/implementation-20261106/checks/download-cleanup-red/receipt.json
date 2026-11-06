@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop",
+  "git": {
+    "head": "44e162b285f8879ac50d7baf04ca60cf0b362cf1",
+    "branch": "codex/p1-74-tier-a"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T16:58:11.575Z",
+  "finishedAt": "2026-11-06T16:58:11.814Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/tier-a/runtimeInstall.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "scripts/tier-a",
+      "scripts/fetch-sidecars.mjs",
+      "package.json",
+      "pnpm-lock.yaml"
+    ],
+    "expectedTests": [
+      "a failed download preserves its first HTTP error when temporary cleanup also fails"
+    ],
+    "timeoutMs": 30000,
+    "environment": "fixed Node, real curl/tar and independent local HTTP child; synthetic catalog via library-only IO seam; own temp directory permissions fault; no TLS cert/trust/signature/real credentials/default data"
+  },
+  "inputs": {
+    "package.json": "e848130ae604ed1250c533440f3dffc55ed1a315aa590aca77167d7d01548d05",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "scripts/fetch-sidecars.mjs": "3bbec4a7a9af822e0d9ad8466d8e903d75d65e8d39b12eb576c6eece7e8ab1d2",
+    "scripts/tier-a/files.ts": "31fa2188fae021942bff4e6c1ca989dd09451e0e854555dcfc167a7d8f945d0f",
+    "scripts/tier-a/fixtures/asset-server.mjs": "36f7c82b5e38195061e437ed139f6a842bdfb75fa734981a5f42e9f1bc09abe0",
+    "scripts/tier-a/fixtures/assets.ts": "bbc50afffc8d6889c5c2381cbe08dd6a7532bcfdd17c6392ef490280f6f97749",
+    "scripts/tier-a/gatewayBundle.test.ts": "abda1873b4d9b818737f3deea54a42e99d23217c1770341abcfe952ea83a8e73",
+    "scripts/tier-a/gatewayBundle.ts": "3acd4326181dba5c7617054a69adc62aa9b6adc21aff20911ee59f9f1f89a5f1",
+    "scripts/tier-a/licenses/data-uri-to-buffer-MIT.txt": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9",
+    "scripts/tier-a/licenses/pi-MIT.txt": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+    "scripts/tier-a/licenses/sources.json": "9115bb868d7dfb8faec7a6ac343dc654dd0a16105eefd72d19a57ad8fe813707",
+    "scripts/tier-a/licenses/standardwebhooks-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "432a5142198d3f85bacb171f0b905bc46d3e66ee08875a72c5f0c7321e838a62",
+    "scripts/tier-a/runtimeAssets.ts": "7c7f01b7f6e615a5fbc55c0f663dcdac2c1dcacdfce3466cb41f44973a104887",
+    "scripts/tier-a/runtimeInstall.test.ts": "f774ccdf2262dca7d1b03e51370dc68dfd37cd2fdfe30efedd9935cea9678df4",
+    "scripts/tier-a/stage.test.ts": "4bbe415e1e9db70d012a81e0ad92aa9c1786d651cca3f7ef066e0c35e76beacc",
+    "scripts/tier-a/stage.ts": "b2edbcd5698293168758b1640165efb0fc0e2311341094d92158c773c39fe75d",
+    "scripts/tier-a/tsconfig.json": "451f1242e6e4d8916ef5f2f1a6750ab2256a7dc81e11333bef05df74decb8fc9"
+  },
+  "inputsAfter": {
+    "package.json": "e848130ae604ed1250c533440f3dffc55ed1a315aa590aca77167d7d01548d05",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "scripts/fetch-sidecars.mjs": "3bbec4a7a9af822e0d9ad8466d8e903d75d65e8d39b12eb576c6eece7e8ab1d2",
+    "scripts/tier-a/files.ts": "31fa2188fae021942bff4e6c1ca989dd09451e0e854555dcfc167a7d8f945d0f",
+    "scripts/tier-a/fixtures/asset-server.mjs": "36f7c82b5e38195061e437ed139f6a842bdfb75fa734981a5f42e9f1bc09abe0",
+    "scripts/tier-a/fixtures/assets.ts": "bbc50afffc8d6889c5c2381cbe08dd6a7532bcfdd17c6392ef490280f6f97749",
+    "scripts/tier-a/gatewayBundle.test.ts": "abda1873b4d9b818737f3deea54a42e99d23217c1770341abcfe952ea83a8e73",
+    "scripts/tier-a/gatewayBundle.ts": "3acd4326181dba5c7617054a69adc62aa9b6adc21aff20911ee59f9f1f89a5f1",
+    "scripts/tier-a/licenses/data-uri-to-buffer-MIT.txt": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9",
+    "scripts/tier-a/licenses/pi-MIT.txt": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+    "scripts/tier-a/licenses/sources.json": "9115bb868d7dfb8faec7a6ac343dc654dd0a16105eefd72d19a57ad8fe813707",
+    "scripts/tier-a/licenses/standardwebhooks-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "432a5142198d3f85bacb171f0b905bc46d3e66ee08875a72c5f0c7321e838a62",
+    "scripts/tier-a/runtimeAssets.ts": "7c7f01b7f6e615a5fbc55c0f663dcdac2c1dcacdfce3466cb41f44973a104887",
+    "scripts/tier-a/runtimeInstall.test.ts": "f774ccdf2262dca7d1b03e51370dc68dfd37cd2fdfe30efedd9935cea9678df4",
+    "scripts/tier-a/stage.test.ts": "4bbe415e1e9db70d012a81e0ad92aa9c1786d651cca3f7ef066e0c35e76beacc",
+    "scripts/tier-a/stage.ts": "b2edbcd5698293168758b1640165efb0fc0e2311341094d92158c773c39fe75d",
+    "scripts/tier-a/tsconfig.json": "451f1242e6e4d8916ef5f2f1a6750ab2256a7dc81e11333bef05df74decb8fc9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "a failed download preserves its first HTTP error when temporary cleanup also fails": "failed"
+  },
+  "artifacts": {
+    "plan.json": "c4f4d361c4a17413d0e63794fb66b4616b82896154848933b5f23ca7e95cf41e",
+    "stdout.txt": "3ddae7456b8978231a4b487893cf9b9f10fc316f71782c94c07bd6c792b45fbc",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

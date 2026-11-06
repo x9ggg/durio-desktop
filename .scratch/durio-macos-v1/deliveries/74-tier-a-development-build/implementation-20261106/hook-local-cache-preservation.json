@@ -1,0 +1,25 @@
+{
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target",
+  "backup": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/tier-a-20261107/cache-before-hook-clean",
+  "executables": [
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "backup": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/tier-a-20261107/cache-before-hook-clean/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "sha256": "669d3d53bddcf773611a3dbd92d2a4708e27b291f7a563b4fbd40ad8915eb303",
+      "bytes": 69801104
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_supervisor-95be9194dfcfffcc",
+      "backup": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/tier-a-20261107/cache-before-hook-clean/debug/deps/durio_supervisor-95be9194dfcfffcc",
+      "sha256": "f21e98264a177f1357d85ec25b4b7ca8e0c9415b505153d1210865da50050d16",
+      "bytes": 4796208
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/durio-supervisor",
+      "backup": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/tier-a-20261107/cache-before-hook-clean/debug/durio-supervisor",
+      "sha256": "f21e98264a177f1357d85ec25b4b7ca8e0c9415b505153d1210865da50050d16",
+      "bytes": 4796208
+    }
+  ],
+  "policy": "only local-package historical executables and their dry-run fingerprint inputs; no full target/dependency clone"
+}

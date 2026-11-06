@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/baseline-laYFSF/evidence/receipt.json",
+    "sha256": "4de4c6ef9c48c793870fbda7622d04ba3aa307f746f33c122689b33696df79f3"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-vDND1u/evidence/receipt.json",
+    "sha256": "345560cb1f209d74d874920d03d3873e4e9c6ed84b50e945b16cd8d1ebebdaa9"
+  },
+  "actualChanges": [
+    "scripts/tier-a/runtimeAssets.ts"
+  ],
+  "failureContains": [
+    "missing asset"
+  ],
+  "killedBy": [
+    "runtime verification refuses a replaced Node even when it reports the pinned version",
+    "runtime identity requires regular executable files and the complete license layout"
+  ]
+}

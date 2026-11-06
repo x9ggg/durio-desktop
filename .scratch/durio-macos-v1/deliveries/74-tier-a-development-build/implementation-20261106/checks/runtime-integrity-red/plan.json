@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "scripts/tier-a/runtimeAssets.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "scripts/fetch-sidecars.mjs",
+    "scripts/tier-a"
+  ],
+  "expectedTests": [
+    "runtime verification refuses a replaced Node even when it reports the pinned version"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; fixed Node v26.13.0; temporary synthetic HOME/assets; no credentials or real application data"
+}

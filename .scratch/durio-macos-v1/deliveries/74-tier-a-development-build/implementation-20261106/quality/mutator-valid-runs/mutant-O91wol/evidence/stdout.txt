@@ -1,0 +1,125 @@
+TAP version 13
+# Subtest: a relocated production Gateway reports the actual adapter and Pi SDK versions
+not ok 1 - a relocated production Gateway reports the actual adapter and Pi SDK versions
+  ---
+  duration_ms: 1010.273875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/gatewayBundle.test.ts:12:1'
+  failureType: 'testCodeFailure'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-bundle-K7s4f5/relocated app/Resources/durio/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/files.ts:23:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/gatewayBundle.test.ts:20:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+ok 2 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 101.770958
+  type: 'test'
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+ok 3 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 2146.657333
+  type: 'test'
+  ...
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+not ok 4 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 1011.864333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/stage.test.ts:58:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-u6eZ6A/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/files.ts:23:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/stage.test.ts:16:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+not ok 5 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 0.59125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/stage.test.ts:84:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-u6eZ6A/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/files.ts:23:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/stage.test.ts:16:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+not ok 6 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 0.092833
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/stage.test.ts:122:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-u6eZ6A/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/files.ts:23:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/stage.test.ts:16:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+not ok 7 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 0.025666
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/stage.test.ts:140:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-u6eZ6A/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/files.ts:23:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/stage.test.ts:16:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+not ok 8 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 0.046875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/stage.test.ts:154:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-u6eZ6A/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/files.ts:23:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-5b6ca019-1028-4f87-8306-84d7596b4b44/worker-0/scripts/tier-a/stage.test.ts:16:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 2
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2359.10825

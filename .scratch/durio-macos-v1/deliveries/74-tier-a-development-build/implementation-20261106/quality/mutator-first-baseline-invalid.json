@@ -1,0 +1,7 @@
+{
+  "exitCode": 2,
+  "mutantsExecuted": 0,
+  "reason": "With --preserve-symlinks the pnpm-linked esbuild module cannot resolve its optional platform package. All four baseline groups failed in generateBinPath before mutation. No kill conclusion.",
+  "argv": "mutator --use-existing-coverage --max-workers 1 --timeout-factor 3 --test-command <fixed Node --preserve-symlinks --preserve-symlinks-main --test three resource test files> four resource TS files",
+  "next": "Repeat the same tests with an explicit pinned ESBUILD_BINARY_PATH in the quality runner only; production tests already pass under ordinary module resolution."
+}

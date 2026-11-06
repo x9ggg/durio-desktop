@@ -1,0 +1,114 @@
+TAP version 13
+# Subtest: a relocated production Gateway reports the actual adapter and Pi SDK versions
+not ok 1 - a relocated production Gateway reports the actual adapter and Pi SDK versions
+  ---
+  duration_ms: 1505.319333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-8911a4a7-0f6e-490c-aadc-8ebe425275df/worker-0/scripts/tier-a/gatewayBundle.test.ts:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        capabilities: {
+          agentProviders: [
+            {
+              adapterVersion: '0.1.0',
+              id: 'pi-sdk',
+              sdkPackage: '@earendil-works/pi-coding-agent',
+    +         sdkVersion: '0.1.0'
+    -         sdkVersion: '1.4.0'
+            }
+          ]
+        },
+        gatewayInstanceId: 'bundled-gateway',
+        nodeVersion: 'v26.13.0',
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    type: 'hello'
+    protocolVersion: 11
+    gatewayInstanceId: 'bundled-gateway'
+    token: 'synthetic-token'
+    nodeVersion: 'v26.13.0'
+    capabilities:
+      agentProviders:
+        0:
+          id: 'pi-sdk'
+          sdkPackage: '@earendil-works/pi-coding-agent'
+          sdkVersion: '1.4.0'
+          adapterVersion: '0.1.0'
+  actual:
+    type: 'hello'
+    protocolVersion: 11
+    gatewayInstanceId: 'bundled-gateway'
+    token: 'synthetic-token'
+    nodeVersion: 'v26.13.0'
+    capabilities:
+      agentProviders:
+        0:
+          id: 'pi-sdk'
+          sdkPackage: '@earendil-works/pi-coding-agent'
+          sdkVersion: '0.1.0'
+          adapterVersion: '0.1.0'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-8911a4a7-0f6e-490c-aadc-8ebe425275df/worker-0/scripts/tier-a/gatewayBundle.test.ts:79:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Error: Test "a relocated production Gateway reports the actual adapter and Pi SDK versions" at scripts/tier-a/gatewayBundle.test.ts:12:1 generated asynchronous activity after the test ended. This activity created the error "Error: write EPIPE" and would have caused the test to fail, but instead triggered an uncaughtException event.
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+ok 2 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 189.778916
+  type: 'test'
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+ok 3 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 2775.197917
+  type: 'test'
+  ...
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+ok 4 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 4534.37575
+  type: 'test'
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 5 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1490.04825
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 6 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.227875
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 7 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 440.590917
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 8 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 951.331333
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7716.728667

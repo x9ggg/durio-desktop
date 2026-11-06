@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-jTHW2K/evidence/receipt.json",
+    "sha256": "f36573e1fe3a697571f1e281301a542c0fa284a7cb1ffa56c8bf145e4775a3dd"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-j9wkfs/evidence/receipt.json",
+    "sha256": "f6a3bf9fd4db2796b50f48c5418cbfb68736e527e61a12860abb1b28f36d409e"
+  },
+  "actualChanges": [
+    "scripts/tier-a/stage.ts"
+  ],
+  "failureContains": [
+    "ENOTEMPTY"
+  ],
+  "killedBy": [
+    "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+  ]
+}

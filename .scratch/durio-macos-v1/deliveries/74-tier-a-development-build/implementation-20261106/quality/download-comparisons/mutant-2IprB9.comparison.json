@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-jTHW2K/evidence/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-2IprB9/evidence/receipt.json",
+  "changedInputs": [
+    "scripts/tier-a/stage.ts"
+  ],
+  "failureContains": [
+    "Missing expected exception."
+  ]
+}

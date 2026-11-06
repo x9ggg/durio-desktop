@@ -1,0 +1,5 @@
+{
+  "result": "ENOENT opening dry-run plan before earlier preflight cell completed",
+  "cargoStarted": false,
+  "resolution": "awaited clear ps/lsof and plan completion, then actual dry-run PASS; initial tool failure retained as orchestration failure, not product evidence"
+}

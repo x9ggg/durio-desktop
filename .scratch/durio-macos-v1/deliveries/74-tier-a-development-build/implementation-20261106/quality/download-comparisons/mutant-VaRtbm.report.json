@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-jTHW2K/evidence/receipt.json",
+    "sha256": "f36573e1fe3a697571f1e281301a542c0fa284a7cb1ffa56c8bf145e4775a3dd"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-VaRtbm/evidence/receipt.json",
+    "sha256": "4941f35347daae9ebee6db847e2c9cf70468da153e4aabfe7e487fd0ece4f518"
+  },
+  "actualChanges": [
+    "scripts/tier-a/stage.ts"
+  ],
+  "failureContains": [
+    "Missing expected exception."
+  ],
+  "killedBy": [
+    "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+  ]
+}

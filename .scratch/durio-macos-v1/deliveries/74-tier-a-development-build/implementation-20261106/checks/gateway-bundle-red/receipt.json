@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop",
+  "git": {
+    "head": "44e162b285f8879ac50d7baf04ca60cf0b362cf1",
+    "branch": "codex/p1-74-tier-a"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T16:02:16.366Z",
+  "finishedAt": "2026-11-06T16:02:18.406Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/tier-a/gatewayBundle.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "scripts/tier-a",
+      "packages/gateway/src",
+      "packages/gateway/package.json",
+      "package.json",
+      "pnpm-lock.yaml"
+    ],
+    "expectedTests": [
+      "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; fixed Node v26.13.0; real esbuild and Pi 1.4.0; relocated temp bundle and synthetic HOME; no provider/model call"
+  },
+  "inputs": {
+    "package.json": "5e331b765559a9b6b3c066946425c981c5ecf25bf63c8b7b003c32609d35bd85",
+    "packages/gateway/package.json": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/devServer.ts": "30fdeebf5048d09d4c2a4809a12af7ba7d599c7e2939f298bb99399ed86dd032",
+    "packages/gateway/src/fileTools.ts": "f1d5fe9d6a878d2255925178102b519da9a41df9a607fc0076ab3cef2121a499",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "d60b535ea830a5f18d2a8f6c6665b6107b16fc6502445b0dd5e9169a3b9958a3",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "fa21dac4c04b40b80f55ecaef1e9abf6f612e32310660e89217d76b177177b62",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "pnpm-lock.yaml": "e4b2170955712b56649d3800ec1289083ea2364659ee895c81c6052b07fed7e6",
+    "scripts/tier-a/gatewayBundle.test.ts": "290ad0335ba7bfcba7b0c968520467f0510c63dcf6be9272dda3f44af578f7e3",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "9eb95c633114d1c58a9b92eaa0941be3bb5ea959dea3a358280de1a474ed304d",
+    "scripts/tier-a/runtimeAssets.ts": "9d803d2307ca6dfd20e1718d0d6c03c83ffe6053fd792a34f2120e0ad8cd0004"
+  },
+  "inputsAfter": {
+    "package.json": "5e331b765559a9b6b3c066946425c981c5ecf25bf63c8b7b003c32609d35bd85",
+    "packages/gateway/package.json": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/devServer.ts": "30fdeebf5048d09d4c2a4809a12af7ba7d599c7e2939f298bb99399ed86dd032",
+    "packages/gateway/src/fileTools.ts": "f1d5fe9d6a878d2255925178102b519da9a41df9a607fc0076ab3cef2121a499",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "d60b535ea830a5f18d2a8f6c6665b6107b16fc6502445b0dd5e9169a3b9958a3",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "fa21dac4c04b40b80f55ecaef1e9abf6f612e32310660e89217d76b177177b62",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "pnpm-lock.yaml": "e4b2170955712b56649d3800ec1289083ea2364659ee895c81c6052b07fed7e6",
+    "scripts/tier-a/gatewayBundle.test.ts": "290ad0335ba7bfcba7b0c968520467f0510c63dcf6be9272dda3f44af578f7e3",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "9eb95c633114d1c58a9b92eaa0941be3bb5ea959dea3a358280de1a474ed304d",
+    "scripts/tier-a/runtimeAssets.ts": "9d803d2307ca6dfd20e1718d0d6c03c83ffe6053fd792a34f2120e0ad8cd0004"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "a relocated production Gateway reports the actual adapter and Pi SDK versions": "failed"
+  },
+  "artifacts": {
+    "plan.json": "09a70e72fed5361f95a0dfad423cecadb5116dc317850f3783622a63caa7a157",
+    "stdout.txt": "b5c8d496afb33641d857cb5d8d3395ba1ea9d8e678037d825fca1bb16c56dcca",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

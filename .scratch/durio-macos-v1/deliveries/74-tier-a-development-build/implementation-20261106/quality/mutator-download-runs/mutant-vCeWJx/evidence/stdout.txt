@@ -1,0 +1,63 @@
+TAP version 13
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+not ok 1 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 2128.025041
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-2b9556fa-8123-4cf6-b10f-a72f54dcccae/worker-0/scripts/tier-a/stage.test.ts:68:1'
+  failureType: 'testCodeFailure'
+  error: 'unsupported resource manifest schema: 0'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyStaged (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-2b9556fa-8123-4cf6-b10f-a72f54dcccae/worker-0/scripts/tier-a/stage.ts:172:43)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-2b9556fa-8123-4cf6-b10f-a72f54dcccae/worker-0/scripts/tier-a/stage.test.ts:78:3)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 2 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1494.470334
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 3 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.310167
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 4 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 426.04925
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 5 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 982.199167
+  type: 'test'
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+ok 6 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 1632.17
+  type: 'test'
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+ok 7 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 1639.71975
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8594.923791

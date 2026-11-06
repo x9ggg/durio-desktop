@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/bin/mutator",
+    "--mutate-all",
+    "--use-existing-coverage",
+    "--lines",
+    "72,81",
+    "--max-workers",
+    "1",
+    "--timeout-factor",
+    "30",
+    "--test-command",
+    "'/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/apps/desktop/sidecars/node/bin/node' '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-alias-driver.mjs' stage",
+    "scripts/tier-a/stage.ts"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "scripts/tier-a",
+    "packages/gateway/src",
+    "packages/gateway/package.json",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 300000,
+  "environment": "Node-only; stage path canonicalization functions only; actual Mutator serial isolated workers; per-run TAP/source/evidence retained; no Rust/window"
+}

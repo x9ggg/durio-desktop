@@ -1,0 +1,118 @@
+TAP version 13
+# Subtest: a failed Gateway compilation reports the compiler error and discards the partial resource directory
+ok 1 - a failed Gateway compilation reports the compiler error and discards the partial resource directory
+  ---
+  duration_ms: 18.294292
+  type: 'test'
+  ...
+# Subtest: a relocated production Gateway reports the actual adapter and Pi SDK versions
+ok 2 - a relocated production Gateway reports the actual adapter and Pi SDK versions
+  ---
+  duration_ms: 2097.955042
+  type: 'test'
+  ...
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+ok 3 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 106.943666
+  type: 'test'
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+ok 4 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 3437.279375
+  type: 'test'
+  ...
+# Subtest: verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+ok 5 - verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+  ---
+  duration_ms: 286.149375
+  type: 'test'
+  ...
+# Subtest: HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+ok 6 - HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+  ---
+  duration_ms: 567.817375
+  type: 'test'
+  ...
+# Subtest: license download and rename failures preserve verified runtime bytes and remove the temporary license
+ok 7 - license download and rename failures preserve verified runtime bytes and remove the temporary license
+  ---
+  duration_ms: 318.036459
+  type: 'test'
+  ...
+# Subtest: an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+ok 8 - an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+  ---
+  duration_ms: 211.292292
+  type: 'test'
+  ...
+# Subtest: the production CLI rejects catalog overrides and its default curl refuses local HTTP
+ok 9 - the production CLI rejects catalog overrides and its default curl refuses local HTTP
+  ---
+  duration_ms: 205.632958
+  type: 'test'
+  ...
+# Subtest: a failed download preserves its first HTTP error when temporary cleanup also fails
+ok 10 - a failed download preserves its first HTTP error when temporary cleanup also fails
+  ---
+  duration_ms: 131.216875
+  type: 'test'
+  ...
+# Subtest: a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+ok 11 - a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+  ---
+  duration_ms: 101.704625
+  type: 'test'
+  ...
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+ok 12 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 5213.541291
+  type: 'test'
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 13 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1537.695167
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 14 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.305583
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 15 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 458.418333
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 16 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 899.519375
+  type: 'test'
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+ok 17 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 1779.124333
+  type: 'test'
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+ok 18 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 1840.329291
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12049.690792

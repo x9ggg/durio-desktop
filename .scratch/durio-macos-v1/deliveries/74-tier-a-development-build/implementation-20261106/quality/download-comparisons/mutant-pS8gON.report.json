@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-ppJ0KD/evidence/receipt.json",
+    "sha256": "7caf7f49a07b4e1c90eb414fd95fac7454238b94f99553cc887b5875bdde8636"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-pS8gON/evidence/receipt.json",
+    "sha256": "8b9ed39e42e10e6f6bd61c7700c7e682ffa295d771fc2b31ddceb4f923f2db90"
+  },
+  "actualChanges": [
+    "scripts/tier-a/gatewayBundle.ts"
+  ],
+  "failureContains": [
+    "unbundled Gateway dependencies"
+  ],
+  "killedBy": [
+    "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+  ]
+}

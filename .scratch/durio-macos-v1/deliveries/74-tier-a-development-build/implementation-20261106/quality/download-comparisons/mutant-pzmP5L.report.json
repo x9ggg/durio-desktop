@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-kGIxnC/evidence/receipt.json",
+    "sha256": "237031c067f018e66682cdbbfcea3584b044aadb4c6385e36035971e7734a480"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-pzmP5L/evidence/receipt.json",
+    "sha256": "a7ffc0e326974f169a928fdc9a9d466e69976922c3a9fcfaabe5f2d49247082d"
+  },
+  "actualChanges": [
+    "scripts/tier-a/runtimeAssets.ts"
+  ],
+  "failureContains": [
+    "ENOTEMPTY"
+  ],
+  "killedBy": [
+    "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair"
+  ]
+}

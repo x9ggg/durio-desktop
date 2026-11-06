@@ -1,0 +1,120 @@
+TAP version 13
+# Subtest: a relocated production Gateway reports the actual adapter and Pi SDK versions
+ok 1 - a relocated production Gateway reports the actual adapter and Pi SDK versions
+  ---
+  duration_ms: 1485.8375
+  type: 'test'
+  ...
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+not ok 2 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 105.265
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.test.ts:11:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Node.*sha256 mismatch/. Input:
+    
+    'Error: Codex: missing asset /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-runtime assets-4FW7m8/codex/vendor/aarch64-apple-darwin/bin/codex'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'Codex: missing asset /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-runtime assets-4FW7m8/codex/vendor/aarch64-apple-darwin/bin/codex'
+  stack: |-
+    verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.ts:45:32)
+    verifyArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.ts:56:5)
+    verifyRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.ts:65:49)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.test.ts:25:25
+    getActual (node:assert:580:5)
+    strict.throws (node:assert:728:24)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.test.ts:25:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.test.ts:25:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+not ok 3 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 944.182542
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.test.ts:31:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /not executable/. Input:
+    
+    'Error: Codex: missing asset /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-asset-kind-m7HeiU/codex/vendor/aarch64-apple-darwin/bin/codex'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'Codex: missing asset /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-asset-kind-m7HeiU/codex/vendor/aarch64-apple-darwin/bin/codex'
+  stack: |-
+    verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.ts:45:32)
+    verifyArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.ts:56:5)
+    verifyRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.ts:65:49)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.test.ts:47:25
+    getActual (node:assert:580:5)
+    strict.throws (node:assert:728:24)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.test.ts:47:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-87a3be71-beb7-4371-87d8-5f2f3e36b0e4/worker-0/scripts/tier-a/runtimeAssets.test.ts:47:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+ok 4 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 3891.455625
+  type: 'test'
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 5 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1506.836542
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 6 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.191667
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 7 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 447.100125
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 8 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 884.0195
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 6
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6987.796292

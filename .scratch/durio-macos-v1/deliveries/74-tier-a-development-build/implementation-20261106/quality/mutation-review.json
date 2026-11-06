@@ -1,0 +1,1015 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/baseline-laYFSF/evidence/receipt.json",
+  "counts": {
+    "INVALID_BUILD": 5,
+    "KILLED": 55
+  },
+  "rows": [
+    {
+      "folder": "mutant-0Dn4SL",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-0Dn4SL/evidence",
+      "review": "INVALID_BUILD",
+      "reason": "conservatively excluded: the Gateway bundle build aborted inside esbuild/options; no runtime bundle was exercised",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ...",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ...",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ...",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ...",
+        "missing frontend workers abort staging without leaving a partial candidate": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ...",
+        "tampered Gateway assets abort staging with the exact failed hash": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] Cannot read properties of undefined (reading 'name')\n    ..."
+      }
+    },
+    {
+      "folder": "mutant-0Wz3cw",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-0Wz3cw/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "unbundled Gateway dependencies",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-3Ev3vw",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-3Ev3vw/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "runtime verification refuses a replaced Node even when it reports the pinned version",
+        "tampered Gateway assets abort staging with the exact failed hash"
+      ]
+    },
+    {
+      "folder": "mutant-3yZdDi",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-3yZdDi/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "not an arm64 Mach-O",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files"
+      ]
+    },
+    {
+      "folder": "mutant-4AM0qd",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-4AM0qd/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "license text missing",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-4LFuST",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-4LFuST/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "tampered Gateway assets abort staging with the exact failed hash"
+      ]
+    },
+    {
+      "folder": "mutant-5R2urU",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-5R2urU/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "tampered Gateway assets abort staging with the exact failed hash"
+      ]
+    },
+    {
+      "folder": "mutant-5Wrsud",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-5Wrsud/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "unbundled Gateway dependencies",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-5dHj6X",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-5dHj6X/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "tampered Gateway assets abort staging with the exact failed hash"
+      ]
+    },
+    {
+      "folder": "mutant-7OvGhn",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/files.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-7OvGhn/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "EEXIST:",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-9jGFug",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-9jGFug/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-AfmGaK",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-AfmGaK/evidence",
+      "review": "INVALID_BUILD",
+      "reason": "conservatively excluded: the Gateway bundle build aborted inside esbuild/options; no runtime bundle was exercised",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/package.json\n    ...",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/package.json\n    ...",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/package.json\n    ...",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/package.json\n    ...",
+        "missing frontend workers abort staging without leaving a partial candidate": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/package.json\n    ...",
+        "tampered Gateway assets abort staging with the exact failed hash": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/package.json\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package version missing in /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/package.json\n    ..."
+      }
+    },
+    {
+      "folder": "mutant-AndHlp",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-AndHlp/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "The input did not match the regular expression",
+      "killedBy": [
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-BidfHj",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-BidfHj/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "runtime verification refuses a replaced Node even when it reports the pinned version"
+      ]
+    },
+    {
+      "folder": "mutant-DAocEd",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-DAocEd/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "asset is not a regular file",
+      "killedBy": [
+        "runtime verification refuses a replaced Node even when it reports the pinned version",
+        "runtime identity requires regular executable files and the complete license layout",
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-Dn8liP",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-Dn8liP/evidence",
+      "review": "INVALID_BUILD",
+      "reason": "conservatively excluded: the Gateway bundle build aborted inside esbuild/options; no runtime bundle was exercised",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ...",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ...",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ...",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ...",
+        "missing frontend workers abort staging without leaving a partial candidate": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ...",
+        "tampered Gateway assets abort staging with the exact failed hash": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ..."
+      }
+    },
+    {
+      "folder": "mutant-E1r5ih",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-E1r5ih/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Cannot read properties of undefined",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-E42qmP",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-E42qmP/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-FL9I23",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-FL9I23/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "tampered Gateway assets abort staging with the exact failed hash"
+      ]
+    },
+    {
+      "folder": "mutant-IEa5au",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-IEa5au/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "missing asset",
+      "killedBy": [
+        "runtime verification refuses a replaced Node even when it reports the pinned version"
+      ]
+    },
+    {
+      "folder": "mutant-J06OWg",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-J06OWg/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "missing asset",
+      "killedBy": [
+        "runtime verification refuses a replaced Node even when it reports the pinned version"
+      ]
+    },
+    {
+      "folder": "mutant-K9RfJr",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-K9RfJr/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-KnlYj1",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-KnlYj1/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "runtime identity requires regular executable files and the complete license layout"
+      ]
+    },
+    {
+      "folder": "mutant-LOPXdE",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-LOPXdE/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "missing asset",
+      "killedBy": [
+        "runtime verification refuses a replaced Node even when it reports the pinned version"
+      ]
+    },
+    {
+      "folder": "mutant-NtbRPu",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-NtbRPu/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOENT:",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-O91wol",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/files.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-O91wol/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "EEXIST:",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-ONsZSX",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-ONsZSX/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "not an arm64 Mach-O",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files"
+      ]
+    },
+    {
+      "folder": "mutant-Q9QnEN",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-Q9QnEN/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-QtXJ0J",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/files.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-QtXJ0J/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "asset is not a regular file",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-SFsPy3",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-SFsPy3/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "tampered Gateway assets abort staging with the exact failed hash"
+      ]
+    },
+    {
+      "folder": "mutant-SY95qH",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-SY95qH/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Expected \"actual\" to be strictly unequal to: 0",
+      "killedBy": [
+        "missing frontend workers abort staging without leaving a partial candidate"
+      ]
+    },
+    {
+      "folder": "mutant-SkX8GB",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-SkX8GB/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "ENOENT:",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files"
+      ]
+    },
+    {
+      "folder": "mutant-TFxYPH",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-TFxYPH/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "not an arm64 Mach-O",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files"
+      ]
+    },
+    {
+      "folder": "mutant-Upux4L",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-Upux4L/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "The input did not match the regular expression",
+      "killedBy": [
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-VpY5Eu",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-VpY5Eu/evidence",
+      "review": "KILLED",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    bundle exited 1 before handshake: node:internal/modules/esm/resolve:241\n        throw new ERR_MODULE_NOT_FOUND(\n              ^\n    \n    Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/private/tmp/durio-bundle-R73oRN/relocated app/Resources/durio/gateway/node_modules/jiti/lib/jiti-static.mjs' imported from /private/tmp/durio-bundle-R73oRN/relocated app/Resources/durio/gateway/dist/main.mjs\n        at finalizeResolution (node:internal/modules/esm/resolve:241:11)\n        at moduleResolve (node:internal/modules/esm/resolve:846:10)\n        at defaultResolve (node:internal/modules/esm/resolve:973:11)\n        at #cachedDefaultResolve (node:internal/modules/esm/loader:708:20)\n        at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:728:38)\n        at ModuleLoader.resolveSync (node:internal/modules/esm/loader:766:56)\n        at #resolve (node:internal/modules/esm/loader:690:17)\n        at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:610:35)\n        at ModuleJob.syncLink (node:internal/modules/esm/module_job:277:33)\n        at ModuleJob.link (node:internal/modules/esm/module_job:389:17) {\n      code: 'ERR_MODULE_NOT_FOUND',\n      url: 'file:///private/tmp/durio-bundle-R73oRN/relocated%20app/Resources/durio/gateway/node_modules/jiti/lib/jiti-static.mjs'\n    }\n    \n    Node.js v26.13.0\n    "
+      },
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ],
+      "expectedDiagnostic": "bundle exited 1 before handshake"
+    },
+    {
+      "folder": "mutant-VxwFSH",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-VxwFSH/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-WgA0Wj",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-WgA0Wj/evidence",
+      "review": "INVALID_BUILD",
+      "reason": "conservatively excluded: the Gateway bundle build aborted inside esbuild/options; no runtime bundle was exercised",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    Build failed with 1 error:\n    error: Cannot use \"external\" without \"bundle\"",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files": "    Build failed with 1 error:\n    error: Cannot use \"external\" without \"bundle\"",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying": "    Build failed with 1 error:\n    error: Cannot use \"external\" without \"bundle\"",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files": "    Build failed with 1 error:\n    error: Cannot use \"external\" without \"bundle\"",
+        "missing frontend workers abort staging without leaving a partial candidate": "    Build failed with 1 error:\n    error: Cannot use \"external\" without \"bundle\"",
+        "tampered Gateway assets abort staging with the exact failed hash": "    Build failed with 1 error:\n    error: Cannot use \"external\" without \"bundle\""
+      }
+    },
+    {
+      "folder": "mutant-X4qr7t",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-X4qr7t/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "tampered Gateway assets abort staging with the exact failed hash"
+      ]
+    },
+    {
+      "folder": "mutant-XxpU7p",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-XxpU7p/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "license text missing",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-byNyQX",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-byNyQX/evidence",
+      "review": "INVALID_BUILD",
+      "reason": "conservatively excluded: the Gateway bundle build aborted inside esbuild/options; no runtime bundle was exercised",
+      "failures": {
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ...",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ...",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ...",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ...",
+        "missing frontend workers abort staging without leaving a partial candidate": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ...",
+        "tampered Gateway assets abort staging with the exact failed hash": "    Build failed with 9 errors:\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/api/bedrock-converse-stream.lazy.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai/dist/auth/oauth/load.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/runtime/host.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-codemode@1.4.0/node_modules/@earendil-works/pi-codemode/dist/wasm.js\n    ../../../../node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild/lib/main.js:1552:27: ERROR: [plugin: durio-package-assets] package metadata missing for /Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/dist/config.js\n    ..."
+      }
+    },
+    {
+      "folder": "mutant-cAeOTK",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-cAeOTK/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "missing asset",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-eOYv99",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-eOYv99/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "runtime identity requires regular executable files and the complete license layout"
+      ]
+    },
+    {
+      "folder": "mutant-hFeMBb",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-hFeMBb/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "license text missing",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-jHtKTE",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-jHtKTE/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "not an arm64 Mach-O",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files"
+      ]
+    },
+    {
+      "folder": "mutant-lQS7Xh",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-lQS7Xh/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "tampered Gateway assets abort staging with the exact failed hash"
+      ]
+    },
+    {
+      "folder": "mutant-ljQuk5",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-ljQuk5/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Expected values to be strictly deep-equal",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions"
+      ]
+    },
+    {
+      "folder": "mutant-m2KDfQ",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-m2KDfQ/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "unsupported resource manifest schema",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files"
+      ]
+    },
+    {
+      "folder": "mutant-mpYSBA",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-mpYSBA/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "The \"path\" argument must be of type string",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-nSELqF",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-nSELqF/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-p75z3K",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-p75z3K/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "sha256 mismatch",
+      "killedBy": [
+        "tampered Gateway assets abort staging with the exact failed hash"
+      ]
+    },
+    {
+      "folder": "mutant-qHSmy9",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-qHSmy9/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-qW2orS",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-qW2orS/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "EEXIST:",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files"
+      ]
+    },
+    {
+      "folder": "mutant-qqxypI",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-qqxypI/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "license text missing",
+      "killedBy": [
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files"
+      ]
+    },
+    {
+      "folder": "mutant-qxjh7e",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-qxjh7e/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "missing asset",
+      "killedBy": [
+        "runtime verification refuses a replaced Node even when it reports the pinned version",
+        "runtime identity requires regular executable files and the complete license layout",
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-vDND1u",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-vDND1u/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "missing asset",
+      "killedBy": [
+        "runtime verification refuses a replaced Node even when it reports the pinned version",
+        "runtime identity requires regular executable files and the complete license layout"
+      ]
+    },
+    {
+      "folder": "mutant-vYzfmp",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/gatewayBundle.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-vYzfmp/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "unbundled Gateway dependencies",
+      "killedBy": [
+        "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+        "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+        "missing frontend workers abort staging without leaving a partial candidate",
+        "tampered Gateway assets abort staging with the exact failed hash",
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-x2lLvS",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-x2lLvS/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "runtime identity requires regular executable files and the complete license layout"
+      ]
+    },
+    {
+      "folder": "mutant-y21vEO",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-y21vEO/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "resource verification rejects unknown schemas, escaped manifest paths and unlisted files"
+      ]
+    },
+    {
+      "folder": "mutant-yEVAJC",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/stage.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-yEVAJC/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+      ]
+    },
+    {
+      "folder": "mutant-z99ZYW",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "changedInputs": [
+        "scripts/tier-a/runtimeAssets.ts"
+      ],
+      "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-z99ZYW/evidence",
+      "review": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "expectedDiagnostic": "Missing expected exception.",
+      "killedBy": [
+        "runtime identity requires regular executable files and the complete license layout"
+      ]
+    }
+  ],
+  "uncovered": "11 tool sites: runtime download/install and cleanup failure branches; not run as successful kills",
+  "earlierCriticalHash": "critical-hash-comparison.json",
+  "policy": "Raw tool 60K is not the conclusion. Completed TAP failures get project compare; five esbuild-aborted cases are conservatively invalid, and no timeout/startup failure counts as K."
+}

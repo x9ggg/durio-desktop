@@ -1,0 +1,53 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "scripts/tier-a/runtimeAssets.test.ts",
+    "scripts/tier-a/runtimeInstall.test.ts",
+    "scripts/tier-a/gatewayBundle.test.ts",
+    "scripts/tier-a/stage.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "scripts/tier-a",
+    "scripts/fetch-sidecars.mjs",
+    "packages/gateway/src",
+    "packages/gateway/package.json",
+    "apps/desktop/public",
+    "apps/desktop/src/font.ts",
+    "apps/desktop/src/TerminalPanel.tsx",
+    "apps/desktop/src/monacoBinding.ts",
+    "apps/desktop/src/styles.css",
+    "apps/desktop/src/tokens.css",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/Info.plist",
+    "apps/desktop/src-tauri/entitlements",
+    "package.json",
+    "pnpm-lock.yaml",
+    "packages/protocol/src/index.ts"
+  ],
+  "expectedTests": [
+    "runtime verification refuses a replaced Node even when it reports the pinned version",
+    "runtime identity requires regular executable files and the complete license layout",
+    "a failed Gateway compilation reports the compiler error and discards the partial resource directory",
+    "a relocated production Gateway reports the actual adapter and Pi SDK versions",
+    "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+    "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+    "resource verification rejects unknown schemas, escaped manifest paths and unlisted files",
+    "missing frontend workers abort staging without leaving a partial candidate",
+    "tampered Gateway assets abort staging with the exact failed hash",
+    "a destination created at atomic publication is preserved and the losing staging directory is discarded",
+    "publication and cleanup permission failures retain the first rename failure and identify residual files",
+    "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+    "HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime",
+    "license download and rename failures preserve verified runtime bytes and remove the temporary license",
+    "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair",
+    "the production CLI rejects catalog overrides and its default curl refuses local HTTP",
+    "a failed download preserves its first HTTP error when temporary cleanup also fails",
+    "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; fixed Node v26.13.0/Pi 1.4.0; genuine production Gateway and pinned Node/Codex; temp HOME/socket/UI and Mach-O-header supervisor fixture; no native app/model/signature/Keychain/default data; local HTTP child/real curl+tar/catalog library seam and own permission/publication filesystem faults; production CLI remains fixed official HTTPS"
+}

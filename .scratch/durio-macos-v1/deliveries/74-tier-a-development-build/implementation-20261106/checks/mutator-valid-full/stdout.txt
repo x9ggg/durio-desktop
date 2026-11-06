@@ -1,0 +1,118 @@
+KILLED    scripts/tier-a/files.ts:12 delete !
+KILLED    scripts/tier-a/files.ts:18 true -> false
+KILLED    scripts/tier-a/files.ts:23 true -> false
+KILLED    scripts/tier-a/gatewayBundle.ts:26 true -> false
+KILLED    scripts/tier-a/gatewayBundle.ts:30 === -> !==
+KILLED    scripts/tier-a/gatewayBundle.ts:31 !== -> ===
+KILLED    scripts/tier-a/gatewayBundle.ts:36 === -> !==
+KILLED    scripts/tier-a/gatewayBundle.ts:59 delete !
+KILLED    scripts/tier-a/gatewayBundle.ts:77 true -> false
+KILLED    scripts/tier-a/gatewayBundle.ts:78 !== -> ===
+KILLED    scripts/tier-a/gatewayBundle.ts:88 delete !
+KILLED    scripts/tier-a/gatewayBundle.ts:99 delete !
+KILLED    scripts/tier-a/gatewayBundle.ts:101 delete !
+KILLED    scripts/tier-a/gatewayBundle.ts:125 0 -> 1
+KILLED    scripts/tier-a/gatewayBundle.ts:125 1 -> 0
+KILLED    scripts/tier-a/gatewayBundle.ts:126 delete !
+KILLED    scripts/tier-a/gatewayBundle.ts:134 true -> false
+KILLED    scripts/tier-a/gatewayBundle.ts:140 true -> false
+KILLED    scripts/tier-a/gatewayBundle.ts:144 true -> false
+UNCOVERED scripts/tier-a/gatewayBundle.ts:193 true -> false
+UNCOVERED scripts/tier-a/gatewayBundle.ts:193 true -> false
+KILLED    scripts/tier-a/runtimeAssets.ts:45 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:46 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:48 !== -> ===
+KILLED    scripts/tier-a/runtimeAssets.ts:59 && -> ||
+KILLED    scripts/tier-a/runtimeAssets.ts:59 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:70 && -> ||
+KILLED    scripts/tier-a/runtimeAssets.ts:70 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:70 === -> !==
+KILLED    scripts/tier-a/runtimeAssets.ts:71 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:71 || -> &&
+KILLED    scripts/tier-a/runtimeAssets.ts:71 === -> !==
+KILLED    scripts/tier-a/runtimeAssets.ts:75 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:75 || -> &&
+KILLED    scripts/tier-a/runtimeAssets.ts:75 === -> !==
+UNCOVERED scripts/tier-a/runtimeAssets.ts:105 true -> false
+UNCOVERED scripts/tier-a/runtimeAssets.ts:121 true -> false
+UNCOVERED scripts/tier-a/runtimeAssets.ts:121 true -> false
+UNCOVERED scripts/tier-a/runtimeAssets.ts:124 true -> false
+UNCOVERED scripts/tier-a/runtimeAssets.ts:124 true -> false
+UNCOVERED scripts/tier-a/runtimeAssets.ts:146 true -> false
+UNCOVERED scripts/tier-a/runtimeAssets.ts:152 true -> false
+KILLED    scripts/tier-a/stage.ts:34 < -> <=
+KILLED    scripts/tier-a/stage.ts:34 || -> &&
+KILLED    scripts/tier-a/stage.ts:35 0 -> 1
+KILLED    scripts/tier-a/stage.ts:35 !== -> ===
+KILLED    scripts/tier-a/stage.ts:35 || -> &&
+KILLED    scripts/tier-a/stage.ts:36 !== -> ===
+KILLED    scripts/tier-a/stage.ts:36 || -> &&
+KILLED    scripts/tier-a/stage.ts:37 !== -> ===
+KILLED    scripts/tier-a/stage.ts:44 delete !
+KILLED    scripts/tier-a/stage.ts:49 delete !
+KILLED    scripts/tier-a/stage.ts:49 && -> ||
+KILLED    scripts/tier-a/stage.ts:56 || -> &&
+KILLED    scripts/tier-a/stage.ts:69 delete !
+KILLED    scripts/tier-a/stage.ts:80 0 -> 1
+KILLED    scripts/tier-a/stage.ts:80 !== -> ===
+KILLED    scripts/tier-a/stage.ts:80 && -> ||
+KILLED    scripts/tier-a/stage.ts:80 delete !
+KILLED    scripts/tier-a/stage.ts:86 !== -> ===
+KILLED    scripts/tier-a/stage.ts:93 !== -> ===
+KILLED    scripts/tier-a/stage.ts:93 || -> &&
+KILLED    scripts/tier-a/stage.ts:93 !== -> ===
+KILLED    scripts/tier-a/stage.ts:104 === -> !==
+KILLED    scripts/tier-a/stage.ts:119 delete !
+KILLED    scripts/tier-a/stage.ts:150 true -> false
+KILLED    scripts/tier-a/stage.ts:164 1 -> 0
+UNCOVERED scripts/tier-a/stage.ts:171 true -> false
+UNCOVERED scripts/tier-a/stage.ts:171 true -> false
+KILLED    scripts/tier-a/stage.ts:178 !== -> ===
+KILLED    scripts/tier-a/stage.ts:178 1 -> 0
+Function               Namespace                     Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------------------------
+copyDirectory          scripts.tier-a.stage               0         0          0      0    n/a
+copyExtracted          scripts.tier-a.runtimeAssets       0         0          1      1    n/a
+copyPiAssets           scripts.tier-a.gatewayBundle       0         0          0      0    n/a
+copyRuntimePackage     scripts.tier-a.gatewayBundle       0         0          0      0    n/a
+download               scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureArchive          scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureArchives         scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureDocument         scripts.tier-a.runtimeAssets       0         0          1      1    n/a
+ensureDocuments        scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+fetchRuntimes          scripts.tier-a.runtimeAssets       0         0          1      1    n/a
+installArchive         scripts.tier-a.runtimeAssets       0         0          4      4    n/a
+inventory              scripts.tier-a.files               0         0          0      0    n/a
+piDependency           scripts.tier-a.gatewayBundle       0         0          0      0    n/a
+runtimeModuleUrl       scripts.tier-a.gatewayBundle       0         0          0      0    n/a
+sha256                 scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+tauriConfig            scripts.tier-a.stage               0         0          0      0    n/a
+verifyFiles            scripts.tier-a.stage               0         0          0      0    n/a
+verifyFont             scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+verifyRuntimes         scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+assertArm64Executable  scripts.tier-a.stage               8         0          0      8 100.0%
+assertExternalImports  scripts.tier-a.gatewayBundle       3         0          0      3 100.0%
+assetPaths             scripts.tier-a.gatewayBundle       1         0          0      1 100.0%
+buildGateway           scripts.tier-a.gatewayBundle       3         0          2      5 100.0%
+copyFile               scripts.tier-a.files               1         0          0      1 100.0%
+copyFrontendLicenses   scripts.tier-a.stage               1         0          0      1 100.0%
+copyMetadata           scripts.tier-a.gatewayBundle       2         0          0      2 100.0%
+copyRuntimes           scripts.tier-a.stage               1         0          0      1 100.0%
+filesIn                scripts.tier-a.files               1         0          0      1 100.0%
+filesInPackage         scripts.tier-a.gatewayBundle       2         0          0      2 100.0%
+packageAt              scripts.tier-a.gatewayBundle       4         0          0      4 100.0%
+packagesIn             scripts.tier-a.gatewayBundle       1         0          0      1 100.0%
+safeFile               scripts.tier-a.stage               1         0          0      1 100.0%
+selectedArchives       scripts.tier-a.runtimeAssets       6         0          0      6 100.0%
+selectedDocuments      scripts.tier-a.runtimeAssets       3         0          0      3 100.0%
+stageResources         scripts.tier-a.stage               2         0          2      4 100.0%
+validateFrontend       scripts.tier-a.stage               3         0          0      3 100.0%
+validateInputs         scripts.tier-a.stage               4         0          0      4 100.0%
+validateOutputLocation scripts.tier-a.stage               4         0          0      4 100.0%
+verifyArchive          scripts.tier-a.runtimeAssets       2         0          0      2 100.0%
+verifyFile             scripts.tier-a.runtimeAssets       3         0          0      3 100.0%
+verifyInventory        scripts.tier-a.stage               1         0          0      1 100.0%
+verifyStaged           scripts.tier-a.stage               2         0          0      2 100.0%
+writeJson              scripts.tier-a.files               1         0          0      1 100.0%
+-----------------------------------------------------------------------------------------------
+Total                                                    60         0         11     71  100.0%

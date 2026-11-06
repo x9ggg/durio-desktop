@@ -1,0 +1,37 @@
+KILLED    scripts/tier-a/runtimeAssets.ts:43 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:44 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:46 !== -> ===
+KILLED    scripts/tier-a/runtimeAssets.ts:57 && -> ||
+KILLED    scripts/tier-a/runtimeAssets.ts:57 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:69 && -> ||
+KILLED    scripts/tier-a/runtimeAssets.ts:69 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:69 === -> !==
+KILLED    scripts/tier-a/runtimeAssets.ts:70 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:70 || -> &&
+KILLED    scripts/tier-a/runtimeAssets.ts:70 === -> !==
+KILLED    scripts/tier-a/runtimeAssets.ts:74 delete !
+KILLED    scripts/tier-a/runtimeAssets.ts:74 || -> &&
+KILLED    scripts/tier-a/runtimeAssets.ts:74 === -> !==
+KILLED    scripts/tier-a/runtimeAssets.ts:110 true -> false
+KILLED    scripts/tier-a/runtimeAssets.ts:126 true -> false
+KILLED    scripts/tier-a/runtimeAssets.ts:126 true -> false
+KILLED    scripts/tier-a/runtimeAssets.ts:163 true -> false
+Function          Namespace                     Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------
+download          scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+downloadHttps     scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureArchive     scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureArchives    scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureDocument    scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureDocuments   scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+verifyFont        scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+verifyRuntimes    scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+copyExtracted     scripts.tier-a.runtimeAssets       1         0          0      1 100.0%
+fetchRuntimes     scripts.tier-a.runtimeAssets       1         0          0      1 100.0%
+installArchive    scripts.tier-a.runtimeAssets       2         0          0      2 100.0%
+selectedArchives  scripts.tier-a.runtimeAssets       6         0          0      6 100.0%
+selectedDocuments scripts.tier-a.runtimeAssets       3         0          0      3 100.0%
+verifyArchive     scripts.tier-a.runtimeAssets       2         0          0      2 100.0%
+verifyFile        scripts.tier-a.runtimeAssets       3         0          0      3 100.0%
+------------------------------------------------------------------------------------------
+Total                                               18         0          0     18  100.0%

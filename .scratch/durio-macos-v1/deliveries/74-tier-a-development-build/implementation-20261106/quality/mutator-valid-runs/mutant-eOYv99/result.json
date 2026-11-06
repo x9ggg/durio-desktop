@@ -1,0 +1,8 @@
+{
+  "verdict": "TEST_FAILED",
+  "phase": "mutant",
+  "changedInputs": [
+    "scripts/tier-a/runtimeAssets.ts"
+  ],
+  "evidence": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-eOYv99/evidence"
+}

@@ -1,0 +1,11 @@
+{
+  "head": "9f024e590b7b6310234ce749dafff1309396dda1",
+  "matchesEveryPassingScopeBaseline": true,
+  "sourceSha256": {
+    "scripts/tier-a/runtimeAssets.ts": "6a75da334045f7f6454289ee1243cc3fd7aec5dd541daa1b0339452626b5abe4",
+    "scripts/tier-a/files.ts": "a173ed63eff9fd1f9e76f9161e72db6f3daba839dfe2f3f668624bb5448c42d1",
+    "scripts/tier-a/gatewayBundle.ts": "b5eb894bc4acc3b8383d2290b0dd493fa87dd5d29c2fd08a0f0f581c5a991358",
+    "scripts/tier-a/stage.ts": "7c2e2923b8359a4bde802d7f35f189314e2c6bf355e7e7b18aa2e659fdea1d7b"
+  },
+  "documentationOnlyFastForward": "a8b290b3 -> 9f024e59: README/SYNC and synthetic TLS authorization only; no product check rerun for that FF"
+}

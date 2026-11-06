@@ -1,0 +1,14 @@
+{
+  "phase": "mutant",
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-8911a4a7-0f6e-490c-aadc-8ebe425275df/worker-0",
+  "originalRoot": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop",
+  "changedInputs": [
+    "scripts/tier-a/gatewayBundle.ts"
+  ],
+  "sourceSha256": {
+    "scripts/tier-a/runtimeAssets.ts": "094ad9221ddadb1d0123da1201617da7a831b9c0093aa890b62c7e22d203639c",
+    "scripts/tier-a/files.ts": "31fa2188fae021942bff4e6c1ca989dd09451e0e854555dcfc167a7d8f945d0f",
+    "scripts/tier-a/gatewayBundle.ts": "2025cbbda149eb13b9dc896f315dec70a39a6031be9d31be9c6b1cce85097680",
+    "scripts/tier-a/stage.ts": "b2edbcd5698293168758b1640165efb0fc0e2311341094d92158c773c39fe75d"
+  }
+}

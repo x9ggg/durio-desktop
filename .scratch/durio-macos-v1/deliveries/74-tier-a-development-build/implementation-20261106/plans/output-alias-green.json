@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "scripts/tier-a/stage.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "scripts/tier-a",
+    "packages/gateway/src",
+    "packages/gateway/package.json",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "an output parent alias into source assets is rejected before creating staging work",
+    "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+    "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+    "resource verification rejects unknown schemas, escaped manifest paths and unlisted files",
+    "missing frontend workers abort staging without leaving a partial candidate",
+    "tampered Gateway assets abort staging with the exact failed hash",
+    "a destination created at atomic publication is preserved and the losing staging directory is discarded",
+    "publication and cleanup permission failures retain the first rename failure and identify residual files"
+  ],
+  "timeoutMs": 30000,
+  "environment": "fixed Node; existing synthetic staging fixture; aliases to own frontend/gateway roots set read-only so the old path stops at mkdtemp before copying; proves missing early alias-overlap rejection, not observed infinite recursion"
+}

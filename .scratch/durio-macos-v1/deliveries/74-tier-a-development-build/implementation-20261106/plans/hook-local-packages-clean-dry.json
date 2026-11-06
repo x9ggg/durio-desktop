@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "clean",
+    "--dry-run",
+    "-v",
+    "-p",
+    "durio-desktop",
+    "-p",
+    "durio-platform",
+    "-p",
+    "durio-protocol",
+    "-p",
+    "durio-supervisor"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates/platform",
+    "crates/protocol",
+    "crates/supervisor"
+  ],
+  "timeoutMs": 60000,
+  "environment": "Exclusive hook Rust window after 73/57 release; new ps/target handle gate clear; shared73 normal target; four local packages all variants only, current own51 baseline source; preserve current executables and fingerprints; no dependencies/full target clear"
+}

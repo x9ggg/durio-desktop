@@ -1,0 +1,38 @@
+TAP version 13
+# Subtest: a failed Gateway compilation reports the compiler error and discards the partial resource directory
+ok 1 - a failed Gateway compilation reports the compiler error and discards the partial resource directory
+  ---
+  duration_ms: 14.544625
+  type: 'test'
+  ...
+# Subtest: a relocated production Gateway reports the actual adapter and Pi SDK versions
+not ok 2 - a relocated production Gateway reports the actual adapter and Pi SDK versions
+  ---
+  duration_ms: 557.662083
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-6b9f3314-e1a8-4c2a-a53c-5da763a9cd16/worker-0/scripts/tier-a/gatewayBundle.test.ts:26:1'
+  failureType: 'testCodeFailure'
+  error: 'The "path" argument must be of type string. Received undefined'
+  code: 'ERR_INVALID_ARG_TYPE'
+  name: 'TypeError'
+  stack: |-
+    join (node:path:1336:7)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-6b9f3314-e1a8-4c2a-a53c-5da763a9cd16/worker-0/scripts/tier-a/gatewayBundle.ts:80:20
+    Array.flatMap (<anonymous>)
+    filesInPackage (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-6b9f3314-e1a8-4c2a-a53c-5da763a9cd16/worker-0/scripts/tier-a/gatewayBundle.ts:79:6)
+    copyRuntimePackage (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-6b9f3314-e1a8-4c2a-a53c-5da763a9cd16/worker-0/scripts/tier-a/gatewayBundle.ts:70:22)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-6b9f3314-e1a8-4c2a-a53c-5da763a9cd16/worker-0/scripts/tier-a/gatewayBundle.ts:163:7)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-6b9f3314-e1a8-4c2a-a53c-5da763a9cd16/worker-0/scripts/tier-a/gatewayBundle.test.ts:34:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 685.741333

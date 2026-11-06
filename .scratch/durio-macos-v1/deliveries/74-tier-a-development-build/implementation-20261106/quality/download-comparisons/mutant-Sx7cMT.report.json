@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/baseline-kGIxnC/evidence/receipt.json",
+    "sha256": "237031c067f018e66682cdbbfcea3584b044aadb4c6385e36035971e7734a480"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-download-runs/mutant-Sx7cMT/evidence/receipt.json",
+    "sha256": "74eefe1d8925ad3bd9d19e47eec4467d2b8e267c2574e05bc73af22966871f7b"
+  },
+  "actualChanges": [
+    "scripts/tier-a/runtimeAssets.ts"
+  ],
+  "failureContains": [
+    "cleanup failed"
+  ],
+  "killedBy": [
+    "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+  ]
+}

@@ -1,0 +1,221 @@
+TAP version 13
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+not ok 1 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 95.337291
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.test.ts:11:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Node.*sha256 mismatch/. Input:
+    
+    'Codex LICENSE: missing asset /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-runtime assets-NRL2Hg/codex/LICENSE\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Codex LICENSE: missing asset /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-runtime assets-NRL2Hg/codex/LICENSE
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.test.ts:24:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+ok 2 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 1364.537
+  type: 'test'
+  ...
+# Subtest: verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+not ok 3 - verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+  ---
+  duration_ms: 93.260459
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:9:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Command failed: /usr/bin/curl --disable --fail --silent --show-error --noproxy * --proto =http --max-time 5 http://127.0.0.1:65097/notice --output /private/tmp/durio-assets-5yZfvf/path with spaces/nested/sidecars/fixture/NOTICE.download
+    curl: (23) Failure writing output to destination, passed 25 returned 4294967295
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    genericNodeError (node:internal/errors:999:15)
+    wrappedFn (node:internal/errors:544:14)
+    checkExecSyncError (node:child_process:990:11)
+    execFileSync (node:child_process:1026:15)
+    Object.downloadTo (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/fixtures/assets.ts:104:7)
+    download (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:102:13)
+    ensureDocument (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:150:7)
+    ensureDocuments (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:197:55)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:165:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:14:5)
+  ...
+# Subtest: HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+not ok 4 - HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+  ---
+  duration_ms: 90.468166
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:35:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /500/. Input:
+    
+    'Error: Command failed: /usr/bin/curl --disable --fail --silent --show-error --noproxy * --proto =http --max-time 5 http://127.0.0.1:65099/notice --output /private/tmp/durio-assets-7VZn0O/failure-0/fixture/NOTICE.download\n' +
+      'curl: (23) Failure writing output to destination, passed 25 returned 4294967295\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: |-
+    Command failed: /usr/bin/curl --disable --fail --silent --show-error --noproxy * --proto =http --max-time 5 http://127.0.0.1:65099/notice --output /private/tmp/durio-assets-7VZn0O/failure-0/fixture/NOTICE.download
+    curl: (23) Failure writing output to destination, passed 25 returned 4294967295
+    
+  stack: |-
+    genericNodeError (node:internal/errors:999:15)
+    wrappedFn (node:internal/errors:544:14)
+    checkExecSyncError (node:child_process:990:11)
+    execFileSync (node:child_process:1026:15)
+    Object.downloadTo (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/fixtures/assets.ts:104:7)
+    download (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:102:13)
+    ensureDocument (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:150:7)
+    ensureDocuments (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:197:55)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:165:3)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:69:27
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:69:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: license download and rename failures preserve verified runtime bytes and remove the temporary license
+not ok 5 - license download and rename failures preserve verified runtime bytes and remove the temporary license
+  ---
+  duration_ms: 83.914875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:81:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Command failed: /usr/bin/curl --disable --fail --silent --show-error --noproxy * --proto =http --max-time 5 http://127.0.0.1:65101/notice --output /private/tmp/durio-assets-YAuMBN/sidecars/fixture/NOTICE.download
+    curl: (23) Failure writing output to destination, passed 25 returned 4294967295
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    genericNodeError (node:internal/errors:999:15)
+    wrappedFn (node:internal/errors:544:14)
+    checkExecSyncError (node:child_process:990:11)
+    execFileSync (node:child_process:1026:15)
+    Object.downloadTo (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/fixtures/assets.ts:104:7)
+    download (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:102:13)
+    ensureDocument (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:150:7)
+    ensureDocuments (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:197:55)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:165:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:86:5)
+  ...
+# Subtest: an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+not ok 6 - an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+  ---
+  duration_ms: 88.303542
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Command failed: /usr/bin/curl --disable --fail --silent --show-error --noproxy * --proto =http --max-time 5 http://127.0.0.1:65106/notice --output /private/tmp/durio-assets-yW8agd/sidecars/fixture/NOTICE.download
+    curl: (23) Failure writing output to destination, passed 25 returned 4294967295
+    
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    genericNodeError (node:internal/errors:999:15)
+    wrappedFn (node:internal/errors:544:14)
+    checkExecSyncError (node:child_process:990:11)
+    execFileSync (node:child_process:1026:15)
+    Object.downloadTo (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/fixtures/assets.ts:104:7)
+    download (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:102:13)
+    ensureDocument (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:150:7)
+    ensureDocuments (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:197:55)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeAssets.ts:165:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:118:5)
+  ...
+# Subtest: the production CLI rejects catalog overrides and its default curl refuses local HTTP
+ok 7 - the production CLI rejects catalog overrides and its default curl refuses local HTTP
+  ---
+  duration_ms: 182.070417
+  type: 'test'
+  ...
+# Subtest: a failed download preserves its first HTTP error when temporary cleanup also fails
+not ok 8 - a failed download preserves its first HTTP error when temporary cleanup also fails
+  ---
+  duration_ms: 85.145417
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:154:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /500/. Input:
+    
+    'Command failed: /usr/bin/curl --disable --fail --silent --show-error --noproxy * --proto =http --max-time 5 http://127.0.0.1:65109/notice --output /private/tmp/durio-assets-jNqlI8/sidecars/fixture/NOTICE.download\n' +
+      'curl: (23) Failure writing output to destination, passed 25 returned 4294967295\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Command failed: /usr/bin/curl --disable --fail --silent --show-error --noproxy * --proto =http --max-time 5 http://127.0.0.1:65109/notice --output /private/tmp/durio-assets-jNqlI8/sidecars/fixture/NOTICE.download
+    curl: (23) Failure writing output to destination, passed 25 returned 4294967295
+    
+  operator: 'match'
+  stack: |-
+    Object.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:175:16)
+    expectedException (node:assert:547:17)
+    expectsError (node:assert:672:21)
+    strict.throws (node:assert:728:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:172:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+not ok 9 - a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+  ---
+  duration_ms: 81.29375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:188:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^cleanup failed for /. Input:
+    
+    'Command failed: /usr/bin/curl --disable --fail --silent --show-error --noproxy * --proto =http --max-time 5 http://127.0.0.1:65111/notice --output /private/tmp/durio-assets-a41aBe/sidecars/fixture/NOTICE.download\n' +
+      'curl: (23) Failure writing output to destination, passed 25 returned 4294967295\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Command failed: /usr/bin/curl --disable --fail --silent --show-error --noproxy * --proto =http --max-time 5 http://127.0.0.1:65111/notice --output /private/tmp/durio-assets-a41aBe/sidecars/fixture/NOTICE.download
+    curl: (23) Failure writing output to destination, passed 25 returned 4294967295
+    
+  operator: 'match'
+  stack: |-
+    Object.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:205:16)
+    expectedException (node:assert:547:17)
+    expectsError (node:assert:672:21)
+    strict.throws (node:assert:728:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-c2c4e050-524e-43b6-8803-520b46a46acc/worker-0/scripts/tier-a/runtimeInstall.test.ts:202:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 2
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1569.257916

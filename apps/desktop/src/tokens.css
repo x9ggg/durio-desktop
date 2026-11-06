@@ -145,8 +145,8 @@
   --layout-composer: 800px;
   --layout-settings: 680px;
   --layout-row: 34px;
-  --font-sans: "Geist", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
-  --font-mono: "Geist Mono", "SF Mono", Menlo, "PingFang SC", monospace;
+  --font-sans: system-ui, "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-mono: "Geist Mono", Menlo, "PingFang SC", monospace;
 }
 .display { font-family: var(--font-sans); font-size: 30px; line-height: 38px; font-weight: 600; letter-spacing: -0.01em; }
 .heading { font-family: var(--font-sans); font-size: 17px; line-height: 26px; font-weight: 600; }

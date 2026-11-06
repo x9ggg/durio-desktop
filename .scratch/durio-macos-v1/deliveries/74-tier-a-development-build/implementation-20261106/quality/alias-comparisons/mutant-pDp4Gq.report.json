@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-alias-runs/baseline-iyCsyd/evidence/receipt.json",
+    "sha256": "b538b07434ecaff2081251a179fa48cf5deed36065d91091fe690c2c47f1744c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-alias-runs/mutant-pDp4Gq/evidence/receipt.json",
+    "sha256": "3cd1650250c5f3e55ee4268e39bf754f84a0959960380260b00bbd9ed94a7d59"
+  },
+  "actualChanges": [
+    "scripts/tier-a/stage.ts"
+  ],
+  "failureContains": [
+    "ENOENT: no such file or directory, lstat"
+  ],
+  "killedBy": [
+    "an output parent alias into source assets is rejected before creating staging work",
+    "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+    "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+    "missing frontend workers abort staging without leaving a partial candidate",
+    "tampered Gateway assets abort staging with the exact failed hash",
+    "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+  ]
+}

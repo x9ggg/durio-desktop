@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: an output parent alias into source assets is rejected before creating staging work
+not ok 1 - an output parent alias into source assets is rejected before creating staging work
+  ---
+  duration_ms: 1022.873709
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/scripts/tier-a/stage.test.ts:152:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /staging output overlaps source assets/. Input:
+    
+    "Error: EACCES: permission denied, mkdtemp '/private/tmp/durio-stage-7FpByM/source alias 0/.tier-a-stage-XXXXXX'"
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: "EACCES: permission denied, mkdtemp '/private/tmp/durio-stage-7FpByM/source alias 0/.tier-a-stage-XXXXXX'"
+  stack: |-
+    mkdtempSync (node:fs:3749:18)
+    stageResources (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/scripts/tier-a/stage.ts:145:16)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/scripts/tier-a/stage.test.ts:169:27
+    getActual (node:assert:580:5)
+    strict.throws (node:assert:728:24)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/scripts/tier-a/stage.test.ts:169:14)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/scripts/tier-a/stage.test.ts:169:14)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1175.0425

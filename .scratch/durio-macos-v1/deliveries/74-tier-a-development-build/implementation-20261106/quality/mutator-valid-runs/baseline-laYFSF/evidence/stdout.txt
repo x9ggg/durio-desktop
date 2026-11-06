@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: a relocated production Gateway reports the actual adapter and Pi SDK versions
+ok 1 - a relocated production Gateway reports the actual adapter and Pi SDK versions
+  ---
+  duration_ms: 1520.274708
+  type: 'test'
+  ...
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+ok 2 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 119.43025
+  type: 'test'
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+ok 3 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 2838.164125
+  type: 'test'
+  ...
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+ok 4 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 4590.278166
+  type: 'test'
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 5 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1597.64675
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 6 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.5965
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 7 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 454.854209
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 8 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 900.191541
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7851.206875

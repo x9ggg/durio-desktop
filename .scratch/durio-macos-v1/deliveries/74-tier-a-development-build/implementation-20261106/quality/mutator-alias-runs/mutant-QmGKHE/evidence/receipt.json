@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-82f9142f-d172-43fa-878b-53fcb676c7e9/worker-0",
+  "git": {
+    "head": "9f024e590b7b6310234ce749dafff1309396dda1",
+    "branch": "codex/p1-74-tier-a"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T17:56:07.737Z",
+  "finishedAt": "2026-11-06T17:56:08.818Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/tier-a/stage.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "mutant",
+    "inputs": [
+      "scripts/tier-a",
+      "packages/gateway/src",
+      "packages/gateway/package.json",
+      "package.json",
+      "pnpm-lock.yaml"
+    ],
+    "expectedTests": [
+      "an output parent alias into source assets is rejected before creating staging work",
+      "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+      "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+      "resource verification rejects unknown schemas, escaped manifest paths and unlisted files",
+      "missing frontend workers abort staging without leaving a partial candidate",
+      "tampered Gateway assets abort staging with the exact failed hash",
+      "a destination created at atomic publication is preserved and the losing staging directory is discarded",
+      "publication and cleanup permission failures retain the first rename failure and identify residual files"
+    ],
+    "timeoutMs": 30000,
+    "environment": "fixed Node; existing synthetic staging fixture; aliases to own frontend/gateway roots set read-only so the old path stops at mkdtemp before copying; proves missing early alias-overlap rejection, not observed infinite recursion"
+  },
+  "inputs": {
+    "package.json": "e848130ae604ed1250c533440f3dffc55ed1a315aa590aca77167d7d01548d05",
+    "packages/gateway/package.json": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/devServer.ts": "30fdeebf5048d09d4c2a4809a12af7ba7d599c7e2939f298bb99399ed86dd032",
+    "packages/gateway/src/fileTools.ts": "f1d5fe9d6a878d2255925178102b519da9a41df9a607fc0076ab3cef2121a499",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "d60b535ea830a5f18d2a8f6c6665b6107b16fc6502445b0dd5e9169a3b9958a3",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "fa21dac4c04b40b80f55ecaef1e9abf6f612e32310660e89217d76b177177b62",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "scripts/tier-a/files.ts": "a173ed63eff9fd1f9e76f9161e72db6f3daba839dfe2f3f668624bb5448c42d1",
+    "scripts/tier-a/fixtures/asset-server.mjs": "36f7c82b5e38195061e437ed139f6a842bdfb75fa734981a5f42e9f1bc09abe0",
+    "scripts/tier-a/fixtures/assets.ts": "aa37af52de2d0c12b92d397d85de86304ea2c056fb8abd3f0071c9e3f0879c9d",
+    "scripts/tier-a/gatewayBundle.test.ts": "882180e00fb1f85800dc1d62840c4150476a6b447a67ee4a01a6dba10b1a75df",
+    "scripts/tier-a/gatewayBundle.ts": "b5eb894bc4acc3b8383d2290b0dd493fa87dd5d29c2fd08a0f0f581c5a991358",
+    "scripts/tier-a/licenses/data-uri-to-buffer-MIT.txt": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9",
+    "scripts/tier-a/licenses/pi-MIT.txt": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+    "scripts/tier-a/licenses/sources.json": "9115bb868d7dfb8faec7a6ac343dc654dd0a16105eefd72d19a57ad8fe813707",
+    "scripts/tier-a/licenses/standardwebhooks-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "432a5142198d3f85bacb171f0b905bc46d3e66ee08875a72c5f0c7321e838a62",
+    "scripts/tier-a/runtimeAssets.ts": "6a75da334045f7f6454289ee1243cc3fd7aec5dd541daa1b0339452626b5abe4",
+    "scripts/tier-a/runtimeInstall.test.ts": "10ea48d044d654c285d25d632c6bde0d1d1a8efa416113d335cfac6b57369e6d",
+    "scripts/tier-a/stage.test.ts": "210cd34028e2bef0beab1bbf96c3edd673d134d57040213f46ba5a6daadbd32a",
+    "scripts/tier-a/stage.ts": "86cca3027fce379905beead2f26d87f4fc461a47f9c185a01893532cb8752ee4",
+    "scripts/tier-a/tsconfig.json": "451f1242e6e4d8916ef5f2f1a6750ab2256a7dc81e11333bef05df74decb8fc9"
+  },
+  "inputsAfter": {
+    "package.json": "e848130ae604ed1250c533440f3dffc55ed1a315aa590aca77167d7d01548d05",
+    "packages/gateway/package.json": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/devServer.ts": "30fdeebf5048d09d4c2a4809a12af7ba7d599c7e2939f298bb99399ed86dd032",
+    "packages/gateway/src/fileTools.ts": "f1d5fe9d6a878d2255925178102b519da9a41df9a607fc0076ab3cef2121a499",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "d60b535ea830a5f18d2a8f6c6665b6107b16fc6502445b0dd5e9169a3b9958a3",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "fa21dac4c04b40b80f55ecaef1e9abf6f612e32310660e89217d76b177177b62",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "scripts/tier-a/files.ts": "a173ed63eff9fd1f9e76f9161e72db6f3daba839dfe2f3f668624bb5448c42d1",
+    "scripts/tier-a/fixtures/asset-server.mjs": "36f7c82b5e38195061e437ed139f6a842bdfb75fa734981a5f42e9f1bc09abe0",
+    "scripts/tier-a/fixtures/assets.ts": "aa37af52de2d0c12b92d397d85de86304ea2c056fb8abd3f0071c9e3f0879c9d",
+    "scripts/tier-a/gatewayBundle.test.ts": "882180e00fb1f85800dc1d62840c4150476a6b447a67ee4a01a6dba10b1a75df",
+    "scripts/tier-a/gatewayBundle.ts": "b5eb894bc4acc3b8383d2290b0dd493fa87dd5d29c2fd08a0f0f581c5a991358",
+    "scripts/tier-a/licenses/data-uri-to-buffer-MIT.txt": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9",
+    "scripts/tier-a/licenses/pi-MIT.txt": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+    "scripts/tier-a/licenses/sources.json": "9115bb868d7dfb8faec7a6ac343dc654dd0a16105eefd72d19a57ad8fe813707",
+    "scripts/tier-a/licenses/standardwebhooks-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "432a5142198d3f85bacb171f0b905bc46d3e66ee08875a72c5f0c7321e838a62",
+    "scripts/tier-a/runtimeAssets.ts": "6a75da334045f7f6454289ee1243cc3fd7aec5dd541daa1b0339452626b5abe4",
+    "scripts/tier-a/runtimeInstall.test.ts": "10ea48d044d654c285d25d632c6bde0d1d1a8efa416113d335cfac6b57369e6d",
+    "scripts/tier-a/stage.test.ts": "210cd34028e2bef0beab1bbf96c3edd673d134d57040213f46ba5a6daadbd32a",
+    "scripts/tier-a/stage.ts": "86cca3027fce379905beead2f26d87f4fc461a47f9c185a01893532cb8752ee4",
+    "scripts/tier-a/tsconfig.json": "451f1242e6e4d8916ef5f2f1a6750ab2256a7dc81e11333bef05df74decb8fc9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files": "failed",
+    "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying": "failed",
+    "resource verification rejects unknown schemas, escaped manifest paths and unlisted files": "passed",
+    "an output parent alias into source assets is rejected before creating staging work": "passed",
+    "missing frontend workers abort staging without leaving a partial candidate": "failed",
+    "tampered Gateway assets abort staging with the exact failed hash": "failed",
+    "a destination created at atomic publication is preserved and the losing staging directory is discarded": "failed",
+    "publication and cleanup permission failures retain the first rename failure and identify residual files": "failed"
+  },
+  "artifacts": {
+    "plan.json": "5c214a9d2ab02c30fb156c1a2877707f3f717ec8c016620d83cdae9c849cd882",
+    "stdout.txt": "dca15485ecf84e17e1645902fe16190bc98793bf2f70689fa121874d9bd45fb1",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

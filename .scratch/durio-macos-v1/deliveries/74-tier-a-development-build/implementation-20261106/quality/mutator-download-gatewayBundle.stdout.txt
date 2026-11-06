@@ -1,0 +1,31 @@
+KILLED    scripts/tier-a/gatewayBundle.ts:26 true -> false
+KILLED    scripts/tier-a/gatewayBundle.ts:30 === -> !==
+KILLED    scripts/tier-a/gatewayBundle.ts:31 !== -> ===
+KILLED    scripts/tier-a/gatewayBundle.ts:36 === -> !==
+KILLED    scripts/tier-a/gatewayBundle.ts:59 delete !
+KILLED    scripts/tier-a/gatewayBundle.ts:77 true -> false
+KILLED    scripts/tier-a/gatewayBundle.ts:78 !== -> ===
+KILLED    scripts/tier-a/gatewayBundle.ts:88 delete !
+KILLED    scripts/tier-a/gatewayBundle.ts:99 delete !
+KILLED    scripts/tier-a/gatewayBundle.ts:101 delete !
+KILLED    scripts/tier-a/gatewayBundle.ts:125 0 -> 1
+KILLED    scripts/tier-a/gatewayBundle.ts:125 1 -> 0
+KILLED    scripts/tier-a/gatewayBundle.ts:126 delete !
+KILLED    scripts/tier-a/gatewayBundle.ts:134 true -> false
+KILLED    scripts/tier-a/gatewayBundle.ts:140 true -> false
+KILLED    scripts/tier-a/gatewayBundle.ts:144 true -> false
+Function              Namespace                     Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------------
+copyPiAssets          scripts.tier-a.gatewayBundle       0         0          0      0    n/a
+copyRuntimePackage    scripts.tier-a.gatewayBundle       0         0          0      0    n/a
+piDependency          scripts.tier-a.gatewayBundle       0         0          0      0    n/a
+runtimeModuleUrl      scripts.tier-a.gatewayBundle       0         0          0      0    n/a
+assertExternalImports scripts.tier-a.gatewayBundle       3         0          0      3 100.0%
+assetPaths            scripts.tier-a.gatewayBundle       1         0          0      1 100.0%
+buildGateway          scripts.tier-a.gatewayBundle       3         0          0      3 100.0%
+copyMetadata          scripts.tier-a.gatewayBundle       2         0          0      2 100.0%
+filesInPackage        scripts.tier-a.gatewayBundle       2         0          0      2 100.0%
+packageAt             scripts.tier-a.gatewayBundle       4         0          0      4 100.0%
+packagesIn            scripts.tier-a.gatewayBundle       1         0          0      1 100.0%
+----------------------------------------------------------------------------------------------
+Total                                                   16         0          0     16  100.0%

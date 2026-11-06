@@ -1,0 +1,2 @@
+     Summary 18896 files, 5.6GiB total
+warning: no files deleted due to --dry-run

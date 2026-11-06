@@ -1,0 +1,207 @@
+TAP version 13
+# Subtest: a failed Gateway compilation reports the compiler error and discards the partial resource directory
+ok 1 - a failed Gateway compilation reports the compiler error and discards the partial resource directory
+  ---
+  duration_ms: 16.68525
+  type: 'test'
+  ...
+# Subtest: a relocated production Gateway reports the actual adapter and Pi SDK versions
+not ok 2 - a relocated production Gateway reports the actual adapter and Pi SDK versions
+  ---
+  duration_ms: 1153.898125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/gatewayBundle.test.ts:26:1'
+  failureType: 'testCodeFailure'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-bundle-AjYMYB/relocated app/Resources/durio/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/files.ts:52:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/gatewayBundle.test.ts:34:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+ok 3 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 128.007375
+  type: 'test'
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+ok 4 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 2334.3855
+  type: 'test'
+  ...
+# Subtest: verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+ok 5 - verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+  ---
+  duration_ms: 354.646041
+  type: 'test'
+  ...
+# Subtest: HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+ok 6 - HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+  ---
+  duration_ms: 273.191542
+  type: 'test'
+  ...
+# Subtest: license download and rename failures preserve verified runtime bytes and remove the temporary license
+ok 7 - license download and rename failures preserve verified runtime bytes and remove the temporary license
+  ---
+  duration_ms: 271.162208
+  type: 'test'
+  ...
+# Subtest: an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+ok 8 - an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+  ---
+  duration_ms: 188.983875
+  type: 'test'
+  ...
+# Subtest: the production CLI rejects catalog overrides and its default curl refuses local HTTP
+ok 9 - the production CLI rejects catalog overrides and its default curl refuses local HTTP
+  ---
+  duration_ms: 174.601208
+  type: 'test'
+  ...
+# Subtest: a failed download preserves its first HTTP error when temporary cleanup also fails
+ok 10 - a failed download preserves its first HTTP error when temporary cleanup also fails
+  ---
+  duration_ms: 87.04
+  type: 'test'
+  ...
+# Subtest: a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+ok 11 - a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+  ---
+  duration_ms: 88.521917
+  type: 'test'
+  ...
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+not ok 12 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 1155.095125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:68:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-tvVeDo/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/files.ts:52:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:26:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+not ok 13 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 0.6055
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:94:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-tvVeDo/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/files.ts:52:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:26:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+not ok 14 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 0.110375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:132:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-tvVeDo/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/files.ts:52:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:26:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+not ok 15 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 0.027166
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:150:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-tvVeDo/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/files.ts:52:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:26:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+not ok 16 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 0.036459
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:164:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-tvVeDo/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/files.ts:52:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:26:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+not ok 17 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 0.026042
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:189:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-tvVeDo/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/files.ts:52:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:26:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+not ok 18 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 0.021625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:213:1'
+  failureType: 'hookFailed'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-stage-tvVeDo/Gateway with spaces/gateway'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    writeJson (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/files.ts:52:3)
+    buildGateway (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/gatewayBundle.ts:178:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/target/mutation-workers/run-48b5ee43-0922-4073-aa4c-978e45585062/worker-0/scripts/tier-a/stage.test.ts:26:3)
+    async TestHook.run (node:internal/test_runner/test:1409:7)
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 10
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2585.443417

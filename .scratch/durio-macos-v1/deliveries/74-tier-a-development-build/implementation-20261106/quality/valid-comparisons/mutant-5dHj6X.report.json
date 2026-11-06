@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/baseline-laYFSF/evidence/receipt.json",
+    "sha256": "4de4c6ef9c48c793870fbda7622d04ba3aa307f746f33c122689b33696df79f3"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/quality/mutator-valid-runs/mutant-5dHj6X/evidence/receipt.json",
+    "sha256": "2add782d9b078f687ff7842e250d8b1edf1cf0b616d9a48247b14ad6b82eb168"
+  },
+  "actualChanges": [
+    "scripts/tier-a/stage.ts"
+  ],
+  "failureContains": [
+    "sha256 mismatch"
+  ],
+  "killedBy": [
+    "tampered Gateway assets abort staging with the exact failed hash"
+  ]
+}

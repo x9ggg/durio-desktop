@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "cargo",
+    "build",
+    "-p",
+    "durio-supervisor",
+    "--message-format=json-render-diagnostics"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "crates/supervisor",
+    "crates/platform",
+    "crates/protocol",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 180000,
+  "environment": "exclusive root-granted Rust window; CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target; CARGO_INCREMENTAL=0; CARGO_BUILD_JOBS=2; RUST_TEST_THREADS=4; PATH prepends this worktree fixed Node; pure helper build only, no app/signature/default data"
+}

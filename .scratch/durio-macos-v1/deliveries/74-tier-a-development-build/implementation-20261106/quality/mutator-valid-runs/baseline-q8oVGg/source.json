@@ -1,0 +1,12 @@
+{
+  "phase": "green",
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop",
+  "originalRoot": "/Users/nineofour/.codex/worktrees/durio-p1-74-tier-a/Durio-desktop",
+  "changedInputs": [],
+  "sourceSha256": {
+    "scripts/tier-a/runtimeAssets.ts": "094ad9221ddadb1d0123da1201617da7a831b9c0093aa890b62c7e22d203639c",
+    "scripts/tier-a/files.ts": "31fa2188fae021942bff4e6c1ca989dd09451e0e854555dcfc167a7d8f945d0f",
+    "scripts/tier-a/gatewayBundle.ts": "2344bd18fd1bf79a817d4e4be283864c38133ff18e4eff0f44e35d2a6d6cc35d",
+    "scripts/tier-a/stage.ts": "9893a59ccf1f72bbddee51253d292428b3c5c891439bbc737a521ca2ad7eef88"
+  }
+}

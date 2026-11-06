@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/usr/bin/otool",
+    "-L",
+    "apps/desktop/sidecars/node/bin/node",
+    "apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex",
+    "apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host",
+    "apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/codex-path/rg",
+    "apps/desktop/sidecars/gateway-tier-a-v3/frameworks/durio/pi-tui/darwin-platform.node"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/sidecars/node/bin/node",
+    "apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex",
+    "apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host",
+    "apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/codex-path/rg",
+    "apps/desktop/sidecars/gateway-tier-a-v3/frameworks/durio/pi-tui/darwin-platform.node"
+  ],
+  "timeoutMs": 30000,
+  "environment": "static Mach-O dependency inspection of fixed public runtime/prebuilt files only; no executable/app launch, signing/certificate/Keychain/default data access"
+}

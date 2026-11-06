@@ -1,0 +1,35 @@
+{
+  "crapper": {
+    "argv": [
+      "/Users/nineofour/.local/bin/crapper",
+      "--use-existing-coverage",
+      "--threshold",
+      "9.99",
+      "scripts/tier-a/stage.ts"
+    ],
+    "exitCode": 0
+  },
+  "dryer": {
+    "argv": [
+      "/Users/nineofour/.local/bin/dryer",
+      "--threshold",
+      "0.8",
+      "scripts/tier-a/runtimeAssets.ts",
+      "scripts/tier-a/files.ts",
+      "scripts/tier-a/gatewayBundle.ts",
+      "scripts/tier-a/stage.ts",
+      "apps/desktop/src/font.ts"
+    ],
+    "exitCode": 0
+  },
+  "typecheck": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "node_modules/typescript/bin/tsc",
+      "-p",
+      "scripts/tier-a"
+    ],
+    "exitCode": 0
+  },
+  "stageSha256": "ef88c4de028e7bffee089215bd1cad44ed67c0fc0d01b6ce63610deb9fe7ce1c"
+}
