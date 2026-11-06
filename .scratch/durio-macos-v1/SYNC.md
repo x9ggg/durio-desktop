@@ -857,6 +857,10 @@ fresh merger独占集成树，从干净`a6b1f45d0ac33e521cb16290d403ce41e1537602
 
 本地51重新打开并认领fresh fix51_model_identity，保留原owner修复与关闭。原两项Node RED/作用域/完整复制SHA见51交付model-identity-20261107；fresh基于当前集成重现后修复，当前无新GREEN/原生结论。README同步，47/76及其他原件不变；待GitHub恢复后同步，不代表已远端更新。
 
-## 2026-11-07：61 F1 四点实际补证完成，待整合
+## 2026-11-07：61 F1 四点实际补证已本地整合
 
-独立分支codex/p1-61-f1-measurement档案提交98636da6db396fd93192c603a626d6eea47808f0（334个纯归档新增，正常hook SKIP/exit0，clean）保留真实baseline PASS、r30/r32/r33/r34四个有效K、restored PASS；6receipt/18raw和资源、编译产物/源码绑定已核对。实际测量Git HEAD为0eadc1b0、产品pin a8b290b3，不把收尾档案提交冒充测量身份。完整记录在该工作树deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-private-runtime-20261107-1/RESULT.md；关键源对当前1b1cbe7e无差异。本轮使用独立冻结Node/Pi依赖避免共享安装树漂移；旧静态拒绝与限制保留。尚待fresh merger入INT，当前状态只登记来源，不称已整合；剩余由30 Fx+home1减为26 Fx+home1，其他未测/失败点不覆盖。不关闭47/76，不代表Tier A/真实模型通过，GitHub待同步。
+fresh merger已通过7106b1439af5d3d9414b858c01f2fd07a8973524将codex/p1-61-f1-measurement本地合入INT，保留来源0eadc1b0dae2e4431b6fb213c50c3ec0911747e2和98636da6db396fd93192c603a626d6eea47808f0两个提交。incoming总计477个纯档案新增（准备提交143、后续档案提交334），不能只核后者。合并后原有22752个tree entry逐项mode/object相同；477项新增与来源及实体SHA逐项匹配，产品tree、父47和旧raw原件保留。
+
+[本次RESULT](deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-private-runtime-20261107-1/RESULT.md)保留真实baseline PASS、r30/r32/r33/r34四个有效K、restored PASS；merger独立复核6receipt/18raw、4份KILLED compare及同目标资源/编译产物绑定。实际测量Git HEAD仍为0eadc1b0、产品pin仍为a8b290b3；合并/收尾HEAD不替代测量身份。相对整合前55028e68，关键Rust/协议/Gateway/fake路径无差异，74的UI/构建资产不用于该精确headless场景，51新修复尚未整合。
+
+独立冻结Node/Pi运行时manifest登记21999文件/602链接；继承的38份历史JSON及准备manifest仅按原范围保留，不冒充本次整包manifest。共享安装树漂移的早期拒绝、首次stderr未落盘和未永久保留每个中间mutant binary的限制保留。本次merger只核验归档，未重跑旧seal、预检、Rust或测量执行。仅61 F1四点归档已整合，仍余26 Fx+home1；51/57保持重开，73实施中，74整票partial/open，其他未测/失败点不覆盖。不关闭任何票，不代表全票变异、P1、Tier A或真实模型通过，GitHub待同步。
