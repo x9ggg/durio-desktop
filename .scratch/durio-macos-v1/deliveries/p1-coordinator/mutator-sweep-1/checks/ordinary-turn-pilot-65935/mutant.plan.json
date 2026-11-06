@@ -1,0 +1,45 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935/.measurement-ordinary/command.py",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments",
+    "--",
+    "--exact",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "--show-output"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/build.rs",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/capabilities",
+    "apps/desktop/src-tauri/icons",
+    "crates",
+    "packages/gateway/src",
+    "packages/gateway/package.json",
+    "packages/protocol/src",
+    "packages/protocol/package.json",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    ".measurement-ordinary/command.py",
+    ".measurement-ordinary/runtime-manifest.json"
+  ],
+  "expectedTests": [
+    "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments"
+  ],
+  "timeoutMs": 2147483647,
+  "environment": "macOS arm64；固定产品65935cf00aea828eb946e307f59759d091f88335；同一ordinary Turn measurement fixture、真实RunManager→Gateway/Pi1.4.0→假上游、hi/临时a/b附件；真实startup self_check保留，仅替换测试home；Gateway HOME和所有tempdir合成；生产owned Child策略原字节；无额外裸PID/组/KILL清理；CARGO_INCREMENTAL=0、CARGO_BUILD_JOBS=2、RUST_TEST_THREADS=1、LC_ALL=C、TZ=UTC、RUST_BACKTRACE=0；TMPDIR固定本worker；默认捕获加--show-output保存fixture proof；900s单命令上限，异常只对正PID/start/cwd核实的本次后代TERM，未知或不退出保留INVALID"
+}

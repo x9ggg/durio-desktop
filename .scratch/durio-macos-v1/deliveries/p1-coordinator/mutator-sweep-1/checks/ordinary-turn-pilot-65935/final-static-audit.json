@@ -1,0 +1,15 @@
+{
+  "head": "65935cf00aea828eb946e307f59759d091f88335",
+  "root_original_hashes_match": true,
+  "worker_expected_hashes_match": true,
+  "helper_hash_match": true,
+  "command_hash_match": true,
+  "exact_single_test_whitelist": true,
+  "same_baseline_mutant_plan_except_phase": true,
+  "show_output_preserves_default_capture": true,
+  "runtime_hashes_match": true,
+  "worker_gateway_uses_worker_protocol": true,
+  "rust_compiles": 0,
+  "runtime_tests": 0,
+  "mutants_run": 0
+}

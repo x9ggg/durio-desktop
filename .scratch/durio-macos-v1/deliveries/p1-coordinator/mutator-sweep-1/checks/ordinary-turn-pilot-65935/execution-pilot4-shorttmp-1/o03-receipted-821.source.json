@@ -1,0 +1,13 @@
+{
+  "file": "apps/desktop/src-tauri/src/run_manager.rs",
+  "range": [
+    38472,
+    38476
+  ],
+  "original": "true",
+  "replacement": "false",
+  "before_sha256": "563e010552881f4e09f2d5b18be1167c114eb037441a953cd213b4757a5fae73",
+  "mutant_sha256": "ff7064a5e595d8866dbc27e7e09c28aac6ec7cb2b1ceab7e3c943c00af541569",
+  "free_bytes_at_launch": 5926486016,
+  "one_site_only": true
+}

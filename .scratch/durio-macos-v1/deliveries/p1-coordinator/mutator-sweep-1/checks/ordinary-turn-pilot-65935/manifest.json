@@ -1,0 +1,47 @@
+{
+  "prepared_at": "2026-11-06T10:48:28.352339+00:00",
+  "candidate": "65935cf00aea828eb946e307f59759d091f88335",
+  "previous_sweep": "856b102d0dbd544155836f79c16b32c9f602805e",
+  "ff_performed": true,
+  "all_old_archive_bytes_unchanged": true,
+  "worker": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935",
+  "fixture_files": [
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "before_sha256": "048955844d7a0450565547023c8f3556ef354f41816973e7595918d4706faaf5",
+      "after_sha256": "11e62c1e4fb984daa7f2035abcdc0d86107abab61041f9f76827d503e7de058b"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "before_sha256": "2ea84be294cf99928f079bfad01ac015f24de87d23ae36c9cf986ae2c84c6994",
+      "after_sha256": "c61e06e1fb265b17be5765c3c793ce45f2425affc886d054dbbb6653542d08b8"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+      "before_sha256": "5a6d0cdeb14bffa03bc3aa94a60bf9be3ad05b957232e98f467cc349fe5162a4",
+      "after_sha256": "bd7201336534a1f4619a4773ce15edda74d8158b6615ebb66d90a250d7c5a933"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests/measurement_no_tools.rs",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "97003e6347241a4d9a8179f3b201c1a36876693004b55d78e9e55e59936bc87e"
+    }
+  ],
+  "fixture_diff_sha256": "60c3414dd376c72658b71e279fdd93b1864937dbaa0ab78cffb92bec9d4cb67f",
+  "old_fixture_diff_sha256": "e1f01feafff3736f9136f7e52a40c65123e14eff60bb510f90b33b167eaf6de7",
+  "original_diff_apply_check": 0,
+  "mutant_sites": 4,
+  "others_grouped_readonly": 42,
+  "home_probe_unrun": true,
+  "rust_compiles": 0,
+  "runtime_tests": 0,
+  "mutants_run": 0,
+  "baseline_authorized": false,
+  "production_source_changed": false,
+  "raw_or_target_deleted": false,
+  "node_sdk_versions": {
+    "pi-coding-agent": "1.4.0",
+    "pi-ai": "1.4.0"
+  },
+  "requires_root_read_before_single_baseline": true
+}

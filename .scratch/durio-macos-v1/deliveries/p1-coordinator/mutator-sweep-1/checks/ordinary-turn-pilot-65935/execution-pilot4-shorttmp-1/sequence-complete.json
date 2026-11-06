@@ -1,0 +1,11 @@
+{
+  "head": "65935cf00aea828eb946e307f59759d091f88335",
+  "four_mutants": "KILLED",
+  "restored": "PASS",
+  "finishedAt": "2026-11-06T11:58:32.854Z",
+  "fixture_and_runtime_restored": true,
+  "extra_wrapper_cleanup_signals": 0,
+  "product_normal_signals_not_claimed_absent": true,
+  "other_42_plus_home1_run": false,
+  "old_SUN_LEN_INVALID_retained": true
+}

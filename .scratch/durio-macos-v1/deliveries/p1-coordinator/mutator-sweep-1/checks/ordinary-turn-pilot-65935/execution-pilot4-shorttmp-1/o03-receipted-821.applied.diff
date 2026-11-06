@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -818,7 +818,7 @@
+             None => None,
+             Some(Receipted::Same(run_id)) => Some(RunAcceptance::Accepted {
+                 run: self.summary(&run_id)?,
+-                replayed: true,
++                replayed: false,
+             }),
+             Some(Receipted::Conflict(run_id)) => Some(RunAcceptance::Conflict { run_id }),
+         })

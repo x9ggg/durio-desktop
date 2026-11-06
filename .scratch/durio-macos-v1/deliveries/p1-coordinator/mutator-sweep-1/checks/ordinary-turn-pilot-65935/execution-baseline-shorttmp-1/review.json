@@ -1,0 +1,37 @@
+{
+  "measurement_decision": "VALID_BASELINE_PASS",
+  "receipt_verdict": "PASS",
+  "startedAt": "2026-11-06T11:44:12.328Z",
+  "finishedAt": "2026-11-06T11:44:15.823Z",
+  "git": {
+    "head": "65935cf00aea828eb946e307f59759d091f88335",
+    "branch": "codex/p1-mutator-sweep"
+  },
+  "receipt_sha256": "bb0d095093d7e18d7cc07d393b6c3530621ac057e48442f7f8cb8619801e8e0d",
+  "captured_target": "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments",
+  "captured_fixture_proof": "measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs=[(\"01a1b0ac-7834-736d-9b70-beb195762d72\", \"Completed\")] registered_before=[] registered_after=[] extra_pid_cleanup=false",
+  "proof_after_complete_fx_shutdown": true,
+  "outer_events": [
+    {
+      "measurement14": "command_started",
+      "pid": 51176,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935",
+      "limit_seconds": 900
+    },
+    {
+      "measurement14": "command_complete",
+      "exit_code": 0,
+      "signals_sent": 0,
+      "elapsed_seconds": 3.349354749894701
+    }
+  ],
+  "extra_wrapper_cleanup_signals": 0,
+  "product_normal_signals": "not claimed absent; original owned Child policy retained",
+  "stable_inputs": true,
+  "source_fixture_runtime_unchanged": true,
+  "private_root_identity_still_matches": true,
+  "old_SUN_LEN_INVALID_preserved": true,
+  "mutants_run": 0,
+  "automatic_reruns": 0,
+  "rust_window_complete": true
+}

@@ -1,0 +1,244 @@
+{
+  "product_and_measurement_git_head": "65935cf00aea828eb946e307f59759d091f88335",
+  "initial_long_TMPDIR_baseline": {
+    "decision": "INVALID",
+    "raw_receipt_verdict": "TEST_FAILED",
+    "receipt_sha256": "7b00d8ac31d08837a11ff1e04fa76a1938cd2cb15c2dd992c92b92d33c721226",
+    "reason": "own long TMPDIR caused SUN_LEN startup failure before Fx was constructed; no product mutation conclusion; original raw/driver/environment preserved"
+  },
+  "valid_short_TMPDIR_baseline": "PASS",
+  "pilot_mutants": 4,
+  "valid_killed": 4,
+  "new_survived": 0,
+  "new_mutant_invalid": 0,
+  "restored_scope": "PASS",
+  "actual_cargo_test_commands": 7,
+  "new_scope_cargo_test_commands_after_environment_fix": 6,
+  "extra_wrapper_cleanup_signals": 0,
+  "product_normal_signals": "retained original policy, not claimed absent",
+  "source_fixture_runtime_restored": true,
+  "old_material_file_count_preserved": 58,
+  "last_Rust_finishedAt": "2026-11-06T11:58:32.854Z",
+  "Rust_window_released": true,
+  "other_42_Fx_plus_home1": "not run; grouped readonly; require new authorization and safety scope",
+  "four_legacy_compile_invalid_and_m11": "retained, not rerun",
+  "completed_pure_memory10": "not rerun",
+  "source_applicability": {
+    "measurement_product_and_git_head": "65935cf00aea828eb946e307f59759d091f88335",
+    "inspected_integration_head": "a4e346d4a4062e3635d6c511b0fdb0d4bd70158e",
+    "inspected_integration_status": "",
+    "functions": [
+      {
+        "form": "start_run",
+        "namespace": "durio_desktop::run_manager::RunManager",
+        "measurement_function_sha256": "4c1f2c5374bfa7a765e7bd7a27f317f0de4ec2aadf84d77730dda23003e0a6f4",
+        "inspected_function_sha256": "4c1f2c5374bfa7a765e7bd7a27f317f0de4ec2aadf84d77730dda23003e0a6f4",
+        "function_bytes_identical": true,
+        "measurement_file_sha256": "563e010552881f4e09f2d5b18be1167c114eb037441a953cd213b4757a5fae73",
+        "inspected_file_sha256": "563e010552881f4e09f2d5b18be1167c114eb037441a953cd213b4757a5fae73"
+      },
+      {
+        "form": "receipted",
+        "namespace": "durio_desktop::run_manager::RunManager",
+        "measurement_function_sha256": "5e3f0347d8c878330de304f40410270612d9d92edbd3ad2a493bfb602401f301",
+        "inspected_function_sha256": "5e3f0347d8c878330de304f40410270612d9d92edbd3ad2a493bfb602401f301",
+        "function_bytes_identical": true,
+        "measurement_file_sha256": "563e010552881f4e09f2d5b18be1167c114eb037441a953cd213b4757a5fae73",
+        "inspected_file_sha256": "563e010552881f4e09f2d5b18be1167c114eb037441a953cd213b4757a5fae73"
+      },
+      {
+        "form": "accept_new",
+        "namespace": "durio_desktop::run_manager::RunManager",
+        "measurement_function_sha256": "4199bdbae84670e828e2f36fd201754f38083dbb1988b15ad2e0f5500eba2fd5",
+        "inspected_function_sha256": "4199bdbae84670e828e2f36fd201754f38083dbb1988b15ad2e0f5500eba2fd5",
+        "function_bytes_identical": true,
+        "measurement_file_sha256": "563e010552881f4e09f2d5b18be1167c114eb037441a953cd213b4757a5fae73",
+        "inspected_file_sha256": "563e010552881f4e09f2d5b18be1167c114eb037441a953cd213b4757a5fae73"
+      }
+    ],
+    "sites": [
+      {
+        "id": "o01-start_run-796",
+        "owner_found": true,
+        "measurement_line": 796,
+        "inspected_line": 796,
+        "token_same": true
+      },
+      {
+        "id": "o02-start_run-796",
+        "owner_found": true,
+        "measurement_line": 796,
+        "inspected_line": 796,
+        "token_same": true
+      },
+      {
+        "id": "o03-receipted-821",
+        "owner_found": true,
+        "measurement_line": 821,
+        "inspected_line": 821,
+        "token_same": true
+      },
+      {
+        "id": "o04-accept_new-936",
+        "owner_found": true,
+        "measurement_line": 936,
+        "inspected_line": 936,
+        "token_same": true
+      }
+    ],
+    "all_target_functions_and_tokens_same": true,
+    "limit": "static applicability is bound to the inspected committed integration HEAD; runtime receipts use fixed65935 plus its exact measurement fixture and runtime hashes, not an untested source or all remaining Fx paths"
+  },
+  "results": [
+    {
+      "id": "o01-start_run-796",
+      "ticket": "60",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "current_line": 796,
+      "mutation": "|| -> &&",
+      "measurement_decision": "KILLED",
+      "baseline": "runs/shorttmp/baseline/receipt.json",
+      "mutant": "runs/shorttmp/o01-start_run-796/receipt.json",
+      "report": "runs/shorttmp/o01-start_run-796.report.json",
+      "report_sha256": "c1f353c05d46f92bbe0c7af14af21ca66c380249d960ef4c5aaf7d7a9bbad1af",
+      "failureContains": [
+        "empty idempotency key is refused"
+      ],
+      "killedBy": [
+        "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments"
+      ],
+      "fixture_proof": [
+        "measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs=[(\"01a1b0b7-cbd1-74de-b1fd-608a94a5bf73\", \"Completed\"), (\"01a1b0b7-cbcf-7297-96ec-07a4326ea8b6\", \"Completed\"), (\"01a1b0b7-cbcc-7379-b718-5acb8b55ceb7\", \"Completed\")] registered_before=[] registered_after=[] extra_pid_cleanup=false"
+      ],
+      "extra_wrapper_cleanup_signals": 0,
+      "source_restored": true
+    },
+    {
+      "id": "o02-start_run-796",
+      "ticket": "60",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "current_line": 796,
+      "mutation": "> -> >=",
+      "measurement_decision": "KILLED",
+      "baseline": "runs/shorttmp/baseline/receipt.json",
+      "mutant": "runs/shorttmp/o02-start_run-796/receipt.json",
+      "report": "runs/shorttmp/o02-start_run-796.report.json",
+      "report_sha256": "8e34cf097070bf3f327e770de671c9020a53870455b2c23380ede0514054579f",
+      "failureContains": [
+        "maximum key creates a new run"
+      ],
+      "killedBy": [
+        "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments"
+      ],
+      "fixture_proof": [
+        "measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs=[] registered_before=[] registered_after=[] extra_pid_cleanup=false"
+      ],
+      "extra_wrapper_cleanup_signals": 0,
+      "source_restored": true
+    },
+    {
+      "id": "o03-receipted-821",
+      "ticket": "56",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "current_line": 821,
+      "mutation": "true -> false",
+      "measurement_decision": "KILLED",
+      "baseline": "runs/shorttmp/baseline/receipt.json",
+      "mutant": "runs/shorttmp/o03-receipted-821/receipt.json",
+      "report": "runs/shorttmp/o03-receipted-821.report.json",
+      "report_sha256": "801611874464fc143440e46b15f33c7bd5c7e6e0ce2ebd7f4c863ed47d339ea6",
+      "failureContains": [
+        "same submission replays the original run"
+      ],
+      "killedBy": [
+        "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments"
+      ],
+      "fixture_proof": [
+        "measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs=[(\"01a1b0b8-ab70-7350-9927-ba5f7174e7f6\", \"Completed\")] registered_before=[] registered_after=[] extra_pid_cleanup=false"
+      ],
+      "extra_wrapper_cleanup_signals": 0,
+      "source_restored": true
+    },
+    {
+      "id": "o04-accept_new-936",
+      "ticket": "56",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "current_line": 936,
+      "mutation": "false -> true",
+      "measurement_decision": "KILLED",
+      "baseline": "runs/shorttmp/baseline/receipt.json",
+      "mutant": "runs/shorttmp/o04-accept_new-936/receipt.json",
+      "report": "runs/shorttmp/o04-accept_new-936.report.json",
+      "report_sha256": "b6ca9e67b7c232c0fbe52ab9812b7a70d53d6374743d7737f3a9d0dcf01362c7",
+      "failureContains": [
+        "maximum key creates a new run"
+      ],
+      "killedBy": [
+        "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments"
+      ],
+      "fixture_proof": [
+        "measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs=[(\"01a1b0b9-1b4d-729b-9827-dd8c0af786e5\", \"Completed\")] registered_before=[] registered_after=[] extra_pid_cleanup=false"
+      ],
+      "extra_wrapper_cleanup_signals": 0,
+      "source_restored": true
+    }
+  ],
+  "receipts": {
+    "runs/baseline/receipt.json": {
+      "sha256": "7b00d8ac31d08837a11ff1e04fa76a1938cd2cb15c2dd992c92b92d33c721226",
+      "verdict": "TEST_FAILED",
+      "phase": "green",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "startedAt": "2026-11-06T11:11:47.044Z",
+      "finishedAt": "2026-11-06T11:12:37.224Z"
+    },
+    "runs/shorttmp/baseline/receipt.json": {
+      "sha256": "bb0d095093d7e18d7cc07d393b6c3530621ac057e48442f7f8cb8619801e8e0d",
+      "verdict": "PASS",
+      "phase": "green",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "startedAt": "2026-11-06T11:44:12.328Z",
+      "finishedAt": "2026-11-06T11:44:15.823Z"
+    },
+    "runs/shorttmp/o01-start_run-796/receipt.json": {
+      "sha256": "6954fb61916e8f7fa2eede08d4df24ae48218852a69ec8b7b1397aec95a1e9f2",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "startedAt": "2026-11-06T11:56:08.857Z",
+      "finishedAt": "2026-11-06T11:56:38.100Z"
+    },
+    "runs/shorttmp/o02-start_run-796/receipt.json": {
+      "sha256": "76f07b15618535eeb57169d4fcec5f1938b6fea531a017a6b9dea61f5d2b3a2c",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "startedAt": "2026-11-06T11:56:38.409Z",
+      "finishedAt": "2026-11-06T11:57:06.723Z"
+    },
+    "runs/shorttmp/o03-receipted-821/receipt.json": {
+      "sha256": "1b86596e34a23acbdd09a254375db84b0dece2d617ce4fc4ba4bdf883c3d8035",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "startedAt": "2026-11-06T11:57:07.012Z",
+      "finishedAt": "2026-11-06T11:57:35.300Z"
+    },
+    "runs/shorttmp/o04-accept_new-936/receipt.json": {
+      "sha256": "09e086c8c56bf1a82f04e1b33b167998b474ccc564d8ab607f88f4b7b6146f82",
+      "verdict": "TEST_FAILED",
+      "phase": "mutant",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "startedAt": "2026-11-06T11:57:35.572Z",
+      "finishedAt": "2026-11-06T11:58:04.083Z"
+    },
+    "runs/shorttmp/restored/receipt.json": {
+      "sha256": "2915bd0cc0d2d9feb3e3dd084af2366367d1e4b8e7baa85ff729384165bf1ac3",
+      "verdict": "PASS",
+      "phase": "green",
+      "head": "65935cf00aea828eb946e307f59759d091f88335",
+      "startedAt": "2026-11-06T11:58:04.346Z",
+      "finishedAt": "2026-11-06T11:58:32.854Z"
+    }
+  }
+}

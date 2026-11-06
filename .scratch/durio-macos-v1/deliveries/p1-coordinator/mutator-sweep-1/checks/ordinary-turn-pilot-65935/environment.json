@@ -1,0 +1,10 @@
+{
+  "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "CARGO_INCREMENTAL": "0",
+  "CARGO_BUILD_JOBS": "2",
+  "RUST_TEST_THREADS": "1",
+  "LC_ALL": "C",
+  "TZ": "UTC",
+  "RUST_BACKTRACE": "0",
+  "TMPDIR": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935/.measurement-ordinary/tmp/"
+}
