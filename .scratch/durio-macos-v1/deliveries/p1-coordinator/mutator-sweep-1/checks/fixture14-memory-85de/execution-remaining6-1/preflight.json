@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-06T09:54:26.798064+00:00",
+  "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902",
+  "free_bytes": 5441650688,
+  "target_lsof_exit_code": 1,
+  "target_lsof_stdout": "",
+  "target_lsof_stderr": "",
+  "source_and_wrapper_hashes_match": true,
+  "authorized_mutants": [
+    "m05",
+    "m06",
+    "m07",
+    "m08",
+    "m09",
+    "m10"
+  ],
+  "ordinary_pilot_and_m11_authorized": false
+}

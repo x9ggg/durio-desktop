@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/files.rs
+@@ -60,7 +60,7 @@
+         call.last = step.last;
+         call.reads = matches!(step.op, FileOp::Read { .. });
+         call.in_step = true;
+-        true
++        false
+     }
+ }
+ 

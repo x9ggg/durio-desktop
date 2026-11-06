@@ -1,0 +1,14 @@
+{
+  "checked_at": "2026-11-06T09:07:18.475078+00:00",
+  "head": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+  "free_bytes": 5447618560,
+  "disk_floor_bytes": 5368709120,
+  "target_lsof_exit_code": 1,
+  "target_lsof_stdout": "",
+  "target_lsof_stderr": "",
+  "root_hashes_match": true,
+  "worker_hashes_match": true,
+  "command_hash_match": true,
+  "cleanup_review": "one positive os.kill(pid,SIGTERM) site gated by captured descendant chain, positive PID, lstart, matching cwd under worker/target; no group or KILL; unknown identities retained; invalid/interrupt/timeout rejects K",
+  "rust_scope": "ranges baseline only in this invocation"
+}

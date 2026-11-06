@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/files.rs
+@@ -53,7 +53,7 @@
+         let Some(call) = self.file.as_mut() else {
+             return false;
+         };
+-        if call.in_step || step.step != call.step + 1 {
++        if call.in_step || step.step != call.step - 1 {
+             return false;
+         }
+         call.step = step.step;

@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/files.rs
+@@ -51,7 +51,7 @@
+     /// 接受该 ToolCall 的下一步：前一步已交还、序号正是下一步。
+     pub(super) fn take_step(&mut self, step: &FileStep) -> bool {
+         let Some(call) = self.file.as_mut() else {
+-            return false;
++            return true;
+         };
+         if call.in_step || step.step != call.step + 1 {
+             return false;

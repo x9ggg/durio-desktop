@@ -1,0 +1,17 @@
+{
+  "receipt_sha256": "d33e7d43958f127f8390a1a20f0bda4a1fe19d1f32b88166a444bfc07ee18067",
+  "report_sha256": "9b64683d14adeb183e8f8ef18daac899096f85aaa47e59bdc7bac7c7c134fa09",
+  "receipt_verdict": "TEST_FAILED",
+  "compare_verdict": "KILLED",
+  "measurement_decision": "KILLED",
+  "supervisor_valid": true,
+  "killedBy": [
+    "run_manager::files::sweep_memory_files::finishing_one_writer_keeps_the_other_writers_busy_and_announces_the_remaining_paths"
+  ],
+  "designated_assertion": [
+    "finishing one writer keeps both active paths"
+  ],
+  "scope": "busy",
+  "source_restored": true,
+  "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902"
+}

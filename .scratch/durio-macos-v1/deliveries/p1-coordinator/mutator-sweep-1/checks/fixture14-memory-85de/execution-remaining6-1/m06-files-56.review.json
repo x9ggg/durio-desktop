@@ -1,0 +1,17 @@
+{
+  "receipt_sha256": "fd68501c1cc499ff23ce9b637920c463a3c85e4bf1470e110d2aade344d4aeed",
+  "report_sha256": "fb68e09aa388347788412def7801a14dc43c830714d6c0284574d9f9a35c061f",
+  "receipt_verdict": "TEST_FAILED",
+  "compare_verdict": "KILLED",
+  "measurement_decision": "KILLED",
+  "supervisor_valid": true,
+  "killedBy": [
+    "run_manager::files::sweep_memory_files::accepted_steps_keep_their_number_kind_and_completion_boundary"
+  ],
+  "designated_assertion": [
+    "finished file call accepts its next read step"
+  ],
+  "scope": "accepted",
+  "source_restored": true,
+  "head": "ea4327c8947257fa1a65a7563f3c5740a38ca902"
+}

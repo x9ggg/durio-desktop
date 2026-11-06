@@ -1,0 +1,61 @@
+{
+  "diff": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture13-minimal-plan-90a9/ordinary-turn-pilot.diff",
+  "diff_sha256": "e1f01feafff3736f9136f7e52a40c65123e14eff60bb510f90b33b167eaf6de7",
+  "git_apply_check_exit_code": 0,
+  "worker_patch_applied": false,
+  "runtime_authorized": false,
+  "rows": [
+    {
+      "ticket": "60",
+      "form": "start_run",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "line_1122": 787,
+      "candidate_line": 796,
+      "mutation": "|| -> &&",
+      "original_token": "||",
+      "replacement_token": "&&",
+      "function_body_sha256": "4c1f2c5374bfa7a765e7bd7a27f317f0de4ec2aadf84d77730dda23003e0a6f4",
+      "function_body_unchanged_since_1122": true,
+      "runtime_authorized": false
+    },
+    {
+      "ticket": "60",
+      "form": "start_run",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "line_1122": 787,
+      "candidate_line": 796,
+      "mutation": "> -> >=",
+      "original_token": ">",
+      "replacement_token": ">=",
+      "function_body_sha256": "4c1f2c5374bfa7a765e7bd7a27f317f0de4ec2aadf84d77730dda23003e0a6f4",
+      "function_body_unchanged_since_1122": true,
+      "runtime_authorized": false
+    },
+    {
+      "ticket": "56",
+      "form": "receipted",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "line_1122": 812,
+      "candidate_line": 821,
+      "mutation": "true -> false",
+      "original_token": "true",
+      "replacement_token": "false",
+      "function_body_sha256": "5e3f0347d8c878330de304f40410270612d9d92edbd3ad2a493bfb602401f301",
+      "function_body_unchanged_since_1122": true,
+      "runtime_authorized": false
+    },
+    {
+      "ticket": "56",
+      "form": "accept_new",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "line_1122": 926,
+      "candidate_line": 936,
+      "mutation": "false -> true",
+      "original_token": "false",
+      "replacement_token": "true",
+      "function_body_sha256": "4199bdbae84670e828e2f36fd201754f38083dbb1988b15ad2e0f5500eba2fd5",
+      "function_body_unchanged_since_1122": false,
+      "runtime_authorized": false
+    }
+  ]
+}

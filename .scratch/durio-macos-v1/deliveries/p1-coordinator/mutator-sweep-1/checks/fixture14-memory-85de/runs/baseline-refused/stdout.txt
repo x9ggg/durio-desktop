@@ -1,0 +1,8 @@
+{"measurement14": "command_started", "pid": 7006, "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/resume14-memory-85de", "limit_seconds": 900}
+
+running 1 test
+test run_manager::files::sweep_memory_files::only_a_file_call_with_a_finished_previous_step_accepts_the_next_number ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 796 filtered out; finished in 0.00s
+
+{"measurement14": "command_complete", "exit_code": 0, "signals_sent": 0, "elapsed_seconds": 0.3901422090129927}

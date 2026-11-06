@@ -1,0 +1,12 @@
+{
+  "kind": "static-preparation-failure",
+  "tool_session_id": 74047,
+  "exit_code": 1,
+  "rust_compiles": 0,
+  "runtime_tests": 0,
+  "worker_created_by_this_attempt": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/resume14-memory-85de",
+  "failed_check": "pilot functions must have byte-identical bodies since 1122a57c",
+  "actual_change": "accept_new now records service_id: model.upstream().service_id in ProviderBinding",
+  "effect": "11 selected memory/Blob mappings and mutant diffs were already prepared; publication stopped before manifest. No runtime evidence was created. Keep worker and complete preparation after recording pilot-specific source drift.",
+  "stderr": "Traceback (most recent call last):\n  File \"/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/fixture14-memory-85de/prepare.py\", line 179, in <module>\n    assert len(a) == len(b) == 1 and body(before, a[0]) == body(after, b[0])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+}
