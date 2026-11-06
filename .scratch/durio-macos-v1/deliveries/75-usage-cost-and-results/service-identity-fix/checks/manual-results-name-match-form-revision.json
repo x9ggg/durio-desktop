@@ -1,0 +1,80 @@
+[
+  {
+    "id": "name-match",
+    "scope": "frontend",
+    "file": "apps/desktop/src/costView.ts",
+    "old": "r.serviceId === scope.serviceId",
+    "new": "r.modelService === scope.modelService",
+    "failureContains": [
+      "a rename keeps the service price"
+    ],
+    "report": {
+      "schemaVersion": 1,
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "baseline": {
+        "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-baseline-frontend/receipt.json",
+        "sha256": "24278e028912236d804e4a29a3e1aa4b9fa0c72b014a2615183ab84e44076a86"
+      },
+      "mutant": {
+        "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-name-match/receipt.json",
+        "sha256": "ca72061e9be45788eb83e49b8edf00da3b82c944b322749488d410346b58a77d"
+      },
+      "actualChanges": [
+        "apps/desktop/src/costView.ts"
+      ],
+      "failureContains": [
+        "a rename keeps the service price"
+      ],
+      "killedBy": [
+        "票 75: price scope follows the stable service through a rename and never a deleted namesake"
+      ]
+    },
+    "process": {
+      "exitCode": 1,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "restoredSha256": "33c2e31696eb56905d26c71dee8faab45ae3307b7180fe9beb1e38a013613de2"
+  },
+  {
+    "id": "form-revision",
+    "scope": "frontend",
+    "file": "apps/desktop/src/priceBookView.ts",
+    "old": "serviceId: target.serviceId",
+    "new": "serviceId: target.revision",
+    "failureContains": [
+      "Expected values to be strictly deep-equal"
+    ],
+    "report": {
+      "schemaVersion": 1,
+      "verdict": "KILLED",
+      "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+      "baseline": {
+        "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-baseline-frontend/receipt.json",
+        "sha256": "24278e028912236d804e4a29a3e1aa4b9fa0c72b014a2615183ab84e44076a86"
+      },
+      "mutant": {
+        "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-form-revision/receipt.json",
+        "sha256": "b01009afa30f529f97b8e5c84e6a5722a3ec2309957d2b1da052d63e7f5c0719"
+      },
+      "actualChanges": [
+        "apps/desktop/src/priceBookView.ts"
+      ],
+      "failureContains": [
+        "Expected values to be strictly deep-equal"
+      ],
+      "killedBy": [
+        "票 75: the price rule form becomes a request; a blank time means from now and a bad time is not sent"
+      ]
+    },
+    "process": {
+      "exitCode": 1,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "restoredSha256": "b61ddb3b263d761c3284d7e613afc3a7462128503999309b642a9f290bdec11d"
+  }
+]

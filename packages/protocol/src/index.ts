@@ -893,7 +893,11 @@ export type ContextState = { "state": "sent", snapshot: string, bytes: number, t
 /**
  * Run 接受时固定的 Provider Binding 与模型路径。
  */
-export type ProviderBinding = { agentProvider: string, sdkPackage: string, sdkVersion: string, adapterVersion: string, modelService: string, modelId: string, protocol: string, upstreamBaseUrl: string, 
+export type ProviderBinding = { 
+/**
+ * Run 冻结的模型服务身份；旧记录只从持久设置修订回填。开发接缝或无依据的旧记录为空。
+ */
+serviceId: number | null, agentProvider: string, sdkPackage: string, sdkVersion: string, adapterVersion: string, modelService: string, modelId: string, protocol: string, upstreamBaseUrl: string, 
 /**
  * Provider 实际使用的中继端点（不含 token）。
  */
@@ -2035,7 +2039,15 @@ receivedAt: number, event: string | null, data: string, };
  * 一条参考价格规则的一个版本：作用于「服务 + 实际 model ID + 协议」，来源为用户配置。单价为每百万 token 的十进制
  * 字符串，按原样保存。只追加，旧版本不改写。
  */
-export type PriceRule = { modelService: string, modelId: string, protocol: string, 
+export type PriceRule = { 
+/**
+ * 稳定模型服务身份；旧名称规则没有可证明的绑定，为空且不参与计价。
+ */
+serviceId: number | null, 
+/**
+ * 保存时的展示名称，不用于匹配作用范围。
+ */
+modelService: string, modelId: string, protocol: string, 
 /**
  * 同一作用范围内的版本，从 1 开始。
  */
@@ -2062,7 +2074,11 @@ export type PriceBook = { rules: Array<PriceRule>, rates: Array<ExchangeRate>, }
 /**
  * 用户新增一条价格规则版本。`effective_at` 为 None 时从保存时刻生效。
  */
-export type NewPriceRule = { modelService: string, modelId: string, protocol: string, currency: string, inputPerMtok: string, cachedInputPerMtok: string, outputPerMtok: string, effectiveAt: number | null, note: string, };
+export type NewPriceRule = { 
+/**
+ * 明确选择的已保存模型服务；宿主核对身份仍有效并保存当时的展示名称。
+ */
+serviceId: number, modelId: string, protocol: string, currency: string, inputPerMtok: string, cachedInputPerMtok: string, outputPerMtok: string, effectiveAt: number | null, note: string, };
 
 /**
  * 用户新增一条汇率版本。`effective_at` 为 None 时从保存时刻适用。

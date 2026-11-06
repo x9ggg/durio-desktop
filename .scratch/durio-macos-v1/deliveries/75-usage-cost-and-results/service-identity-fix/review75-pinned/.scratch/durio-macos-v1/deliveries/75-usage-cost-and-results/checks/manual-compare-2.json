@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "mutant run is COMPILE_ERROR, not a test assertion failure",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/checks/manual-baseline/receipt.json",
+    "sha256": "a1531bd219032bb79c73fdf943c817d8f0da3d3717b9ec28a31850e42561b755"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/checks/manual-mutant-2/receipt.json",
+    "sha256": "53288e9a2c325a0b11d93fe8fc9d3db708418bd09c343ed81b717e0af802f7f2"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/verification.rs"
+  ],
+  "failureContains": [
+    "InProgress"
+  ],
+  "killedBy": []
+}

@@ -1,0 +1,173 @@
+TAP version 13
+# Subtest: 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+not ok 1 - 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription
+  ---
+  duration_ms: 3.303333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/apps/desktop/src/costView.test.ts:66:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   '参考费用：未知 · 没有在发送时生效的价格规则（不计为 0，不按订阅月费分摊）'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '参考费用：未知 · 没有在发送时生效的价格规则（不计为 0，不按订阅月费分摊）'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/apps/desktop/src/costView.test.ts:68:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+not ok 2 - 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown
+  ---
+  duration_ms: 8.169125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/apps/desktop/src/costView.test.ts:85:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   '参考费用（估算，非实际扣款）：USD 0.0025',
+    -   '价格规则 v1（OpenDesign · m1 · openai-responses，生效于 2026-11-01T00:00:00.000Z，来源：用户配置 · pricing page）',
+    -   '此后价格已修订为 v2，未重估'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '参考费用（估算，非实际扣款）：USD 0.0025'
+    1: '价格规则 v1（OpenDesign · m1 · openai-responses，生效于 2026-11-01T00:00:00.000Z，来源：用户配置 · pricing page）'
+    2: '此后价格已修订为 v2，未重估'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/apps/desktop/src/costView.test.ts:88:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: 票 75: a late usage report is never priced and does not change the cost of the final report
+not ok 3 - 票 75: a late usage report is never priced and does not change the cost of the final report
+  ---
+  duration_ms: 0.304125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/apps/desktop/src/costView.test.ts:103:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - '参考费用（估算，非实际扣款）：USD 0.0025'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '参考费用（估算，非实际扣款）：USD 0.0025'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/apps/desktop/src/costView.test.ts:106:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+not ok 4 - 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect
+  ---
+  duration_ms: 2.146792
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/apps/desktop/src/costView.test.ts:109:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   '换算（参考估算）：CNY 0.0175 · 汇率 v1：1 USD = 7 CNY（适用于 2026-11-01T00:00:00.000Z，来源说明：bank notice）',
+    -   '换算为 EUR：未知（没有在发送时适用的 USD→EUR 汇率）'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '换算（参考估算）：CNY 0.0175 · 汇率 v1：1 USD = 7 CNY（适用于 2026-11-01T00:00:00.000Z，来源说明：bank notice）'
+    1: '换算为 EUR：未知（没有在发送时适用的 USD→EUR 汇率）'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/apps/desktop/src/costView.test.ts:112:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: 票 75: a scope adds known costs per currency and names the attempts it could not price
+not ok 5 - 票 75: a scope adds known costs per currency and names the attempts it could not price
+  ---
+  duration_ms: 0.288708
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/apps/desktop/src/costView.test.ts:119:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   '参考费用（估算，非实际扣款）：USD 已知小计 0.005 · 另有 1 次 Attempt 无法计价（不计为 0，不按订阅月费分摊）',
+    -   '参考费用（估算，非实际扣款）：EUR 已知小计 0.0011 · 另有 1 次 Attempt 无法计价（不计为 0，不按订阅月费分摊）',
+    -   '不同币种的金额分列，不相加',
+    -   '换算（参考估算）：USD→CNY 0.035',
+    -   '换算为 CNY：EUR 金额未知（没有适用的 EUR→CNY 汇率）'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '参考费用（估算，非实际扣款）：USD 已知小计 0.005 · 另有 1 次 Attempt 无法计价（不计为 0，不按订阅月费分摊）'
+    1: '参考费用（估算，非实际扣款）：EUR 已知小计 0.0011 · 另有 1 次 Attempt 无法计价（不计为 0，不按订阅月费分摊）'
+    2: '不同币种的金额分列，不相加'
+    3: '换算（参考估算）：USD→CNY 0.035'
+    4: '换算为 CNY：EUR 金额未知（没有适用的 EUR→CNY 汇率）'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-t75/Durio-desktop/apps/desktop/src/costView.test.ts:128:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 0
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 315.808458

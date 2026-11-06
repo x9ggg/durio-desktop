@@ -451,6 +451,7 @@ fn upgrading_keeps_earlier_runs_as_tasks_with_unrecorded_context_that_can_still_
     let mut old = fx();
     let earlier = accept(&mut old, "old-run");
     completed(&mut old, "old-run", "OLD_REPLY");
+    old.store.revert_service_price_identity_for_test();
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE exchange_rate; DROP TABLE price_rule;
          ALTER TABLE tool_call DROP COLUMN process_started; ALTER TABLE tool_call DROP COLUMN handed_over_at;

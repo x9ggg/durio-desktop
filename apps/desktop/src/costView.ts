@@ -6,6 +6,7 @@ import type { AttemptView, ExchangeRate, PriceBook, PriceRule } from '@durio/pro
 
 /** 价格规则的作用范围：Run 的 Binding 上的服务、实际 model ID 与协议。 */
 export interface CostScope {
+  serviceId: number | null;
   modelService: string;
   modelId: string;
   protocol: string;
@@ -44,8 +45,9 @@ function inEffect<T extends { effectiveAt: number; version: number }>(versions: 
 export function attemptCost(attempt: AttemptView, scope: CostScope, book: PriceBook): AttemptCost {
   const tokens = billable(attempt);
   if ('reason' in tokens) return { kind: 'unknown', reason: tokens.reason };
+  if (scope.serviceId == null) return { kind: 'unknown', reason: '原调用的服务身份未知，不能按名称匹配价格' };
   const versions = book.rules.filter(
-    (r) => r.modelService === scope.modelService && r.modelId === scope.modelId && r.protocol === scope.protocol,
+    (r) => r.serviceId === scope.serviceId && r.modelId === scope.modelId && r.protocol === scope.protocol,
   );
   const rule = inEffect(versions, tokens.sentAt);
   if (!rule) return { kind: 'unknown', reason: '没有在发送时生效的价格规则' };
@@ -97,7 +99,7 @@ export function attemptCostLines(cost: AttemptCost): string[] {
   const note = rule.note ? ` · ${rule.note}` : '';
   return [
     `${ESTIMATE}：${cost.currency} ${money(cost.amount)}`,
-    `价格规则 v${rule.version}（${rule.modelService} · ${rule.modelId} · ${rule.protocol}，生效于 ${iso(rule.effectiveAt)}，来源：用户配置${note}）`,
+    `价格规则 v${rule.version}（${rule.modelService} · 服务 #${rule.serviceId} · ${rule.modelId} · ${rule.protocol}，生效于 ${iso(rule.effectiveAt)}，来源：用户配置${note}）`,
     ...(cost.revisedTo === null ? [] : [`此后价格已修订为 v${cost.revisedTo}，未重估`]),
     ...cost.conversions.map((c) =>
       c.rate === null

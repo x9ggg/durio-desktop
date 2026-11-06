@@ -1,0 +1,22 @@
+{
+  "snapshot": "/private/tmp/durio75-before-int-1jrmq_lt",
+  "manifestSha256": "228ea39b2f6029fe5fbb7fe097964eb824bfe4f514fe58958736bda8d9f6b409",
+  "stagedTree": "8c66f63736447de2058a2adb5a3194cfb74e991e",
+  "indexSha256": "527ae4cd55c3ddcf539fa698202a00e667a2d690c399aeaa09683c898d005a96",
+  "identicalIncomingOverlap": [
+    ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/archive-manifest.json",
+    ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/review75-preflight.md",
+    ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/review75-repro/existing-pure-tests.receipt.json",
+    ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/review75-repro/existing-pure-tests.stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/review75-repro/existing-pure-tests.stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/review75-repro/identity-repro.receipt.json",
+    ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/review75-repro/identity-repro.stderr.txt",
+    ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/review75-repro/identity-repro.stdout.txt",
+    ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/review75-repro/manifest.json",
+    ".scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/review75-repro/repro.mjs"
+  ],
+  "differentIncomingOverlap": [
+    ".scratch/durio-macos-v1/issues/75-usage-cost-and-results.md"
+  ],
+  "workingFiles": 633
+}

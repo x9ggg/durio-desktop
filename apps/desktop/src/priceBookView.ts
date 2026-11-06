@@ -1,13 +1,12 @@
 // 票 75：模型服务面板中价格规则与汇率的录入与列表（HITL Q1、Q2 采用 A）。校验在宿主（系统边界）；这里只把表单
 // 变成请求、解析生效时刻，并把已保存的版本与宿主的答复写成文字。
-import type { NewExchangeRate, NewPriceRule, PriceBook, PriceBookAnswer } from '@durio/protocol';
+import type { NewExchangeRate, NewPriceRule, PriceBook, PriceBookAnswer, SavedModelSettings } from '@durio/protocol';
 import type { Call } from './usageView.ts';
 
-export type RuleForm = Record<keyof Omit<NewPriceRule, 'effectiveAt'>, string> & { effectiveAt: string };
+export type RuleForm = Record<keyof Omit<NewPriceRule, 'effectiveAt' | 'serviceId'>, string> & { effectiveAt: string };
 export type RateForm = Record<keyof Omit<NewExchangeRate, 'effectiveAt'>, string> & { effectiveAt: string };
 
 export const RULE_FORM: RuleForm = {
-  modelService: '',
   modelId: '',
   protocol: 'openai-responses',
   currency: '',
@@ -30,7 +29,19 @@ function timed<F extends { effectiveAt: string }>(form: F) {
   return Number.isNaN(effectiveAt) ? { error: BAD_TIME } : { request: { ...form, effectiveAt } };
 }
 
-export const priceRuleRequest = (form: RuleForm): { request: NewPriceRule } | { error: string } => timed(form);
+/** 只使用用户眼前的已保存服务身份；删除后出现的新服务不能接过旧表单。 */
+export function priceTarget(saved: SavedModelSettings | null | undefined): SavedModelSettings | null {
+  return saved && saved.state !== 'deleted' ? saved : null;
+}
+
+export function priceRuleRequest(
+  form: RuleForm,
+  saved: SavedModelSettings | null | undefined,
+): { request: NewPriceRule } | { error: string } {
+  const target = priceTarget(saved);
+  if (!target) return { error: '请先保存模型服务，再为该服务维护价格规则' };
+  return timed({ ...form, serviceId: target.serviceId });
+}
 
 export const rateRequest = (form: RateForm): { request: NewExchangeRate } | { error: string } => timed(form);
 
@@ -38,7 +49,7 @@ export function priceBookLines(book: PriceBook): { rules: string[]; rates: strin
   const rules = book.rules.map((r) => {
     const note = r.note ? ` · ${r.note}` : '';
     return (
-      `v${r.version} · ${r.modelService} · ${r.modelId} · ${r.protocol} · 每百万 token：输入 ${r.inputPerMtok} / ` +
+      `v${r.version} · ${r.modelService} · ${priceIdentity(r.serviceId)} · ${r.modelId} · ${r.protocol} · 每百万 token：输入 ${r.inputPerMtok} / ` +
       `缓存输入 ${r.cachedInputPerMtok} / 输出 ${r.outputPerMtok} ${r.currency} · 生效于 ${iso(r.effectiveAt)} · 来源：用户配置${note}`
     );
   });
@@ -50,6 +61,10 @@ export function priceBookLines(book: PriceBook): { rules: string[]; rates: strin
     rules: rules.length ? rules : ['还没有价格规则：参考费用显示为未知'],
     rates: rates.length ? rates : ['还没有汇率：不做换算'],
   };
+}
+
+function priceIdentity(serviceId: number | null): string {
+  return serviceId === null ? '旧规则服务身份未绑定，不参与估算；请选择服务保存新规则' : `服务 #${serviceId}`;
 }
 
 export function answerNotice(answer: PriceBookAnswer): { ok: boolean; text: string } {

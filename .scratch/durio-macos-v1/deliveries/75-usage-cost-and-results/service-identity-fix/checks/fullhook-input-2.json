@@ -1,0 +1,21 @@
+{
+  "head": "8c9e81a00f19a1c167088d0aaafa78875e9c81a0",
+  "stagedTree": "94459f152e7a9628a71c3e69509ed72a4379dbdc",
+  "compilerEnvironmentClear": true,
+  "RUST_TEST_THREADS": 4,
+  "CARGO_INCREMENTAL": 0,
+  "CARGO_BUILD_JOBS": 2,
+  "originalEightMutationSourcesRestored": [
+    "version-label",
+    "unique-label",
+    "read-no-identity",
+    "no-old-backfill",
+    "price-row-no-identity",
+    "service-guard",
+    "write-no-identity",
+    "accept-no-identity"
+  ],
+  "additionalOwnTestOnlyChanges": "cfg(test) shared old-price-schema reverter + six downgrade fixture calls; green-upgrade-fixtures 6/6",
+  "inheritedBase": "8c9e81a00f19a1c167088d0aaafa78875e9c81a0",
+  "reuse": "unchanged front-end/production metric inputs and prior 8K; final complete hook verifies integration"
+}

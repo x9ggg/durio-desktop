@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/usageView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription",
+    "票 75: the task scope adds every request of every run once, and says how many runs and requests it covers",
+    "票 75: a scope without any model call says so instead of showing zero usage",
+    "票 75: the task scope is read from every run of the selected run’s task and no other"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；钉住的 Node；范围汇总改为按各 Run 的 Binding 与价格规则计价（HITL Q1–Q3 A）"
+}

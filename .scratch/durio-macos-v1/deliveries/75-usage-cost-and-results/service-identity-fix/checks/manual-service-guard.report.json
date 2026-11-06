@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-baseline-prices/receipt.json",
+    "sha256": "bac4b0989c608c1665c2162fd11f2aac49640276e1a440a212262033eb25c95d"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-75-service-prices/Durio-desktop/.scratch/durio-macos-v1/deliveries/75-usage-cost-and-results/service-identity-fix/checks/manual-service-guard/receipt.json",
+    "sha256": "81ff783ededcd3fe6fa9cdd72e315871af8050d9511f923f28c512cf0d717ec2"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/prices.rs"
+  ],
+  "failureContains": [
+    "refused: 所选模型服务"
+  ],
+  "killedBy": [
+    "prices::tests::price_rules_are_appended_as_versions_of_their_scope_and_never_rewritten",
+    "prices::tests::a_later_price_version_cannot_take_effect_before_it_is_saved",
+    "prices::tests::versions_follow_a_service_through_rename_and_restart_for_a_recreated_namesake"
+  ]
+}

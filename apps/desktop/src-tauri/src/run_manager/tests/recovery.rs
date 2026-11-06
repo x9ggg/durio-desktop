@@ -325,6 +325,7 @@ fn binding() -> durio_protocol::app::ProviderBinding {
         sdk_package: "pkg".into(),
         sdk_version: "1".into(),
         adapter_version: "1".into(),
+        service_id: None,
         model_service: "svc".into(),
         model_id: "m".into(),
         protocol: "openai-responses".into(),

@@ -322,6 +322,7 @@ test('the binding facts show the chosen source and the parameters with where the
     sdkPackage: '@earendil-works/pi-coding-agent',
     sdkVersion: '1.4.0',
     adapterVersion: '0.1.0',
+    serviceId: 1,
     modelService: 'OpenDesign',
     modelId: 'model-a',
     protocol: 'openai-responses',
@@ -343,12 +344,20 @@ test('the binding facts show the chosen source and the parameters with where the
     ['凭证来源', '登录钥匙串 opendesign（设置修订 3）'],
     ['参数', '上下文 128000 · 输出上限 16384 · 推理关闭（adapter 默认值，未经该模型验证；没有参数调整规则）'],
     ['中继端点', 'http://127.0.0.1:2/runs/r/v1'],
+    ['服务身份', '服务 #1'],
   ]);
   const env = bindingFacts({ ...binding, modelSource: { kind: 'environment' } });
   assert.equal(env[2]![1], '开发接缝（DURIO_MODEL_* 环境变量）');
   const ruled = bindingFacts({ ...binding, parameters: { ...binding.parameters!, rulesVersion: 4 } });
   assert.match(ruled[5]![1], /参数调整规则版本 4/);
-  const old = bindingFacts({ ...binding, credentialSource: null, modelSource: null, parameters: null });
+  const old = bindingFacts({
+    ...binding,
+    serviceId: null,
+    credentialSource: null,
+    modelSource: null,
+    parameters: null,
+  });
+  assert.deepEqual(old.at(-1), ['服务身份', '未知（不按名称匹配价格）']);
   assert.deepEqual(
     [old[2]![1], old[4]![1], old[5]![1]],
     ['缺失（此 Run 受理时未记录）', '缺失（此 Run 受理时未记录）', '缺失（此 Run 受理时未记录）'],

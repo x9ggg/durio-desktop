@@ -127,6 +127,7 @@ impl Fx {
             sdk_package: "test".into(),
             sdk_version: "0".into(),
             adapter_version: "0".into(),
+            service_id: None,
             model_service: "fake".into(),
             model_id: "fake-model".into(),
             protocol: "openai-responses".into(),

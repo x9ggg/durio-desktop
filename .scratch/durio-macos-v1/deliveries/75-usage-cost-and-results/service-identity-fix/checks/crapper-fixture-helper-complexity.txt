@@ -1,0 +1,21 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                               Namespace                             CC    Cov%     CRAP
+------------------------------------------------------------------------------------------------
+open_workspace                         durio_desktop::store::CoreStore        8   N/A       N/A
+workspace_row                          durio_desktop::store                   5   N/A       N/A
+insert_workspace                       durio_desktop::store                   3   N/A       N/A
+recorded_identity                      durio_desktop::store                   3   N/A       N/A
+current_workspace                      durio_desktop::store::CoreStore        3   N/A       N/A
+register_workspace                     durio_desktop::store::CoreStore        3   N/A       N/A
+workspace_root                         durio_desktop::store::CoreStore        3   N/A       N/A
+workspaces                             durio_desktop::store::CoreStore        3   N/A       N/A
+open_migrating                         durio_desktop::store::CoreStore        2   N/A       N/A
+identity_columns                       durio_desktop::store                   1   N/A       N/A
+inject_failure_for_test                durio_desktop::store::CoreStore        1   N/A       N/A
+lock                                   durio_desktop::store::CoreStore        1   N/A       N/A
+open                                   durio_desktop::store::CoreStore        1   N/A       N/A
+revert_service_price_identity_for_test durio_desktop::store::CoreStore        1   N/A       N/A
+row_count_for_test                     durio_desktop::store::CoreStore        1   N/A       N/A

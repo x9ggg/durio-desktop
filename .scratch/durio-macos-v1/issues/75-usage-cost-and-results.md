@@ -4,14 +4,15 @@ ID: 75
 Type: task
 Status: ready-for-agent
 State: open
+Resolution: reopened（稳定服务身份串价缺陷修复中，待独立整合核对）
 Assignee: Codex fix75_service_prices（codex/p1-fix-75-service-prices）
 Blocked by: 68, 71
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、稳定服务身份缺陷及重开修复）
-Updated: 2026-11-06（独立预审证实服务身份串价，重开修复）
+Sync: pending（同步原关闭记录、稳定服务身份缺陷、重开及本轮交付）
+Updated: 2026-11-06（稳定服务身份修复，待最终完整 hook 与独立整合核对）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -207,3 +208,23 @@ Implementation commits（续）：
 - 2026-11-06：HITL 裁定 Q1–Q3 全部采用 A（经协调者转达），已在同一分支实施价格规则、汇率、按发送时刻计价与改价提示；State 保持 open。
 
 - 2026-11-06：独立定向预审固定在 `5f48b50f`，Standards 未确认硬性违反；Spec 证实按显示名匹配价格会将已删除服务的规则套给同名新身份，同一身份改名又失配。违反票 15 的稳定身份约定。审计与合成复现原件见 `deliveries/75-usage-cost-and-results/service-identity-fix/`，原 Closeout 保留。fresh implementer 从该基线在 `codex/p1-fix-75-service-prices` 独立修复录入、存储、历史绑定与估算。旧 Run 仅从持久配置 revision 取得可证明的 ID；缺乏身份的旧名称规则保留原值、明确未绑定且不猜配。修复与独立整合核对后再关闭，未新增真实服务授权。
+
+## 稳定服务身份纠错（2026-11-06，重开）
+
+独立预审发现同名不同服务串价、同一服务改名失配，违反票 15 的稳定身份和 Q1 的服务作用范围。此前关闭仅为当时证据，不能覆盖该缺陷。本轮在 `codex/p1-fix-75-service-prices`、基线 `5f48b50fc7c59b00c722a27407930c65f76bc388` 修复；保持 `State: open`，由协调者与独立 merger 核对后另行决定关闭。未推送、未改 GitHub 或主线。
+
+交付与日志：[service-identity-fix](../deliveries/75-usage-cost-and-results/service-identity-fix/README.md)。审计、固定候选 blobs 和原始复现按字节归档，并保存 SHA256；原件未覆写。新实现仍沿用 Q1 手工价格、Q2 手工汇率、Q3 发送时有效版本且不静默重估，不重复实施 68／71 另修项。
+
+旧价格没有用户选择服务的稳定身份记录，保留原名称、金额、版本和时间为未绑定，不参与估算。用户可在已保存服务下保存新规则；不按同名、地址、保存时间猜配。旧 Run 只从已持久的设置修订精确回填 `service_id`；开发接缝、缺修订或缺来源的记录继续明确未知。
+
+TDD 偏差：Run 的新增列及旧 revision 回填先于专门迁移 RED 实施。后续迁移用例只作正确性／变异回归，不追认为先行 RED。前端匹配、保存边界、真实 Binding 接口均有实施前的有效 RED；中止的首个历史检查保留 `RUNNER_ERROR`，不计 RED。
+
+本轮已证明：稳定服务身份配置/持久版本、Run 历史绑定和请求/Task 计价贯通；同 ID 改名不丢价格，不同 ID 同名不串价；旧规则保留为未绑定，旧 Run 仅按精确修订恢复身份。证据：`service-identity-fix/checks/green-history-2`（3/3）、`manual-baseline-prices`（8/8）、`coverage-host-tests`（20/20）、`frontend-coverage-2.txt`（326/326）。原有零值/未知/partial/迟到、换算和结果率语义未改变。
+
+质量：TS 改动函数 CRAP ≤7（含 TSX），Rust ≤9；Dryer 阈值 0.8 无重复；TS mutator 12 个选定点均 KILLED，另有 2 个 TS 字段手工复核；Rust 8 个身份/SQL手工变异全部在 300s 预算内真实测试失败并经比较器判 KILLED。原始回执、失败、源码恢复哈希及无孤儿核对全部保留。迁移只追加 1 条（本树第 35 条），原 34 条原字节未改；共享 app 视图改 `ProviderBinding`、`PriceRule`、`NewPriceRule`，Host/Gateway 控制版本保持 11。
+
+首次正常完整 hook 的原件为 `service-identity-fix/checks/pre-commit-1.txt`：Rust 764 passed/6 failed/18 ignored，失败只在由当前库伪降级的历史夹具遗漏新列。仅测试用共享回退恢复旧价格形态并去掉新 Run 列，6 个相关用例在 `green-upgrade-fixtures` 全过；真实 v34 迁移夹具与产品迁移原文不变。
+
+按协调者授权，最终检查前本树 FF 到 `8c9e81a00f19a1c167088d0aaafa78875e9c81a0`，继承就绪/PID 夹具修复，不重复计为本票实施。FF 前完整备份源文件/记录与索引，票文本三方合回双方 comments 和 open 状态，其余本票文件/索引字节保留；见交付的 `pre-int-backup.json`、`post-int-ff.json`。最终完整 hook 待串行窗口，未在失败后无变更自动重跑。
+
+第二次完整 hook 的 Desktop 775/0/18 通过，继承平台测试出现环境会话 `EPERM`；原 `pre-commit-2.txt` 保留，由 64 独立修复并整合。按协调者授权，本树再次安全 FF 到固定 `53d57777a195e6f1924ca6bcd086ab0056dea18e`，本次零重叠，639 个受保护文件和索引 blob 原字节不变（`post-int64-ff.json`）。继承修复不算本票实现，正常完整 hook 使用原测试范围与 4/0/2 新窗口；票仍保持 open。

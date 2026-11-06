@@ -1615,6 +1615,10 @@ pub enum ContextState {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderBinding {
+    /// Run 冻结的模型服务身份；旧记录只从持久设置修订回填。开发接缝或无依据的旧记录为空。
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub service_id: Option<i64>,
     pub agent_provider: String,
     pub sdk_package: String,
     pub sdk_version: String,
@@ -2766,6 +2770,10 @@ pub enum NotRegisteredReason {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct PriceRule {
+    /// 稳定模型服务身份；旧名称规则没有可证明的绑定，为空且不参与计价。
+    #[ts(type = "number | null")]
+    pub service_id: Option<i64>,
+    /// 保存时的展示名称，不用于匹配作用范围。
     pub model_service: String,
     pub model_id: String,
     pub protocol: String,
@@ -2811,7 +2819,9 @@ pub struct PriceBook {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct NewPriceRule {
-    pub model_service: String,
+    /// 明确选择的已保存模型服务；宿主核对身份仍有效并保存当时的展示名称。
+    #[ts(type = "number")]
+    pub service_id: i64,
     pub model_id: String,
     pub protocol: String,
     pub currency: String,

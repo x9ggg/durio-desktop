@@ -1,0 +1,340 @@
+//! Verification Plan 的版本与检查证据（票 67；票 12、票 19）。
+//!
+//! - 计划按 Task 追加版本：发现的条目与最近一个版本相同时不另成版本；用户调整须基于最近的版本（看到的版本已被
+//!   取代时不写入）。旧版本不改写。
+//! - 检查证据在 ToolCall 结束之后写入，每个 ToolCall 至多一份；读取时与 ToolCall 的命令、执行事实和输出合在一起。
+//! - 票 68 的用户决定（需求确认、带缺口结束、修复预算延长）见 [`decisions`]。
+
+use durio_protocol::verification::{
+    CheckEnvironment, CheckEvidence, CheckExecution, CheckResult, InputManifest, Necessity,
+    PlanItem, PlanOrigin, VerificationPlan,
+};
+use rusqlite::{Connection, OptionalExtension, params};
+
+use super::CoreStore;
+use super::runs::{enum_text, insert_blob, parse_enum};
+use super::terminals::{json, parsed};
+use crate::blob_store::BlobRef;
+use crate::shared::now_millis;
+
+/// 一份检查证据的写入形式。
+pub struct NewCheck<'a> {
+    pub tool_call_id: &'a str,
+    pub plan_id: &'a str,
+    pub item_key: &'a str,
+    pub necessity: Necessity,
+    pub cwd: &'a str,
+    pub environment: &'a CheckEnvironment,
+    pub inputs_blob: &'a BlobRef,
+    pub inputs: &'a InputManifest,
+    pub unsaved: &'a [String],
+    pub started_at: i64,
+    pub ended_at: i64,
+    pub result: &'a CheckResult,
+}
+
+impl CoreStore {
+    /// Task 最近的计划版本。
+    pub fn latest_plan(&self, task_id: &str) -> rusqlite::Result<Option<VerificationPlan>> {
+        latest(&self.conn, task_id)
+    }
+
+    /// Run 所属 Task 最近的计划版本。
+    pub fn plan_for_run(&self, run_id: &str) -> rusqlite::Result<Option<VerificationPlan>> {
+        let task: Option<String> = self
+            .conn
+            .query_row("SELECT task_id FROM run WHERE id = ?1", [run_id], |r| {
+                r.get(0)
+            })
+            .optional()?;
+        task.map_or(Ok(None), |task| latest(&self.conn, &task))
+    }
+
+    /// 受理 `turn_id` 时发现的条目：与最近的版本相同时沿用它，否则追加新版本。返回此后最近的版本。
+    pub fn save_discovered_plan(
+        &mut self,
+        task_id: &str,
+        turn_id: &str,
+        items: &[PlanItem],
+    ) -> rusqlite::Result<VerificationPlan> {
+        let tx = self.conn.transaction()?;
+        let current = latest(&tx, task_id)?;
+        if let Some(plan) = current.filter(|plan| plan.items == items) {
+            return Ok(plan);
+        }
+        let origin = PlanOrigin::Discovered {
+            turn_id: turn_id.to_owned(),
+        };
+        let plan = insert(&tx, task_id, origin, items)?;
+        tx.commit()?;
+        Ok(plan)
+    }
+
+    /// 用户调整 `item_key` 后的条目，作为 `based_on` 之后的版本；最近的版本已不是 `based_on` 时不写入（None）。
+    pub fn save_adjusted_plan(
+        &mut self,
+        task_id: &str,
+        based_on: u32,
+        item_key: &str,
+        reason: &str,
+        items: &[PlanItem],
+    ) -> rusqlite::Result<Option<VerificationPlan>> {
+        let tx = self.conn.transaction()?;
+        if latest(&tx, task_id)?.map(|p| p.version) != Some(based_on) {
+            return Ok(None);
+        }
+        let origin = PlanOrigin::Adjusted {
+            item_key: item_key.to_owned(),
+            reason: reason.to_owned(),
+        };
+        let plan = insert(&tx, task_id, origin, items)?;
+        tx.commit()?;
+        Ok(Some(plan))
+    }
+
+    /// 记下一份检查证据（被测输入清单的 Blob 一并登记）。
+    pub fn record_check(&mut self, check: &NewCheck<'_>) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
+        insert_blob(&tx, check.inputs_blob, now_millis())?;
+        tx.execute(
+            "INSERT INTO verification_check (tool_call_id, plan_id, item_key, necessity, cwd, environment,
+                 inputs_blob, inputs, unsaved, started_at, ended_at, result)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+            params![
+                check.tool_call_id,
+                check.plan_id,
+                check.item_key,
+                enum_text(&check.necessity),
+                check.cwd,
+                json(check.environment),
+                check.inputs_blob.id(),
+                json(check.inputs),
+                json(check.unsaved),
+                check.started_at,
+                check.ended_at,
+                json(check.result),
+            ],
+        )?;
+        tx.commit()
+    }
+
+    /// Task 的全部检查证据，按开始时间。
+    pub fn checks(&self, task_id: &str) -> rusqlite::Result<Vec<CheckEvidence>> {
+        self.conn
+            .prepare(
+                "SELECT c.tool_call_id, t.run_id, p.version, c.item_key, c.necessity, t.command, c.cwd,
+                     c.environment, c.inputs, c.unsaved, t.state, t.exit_code, t.signal, t.detail,
+                     t.output_blob, c.started_at, c.ended_at, c.result
+                 FROM verification_check c
+                 JOIN verification_plan p ON p.id = c.plan_id
+                 JOIN tool_call t ON t.id = c.tool_call_id
+                 WHERE p.task_id = ?1 ORDER BY c.started_at, c.rowid",
+            )?
+            .query_map([task_id], evidence)?
+            .collect()
+    }
+
+    /// Workspace 最近一个 Run：(Task, Run, Workspace 根目录)。
+    pub fn latest_run_in(
+        &self,
+        workspace_id: &str,
+    ) -> rusqlite::Result<Option<(String, String, String)>> {
+        self.conn
+            .query_row(
+                "SELECT task_id, id, workspace_root FROM run WHERE workspace_id = ?1
+                 ORDER BY rowid DESC LIMIT 1",
+                [workspace_id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()
+    }
+
+    /// 票 75：Workspace 的全部 Task，按受理时间：各自的 Run 数、是否有 Run 仍在受理或执行中，以及 Workspace 根目录。
+    pub fn workspace_tasks(&self, workspace_id: &str) -> rusqlite::Result<Vec<WorkspaceTask>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT t.id, t.created_at, w.root_path, count(r.id),
+                    coalesce(max(r.status IN ('accepted', 'running')), 0)
+             FROM task t JOIN workspace w ON w.id = t.workspace_id
+             LEFT JOIN run r ON r.task_id = t.id
+             WHERE t.workspace_id = ?1 GROUP BY t.id ORDER BY t.created_at, t.rowid",
+        )?;
+        stmt.query_map([workspace_id], |r| {
+            Ok(WorkspaceTask {
+                id: r.get(0)?,
+                created_at: r.get(1)?,
+                root: r.get(2)?,
+                runs: r.get(3)?,
+                active: r.get(4)?,
+            })
+        })?
+        .collect()
+    }
+}
+
+/// [`CoreStore::workspace_tasks`] 的一行。
+pub struct WorkspaceTask {
+    pub id: String,
+    pub created_at: i64,
+    pub root: String,
+    pub runs: u32,
+    pub active: bool,
+}
+
+fn latest(conn: &Connection, task_id: &str) -> rusqlite::Result<Option<VerificationPlan>> {
+    conn.query_row(
+        "SELECT id, task_id, version, origin, turn_id, item_key, reason, items, created_at
+         FROM verification_plan WHERE task_id = ?1 ORDER BY version DESC LIMIT 1",
+        [task_id],
+        plan,
+    )
+    .optional()
+}
+
+fn insert(
+    tx: &rusqlite::Transaction<'_>,
+    task_id: &str,
+    origin: PlanOrigin,
+    items: &[PlanItem],
+) -> rusqlite::Result<VerificationPlan> {
+    let version = latest(tx, task_id)?.map_or(1, |p| p.version + 1);
+    let plan = VerificationPlan {
+        plan_id: uuid::Uuid::now_v7().to_string(),
+        task_id: task_id.to_owned(),
+        version,
+        origin,
+        created_at: now_millis(),
+        items: items.to_vec(),
+    };
+    let (kind, turn, key, reason) = match &plan.origin {
+        PlanOrigin::Discovered { turn_id } => ("discovered", Some(turn_id), None, None),
+        PlanOrigin::Adjusted { item_key, reason } => {
+            ("adjusted", None, Some(item_key), Some(reason))
+        }
+    };
+    tx.execute(
+        "INSERT INTO verification_plan (id, task_id, version, origin, turn_id, item_key, reason, items, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        params![
+            plan.plan_id,
+            plan.task_id,
+            plan.version,
+            kind,
+            turn,
+            key,
+            reason,
+            json(&plan.items),
+            plan.created_at,
+        ],
+    )?;
+    Ok(plan)
+}
+
+fn plan(row: &rusqlite::Row<'_>) -> rusqlite::Result<VerificationPlan> {
+    Ok(VerificationPlan {
+        plan_id: row.get(0)?,
+        task_id: row.get(1)?,
+        version: row.get(2)?,
+        origin: origin(row)?,
+        created_at: row.get(8)?,
+        items: column(row, 7)?,
+    })
+}
+
+/// 计划版本的来源（列 3–6：来源、Turn、条目、理由）。
+fn origin(row: &rusqlite::Row<'_>) -> rusqlite::Result<PlanOrigin> {
+    let (kind, turn_id, item_key, reason): (
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    ) = (row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?);
+    Ok(match (kind.as_str(), turn_id, item_key, reason) {
+        ("discovered", Some(turn_id), ..) => PlanOrigin::Discovered { turn_id },
+        // schema 的 CHECK 保证调整的条目与理由成对存在。
+        (_, _, item_key, reason) => PlanOrigin::Adjusted {
+            item_key: item_key.unwrap_or_default(),
+            reason: reason.unwrap_or_default(),
+        },
+    })
+}
+
+/// JSON 列。
+fn column<T: serde::de::DeserializeOwned>(
+    row: &rusqlite::Row<'_>,
+    at: usize,
+) -> rusqlite::Result<T> {
+    parsed(at, &row.get::<_, String>(at)?)
+}
+
+fn evidence(row: &rusqlite::Row<'_>) -> rusqlite::Result<CheckEvidence> {
+    let (tool_call_id, run_id, plan_version, item_key, command, cwd) = identity(row)?;
+    let (necessity, environment, inputs, unsaved, result) = recorded(row)?;
+    let (output_blob, started_at, ended_at) = (row.get(14)?, row.get(15)?, row.get(16)?);
+    Ok(CheckEvidence {
+        tool_call_id,
+        run_id,
+        plan_version,
+        item_key,
+        necessity,
+        command,
+        cwd,
+        environment,
+        inputs,
+        unsaved,
+        execution: execution(row)?,
+        output_blob,
+        started_at,
+        ended_at,
+        result,
+    })
+}
+
+type Recorded = (
+    Necessity,
+    CheckEnvironment,
+    InputManifest,
+    Vec<String>,
+    CheckResult,
+);
+
+/// 检查时记下的内容（列 4、7–9、17：必需性、环境、被测输入、未保存缓冲、结果）。
+fn recorded(row: &rusqlite::Row<'_>) -> rusqlite::Result<Recorded> {
+    Ok((
+        parse_enum(&row.get::<_, String>(4)?)?,
+        column(row, 7)?,
+        column(row, 8)?,
+        column(row, 9)?,
+        column(row, 17)?,
+    ))
+}
+
+type Identity = (String, String, u32, String, String, String);
+
+/// 证据的身份与对象（列 0–3、5–6：ToolCall、Run、计划版本、条目、命令、cwd）。
+fn identity(row: &rusqlite::Row<'_>) -> rusqlite::Result<Identity> {
+    Ok((
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        row.get(3)?,
+        row.get(5)?,
+        row.get(6)?,
+    ))
+}
+
+/// ToolCall 的执行事实（列 10–13：状态、退出码、信号、说明）；仍在运行的记为未知。
+fn execution(row: &rusqlite::Row<'_>) -> rusqlite::Result<CheckExecution> {
+    let (state, exit_code, signal, detail): (String, Option<i32>, Option<i32>, Option<String>) =
+        (row.get(10)?, row.get(11)?, row.get(12)?, row.get(13)?);
+    let detail = detail.unwrap_or_default();
+    Ok(match (state.as_str(), exit_code) {
+        ("exited", Some(exit_code)) => CheckExecution::Exited { exit_code, signal },
+        ("notStarted", _) => CheckExecution::NotStarted { detail },
+        _ => CheckExecution::Unknown { detail },
+    })
+}
+
+mod decisions;
+
+#[cfg(test)]
+mod tests;

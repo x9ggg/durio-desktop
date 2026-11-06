@@ -1,0 +1,33 @@
+{
+  "head": "8c9e81a00f19a1c167088d0aaafa78875e9c81a0",
+  "productionMetricInputs": {
+    "apps/desktop/src-tauri/src/prices.rs": {
+      "sha256": "d91fe3b9b82c8dfb67fde7bba7d8889b4e7655a3a7e0e71c2b47604c6e58b735",
+      "sameAsMeasured": true
+    },
+    "apps/desktop/src-tauri/src/store/prices.rs": {
+      "sha256": "72b0fad2d2f4a94ecc367e94a4ea67bb82debd9956962be435a0203ed84b08c8",
+      "sameAsMeasured": true
+    },
+    "apps/desktop/src-tauri/src/store/runs.rs": {
+      "sha256": "5376e3c5a2275223daafff52464bd2e3011a2f78a748631593fb6ebdd0e35060",
+      "sameAsMeasured": true
+    },
+    "apps/desktop/src-tauri/src/run_manager.rs": {
+      "sha256": "563e010552881f4e09f2d5b18be1167c114eb037441a953cd213b4757a5fae73",
+      "sameAsMeasured": true
+    }
+  },
+  "onlyAdditionalOwnRustCode": "cfg(test) revert_service_price_identity_for_test, CC=1; CRAP worst-case=2",
+  "inheritedProductFiles": [
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/terminal/tests.rs",
+    "crates/platform/src/macos.rs",
+    "crates/platform/tests/session_control.rs",
+    "crates/platform/tests/session_members.rs",
+    "crates/platform/tests/signal_process.rs",
+    "crates/supervisor/tests/supervisor.rs"
+  ],
+  "requiredAfterIntegration": "normal complete pnpm check hook"
+}

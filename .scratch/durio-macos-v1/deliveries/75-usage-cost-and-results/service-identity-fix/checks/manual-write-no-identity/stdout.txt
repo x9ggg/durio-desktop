@@ -1,0 +1,24 @@
+
+running 1 test
+test run_manager::tests::model_policy::a_price_scope_records_the_registered_service_identity_in_run_history ... FAILED
+
+failures:
+
+---- run_manager::tests::model_policy::a_price_scope_records_the_registered_service_identity_in_run_history stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 60162 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1af53-3419-7074-995f-753b28478db5", pid: 60165, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 60165 收束：OnTerminate
+
+thread 'run_manager::tests::model_policy::a_price_scope_records_the_registered_service_identity_in_run_history' (494756507) panicked at apps/desktop/src-tauri/src/run_manager/tests/model_policy.rs:71:5:
+assertion `left == right` failed: the persisted binding must use service_id rather than its display name
+  left: Null
+ right: Number(1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::model_policy::a_price_scope_records_the_registered_service_identity_in_run_history
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 787 filtered out; finished in 0.94s
+

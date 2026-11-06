@@ -51,7 +51,7 @@ export function ModelServicePanel() {
       )}
       <p className="mt-2 text-sm text-err empty:hidden">{error}</p>
       <SettingsForm form={shown.form} onEdit={panel.edit} onSave={() => void panel.save()} />
-      <PriceBookPanel />
+      <PriceBookPanel saved={shown.priceService} />
     </section>
   );
 }

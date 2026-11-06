@@ -458,6 +458,7 @@ fn a_call_still_running_in_a_store_from_before_this_ticket_reads_as_unknown_not_
     let mut old = fx();
     accept(&mut old, "r1");
     let id = call(&mut old, "r1", "c1");
+    old.store.revert_service_price_identity_for_test();
     old.store.inject_failure_for_test(&format!(
         "ALTER TABLE tool_call DROP COLUMN process_started; ALTER TABLE tool_call DROP COLUMN handed_over_at;
          ALTER TABLE terminal_instance DROP COLUMN process_started; ALTER TABLE run DROP COLUMN reconciled_at;

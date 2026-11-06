@@ -47,7 +47,7 @@ const request = (attempts: AttemptView[], seq = 1): ModelRequestView => ({
   sourceToolCallIds: [],
 });
 
-const SCOPE: CostScope = { modelService: 'OpenDesign', modelId: 'm1', protocol: 'openai-responses' };
+const SCOPE: CostScope = { serviceId: 1, modelService: 'OpenDesign', modelId: 'm1', protocol: 'openai-responses' };
 const NO_BOOK: PriceBook = { rules: [], rates: [] };
 const run = (requests: ModelRequestView[], scope: CostScope = SCOPE) => ({ scope, requests });
 const usdRule = (over: Partial<PriceRule> = {}): PriceRule => ({
@@ -208,7 +208,7 @@ test('票 75: the task scope is read from every run of the selected run’s task
       ] as T;
     }
     const usage = { finalReport: full(2, 1), snapshot: null, late: null };
-    const binding = { modelService: SCOPE.modelService, modelId: SCOPE.modelId, protocol: SCOPE.protocol };
+    const binding = SCOPE;
     return (args?.runId === 'r1' ? { binding, modelRequests: [request([attempt({ usage })])] } : null) as T;
   };
   const summary = await readTaskUsage('t1', call, { rules: [usdRule()], rates: [] });

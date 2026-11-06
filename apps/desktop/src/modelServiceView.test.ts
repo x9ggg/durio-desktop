@@ -136,15 +136,20 @@ test('each refusal says what to fix and never claims the keychain changed when i
 });
 
 test('until the settings are read the panel shows neither the current settings nor the form', () => {
-  assert.deepEqual(modelServicePanel(undefined), { current: undefined, form: undefined });
+  assert.deepEqual(modelServicePanel(undefined), { current: undefined, form: undefined, priceService: undefined });
   const draft = { ...settings, credential: '' };
-  assert.deepEqual(modelServicePanel({ view: undefined, draft, busy: false }), { current: undefined, form: undefined });
+  assert.deepEqual(modelServicePanel({ view: undefined, draft, busy: false }), {
+    current: undefined,
+    form: undefined,
+    priceService: undefined,
+  });
 });
 
 test('the read settings show what this launch uses, the saved revision with its credential, and when it applies', () => {
   const draft = { ...settings, credential: 'secret' };
   const saved = view(3, fromSettings(2));
   const shown = modelServicePanel({ view: saved, draft, busy: false });
+  assert.equal(shown.priceService, saved.saved, 'price entry receives the exact saved identity');
   assert.deepEqual(shown.current, {
     active: activeLine(saved.active),
     saved: `已保存设置修订 3（${new Date(1).toLocaleString('zh-CN')}）的命名凭证`,

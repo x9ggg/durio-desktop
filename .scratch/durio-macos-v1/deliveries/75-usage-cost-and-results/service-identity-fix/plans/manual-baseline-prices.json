@@ -1,0 +1,37 @@
+{
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src",
+    "crates",
+    "packages/protocol",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；临时合成数据；RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2；CARGO_TARGET_DIR固定本worktree/target；单次变异预算300s；无真实模型/Keychain/默认数据区",
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "prices::tests::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "expectedTests": [
+    "prices::tests::price_rules_are_appended_as_versions_of_their_scope_and_never_rewritten",
+    "prices::tests::a_later_price_version_cannot_take_effect_before_it_is_saved",
+    "prices::tests::price_rules_that_do_not_hold_are_refused_and_nothing_is_written",
+    "prices::tests::exchange_rates_are_appended_per_currency_pair_and_checked_at_the_boundary",
+    "prices::tests::a_deleted_service_cannot_be_targeted_by_a_stale_price_form_for_its_namesake",
+    "prices::tests::versions_follow_a_service_through_rename_and_restart_for_a_recreated_namesake",
+    "prices::tests::concurrent_price_saves_serialize_versions_without_rewriting_either_rule",
+    "store::prices::tests::upgrading_only_recovers_run_service_identity_from_exact_saved_revisions_and_keeps_name_rules_unbound"
+  ],
+  "phase": "green"
+}

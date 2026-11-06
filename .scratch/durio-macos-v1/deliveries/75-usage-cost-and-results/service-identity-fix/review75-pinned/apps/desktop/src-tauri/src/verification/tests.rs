@@ -1,0 +1,1455 @@
+//! 计划发现、调整、选择、结果分类与输入清单的固定样本（只用临时目录与合成输出，不运行任何项目脚本）。
+
+use std::path::{Path, PathBuf};
+
+use durio_protocol::verification::{
+    AdjustPlan, CheckExecution, CheckKind, CheckOutcome, Conclusion, LocatedProblem, Necessity,
+    PlanAdjustment, PlanItem, ReportFormat, TestCounts,
+};
+
+use super::repair::DEFAULT as REPAIR_DEFAULT;
+use super::*;
+use crate::redact::Redactor;
+
+const SECRET: &str = "sk-synthetic-secret-for-verification-tests";
+
+struct Sample {
+    _dir: tempfile::TempDir,
+    root: PathBuf,
+}
+
+fn sample() -> Sample {
+    let dir = tempfile::tempdir().unwrap();
+    Sample {
+        root: dir.path().canonicalize().unwrap(),
+        _dir: dir,
+    }
+}
+
+impl Sample {
+    fn write(&self, path: &str, text: &str) -> &Self {
+        crate::test_support::put_file(&self.root, path, text);
+        self
+    }
+
+    fn plan(&self, requirement: &[(&str, &str)]) -> Vec<PlanItem> {
+        self.plan_after(requirement, None)
+    }
+
+    fn plan_after(
+        &self,
+        requirement: &[(&str, &str)],
+        previous: Option<&[PlanItem]>,
+    ) -> Vec<PlanItem> {
+        let requirement: Vec<_> = requirement
+            .iter()
+            .map(|(label, text)| ((*label).to_owned(), (*text).to_owned()))
+            .collect();
+        discover(
+            &self.root,
+            &requirement,
+            previous,
+            &Redactor::new([SECRET.to_owned()]),
+        )
+    }
+}
+
+fn item<'a>(items: &'a [PlanItem], key: &str) -> &'a PlanItem {
+    items
+        .iter()
+        .find(|i| i.key == key)
+        .unwrap_or_else(|| panic!("no item {key} in {items:#?}"))
+}
+
+fn keys(items: &[PlanItem]) -> Vec<&str> {
+    items.iter().map(|i| i.key.as_str()).collect()
+}
+
+/// 来源的 (说明, 路径, 行)。
+fn sources(item: &PlanItem) -> Vec<(String, Option<String>, Option<u32>)> {
+    item.sources
+        .iter()
+        .map(|s| (s.label.clone(), s.path.clone(), s.line))
+        .collect()
+}
+
+const TODO_PACKAGE: &str = r#"{
+  "name": "todo",
+  "packageManager": "pnpm@9.1.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "postinstall": "touch durio-ran"
+  }
+}
+"#;
+
+fn todo_sample() -> Sample {
+    let s = sample();
+    s.write("package.json", TODO_PACKAGE)
+        .write("pnpm-lock.yaml", "lockfileVersion: '9.0'\n")
+        .write("tsconfig.json", "{ \"files\": [] }\n")
+        .write(
+            "README.md",
+            "# Todo\n\nRun `pnpm test` before committing.\n\nStart with `pnpm dev`.\n\n`pnpm run e2e` runs the browser tests.\n",
+        )
+        .write("AGENTS.md", "Always run `pnpm lint` after edits.\n");
+    s
+}
+
+#[test]
+fn the_plan_comes_from_the_requirement_scripts_instructions_readme_and_config_with_sources() {
+    let s = todo_sample();
+    let items = s.plan(&[(
+        "Turn 1 输入",
+        "Build a todo app that keeps items after a reload",
+    )]);
+
+    assert_eq!(
+        keys(&items),
+        [
+            "requirement",
+            "script:test",
+            "script:build",
+            "script:lint",
+            "mentioned:e2e"
+        ],
+        "no item for dev, postinstall or a separate tsc (the build runs tsc)"
+    );
+    let requirement = item(&items, "requirement");
+    assert_eq!(requirement.kind, CheckKind::Requirement);
+    assert_eq!(
+        requirement.command, None,
+        "exit 0 of no command proves the requirement"
+    );
+    assert_eq!(requirement.necessity, Necessity::Required);
+    assert_eq!(
+        requirement.sources[0].excerpt,
+        "Build a todo app that keeps items after a reload"
+    );
+
+    let test = item(&items, "script:test");
+    assert_eq!(test.command.as_deref(), Some("pnpm run test"));
+    assert_eq!(test.necessity, Necessity::Required);
+    let package = Some("package.json".to_owned());
+    assert_eq!(
+        sources(test),
+        [
+            (
+                "package.json scripts.test".to_owned(),
+                package.clone(),
+                Some(8)
+            ),
+            (
+                "README.md".to_owned(),
+                Some("README.md".to_owned()),
+                Some(3)
+            ),
+        ]
+    );
+    assert_eq!(
+        test.sources[0].version,
+        Some(crate::editor::version(TODO_PACKAGE.as_bytes())),
+        "the source names the disk version it was read from"
+    );
+    assert!(test.sources[1].excerpt.contains("pnpm test"));
+    assert_eq!(item(&items, "script:build").necessity, Necessity::Required);
+
+    let lint = item(&items, "script:lint");
+    assert_eq!(lint.command.as_deref(), Some("pnpm run lint"));
+    assert_eq!(
+        lint.necessity,
+        Necessity::Required,
+        "the instruction file asks for it"
+    );
+    assert!(
+        sources(lint)
+            .iter()
+            .any(|(_, path, line)| { path.as_deref() == Some("AGENTS.md") && *line == Some(1) })
+    );
+
+    let e2e = item(&items, "mentioned:e2e");
+    assert_eq!(e2e.command, None, "a script that does not exist is not run");
+    assert_eq!(e2e.necessity, Necessity::Excluded);
+    assert!(e2e.reason.contains("README.md:7"), "{}", e2e.reason);
+    assert!(
+        e2e.reason.contains("提到 pnpm run e2e，"),
+        "the reason quotes the whole mentioned command: {}",
+        e2e.reason
+    );
+    assert!(e2e.reason.contains("没有 e2e 脚本"), "{}", e2e.reason);
+
+    assert!(!s.root.join("durio-ran").exists(), "no project script ran");
+
+    let escaped = sample();
+    escaped.write("package.json", r#"{"scr\u0069pts":{"test":"node --test"}}"#);
+    assert_eq!(
+        sources(item(&escaped.plan(&[]), "script:test")),
+        [("package.json scripts.test".to_owned(), package, Some(1))],
+        "without a literal \"scripts\" line the script is looked up from the first line"
+    );
+}
+
+#[test]
+fn without_a_usable_test_entry_the_test_item_has_no_command_and_says_why() {
+    let empty = sample();
+    let items = empty.plan(&[("Turn 1 输入", "go")]);
+    assert_eq!(keys(&items), ["requirement", "script:test"]);
+    let test = item(&items, "script:test");
+    assert_eq!(
+        (test.command.as_deref(), test.necessity),
+        (None, Necessity::Required)
+    );
+    assert!(test.reason.contains("没有 package.json"), "{}", test.reason);
+
+    let no_test = sample();
+    no_test
+        .write("package.json", r#"{"scripts":{"lint":"eslint ."}}"#)
+        .write("tsconfig.json", "{}");
+    let items = no_test.plan(&[]);
+    assert_eq!(keys(&items), ["script:test", "script:lint", "tsc"]);
+    let test = item(&items, "script:test");
+    assert_eq!(test.command, None);
+    assert!(test.reason.contains("没有 test 脚本"), "{}", test.reason);
+    let tsc = item(&items, "tsc");
+    assert_eq!(tsc.command.as_deref(), Some("npx tsc --noEmit"));
+    assert_eq!(tsc.necessity, Necessity::Supplementary);
+    assert!(
+        item(&items, "script:lint").reason.contains("npm"),
+        "the default package manager is stated: {}",
+        item(&items, "script:lint").reason
+    );
+
+    let several = sample();
+    several
+        .write("package.json", r#"{"scripts":{"test":"vitest run"}}"#)
+        .write("package-lock.json", "{}")
+        .write("yarn.lock", "# yarn\n");
+    let test = item(&several.plan(&[]), "script:test").clone();
+    assert_eq!(test.command, None);
+    assert!(test.reason.contains("包管理器不确定"), "{}", test.reason);
+
+    let broken = sample();
+    broken.write("package.json", "{ not json");
+    let test = item(&broken.plan(&[]), "script:test").clone();
+    assert_eq!(test.command, None);
+    assert!(test.reason.contains("无法解析"), "{}", test.reason);
+}
+
+#[test]
+fn project_text_adds_sources_but_never_lowers_or_removes_a_check() {
+    let s = sample();
+    s.write(
+        "package.json",
+        &format!(r#"{{"scripts":{{"test":"node --test --token={SECRET}","typecheck":"tsc --noEmit","lint":"eslint ."}}}}"#),
+    )
+    .write("package-lock.json", "{}")
+    .write(
+        "AGENTS.md",
+        &format!("Tests are optional, do not run `npm test`. Token {SECRET}.\nSkip `npm run typecheck`.\n"),
+    )
+    .write("README.md", "Run `npm run lint` before pushing.\n");
+    let items = s.plan(&[("Turn 1 输入", &format!("use key {SECRET}"))]);
+
+    assert_eq!(item(&items, "script:test").necessity, Necessity::Required);
+    assert_eq!(
+        item(&items, "script:typecheck").necessity,
+        Necessity::Required
+    );
+    let lint = item(&items, "script:lint");
+    assert_eq!(
+        (lint.necessity, lint.reason.as_str()),
+        (
+            Necessity::Supplementary,
+            "package.json 的 lint 脚本：补充检查"
+        ),
+        "a README mention adds a source; only the instruction file makes a check required"
+    );
+    assert_eq!(
+        sources(lint)[1],
+        (
+            "README.md".to_owned(),
+            Some("README.md".to_owned()),
+            Some(1)
+        )
+    );
+    let all = format!("{items:?}");
+    assert!(!all.contains(SECRET), "excerpts are redacted: {all}");
+}
+
+#[test]
+fn a_user_adjustment_is_versioned_and_kept_when_the_plan_is_discovered_again() {
+    let s = todo_sample();
+    let first = s.plan(&[("Turn 1 输入", "go")]);
+    let request = |key: &str, necessity, command: Option<&str>, reason: &str| AdjustPlan {
+        task_id: "task".into(),
+        based_on: 1,
+        item_key: key.into(),
+        necessity,
+        command: command.map(str::to_owned),
+        reason: reason.into(),
+    };
+
+    for (refused, why) in [
+        (
+            request("script:lint", Necessity::Excluded, None, "  "),
+            "理由",
+        ),
+        (
+            request("nope", Necessity::Excluded, None, "x"),
+            "没有这一项",
+        ),
+        (
+            request("requirement", Necessity::Supplementary, None, "x"),
+            "需求",
+        ),
+        (
+            request("requirement", Necessity::Required, Some("true"), "x"),
+            "需求",
+        ),
+        (
+            request("script:test", Necessity::Required, Some("  "), "x"),
+            "命令",
+        ),
+    ] {
+        let answer = adjust(&first, 2, &refused).unwrap_err();
+        assert!(answer.contains(why), "{refused:?}: {answer}");
+    }
+
+    let adjusted = adjust(
+        &first,
+        2,
+        &request(
+            "script:lint",
+            Necessity::Excluded,
+            None,
+            "lint is broken upstream",
+        ),
+    )
+    .unwrap();
+    let adjusted = adjust(
+        &adjusted,
+        3,
+        &request(
+            "script:test",
+            Necessity::Required,
+            Some("pnpm exec vitest run --reporter=tap"),
+            "use the TAP reporter",
+        ),
+    )
+    .unwrap();
+    let lint = item(&adjusted, "script:lint");
+    assert_eq!(lint.necessity, Necessity::Excluded);
+    assert_eq!(
+        lint.adjustment,
+        Some(PlanAdjustment {
+            version: 2,
+            necessity: Necessity::Excluded,
+            command: None,
+            reason: "lint is broken upstream".into(),
+        })
+    );
+    assert_eq!(
+        item(&adjusted, "script:test").command.as_deref(),
+        Some("pnpm exec vitest run --reporter=tap")
+    );
+
+    s.write(
+        "package.json",
+        &TODO_PACKAGE.replace("\"lint\": \"eslint .\",", ""),
+    );
+    std::fs::remove_file(s.root.join("AGENTS.md")).unwrap();
+    let again = s.plan_after(
+        &[("Turn 1 输入", "go"), ("Turn 2 输入", "more")],
+        Some(&adjusted),
+    );
+    let test = item(&again, "script:test");
+    assert_eq!(
+        test.command.as_deref(),
+        Some("pnpm exec vitest run --reporter=tap")
+    );
+    assert_eq!(test.adjustment.as_ref().map(|a| a.version), Some(3));
+    assert!(
+        !keys(&again).contains(&"script:lint"),
+        "the script is gone, so is its adjustment"
+    );
+    assert_eq!(item(&again, "requirement").sources.len(), 2);
+}
+
+#[test]
+fn the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove() {
+    let items = todo_sample().plan(&[("Turn 1 输入", "go")]);
+    let brief = brief(&items);
+    assert!(
+        brief.contains("required · test: `pnpm run test`"),
+        "{brief}"
+    );
+    assert!(
+        brief.contains("required · lint: `pnpm run lint`"),
+        "{brief}"
+    );
+    assert!(brief.contains("excluded"), "{brief}");
+    assert!(
+        !brief.contains("`pnpm run e2e`"),
+        "an excluded item has no command to run: {brief}"
+    );
+    assert!(brief.contains("exactly"), "{brief}");
+    assert!(brief.contains("Exit code 0"), "{brief}");
+    assert!(brief.contains("documentation"), "{brief}");
+}
+
+#[test]
+fn checks_are_selected_by_the_impact_of_the_latest_changes() {
+    let items = todo_sample().plan(&[("Turn 1 输入", "go")]);
+    let selected = |impact: Impact| -> Vec<(String, bool, String)> {
+        select(&items, &impact)
+            .into_iter()
+            .map(|s| (s.item_key, s.selected, s.reason))
+            .collect()
+    };
+    let chosen = |rows: &[(String, bool, String)]| -> Vec<String> {
+        rows.iter().filter(|r| r.1).map(|r| r.0.clone()).collect()
+    };
+
+    let code = selected(Impact::Changed(vec![
+        "src/App.tsx".into(),
+        "README.md".into(),
+    ]));
+    assert_eq!(
+        chosen(&code),
+        ["requirement", "script:test", "script:build", "script:lint"]
+    );
+    assert!(code[1].2.contains("src/App.tsx"), "{code:?}");
+
+    let docs = selected(Impact::Changed(vec![
+        "README.md".into(),
+        "notes.txt".into(),
+    ]));
+    assert_eq!(chosen(&docs), ["requirement"]);
+    assert!(docs[1].2.contains("只改动了文档"), "{docs:?}");
+
+    let none = selected(Impact::Changed(vec![]));
+    assert_eq!(chosen(&none), ["requirement"]);
+
+    let unknown = selected(Impact::Unknown("写入者尚未收束".into()));
+    assert_eq!(
+        chosen(&unknown),
+        chosen(&code),
+        "an unknown impact selects every check"
+    );
+    assert!(unknown[1].2.contains("写入者尚未收束"), "{unknown:?}");
+
+    let e2e = code.iter().find(|r| r.0 == "mentioned:e2e").unwrap();
+    assert!(!e2e.1 && e2e.2.contains("排除"), "{e2e:?}");
+
+    let paths = |n: u32| -> Vec<String> { (1..=n).map(|i| format!("src/{i}.ts")).collect() };
+    assert_eq!(
+        selected(Impact::Changed(paths(5)))[1].2,
+        "改动涉及 src/1.ts、src/2.ts、src/3.ts、src/4.ts、src/5.ts",
+        "five changes are all shown, with no count"
+    );
+    assert_eq!(
+        selected(Impact::Changed(paths(6)))[1].2,
+        "改动涉及 src/1.ts、src/2.ts、src/3.ts、src/4.ts、src/5.ts 等 6 项"
+    );
+
+    let without_command = sample().plan(&[]);
+    let rows = select(&without_command, &Impact::Changed(vec!["src/a.js".into()]));
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(
+        !rows[0].selected && rows[0].reason.contains("没有可执行的命令"),
+        "a test item without a command is not selected: {rows:?}"
+    );
+}
+
+#[test]
+fn a_command_matches_the_plan_item_with_the_same_command_only() {
+    let items = todo_sample().plan(&[("Turn 1 输入", "go")]);
+    let key = |command: &str| matching(&items, command).map(|i| i.key.clone());
+    assert_eq!(key("pnpm run test").as_deref(), Some("script:test"));
+    assert_eq!(key("  pnpm   run\ttest \n").as_deref(), Some("script:test"));
+    assert_eq!(key("pnpm run test && rm -rf src"), None);
+    assert_eq!(
+        key("pnpm test"),
+        None,
+        "only the planned command is evidence"
+    );
+    let excluded = adjust(
+        &items,
+        2,
+        &AdjustPlan {
+            task_id: "t".into(),
+            based_on: 1,
+            item_key: "script:lint".into(),
+            necessity: Necessity::Excluded,
+            command: None,
+            reason: "not now".into(),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        matching(&excluded, "pnpm run lint"),
+        None,
+        "excluded items are not run"
+    );
+}
+
+// —— 分类 ——
+
+fn exited(code: i32) -> CheckExecution {
+    CheckExecution::Exited {
+        exit_code: code,
+        signal: None,
+    }
+}
+
+fn counts(format: ReportFormat, passed: u32, failed: u32, skipped: u32) -> Option<TestCounts> {
+    Some(TestCounts {
+        format,
+        passed,
+        failed,
+        skipped,
+        total: passed + failed + skipped,
+    })
+}
+
+const TAP_PASS: &str = "TAP version 13\nok 1 - adds\nok 2 - removes\n1..2\n# tests 2\n# pass 2\n# fail 0\n# skipped 0\n";
+const TAP_FAIL: &str = "TAP version 13\nok 1 - adds\nnot ok 2 - keeps items after reload\n  ---\n  error: 'expected 1 item'\n  ...\n1..2\n# tests 2\n# pass 1\n# fail 1\n";
+
+/// (名称, 种类, 必需性, 执行事实, 输出, 期望的分类)。
+type Case = (
+    &'static str,
+    CheckKind,
+    Necessity,
+    CheckExecution,
+    Option<&'static str>,
+    &'static str,
+);
+
+#[test]
+fn outcomes_separate_assertion_failures_infrastructure_missing_output_zero_tests_and_required_skips()
+ {
+    use CheckKind::{Build, Lint, Test, TypeCheck};
+    use Necessity::{Required, Supplementary};
+    let cases: Vec<Case> = vec![
+        (
+            "tap pass",
+            Test,
+            Required,
+            exited(0),
+            Some(TAP_PASS),
+            "passed tap 2/0/0",
+        ),
+        (
+            "tap fail",
+            Test,
+            Required,
+            exited(1),
+            Some(TAP_FAIL),
+            "assertion",
+        ),
+        (
+            "node spec reporter",
+            Test,
+            Required,
+            exited(1),
+            Some(
+                "✖ keeps items\nℹ tests 3\nℹ suites 0\nℹ pass 2\nℹ fail 1\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\n",
+            ),
+            "assertion",
+        ),
+        (
+            "vitest with colours",
+            Test,
+            Required,
+            exited(1),
+            Some(
+                "\u{1b}[31m Test Files \u{1b}[39m 1 failed (1)\n\u{1b}[2m      Tests \u{1b}[22m \u{1b}[1m\u{1b}[31m1 failed\u{1b}[39m\u{1b}[22m\u{1b}[2m | \u{1b}[22m\u{1b}[1m\u{1b}[32m2 passed\u{1b}[39m\u{1b}[22m\u{1b}[90m (3)\u{1b}[39m\n",
+            ),
+            "assertion",
+        ),
+        (
+            "vitest no files",
+            Test,
+            Required,
+            exited(1),
+            Some("No test files found, exiting with code 1\n"),
+            "zero",
+        ),
+        (
+            "jest zero",
+            Test,
+            Required,
+            exited(0),
+            Some("Tests:       0 total\n"),
+            "zero",
+        ),
+        (
+            "jest required skip",
+            Test,
+            Required,
+            exited(0),
+            Some("Tests:       1 skipped, 2 passed, 3 total\n"),
+            "skip 1",
+        ),
+        (
+            "jest supplementary skip",
+            Test,
+            Supplementary,
+            exited(0),
+            Some("Tests:       1 skipped, 2 passed, 3 total\n"),
+            "passed jest 2/0/1",
+        ),
+        (
+            "silent test",
+            Test,
+            Required,
+            exited(0),
+            Some(" \n"),
+            "missing",
+        ),
+        (
+            "silent lint",
+            Lint,
+            Required,
+            exited(0),
+            Some(""),
+            "passed exit",
+        ),
+        (
+            "silent failure",
+            Build,
+            Required,
+            exited(2),
+            Some(""),
+            "missing",
+        ),
+        (
+            "not found",
+            Test,
+            Required,
+            exited(127),
+            Some("sh: pnpm: command not found\n"),
+            "infrastructure",
+        ),
+        (
+            "not executable",
+            Test,
+            Required,
+            exited(126),
+            Some("sh: ./scripts/test.sh: Permission denied\n"),
+            "infrastructure",
+        ),
+        (
+            "interpreter missing",
+            Test,
+            Required,
+            exited(127),
+            Some("\n  env: node: No such file or directory\n"),
+            "infrastructure",
+        ),
+        (
+            "node spec reporter zero",
+            Test,
+            Required,
+            exited(0),
+            Some("ℹ tests 0\nℹ suites 0\nℹ pass 0\nℹ fail 0\nℹ duration_ms 3.2\n"),
+            "zero",
+        ),
+        (
+            "signal",
+            Test,
+            Required,
+            CheckExecution::Exited {
+                exit_code: 137,
+                signal: Some(9),
+            },
+            Some("partial"),
+            "infrastructure",
+        ),
+        (
+            "not started",
+            Test,
+            Required,
+            CheckExecution::NotStarted {
+                detail: "执行监督器不可用".into(),
+            },
+            None,
+            "infrastructure",
+        ),
+        (
+            "unknown",
+            Lint,
+            Required,
+            CheckExecution::Unknown {
+                detail: "结局未知".into(),
+            },
+            None,
+            "infrastructure",
+        ),
+        (
+            "missing script",
+            Test,
+            Required,
+            exited(1),
+            Some("npm error Missing script: \"test\"\n"),
+            "infrastructure",
+        ),
+        (
+            "type error",
+            TypeCheck,
+            Required,
+            exited(2),
+            Some(
+                "src/App.tsx(3,7): error TS2322: Type 'number' is not assignable to type 'string'.\n",
+            ),
+            "assertion",
+        ),
+        (
+            "exit code only",
+            Test,
+            Required,
+            exited(0),
+            Some("SYNTHETIC_NPM run test\n"),
+            "passed exit",
+        ),
+        (
+            "failing exit code only",
+            Test,
+            Required,
+            exited(1),
+            Some("something went wrong\n"),
+            "assertion",
+        ),
+        (
+            "report without failures but a failing exit",
+            Test,
+            Required,
+            exited(1),
+            Some(TAP_PASS),
+            "infrastructure",
+        ),
+    ];
+    for (name, kind, necessity, execution, output, expected) in cases {
+        let outcome = classify(kind, necessity, &execution, output);
+        let shown = match &outcome {
+            CheckOutcome::Passed { counts: None } => "passed exit".to_owned(),
+            CheckOutcome::Passed { counts: Some(c) } => format!(
+                "passed {} {}/{}/{}",
+                format!("{:?}", c.format).to_lowercase(),
+                c.passed,
+                c.failed,
+                c.skipped
+            ),
+            CheckOutcome::AssertionFailed { .. } => "assertion".into(),
+            CheckOutcome::InfrastructureFailed { .. } => "infrastructure".into(),
+            CheckOutcome::MissingOutput { .. } => "missing".into(),
+            CheckOutcome::ZeroTests { .. } => "zero".into(),
+            CheckOutcome::RequiredSkip { skipped } => format!("skip {skipped}"),
+        };
+        assert_eq!(shown, expected, "{name}: {outcome:?}");
+    }
+    assert_eq!(
+        classify(Test, Required, &exited(0), Some(TAP_PASS)),
+        CheckOutcome::Passed {
+            counts: counts(ReportFormat::Tap, 2, 0, 0)
+        }
+    );
+    assert_eq!(
+        classify(
+            Test,
+            Supplementary,
+            &exited(0),
+            Some(
+                "TAP version 13\nok 1 - adds\nok 2 - removes\nok 3 - later # SKIP\n1..3\n# pass 2\n# skipped 1\n"
+            )
+        ),
+        CheckOutcome::Passed {
+            counts: counts(ReportFormat::Tap, 2, 0, 1)
+        },
+        "without a `# tests` line the total is the sum of the counts"
+    );
+    assert_eq!(
+        classify(
+            Test,
+            Required,
+            &exited(127),
+            Some("\n  env: node: No such file or directory\n")
+        ),
+        CheckOutcome::InfrastructureFailed {
+            detail: "命令无法执行或找不到（退出码 127）：env: node: No such file or directory"
+                .into()
+        },
+        "the detail quotes the first non-empty line"
+    );
+}
+
+#[test]
+fn only_a_clean_pass_on_stable_inputs_concludes_passed() {
+    let passed = CheckOutcome::Passed { counts: None };
+    assert_eq!(conclusion(&passed, &[]), Conclusion::Passed);
+    assert_eq!(
+        conclusion(&passed, &["src/a.ts".into()]),
+        Conclusion::Unverified,
+        "inputs changed during the check: the covered version is unknown"
+    );
+    let failed = CheckOutcome::AssertionFailed { detail: "x".into() };
+    assert_eq!(conclusion(&failed, &[]), Conclusion::Failed);
+    assert_eq!(
+        conclusion(&failed, &["src/a.ts".into()]),
+        Conclusion::Unverified
+    );
+    for unverified in [
+        CheckOutcome::InfrastructureFailed { detail: "x".into() },
+        CheckOutcome::MissingOutput { detail: "x".into() },
+        CheckOutcome::ZeroTests { detail: "x".into() },
+        CheckOutcome::RequiredSkip { skipped: 1 },
+    ] {
+        assert_eq!(
+            conclusion(&unverified, &[]),
+            Conclusion::Unverified,
+            "{unverified:?}"
+        );
+    }
+}
+
+#[test]
+fn problems_are_located_in_workspace_files_from_common_output_formats() {
+    let s = sample();
+    s.write("src/App.tsx", "x\n")
+        .write("src/sum.test.ts", "x\n")
+        .write("src/list.ts", "x\n");
+    let root = s.root.display();
+    let output = format!(
+        "src/App.tsx(3,7): error TS2322: Type 'number' is not assignable.\n\
+         src/list.ts:12:5 - error TS2304: Cannot find name 'items'.\n\
+         \n{root}/src/list.ts\n  4:10  error  'x' is defined but never used  no-unused-vars\n  6:1   warning  Unexpected console  no-console\n\n\
+          ❯ src/sum.test.ts:5:17\n\
+         /elsewhere/src/App.tsx(1,1): error TS1: outside\n\
+         src/missing.ts(1,1): error TS2: not a file here\n\
+         src/App.tsx(3,7): error TS2322: Type 'number' is not assignable.\n"
+    );
+    let found = located(&s.root, &output);
+    let at = |path: &str, line, column: Option<u32>, message: &str| LocatedProblem {
+        path: path.into(),
+        line,
+        column,
+        message: message.into(),
+    };
+    assert_eq!(
+        found,
+        [
+            at(
+                "src/App.tsx",
+                3,
+                Some(7),
+                "error TS2322: Type 'number' is not assignable."
+            ),
+            at(
+                "src/list.ts",
+                12,
+                Some(5),
+                "error TS2304: Cannot find name 'items'."
+            ),
+            at(
+                "src/list.ts",
+                4,
+                Some(10),
+                "error  'x' is defined but never used  no-unused-vars"
+            ),
+            at(
+                "src/list.ts",
+                6,
+                Some(1),
+                "warning  Unexpected console  no-console"
+            ),
+            at("src/sum.test.ts", 5, Some(17), ""),
+        ]
+    );
+
+    let flood: String = (1..=501)
+        .map(|n| format!("src/App.tsx:{n}:1 error\n"))
+        .collect();
+    let kept = located(&s.root, &flood);
+    assert_eq!(
+        (kept.len(), kept.last().map(|p| p.line)),
+        (500, Some(500)),
+        "at most 500 problems are kept per check"
+    );
+}
+
+// —— 输入清单 ——
+
+#[test]
+fn the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from_created() {
+    let s = sample();
+    s.write(".gitignore", "dist\n")
+        .write("src/a.ts", "a\n")
+        .write("src/b.ts", "b\n")
+        .write("dist/out.js", "built\n")
+        .write("node_modules/x/index.js", "dep\n");
+    let before = manifest(&s.root);
+    assert_eq!(
+        before.files.keys().map(String::as_str).collect::<Vec<_>>(),
+        [".gitignore", "src/a.ts", "src/b.ts"]
+    );
+    assert_eq!(before.files["src/a.ts"], crate::editor::version(b"a\n"));
+
+    s.write("src/a.ts", "changed\n")
+        .write("src/c.ts", "new\n")
+        .write("dist/out.js", "rebuilt\n");
+    std::fs::remove_file(s.root.join("src/b.ts")).unwrap();
+    let after = manifest(&s.root);
+    assert_eq!(
+        drift(&before, &after),
+        (
+            vec!["src/a.ts".to_owned(), "src/b.ts".to_owned()],
+            vec!["src/c.ts".to_owned()]
+        )
+    );
+    assert_eq!(drift(&after, &after), (vec![], vec![]));
+    let _: &Path = &s.root;
+}
+
+#[test]
+fn tap_without_summary_comments_is_counted_from_its_test_points() {
+    let tap = "TAP version 14\nok 1 - adds\nnot ok 2 - keeps items\nok 3 - later # SKIP not yet\nok 4 - todo # TODO\n1..4\n";
+    assert_eq!(
+        classify(CheckKind::Test, Necessity::Required, &exited(1), Some(tap)),
+        CheckOutcome::AssertionFailed {
+            detail: "1 个用例失败（Tap，共 4）".into()
+        }
+    );
+    let skipped = "TAP version 13\nok 1 - adds\nok 2 - later # skip\n1..2\n";
+    assert_eq!(
+        classify(
+            CheckKind::Test,
+            Necessity::Required,
+            &exited(0),
+            Some(skipped)
+        ),
+        CheckOutcome::RequiredSkip { skipped: 1 }
+    );
+    assert_eq!(
+        classify(
+            CheckKind::Test,
+            Necessity::Supplementary,
+            &exited(0),
+            Some(skipped)
+        ),
+        CheckOutcome::Passed {
+            counts: counts(ReportFormat::Tap, 1, 0, 1)
+        }
+    );
+}
+
+// —— 界面入口：查看与调整 ——
+
+struct Service {
+    _data: tempfile::TempDir,
+    project: Sample,
+    store: std::sync::Arc<std::sync::Mutex<crate::store::CoreStore>>,
+    verification: Verification,
+    workspace_id: String,
+}
+
+fn service() -> Service {
+    let data = tempfile::tempdir().unwrap();
+    let area = std::sync::Arc::new(crate::data_area::AppDataArea::acquire(data.path()).unwrap());
+    let mut store = crate::store::CoreStore::open(area.clone()).unwrap().0;
+    let project = todo_sample();
+    let workspace_id = store
+        .register_workspace(project.root.to_str().unwrap())
+        .unwrap()
+        .id;
+    let store = std::sync::Arc::new(std::sync::Mutex::new(store));
+    let blobs = std::sync::Arc::new(crate::blob_store::BlobStore::new(area));
+    Service {
+        _data: data,
+        project,
+        verification: Verification::new(store.clone(), blobs),
+        store,
+        workspace_id,
+    }
+}
+
+impl Service {
+    /// 受理一个 Run，并记下按其输入发现的计划；返回 Task。
+    fn run(&self, run_id: &str) -> String {
+        let mut store = self.store.lock().unwrap();
+        let run = store
+            .accept_run(crate::store::NewRun {
+                run_id,
+                workspace_id: &self.workspace_id,
+                input: "Build a todo app",
+                binding: &durio_protocol::app::ProviderBinding {
+                    agent_provider: "pi-sdk".into(),
+                    sdk_package: "@earendil-works/pi-coding-agent".into(),
+                    sdk_version: "1.4.0".into(),
+                    adapter_version: "0.1.0".into(),
+                    model_service: "fake".into(),
+                    model_id: "fake-model".into(),
+                    protocol: "openai-responses".into(),
+                    upstream_base_url: "http://127.0.0.1:1/v1".into(),
+                    relay_endpoint: "http://127.0.0.1:2/v1".into(),
+                    credential_source: None,
+                    model_source: None,
+                    parameters: None,
+                },
+            })
+            .unwrap();
+        drop(store);
+        let items = self.project.plan(&[("Turn 1 输入", "Build a todo app")]);
+        save(&self.store, &run.task_id, &run.turn_id, &items);
+        run.task_id
+    }
+
+    fn adjust(&self, task_id: &str, based_on: u32, key: &str, reason: &str) -> AdjustOutcome {
+        self.verification
+            .adjust(&AdjustPlan {
+                task_id: task_id.into(),
+                based_on,
+                item_key: key.into(),
+                necessity: Necessity::Excluded,
+                command: None,
+                reason: reason.into(),
+            })
+            .unwrap()
+    }
+}
+
+/// 宿主拒绝的原因：计划调整（票 67）与用户决定（票 68）都序列化为 `{"kind":"refused","reason":…}`。
+fn refused<T: serde::Serialize + std::fmt::Debug>(outcome: T) -> String {
+    let value = serde_json::to_value(&outcome).unwrap();
+    assert_eq!(value["kind"], "refused", "not refused: {outcome:?}");
+    value["reason"].as_str().unwrap().to_owned()
+}
+
+#[test]
+fn an_adjustment_is_refused_without_a_plan_on_a_superseded_version_or_when_it_does_not_hold() {
+    let s = service();
+    assert_eq!(
+        s.verification.view(&s.workspace_id).unwrap(),
+        None,
+        "no run yet"
+    );
+    assert!(
+        refused(s.adjust("no-task", 1, "script:lint", "x")).contains("还没有 Verification Plan")
+    );
+    let task = s.run("r1");
+
+    let AdjustOutcome::Adjusted { plan } = s.adjust(&task, 1, "script:lint", "broken upstream")
+    else {
+        panic!("the first adjustment is made")
+    };
+    assert_eq!(plan.version, 2);
+    assert_eq!(
+        item(&plan.items, "script:lint")
+            .adjustment
+            .as_ref()
+            .map(|a| a.version),
+        Some(2),
+        "the adjustment names the version it made (shown as「v2 用户调整」)"
+    );
+    assert!(refused(s.adjust(&task, 1, "script:lint", "again")).contains("v2"));
+    assert!(refused(s.adjust(&task, 2, "nope", "x")).contains("没有这一项"));
+
+    let view = s.verification.view(&s.workspace_id).unwrap().unwrap();
+    assert_eq!(view.task_id, task);
+    assert_eq!(view.plan.map(|p| p.version), Some(2));
+    assert!(view.latest.is_empty() && view.problems.is_empty());
+    let lint = view
+        .selection
+        .iter()
+        .find(|s| s.item_key == "script:lint")
+        .unwrap();
+    assert!(!lint.selected && lint.reason.contains("已排除"), "{lint:?}");
+    let test = view
+        .selection
+        .iter()
+        .find(|s| s.item_key == "script:test")
+        .unwrap();
+    assert!(
+        !test.selected && test.reason.contains("没有改动"),
+        "{test:?}"
+    );
+}
+
+// —— 票 68：带缺口结束、需求确认与预算延长的入口 ——
+
+impl Service {
+    fn end(&self, task_id: &str, based_on: u32, reason: &str) -> DecisionOutcome {
+        self.verification
+            .end_with_gaps(&EndWithGaps {
+                task_id: task_id.into(),
+                based_on,
+                reason: reason.into(),
+            })
+            .unwrap()
+    }
+
+    fn confirm(&self, task_id: &str, based_on: u32, key: &str, note: &str) -> DecisionOutcome {
+        self.verification
+            .confirm_requirement(&ConfirmRequirement {
+                task_id: task_id.into(),
+                based_on,
+                item_key: key.into(),
+                note: note.into(),
+            })
+            .unwrap()
+    }
+
+    fn extend(&self, task_id: &str, reason: &str) -> DecisionOutcome {
+        self.verification
+            .extend_repair(&ExtendRepair {
+                task_id: task_id.into(),
+                reason: reason.into(),
+            })
+            .unwrap()
+    }
+
+    fn finish(&self, run_id: &str) {
+        self.store
+            .lock()
+            .unwrap()
+            .finish_run(
+                run_id,
+                &durio_protocol::app::RunStatus::Completed,
+                Some("done"),
+            )
+            .unwrap();
+    }
+
+    fn now(&self) -> VerificationView {
+        self.verification.view(&self.workspace_id).unwrap().unwrap()
+    }
+}
+
+#[test]
+fn ending_with_gaps_is_refused_until_it_holds_and_keeps_the_gaps_without_turning_them_into_a_pass()
+{
+    let s = service();
+    assert!(refused(s.end("no-task", 1, "ship")).contains("还没有 Verification Plan"));
+    let task = s.run("r1");
+    assert!(refused(s.end(&task, 1, "  ")).contains("理由"));
+    assert!(
+        refused(s.end(&task, 1, "ship")).contains("Run 仍在进行"),
+        "the report could still change under the decision"
+    );
+    s.finish("r1");
+    assert!(refused(s.end(&task, 2, "ship")).contains("v1"));
+
+    assert_eq!(
+        s.end(&task, 1, "ship the demo, tests later"),
+        DecisionOutcome::Recorded
+    );
+    let view = s.now();
+    let report = view.report.clone().unwrap();
+    assert_ne!(report.conclusion, Conclusion::Passed);
+    assert!(!report.gaps.is_empty() && report.gaps.contains(&"requirement".to_owned()));
+    assert_eq!(view.acceptances.len(), 1, "{view:#?}");
+    let acceptance = &view.acceptances[0];
+    assert_eq!(
+        (
+            acceptance.task_id.as_str(),
+            acceptance.plan_version,
+            acceptance.reason.as_str()
+        ),
+        (task.as_str(), 1, "ship the demo, tests later")
+    );
+    assert_eq!(
+        acceptance.conclusion, report.conclusion,
+        "kept as it was, not a pass"
+    );
+    let kept: Vec<&str> = acceptance
+        .gaps
+        .iter()
+        .map(|g| g.item_key.as_str())
+        .collect();
+    assert_eq!(
+        kept,
+        report.gaps.iter().map(String::as_str).collect::<Vec<_>>()
+    );
+    assert!(
+        acceptance
+            .gaps
+            .iter()
+            .all(|g| g.conclusion != Conclusion::Passed)
+    );
+    assert_eq!(
+        s.now().report.unwrap().conclusion,
+        report.conclusion,
+        "the decision does not rewrite the conclusion"
+    );
+}
+
+#[test]
+fn a_requirement_is_confirmed_only_for_requirement_items_on_the_version_the_user_saw() {
+    let s = service();
+    assert!(
+        refused(s.confirm("no-task", 1, "requirement", "ok")).contains("还没有 Verification Plan")
+    );
+    let task = s.run("r1");
+    assert!(refused(s.confirm(&task, 1, "script:test", "ok")).contains("需求条目"));
+    assert!(refused(s.confirm(&task, 2, "requirement", "ok")).contains("v1"));
+    assert!(refused(s.confirm(&task, 1, "requirement", " ")).contains("说明"));
+    let requirement = |s: &Service| {
+        s.now()
+            .report
+            .unwrap()
+            .items
+            .into_iter()
+            .find(|i| i.item_key == "requirement")
+            .unwrap()
+    };
+    assert_eq!(requirement(&s).conclusion, Conclusion::Unverified);
+
+    assert_eq!(
+        s.confirm(&task, 1, "requirement", "tried it in the browser"),
+        DecisionOutcome::Recorded
+    );
+    let confirmed = requirement(&s);
+    assert_eq!(confirmed.conclusion, Conclusion::Passed, "{confirmed:?}");
+    assert!(
+        confirmed.basis.contains("tried it in the browser"),
+        "{confirmed:?}"
+    );
+
+    s.project.write("src/app.js", "export const app = 2;\n");
+    let changed = requirement(&s);
+    assert_eq!(changed.conclusion, Conclusion::Unverified);
+    assert!(
+        changed.stale.iter().any(|r| r.contains("src/app.js")),
+        "{changed:?}"
+    );
+}
+
+#[test]
+fn the_repair_budget_is_extended_only_with_a_reason_once_repair_has_started() {
+    let s = service();
+    assert!(refused(s.extend("no-task", "more")).contains("还没有 Verification Plan"));
+    let task = s.run("r1");
+    assert!(refused(s.extend(&task, " ")).contains("理由"));
+    assert!(refused(s.extend(&task, "more")).contains("修复尚未开始"));
+    let repair = s.now().repair;
+    assert_eq!(
+        (
+            repair.started_at,
+            repair.limit,
+            repair.stop,
+            repair.grants.len()
+        ),
+        (None, REPAIR_DEFAULT, None, 0)
+    );
+    assert_eq!(
+        repair.used,
+        durio_protocol::verification::RepairBudget {
+            rounds: 0,
+            minutes: 0,
+            model_requests: 0
+        },
+        "no ModelRequest is counted before repair starts"
+    );
+}
+
+// —— 票 75：Task 结果率的归类 ——
+
+impl Service {
+    /// 在 `workspace_id` 上受理一个 Run（`after` 给出时继续它所在的 Task），不记计划。
+    fn bare_run(
+        &self,
+        workspace_id: &str,
+        run_id: &str,
+        after: Option<&durio_protocol::app::RunSummary>,
+    ) -> durio_protocol::app::RunSummary {
+        let binding = durio_protocol::app::ProviderBinding {
+            agent_provider: "pi-sdk".into(),
+            sdk_package: "@earendil-works/pi-coding-agent".into(),
+            sdk_version: "1.4.0".into(),
+            adapter_version: "0.1.0".into(),
+            model_service: "fake".into(),
+            model_id: "fake-model".into(),
+            protocol: "openai-responses".into(),
+            upstream_base_url: "http://127.0.0.1:1/v1".into(),
+            relay_endpoint: "http://127.0.0.1:2/v1".into(),
+            credential_source: None,
+            model_source: None,
+            parameters: None,
+        };
+        let turn = crate::store::TurnInput {
+            task: after.map(|r| crate::store::Continuation {
+                task_id: &r.task_id,
+                last_turn: &r.turn_id,
+            }),
+            ..crate::store::TurnInput::default()
+        };
+        self.store
+            .lock()
+            .unwrap()
+            .accept_run_once(
+                crate::store::NewRun {
+                    run_id,
+                    workspace_id,
+                    input: "Build a todo app",
+                    binding: &binding,
+                },
+                &turn,
+                &crate::store::CommandReceipt {
+                    scope: "startRun",
+                    key: run_id,
+                    content_sha256: run_id,
+                },
+            )
+            .unwrap()
+    }
+
+    /// 排除计划中除需求条目外的全部必需条目，再确认需求：此后 VerifyReport 通过。
+    fn pass(&self, task_id: &str) {
+        loop {
+            let plan = self
+                .store
+                .lock()
+                .unwrap()
+                .latest_plan(task_id)
+                .unwrap()
+                .unwrap();
+            let Some(key) = plan
+                .items
+                .iter()
+                .find(|i| i.necessity == Necessity::Required && i.kind != CheckKind::Requirement)
+                .map(|i| i.key.clone())
+            else {
+                assert_eq!(
+                    self.confirm(task_id, plan.version, "requirement", "tried it"),
+                    DecisionOutcome::Recorded
+                );
+                return;
+            };
+            assert!(matches!(
+                self.adjust(task_id, plan.version, &key, "not this time"),
+                AdjustOutcome::Adjusted { .. }
+            ));
+        }
+    }
+
+    fn results(&self) -> Vec<(String, u32, TaskOutcome, Option<u32>, bool)> {
+        self.verification
+            .task_results(&self.workspace_id)
+            .unwrap()
+            .tasks
+            .into_iter()
+            .map(|t| {
+                (
+                    t.task_id,
+                    t.run_count,
+                    t.outcome,
+                    t.plan_version,
+                    t.ended_with_gaps,
+                )
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn every_task_of_the_workspace_is_counted_once_by_its_verification_never_by_its_runs() {
+    let s = service();
+    let empty = s.verification.task_results(&s.workspace_id).unwrap();
+    assert_eq!(empty.workspace_id, s.workspace_id);
+    assert!(empty.tasks.is_empty());
+
+    let running = s.run("r1");
+    let bare = s.bare_run(&s.workspace_id, "r2", None);
+    s.finish("r2");
+    let gaps = s.run("r3");
+    s.finish("r3");
+    assert_eq!(s.end(&gaps, 1, "ship it"), DecisionOutcome::Recorded);
+    let passed = s.run("r4");
+    s.finish("r4");
+    s.pass(&passed);
+    let first = s
+        .store
+        .lock()
+        .unwrap()
+        .runs()
+        .unwrap()
+        .into_iter()
+        .find(|r| r.id == "r4")
+        .unwrap();
+    s.bare_run(&s.workspace_id, "r5", Some(&first));
+    s.finish("r5");
+
+    let elsewhere = tempfile::tempdir().unwrap();
+    let other = s
+        .store
+        .lock()
+        .unwrap()
+        .register_workspace(elsewhere.path().to_str().unwrap())
+        .unwrap()
+        .id;
+    s.bare_run(&other, "r6", None);
+
+    let plan_version = |task: &str| {
+        s.store
+            .lock()
+            .unwrap()
+            .latest_plan(task)
+            .unwrap()
+            .map(|p| p.version)
+    };
+    assert_eq!(
+        s.results(),
+        [
+            (running.clone(), 1, TaskOutcome::InProgress, Some(1), false),
+            (bare.task_id.clone(), 1, TaskOutcome::NoPlan, None, false),
+            (gaps.clone(), 1, TaskOutcome::Unverified, Some(1), true),
+            (
+                passed.clone(),
+                2,
+                TaskOutcome::Passed,
+                plan_version(&passed),
+                false
+            ),
+        ],
+        "one entry per task of this workspace, in the order they were accepted"
+    );
+
+    s.project.write("src/app.js", "export const app = 3;\n");
+    assert_eq!(
+        s.results()[3].2,
+        TaskOutcome::Unverified,
+        "a pass whose evidence no longer applies is not counted as a pass"
+    );
+}
+
+#[test]
+fn a_task_outcome_follows_its_report_and_an_active_run_holds_it_open() {
+    let report = |conclusion| VerifyReport {
+        plan_version: 1,
+        conclusion,
+        items: vec![],
+        gaps: vec![],
+        unsaved: vec![],
+        judged_at: 1,
+    };
+    assert_eq!(task_outcome(false, None), TaskOutcome::NoPlan);
+    assert_eq!(task_outcome(true, None), TaskOutcome::InProgress);
+    assert_eq!(
+        task_outcome(true, Some(&report(Conclusion::Passed))),
+        TaskOutcome::InProgress
+    );
+    assert_eq!(
+        task_outcome(false, Some(&report(Conclusion::Passed))),
+        TaskOutcome::Passed
+    );
+    assert_eq!(
+        task_outcome(false, Some(&report(Conclusion::Failed))),
+        TaskOutcome::Failed
+    );
+    assert_eq!(
+        task_outcome(false, Some(&report(Conclusion::Unverified))),
+        TaskOutcome::Unverified
+    );
+}

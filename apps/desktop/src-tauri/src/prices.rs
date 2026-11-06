@@ -8,7 +8,8 @@
 use std::sync::{Arc, Mutex};
 
 use durio_protocol::app::{
-    ExchangeRate, NewExchangeRate, NewPriceRule, PriceBook, PriceBookAnswer, PriceRule,
+    ExchangeRate, ModelServiceState, NewExchangeRate, NewPriceRule, PriceBook, PriceBookAnswer,
+    PriceRule,
 };
 
 use crate::shared::now_millis;
@@ -29,9 +30,14 @@ impl Prices {
 
     /// 追加一条价格规则版本；不成立时拒绝，什么都不写。
     pub fn save_rule(&self, new: &NewPriceRule) -> Result<PriceBookAnswer, String> {
+        let mut store = CoreStore::lock(&self.store)?;
+        let Some(saved) = price_service(&store, new.service_id)? else {
+            return refused("所选模型服务已删除或不再是当前服务；请重新选择后保存价格规则");
+        };
         let saved_at = now_millis();
         let rule = PriceRule {
-            model_service: new.model_service.trim().to_owned(),
+            service_id: Some(saved.service_id),
+            model_service: saved.settings.label,
             model_id: new.model_id.trim().to_owned(),
             protocol: new.protocol.trim().to_owned(),
             version: 0,
@@ -46,10 +52,9 @@ impl Prices {
         if let Some(reason) = rule_problem(&rule) {
             return refused(reason);
         }
-        let mut store = CoreStore::lock(&self.store)?;
         let earlier = store.price_book().map_err(unread)?.rules.iter().any(|r| {
-            (&r.model_service, &r.model_id, &r.protocol)
-                == (&rule.model_service, &rule.model_id, &rule.protocol)
+            (r.service_id, &r.model_id, &r.protocol)
+                == (rule.service_id, &rule.model_id, &rule.protocol)
         });
         if earlier && rule.effective_at < saved_at {
             return refused(BACKDATED);
@@ -92,10 +97,18 @@ impl Prices {
 const BACKDATED: &str =
     "已有版本时，新版本的生效时刻不能早于保存时刻：已按旧版本计价的 Attempt 不重估、不改写";
 
+/// 在同一存储锁内核对所选身份，避免删除重建与并发保存把表单绑定到另一个服务。
+fn price_service(
+    store: &CoreStore,
+    id: i64,
+) -> Result<Option<durio_protocol::app::SavedModelSettings>, String> {
+    Ok(store
+        .model_settings()
+        .map_err(unread)?
+        .filter(|saved| saved.service_id == id && saved.state != ModelServiceState::Deleted))
+}
+
 fn rule_problem(rule: &PriceRule) -> Option<&'static str> {
-    if rule.model_service.is_empty() {
-        return Some("需要服务名称（与 Trace 中的模型服务一致）");
-    }
     if rule.model_id.is_empty() {
         return Some("需要实际请求使用的 model ID");
     }

@@ -1,0 +1,27 @@
+
+running 4 tests
+test prices::tests::a_later_price_version_cannot_take_effect_before_it_is_saved ... ok
+test prices::tests::price_rules_that_do_not_hold_are_refused_and_nothing_is_written ... FAILED
+test prices::tests::exchange_rates_are_appended_per_currency_pair_and_checked_at_the_boundary ... FAILED
+test prices::tests::price_rules_are_appended_as_versions_of_their_scope_and_never_rewritten ... ok
+
+failures:
+
+---- prices::tests::price_rules_that_do_not_hold_are_refused_and_nothing_is_written stdout ----
+
+thread 'prices::tests::price_rules_that_do_not_hold_are_refused_and_nothing_is_written' (403809564) panicked at apps/desktop/src-tauri/src/prices/tests.rs:63:44:
+saved: PriceBook { rules: [PriceRule { model_service: "OpenDesign", model_id: "m1", protocol: "openai-responses", version: 1, currency: "usd", input_per_mtok: "1", cached_input_per_mtok: "0.1", output_per_mtok: "4", effective_at: 1793911161164, note: "from the pricing page", saved_at: 1793911161164 }], rates: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- prices::tests::exchange_rates_are_appended_per_currency_pair_and_checked_at_the_boundary stdout ----
+
+thread 'prices::tests::exchange_rates_are_appended_per_currency_pair_and_checked_at_the_boundary' (403809562) panicked at apps/desktop/src-tauri/src/prices/tests.rs:63:44:
+saved: PriceBook { rules: [], rates: [ExchangeRate { from_currency: "USD", to_currency: "CNY", version: 1, rate: "7.1", effective_at: 1000, note: "bank notice", saved_at: 1793911161196 }, ExchangeRate { from_currency: "USD", to_currency: "CNY", version: 2, rate: "7.2", effective_at: 1793911161196, note: "bank notice", saved_at: 1793911161196 }, ExchangeRate { from_currency: "USD", to_currency: "EUR", version: 1, rate: "0.9", effective_at: 1000, note: "bank notice", saved_at: 1793911161196 }, ExchangeRate { from_currency: "US", to_currency: "CNY", version: 1, rate: "1", effective_at: 1793911161198, note: "bank notice", saved_at: 1793911161198 }] }
+
+
+failures:
+    prices::tests::exchange_rates_are_appended_per_currency_pair_and_checked_at_the_boundary
+    prices::tests::price_rules_that_do_not_hold_are_refused_and_nothing_is_written
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 696 filtered out; finished in 0.37s
+

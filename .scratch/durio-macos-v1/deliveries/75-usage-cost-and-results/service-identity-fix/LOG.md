@@ -1,0 +1,25 @@
+# 75 稳定服务身份修复日志
+
+- 2026-11-06：核对指定 worktree 干净，基线 `5f48b50fc7c59b00c722a27407930c65f76bc388`。读取 AGENTS、domain/testing/research/issue-tracker、父规格与 15/11/75 裁定。
+- 加载 implement-spec、ub-mode、tdd；新授权覆盖旧简报中的远端/署名/清理步骤。只本地实现、检查、提交。
+- 独立审计及原始复现按字节复制并记录 SHA256；原件未修改。根因是标签被用作价格身份。
+- 真实历史入口 RED 编译期间收到共享窗口排队要求；核实 cargo PID/cwd/启动时刻后仅 TERM 自建 cargo，原 RUNNER_ERROR 保留，不算 RED。改跑无端口价格保存边界。
+- 已有有效 RED：red-identity-ui（改名失配）、red-price-boundary（删除重建后旧表单仍可保存）。价格身份/宿主保存修复随后实施。
+- TDD 偏差：新增迁移中的 Run 列与旧 revision→service_id 回填先于专门回填 RED 实施。后续迁移回归只作正确性/变异证据，不追认为先行 RED；真实 Binding 接口仍待有效 RED 后再改。
+- 中止 cargo 的原启动子进程已结束：后续 prices 单例正常编译/退出；ps 仅见 12:36 protocol:gen 新 rustc，无原 12:32 编译后代。
+- 空间耗尽导致两次 apply_patch 和一次 here-doc 无法写入，失败未改文件。核实无本树编译进程后，只删除本树 target/debug/incremental 可重建缓存；可用空间从116Mi恢复至1.2Gi。无他树/证据/默认数据动作。
+- 复用票59 instrument-host-test.py 的只插桩durio_desktop --test方法，按字节复制到本票scripts，避免依赖冷插桩。尚未运行Rust coverage。
+- TS mutator：cost身份guard/作用范围6个点、表单身份/legacy说明5个点全部KILLED，无超时/编译错误。timeout-factor400，单worker，实际命令为全部前端测试。下一轮将显式记录/约束每体300s预算，已有输出保留。
+- 旧34条迁移原字节前缀50363 bytes核对相同，SHA256见schema-prefix.json。控制帧未变，app视图新增字段，协议保持11。
+- 追加Trace价格依据的服务编号，避免同名服务v1视觉混淆；重跑完整前端c8 326/326，并保存crapper-ts-2、dryer-final。全部原始审计归档391个文件哈希仍与manifest相同。
+- 真实跨层green-history首次编译因测试在Fx::shutdown(self)后访问已移动fixture数据（E0382）失败；原COMPILE_ERROR保留。导出改到独立TempDir，在shutdown前写入，按同3过滤重试green-history-2。
+- 获准短窗口后green-history-2通过3/3，25.07s编译、11.56s实际Pi/假上游。固定输入期间无源码改动，完成即释放窗口给fresh59。
+- 真实历史测试后按PPID=1与实际cwd核对，本树孤儿为0（own-orphans-after-history.json），未发送清理信号。历史身份未知显示的新guard工具变异1/1 KILLED；TS合计12点。
+- 普通开发检查中的夹具修正：前端readTaskUsage用例未带serviceId导致19/20，改为既有SCOPE；旧迁移fixture的turn INSERT改显式列名后8/8。两次普通检查只在聊天工具输出中留存，未形成独立raw文件，不计为先行RED或变异证据。
+- 安全变异脚本的所有10个源码锚点已核对唯一；ProviderBinding字段变异限定到构造块，避免误改相邻ActiveRun的同名身份字段。
+- host-only覆盖20/20，Rust改动函数CRAP最高9.0；保存LCOV、构建输入与二进制哈希。随后正常prices baseline8/8、6个无端口变异均KILLED；正常安全Binding baseline1/1、2个仅身份交接变异均KILLED。全部每体300s，无compile/timeout/signal误判。
+- 8个Rust变异当前源码SHA逐个等于各自正常baseline，全部恢复touch；PPID1/cwd一次性核对本树孤儿0，未做信号清理。已向协调者报告fullhook ready并释放指标窗口，正常代码不再修改。
+- 首次正常完整hook失败：所有协议/格式/文档/类型/Clippy/TS通过，Rust764 PASS/6 FAIL/18 ignored。6个旧库伪降级夹具遗漏M35列，导致重复model_service_id；原pre-commit-1.txt保留，未提交、未自动重跑。仅cfg(test)添加共同空价格回退接缝，恢复确切旧价格表并去新Run列，6处降级入口复用；不改既有迁移或产品逻辑。
+- 6个伪降级夹具定向green-upgrade-fixtures通过。按协调者授权吸收int 8c9e81a0：先备份633个本票工作文件原字节、index.binary、条目及原stage tree（/private/tmp/durio75-before-int-1jrmq_lt），交集仅票文本不同和10个相同审计归档。仅票临时restore HEAD后FF成功，其余632个工作字节及对应索引blob逐项不变；三方合回票的3处metadata/comments冲突，双方评论和open状态保留。未写integration、未stash/强制reset、原raw证据不改。
+- 第二次完整hook：Desktop 775 passed/0 failed/18 ignored（六个旧库夹具与75均过）；继承自8c9e的platform/session_members::the_callers_session_lists_the_caller_as_a_positive_process查询Codex继承会话时EPERM失败。pre-commit-2.txt原件保留，未提交、未重跑、未修改/跳过继承测试；已报告协调者处理。只读定位发现对同会话任一不可读成员running_process?会整体Err，不能为测试吞掉未知。
+- 协调者交回已独立整合的 64 会话探针修复，授权固定 tip `53d57777a195e6f1924ca6bcd086ab0056dea18e`。再次 FF 前备份当前 629 个变更路径与此前资产的并集 639 个文件、原始索引及 stage tree 到 `/private/tmp/durio75-before-int64-gke_sqoe`；本次 incoming 237 路径零重叠，FF 后全部受保护文件 SHA 和索引 blob 不变，见 `checks/post-int64-ff.json`。未应用本票的临时平台测试提案，平台三文件修复作为继承内容。获准以 4/0/2 运行第三次正常完整 hook，指标、变异和前端定向结果复用，原失败与偏差保留。

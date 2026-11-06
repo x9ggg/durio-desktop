@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { PriceBook } from '@durio/protocol';
+import type { PriceBook, SavedModelSettings } from '@durio/protocol';
 import {
   answerNotice,
   priceBookLines,
@@ -9,14 +9,21 @@ import {
   RULE_FORM,
   RATE_FORM,
   savePrice,
+  priceTarget,
 } from './priceBookView.ts';
 
+const saved: SavedModelSettings = {
+  revision: 3,
+  savedAt: 1,
+  serviceId: 11,
+  state: 'enabled',
+  settings: { label: 'OpenDesign', baseUrl: 'https://example.invalid/v1', modelId: 'm1', credentialName: 'synthetic' },
+};
 const T0 = Date.UTC(2026, 10, 1, 8);
 
 test('票 75: the price rule form becomes a request; a blank time means from now and a bad time is not sent', () => {
   const form = {
     ...RULE_FORM,
-    modelService: ' OpenDesign ',
     modelId: 'm1',
     currency: 'USD',
     inputPerMtok: '2',
@@ -25,9 +32,9 @@ test('票 75: the price rule form becomes a request; a blank time means from now
     note: 'pricing page',
   };
   assert.equal(RULE_FORM.protocol, 'openai-responses');
-  assert.deepEqual(priceRuleRequest(form), {
+  assert.deepEqual(priceRuleRequest(form, saved), {
     request: {
-      modelService: ' OpenDesign ',
+      serviceId: 11,
       modelId: 'm1',
       protocol: 'openai-responses',
       currency: 'USD',
@@ -38,9 +45,13 @@ test('票 75: the price rule form becomes a request; a blank time means from now
       note: 'pricing page',
     },
   });
-  const timed = priceRuleRequest({ ...form, effectiveAt: '2026-11-01T08:00:00Z' });
+  const timed = priceRuleRequest({ ...form, effectiveAt: '2026-11-01T08:00:00Z' }, saved);
   assert.equal('request' in timed && timed.request.effectiveAt, T0);
-  assert.deepEqual(priceRuleRequest({ ...form, effectiveAt: 'yesterday' }), {
+  assert.equal(priceTarget(undefined), null);
+  assert.equal(priceTarget({ ...saved, state: 'deleted' }), null);
+  assert.equal(priceTarget({ ...saved, state: 'disabled' })?.serviceId, saved.serviceId);
+  assert.ok('error' in priceRuleRequest(form, null));
+  assert.deepEqual(priceRuleRequest({ ...form, effectiveAt: 'yesterday' }, saved), {
     error: '生效时刻无法识别：请用 2026-11-06T10:00:00Z 这样的格式，或留空表示从保存时刻生效',
   });
 });
@@ -57,6 +68,7 @@ test('票 75: every saved version is listed with its scope, unit prices, time an
   const book: PriceBook = {
     rules: [
       {
+        serviceId: 11,
         modelService: 'OpenDesign',
         modelId: 'm1',
         protocol: 'openai-responses',
@@ -76,7 +88,7 @@ test('票 75: every saved version is listed with its scope, unit prices, time an
   };
   assert.deepEqual(priceBookLines(book), {
     rules: [
-      'v1 · OpenDesign · m1 · openai-responses · 每百万 token：输入 2 / 缓存输入 0.5 / 输出 8 USD · 生效于 2026-11-01T08:00:00.000Z · 来源：用户配置',
+      'v1 · OpenDesign · 服务 #11 · m1 · openai-responses · 每百万 token：输入 2 / 缓存输入 0.5 / 输出 8 USD · 生效于 2026-11-01T08:00:00.000Z · 来源：用户配置',
     ],
     rates: ['v2 · 1 USD = 7.1 CNY · 适用于 2026-11-01T08:00:00.000Z · 来源说明：bank'],
   });
@@ -84,6 +96,12 @@ test('票 75: every saved version is listed with its scope, unit prices, time an
     rules: ['还没有价格规则：参考费用显示为未知'],
     rates: ['还没有汇率：不做换算'],
   });
+  const [first] = book.rules;
+  assert.ok(first);
+  assert.match(
+    priceBookLines({ ...book, rules: [{ ...first, serviceId: null }] }).rules.join(' '),
+    /旧规则服务身份未绑定，不参与估算/,
+  );
 });
 
 test('票 75: the host answer is shown as recorded or as the reason it was refused', () => {
@@ -110,7 +128,7 @@ test('票 75: a form is sent only when it parses; the answer, the new book or th
     book: null,
   });
   assert.deepEqual(calls, [], 'nothing is sent');
-  const rule = priceRuleRequest({ ...RULE_FORM, modelId: 'm1' });
+  const rule = priceRuleRequest({ ...RULE_FORM, modelId: 'm1' }, saved);
   assert.deepEqual(await savePrice(call, 'save_price_rule', rule), {
     notice: { ok: true, text: '已记下新版本；旧版本保持不变' },
     book,

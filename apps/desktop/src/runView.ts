@@ -203,6 +203,7 @@ export function bindingFacts(b: ProviderBinding): Array<[string, string]> {
     ['凭证来源', b.credentialSource ?? UNRECORDED],
     ['参数', b.parameters ? parametersText(b.parameters) : UNRECORDED],
     ['中继端点', b.relayEndpoint],
+    ['服务身份', b.serviceId === null ? '未知（不按名称匹配价格）' : `服务 #${b.serviceId}`],
   ];
 }
 

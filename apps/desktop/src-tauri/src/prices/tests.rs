@@ -22,13 +22,158 @@ fn fx() -> Fx {
 
 fn open(data: &tempfile::TempDir) -> Prices {
     let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
-    let store = CoreStore::open(area).unwrap().0;
+    let mut store = CoreStore::open(area).unwrap().0;
+    if store.model_settings().unwrap().is_none() {
+        store
+            .save_model_settings(&durio_protocol::app::ModelSettings {
+                label: "OpenDesign".into(),
+                base_url: "https://example.invalid/v1".into(),
+                model_id: "m1".into(),
+                credential_name: "synthetic".into(),
+            })
+            .unwrap();
+    }
     Prices::new(Arc::new(Mutex::new(store)))
+}
+
+#[test]
+fn a_deleted_service_cannot_be_targeted_by_a_stale_price_form_for_its_namesake() {
+    use durio_protocol::app::{ModelServiceChange, ModelSettings};
+    let f = fx();
+    let settings = ModelSettings {
+        label: "OpenDesign".into(),
+        base_url: "https://example.invalid/v1".into(),
+        model_id: "m1".into(),
+        credential_name: "synthetic".into(),
+    };
+    let first = f
+        .prices
+        .store
+        .lock()
+        .unwrap()
+        .save_model_settings(&settings)
+        .unwrap();
+    let value = serde_json::to_value(rule("m1", "1", None)).unwrap();
+    let mut value = value;
+    value["serviceId"] = first.service_id.into();
+    let stale: NewPriceRule = serde_json::from_value(value).unwrap();
+    f.prices
+        .store
+        .lock()
+        .unwrap()
+        .change_model_service(ModelServiceChange::Delete)
+        .unwrap()
+        .unwrap();
+    let next = f
+        .prices
+        .store
+        .lock()
+        .unwrap()
+        .save_model_settings(&settings)
+        .unwrap();
+    assert_ne!(next.service_id, first.service_id);
+    let reason = refused(f.prices.save_rule(&stale).unwrap());
+    assert!(reason.contains("服务"), "{reason}");
+    assert!(
+        f.prices.book().unwrap().rules.is_empty(),
+        "a stale form must not create a price for either service"
+    );
+}
+
+#[test]
+fn versions_follow_a_service_through_rename_and_restart_for_a_recreated_namesake() {
+    use durio_protocol::app::ModelServiceChange;
+    let f = fx();
+    let first = saved(f.prices.save_rule(&rule("m1", "1", Some(1))).unwrap());
+    let mut settings = f
+        .prices
+        .store
+        .lock()
+        .unwrap()
+        .model_settings()
+        .unwrap()
+        .unwrap()
+        .settings;
+    settings.label = "renamed".into();
+    f.prices
+        .store
+        .lock()
+        .unwrap()
+        .save_model_settings(&settings)
+        .unwrap();
+    let renamed = saved(f.prices.save_rule(&rule("m1", "2", None)).unwrap());
+    assert_eq!(renamed.rules[0], first.rules[0]);
+    assert_eq!(
+        (
+            renamed.rules[1].service_id,
+            renamed.rules[1].version,
+            renamed.rules[1].model_service.as_str()
+        ),
+        (Some(1), 2, "renamed")
+    );
+    let why = refused(f.prices.save_rule(&rule("m1", "3", Some(2))).unwrap());
+    assert!(
+        why.contains("不能早于"),
+        "a rename cannot bypass the historical-price guard: {why}"
+    );
+    f.prices
+        .store
+        .lock()
+        .unwrap()
+        .change_model_service(ModelServiceChange::Delete)
+        .unwrap()
+        .unwrap();
+    settings.label = "OpenDesign".into();
+    let new = f
+        .prices
+        .store
+        .lock()
+        .unwrap()
+        .save_model_settings(&settings)
+        .unwrap();
+    let next = NewPriceRule {
+        service_id: new.service_id,
+        ..rule("m1", "7", Some(1))
+    };
+    let separate = saved(f.prices.save_rule(&next).unwrap());
+    assert_eq!(
+        separate.rules[2].version, 1,
+        "the same display name is a separate version sequence"
+    );
+    assert_eq!(separate.rules[2].service_id, Some(new.service_id));
+    assert_eq!(&separate.rules[..2], &renamed.rules);
+    drop(f.prices);
+    assert_eq!(open(&f.data).book().unwrap(), separate);
+}
+
+#[test]
+fn concurrent_price_saves_serialize_versions_without_rewriting_either_rule() {
+    let f = fx();
+    let prices = Arc::new(f.prices);
+    let gate = Arc::new(std::sync::Barrier::new(3));
+    let handles: Vec<_> = ["1", "2"]
+        .into_iter()
+        .map(|input| {
+            let (prices, gate) = (prices.clone(), gate.clone());
+            std::thread::spawn(move || {
+                gate.wait();
+                saved(prices.save_rule(&rule("m1", input, None)).unwrap());
+            })
+        })
+        .collect();
+    gate.wait();
+    for handle in handles {
+        handle.join().unwrap();
+    }
+    let rules = prices.book().unwrap().rules;
+    assert_eq!(rules.iter().map(|r| r.version).collect::<Vec<_>>(), [1, 2]);
+    assert_ne!(rules[0].input_per_mtok, rules[1].input_per_mtok);
+    assert!(rules.iter().all(|r| r.service_id == Some(1)));
 }
 
 fn rule(model_id: &str, input: &str, effective_at: Option<i64>) -> NewPriceRule {
     NewPriceRule {
-        model_service: "OpenDesign".into(),
+        service_id: 1,
         model_id: model_id.into(),
         protocol: "openai-responses".into(),
         currency: "USD".into(),
@@ -132,7 +277,7 @@ fn price_rules_that_do_not_hold_are_refused_and_nothing_is_written() {
         ),
         (
             NewPriceRule {
-                model_service: "".into(),
+                service_id: 999,
                 ..rule("m1", "1", None)
             },
             "服务",

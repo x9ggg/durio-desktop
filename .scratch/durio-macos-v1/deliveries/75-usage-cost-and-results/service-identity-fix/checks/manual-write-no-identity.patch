@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/store/runs.rs
++++ apps/desktop/src-tauri/src/store/runs.rs
+@@ -666,7 +666,7 @@
+             new.run_id, chain.task, turn_id, chain.agent, project_id, new.workspace_id, root,
+             b.agent_provider, b.sdk_package, b.sdk_version, b.adapter_version, b.model_service,
+             b.model_id, b.protocol, b.upstream_base_url, b.relay_endpoint, b.credential_source, now,
+-            b.model_source.as_ref().map(json), b.parameters.as_ref().map(json), b.service_id
++            b.model_source.as_ref().map(json), b.parameters.as_ref().map(json), Option::<i64>::None
+         ],
+     )?;
+     Ok(turn_id)

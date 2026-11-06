@@ -1,0 +1,2 @@
+84 AXStaticText v1 · 1 USD = 7.1 CNY · 适用于 2026-01-01T00:00:00.000Z · 来源说明：synthetic rate
+96 AXStaticText 没有记下：已有版本时，新版本的生效时刻不能早于保存时刻：已按旧版本计价的 Attempt 不重估、不改写

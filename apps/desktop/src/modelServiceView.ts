@@ -190,8 +190,9 @@ export type ModelSettingsState = {
 
 /** 模型服务面板显示的内容；组件只按它渲染。读到设置之前只有读取提示，没有当前设置与表单。 */
 export function modelServicePanel(state: ModelSettingsState | undefined) {
-  if (!state?.view) return { current: undefined, form: undefined };
+  if (!state?.view) return { current: undefined, form: undefined, priceService: undefined };
   return {
+    priceService: state.view.saved,
     current: currentView(state.view, state.busy),
     form: {
       draft: state.draft,

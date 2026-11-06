@@ -846,6 +846,7 @@ impl RunManager {
         let run_id = uuid::Uuid::now_v7().to_string();
         let endpoint = relay.endpoint(&run_id);
         let binding = ProviderBinding {
+            service_id: model.upstream().service_id,
             agent_provider: provider.id.clone(),
             sdk_package: provider.sdk_package.clone(),
             sdk_version: provider.sdk_version.clone(),
