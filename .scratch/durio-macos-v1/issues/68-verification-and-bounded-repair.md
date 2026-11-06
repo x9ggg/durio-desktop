@@ -3,16 +3,17 @@
 ID: 68
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（需求确认显示修复）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 63, 67
 Implementation commits: cfac6631（实现）、2f4ebc90（变异整改的边界断言）、925aff739e0be7c5c66a0dacab295350d106b8ed（需求确认显示修复）；记录与证据另以 docs 提交
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、本次核对及重开状态）
-Updated: 2026-11-06（需求确认显示修复已本地提交，待独立整合）
+Sync: pending（同步本轮修复、独立整合与68再次本地关闭）
+Updated: 2026-11-06（修复独立整合、前置与验收证据核对通过，再次本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -110,3 +111,11 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 - 本次没有新的原生 GUI 验收，没有引擎、API、协议或迁移变化，未接触真实模型、Keychain、签名、TCC 或默认宿主数据；未推送、未写 GitHub。③–⑤ 沿用既有实现与证据，本轮不重新宣称整票完成。
 - 产品提交 `925aff739e0be7c5c66a0dacab295350d106b8ed` 的正常 hook 已通过：协调者串行放行，`RUST_TEST_THREADS=4`，保留完整 `pnpm check`。原始日志 `checks/pre-commit-code.txt` 与 `code-hook-start.json`／`code-hook-binding.json` 记录源输入哈希复核、暂存树 `457668485e15dd3708aadf7530a696b1342800a7`、相同的 commit tree 与提交绑定。前端 326、Gateway 48、fixtures 106、desktop Rust 759 passed／18 ignored，其余工作区套件通过；本轮未改 Rust 或夹具。完整主体结束已立即释放检查窗口。
 - 自身 worktree 的 PPID=1 cwd 审计发现受控夹具 `sleep 60`；再次核对时已自然退出，未发信号，原始审计与最终结果保留。State 保持 open，Assignee 保留。63 补测虽已整合，整票仍待其前置最终恢复及独立 merger 整合核对后再关闭。
+
+## Closeout record（2026-11-06，需求审阅视图修复）
+
+来源10246242、代码925aff73经fresh merger在已修复59的基线上正常整合为475af8a1673fcd65bdf2c3d42070fcdb2aa03307，最终归档候选ee47848f95a3a4e659c269df0ac9d7031f0c43de。实际UI使用的需求行按当前报告itemKey显示通过／失败／未验证及确认依据，保留失效理由和缺报告fallback。63、67前置均关闭，原有整票证据与本轮显示修复已核对，本票再次本地closed／completed。
+
+正常完整hook通过Rust907项（22项ignored分别保留）、前端328、Gateway48与脚本106。协调者回读258份源码及原stdout／stderr哈希、暂存tree与提交tree均一致。组合视图85项及typecheck按16／65个相同输入复用；来源CRAP7／3、Dryer及变异按相同实现与测试复用。详见[独立整合报告](../deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/05-68-after-59/REPORT.md)。
+
+旧03-commit-68 EPERM首失败、两个prepared refs、正常abort和原26份准备证据保留。原生观察沿用先前明确范围，本轮补修没有新增GUI验收结论。源报告③–⑤引擎策略与所有历史限制继续保留，整阶段47／76仍由用户接受。

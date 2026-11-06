@@ -3,16 +3,16 @@
 ID: 75
 Type: task
 Status: ready-for-agent
-State: open
-Resolution: reopened（稳定服务身份修复已独立整合，等待前置 68 核对）
+State: closed
+Resolution: completed
 Assignee: none
 Blocked by: 68, 71
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步稳定服务身份修复、独立整合及等待前置的当前状态）
-Updated: 2026-11-06（独立整合核对完成，68 仍开放）
+Sync: pending（同步本轮修复、独立整合与75再次本地关闭）
+Updated: 2026-11-06（修复独立整合、前置与验收证据核对通过，再次本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -236,3 +236,9 @@ TDD 偏差：Run 的新增列及旧 revision 回填先于专门迁移 RED 实施
 来源 `27bc7720` 通过 fresh merger 正常合并为 `c5b68c019ebaa610bba5b72c79e694c4474c054c`，归档候选 `ee0bae943acddba00296ebd59addc5641ba9f085`。正常完整 hook 通过 Rust 904 项、忽略 22 项，以及 Desktop 326、Gateway 48、脚本 106 项 Node 测试。协调者回读 39 个源文件、原始 hook 与输入清单 SHA256，以及提交 tree 绑定均一致。组合 runView 35 项、类型与生成协议检查通过，原有效覆盖率和变异结果复用，完整证据见[独立整合记录](../deliveries/75-usage-cost-and-results/service-identity-fix/checks/merge-20261106-01/README.md)。
 
 M35 保存稳定服务身份，原 34 条迁移保留。旧价格规则保持未绑定，旧 Run 仅按已存设置修订回填身份。此次未补原生界面观察。原失败、TDD 偏差及首轮原生限制保留。前置 71 已关闭，68 仍开放，因此本票继续 open，清除已完成修复者的认领。59 的旧进程门禁失败继续独立调查。
+
+## Closeout record（2026-11-06，前置完成后再次本地关闭）
+
+稳定服务身份修复已独立整合c5b68c01并按本票验收核对，68现于ee47848f需求审阅修复后再次关闭，71此前已关闭。各项价格／来源／未知值、换算、迟到用量与结果率证据适用，本票再次本地closed／completed，清除认领。
+
+复用[75独立整合](../deliveries/75-usage-cost-and-results/service-identity-fix/checks/merge-20261106-01/README.md)及[68后当前完整门禁](../deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/05-68-after-59/REPORT.md)，当前Rust907项、前端328／Gateway48／脚本106通过。M35稳定服务身份保持，原34条迁移保持，控制协议11。旧名称价格保留为未绑定，旧Run只按已持久设置修订回填身份。新稳定身份UI使用自动检查补证，原生观察沿用原明确范围；首次失败、TDD偏差和所有旧证据保留。75关闭属于技术交付，Tier A／固定样本及47／76用户接受继续等待。
