@@ -3,15 +3,16 @@
 ID: 54
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 54 修复 implementer（codex/p1-fix-54-sweep）
+State: closed
+Resolution: completed（工具链边界补测整合后再次本地关闭）
+Assignee: none
 Blocked by: 48, 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果、重开状态及合并验证）
-Updated: 2026-11-06（合并树验证完成；保持 open）
+Sync: pending（同步既有关闭、重开和再次关闭记录）
+Updated: 2026-11-06（修正口径重开后再次关闭）
 Implementation commits: be9c1279, 5f823f3a, fda4e8d0, 81edd161；记录 3ad5c9fa；合并树检查记录 35a005ae（集成分支 codex/p1-remaining 快进至此）；重开补覆盖 e9ddcdf9
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -134,3 +135,10 @@ Merger 在票树将集成输入 `0739be73e6ad2529ddca60a852e1d3b84aa316ff` 合�
 本轮定向平台 6 项、Toolchain 合成范围 26 项、宿主监督器启动自检 1 项全部通过。59 的进程查询变化已经合并；账户 `account_field/account_path` 与缓冲代码、Toolchain 两份生产文件仍与冻结输入逐字一致。两个存活的 canonical 重比较仍为 KILLED，最终 mutator raw 哈希核对一致。44 点仍按 **41 个实际测试失败、2 个等价、1 个 SIGSEGV INVALID** 记录，未重跑全套变异或崩溃变异。首轮误用 desktop `--lib` 的 COMPILE_ERROR 原样保留，修正入口后另建通过证据。完整接口适用性、原始 hook、进程快照及限制见[本轮合并记录](../deliveries/54-register-toolchain/checks/merge-20261106-sweep/README.md)。
 
 State 保持 open，原 Assignee 与范围限制不变，交协调者验收；本轮未动真实默认数据、Keychain、模型、签名、TCC 或 durio-probe.sh，未发孤儿清理信号，未推送或合入主线。
+
+## Closeout record（2026-11-06，工具链修正口径复核后再次关闭）
+
+补测 `e9ddcdf9` 和交付 `250f1f2c` 经合并 `c37eb8bc` 整合到 `bbcedd68`。生产代码未改；新增公开发现／登记入口的控制目录祖先与后代拒绝用例，以及取消发现时单个已知登录 shell 退出的用例。[修复报告](../deliveries/54-register-toolchain/sweep-repair/report.md)。
+
+- 44 个位点逐项分类为 41 个实际断言失败、2 个有依据的等价变异、1 个 SIGSEGV INVALID；原始无效结果保留。两个本轮修复的存活均由对应断言杀死。提前 I/O 错误未单独注入，单 shell 观察不外推整组取消。
+- 合并后平台 macOS／账户 6 项、Toolchain 26 项和宿主自检 1 项均通过，实际合并 hook 的完整 `pnpm check` 通过。针对 59 更新的平台接口核对了账户／缓冲和 Toolchain 输入的适用性。首轮定向命令误加 `--lib` 的编译错误保留。沿用既有原生观察。[合并核对](../deliveries/54-register-toolchain/checks/merge-20261106-sweep/README.md)。
