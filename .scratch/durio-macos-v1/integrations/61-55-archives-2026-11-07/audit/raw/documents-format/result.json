@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "pnpm",
+    "--config.verifyDepsBeforeRun=error",
+    "docs:format",
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "startedAt": "2026-11-06T23:04:13.523390+00:00",
+  "finishedAt": "2026-11-06T23:04:13.632299+00:00",
+  "exitCode": 1,
+  "allowedExitCodes": [
+    0
+  ],
+  "environmentOverrides": {
+    "npm_config_verify_deps_before_run": "error"
+  },
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "1bc6f7313953633545f70972b7fa52ea5d989a4d3dabf860f501ebde7e859e71"
+}

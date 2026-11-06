@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "git",
+    "config",
+    "--get-regexp",
+    "^(core.hooksPath|commit.gpgsign|gpg.program|core.autocrlf)$"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "startedAt": "2026-11-06T22:55:43.257558+00:00",
+  "finishedAt": "2026-11-06T22:55:43.274164+00:00",
+  "exitCode": 1,
+  "allowedExitCodes": [
+    0,
+    1
+  ]
+}

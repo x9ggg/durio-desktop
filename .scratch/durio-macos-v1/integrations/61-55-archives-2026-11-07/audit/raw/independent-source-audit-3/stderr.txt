@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/tmp/durio-61-55-archives-merger-20261107-5fmpqs8i/audit_sources.py", line 122, in <module>
+    assert set(bind55['exact_fqns'])==plan_fqns
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

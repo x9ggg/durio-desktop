@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "git",
+    "diff",
+    "--name-status",
+    "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+    "021a6d84a73faf7fd389efd2a96e1af88398c07d"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "startedAt": "2026-11-06T22:55:43.190770+00:00",
+  "finishedAt": "2026-11-06T22:55:43.216335+00:00",
+  "exitCode": 0,
+  "allowedExitCodes": [
+    0
+  ]
+}

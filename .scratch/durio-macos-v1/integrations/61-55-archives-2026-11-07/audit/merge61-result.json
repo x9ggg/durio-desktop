@@ -1,0 +1,23 @@
+{
+  "beforeHead": "99edfcf906edec5732c31428c414ce54d534ae72",
+  "beforeTree": "1d64d9593b967b9ada5b2ccf4c8c122da02ed921",
+  "incomingCommit": "021a6d84a73faf7fd389efd2a96e1af88398c07d",
+  "incomingCount": 903,
+  "incomingScope": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/",
+  "indexIsExactOldTreePlusSourceArchive": true,
+  "head": "b5851c0e405931a19b7fe948ffbc7c3a34ff3247",
+  "tree": "48ce55e9ce43a721cedefea0fb507b13c8516f2b",
+  "parents": [
+    "99edfcf906edec5732c31428c414ce54d534ae72",
+    "021a6d84a73faf7fd389efd2a96e1af88398c07d"
+  ],
+  "status": "",
+  "nonScratchDifferenceFrom7511556b": [],
+  "normalHookStatus": "SKIP",
+  "normalHookChecks": "no maintained content to check",
+  "normalCommitExitCode": 0,
+  "noCheckEvidenceWrapperOrHookBypass": true,
+  "environmentOverrides": {
+    "npm_config_verify_deps_before_run": "error"
+  }
+}

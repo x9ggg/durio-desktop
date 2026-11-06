@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/tmp/durio-61-55-archives-merger-20261107-5fmpqs8i/audit_sources.py", line 105, in <module>
+    for name in ['released-binding.json','released-root-authorization.json']:assert load(w/name)['runtime_authorized'] is False
+                                                                                    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'runtime_authorized'

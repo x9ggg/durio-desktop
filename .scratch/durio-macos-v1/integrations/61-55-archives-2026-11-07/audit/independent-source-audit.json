@@ -1,0 +1,80 @@
+{
+  "scope": "Independent archive and recorded-evidence audit only; no Rust, fixture, native, installer, worker or shared-target access",
+  "runtimeRehashed": false,
+  "archives": {
+    "61": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop",
+      "commit": "021a6d84a73faf7fd389efd2a96e1af88398c07d",
+      "entries": 903,
+      "allGitBlobsAndEntityModesMatch": true,
+      "subtree": "fba072088154015839d1318e7b629cf79349c239",
+      "sourceManifestReconstructedFromArchivedSnapshotsAndPinnedGitBlobs": {
+        "before": 332,
+        "after": 334
+      }
+    },
+    "55": {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop",
+      "commit": "8c7127242fe2e156d57121ab4db54416976d9667",
+      "entries": 199,
+      "allGitBlobsAndEntityModesMatch": true,
+      "subtree": "aee3ece12a560a20468e6f2b11e9f02083d6eafa",
+      "sourceManifestReconstructedFromArchivedSnapshotsAndPinnedGitBlobs": {
+        "before": 292,
+        "after": 293
+      }
+    }
+  },
+  "F2": {
+    "classification": "VALID_BUSINESS_RED; not a mutation K/S",
+    "receiptHead": "229a53008f6554df0dfdcfb5ee80db7832a734e6",
+    "productPin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+    "receiptSha256": "a98cae67616f20e6405f1e3957363848ed96e843a5ee778023053ba8decc16c2",
+    "rawArtifactsVerified": [
+      "plan.json",
+      "stdout.txt",
+      "stderr.txt"
+    ],
+    "inputsStable": 261,
+    "exactFqn": "run_manager::tests::measurement_file_remaining::an_unrecordable_real_pi_buffer_gate_finishes_its_undispatched_tool_call",
+    "singleFailedTest": true,
+    "recordedResourceProofMatchesRaw": true,
+    "normalCleanupPrecedesBusinessAssertion": true,
+    "normalStopRequests": [],
+    "bufferAnswers": [],
+    "signals": 0,
+    "sourceFilesRecorded": 334,
+    "runtimeFilesRecorded": 21999,
+    "runtimeLinksRecorded": 597,
+    "manifestAndActivatedBytesMatchReceipt": true,
+    "presentRuntimeTreeRehashed": false,
+    "gzipSha256": "c3a3919e6de29b54dd14c2abe8fb0c1cc892d8f9f7b710d00c7fc9e50e46670b",
+    "uncompressedSha256": "8337ff6719bff9ac16254e8f245edf42e750581ce68c035c8038cf77cb7c02f1",
+    "uncompressedBytes": 70667680,
+    "firstGuardInvalidPreserved": true,
+    "recordedWindowReleased": true
+  },
+  "55static": {
+    "classification": "STATIC_PREPARATION_ONLY",
+    "cases": [
+      "a66",
+      "a79"
+    ],
+    "plans": 6,
+    "comparisons": 2,
+    "exactFqns": [
+      "run_manager::tests::measurement55::an_admitted_run_names_the_missing_registered_node_before_any_dispatch",
+      "run_manager::tests::measurement55::one_time_approval_reaches_the_actual_run_grant_and_writes_once"
+    ],
+    "runtimeAuthorized": false,
+    "recordedGateExit": 125,
+    "rustFixtureBaselineMutantRuns": 0,
+    "probeUnmeasured": true,
+    "runtimeFilesRecorded": 22000,
+    "runtimeLinksRecorded": 595,
+    "extraTaskStateMetadata": 3,
+    "closeoutSha256": "d66e95c95d7ab86c8a713c5d7379cd6be5748b5a9b1732030b3f24d13829a878",
+    "ordinaryArchiveHook": "SKIP, not product test PASS",
+    "presentRuntimeTreeRehashed": false
+  }
+}

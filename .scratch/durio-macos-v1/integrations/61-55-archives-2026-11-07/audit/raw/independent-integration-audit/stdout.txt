@@ -1,0 +1,42 @@
+{
+  "state": "INDEPENDENT_ARCHIVE_INTEGRATION_AUDIT_PASS",
+  "integrationBefore": "99edfcf906edec5732c31428c414ce54d534ae72",
+  "archiveMergeTip": "f54d1506b34346e6780bff76f04da29651c131f0",
+  "oldTreeEntriesChecked": 26794,
+  "oldEntriesUnchangedExceptCurrentReadmeSync": 26792,
+  "changedOldPaths": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md"
+  ],
+  "protectedEntriesChecked": 203,
+  "protectedIssuesRoot61CopyAndHistoricalLedgerByteIdentical": true,
+  "archives": {
+    "61": {
+      "entries": 903,
+      "indexAndIntegrationEntityShaModesEqualSource": true
+    },
+    "55": {
+      "entries": 199,
+      "indexAndIntegrationEntityShaModesEqualSource": true
+    }
+  },
+  "currentStates": {
+    "47": "open",
+    "55": "closed",
+    "57": "closed",
+    "61": "open",
+    "73": "open",
+    "74": "open",
+    "76": "open"
+  },
+  "acceptance47And76WholeBlobsPreserved": true,
+  "readmeSemanticChanges": 1,
+  "syncOnlyCurrentParagraphPlusAppendedRecord": true,
+  "maintainedDocumentCheck": "Existing pinned Node repository documents.mjs explicit README/SYNC PASS; pnpm wrapper rejected dependency structure before any install",
+  "productDiffFrom7511556b": [],
+  "rustFixtureNativeFullRuns": 0,
+  "presentRuntimeRehash": false,
+  "sharedTargetAccess": false,
+  "noCleanup": true,
+  "stagedFilesBeforeThisReport": 138
+}

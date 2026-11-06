@@ -1,0 +1,19 @@
+fatal: empty string is not a valid pathspec. please use . instead if you meant to match all paths
+Traceback (most recent call last):
+  File "/tmp/durio-61-55-archives-merger-20261107-5fmpqs8i/audit_sources.py", line 19, in <module>
+    pin_tree=tree(PIN)
+  File "/tmp/durio-61-55-archives-merger-20261107-5fmpqs8i/audit_sources.py", line 14, in tree
+    for line in git('ls-tree','-r','-z',ref,'--',prefix).split(b'\0'):
+                ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/durio-61-55-archives-merger-20261107-5fmpqs8i/audit_sources.py", line 11, in git
+    def git(*args,cwd=INT):return subprocess.check_output(['git',*args],cwd=cwd)
+                                  ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 473, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', 'ls-tree', '-r', '-z', '7511556b0ad9dca8beea66c043e0fa7a6c8e6989', '--', '']' returned non-zero exit status 128.

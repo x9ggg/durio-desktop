@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "git",
+    "rev-parse",
+    "--git-path",
+    "hooks"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "startedAt": "2026-11-06T22:55:43.274516+00:00",
+  "finishedAt": "2026-11-06T22:55:43.290208+00:00",
+  "exitCode": 0,
+  "allowedExitCodes": [
+    0
+  ]
+}

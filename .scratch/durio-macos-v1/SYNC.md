@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–72 及 75 除重开的 57 外保持本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合，57 仍 open 待 root 最终技术关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。73 实施中，74 独立资源切片已整合且整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
+当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–72 及 75 除重开的 61 外保持本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 因真实缓冲门控记录失败回归保持 open，交 fresh fix61_gate_record_failure 修复；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。73 实施中，74 独立资源切片已整合且整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -884,3 +884,13 @@ fresh merger已通过7106b1439af5d3d9414b858c01f2fd07a8973524将codex/p1-61-f1-m
 ## 2026-11-07：61缓冲门控记录失败回归重开
 
 真实Pi write只遇到buffer_decision INSERT故障，零派发且Run保留gap，但ToolCall Running未终结；精确测试自然101、261输入稳定、资源审计RESOURCE_VALID。协调者核对[原件](deliveries/61-pi-coding-tools/gate-record-failure-20261107/README.md)后重新打开61并交fresh fix61_gate_record_failure修复。首空间guard拒绝保留INCOMPLETE/INVALID，无F2变异结论；原关闭及所有历史证据不改写。57仍closed，73/74和其余已授权工作继续；父47/76及18行不改，未推送/合主线/写GitHub。完整测量归档后续与修复独立整合，receipt仍绑定执行时229/产品751。
+
+## 2026-11-07：61 与 55 测量／准备归档本地串行整合
+
+fresh merger 从 INT `99edfcf906edec5732c31428c414ce54d534ae72` 依次普通合入 61 归档 `021a6d84a73faf7fd389efd2a96e1af88398c07d`（合并 `b5851c0e405931a19b7fe948ffbc7c3a34ff3247`）和 55 归档 `8c7127242fe2e156d57121ab4db54416976d9667`（合并 `f54d1506b34346e6780bff76f04da29651c131f0`）。完整 incoming 分别是指定归档子树内的 903／199 项；全部 Git blob、实体 SHA／mode 与来源一致。两次合并树均为旧树与来源归档的精确并集，产品仍与 `7511556b` 相同；普通归档 hook 均为 SKIP／exit 0，不是产品测试 PASS。[独立整合证据](integrations/61-55-archives-2026-11-07/README.md)保存原始 Git／hook 回执与限制。
+
+61 F2 的实际 receipt HEAD 仍为 `229a53008f6554df0dfdcfb5ee80db7832a734e6`，产品 pin 为 `7511556b`，不能以归档或合并 HEAD 替代。baseline-2 是唯一精确 FQN 的 TEST_FAILED／exit 101，261 输入稳定、RESOURCE_VALID、signals 0；正常 Fx 清理与已捕获 owned 身份结束先于业务断言，normal_stop_requests／buffer_answers 均为空。只注入 buffer_decision INSERT 失败，真实 Pi write 未派发、marker 未变、上游 1，Run failed 保留原 gap，而 ToolCall 仍 Running／无结束／pid／grant。实际失败二进制 gzip 与解压 SHA 已独立核对。baseline-1 的 Cargo 前空间 guard 拒绝继续保留 INCOMPLETE／INVALID；本次是业务 RED，不产生变异 K／S。61 其余 18 行为点＋2 编译控制只静态扩展、未 seal／未运行，须按修复后产品重新绑定。
+
+55 当前为 bound-7511556b-3，只准备 a66／a79 两个有限 case、6 plans／2 compare；首次 schema 错误及三个 task-state metadata 的准备失败均保留。私有 Node／Pi 逐 SHA 的原始声明和 manifest 已回读，runtime_authorized=false、记录的 gate exit 125，零 Rust／fixture／baseline／mutant。probe 仍未测，Tokio bind→into_std→原 accept 只属待审建议。merger 没有重新 hash 当前 runtime 树，也未进入 worker 或访问共享 target。
+
+原 62 点台账仍为 32 个原位点有效 K；57 新 helper 的 1 site／2 scopes K 单列；22 Fx 及 home/probe 1 仍未完成。57 closed、61 open／fresh 修复、73／74 partial/open、47／76 open 与原正文及既有 18 行均不变。历史 dated 段落保留，GitHub 待恢复后按最终责任票同步；本次未推送、合主线或写 GitHub，没有真实模型、Keychain、签名、TCC 或默认开发数据操作。

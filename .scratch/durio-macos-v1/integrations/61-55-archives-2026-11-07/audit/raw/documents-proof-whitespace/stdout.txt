@@ -1,0 +1,1 @@
+.scratch/durio-macos-v1/integrations/61-55-archives-2026-11-07/audit/raw/documents-format/stderr.txt:5: new blank line at EOF.

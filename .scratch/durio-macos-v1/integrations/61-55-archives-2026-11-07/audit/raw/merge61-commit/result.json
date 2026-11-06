@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "git",
+    "commit",
+    "-m",
+    "docs: integrate 61 remaining measurement archive"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "startedAt": "2026-11-06T23:01:40.336240+00:00",
+  "finishedAt": "2026-11-06T23:01:40.791669+00:00",
+  "exitCode": 0,
+  "allowedExitCodes": [
+    0
+  ],
+  "environmentOverrides": {
+    "npm_config_verify_deps_before_run": "error"
+  },
+  "stdoutSha256": "54ef621a458e294a933c0a269db9bccefbae53235f38d94d519e5cdfd2d723ad",
+  "stderrSha256": "c360f12e7db02382b1ef34c19cf0b494954ce3619a6a6c07bb9e4ec0f376feb1"
+}

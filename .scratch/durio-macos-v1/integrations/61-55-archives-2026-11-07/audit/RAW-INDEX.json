@@ -1,0 +1,78 @@
+{
+  "externalRawRoot": "/tmp/durio-61-55-archives-merger-20261107-5fmpqs8i",
+  "allRawCommandsPreservedExternally": true,
+  "archivedRawCommands": [
+    "independent-source-audit",
+    "independent-source-audit-2",
+    "independent-source-audit-3",
+    "independent-source-audit-4",
+    "merge55-after-identity",
+    "merge55-after-parents",
+    "merge55-after-status",
+    "merge55-before-identity",
+    "merge55-before-status",
+    "merge55-commit",
+    "merge55-product-diff",
+    "merge55-stage",
+    "merge55-staged-scope",
+    "merge55-staged-tree",
+    "merge61-after-identity",
+    "merge61-after-parents",
+    "merge61-after-status",
+    "merge61-before-identity",
+    "merge61-before-status",
+    "merge61-commit",
+    "merge61-product-diff",
+    "merge61-stage",
+    "merge61-staged-scope",
+    "merge61-staged-tree",
+    "normal-hook-config",
+    "preflight-55-identity",
+    "preflight-55-incoming",
+    "preflight-55-product",
+    "preflight-55-status",
+    "preflight-61-identity",
+    "preflight-61-incoming",
+    "preflight-61-product",
+    "preflight-61-status",
+    "preflight-git-config",
+    "preflight-hooks-files",
+    "preflight-int-identity",
+    "preflight-int-product",
+    "preflight-int-status",
+    "documents-format",
+    "documents-format-pinned-node",
+    "documents-check-pinned-node",
+    "independent-integration-audit",
+    "integration-non-scratch-diff",
+    "documents-proof-whitespace"
+  ],
+  "notArchivedRepeatedLargeTreeListings": "Original raw Git ls-tree/ls-files outputs stay in externalRawRoot. Git commit/tree identities plus merge exact-union comparisons preserve their durable scope without duplicating every full-tree listing.",
+  "auditHelperCorrections": [
+    {
+      "attempt": "independent-source-audit",
+      "cause": "Auditor supplied an empty Git pathspec; no source change."
+    },
+    {
+      "attempt": "independent-source-audit-2",
+      "cause": "Auditor initially assumed root authorization used the binding runtime_authorized key; actual exclusive_target_window/released_utc schema was read and used."
+    },
+    {
+      "attempt": "independent-source-audit-3",
+      "cause": "Auditor initially compared the exact_fqns map keys instead of its FQN values; fixed read-only interpretation."
+    }
+  ],
+  "successfulIndependentAudit": "independent-source-audit-4",
+  "productRustFixtureNativeRuns": 0,
+  "sharedTargetAccess": false,
+  "documentCheck": {
+    "pnpmExit": 1,
+    "pnpmDiagnostic": "ERR_PNPM_VERIFY_DEPS_BEFORE_RUN: workspace structure has changed since last install",
+    "installationPerformed": false,
+    "fallback": "Existing pinned Node invokes the repository documents.mjs entrypoint directly, as in prior integration; explicit README/SYNC PASS. Ordinary Git hook unchanged."
+  },
+  "whitespace": {
+    "exitCode": 2,
+    "finding": "Original pnpm stderr has a new blank line at EOF; preserved as immutable raw stdout/stderr evidence. No maintained document whitespace finding."
+  }
+}

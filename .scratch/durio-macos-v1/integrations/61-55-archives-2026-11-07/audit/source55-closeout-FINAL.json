@@ -1,0 +1,33 @@
+{
+  "commit": "8c7127242fe2e156d57121ab4db54416976d9667",
+  "branch": "codex/p1-55-remaining-measurement",
+  "clean": true,
+  "product_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "bound": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3",
+  "hook": {
+    "status": "SKIP",
+    "documents": {
+      "status": "SKIP",
+      "checked": [],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/LOG.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/README.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/probe-options.md"
+      ]
+    },
+    "checks": "no maintained content to check"
+  },
+  "post_seal_gate_exit": 125,
+  "free_bytes": 3470151680,
+  "candidate_points": [
+    "a66",
+    "a79"
+  ],
+  "unmeasured": [
+    "p01"
+  ],
+  "rust_run": false,
+  "target_accessed": false,
+  "runtime_authorized": false
+}

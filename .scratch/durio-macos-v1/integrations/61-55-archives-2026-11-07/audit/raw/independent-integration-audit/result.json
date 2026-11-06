@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "python3",
+    "-B",
+    "/tmp/durio-61-55-archives-merger-20261107-5fmpqs8i/audit_integration.py"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "startedAt": "2026-11-06T23:05:57.176465+00:00",
+  "finishedAt": "2026-11-06T23:05:57.887210+00:00",
+  "exitCode": 0,
+  "allowedExitCodes": [
+    0
+  ],
+  "environmentOverrides": {},
+  "stdoutSha256": "5b8d711b98a910830d95ca30bd7e225efd1c96c5a82bf98b18e436c2e0018fc5",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

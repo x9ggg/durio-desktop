@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "scripts/agent-checks/documents.mjs",
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "startedAt": "2026-11-06T23:04:30.042303+00:00",
+  "finishedAt": "2026-11-06T23:04:30.428188+00:00",
+  "exitCode": 0,
+  "allowedExitCodes": [
+    0
+  ],
+  "environmentOverrides": {
+    "npm_config_verify_deps_before_run": "error"
+  },
+  "stdoutSha256": "321df19d6ec28dd56ca00d3ef4d1c86491db479a6964c704bc5d93b5945a5fbd",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

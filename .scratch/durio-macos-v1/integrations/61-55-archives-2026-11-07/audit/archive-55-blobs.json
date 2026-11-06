@@ -1,0 +1,1594 @@
+[
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/LOG.md",
+    "mode": "100644",
+    "type": "blob",
+    "object": "d153b01de186b201d35e94c0faba76641328b72a",
+    "sha256": "567baf41ab90588919d02b1810c0b733cb2def7ae4d07c517a87029f15d222ea",
+    "bytes": 6123
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/README.md",
+    "mode": "100644",
+    "type": "blob",
+    "object": "d5820c598210a91640ec54c3081c71eed858e2d3",
+    "sha256": "1df65508cecd476ad509ef59a7bb5ceb46caa87d7472bd3085b3cd601e9d2664",
+    "bytes": 9785
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/artifact-manifest.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "2f7a851618bbb5de344abc10e1c4cc87107694ba",
+    "sha256": "57f49f0a4bd416e8601abc30ab7f243853b643ae9fc2edb8ea35370ebc2f1f62",
+    "bytes": 39545
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/audit.py",
+    "mode": "100644",
+    "type": "blob",
+    "object": "b88571ac560dbb5c755994201902b841195d7fe4",
+    "sha256": "31f2a057b1daf7cdf3c4ee26913cda5bb9302bb04b4d64f9a413ffb71747fa57",
+    "bytes": 5286
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/fixture.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "89096f34113d84700d6d2a3c2d8e95f9c656995d",
+    "sha256": "4d88bac66c75925ad3e12efcf84a25531717e1da9a2e03c49a5c2549e962d5ef",
+    "bytes": 26573
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/mutants/a66.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9bb1bb23c1f53fc008bf920a79125ac3e7adf3a4",
+    "sha256": "971dc9ed4b812527593c596ff357623a55ebaffcd493a5a9701f83b7fd72cf6a",
+    "bytes": 435
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/mutants/a79.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dcd9ea4ae48b3c1344d358f9265b02d31b4c136a",
+    "sha256": "00e5f5946856a6ab36c78df85d0da476d50f988609654873a9b861ab70b05e15",
+    "bytes": 523
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/mutants/p01.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "212eeeb8dd8fccc90ac4accbddf3fa3b53ffa845",
+    "sha256": "410467e75db50ef935093c2e7cb443c253a981f080a326b14689441a86b114bb",
+    "bytes": 624
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/preparation-failure.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "463c688c5f3f00229677c8be45755bb6a0a8b33c",
+    "sha256": "0f86ff3b1ab55ed658865a97f01021d19fdc474ef97a9c97e04db68db09480c1",
+    "bytes": 622
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/source-manifest.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "1d4f7840dcc67daf8e8746a23150d22b166d9235",
+    "sha256": "a74588d3a6ef26fd2d48bdcd470eb4147b146993a45f0a4ff24c428f86b1a5bc",
+    "bytes": 111440
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/source-map.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "b60c9e88cf2bdcbe10d99ca9f3f26dcec013ab0c",
+    "sha256": "019465dfcf7445ca140ecfc1e1903d9e8a27b785bc09cf67eeb9a8af5e8ccc03",
+    "bytes": 3097
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/sources/after/apps/desktop/src-tauri/src/run_manager.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "91b6245bd28b90a623fc16b0343a94a88f50292c",
+    "sha256": "1c93c8886e4444eca0ae622e11471f634f2c144b50a74a65c8b877b45df57d03",
+    "bytes": 144928
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/sources/after/apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "56122892c6d0f1cb72bd6a5ddb23a6184bfdee88",
+    "sha256": "c9d5830c3b6e9eb1d0b75b06fb1750ef4d92305d9217f466c68913e48e6a44f7",
+    "bytes": 135262
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/sources/after/apps/desktop/src-tauri/src/run_manager/tests/measurement55.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "6c16fabc338228f33d513f02d592964dc61a6e12",
+    "sha256": "fe47bf334eacc62b8e3916c4ca041f43920091915c733457eee9ede20349caa7",
+    "bytes": 21553
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/sources/after/apps/desktop/src-tauri/src/supervisor.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "067edc44b13dd07e922f89cc1b04b046ae264eaa",
+    "sha256": "2b223ad70e1a0146c0dc06f2263ceecd1e8acd4504dacbcf56e9421b844d64ac",
+    "bytes": 62437
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/sources/after/apps/desktop/src-tauri/src/write_lease.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "b8bd6178883c2b2b95d12d5129b8fcc23d3e1574",
+    "sha256": "89156f76e2c9660780e0c33ed533630b3dfa703dad1bf50fd1134e9a31833a33",
+    "bytes": 5835
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/sources/before/apps/desktop/src-tauri/src/run_manager.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "40f2d5e842240dd560f39948932b2037560b40be",
+    "sha256": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+    "bytes": 144001
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/sources/before/apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dde87029dd10b2d084f5e7847cc71524ee58f393",
+    "sha256": "462391e4f69ba6dc54528f34bb298b81980e635676db1916fc85cbbbd9b1df5f",
+    "bytes": 135242
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/sources/before/apps/desktop/src-tauri/src/supervisor.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a7c4e2ffa6daf6c7ba12c465fd1435736822cbd3",
+    "sha256": "d1bf09f606e458d96a0e308cc6caa259b8b9ef6947a00a88c7c48d26caf797ab",
+    "bytes": 61679
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-1/sources/before/apps/desktop/src-tauri/src/write_lease.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a2116ad587c6ec4ed31678a61fd4c96751a49fee",
+    "sha256": "fb0dc1a54f62b9db2cc6240fc89878da9d2b9bf23164eafb3cb3c0cc8330d602",
+    "bytes": 5630
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/fixture.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "62d539c6b3b5ddd04b2a4630b861cd1a312ce003",
+    "sha256": "0dc26b7250d8847077b9959cba3c9b8e38f1d7d1864b1cd0001c47146fbe6b61",
+    "bytes": 26591
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/mutants/a66.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9bb1bb23c1f53fc008bf920a79125ac3e7adf3a4",
+    "sha256": "971dc9ed4b812527593c596ff357623a55ebaffcd493a5a9701f83b7fd72cf6a",
+    "bytes": 435
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/mutants/a79.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dcd9ea4ae48b3c1344d358f9265b02d31b4c136a",
+    "sha256": "00e5f5946856a6ab36c78df85d0da476d50f988609654873a9b861ab70b05e15",
+    "bytes": 523
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/mutants/p01.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "212eeeb8dd8fccc90ac4accbddf3fa3b53ffa845",
+    "sha256": "410467e75db50ef935093c2e7cb443c253a981f080a326b14689441a86b114bb",
+    "bytes": 624
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/015f19ea2b81539d1ee574de693fcd1716cbd13f8aa131e92a6fa5c2c1d69870",
+    "mode": "100644",
+    "type": "blob",
+    "object": "3b5af1b373653e39be5506895413dd5121d42cb0",
+    "sha256": "015f19ea2b81539d1ee574de693fcd1716cbd13f8aa131e92a6fa5c2c1d69870",
+    "bytes": 4408
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/0414551d2e4ab3206f75c9715bdc143f5a18b589c44da62a42407f47d51d1a7b",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c9d4b4c976dde18077577de9769e2d66e9f64c88",
+    "sha256": "0414551d2e4ab3206f75c9715bdc143f5a18b589c44da62a42407f47d51d1a7b",
+    "bytes": 4396
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/063c3940da61ef325b35bf9ed6113fa8385983bd9a20deab09a184e262194d67",
+    "mode": "100644",
+    "type": "blob",
+    "object": "5258b53e333a0df8b3b932a6dff883fd4a4ed63c",
+    "sha256": "063c3940da61ef325b35bf9ed6113fa8385983bd9a20deab09a184e262194d67",
+    "bytes": 4526
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/08f1bf7a9326268afeafeb36e209a8354530dd788fb407062da6a6988619ee17",
+    "mode": "100644",
+    "type": "blob",
+    "object": "e2182671461f28a22214e27ab308f014cd4cfea0",
+    "sha256": "08f1bf7a9326268afeafeb36e209a8354530dd788fb407062da6a6988619ee17",
+    "bytes": 3799
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/0b22360f74f0b0a0f41538fbc82feff12f9e20d6f41336491dfa431c6150b388",
+    "mode": "100644",
+    "type": "blob",
+    "object": "f3bd50b3a2f66a0f5139753052fed17bb684be16",
+    "sha256": "0b22360f74f0b0a0f41538fbc82feff12f9e20d6f41336491dfa431c6150b388",
+    "bytes": 4653
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/0c2f669b274ae09b27169576afe45cc424dfb96063158dee390e750836bf129a",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a17a78aeb2a97d5d7cbbe39c247d9f8baaf9de62",
+    "sha256": "0c2f669b274ae09b27169576afe45cc424dfb96063158dee390e750836bf129a",
+    "bytes": 4972
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/16a9b7361050a36167a10c7273ead23a2a168119cb00db06a93430e4029a442e",
+    "mode": "100644",
+    "type": "blob",
+    "object": "16b3fc3cd7169f4dde5f8633629892bdf1d79181",
+    "sha256": "16a9b7361050a36167a10c7273ead23a2a168119cb00db06a93430e4029a442e",
+    "bytes": 4581
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/1e15e99b75d0d9d02ad279fb9a0b2898dd7f75a3f44c1f63788744157c174bf1",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9c36ccf3741c56230747e23050ffe965c7d495d3",
+    "sha256": "1e15e99b75d0d9d02ad279fb9a0b2898dd7f75a3f44c1f63788744157c174bf1",
+    "bytes": 4464
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/22d89a4da324477d3be5eab0f71ea7daa88907faec75ba24831140706b45ec41",
+    "mode": "100644",
+    "type": "blob",
+    "object": "f999c79b8181b37998abe2894fa8d0ff124bd118",
+    "sha256": "22d89a4da324477d3be5eab0f71ea7daa88907faec75ba24831140706b45ec41",
+    "bytes": 4354
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/2bdd6526bf387d1591bd86fa302e43aace8cbe16debad4dc2365dc2dafb5f777",
+    "mode": "100644",
+    "type": "blob",
+    "object": "ce9e0bc6e880dc4f0a9d917ca1ac4d04dafe30eb",
+    "sha256": "2bdd6526bf387d1591bd86fa302e43aace8cbe16debad4dc2365dc2dafb5f777",
+    "bytes": 4519
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/2edf6bfcd9dc199c85d12b548df1dd1d4aba0236b9991115af17ab23f8aaf615",
+    "mode": "100644",
+    "type": "blob",
+    "object": "7505401504680dae3f537b224906c70f1ab2945a",
+    "sha256": "2edf6bfcd9dc199c85d12b548df1dd1d4aba0236b9991115af17ab23f8aaf615",
+    "bytes": 4494
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/2f6b00c53595f087e0109a7377f506430d52c99a25d326e75b82d75cb12222ca",
+    "mode": "100644",
+    "type": "blob",
+    "object": "fcb2e98c18038279788b2418a301005ba02f7955",
+    "sha256": "2f6b00c53595f087e0109a7377f506430d52c99a25d326e75b82d75cb12222ca",
+    "bytes": 4649
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/47f81ff5e61759c3b3878c5a76534456a196cd39fc199b8cae14cd1c9f8f0ae8",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a77e3fd0d2d24df3c66c3b1946e6d68b83fe812a",
+    "sha256": "47f81ff5e61759c3b3878c5a76534456a196cd39fc199b8cae14cd1c9f8f0ae8",
+    "bytes": 4433
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/4912088ad15e547d286a62c499eba231496b7b8a39dfae7dd5135ee8b3658672",
+    "mode": "100644",
+    "type": "blob",
+    "object": "e228b513f631a814cd5c998f1d8da62957b91e6e",
+    "sha256": "4912088ad15e547d286a62c499eba231496b7b8a39dfae7dd5135ee8b3658672",
+    "bytes": 4514
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/4c8aec8f401abee5b237c24168cccb5a945c412456aa7cdd861be7fdfa2ce372",
+    "mode": "100644",
+    "type": "blob",
+    "object": "5fe257ad0d8b61ff9e9bd75bf0c7911df7d6a4bf",
+    "sha256": "4c8aec8f401abee5b237c24168cccb5a945c412456aa7cdd861be7fdfa2ce372",
+    "bytes": 4357
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/4d253e94c47083cd96f267adfa959b064568d8ab3992ae3754f53a1ddd9aba50",
+    "mode": "100644",
+    "type": "blob",
+    "object": "baf20dea99e893258d766a937c3b32117f1d2d04",
+    "sha256": "4d253e94c47083cd96f267adfa959b064568d8ab3992ae3754f53a1ddd9aba50",
+    "bytes": 4349
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/4ddd256f684aa8bad78897923dcfe7e0aa924540f75d685a30bab9f2876db6fa",
+    "mode": "100644",
+    "type": "blob",
+    "object": "36dd81b9475092463470ad0e4e331562d6d4dc7b",
+    "sha256": "4ddd256f684aa8bad78897923dcfe7e0aa924540f75d685a30bab9f2876db6fa",
+    "bytes": 4642
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/50a7d2510f2794b4099ac5f96097244475e1f212306f3d367a77cbddbf8758cc",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9c137ba74faecd2d20027a5af41b8160680dc0c0",
+    "sha256": "50a7d2510f2794b4099ac5f96097244475e1f212306f3d367a77cbddbf8758cc",
+    "bytes": 4422
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/5372c4644a901648971b8a6cb3c801584a31bab0fb3f7bf637f40d541c63073e",
+    "mode": "100644",
+    "type": "blob",
+    "object": "d852ac057e5c541c77ff40d44da63be5886e0943",
+    "sha256": "5372c4644a901648971b8a6cb3c801584a31bab0fb3f7bf637f40d541c63073e",
+    "bytes": 4339
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/538db61ce58056ffbf28e7d3771614e353e24ab48bbfb3880bbc8cf88ff9dc6a",
+    "mode": "100644",
+    "type": "blob",
+    "object": "1805b125df2efd1a17b88f8a060614bb5df05b05",
+    "sha256": "538db61ce58056ffbf28e7d3771614e353e24ab48bbfb3880bbc8cf88ff9dc6a",
+    "bytes": 3868
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/61a0d123d4536e3787a9766184a2768483b07fd01dbbc897aac04ee993363c1d",
+    "mode": "100644",
+    "type": "blob",
+    "object": "086bcc678713e1b298f707a02a07b74eac7240f8",
+    "sha256": "61a0d123d4536e3787a9766184a2768483b07fd01dbbc897aac04ee993363c1d",
+    "bytes": 4374
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/61d135e9782b8a75db975674ec87c068b53353b5128d986da686357a3fd62ff5",
+    "mode": "100644",
+    "type": "blob",
+    "object": "2b67bdcffd48dfdbeb53ccf8c486a1c617b78e1c",
+    "sha256": "61d135e9782b8a75db975674ec87c068b53353b5128d986da686357a3fd62ff5",
+    "bytes": 4348
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/6401de5e1a233d2d3ae39f34e603c693d4eddbd13f6dfcb7369b12bedebc981f",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dfbdc912ea6a00a74f5e76b4865aa8b3430fc82e",
+    "sha256": "6401de5e1a233d2d3ae39f34e603c693d4eddbd13f6dfcb7369b12bedebc981f",
+    "bytes": 4718
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/687b4b6418e3fa62b2d52e0b9dc5ff832bed250a947213dbe6b0c05103493615",
+    "mode": "100644",
+    "type": "blob",
+    "object": "44765864dfe4596e6d2c8d4519344cd1154ed5ea",
+    "sha256": "687b4b6418e3fa62b2d52e0b9dc5ff832bed250a947213dbe6b0c05103493615",
+    "bytes": 4419
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/6a4cfc9887839288d96f83607f37e3abb893f37fcfc86ff43af0d451177b6858",
+    "mode": "100644",
+    "type": "blob",
+    "object": "7a87763ae6465b57809de2b3822e7696779541ab",
+    "sha256": "6a4cfc9887839288d96f83607f37e3abb893f37fcfc86ff43af0d451177b6858",
+    "bytes": 4366
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/6b99483aba9fd327e402268645f65389655952c0acd8185aca9be029ac2b540c",
+    "mode": "100644",
+    "type": "blob",
+    "object": "65ea99cac4a8f30394f391f2bbaa15d8677bdff3",
+    "sha256": "6b99483aba9fd327e402268645f65389655952c0acd8185aca9be029ac2b540c",
+    "bytes": 4721
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/72242e819ef8233def4e79096af08f78a7050e2fbe76d5448e96a6c0dd2be9ef",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9858a8246ae8e3b6acef1353c260e75ab584905a",
+    "sha256": "72242e819ef8233def4e79096af08f78a7050e2fbe76d5448e96a6c0dd2be9ef",
+    "bytes": 4318
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/78b50a0afed973079e7dc35c7790828e597f26932a647d6e8b4a6ef788e7b0d3",
+    "mode": "100644",
+    "type": "blob",
+    "object": "f61e5cb7bb8a91d11de5008b5beb42df701b471f",
+    "sha256": "78b50a0afed973079e7dc35c7790828e597f26932a647d6e8b4a6ef788e7b0d3",
+    "bytes": 4982
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/8278137b9232562af2b4e5f5b5c3f200bc44b47ea8ab3becd0c8cf4ea56eb5ee",
+    "mode": "100644",
+    "type": "blob",
+    "object": "ccadaf133d0756f8c306d63caf7650940f5345c4",
+    "sha256": "8278137b9232562af2b4e5f5b5c3f200bc44b47ea8ab3becd0c8cf4ea56eb5ee",
+    "bytes": 4527
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/864cd752cdfa859bfab3db4c484feb1dc5b3b792a8c168308363e9db76348899",
+    "mode": "100644",
+    "type": "blob",
+    "object": "2faf7023b0547b350c8ba99cd571f647c8994930",
+    "sha256": "864cd752cdfa859bfab3db4c484feb1dc5b3b792a8c168308363e9db76348899",
+    "bytes": 4347
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/86b486c007d2bf6f9683f723b8d766ec30f9473afbeadf612fafb6aea4b56f2a",
+    "mode": "100644",
+    "type": "blob",
+    "object": "032b8b47a09b1b68873c4e0f7a967a959bf1d46c",
+    "sha256": "86b486c007d2bf6f9683f723b8d766ec30f9473afbeadf612fafb6aea4b56f2a",
+    "bytes": 4403
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/8d4857176a0283935d20b7de627c47771a47a308c3a2eea508956844479dd18f",
+    "mode": "100644",
+    "type": "blob",
+    "object": "bd0802888796f9a14f8056ed79e85187476e7064",
+    "sha256": "8d4857176a0283935d20b7de627c47771a47a308c3a2eea508956844479dd18f",
+    "bytes": 4476
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/8d7ae44db42f2c6556925717cb05b3b760794c0cebaa9daf4c8c12af1c76971e",
+    "mode": "100644",
+    "type": "blob",
+    "object": "870edcba582922f4fbca053144f0b007b6f2f8d6",
+    "sha256": "8d7ae44db42f2c6556925717cb05b3b760794c0cebaa9daf4c8c12af1c76971e",
+    "bytes": 4969
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/91a4027da1c06ed89cdd84b235dcd47ce24b8b0bad8eb77d0825b8088d6896fa",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dd08ac9720ce8237259a2a3fa03ef32482cbb168",
+    "sha256": "91a4027da1c06ed89cdd84b235dcd47ce24b8b0bad8eb77d0825b8088d6896fa",
+    "bytes": 4291
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/9497bc953b2a4db4b8cb3d71f90103ca46896c21bc7fc857c61176bc6c4aa1da",
+    "mode": "100644",
+    "type": "blob",
+    "object": "695962fa13f5bc1974e25cabc9a061367121aa9d",
+    "sha256": "9497bc953b2a4db4b8cb3d71f90103ca46896c21bc7fc857c61176bc6c4aa1da",
+    "bytes": 4485
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/9500b4fe597d45e9977114e1824cbee02c58ae1b64276c0d6ca1b54c87483b05",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c410ff34ec7d7d9f9bf094227159f5addd077744",
+    "sha256": "9500b4fe597d45e9977114e1824cbee02c58ae1b64276c0d6ca1b54c87483b05",
+    "bytes": 4443
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/962de94dd2d381a7e5664f3966cc7d38fab1e6a7d914e3507c58d860f98f518c",
+    "mode": "100644",
+    "type": "blob",
+    "object": "6a3fff48eaa002a3101bac09c2039d7e34915a6a",
+    "sha256": "962de94dd2d381a7e5664f3966cc7d38fab1e6a7d914e3507c58d860f98f518c",
+    "bytes": 4455
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/a8e40eca08a23b9b03892eeb7772cbe001cc1d671ff1e0d09c42f795995c48dd",
+    "mode": "100644",
+    "type": "blob",
+    "object": "3aac0dde61b43ae1ad8c293bb1b7e3c6e8133be5",
+    "sha256": "a8e40eca08a23b9b03892eeb7772cbe001cc1d671ff1e0d09c42f795995c48dd",
+    "bytes": 4530
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/b15dc325bbb4dcbc8b41640678698d4245cfdd227c8b224cf391ed26f40c46bf",
+    "mode": "100644",
+    "type": "blob",
+    "object": "3eee099cc63a6576f1b564c8662100675a2717ce",
+    "sha256": "b15dc325bbb4dcbc8b41640678698d4245cfdd227c8b224cf391ed26f40c46bf",
+    "bytes": 4486
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/b2fb6ce665f46f4f68f1e67b4d2e4fc9623a7b369392d1ec283957889178b023",
+    "mode": "100644",
+    "type": "blob",
+    "object": "776bff674b75eeb1207a274187b6de450dc3c16b",
+    "sha256": "b2fb6ce665f46f4f68f1e67b4d2e4fc9623a7b369392d1ec283957889178b023",
+    "bytes": 4433
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/b32f20df9e711184589581a303e44992cea7fe288ec8d9dae05b5d4d339040dc",
+    "mode": "100644",
+    "type": "blob",
+    "object": "45572e1b62ca6b7949fba79f000b09a9d1464909",
+    "sha256": "b32f20df9e711184589581a303e44992cea7fe288ec8d9dae05b5d4d339040dc",
+    "bytes": 4311
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/bceb6cff8a52b515e6da3f6442c2a0b29566dabab68a81e34bd0b20c29df9e08",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a13a910d9e2449e9646229b07d6fb46122a5b410",
+    "sha256": "bceb6cff8a52b515e6da3f6442c2a0b29566dabab68a81e34bd0b20c29df9e08",
+    "bytes": 4457
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/bf8fed3d3edf4e0bafb49ea3e305d0af93430006d6472ee897e4879ff5c1f35c",
+    "mode": "100644",
+    "type": "blob",
+    "object": "0ad23e7d6675095e7badda16b00b9b130b8f58f9",
+    "sha256": "bf8fed3d3edf4e0bafb49ea3e305d0af93430006d6472ee897e4879ff5c1f35c",
+    "bytes": 4401
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/c148e17e0a9faa762da351c8dfefaf7720f1d4e09ca6ef81bb7ab40f02fe25f0",
+    "mode": "100644",
+    "type": "blob",
+    "object": "fbb4b06b6b92acf7311b23ee55f4343108ca9d40",
+    "sha256": "c148e17e0a9faa762da351c8dfefaf7720f1d4e09ca6ef81bb7ab40f02fe25f0",
+    "bytes": 4397
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/c1faee27ab5fd7f7ee2459b89235c56cb16530a4322eae52f1f2e958c679662d",
+    "mode": "100644",
+    "type": "blob",
+    "object": "0f3818657c4b35604c9a3d8b25e2a49b9b0b776e",
+    "sha256": "c1faee27ab5fd7f7ee2459b89235c56cb16530a4322eae52f1f2e958c679662d",
+    "bytes": 4518
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/c76d15b6bff79a4afd8cfc1493ab591d3e41c2d4bf5d736e0ea17e8a1b85cc20",
+    "mode": "100644",
+    "type": "blob",
+    "object": "93bcfabdc179d277a1d1c3eea998ec65d6208609",
+    "sha256": "c76d15b6bff79a4afd8cfc1493ab591d3e41c2d4bf5d736e0ea17e8a1b85cc20",
+    "bytes": 4584
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/ca703af83cb83403302fe1e9cd8eba590f9e391831fe513903ae05091fa32ec2",
+    "mode": "100644",
+    "type": "blob",
+    "object": "094e25dabbdca67223957e83abf8df9542a8d9e7",
+    "sha256": "ca703af83cb83403302fe1e9cd8eba590f9e391831fe513903ae05091fa32ec2",
+    "bytes": 4449
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/caf91d4d72577af39ae371a10e1105a799bd806333795a401c38990e5f611b3f",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c7cef56a60758231c5889d09b04edb64e48106c2",
+    "sha256": "caf91d4d72577af39ae371a10e1105a799bd806333795a401c38990e5f611b3f",
+    "bytes": 4361
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/ce5bc510d665f10ae5c27e2faeeac9c0ccf5c28a5d6106af88e5c7013e12178b",
+    "mode": "100644",
+    "type": "blob",
+    "object": "7df02dae5a4ed642df0d2c28c7437c356ad9791d",
+    "sha256": "ce5bc510d665f10ae5c27e2faeeac9c0ccf5c28a5d6106af88e5c7013e12178b",
+    "bytes": 4627
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/cf8892b3aa87105240623f6186622b69229383cefbb6b6bda51872e8f4390a9b",
+    "mode": "100644",
+    "type": "blob",
+    "object": "7eba376064fcf1a894765b0814213d5bfb2ac305",
+    "sha256": "cf8892b3aa87105240623f6186622b69229383cefbb6b6bda51872e8f4390a9b",
+    "bytes": 4391
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/d6808556d93a6fa283d657bbcd72311f84f83550f917dcdf0f21bc3ec12d3c57",
+    "mode": "100644",
+    "type": "blob",
+    "object": "682927661ec7f5b6a007df7c13a876a75516efed",
+    "sha256": "d6808556d93a6fa283d657bbcd72311f84f83550f917dcdf0f21bc3ec12d3c57",
+    "bytes": 4520
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/d75cfca4299eb3cd1ddf743b7d77a2793c2ad8b5e8f684e910e20c6db53ef82f",
+    "mode": "100644",
+    "type": "blob",
+    "object": "fe1f9ffc9bf2f54288c06c46ae375942056224c2",
+    "sha256": "d75cfca4299eb3cd1ddf743b7d77a2793c2ad8b5e8f684e910e20c6db53ef82f",
+    "bytes": 4391
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/ee62ce21f9155af80f8178f0f211adf2d2cfe18978812ae46526d68ac1ffce92",
+    "mode": "100644",
+    "type": "blob",
+    "object": "f21b474fc7e4c662440f1cc51b6b433db5eab204",
+    "sha256": "ee62ce21f9155af80f8178f0f211adf2d2cfe18978812ae46526d68ac1ffce92",
+    "bytes": 4351
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/f060d446213502af231137d9ab475f1a5e1e00ab5334e19e03786800a27bff6e",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c5277ec10d6404d7511e278c51dafa4104944273",
+    "sha256": "f060d446213502af231137d9ab475f1a5e1e00ab5334e19e03786800a27bff6e",
+    "bytes": 4464
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/fab020a52e7c72ed898ab02c3baa553ee5dc8994e339c721408bfe944fb64ea9",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9da77bc39aff1146e7e503c452a1c7072d4051b1",
+    "sha256": "fab020a52e7c72ed898ab02c3baa553ee5dc8994e339c721408bfe944fb64ea9",
+    "bytes": 4352
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/runtime-original-shims/fcda70afed0513989532e1d5f6f8f9872eea628185399d0ac11bfc821d73496f",
+    "mode": "100644",
+    "type": "blob",
+    "object": "84f6bb354509e78cf02c2ab19a34b8077492543c",
+    "sha256": "fcda70afed0513989532e1d5f6f8f9872eea628185399d0ac11bfc821d73496f",
+    "bytes": 4918
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/source-manifest.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "81ca5013983fa16124c4cac3c1697a75f28d93cb",
+    "sha256": "33f5a50cdc7404b86366af7d132d840478fd0be041e4d0e3a8d26ad2e273f73c",
+    "bytes": 111440
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/source-map.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "b60c9e88cf2bdcbe10d99ca9f3f26dcec013ab0c",
+    "sha256": "019465dfcf7445ca140ecfc1e1903d9e8a27b785bc09cf67eeb9a8af5e8ccc03",
+    "bytes": 3097
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/sources/after/apps/desktop/src-tauri/src/run_manager.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "91b6245bd28b90a623fc16b0343a94a88f50292c",
+    "sha256": "1c93c8886e4444eca0ae622e11471f634f2c144b50a74a65c8b877b45df57d03",
+    "bytes": 144928
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/sources/after/apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "56122892c6d0f1cb72bd6a5ddb23a6184bfdee88",
+    "sha256": "c9d5830c3b6e9eb1d0b75b06fb1750ef4d92305d9217f466c68913e48e6a44f7",
+    "bytes": 135262
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/sources/after/apps/desktop/src-tauri/src/run_manager/tests/measurement55.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "51df24b9c8bc791b27b833d9fb82eb722f926909",
+    "sha256": "5539647913692bdc1a2a1623d357fea80c77878b87ef2e34fe9f5aa8e0a4bd92",
+    "bytes": 21571
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/sources/after/apps/desktop/src-tauri/src/supervisor.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "067edc44b13dd07e922f89cc1b04b046ae264eaa",
+    "sha256": "2b223ad70e1a0146c0dc06f2263ceecd1e8acd4504dacbcf56e9421b844d64ac",
+    "bytes": 62437
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/sources/after/apps/desktop/src-tauri/src/write_lease.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "b8bd6178883c2b2b95d12d5129b8fcc23d3e1574",
+    "sha256": "89156f76e2c9660780e0c33ed533630b3dfa703dad1bf50fd1134e9a31833a33",
+    "bytes": 5835
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/sources/before/apps/desktop/src-tauri/src/run_manager.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "40f2d5e842240dd560f39948932b2037560b40be",
+    "sha256": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+    "bytes": 144001
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/sources/before/apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dde87029dd10b2d084f5e7847cc71524ee58f393",
+    "sha256": "462391e4f69ba6dc54528f34bb298b81980e635676db1916fc85cbbbd9b1df5f",
+    "bytes": 135242
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/sources/before/apps/desktop/src-tauri/src/supervisor.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a7c4e2ffa6daf6c7ba12c465fd1435736822cbd3",
+    "sha256": "d1bf09f606e458d96a0e308cc6caa259b8b9ef6947a00a88c7c48d26caf797ab",
+    "bytes": 61679
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-2/sources/before/apps/desktop/src-tauri/src/write_lease.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a2116ad587c6ec4ed31678a61fd4c96751a49fee",
+    "sha256": "fb0dc1a54f62b9db2cc6240fc89878da9d2b9bf23164eafb3cb3c0cc8330d602",
+    "bytes": 5630
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/binding.pre-commit.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "925ba5611e6bc26f18af2cd4472de8f657414dce",
+    "sha256": "e374c9e0d5279b68f07a6f7701ef332cd14a1ac2a3a536026f7c69a027e02d0d",
+    "bytes": 2282
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/commands.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c99ea54bfe750e6f92b4e13e625286888ba79b9e",
+    "sha256": "672b47082957f7ed1e0bc60f8bd6e19f2cba69868ca878ff73c9617735e79c92",
+    "bytes": 20866
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/comparisons/a66.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "45911b4ec5f063b1c6404dd521ab7785353a3192",
+    "sha256": "b80fb75cb4acb4396269aed924ba2f5c662a0d0101926ca91fc0abf625765b6b",
+    "bytes": 702
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/comparisons/a79.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "0f53b6c84e34960d851f2b1929f1aebeaf6c936c",
+    "sha256": "562af3075c3450e851f7bf7959797f43145841a8a3b8023e81d448a59a4724d2",
+    "bytes": 707
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/environment.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "7f80cae099d8dbacf3c8a2a642b2113c8a32ab04",
+    "sha256": "5c0d81d3cccc15e811589c946dedad127a425bec04cb2022c63d16a55fc82cda",
+    "bytes": 518
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/fixture.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "62d539c6b3b5ddd04b2a4630b861cd1a312ce003",
+    "sha256": "0dc26b7250d8847077b9959cba3c9b8e38f1d7d1864b1cd0001c47146fbe6b61",
+    "bytes": 26591
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/mutants/a66.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9bb1bb23c1f53fc008bf920a79125ac3e7adf3a4",
+    "sha256": "971dc9ed4b812527593c596ff357623a55ebaffcd493a5a9701f83b7fd72cf6a",
+    "bytes": 435
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/mutants/a79.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dcd9ea4ae48b3c1344d358f9265b02d31b4c136a",
+    "sha256": "00e5f5946856a6ab36c78df85d0da476d50f988609654873a9b861ab70b05e15",
+    "bytes": 523
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/mutants/p01.diff",
+    "mode": "100644",
+    "type": "blob",
+    "object": "212eeeb8dd8fccc90ac4accbddf3fa3b53ffa845",
+    "sha256": "410467e75db50ef935093c2e7cb443c253a981f080a326b14689441a86b114bb",
+    "bytes": 624
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/plans/approved-run/a66.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c18a3f2dd494fed4108aa7c6b1bc3b2e3c295967",
+    "sha256": "5ec7805ad26ef392eef3f79e36b6f34ddc34ef40e58a54ca6634e53e2576539c",
+    "bytes": 15112
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/plans/approved-run/baseline.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "91cb9cc1300806350fc44ca4a9f942505d3f55eb",
+    "sha256": "7f36de5d141a2334ddf232813b502ed10e34d17f550bb4c45b67433f43ca22b0",
+    "bytes": 15111
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/plans/approved-run/restored-a66.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "91cb9cc1300806350fc44ca4a9f942505d3f55eb",
+    "sha256": "7f36de5d141a2334ddf232813b502ed10e34d17f550bb4c45b67433f43ca22b0",
+    "bytes": 15111
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/plans/missing-node/a79.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "52590a5f519e9be6aa494d8145d5ef51676a5f30",
+    "sha256": "870e5d4f533d15f0e6ef730363b2a9decce06bc43422040fc483cd0890f96490",
+    "bytes": 15126
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/plans/missing-node/baseline.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "ecdde746cb459237036b1fe4fda21074b28d21df",
+    "sha256": "f2d4aafc92a26667ee724d8347dc1f3d8bb1dca20a46548175e294f88ebd8d75",
+    "bytes": 15125
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/plans/missing-node/restored-a79.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "ecdde746cb459237036b1fe4fda21074b28d21df",
+    "sha256": "f2d4aafc92a26667ee724d8347dc1f3d8bb1dca20a46548175e294f88ebd8d75",
+    "bytes": 15125
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/resume-provenance.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c52c41af61275f5897da819834b190c767373c3e",
+    "sha256": "53d34397807cf9eea19f370d8e7c7096355721f9cc83451fbca5106658b89279",
+    "bytes": 737
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-manifest.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "6396e414245122a172983268232e5f8fccf57a73",
+    "sha256": "d75868d523b4af38224a1da0663791720f15b6376a2742d1154dcb59ffbb1b4b",
+    "bytes": 5737597
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/015f19ea2b81539d1ee574de693fcd1716cbd13f8aa131e92a6fa5c2c1d69870",
+    "mode": "100644",
+    "type": "blob",
+    "object": "3b5af1b373653e39be5506895413dd5121d42cb0",
+    "sha256": "015f19ea2b81539d1ee574de693fcd1716cbd13f8aa131e92a6fa5c2c1d69870",
+    "bytes": 4408
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/0414551d2e4ab3206f75c9715bdc143f5a18b589c44da62a42407f47d51d1a7b",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c9d4b4c976dde18077577de9769e2d66e9f64c88",
+    "sha256": "0414551d2e4ab3206f75c9715bdc143f5a18b589c44da62a42407f47d51d1a7b",
+    "bytes": 4396
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/063c3940da61ef325b35bf9ed6113fa8385983bd9a20deab09a184e262194d67",
+    "mode": "100644",
+    "type": "blob",
+    "object": "5258b53e333a0df8b3b932a6dff883fd4a4ed63c",
+    "sha256": "063c3940da61ef325b35bf9ed6113fa8385983bd9a20deab09a184e262194d67",
+    "bytes": 4526
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/08f1bf7a9326268afeafeb36e209a8354530dd788fb407062da6a6988619ee17",
+    "mode": "100644",
+    "type": "blob",
+    "object": "e2182671461f28a22214e27ab308f014cd4cfea0",
+    "sha256": "08f1bf7a9326268afeafeb36e209a8354530dd788fb407062da6a6988619ee17",
+    "bytes": 3799
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/0b22360f74f0b0a0f41538fbc82feff12f9e20d6f41336491dfa431c6150b388",
+    "mode": "100644",
+    "type": "blob",
+    "object": "f3bd50b3a2f66a0f5139753052fed17bb684be16",
+    "sha256": "0b22360f74f0b0a0f41538fbc82feff12f9e20d6f41336491dfa431c6150b388",
+    "bytes": 4653
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/0c2f669b274ae09b27169576afe45cc424dfb96063158dee390e750836bf129a",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a17a78aeb2a97d5d7cbbe39c247d9f8baaf9de62",
+    "sha256": "0c2f669b274ae09b27169576afe45cc424dfb96063158dee390e750836bf129a",
+    "bytes": 4972
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/16a9b7361050a36167a10c7273ead23a2a168119cb00db06a93430e4029a442e",
+    "mode": "100644",
+    "type": "blob",
+    "object": "16b3fc3cd7169f4dde5f8633629892bdf1d79181",
+    "sha256": "16a9b7361050a36167a10c7273ead23a2a168119cb00db06a93430e4029a442e",
+    "bytes": 4581
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/1e15e99b75d0d9d02ad279fb9a0b2898dd7f75a3f44c1f63788744157c174bf1",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9c36ccf3741c56230747e23050ffe965c7d495d3",
+    "sha256": "1e15e99b75d0d9d02ad279fb9a0b2898dd7f75a3f44c1f63788744157c174bf1",
+    "bytes": 4464
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/22d89a4da324477d3be5eab0f71ea7daa88907faec75ba24831140706b45ec41",
+    "mode": "100644",
+    "type": "blob",
+    "object": "f999c79b8181b37998abe2894fa8d0ff124bd118",
+    "sha256": "22d89a4da324477d3be5eab0f71ea7daa88907faec75ba24831140706b45ec41",
+    "bytes": 4354
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/2bdd6526bf387d1591bd86fa302e43aace8cbe16debad4dc2365dc2dafb5f777",
+    "mode": "100644",
+    "type": "blob",
+    "object": "ce9e0bc6e880dc4f0a9d917ca1ac4d04dafe30eb",
+    "sha256": "2bdd6526bf387d1591bd86fa302e43aace8cbe16debad4dc2365dc2dafb5f777",
+    "bytes": 4519
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/2edf6bfcd9dc199c85d12b548df1dd1d4aba0236b9991115af17ab23f8aaf615",
+    "mode": "100644",
+    "type": "blob",
+    "object": "7505401504680dae3f537b224906c70f1ab2945a",
+    "sha256": "2edf6bfcd9dc199c85d12b548df1dd1d4aba0236b9991115af17ab23f8aaf615",
+    "bytes": 4494
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/2f6b00c53595f087e0109a7377f506430d52c99a25d326e75b82d75cb12222ca",
+    "mode": "100644",
+    "type": "blob",
+    "object": "fcb2e98c18038279788b2418a301005ba02f7955",
+    "sha256": "2f6b00c53595f087e0109a7377f506430d52c99a25d326e75b82d75cb12222ca",
+    "bytes": 4649
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/47f81ff5e61759c3b3878c5a76534456a196cd39fc199b8cae14cd1c9f8f0ae8",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a77e3fd0d2d24df3c66c3b1946e6d68b83fe812a",
+    "sha256": "47f81ff5e61759c3b3878c5a76534456a196cd39fc199b8cae14cd1c9f8f0ae8",
+    "bytes": 4433
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/4912088ad15e547d286a62c499eba231496b7b8a39dfae7dd5135ee8b3658672",
+    "mode": "100644",
+    "type": "blob",
+    "object": "e228b513f631a814cd5c998f1d8da62957b91e6e",
+    "sha256": "4912088ad15e547d286a62c499eba231496b7b8a39dfae7dd5135ee8b3658672",
+    "bytes": 4514
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/4c8aec8f401abee5b237c24168cccb5a945c412456aa7cdd861be7fdfa2ce372",
+    "mode": "100644",
+    "type": "blob",
+    "object": "5fe257ad0d8b61ff9e9bd75bf0c7911df7d6a4bf",
+    "sha256": "4c8aec8f401abee5b237c24168cccb5a945c412456aa7cdd861be7fdfa2ce372",
+    "bytes": 4357
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/4d253e94c47083cd96f267adfa959b064568d8ab3992ae3754f53a1ddd9aba50",
+    "mode": "100644",
+    "type": "blob",
+    "object": "baf20dea99e893258d766a937c3b32117f1d2d04",
+    "sha256": "4d253e94c47083cd96f267adfa959b064568d8ab3992ae3754f53a1ddd9aba50",
+    "bytes": 4349
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/4ddd256f684aa8bad78897923dcfe7e0aa924540f75d685a30bab9f2876db6fa",
+    "mode": "100644",
+    "type": "blob",
+    "object": "36dd81b9475092463470ad0e4e331562d6d4dc7b",
+    "sha256": "4ddd256f684aa8bad78897923dcfe7e0aa924540f75d685a30bab9f2876db6fa",
+    "bytes": 4642
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/50a7d2510f2794b4099ac5f96097244475e1f212306f3d367a77cbddbf8758cc",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9c137ba74faecd2d20027a5af41b8160680dc0c0",
+    "sha256": "50a7d2510f2794b4099ac5f96097244475e1f212306f3d367a77cbddbf8758cc",
+    "bytes": 4422
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/5372c4644a901648971b8a6cb3c801584a31bab0fb3f7bf637f40d541c63073e",
+    "mode": "100644",
+    "type": "blob",
+    "object": "d852ac057e5c541c77ff40d44da63be5886e0943",
+    "sha256": "5372c4644a901648971b8a6cb3c801584a31bab0fb3f7bf637f40d541c63073e",
+    "bytes": 4339
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/538db61ce58056ffbf28e7d3771614e353e24ab48bbfb3880bbc8cf88ff9dc6a",
+    "mode": "100644",
+    "type": "blob",
+    "object": "1805b125df2efd1a17b88f8a060614bb5df05b05",
+    "sha256": "538db61ce58056ffbf28e7d3771614e353e24ab48bbfb3880bbc8cf88ff9dc6a",
+    "bytes": 3868
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/61a0d123d4536e3787a9766184a2768483b07fd01dbbc897aac04ee993363c1d",
+    "mode": "100644",
+    "type": "blob",
+    "object": "086bcc678713e1b298f707a02a07b74eac7240f8",
+    "sha256": "61a0d123d4536e3787a9766184a2768483b07fd01dbbc897aac04ee993363c1d",
+    "bytes": 4374
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/61d135e9782b8a75db975674ec87c068b53353b5128d986da686357a3fd62ff5",
+    "mode": "100644",
+    "type": "blob",
+    "object": "2b67bdcffd48dfdbeb53ccf8c486a1c617b78e1c",
+    "sha256": "61d135e9782b8a75db975674ec87c068b53353b5128d986da686357a3fd62ff5",
+    "bytes": 4348
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/6401de5e1a233d2d3ae39f34e603c693d4eddbd13f6dfcb7369b12bedebc981f",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dfbdc912ea6a00a74f5e76b4865aa8b3430fc82e",
+    "sha256": "6401de5e1a233d2d3ae39f34e603c693d4eddbd13f6dfcb7369b12bedebc981f",
+    "bytes": 4718
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/687b4b6418e3fa62b2d52e0b9dc5ff832bed250a947213dbe6b0c05103493615",
+    "mode": "100644",
+    "type": "blob",
+    "object": "44765864dfe4596e6d2c8d4519344cd1154ed5ea",
+    "sha256": "687b4b6418e3fa62b2d52e0b9dc5ff832bed250a947213dbe6b0c05103493615",
+    "bytes": 4419
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/6a4cfc9887839288d96f83607f37e3abb893f37fcfc86ff43af0d451177b6858",
+    "mode": "100644",
+    "type": "blob",
+    "object": "7a87763ae6465b57809de2b3822e7696779541ab",
+    "sha256": "6a4cfc9887839288d96f83607f37e3abb893f37fcfc86ff43af0d451177b6858",
+    "bytes": 4366
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/6b99483aba9fd327e402268645f65389655952c0acd8185aca9be029ac2b540c",
+    "mode": "100644",
+    "type": "blob",
+    "object": "65ea99cac4a8f30394f391f2bbaa15d8677bdff3",
+    "sha256": "6b99483aba9fd327e402268645f65389655952c0acd8185aca9be029ac2b540c",
+    "bytes": 4721
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/72242e819ef8233def4e79096af08f78a7050e2fbe76d5448e96a6c0dd2be9ef",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9858a8246ae8e3b6acef1353c260e75ab584905a",
+    "sha256": "72242e819ef8233def4e79096af08f78a7050e2fbe76d5448e96a6c0dd2be9ef",
+    "bytes": 4318
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/78b50a0afed973079e7dc35c7790828e597f26932a647d6e8b4a6ef788e7b0d3",
+    "mode": "100644",
+    "type": "blob",
+    "object": "f61e5cb7bb8a91d11de5008b5beb42df701b471f",
+    "sha256": "78b50a0afed973079e7dc35c7790828e597f26932a647d6e8b4a6ef788e7b0d3",
+    "bytes": 4982
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/8278137b9232562af2b4e5f5b5c3f200bc44b47ea8ab3becd0c8cf4ea56eb5ee",
+    "mode": "100644",
+    "type": "blob",
+    "object": "ccadaf133d0756f8c306d63caf7650940f5345c4",
+    "sha256": "8278137b9232562af2b4e5f5b5c3f200bc44b47ea8ab3becd0c8cf4ea56eb5ee",
+    "bytes": 4527
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/864cd752cdfa859bfab3db4c484feb1dc5b3b792a8c168308363e9db76348899",
+    "mode": "100644",
+    "type": "blob",
+    "object": "2faf7023b0547b350c8ba99cd571f647c8994930",
+    "sha256": "864cd752cdfa859bfab3db4c484feb1dc5b3b792a8c168308363e9db76348899",
+    "bytes": 4347
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/86b486c007d2bf6f9683f723b8d766ec30f9473afbeadf612fafb6aea4b56f2a",
+    "mode": "100644",
+    "type": "blob",
+    "object": "032b8b47a09b1b68873c4e0f7a967a959bf1d46c",
+    "sha256": "86b486c007d2bf6f9683f723b8d766ec30f9473afbeadf612fafb6aea4b56f2a",
+    "bytes": 4403
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/8d4857176a0283935d20b7de627c47771a47a308c3a2eea508956844479dd18f",
+    "mode": "100644",
+    "type": "blob",
+    "object": "bd0802888796f9a14f8056ed79e85187476e7064",
+    "sha256": "8d4857176a0283935d20b7de627c47771a47a308c3a2eea508956844479dd18f",
+    "bytes": 4476
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/8d7ae44db42f2c6556925717cb05b3b760794c0cebaa9daf4c8c12af1c76971e",
+    "mode": "100644",
+    "type": "blob",
+    "object": "870edcba582922f4fbca053144f0b007b6f2f8d6",
+    "sha256": "8d7ae44db42f2c6556925717cb05b3b760794c0cebaa9daf4c8c12af1c76971e",
+    "bytes": 4969
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/91a4027da1c06ed89cdd84b235dcd47ce24b8b0bad8eb77d0825b8088d6896fa",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dd08ac9720ce8237259a2a3fa03ef32482cbb168",
+    "sha256": "91a4027da1c06ed89cdd84b235dcd47ce24b8b0bad8eb77d0825b8088d6896fa",
+    "bytes": 4291
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/9497bc953b2a4db4b8cb3d71f90103ca46896c21bc7fc857c61176bc6c4aa1da",
+    "mode": "100644",
+    "type": "blob",
+    "object": "695962fa13f5bc1974e25cabc9a061367121aa9d",
+    "sha256": "9497bc953b2a4db4b8cb3d71f90103ca46896c21bc7fc857c61176bc6c4aa1da",
+    "bytes": 4485
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/9500b4fe597d45e9977114e1824cbee02c58ae1b64276c0d6ca1b54c87483b05",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c410ff34ec7d7d9f9bf094227159f5addd077744",
+    "sha256": "9500b4fe597d45e9977114e1824cbee02c58ae1b64276c0d6ca1b54c87483b05",
+    "bytes": 4443
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/962de94dd2d381a7e5664f3966cc7d38fab1e6a7d914e3507c58d860f98f518c",
+    "mode": "100644",
+    "type": "blob",
+    "object": "6a3fff48eaa002a3101bac09c2039d7e34915a6a",
+    "sha256": "962de94dd2d381a7e5664f3966cc7d38fab1e6a7d914e3507c58d860f98f518c",
+    "bytes": 4455
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/a8e40eca08a23b9b03892eeb7772cbe001cc1d671ff1e0d09c42f795995c48dd",
+    "mode": "100644",
+    "type": "blob",
+    "object": "3aac0dde61b43ae1ad8c293bb1b7e3c6e8133be5",
+    "sha256": "a8e40eca08a23b9b03892eeb7772cbe001cc1d671ff1e0d09c42f795995c48dd",
+    "bytes": 4530
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/b15dc325bbb4dcbc8b41640678698d4245cfdd227c8b224cf391ed26f40c46bf",
+    "mode": "100644",
+    "type": "blob",
+    "object": "3eee099cc63a6576f1b564c8662100675a2717ce",
+    "sha256": "b15dc325bbb4dcbc8b41640678698d4245cfdd227c8b224cf391ed26f40c46bf",
+    "bytes": 4486
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/b2fb6ce665f46f4f68f1e67b4d2e4fc9623a7b369392d1ec283957889178b023",
+    "mode": "100644",
+    "type": "blob",
+    "object": "776bff674b75eeb1207a274187b6de450dc3c16b",
+    "sha256": "b2fb6ce665f46f4f68f1e67b4d2e4fc9623a7b369392d1ec283957889178b023",
+    "bytes": 4433
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/b32f20df9e711184589581a303e44992cea7fe288ec8d9dae05b5d4d339040dc",
+    "mode": "100644",
+    "type": "blob",
+    "object": "45572e1b62ca6b7949fba79f000b09a9d1464909",
+    "sha256": "b32f20df9e711184589581a303e44992cea7fe288ec8d9dae05b5d4d339040dc",
+    "bytes": 4311
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/bceb6cff8a52b515e6da3f6442c2a0b29566dabab68a81e34bd0b20c29df9e08",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a13a910d9e2449e9646229b07d6fb46122a5b410",
+    "sha256": "bceb6cff8a52b515e6da3f6442c2a0b29566dabab68a81e34bd0b20c29df9e08",
+    "bytes": 4457
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/bf8fed3d3edf4e0bafb49ea3e305d0af93430006d6472ee897e4879ff5c1f35c",
+    "mode": "100644",
+    "type": "blob",
+    "object": "0ad23e7d6675095e7badda16b00b9b130b8f58f9",
+    "sha256": "bf8fed3d3edf4e0bafb49ea3e305d0af93430006d6472ee897e4879ff5c1f35c",
+    "bytes": 4401
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/c148e17e0a9faa762da351c8dfefaf7720f1d4e09ca6ef81bb7ab40f02fe25f0",
+    "mode": "100644",
+    "type": "blob",
+    "object": "fbb4b06b6b92acf7311b23ee55f4343108ca9d40",
+    "sha256": "c148e17e0a9faa762da351c8dfefaf7720f1d4e09ca6ef81bb7ab40f02fe25f0",
+    "bytes": 4397
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/c1faee27ab5fd7f7ee2459b89235c56cb16530a4322eae52f1f2e958c679662d",
+    "mode": "100644",
+    "type": "blob",
+    "object": "0f3818657c4b35604c9a3d8b25e2a49b9b0b776e",
+    "sha256": "c1faee27ab5fd7f7ee2459b89235c56cb16530a4322eae52f1f2e958c679662d",
+    "bytes": 4518
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/c76d15b6bff79a4afd8cfc1493ab591d3e41c2d4bf5d736e0ea17e8a1b85cc20",
+    "mode": "100644",
+    "type": "blob",
+    "object": "93bcfabdc179d277a1d1c3eea998ec65d6208609",
+    "sha256": "c76d15b6bff79a4afd8cfc1493ab591d3e41c2d4bf5d736e0ea17e8a1b85cc20",
+    "bytes": 4584
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/ca703af83cb83403302fe1e9cd8eba590f9e391831fe513903ae05091fa32ec2",
+    "mode": "100644",
+    "type": "blob",
+    "object": "094e25dabbdca67223957e83abf8df9542a8d9e7",
+    "sha256": "ca703af83cb83403302fe1e9cd8eba590f9e391831fe513903ae05091fa32ec2",
+    "bytes": 4449
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/caf91d4d72577af39ae371a10e1105a799bd806333795a401c38990e5f611b3f",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c7cef56a60758231c5889d09b04edb64e48106c2",
+    "sha256": "caf91d4d72577af39ae371a10e1105a799bd806333795a401c38990e5f611b3f",
+    "bytes": 4361
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/ce5bc510d665f10ae5c27e2faeeac9c0ccf5c28a5d6106af88e5c7013e12178b",
+    "mode": "100644",
+    "type": "blob",
+    "object": "7df02dae5a4ed642df0d2c28c7437c356ad9791d",
+    "sha256": "ce5bc510d665f10ae5c27e2faeeac9c0ccf5c28a5d6106af88e5c7013e12178b",
+    "bytes": 4627
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/cf8892b3aa87105240623f6186622b69229383cefbb6b6bda51872e8f4390a9b",
+    "mode": "100644",
+    "type": "blob",
+    "object": "7eba376064fcf1a894765b0814213d5bfb2ac305",
+    "sha256": "cf8892b3aa87105240623f6186622b69229383cefbb6b6bda51872e8f4390a9b",
+    "bytes": 4391
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/d6808556d93a6fa283d657bbcd72311f84f83550f917dcdf0f21bc3ec12d3c57",
+    "mode": "100644",
+    "type": "blob",
+    "object": "682927661ec7f5b6a007df7c13a876a75516efed",
+    "sha256": "d6808556d93a6fa283d657bbcd72311f84f83550f917dcdf0f21bc3ec12d3c57",
+    "bytes": 4520
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/d75cfca4299eb3cd1ddf743b7d77a2793c2ad8b5e8f684e910e20c6db53ef82f",
+    "mode": "100644",
+    "type": "blob",
+    "object": "fe1f9ffc9bf2f54288c06c46ae375942056224c2",
+    "sha256": "d75cfca4299eb3cd1ddf743b7d77a2793c2ad8b5e8f684e910e20c6db53ef82f",
+    "bytes": 4391
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/ee62ce21f9155af80f8178f0f211adf2d2cfe18978812ae46526d68ac1ffce92",
+    "mode": "100644",
+    "type": "blob",
+    "object": "f21b474fc7e4c662440f1cc51b6b433db5eab204",
+    "sha256": "ee62ce21f9155af80f8178f0f211adf2d2cfe18978812ae46526d68ac1ffce92",
+    "bytes": 4351
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/f060d446213502af231137d9ab475f1a5e1e00ab5334e19e03786800a27bff6e",
+    "mode": "100644",
+    "type": "blob",
+    "object": "c5277ec10d6404d7511e278c51dafa4104944273",
+    "sha256": "f060d446213502af231137d9ab475f1a5e1e00ab5334e19e03786800a27bff6e",
+    "bytes": 4464
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/fab020a52e7c72ed898ab02c3baa553ee5dc8994e339c721408bfe944fb64ea9",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9da77bc39aff1146e7e503c452a1c7072d4051b1",
+    "sha256": "fab020a52e7c72ed898ab02c3baa553ee5dc8994e339c721408bfe944fb64ea9",
+    "bytes": 4352
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/runtime-original-shims/fcda70afed0513989532e1d5f6f8f9872eea628185399d0ac11bfc821d73496f",
+    "mode": "100644",
+    "type": "blob",
+    "object": "84f6bb354509e78cf02c2ab19a34b8077492543c",
+    "sha256": "fcda70afed0513989532e1d5f6f8f9872eea628185399d0ac11bfc821d73496f",
+    "bytes": 4918
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/short-tmp-identity.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "83d9b302814a8e2c3da1644b31957c7ad5203c1a",
+    "sha256": "ff7af4ab445b20e2ffb2018a3ae3ec449c4d72e8e2e312d7a1af5f7ab80fde8d",
+    "bytes": 220
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/source-manifest.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "81ca5013983fa16124c4cac3c1697a75f28d93cb",
+    "sha256": "33f5a50cdc7404b86366af7d132d840478fd0be041e4d0e3a8d26ad2e273f73c",
+    "bytes": 111440
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/source-map.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "b60c9e88cf2bdcbe10d99ca9f3f26dcec013ab0c",
+    "sha256": "019465dfcf7445ca140ecfc1e1903d9e8a27b785bc09cf67eeb9a8af5e8ccc03",
+    "bytes": 3097
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/sources/after/apps/desktop/src-tauri/src/run_manager.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "91b6245bd28b90a623fc16b0343a94a88f50292c",
+    "sha256": "1c93c8886e4444eca0ae622e11471f634f2c144b50a74a65c8b877b45df57d03",
+    "bytes": 144928
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/sources/after/apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "56122892c6d0f1cb72bd6a5ddb23a6184bfdee88",
+    "sha256": "c9d5830c3b6e9eb1d0b75b06fb1750ef4d92305d9217f466c68913e48e6a44f7",
+    "bytes": 135262
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/sources/after/apps/desktop/src-tauri/src/run_manager/tests/measurement55.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "51df24b9c8bc791b27b833d9fb82eb722f926909",
+    "sha256": "5539647913692bdc1a2a1623d357fea80c77878b87ef2e34fe9f5aa8e0a4bd92",
+    "bytes": 21571
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/sources/after/apps/desktop/src-tauri/src/supervisor.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "067edc44b13dd07e922f89cc1b04b046ae264eaa",
+    "sha256": "2b223ad70e1a0146c0dc06f2263ceecd1e8acd4504dacbcf56e9421b844d64ac",
+    "bytes": 62437
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/sources/after/apps/desktop/src-tauri/src/write_lease.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "b8bd6178883c2b2b95d12d5129b8fcc23d3e1574",
+    "sha256": "89156f76e2c9660780e0c33ed533630b3dfa703dad1bf50fd1134e9a31833a33",
+    "bytes": 5835
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/sources/before/apps/desktop/src-tauri/src/run_manager.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "40f2d5e842240dd560f39948932b2037560b40be",
+    "sha256": "7ecfd404e366ca83253486923a1fd863dde6f104fb304530b54e52fd25630167",
+    "bytes": 144001
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/sources/before/apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dde87029dd10b2d084f5e7847cc71524ee58f393",
+    "sha256": "462391e4f69ba6dc54528f34bb298b81980e635676db1916fc85cbbbd9b1df5f",
+    "bytes": 135242
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/sources/before/apps/desktop/src-tauri/src/supervisor.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a7c4e2ffa6daf6c7ba12c465fd1435736822cbd3",
+    "sha256": "d1bf09f606e458d96a0e308cc6caa259b8b9ef6947a00a88c7c48d26caf797ab",
+    "bytes": 61679
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/sources/before/apps/desktop/src-tauri/src/write_lease.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "a2116ad587c6ec4ed31678a61fd4c96751a49fee",
+    "sha256": "fb0dc1a54f62b9db2cc6240fc89878da9d2b9bf23164eafb3cb3c0cc8330d602",
+    "bytes": 5630
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/static-preparation.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "eab80bfae13a1b8e96fb403461872a86a4e28e8a",
+    "sha256": "f6e8f80b248becbf0aa00f95164a9f7909fb003ecd3203f9f536405d45746ad4",
+    "bytes": 745
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-3/tool-manifest.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "d680f91ec6ca01f80f0860b7991d2d9e39e8b1ba",
+    "sha256": "bbcab9bca7a28285712763ff46708bf6bed33de1d58855b1de223e12380bfabf",
+    "bytes": 1827
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/command.py",
+    "mode": "100644",
+    "type": "blob",
+    "object": "0791957b94279da9142a0b6f5c3ed5c2601f57a5",
+    "sha256": "31f8c0e922a3edd62a90303a309a2be9806f068dddba840ffd2ce1d6808b81eb",
+    "bytes": 5454
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/documents-check.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "d044343753981e322cdd84c5ee54bed787e2b81d",
+    "sha256": "e1cf96dfc5e52ed1197740b00668e8c66b10f333910fba0b5b457e8783659b2c",
+    "bytes": 920
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/local-tool-links.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "b4fbb0d348c3b9ced7f69595a2184198e0fb5b01",
+    "sha256": "52b7060f3a01d342e44e436faf657300a7a10212818fc9c1997fd8d50896543e",
+    "bytes": 829
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/measurement55.rs",
+    "mode": "100644",
+    "type": "blob",
+    "object": "51df24b9c8bc791b27b833d9fb82eb722f926909",
+    "sha256": "5539647913692bdc1a2a1623d357fea80c77878b87ef2e34fe9f5aa8e0a4bd92",
+    "bytes": 21571
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/prepare-2.after.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "dd9221d83f3bfe847a8d55bebf0addd9d906a56c",
+    "sha256": "b5f664a35a376236b98ec7d44bb9b46891e842b61c451f4521635512900e3614",
+    "bytes": 1693
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/prepare-2.before.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "cb0e253f2abb9045d6091e540a8c4d78ed4f8ada",
+    "sha256": "44143d0ab17622c95583564cbbb704f85df10ab863f9a89d1271dccaa5aa0364",
+    "bytes": 232
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/prepare-2.stderr.txt",
+    "mode": "100644",
+    "type": "blob",
+    "object": "61d6a763fa7182c8e7dd57ac8344003766414c22",
+    "sha256": "b4b7543418dd57cab107f5605111a001305cdd3024de9a87e215b87c74580918",
+    "bytes": 1222
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/prepare-2.stdout.txt",
+    "mode": "100644",
+    "type": "blob",
+    "object": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/prepare-3.after.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "91ebd133cbfbe5c8d09ec4cad5d98e1468b66a8e",
+    "sha256": "ed9a0c3dbec6437bd75c38627259b2d2cb1b736aa7d5c6e819329c1c74e3e082",
+    "bytes": 1928
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/prepare-3.before.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "8d0ca9b25feec51691f897b146e99e365febe34b",
+    "sha256": "3cb1f3a3a55f4abec69d02c2306c081ed5a7d126cb9f46a52cd118aa512b1b91",
+    "bytes": 221
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/prepare-3.stderr.txt",
+    "mode": "100644",
+    "type": "blob",
+    "object": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/prepare-3.stdout.txt",
+    "mode": "100644",
+    "type": "blob",
+    "object": "f1af42bd5dfed32fadc619e7c999b9a984e632c9",
+    "sha256": "27a51a36a3237b2b12628c8765d8ab2878893eb671b034c5e8500e82a4811aab",
+    "bytes": 513
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/prepare.py",
+    "mode": "100644",
+    "type": "blob",
+    "object": "40052690703d8c32645202dc8fdaa5442fe6b2b8",
+    "sha256": "53bb2a30d1f2fad6a6f77d70ffadfeeedc1fadde2ee0e8970c94636d95b56454",
+    "bytes": 29647
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/private-node-version-1.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "2c7b7e419c4350b02e533267f42e024344ba6a0b",
+    "sha256": "70cd8154e7682dccaf71bdb980a468f19bbb052befaeca03b99d7aa1d15f3f5b",
+    "bytes": 430
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/probe-options.md",
+    "mode": "100644",
+    "type": "blob",
+    "object": "9c1bad24ceeda1d21b1aad8f329547c92f738fb5",
+    "sha256": "abad711b4e505b9e74e4c11bf1df4a9243446a73c33db33569bac6e03115b8ac",
+    "bytes": 5944
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/probe-primary-sources-detail.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "15c9361b10169a103dbf9301500deaa2327c15a5",
+    "sha256": "4b4c06db644a7488a3f6b21d6c1b1a16836ce2fee005da5f46b71ac2423e58d6",
+    "bytes": 1733
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/probe-primary-sources.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "2df7628d72d0ecf57bb54b3a0d9f9b37920764b7",
+    "sha256": "c70c2a1915aea0edae7d223082da449d891fb7381b8fd7ecb7832a8d7925b907",
+    "bytes": 1366
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/seal.py",
+    "mode": "100644",
+    "type": "blob",
+    "object": "26942b70125c1820dcc9871b66dbd21c4e555c7d",
+    "sha256": "4386a79ef59c8cb0da8e7e3f70f1a51302ab8338b843b5cdd9b26d8e1e9b2552",
+    "bytes": 1611
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/static-verify-7511556b-3.json",
+    "mode": "100644",
+    "type": "blob",
+    "object": "ca26a72faca4bbaebec711625506a3c6a83ccf43",
+    "sha256": "d728917790adeb95ef7f1cf7c90b2ab13d93bb8f3d2365d0bd8aeb0af8135d22",
+    "bytes": 1450
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/variant.py",
+    "mode": "100644",
+    "type": "blob",
+    "object": "72cc8413461230bbb0bd481d6895231781988ce4",
+    "sha256": "710b2e31dfba5fedad49175b6f7915a6f315bcab470aa2d1c4a45810e3ac5817",
+    "bytes": 1569
+  },
+  {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/verify_static.py",
+    "mode": "100644",
+    "type": "blob",
+    "object": "6dfbba3e7df3d8e800e3bc881faf36f41d883922",
+    "sha256": "5fb9e181bace9538ed706882c0324ed4e6e9d261afbb590b64da6fd5ec3f2314",
+    "bytes": 4166
+  }
+]
