@@ -10,13 +10,18 @@ if [ -e "$out_file" ]; then
   echo "输出文件已存在，不覆盖：$out_file" >&2
   exit 2
 fi
-out_abs="$(cd "$(dirname "$out_file")" && pwd)/$(basename "$out_file")"
+out_abs="$(cd "$(dirname "$out_file")" && pwd -P)/$(basename "$out_file")"
 tmp="$out_abs.partial"
 (
   cd "$evidence_dir"
+  evidence_abs="$(pwd -P)"
   echo "# root: $(pwd)"
   echo "# generated_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  find . -type f ! -path "./$(basename "$out_abs")" ! -path "./$(basename "$tmp")" -print0 \
-    | sort -z | xargs -0 shasum -a 256
+  find . -type f -print0 | sort -z | while IFS= read -r -d '' file; do
+    file_abs="$evidence_abs/${file#./}"
+    if [ "$file_abs" != "$out_abs" ] && [ "$file_abs" != "$tmp" ]; then
+      shasum -a 256 "$file"
+    fi
+  done
 ) >"$tmp"
 mv "$tmp" "$out_abs"

@@ -1,0 +1,39 @@
+TAP version 13
+# Subtest: an external receipt keeps evidence files with matching basenames
+not ok 1 - an external receipt keeps evidence files with matching basenames
+  ---
+  duration_ms: 54.813459
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-76-digest/Durio-desktop/.scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs:31:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    EXTERNAL_SAME_BASENAME_MUST_BE_HASHED
+    + actual - expected
+    
+      [
+    -   'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  ./receipt.sha256',
+        'acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be  ./run.txt'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  ./receipt.sha256'
+    1: 'acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be  ./run.txt'
+  actual:
+    0: 'acba25512100f80b56fc3ccd14c65be55d94800cda77585c5f41a887e398f9be  ./run.txt'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-76-digest/Durio-desktop/.scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs:38:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 127.235916
