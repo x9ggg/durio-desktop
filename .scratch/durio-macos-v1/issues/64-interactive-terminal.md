@@ -4,15 +4,15 @@ ID: 64
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: P1 协调者（独立枚举修复已整合核对；完整关闭仍待 59 与安全残余复核）
+Assignee: P1 协调者（受控 session 与 errno 分类补测待独立 merger；完整关闭仍待整票核对）
 Blocked by: 59
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、枚举修复独立整合结果与安全残余；保持 open）
-Updated: 2026-11-06（枚举修复独立整合核对通过，保持 open）
-Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；自身会话枚举与安全补测 dea92606；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
+Sync: pending（同步原关闭记录、枚举修复整合结果、受控 session 与 errno 分类补测；保持 open）
+Updated: 2026-11-06（修正继承 session 测试前提并补安全分类覆盖；待独立整合，保持 open）
+Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；自身会话枚举与安全补测 dea92606；受控自身 session 与 errno 分类 d5c0920e；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -150,3 +150,19 @@ fresh Codex merger 将 integration `5f48b50fc7c59b00c722a27407930c65f76bc388` �
 当前 21 项宿主联测、2 项监督器有限命令回归、2 项只读公开平台 API 回归通过。宿主联测首次误把 `finite_fx` 辅助函数列为 expectedTest，实际 21 项均通过但回执为 INCOMPLETE；原计划／回执／输出保留，修正清单后另存有效 PASS，没有产品源码变化。正常 merge commit 的完整 pre-commit `pnpm check` PASS（`RUST_TEST_THREADS=4`；desktop 769／0／18 ignored，Rust 全 Workspace 汇总 895／0／21 ignored）；ignored 不算通过。256 个产品输入检查前后相同，检查前暂存树和提交树均为 `c72c23767c88ead608bbd7f01008360456007a5c`。
 
 本轮 593 份归档、31 份回执及 canonical 13 K／1 INVALID 原始哈希核对通过；49 旧位点仍按 37 个实际失败、9 个存活、3 个 E0609 编译 INVALID 记录，新增过滤两个失败另计。8 个存活仅保留限定解释，ESRCH false→true 仍是安全覆盖缺口；没有向已回收、可能复用或无归属 PID 发信号。State 保持 open，59 writer-readiness 后续与本票接受／关闭仍交协调者；72 A／B 未答，73 不启动。整合绑定、独立双轴核对、首次审计／INCOMPLETE 与全部限制见[本轮整合记录](../deliveries/64-interactive-terminal/checks/merge-session-2026-11-06/RESULT.md)。未推送、未写 GitHub 或主线；未操作 GUI、真实模型、Keychain、签名、TCC 或默认宿主数据。
+
+## 受控自身 session 与安全 errno 分类补测（2026-11-06，待独立 merger）
+
+fresh Codex `fix64_isolated_probe` 在独立工作树 `/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop`、分支 `codex/p1-fix-64-isolated-session`、干净基线 `fcf0edca41ed2eb68110fc48cdb3251eed3a45ac` 修复测试前提并做行为保持重构。详见[本轮交付](../deliveries/64-interactive-terminal/isolated-session-2026-11-06/README.md)。
+
+75 正常完整 hook 中，公开自身 session 测试实际因 EPERM 失败；原始日志逐字节复制并保留 SHA。本次没有保存到导致该次 EPERM 的具体 PID，不作身份推断。测试直接查询 Codex 的 ambient session，可能包含不可读成员；生产 API 传播权限错误是既定 fail-closed 契约。本树未改动版本这次恰好 PASS，保留记录但不当有效 RED。
+
+公开自查现由父持有的 Child 在 `setsid` 后 exec 实际 test harness，子探针断言 `SID == PID` 并调用实际 `session_members`；父核对临时证明文件排除零命中。另保留已知有限子 session 阳性，两者自然 wait，枚举列表只用于断言。顶层 ignored helper 只由父显式执行，ignored 不计通过。隔离副本精确撤销非正 PID 过滤后，真实父入口因原 API 的 EPERM 失败，标准 compare 为 KILLED；恢复 SHA 并 touch 后通过。
+
+`signal_process` 与 `signal_process_group` 共用一个私有纯 `signal_error(io::Error) -> io::Result<bool>`；API、参数保护和原成功分支不改。纯分类覆盖 ESRCH=false、EPERM／EINVAL／EIO 原 errno 与无 errno 错误；现有有限 Child 的真实 TERM／拒绝回归保持，另补同一有限独立组 Child TERM 的真实 SIGTERM 结果。没有向缺失、已回收、可能复用或无归属 PID 发信号。此项是 refactor，无原始 RED；旧 ESRCH 存活记录保持原字节，新 false→true 及 ==→!= 均由纯分类失败和标准 compare KILLED 证明，不冒充 OS 缺 PID 信号调用。
+
+10 项定向覆盖通过、1 helper 顶层 ignored；覆盖率只插桩本 crate 与测试，不 cold 全依赖。改动产品函数 CRAP：新分类 2.0、单进程信号 5.0、组信号 6.6；测试夹具最高 2.7。dryer ≥0.8 无重复；mutator 仅选新分类两点，两个标准比较复核均 KILLED。首次 canonical symlink 入口未执行、无回执，保留为 INVALID 并在新目录重做。原 49 位点矩阵、原 S 与各次原始归档不改。
+
+正常代码提交 `d5c0920e68a43c66c2a50fd456271460bcb7b9ba` 的完整 pre-commit `pnpm check` PASS，保持内部 4 线程并发、`CARGO_INCREMENTAL=0`、`CARGO_BUILD_JOBS=2`。Desktop Rust 769／0／18 ignored；Rust 全 Workspace 合计 898／0／22 ignored；ignored 不计通过。放行暂存树与提交树同为 `8882c015f6d5eb54e04846be78bdbc4d55ebbde3`，产品输入检查前后相同，覆盖源码与提交字节一致。原始输出、绑定和最终只读审计见本轮交付 `checks/normal-hook-binding.json`、`pre-commit-code.txt`、`post-hook-process-audit.json`；可读 cwd／本树 executable 范围无本树 PPID1 残留，没有手工清理信号。无 ENOSPC，正常本地提交无 Co-Authored-By。后续纯记录归档复用此门禁。
+
+State 保持 open，待独立 merger 与协调者核对。无迁移、协议或公共接口变化；未推送、未写 GitHub、未合 main，未操作 GUI、真实模型、Keychain、签名、TCC 或默认宿主数据。

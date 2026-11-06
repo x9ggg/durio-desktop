@@ -1,0 +1,140 @@
+{
+  "rustTotal": {
+    "passed": 898,
+    "failed": 0,
+    "ignored": 22
+  },
+  "rustResults": [
+    {
+      "passed": 769,
+      "failed": 0,
+      "ignored": 18
+    },
+    {
+      "passed": 33,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 11,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "failedTestLines": [],
+  "nodeSummaries": [
+    "apps/desktop test: ℹ tests 324",
+    "apps/desktop test: ℹ pass 324",
+    "apps/desktop test: ℹ fail 0",
+    "apps/desktop test: ℹ skipped 0",
+    "packages/gateway test: ℹ tests 48",
+    "packages/gateway test: ℹ pass 48",
+    "packages/gateway test: ℹ fail 0",
+    "packages/gateway test: ℹ skipped 0",
+    "ℹ tests 106",
+    "ℹ pass 106",
+    "ℹ fail 0",
+    "ℹ skipped 0"
+  ],
+  "hookStatus": "PASS"
+}

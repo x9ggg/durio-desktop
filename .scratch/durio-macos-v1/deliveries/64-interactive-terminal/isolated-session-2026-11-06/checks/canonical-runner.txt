@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/scripts/canonical-isolated.py", line 50, in <module>
+    baseline = run(directory, "baseline", test, "green")
+  File "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/scripts/canonical-isolated.py", line 33, in run
+    receipt = json.loads((directory / tag / "receipt.json").read_text())
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 787, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/isolated-session-2026-11-06/checks/canonical/positive-pid-filter/baseline/receipt.json'

@@ -1,0 +1,10 @@
+{
+  "timestamp": "2026-11-06T06:41:45.600207+00:00",
+  "scope": "/Users/nineofour/.codex/worktrees/durio-p1-fix-64-isolated-session/Durio-desktop",
+  "ppid1Count": 934,
+  "cwdReturned": 630,
+  "lsofExit": 1,
+  "matchingOwnedTreeProcesses": [],
+  "signalsSent": [],
+  "limitation": "只检查ps可读的PPID1、本树executable或返回cwd；不可读cwd及系统tmp中未知身份不在可证明范围，不证明全机无孤儿。"
+}
