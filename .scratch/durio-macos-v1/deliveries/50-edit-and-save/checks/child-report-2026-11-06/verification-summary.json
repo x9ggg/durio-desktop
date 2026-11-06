@@ -1,0 +1,69 @@
+{
+  "baseCommit": "5f48b50fc7c59b00c722a27407930c65f76bc388",
+  "changedInputsBetweenRedAndGreen": [
+    "apps/desktop/src-tauri/src/editor/tests.rs"
+  ],
+  "redSourceSha256": "de99c30046a3be1d58fd05cf86f2ce857409b6fddedb3a52bec3b9468f849fe2",
+  "greenSourceSha256": "8034f63a5fc7edc7640d0187e62207acb410b8dd6241ccaf944432c9ed04dd2c",
+  "checks": [
+    {
+      "name": "red-threads-1",
+      "verdict": "TEST_FAILED",
+      "receiptSha256": "9e72e93867ae489cdd5a4cd36c51b9291c9e187d9ec8201fc4821541bf734ac2",
+      "startedAt": "2026-11-06T04:14:52.704Z",
+      "finishedAt": "2026-11-06T04:15:34.707Z",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards": "failed"
+      },
+      "allArtifactHashesMatch": true,
+      "inputsStable": true
+    },
+    {
+      "name": "green-threads-1",
+      "verdict": "PASS",
+      "receiptSha256": "9ded0b68cb1c8837e257106134b078cc0a02d5b7d50fbf3bdfd62333727c79cc",
+      "startedAt": "2026-11-06T04:15:53.779Z",
+      "finishedAt": "2026-11-06T04:16:03.251Z",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards": "passed"
+      },
+      "allArtifactHashesMatch": true,
+      "inputsStable": true
+    },
+    {
+      "name": "green-threads-4",
+      "verdict": "PASS",
+      "receiptSha256": "d6cd239083e14b618d632835c79ac935dd4ce26ea1d1a546085abbf7df8a1975",
+      "startedAt": "2026-11-06T04:16:25.501Z",
+      "finishedAt": "2026-11-06T04:16:28.660Z",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards": "passed"
+      },
+      "allArtifactHashesMatch": true,
+      "inputsStable": true
+    }
+  ],
+  "fullNormalHook": "pending coordinator serial release",
+  "productChanges": 0,
+  "newTests": 0,
+  "mutationsExecuted": 0,
+  "mutationConclusion": "N/A: only test stdout formatting changed; tool skips test paths; no product KILLED claim"
+}

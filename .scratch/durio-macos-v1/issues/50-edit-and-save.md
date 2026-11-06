@@ -155,3 +155,11 @@ Updated: 2026-11-06（整合复核完成，再次关闭）
 
 - 正常宿主入口已覆盖打开与可编辑字节数上限、图片显式文本打开与保存保护、WebP 头分类、NUL 与 0x01 的区分。61 个基线用例通过，7 个原存活均由对应断言杀死。[逐项结果](../deliveries/50-edit-and-save/checks/sweep-fix-1/RESULT.md)。
 - Merger 回读 7 份 compare 和 145 个输入的哈希；最终代码 hook 的完整 `pnpm check` 通过。原生编辑和保存验收沿用同一产品实现的既有证据；图片头夹具证明分类，不扩展为图像解码验收。[合并核对](../deliveries/50-edit-and-save/checks/merge-sweep-fix-1/merge-result.json)。
+
+## Test helper repair（2026-11-06，child 报告行边界）
+
+分支 `codex/p1-fix-50-child-report`，基线 `5f48b50fc7c59b00c722a27407930c65f76bc388`。本轮只在既有 `save_cut_short_child_process` 的报告格式串开头加入换行，保证单线程 libtest 的同行前缀不会遮住 `OUTCOME` 行首；父解析、RLIMIT_FSIZE、保存行为与产品代码不变。原父入口在 `RUST_TEST_THREADS=1` 下有效 RED，修复后在 1／4 下各 PASS；原始输出、回执、输入哈希与工具记录见 [RESULT.md](../deliveries/50-edit-and-save/checks/child-report-2026-11-06/RESULT.md)。
+
+完整正常 hook 待协调者串行放行后绑定暂存树／本地提交。未新增产品行为、协议或迁移，不把本轮测试辅助修复计为产品变异 KILLED；不改当前产品验收状态，也不据此重新打开或关闭本票。
+
+提交准备补充：已无重叠地快进到集成 `8c9e81a00f19a1c167088d0aaafa78875e9c81a0`，原暂存内容与 RED／GREEN 原始字节均保持；一行修复未改变。快进前后哈希见交付目录的 `pre-fast-forward-snapshot.json`／`post-fast-forward.json`。不重复已通过的定向检查，继承测试变化待完整正常 hook 核对。
