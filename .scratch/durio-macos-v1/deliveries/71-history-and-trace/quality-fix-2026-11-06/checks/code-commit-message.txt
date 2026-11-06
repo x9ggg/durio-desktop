@@ -1,0 +1,5 @@
+refactor(trace): separate usage source wording from token rows
+
+Restore ticket 71's per-function CRAP < 10 gate while preserving the current UI behavior. Extract the final/snapshot source label decision without changing unrecorded, missing/zero, field precedence, or late usage semantics.
+
+Proven by the existing runView entry tests before and after, all 324 frontend tests with c8, CRAP 8.0/3.0, dryer 0.8 with no duplicates, and 10 automatic plus 2 manually verified killed mutants. The normal pre-commit runs the required pnpm check for this staged source.

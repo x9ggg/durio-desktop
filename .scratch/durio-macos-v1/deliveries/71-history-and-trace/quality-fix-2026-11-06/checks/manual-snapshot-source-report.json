@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-71-usage-metrics/Durio-desktop/.scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/receipt.json",
+    "sha256": "10414e24fc18d08df1ed86c3d43aa82faf1ea5fea341fc237766505af0f0971c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-71-usage-metrics/Durio-desktop/.scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-snapshot-source/receipt.json",
+    "sha256": "e0fb683f5f1c3da4ce16d5c8b593274efff9ed10b9a3afa76a04512cb52a9e25"
+  },
+  "actualChanges": [
+    "apps/desktop/src/runView.ts"
+  ],
+  "failureContains": [
+    "最终用量未知 · 已知部分值来自累计快照 response.in_progress",
+    "服务商未返回 usage"
+  ],
+  "killedBy": [
+    "an interrupted attempt shows its partial usage and says the final usage is unknown"
+  ]
+}

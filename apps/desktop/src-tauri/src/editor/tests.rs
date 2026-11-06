@@ -1257,7 +1257,7 @@ async fn save_cut_short_child_process() {
     let outcome = fx.save(&file, &"new content\n".repeat(700_000), LineEnding::Lf);
     let left = std::fs::read(&path).unwrap();
     println!(
-        "OUTCOME {}",
+        "\nOUTCOME {}",
         serde_json::json!({ "outcome": outcome, "left": left })
     );
 }

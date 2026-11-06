@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-71-usage-metrics/Durio-desktop/.scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/after-refactor/receipt.json",
+    "sha256": "10414e24fc18d08df1ed86c3d43aa82faf1ea5fea341fc237766505af0f0971c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-71-usage-metrics/Durio-desktop/.scratch/durio-macos-v1/deliveries/71-history-and-trace/quality-fix-2026-11-06/checks/manual-source-priority/receipt.json",
+    "sha256": "d20a3f1ca90100f07c666953a48ee27d91263cb2677a895401488e287806e3ea"
+  },
+  "actualChanges": [
+    "apps/desktop/src/runView.ts"
+  ],
+  "failureContains": [
+    "最终 usage · 来源：response.completed",
+    "最终用量未知 · 已知部分值来自累计快照 response.in_progress"
+  ],
+  "killedBy": [
+    "the final report wins field by field; a field it leaves out keeps the partial value, marked as such"
+  ]
+}

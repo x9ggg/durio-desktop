@@ -1,0 +1,13 @@
+{
+  "recordedAt": "2026-11-06T05:48:15.322377+00:00",
+  "head": "8c9e81a00f19a1c167088d0aaafa78875e9c81a0",
+  "stagedTree": "ea37050b471b14606a216732247b144a6f725827",
+  "sourceSha256": "8034f63a5fc7edc7640d0187e62207acb410b8dd6241ccaf944432c9ed04dd2c",
+  "environment": {
+    "RUST_TEST_THREADS": "4",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "hookPath": ".githooks",
+  "scope": "normal pre-commit and complete pnpm check; no retries"
+}

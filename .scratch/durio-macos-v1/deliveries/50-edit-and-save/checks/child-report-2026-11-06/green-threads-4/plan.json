@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "durio-desktop",
+    "editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/build.rs",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "scripts/agent-checks/evidence.mjs"
+  ],
+  "expectedTests": [
+    "editor::tests::a_write_cut_short_is_reported_with_what_the_disk_holds_afterwards"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；本 worktree 本地离线 Cargo；显式 RUST_TEST_THREADS=4。原父测试经 Command::output() 管道捕获 child stdout；不直接重定向 child 到普通文件。临时合成 Workspace/数据区，无真实模型或凭证。"
+}

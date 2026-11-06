@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "terminal::tests::when_control_of_a_ready_server_is_lost_its_state_is_unconfirmed",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "scripts/agent-checks/evidence.mjs"
+  ],
+  "expectedTests": [
+    "terminal::tests::when_control_of_a_ready_server_is_lost_its_state_is_unconfirmed"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；正常 hook 第二轮出现的端口已占用失败之集中复核。所有源码、测试、依赖均未改变；临时数据、合成凭证和假上游。单次集中通过不证明端口竞争已修复。"
+}

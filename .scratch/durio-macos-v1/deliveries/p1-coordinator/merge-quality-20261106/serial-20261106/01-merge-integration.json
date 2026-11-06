@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "git",
+    "merge",
+    "--no-ff",
+    "--no-commit",
+    "53d57777a195e6f1924ca6bcd086ab0056dea18e"
+  ],
+  "exitCode": 0,
+  "recordedAt": "2026-11-06T07:12:17.417001+00:00",
+  "head": "2d074dfe5ea73c8c400b0c964f14770ff9e5f812",
+  "mergeHead": "53d57777a195e6f1924ca6bcd086ab0056dea18e",
+  "unmergedIndex": "",
+  "stagedTree": "f26385be368776f976b43db494e48315b3867dd6"
+}
