@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（同步原关闭记录、新复核结果及重开状态）
 Updated: 2026-11-06（按修正口径重开）
-Implementation commits: fa5887a9（宿主＋界面）、9b826429（补杀变异的用例，最终代码）；记录见其后的 docs 提交
+Implementation commits: fa5887a9（宿主＋界面）、9b826429（原实施补测）、48e10572（独立版本／恢复记录补测与测试接缝）；记录见各轮交付
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -91,3 +91,18 @@ Implementation commits: fa5887a9（宿主＋界面）、9b826429（补杀变异�
 - 2026-11-06：针对产品 `1d17fb81` 的 `mutator-review-retry1` 合成批次，基线与 `review.rs:474` 的 `ended_at >= captured_at → >` 变异均 39 项通过。此处使用整数毫秒，恢复记录与捕获时间相同且磁盘版本也相同时，严格大于会跳过最近写入者，影响恢复来源的显示；当前证据未显示文件内容恢复错误。详见独立 sweep 的 `summary/resume-2/review-progress-4.json` 与其原始输出。前置 62 已重开；等同批数据收齐后按入口补证。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：62 已再次关闭；59 的已知产品修复已整合但剩余归属位点仍复核，59 继续 open。按原始授权先准备与该复核独立的版本／恢复记录边界，不冒充整票就绪或关闭。使用已冻结 review.rs 的 5 个同毫秒边界，并补本票 restore/store 的修正口径结果；实际停止/未决集成结论在前置完成后核对。
+
+## Independent boundary preparation（2026-11-06，保持 open）
+
+本地代码提交：`48e1057205b9b83117a9d289d071e380ea7064c8`，分支 `codex/p1-fix-63-sweep`，起点 `81d567df9ff66d88989f32e5e519c63c28eb76df`。交付：[sweep-2026-11-06](../deliveries/63-checkpoint-restore/sweep-2026-11-06/README.md)。没有改生产构建的恢复行为；只加 `cfg(test)` after_write 接缝与七个真实入口行为场景，保留 actual put/remove，所有旧变异行原字节不变。
+
+- 验收 1 的独立预检部分：预检前父目录已只读时整批 Held，可写的其它项不先恢复。实际进程收束前置与新门控仍待最终整合核对，不由临时库 pending 字段代替。
+- 验收 2、3、5：既有冲突／非 Git／删除重命名／缺失材料／部分失败场景在 38 项 Review/Restore scope 中通过；新增重命名写后读回交错，分别改变任一侧，观察真实磁盘、Unknown、持久恢复状态与归属不确定，未冒充整批恢复。
+- 验收 4 的版本部分：五个同毫秒边界均有独立有效比较，旧接受失效与保存／恢复来源经实际 Review/Restore/Editor 入口证明。未扩大为原生／真实模型或所有 Verification 接受。
+- 71 个归属位点完成盘点：67 个有实际失败证据（适用复用与 canonical），4 个编译无效；原五个同毫秒存活和初批两个新存活全部保留，追加补测后无未解释存活。具体逐点出处见 `checks/final-site-summary.json`。
+- 38 项最终基线、恢复检查通过；正常代码提交 hook `pnpm check` PASS（RUST_TEST_THREADS=4，原始 `checks/precommit-product.txt`）。产品恢复模块 CRAP 全部 < 10，write 8.4／最高 placement 9.2，dryer 无重复；新增／改动测试辅助函数 CC ≤ 2。
+- 首次无效运行保留：两次测试枚举参数错误、新测试字段 E0609、LLVM 导出父目录缺失（38 测试已过，只复用现有 profile 重新导出）。均未伪称 RED 或变异杀死；原 TDD 偏差和原关闭记录保留。
+- 无新迁移、无协议／共享产品接口变化。共享文件为 restore.rs 的测试接缝及 restore/tests.rs；72 的 result guard／持久恢复不在本树修改，最终 merger 处理 selected/review 边界相容性。
+- 本轮为独立边界准备交付；State 继续 open，认领保留。59 收束前置、72 新守卫相容性与整票接受在最终整合时核对。未推送、未写 GitHub、未合主线，未调用真实模型，未读写真实 Keychain，未操作签名／TCC 或原生 app。
+
+- 收尾审计：原98份证据未变；首轮见本树平台测试目录sleep孤儿，任何信号前复核已自然退出，第二轮本树PPID1 cwd为0。原盘点与复核保留，未发清理信号，不据此推断新的进程收束结论。

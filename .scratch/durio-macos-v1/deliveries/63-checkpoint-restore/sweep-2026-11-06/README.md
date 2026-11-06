@@ -64,3 +64,9 @@ worktree `/Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop`
 ## 整合条件
 
 共享改动只有 `restore.rs` 的测试专用接缝与 `restore/tests.rs`。无新增迁移，无协议／共享产品接口变更；不改 72 的 result guard／持久恢复逻辑。59 真实收束前置、新 72 Review／Restore 守卫相容性与整票接受仍待 merger 核对。历史非原子跨文件恢复、外部写入窗口及原生／真实模型边界保持原声明。
+
+## 本地代码准备交付
+
+代码提交 `48e1057205b9b83117a9d289d071e380ea7064c8`；该提交 staged tree 与 `precommit-invocation.json` 相同，正常 hook `pnpm check` PASS，RUST_TEST_THREADS=4、CARGO_BUILD_JOBS=4。原始输出 `checks/precommit-product.txt`，投影 `checks/hook-summary.json`。未推送、未合主线；整票继续 open。
+
+收尾只读审计：原98份证据哈希未变，最终源码哈希全部匹配。首轮见本树平台测试目录的sleep PID70031，任何信号前复核时已自然退出；`checks/orphan-followup.json`保留ps/lsof结果。第二轮`checks/final-audit-2.json`盘点931个可见PPID1、629个可读cwd，本树为0，未发送清理信号。该观察不作为进程收束功能的新通过或失败结论。

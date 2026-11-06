@@ -15,3 +15,5 @@
 - 补测首个基线编译失败：把公开 ReviewFile.change 误写成内部 Change.kind，E0609，无测试运行，未算 RED。旧回执和该版测试源已保留，按协议字段修正后在全新 manual-followup-2 目录重跑。
 - LLVM 插桩运行38测试全部通过，但 LCOV 输出父目录未建立，报告导出失败。receipt 工具按错误字符串分类为 COMPILE_ERROR，实际编译已完成；原始stdout/stderr保留。建立输出目录后只用 llvm-cov report 导出已生成profile，不重跑确定性测试。
 - 当前LLVM报告：restore产品函数全部CRAP<10，write=8.4、最高placement=9.2；dryer无重复。新重命名测试因工具不计async测试覆盖显示CC3/CRAP12，改为两个独立字面量用例表，去掉测试内条件推导，CC2（CRAP最坏6）。生产函数与其执行路径未变，复用8.4覆盖结果；对该测试的新表结构另取38项基线/重命名canonical/恢复检查。
+- 本地代码提交 `48e1057205b9b83117a9d289d071e380ea7064c8`，staged tree 与实际提交一致，正常 pnpm check PASS（RUST_TEST_THREADS=4）；原始输出和监督身份保留。只补责任票与本交付记录，State继续open，等待最终merger核对59/72。
+- 收尾初次cwd盘点见一个平台测试目录的sleep PID70031；发信号前按PID/启动时间/cwd复核时已经退出，ps/lsof均无该PID，未发任何清理信号；原盘点与复核保留，另取第二次全量cwd盘点。仅记录观察，不据此推断新的产品收束缺陷。
