@@ -24,6 +24,7 @@ test('the gateway panel never claims Run dispatch by itself; it names what the g
     { state: 'starting' },
     failed({ kind: 'rejected', reason: { kind: 'authFailed' } }),
     { state: 'disconnected', detail: '控制通道已关闭' },
+    { state: 'restarting', detail: '退出码 3', attempt: 1, delayMs: 1000 },
   ];
   for (const status of statuses) {
     assert.equal(viewGateway(status).agent, '不可派发 Run：Gateway 未连接', status.state);
@@ -70,10 +71,24 @@ test('each failure names its cause with the observed details', () => {
       /协议不兼容.*未声明版本/,
     ],
     [{ kind: 'rejected', reason: { kind: 'malformedHello', detail: 'EOF' } }, /首帧.*EOF/],
+    [
+      { kind: 'restartsExhausted', crashes: 6, windowMinutes: 5, last: '信号 9' },
+      /5 分钟内崩溃 6 次.*不再重启.*信号 9/,
+    ],
   ];
   for (const [failure, expected] of cases) {
     const view = viewGateway(failed(failure));
     assert.equal(view.tone, 'err');
     assert.match(view.detail, expected);
   }
+});
+
+test('a restart after a crash says when it comes and that the earlier runs are not resumed by it', () => {
+  const view = viewGateway({ state: 'restarting', detail: 'Gateway 进程已退出（信号 9）', attempt: 2, delayMs: 2000 });
+
+  assert.equal(view.tone, 'active');
+  assert.equal(view.label, '重启中');
+  assert.match(view.detail, /信号 9/);
+  assert.match(view.detail, /2 秒后以新实例重启（第 2 次崩溃）/);
+  assert.match(view.detail, /断开时执行中的 Run 已结束，重启后不会恢复/);
 });

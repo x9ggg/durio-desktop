@@ -1,0 +1,41 @@
+{
+  "at": "2026-11-05T22:07:52.197256+00:00",
+  "checked": [
+    {
+      "pid": 7142,
+      "present": false,
+      "ps": ""
+    },
+    {
+      "pid": 8368,
+      "present": false,
+      "ps": ""
+    },
+    {
+      "pid": 8369,
+      "present": false,
+      "ps": ""
+    },
+    {
+      "pid": 44115,
+      "present": false,
+      "ps": ""
+    },
+    {
+      "pid": 45204,
+      "present": false,
+      "ps": ""
+    },
+    {
+      "pid": 51289,
+      "present": false,
+      "ps": ""
+    },
+    {
+      "pid": 51597,
+      "present": false,
+      "ps": ""
+    }
+  ],
+  "scope": "only known app/gateway/supervisor PIDs from this native observation; no data-area files were read"
+}

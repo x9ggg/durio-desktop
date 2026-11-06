@@ -1,0 +1,52 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                                   CC    Cov%     CRAP
+----------------------------------------------------------------------------------------------
+sources                        durio_desktop::review                        9  93.3%      9.0
+stale_files                    durio_desktop::review                        9 100.0%      9.0
+read_object                    durio_desktop::review                        8  94.1%      8.0
+reconcile_last_run             durio_desktop::store::recovery::CoreStore    8  94.4%      8.0
+left_processes                 durio_desktop::store::recovery               8 100.0%      8.0
+object_at                      durio_desktop::review                        7  82.4%      7.3
+unique_files                   durio_desktop::review                        7 100.0%      7.0
+accept                         durio_desktop::review::Review                7 100.0%      7.0
+settled                        durio_desktop::review::Review                7 100.0%      7.0
+unsettled_batches              durio_desktop::store::recovery               7 100.0%      7.0
+review_state                   durio_desktop::review                        6  94.4%      6.0
+record_result                  durio_desktop::review                        6 100.0%      6.0
+checked                        durio_desktop::review::Review                6 100.0%      6.0
+diff                           durio_desktop::review::Review                6 100.0%      6.0
+review                         durio_desktop::review::Review                6 100.0%      6.0
+baseline_side                  durio_desktop::review::Review                5  84.6%      5.1
+change_kind                    durio_desktop::review                        5 100.0%      5.0
+text_side                      durio_desktop::review                        4  71.4%      4.4
+current_side                   durio_desktop::review                        4  83.3%      4.1
+latest_writer                  durio_desktop::review                        4  93.8%      4.0
+batch_changes                  durio_desktop::review                        4 100.0%      4.0
+changes                        durio_desktop::review                        4 100.0%      4.0
+version_of                     durio_desktop::review                        4 100.0%      4.0
+end_calls                      durio_desktop::store::recovery               4 100.0%      4.0
+end_runs                       durio_desktop::store::recovery               4 100.0%      4.0
+disk                           durio_desktop::review                        3  80.0%      3.1
+accepted_change                durio_desktop::review                        3 100.0%      3.0
+object_side                    durio_desktop::review                        3 100.0%      3.0
+pair_renames                   durio_desktop::review                        3 100.0%      3.0
+batches                        durio_desktop::review::Review                3 100.0%      3.0
+texts                          durio_desktop::store::recovery               3 100.0%      3.0
+unread                         durio_desktop::review                        1   0.0%      2.0
+batch                          durio_desktop::review::Review                2 100.0%      2.0
+end_instances                  durio_desktop::store::recovery               2 100.0%      2.0
+files                          durio_desktop::review                        1 100.0%      1.0
+saved_path                     durio_desktop::review                        1 100.0%      1.0
+versions                       durio_desktop::review                        1 100.0%      1.0
+new                            durio_desktop::review::Review                1 100.0%      1.0
+store                          durio_desktop::review::Review                1 100.0%      1.0
+change                         durio_desktop::review::Settled               1 100.0%      1.0
+checking                       durio_desktop::store::recovery               1 100.0%      1.0
+pending                        durio_desktop::store::recovery               1 100.0%      1.0
+process                        durio_desktop::store::recovery               1 100.0%      1.0
+unidentified                   durio_desktop::store::recovery               1 100.0%      1.0
+batch_has_unsettled_writers    durio_desktop::store::recovery::CoreStore    1 100.0%      1.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.metrics/crap.edn

@@ -1,0 +1,21 @@
+
+running 1 test
+test run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 38088 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 38083 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart' (455765257) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:591:5:
+the real exit stays recorded and the UI says pending, but restart released Workspace writes: 失败 · 模型调用 · durio-relay API error (400): {"message":"synthetic upstream: tool result missing or not matching call_synthetic_shell-gated"} · 停止未决：1 个命令的进程收束未确认，Workspace 写入占用保持
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 741 filtered out; finished in 2.30s
+

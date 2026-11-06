@@ -52,7 +52,7 @@ pub const AGENT_STOP: &str = "Agent 请求停止";
 /// 应用退出时仍在运行的实例为何结局未知（其执行监督器随之关闭）。
 const APP_QUIT: &str = "应用退出，终端实例的执行监督器已关闭";
 /// 宿主启动时仍未记下结局的实例为何结局未知。
-const RESTARTED: &str = "宿主已重新启动，实例的结局未知";
+pub(crate) const RESTARTED: &str = "宿主已重新启动，实例的结局未知";
 /// 每个实例保留的输出上限（字节）；超出时丢弃最早的段。
 const OUTPUT_KEEP: usize = 4 * 1024 * 1024;
 /// 重启时等旧实例收束：停止宽限、强制终止后的等待，再加这点余量。
@@ -175,15 +175,8 @@ enum Starter {
 }
 
 impl Terminals {
-    /// 上次运行时仍未记下结局的实例记为丢失：它们的执行监督器已随宿主结束。
+    /// 上次运行时仍未记下结局的实例由宿主启动时的核对记为丢失（票 72，[`crate::store::CoreStore::reconcile_last_run`]）。
     pub fn new(deps: TerminalDeps) -> Arc<Self> {
-        let ended = CoreStore::lock(&deps.store).and_then(|mut s| {
-            s.end_terminals_left_by_last_run(RESTARTED)
-                .map_err(|e| e.to_string())
-        });
-        if let Err(e) = ended {
-            eprintln!("[durio] 没能把上次未结束的终端实例记为丢失：{e}");
-        }
         Arc::new(Self {
             store: deps.store,
             supervisors: deps.supervisors,
@@ -949,7 +942,13 @@ impl Follow {
         while let Some(event) = events.recv().await {
             match event {
                 Interactive::Started(process) => {
-                    self.write(|s| s.set_terminal_leader(&self.instance_id, process.leader));
+                    self.write(|s| {
+                        s.set_terminal_process(
+                            &self.instance_id,
+                            process.leader,
+                            process.started_micros,
+                        )
+                    });
                     self.watch_service(process.leader);
                     self.changed();
                 }

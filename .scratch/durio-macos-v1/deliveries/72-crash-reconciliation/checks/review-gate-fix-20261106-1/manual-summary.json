@@ -1,0 +1,86 @@
+{
+  "variants": [
+    {
+      "name": "read-guard-removed",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "d72a61c13b61b15a02187fcd727c94a121f82b45e69807474f691f7fd3fb1a24"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/manual-read-guard-removed/receipt.json",
+          "sha256": "caf4811998384be53074699c77fec0b80c0d9ec4dc08450fed1d94ea17f309d9"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/review.rs"
+        ],
+        "failureContains": [
+          "a historical result does not settle a Pending writer or permit Review acceptance"
+        ],
+        "killedBy": [
+          "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending",
+          "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending",
+          "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending"
+        ]
+      }
+    },
+    {
+      "name": "read-guard-inverted",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "d72a61c13b61b15a02187fcd727c94a121f82b45e69807474f691f7fd3fb1a24"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/manual-read-guard-inverted/receipt.json",
+          "sha256": "ce10ab325751a9e09196838b63da0f708938d1e30bd47a506df681cf370019d0"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/review.rs"
+        ],
+        "failureContains": [
+          "tool: the collected writer permits review"
+        ],
+        "killedBy": [
+          "run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected"
+        ]
+      }
+    },
+    {
+      "name": "restore-panic-restored",
+      "receipt": "TEST_FAILED",
+      "comparison": {
+        "schemaVersion": 1,
+        "verdict": "KILLED",
+        "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+        "baseline": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/manual-baseline/receipt.json",
+          "sha256": "d72a61c13b61b15a02187fcd727c94a121f82b45e69807474f691f7fd3fb1a24"
+        },
+        "mutant": {
+          "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/manual-restore-panic-restored/receipt.json",
+          "sha256": "aa60b5ce59ef4c080acb51363d4f761651e8eb5b5f29c57aede59938d646bed3"
+        },
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/restore.rs"
+        ],
+        "failureContains": [
+          "已收束的批次有结果"
+        ],
+        "killedBy": [
+          "run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease"
+        ]
+      }
+    }
+  ],
+  "restored": "PASS",
+  "sourceUnchanged": true
+}

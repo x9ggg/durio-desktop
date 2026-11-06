@@ -320,7 +320,7 @@ pub fn child_test(test: &str) -> std::process::Command {
 /// 后以 SIGKILL 结束自己（模拟宿主崩溃，或 mutator 超时强杀测试进程）。
 pub struct KilledChild {
     pub pids: Vec<u32>,
-    leftovers: Vec<PathBuf>,
+    pub leftovers: Vec<PathBuf>,
 }
 
 impl KilledChild {

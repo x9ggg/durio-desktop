@@ -1,0 +1,132 @@
+{
+  "checkedAt": "2026-11-06T02:54:49.194723+00:00",
+  "testedCodeCommit": "593148ee4e3ad4715edf36e6ed3f459da1c35937",
+  "integrationParent": "498c764e583f77412498b5899bcb25b0d0b0bf39",
+  "ticketParent": "3492eec65a96938b1427e5ba2f2588b70020f075",
+  "nonArchiveChangesSinceTestedCommit": [],
+  "unmergedPaths": [],
+  "readmeSyncEqualIntegration": {
+    ".scratch/durio-macos-v1/README.md": true,
+    ".scratch/durio-macos-v1/SYNC.md": true
+  },
+  "priorTicketDeliveryFiles": {
+    "count": 729,
+    "changed": []
+  },
+  "archivedReceipts": {
+    "count": 87,
+    "artifactMismatches": [],
+    "verdictCounts": {
+      "PASS": 40,
+      "TEST_FAILED": 45,
+      "RUNNER_ERROR": 1,
+      "COMPILE_ERROR": 1
+    }
+  },
+  "greenBindings": [
+    {
+      "receipt": "review-gate-fix-20261106-1/prior-result-green/receipt.json",
+      "verdict": "PASS",
+      "inputFiles": 242,
+      "currentInputDifferences": [
+        "apps/desktop/src-tauri/src/restore.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs"
+      ],
+      "reusedForCurrentCandidate": false,
+      "passed": 1,
+      "ignored": 0
+    },
+    {
+      "receipt": "review-gate-fix-20261106-1/restore-prepare-green/receipt.json",
+      "verdict": "PASS",
+      "inputFiles": 242,
+      "currentInputDifferences": [
+        "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs"
+      ],
+      "reusedForCurrentCandidate": false,
+      "passed": 1,
+      "ignored": 0
+    },
+    {
+      "receipt": "review-gate-fix-20261106-1/prior-contracts-green/receipt.json",
+      "verdict": "PASS",
+      "inputFiles": 242,
+      "currentInputDifferences": [],
+      "reusedForCurrentCandidate": true,
+      "passed": 5,
+      "ignored": 0
+    },
+    {
+      "receipt": "review-gate-fix-20261106-1/contracts-coverage/receipt.json",
+      "verdict": "PASS",
+      "inputFiles": 242,
+      "currentInputDifferences": [],
+      "reusedForCurrentCandidate": true,
+      "passed": 58,
+      "ignored": 0
+    }
+  ],
+  "manualComparisons": [
+    {
+      "report": "compare-read-guard-inverted.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected"
+      ]
+    },
+    {
+      "report": "compare-read-guard-removed.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending",
+        "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending",
+        "run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending"
+      ]
+    },
+    {
+      "report": "compare-restore-panic-restored.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease"
+      ]
+    }
+  ],
+  "reusedFullHook": {
+    "codeCommit": "593148ee4e3ad4715edf36e6ed3f459da1c35937",
+    "committedTree": "9174980b2212fbb0823b92549a374acd1a95eadb",
+    "sourceMatches": true,
+    "rawOutput": "review-gate-fix-20261106-1/pre-commit-1.txt",
+    "sha256": "b8682754fc09cc57bfc389a80875a17c9f1bc4bdf15da67204d9d0a159df5284",
+    "exitCode": 0,
+    "desktopRust": "test result: ok. 752 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 99.04s"
+  },
+  "requiredPassedInReusedHook": {
+    "a_ticket_72_version_33_fork_is_refused_without_changing_its_schema_or_records": true,
+    "an_unidentified_command_still_holds_the_workspace_after_a_second_host_restart": true,
+    "a_run_instance_keeps_its_writes_and_outcome_across_restarts": true,
+    "a_background_job_keeps_its_source_runs_writes_and_outcome_across_restarts": true,
+    "a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart": true,
+    "a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending": true,
+    "a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease": true,
+    "a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected": true,
+    "an_exit_before_handshake_collects_its_finite_descendant": true,
+    "an_exit_after_channel_close_collects_its_finite_descendant": true
+  },
+  "migrations": {
+    "count": 34,
+    "75": 33,
+    "72": 34,
+    "first33EqualIntegration": true,
+    "ticket72OriginalSqlUnchanged": true,
+    "newInThisMerge": 0
+  },
+  "ticket53SourceBindings": {
+    "apps/desktop/src-tauri/src/baseline.rs": true,
+    "apps/desktop/src-tauri/src/baseline/tests.rs": true
+  },
+  "reviewSince62Diff": "diff --git a/apps/desktop/src-tauri/src/review.rs b/apps/desktop/src-tauri/src/review.rs\nindex 20a2940a..c6f276bf 100644\n--- a/apps/desktop/src-tauri/src/review.rs\n+++ b/apps/desktop/src-tauri/src/review.rs\n@@ -41,6 +41,12 @@ pub fn record_result(\n     root: &Path,\n     secrets: &Redactor,\n ) -> Result<(), String> {\n+    if CoreStore::lock(store)?\n+        .batch_has_unsettled_writers(batch_id)\n+        .map_err(|e| format!(\"没能核对批次写入者的收束状态：{e}\"))?\n+    {\n+        return Err(\"写入者收束尚未确认，批次结果继续等待核对\".into());\n+    }\n     let captured = baseline::capture(root, secrets, blobs, &|_| {})\n         .map_err(|e| format!(\"批次结果内容保存失败：{e}\"))?;\n     CoreStore::lock(store)?\n@@ -240,6 +246,10 @@ pub(crate) fn batch_changes(\n     let Some((result_id, captured_at)) = &row.result else {\n         return Ok(None);\n     };\n+    // 历史结果不证明此刻已收束；与结果捕获、重启占用使用同一持久写入者事实。\n+    if store.batch_has_unsettled_writers(&row.id).map_err(unread)? {\n+        return Ok(None);\n+    }\n     let changes = changes(\n         versions(store.checkpoint_objects(&row.baseline_id).map_err(unread)?),\n         versions(store.checkpoint_objects(result_id).map_err(unread)?),\n",
+  "inspectionNotes": [
+    "First read-only audit asserted every historical GREEN matched final source; two intermediate GREEN receipts predate subsequent Restore/test additions, as shown in greenBindings. These are retained as historical loop evidence; current reuse binds the final five-test receipt, 58-test receipt and full hook. No product test failed in this merger.",
+    "Earlier exploratory rg calls encountered absent globs/no match; no code or app data was affected."
+  ]
+}

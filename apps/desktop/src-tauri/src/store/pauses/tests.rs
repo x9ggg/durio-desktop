@@ -366,6 +366,8 @@ fn upgrading_keeps_pause_and_control_records_and_the_one_open_pause_per_run_rule
         .unwrap();
     old.store.inject_failure_for_test(&format!(
         "DROP TABLE exchange_rate; DROP TABLE price_rule;
+         ALTER TABLE tool_call DROP COLUMN process_started; ALTER TABLE tool_call DROP COLUMN handed_over_at;
+         ALTER TABLE run DROP COLUMN reconciled_at;
          ALTER TABLE attempt DROP COLUMN late_usage; ALTER TABLE attempt DROP COLUMN abandoned_at;
          DROP TABLE model_service_change; DROP TABLE model_service; ALTER TABLE model_settings DROP COLUMN service_id;
          ALTER TABLE run DROP COLUMN model_source; ALTER TABLE run DROP COLUMN model_parameters;

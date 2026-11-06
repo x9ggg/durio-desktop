@@ -1,0 +1,66 @@
+
+running 7 tests
+test gateway::tests::crashes_back_off_one_two_four_eight_seconds_and_the_sixth_within_five_minutes_stops_restarting ... FAILED
+test gateway::tests::crashes_older_than_the_window_no_longer_count ... FAILED
+test gateway::tests::crashing_again_and_again_stops_at_the_limit_and_degrades_without_another_launch ... FAILED
+test gateway::tests::shutting_down_while_waiting_to_restart_returns_promptly_and_launches_nothing_more ... FAILED
+test gateway::tests::a_gateway_that_crashes_after_connecting_is_restarted_after_the_backoff_as_a_new_instance ... FAILED
+test gateway::tests::a_gateway_that_never_connected_is_not_restarted ... ok
+test gateway::tests::a_real_gateway_killed_with_sigkill_is_restarted_as_a_new_instance ... FAILED
+
+failures:
+
+---- gateway::tests::crashes_back_off_one_two_four_eight_seconds_and_the_sixth_within_five_minutes_stops_restarting stdout ----
+
+thread 'gateway::tests::crashes_back_off_one_two_four_eight_seconds_and_the_sixth_within_five_minutes_stops_restarting' (352768568) panicked at apps/desktop/src-tauri/src/gateway.rs:70:9:
+not implemented: 票 72：崩溃计数与退避
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- gateway::tests::crashes_older_than_the_window_no_longer_count stdout ----
+
+thread 'gateway::tests::crashes_older_than_the_window_no_longer_count' (352768569) panicked at apps/desktop/src-tauri/src/gateway.rs:70:9:
+not implemented: 票 72：崩溃计数与退避
+
+---- gateway::tests::crashing_again_and_again_stops_at_the_limit_and_degrades_without_another_launch stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1acfa-1107-77c7-ae65-bc2281dfaa06", pid: 99469, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [] } }
+[durio] gateway status: Disconnected { detail: "控制通道已关闭" }
+[durio] gateway 进程组 99469 收束：OnTerminate
+
+thread 'gateway::tests::crashing_again_and_again_stops_at_the_limit_and_degrades_without_another_launch' (352768570) panicked at apps/desktop/src-tauri/src/gateway.rs:2128:14:
+called `Result::unwrap()` on an `Err` value: RecvError(())
+
+---- gateway::tests::shutting_down_while_waiting_to_restart_returns_promptly_and_launches_nothing_more stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1acfa-110c-7268-845a-f69725db3543", pid: 99497, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [] } }
+[durio] gateway status: Disconnected { detail: "控制通道已关闭" }
+[durio] gateway 进程组 99497 收束：OnTerminate
+
+thread 'gateway::tests::shutting_down_while_waiting_to_restart_returns_promptly_and_launches_nothing_more' (352768571) panicked at apps/desktop/src-tauri/src/gateway.rs:2128:14:
+called `Result::unwrap()` on an `Err` value: RecvError(())
+
+---- gateway::tests::a_gateway_that_crashes_after_connecting_is_restarted_after_the_backoff_as_a_new_instance stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1acfa-1111-7647-ba05-844916f69793", pid: 99520, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [] } }
+[durio] gateway status: Disconnected { detail: "控制通道已关闭" }
+[durio] gateway 进程组 99520 收束：OnTerminate
+
+thread 'gateway::tests::a_gateway_that_crashes_after_connecting_is_restarted_after_the_backoff_as_a_new_instance' (352768564) panicked at apps/desktop/src-tauri/src/gateway.rs:2128:14:
+called `Result::unwrap()` on an `Err` value: RecvError(())
+
+---- gateway::tests::a_real_gateway_killed_with_sigkill_is_restarted_as_a_new_instance stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1acfa-1105-71c7-a78f-b8cab00080fd", pid: 99461, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway status: Disconnected { detail: "控制通道已关闭" }
+[durio] gateway 进程组 99461 收束：OnTerminate
+
+thread 'gateway::tests::a_real_gateway_killed_with_sigkill_is_restarted_as_a_new_instance' (352768567) panicked at apps/desktop/src-tauri/src/gateway.rs:2128:14:
+called `Result::unwrap()` on an `Err` value: RecvError(())
+
+
+failures:
+    gateway::tests::a_gateway_that_crashes_after_connecting_is_restarted_after_the_backoff_as_a_new_instance
+    gateway::tests::a_real_gateway_killed_with_sigkill_is_restarted_as_a_new_instance
+    gateway::tests::crashes_back_off_one_two_four_eight_seconds_and_the_sixth_within_five_minutes_stops_restarting
+    gateway::tests::crashes_older_than_the_window_no_longer_count
+    gateway::tests::crashing_again_and_again_stops_at_the_limit_and_degrades_without_another_launch
+    gateway::tests::shutting_down_while_waiting_to_restart_returns_promptly_and_launches_nothing_more
+
+test result: FAILED. 1 passed; 6 failed; 0 ignored; 0 measured; 694 filtered out; finished in 4.98s
+

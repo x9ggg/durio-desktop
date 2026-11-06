@@ -246,7 +246,9 @@ impl Restore {
         request: &RestoreChanges,
     ) -> Result<Result<Vec<Change>, RestoreRefusal>, String> {
         let store = CoreStore::lock(&self.store)?;
-        let (changes, _) = review::batch_changes(&store, row)?.expect("已收束的批次有结果");
+        let Some((changes, _)) = review::batch_changes(&store, row)? else {
+            return Ok(Err(RestoreRefusal::NotSettled));
+        };
         if request.scope == AcceptScope::Batch {
             return Ok(if changes.is_empty() {
                 Err(RestoreRefusal::InvalidRequest)

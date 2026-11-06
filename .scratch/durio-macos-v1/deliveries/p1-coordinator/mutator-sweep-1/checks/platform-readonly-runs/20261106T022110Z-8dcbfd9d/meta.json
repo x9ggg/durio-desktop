@@ -1,0 +1,14 @@
+{
+  "library_root": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop",
+  "source_before_sha256": "083e543467306adcb864124845533472045a767daab8e74e51c11d51ac992a8f",
+  "fixture_sha256": "cad161e6278713559a7b19be6a8552984ed6efb89df97bf22336d8c2b3f1b88b",
+  "platform_rlib": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/libdurio_platform.rlib",
+  "platform_rlib_sha256": "9f645518b7e0a25715deccb142874bfcb1df21ba0da568655426c2ea02779075",
+  "platform_fresh": false,
+  "core_limit": [
+    0,
+    9223372036854775807
+  ],
+  "raw": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/platform-readonly-runs/20261106T022110Z-8dcbfd9d",
+  "scope": "readonly API only; no returned PID used for cleanup"
+}

@@ -148,6 +148,36 @@ impl CoreStore {
         Ok(())
     }
 
+    /// 票 72：命令交给执行监督器之前记下交出（`handed` 为 false 时清除：暂停而没有交出）；只对执行中的 ToolCall。
+    pub fn mark_tool_handed_over(
+        &mut self,
+        tool_call_id: &str,
+        handed: bool,
+    ) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE tool_call SET handed_over_at = CASE WHEN ?2 THEN ?3 END
+             WHERE id = ?1 AND state = 'running'",
+            params![tool_call_id, handed, now_millis()],
+        )?;
+        Ok(())
+    }
+
+    /// 票 72：启动回报到达：记下命令进程的组长与它的启动时刻（微秒；读不到为 None）；只对执行中的 ToolCall。
+    pub fn set_tool_call_process(
+        &mut self,
+        tool_call_id: &str,
+        leader: u32,
+        started_micros: Option<u64>,
+    ) -> rusqlite::Result<()> {
+        write_process(
+            &self.conn,
+            "UPDATE tool_call SET process_leader = ?2, process_started = ?3
+             WHERE id = ?1 AND state = 'running'",
+            tool_call_id,
+            (leader, started_micros),
+        )
+    }
+
     /// 记录 ToolCall 的结束事实；只对执行中的 ToolCall 生效，未生效时报错（结果不得冒充已记录）。
     pub fn finish_tool_call(
         &mut self,
@@ -267,6 +297,17 @@ pub(super) fn finish_call(
     if changed != 1 {
         return Err(rusqlite::Error::QueryReturnedNoRows);
     }
+    Ok(())
+}
+
+/// 票 72：按 `sql`（参数：身份、组长、启动时刻）记下命令进程的组长与它的启动时刻（微秒）。
+pub(super) fn write_process(
+    conn: &rusqlite::Connection,
+    sql: &str,
+    id: &str,
+    (leader, started_micros): (u32, Option<u64>),
+) -> rusqlite::Result<()> {
+    conn.execute(sql, params![id, leader, started_micros.map(|s| s as i64)])?;
     Ok(())
 }
 

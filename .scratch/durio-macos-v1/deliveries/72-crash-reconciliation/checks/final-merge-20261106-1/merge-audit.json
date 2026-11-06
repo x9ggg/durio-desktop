@@ -1,0 +1,400 @@
+{
+  "createdAt": "2026-11-06T02:17:32.559477+00:00",
+  "ticketHead": "6b0ec7712a8b25a6be1c13922ddf74edecad7dd0",
+  "incomingHead": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+  "unmergedPaths": [],
+  "changedProductsFromTicket": [
+    "apps/desktop/src-tauri/src/review/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs"
+  ],
+  "allOtherTrackedProductsMatchTicket": true,
+  "reviewTestsMatchIncoming": true,
+  "migrations": {
+    "count": 34,
+    "incomingPrefixExact": true,
+    "75": 33,
+    "72": 34,
+    "newMigrations": 0,
+    "storeSourceMatchesTicket": true
+  },
+  "tracker": {
+    ".scratch/durio-macos-v1/README.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "3d19dc2dc85e2913b1f027959535cd5c4035a1b9e741bc72593fae29bfadd6cd"
+    },
+    ".scratch/durio-macos-v1/SYNC.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "c0f2ff1a427130b7c98438d34456f5e9038f348302858c70306b3302c3ae160c"
+    },
+    ".scratch/durio-macos-v1/issues/02-scope-and-stages.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "2df66512612bafcb41cbc507893e02f86885230d04b82beb1944a1ea4bc1634d"
+    },
+    ".scratch/durio-macos-v1/issues/03-domain-identities.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "26bacd0ae173dc86a2c2933a98ac6611dfa9e2146ecb0c1595da0c1d2a23e2d1"
+    },
+    ".scratch/durio-macos-v1/issues/04-provider-capabilities.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "a06deca48822060c36fc4cc868eaab751cf91ee827fa7465d668ca993e1518a6"
+    },
+    ".scratch/durio-macos-v1/issues/05-langgraph-runtime.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "d1b450f1b01490485ce95e12b0a6502d228952ab1a71f974c728db183a008eeb"
+    },
+    ".scratch/durio-macos-v1/issues/06-desktop-host.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "5b0148f52bf3d1c433744e43d968807626fe773d73ef7aaad627e024c8c6ed42"
+    },
+    ".scratch/durio-macos-v1/issues/07-agent-gateway.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "03c81a3f983756d62f989331e20e9dfbf4fa191e5c5a2011300fb5820200b03b"
+    },
+    ".scratch/durio-macos-v1/issues/08-security-boundaries.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "37f2048c182e0fcd741c2acff6ff8c44dd3138b7796cd48ef0da008393a2b9f8"
+    },
+    ".scratch/durio-macos-v1/issues/09-file-git-recovery.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "3ec76d321f236a02fab2c4cd46966e874e1f89535093ae90c16b5723630e9b21"
+    },
+    ".scratch/durio-macos-v1/issues/10-execution-lifecycle.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "e5671a2424c510a40a89d8bd9ab576eb32d202aaade16b41fdb903b706ca1b5c"
+    },
+    ".scratch/durio-macos-v1/issues/11-trace-and-usage.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "d9c30186bc68d380b47b15199a616a0ecb5ee9ee42bd085ce52b671418d97efe"
+    },
+    ".scratch/durio-macos-v1/issues/12-verification.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "220dff274dd73c8f96f40d585dc2ddf1126f59881fc129f18e2ca379c4aa6109"
+    },
+    ".scratch/durio-macos-v1/issues/13-evals.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "044ec8b4a8ac015f7b3ed460d0ce9f483488367437ba3c7bd04ec9bb5cd2b1ce"
+    },
+    ".scratch/durio-macos-v1/issues/14-multi-agent.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "5b4edd101c0e5303fe6ea8bff94c0b33e42c85342913bf9d821dd89548c6c647"
+    },
+    ".scratch/durio-macos-v1/issues/15-model-services.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "5307f557fd9fd7765ded13e254470da9268ad0d7a6134f1ba32333971b02fcc0"
+    },
+    ".scratch/durio-macos-v1/issues/16-extensions.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "f8f0a59a646b12b8bc168b4e6c423dba94c0ee286f97dce69510798e60fdd273"
+    },
+    ".scratch/durio-macos-v1/issues/17-codebase-intelligence.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "ee16a62985d95067ae569366010845e54f9e2e9410adfb5448119fc1d2b15bc8"
+    },
+    ".scratch/durio-macos-v1/issues/18-project-memory.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "37176cfea88b0b7a91f0ac8a24239e7550f6cb4941ae6c933aa722b6ec7b1cd0"
+    },
+    ".scratch/durio-macos-v1/issues/19-storage.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "9f64b596f86ad1c3657861874d743ad0297bc43838ccb9d2bd131e7e27d444ad"
+    },
+    ".scratch/durio-macos-v1/issues/20-workbench-prototype.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "77a256f9abd15e430a8a7430f7c645415bd88edfad1a23d3492adc413f154f55"
+    },
+    ".scratch/durio-macos-v1/issues/21-macos-deployment.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "851fcfa984782bcf92c4bb3478c72bcedf59b2b97d716288e197a52c5176f70c"
+    },
+    ".scratch/durio-macos-v1/issues/22-project-workbench.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "4f35ee8c11c3d1df2df8ea310470d850072c4121a18a72073c14778bd2530e94"
+    },
+    ".scratch/durio-macos-v1/issues/23-quality-and-acceptance.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "dd0d9a21f93497cc1387dde05598e730fb2030baa6710cf52c8a6fd9e7177bcc"
+    },
+    ".scratch/durio-macos-v1/issues/24-isolation-research.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "3710d8aceb3fc81991b2d490a9d99f4a3ffae7a5ed4e206b3e9f7fd3a14d6822"
+    },
+    ".scratch/durio-macos-v1/issues/25-isolation-route.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "893271abccc6d43df3801a765c86e49501dc23118d7167ac35d578cc4ffbdf41"
+    },
+    ".scratch/durio-macos-v1/issues/26-embedding-service-research.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "299e00c1a18f49e97bb3c8d98e119099049a1d5af415573a790a4eaa9f56601e"
+    },
+    ".scratch/durio-macos-v1/issues/27-ts-js-engine-research.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "12954bec148cf809daf0e8dd3720d68172bd5b90d5b86a22c30b00a38877f46b"
+    },
+    ".scratch/durio-macos-v1/issues/28-workbench-prototype-round-2.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "dc82d7ebb6c7c8c01902633d6fce44adeb44509191c33935f4b3c6a40b9b1c94"
+    },
+    ".scratch/durio-macos-v1/issues/29-isolation-boundary-prototype.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "048d132b28abb59b7f24a7795509bb1accc23c2e4f7114ed24ff869be58ce252"
+    },
+    ".scratch/durio-macos-v1/issues/30-webview-platform-facts.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "53050065866efe2e97a30ca797acb2ec2c98df60a8b1a3a58ca3f683d91ab374"
+    },
+    ".scratch/durio-macos-v1/issues/31-signing-and-bundled-binaries-research.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "fb1bdaf8e3dfb987e56cc63fad70770f67a4e3394b8d97070da65a5dd63da2d2"
+    },
+    ".scratch/durio-macos-v1/issues/32-bundled-binary-signing-pipeline.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "4dcfde9c1e0b653ee623bf7b0c06d30276a50c0fc7947f837305c21b05073b91"
+    },
+    ".scratch/durio-macos-v1/issues/33-execution-volume-boundary-prototype.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "ad0480fc8d9b2cbbe8aed54d028cd75189d30d68358060dff4b314eca83dd8dc"
+    },
+    ".scratch/durio-macos-v1/issues/34-endpoint-security-entitlement-request.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "824883cb47e7e9c398587336b11991decd3c04f84704c6ae8dda38e67ac1489a"
+    },
+    ".scratch/durio-macos-v1/issues/35-descendants-client-research.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "d7c96513bcd7b2529730ab12587855c62955f38b06f622c8fee7980040cc776f"
+    },
+    ".scratch/durio-macos-v1/issues/36-descendants-client-prototype.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "3e54c3079868ad6ded8c369edb1fc068c15f2d4164cf841cff4e8312b871de70"
+    },
+    ".scratch/durio-macos-v1/issues/37-parse-level-engine-resource-prototype.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "5351a9ca2c235266e91a33696c42637c936f0c95ad0d98ebcffd2d7130cf1204"
+    },
+    ".scratch/durio-macos-v1/issues/38-embedding-service-selection.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "3c1c2da18881677d16f54d9150dd59d2919a1882ce2152c6aecbf635a79be55d"
+    },
+    ".scratch/durio-macos-v1/issues/39-execution-volume-image-backup-and-recovery.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "498db64b874454b780837e9756e5a59469fc93fd1eeef959653bf6792daf7313"
+    },
+    ".scratch/durio-macos-v1/issues/40-scope-and-acceptance-consolidation.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "0e040f1243fd0435de0fa2587a3a643c7ee5dca78fa33ff55ff2725eb5142c20"
+    },
+    ".scratch/durio-macos-v1/issues/41-git-operations-surface.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "ae988b416e2bdfb8802099b5ef94f124a183ee26d4c77e9561f42d6c40897601"
+    },
+    ".scratch/durio-macos-v1/issues/42-p0-skeleton.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "3f1f33cc2ee5a2ca63819061c6acdff4963bbe8f5bdd3dabea576f5f029e2b53"
+    },
+    ".scratch/durio-macos-v1/issues/43-desktop-gateway-connection.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "c15cfb8b385115c9d21a101060ed38b93f78fc24d64333db86724157a3eea9ae"
+    },
+    ".scratch/durio-macos-v1/issues/44-pi-reply-and-trace.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "6148c1f937516bb9cd22dcd93d13037422bbcb1213c766848addbea4a61b00a6"
+    },
+    ".scratch/durio-macos-v1/issues/45-host-shell-tool-roundtrip.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "d0902302d6f83c78c89bc166d63c4cdf6248cb7eeb04f52972dde5929d07442a"
+    },
+    ".scratch/durio-macos-v1/issues/46-opendesign-p0-acceptance.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "24ebef39e08668b2cffe50fb049b7353c31d16f67fa7bdf432730c0c7b1ba42d"
+    },
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564"
+    },
+    ".scratch/durio-macos-v1/issues/48-upgrade-snapshot.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "6eb77e2ae50a11ab81904335bf4bf4d792e6c97c130fdf716d703cd712685de5"
+    },
+    ".scratch/durio-macos-v1/issues/49-open-workspace.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "412e72cf1e0e7938c8230e9437ea6590106d1f78f18dc7b28dba268311425aaa"
+    },
+    ".scratch/durio-macos-v1/issues/50-edit-and-save.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "e1cb4a933f98ecebeecfac05a3b81984b9a2b504c5c98d983ccf5d7b0ed059e6"
+    },
+    ".scratch/durio-macos-v1/issues/51-buffer-and-external-changes.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "6e07cd300cac031330c7d875f46194996ecb382b24fe92f50b7526b7cee64db2"
+    },
+    ".scratch/durio-macos-v1/issues/52-file-tree-and-search.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "3632c7b1bf5104da61d8b538492eeab8dd4111a1eda4e3f0c7ff814f4d75e754"
+    },
+    ".scratch/durio-macos-v1/issues/53-change-batch-baseline.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "765910a26c0f20f093d5c676ce5366317b50df5339665e0f35a90b73ad33f3bc"
+    },
+    ".scratch/durio-macos-v1/issues/54-register-toolchain.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "3c91a84161df90d434f0b3c85b6a7617f40accde573efe7eae2531abdeccec30"
+    },
+    ".scratch/durio-macos-v1/issues/55-authorized-seatbelt-command.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "d55a99fa83619ec3f30c391621b8049b1b4b90ee41c3d8aa16bdae31448a7adb"
+    },
+    ".scratch/durio-macos-v1/issues/56-durable-command-replay.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "54e3521c7322edaa5ce22905d8c23fa8b83d32e72c8d4fac61034f0ed18b6082"
+    },
+    ".scratch/durio-macos-v1/issues/57-scoped-approvals.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "379d687f5f06832fa4d331fbc23df7a5c37dc07e68e5f18e531dff3f3bb38ba1"
+    },
+    ".scratch/durio-macos-v1/issues/58-pause-and-resume.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "1ad570342e82fda266cae7085a4a72e993f833cbdca512bddea3cc134bc970a5"
+    },
+    ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "1417146453780805126455f15b3176624b416c8d177bef4c88435eedad369a89"
+    },
+    ".scratch/durio-macos-v1/issues/60-turn-context-snapshots.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "81ce572432950ceac15a6e6b73013aa11b43021a38226073211aeb321dbd87e0"
+    },
+    ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "2a5922605e8cce9bdbbe46711a27fda3495643a8966cdfc2e84aa9335bdd03d3"
+    },
+    ".scratch/durio-macos-v1/issues/62-version-bound-review.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "b7022304012970284984b415ddf4c62bf0b78aeffe9c571fac9f751c0b0c7edb"
+    },
+    ".scratch/durio-macos-v1/issues/63-checkpoint-restore.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "08b1439f6a4519da2f4f10261b08beb56dd0567094c769922a133c510fc482ec"
+    },
+    ".scratch/durio-macos-v1/issues/64-interactive-terminal.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "8170007f45c46e873be824d7709a89ce25254cb08bd4f3af274d3bbb28c86624"
+    },
+    ".scratch/durio-macos-v1/issues/65-development-server.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "1f9c3525851f32f897b8901370c3cfab2530e6acf3acafaaffd7df8a7d34b6a7"
+    },
+    ".scratch/durio-macos-v1/issues/66-background-job-handoff.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "7d2533e22ada7a245e6302323e214f6010c26b74e91b663f0543f223deca5e14"
+    },
+    ".scratch/durio-macos-v1/issues/67-verification-plan.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "7b0141bda0579333451dda0182e818b99cab8f1d93f72fab67edd7c528129f59"
+    },
+    ".scratch/durio-macos-v1/issues/68-verification-and-bounded-repair.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "d8cb945d960beba9a1bdd6965f3884c031c91c49cdc700f926e7c67e57dd5ca0"
+    },
+    ".scratch/durio-macos-v1/issues/69-model-settings-keychain.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "4bc6d487e3c5a7fa4bda7e314d04f5b88bfff876399315e35f25aecc6a7be04d"
+    },
+    ".scratch/durio-macos-v1/issues/70-model-send-policy.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "055f9ece9877295e9ee650260c04a017943c56be0827a2f1cf49a2b7a06bd856"
+    },
+    ".scratch/durio-macos-v1/issues/71-history-and-trace.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "9459ba529fe830f9395ce038ee4d14c4d84f4a028c3eefdb0e79fb1385d8150f"
+    },
+    ".scratch/durio-macos-v1/issues/72-crash-reconciliation.md": {
+      "matches": "6b0ec7712a8b25a6be1c13922ddf74edecad7dd0",
+      "sha256": "ece43095edc4a5facd554ab2f62842d13280dab088bb168e8c4d7e75e035f34b"
+    },
+    ".scratch/durio-macos-v1/issues/73-window-and-quit.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "2374474a613a3683f265e8f4b83111bfe495b3b37947aaa79de896c5ead7d192"
+    },
+    ".scratch/durio-macos-v1/issues/74-tier-a-development-build.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "c5f7276b351a7b924b67f9370b6cc73e3d537dbe80149d5f26579746d21f4e19"
+    },
+    ".scratch/durio-macos-v1/issues/75-usage-cost-and-results.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "6e158e373dd4dcf9858dbc820668f98d5d8c7d61c1ce5470c9836229b54237fe"
+    },
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": {
+      "matches": "81d567df9ff66d88989f32e5e519c63c28eb76df",
+      "sha256": "4cb66eac600c0ca6aa8f1e7e7f2e56688449788c8af10dd27b3dfaa1e506af2e"
+    }
+  },
+  "oldEvidenceArtifacts": [
+    {
+      "path": "checks/restart-fix-20261106-1/migration-entry",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "artifactsVerified": true
+    },
+    {
+      "path": "checks/restart-fix-20261106-1/recovery-green-4",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "artifactsVerified": true
+    },
+    {
+      "path": "checks/gateway-adaptation-20261106-1/coverage-contract-green",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "artifactsVerified": true
+    },
+    {
+      "path": "checks/merge-20261106-1/upgrade-fixtures",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "artifactsVerified": true
+    },
+    {
+      "path": "checks/merge-20261106-1/real-exit-pending-red",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "artifactsVerified": true
+    },
+    {
+      "path": "checks/merge-20261106-1/continuous-restart-red-3",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "artifactsVerified": true
+    }
+  ],
+  "limits": "No GUI, actual default AppDataArea, real models/credentials, Keychain, signatures, TCC, remote or mainline accessed. Old incident and failed evidence retained. A/B unresolved; 72 open; 73 blocked."
+}

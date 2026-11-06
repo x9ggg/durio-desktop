@@ -109,13 +109,19 @@ impl CoreStore {
         insert_instance(&self.conn, instance)
     }
 
-    /// 命令进程已启动：记下它的组长。
-    pub fn set_terminal_leader(&mut self, instance_id: &str, leader: u32) -> rusqlite::Result<()> {
-        self.conn.execute(
-            "UPDATE terminal_instance SET process_leader = ?2 WHERE id = ?1",
-            params![instance_id, leader],
-        )?;
-        Ok(())
+    /// 命令进程已启动：记下它的组长与组长的启动时刻（微秒；读不到为 None，票 72）。
+    pub fn set_terminal_process(
+        &mut self,
+        instance_id: &str,
+        leader: u32,
+        started_micros: Option<u64>,
+    ) -> rusqlite::Result<()> {
+        super::tools::write_process(
+            &self.conn,
+            "UPDATE terminal_instance SET process_leader = ?2, process_started = ?3 WHERE id = ?1",
+            instance_id,
+            (leader, started_micros),
+        )
     }
 
     /// 开发服务器的实例首次核对到就绪：记下实际监听地址与时刻；已记过的不改写。
@@ -282,15 +288,6 @@ impl CoreStore {
             .unwrap()
             .collect::<rusqlite::Result<_>>()
             .unwrap()
-    }
-
-    /// 宿主启动时仍未记下结局的实例：上次的执行监督器已随宿主结束，结局未知。返回记下的个数。
-    pub fn end_terminals_left_by_last_run(&mut self, detail: &str) -> rusqlite::Result<usize> {
-        self.conn.execute(
-            "UPDATE terminal_instance SET ended_at = ?1, end_state = 'lost', detail = ?2
-             WHERE ended_at IS NULL",
-            params![now_millis(), detail],
-        )
     }
 }
 

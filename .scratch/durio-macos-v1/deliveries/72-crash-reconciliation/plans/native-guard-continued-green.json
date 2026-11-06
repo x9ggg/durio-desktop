@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--manifest-path",
+    "target/native72-source/Cargo.toml",
+    "--target-dir",
+    "target",
+    "-p",
+    "durio-desktop-native72",
+    "native72_guard::tests",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/native-1/native72_guard.rs",
+    ".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/native-1/test-shell.patch",
+    "target/native72-source/apps/desktop/src-tauri/src/main.rs",
+    "target/native72-source/apps/desktop/src-tauri/src/native72_guard.rs",
+    "target/native72-source/apps/desktop/src-tauri/tauri.conf.json",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "native72_guard::tests::tauri_resolved_data_and_cache_must_both_match_the_allowlist_before_host_can_start",
+    "native72_guard::tests::wrong_or_absent_marker_refuses_the_resolved_paths_before_host_can_start",
+    "native72_guard::tests::symlinked_data_or_cache_cannot_escape_before_host_can_start"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; only test-shell pre-Host guard; synthetic paths/marker, no native app or real data access"
+}

@@ -1,0 +1,18 @@
+
+running 1 test
+test run_manager::tests::recovery::a_batch_result_is_not_recorded_while_its_recovered_writer_is_unconfirmed ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::a_batch_result_is_not_recorded_while_its_recovered_writer_is_unconfirmed stdout ----
+
+thread 'run_manager::tests::recovery::a_batch_result_is_not_recorded_while_its_recovered_writer_is_unconfirmed' (457508432) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:685:5:
+a result cannot be final while collection is Pending
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::a_batch_result_is_not_recorded_while_its_recovered_writer_is_unconfirmed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 748 filtered out; finished in 0.11s
+

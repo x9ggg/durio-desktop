@@ -1,0 +1,42 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                               CC    Cov%     CRAP
+------------------------------------------------------------------------------------------
+launch_once                    durio_desktop::gateway                   8   N/A       N/A
+check_hello                    durio_desktop::gateway                   7   N/A       N/A
+terminate                      durio_desktop::gateway                   7   N/A       N/A
+write_log                      durio_desktop::gateway                   7   N/A       N/A
+open_tool_read                 durio_desktop::gateway                   6   N/A       N/A
+supervise                      durio_desktop::gateway                   6   N/A       N/A
+answer_tool_read               durio_desktop::gateway                   5   N/A       N/A
+describe_serde_error           durio_desktop::gateway                   5   N/A       N/A
+handshake                      durio_desktop::gateway                   5   N/A       N/A
+bind                           durio_desktop::gateway::ControlSocket    5   N/A       N/A
+describe_exit                  durio_desktop::gateway                   4   N/A       N/A
+finish_collection              durio_desktop::gateway                   4   N/A       N/A
+handshake_outcome              durio_desktop::gateway                   4   N/A       N/A
+prepare                        durio_desktop::gateway                   4   N/A       N/A
+read_rest                      durio_desktop::gateway                   4   N/A       N/A
+observe_child_exit             durio_desktop::gateway                   3   N/A       N/A
+open_log                       durio_desktop::gateway                   3   N/A       N/A
+spawn                          durio_desktop::gateway                   3   N/A       N/A
+after_crash                    durio_desktop::gateway::RestartPolicy    3   N/A       N/A
+collect_exited_child           durio_desktop::gateway                   2   N/A       N/A
+confirm_after_exit             durio_desktop::gateway                   2   N/A       N/A
+serve_channel                  durio_desktop::gateway                   2   N/A       N/A
+serve_tool_reads               durio_desktop::gateway                   2   N/A       N/A
+take_frames                    durio_desktop::gateway::Gateway          2   N/A       N/A
+take_tool_reads                durio_desktop::gateway::Gateway          2   N/A       N/A
+send                           durio_desktop::gateway::GatewayLink      2   N/A       N/A
+malformed_hello                durio_desktop::gateway                   1   N/A       N/A
+mint_token                     durio_desktop::gateway                   1   N/A       N/A
+drop                           durio_desktop::gateway::ControlSocket    1   N/A       N/A
+link                           durio_desktop::gateway::Gateway          1   N/A       N/A
+shutdown                       durio_desktop::gateway::Gateway          1   N/A       N/A
+start                          durio_desktop::gateway::Gateway          1   N/A       N/A
+status                         durio_desktop::gateway::Gateway          1   N/A       N/A
+development                    durio_desktop::gateway::GatewayLaunch    1   N/A       N/A
+status                         durio_desktop::gateway::GatewayLink      1   N/A       N/A
+deployment                     durio_desktop::gateway::RestartPolicy    1   N/A       N/A

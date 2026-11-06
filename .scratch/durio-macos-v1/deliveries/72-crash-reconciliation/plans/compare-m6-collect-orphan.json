@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/baseline-host-restart/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/mutant-m6-collect-orphan/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/recovery.rs"
+  ],
+  "failureContains": [
+    "the call never got there"
+  ]
+}

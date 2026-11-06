@@ -1,0 +1,1 @@
+mcp computer_use rejected the bare debug executable as Invalid app. No input was sent. The app was ended by its checked PID with TERM before creating a local unsigned debug bundle for UI targeting.

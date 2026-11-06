@@ -1,0 +1,6 @@
+
+running 1 test
+SEEDED Opened { view: WorkspaceView { workspace: Workspace { id: "01a1adc7-14ee-7063-a3dd-e5244585ef68", project_id: "01a1adc7-14ee-7063-a3dd-e5258cd2cabe", root_path: "/private/tmp/durio-t72-native-20261106-1/project", registered_at: 1793916867822 }, directory: Available { empty: true } }, reused: false }
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 0.11s
+

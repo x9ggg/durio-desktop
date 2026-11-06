@@ -1,0 +1,21 @@
+{
+  "contracts-green": {
+    "verdict": "PASS",
+    "counts": {
+      "passed": 87,
+      "skipped": 4
+    },
+    "startedAt": "2026-11-06T02:17:50.115Z",
+    "finishedAt": "2026-11-06T02:18:42.045Z",
+    "requiredTargets": 28
+  },
+  "views-green": {
+    "verdict": "PASS",
+    "counts": {
+      "passed": 25
+    },
+    "startedAt": "2026-11-06T02:17:50.053Z",
+    "finishedAt": "2026-11-06T02:17:50.218Z",
+    "requiredTargets": 25
+  }
+}

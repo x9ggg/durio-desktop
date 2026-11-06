@@ -1,0 +1,33 @@
+{
+  "verifiedAt": "2026-11-06T02:47:52.057508+00:00",
+  "branch": "codex/p1-72-crash-reconciliation",
+  "worktree": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop",
+  "codeCommit": "593148ee4e3ad4715edf36e6ed3f459da1c35937",
+  "codeParent": "5ef5c92b9802b97982c8fe62f16dc4f696ced638",
+  "readyForIndependentMerger": true,
+  "productChangesAfterCodeCommit": [],
+  "sourceHashes": {
+    "apps/desktop/src-tauri/src/review.rs": "7e7dd2ae1adccdb5a66111d1c808f29cd3e009039081b4c8b7fd2dc74f144b25",
+    "apps/desktop/src-tauri/src/restore.rs": "cf9939f0f46b56f1af8d9f49d44f0dac1e128854c6af80926a56e3c91d521241",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs": "15f077cc04acb51d4d0c511aed0b9be809b9e804854ccbd183e85c7978966c7a"
+  },
+  "normalProductHook": "PASS: pnpm check; desktop Rust 752 passed / 18 ignored; other workspace checks zero failures",
+  "recordHookOutput": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/t72-review-records-hook.txt",
+  "ticketState": "open",
+  "releaseChoice": "A/B pending user decision; no manual or timed release implemented",
+  "newMigrations": 0,
+  "canonicalMigrations": {
+    "75": 33,
+    "72": 34
+  },
+  "integrationWrittenByThisTurn": false,
+  "remoteActions": [],
+  "manualSignals": [],
+  "defaultDataGuiModelsKeychainSigningTccActions": [],
+  "sharedHandoff63": "Restore::selected handles batch_changes None as NotSettled, retaining existing StopPending/WriterActive priority; preserve alongside independent five millisecond boundary changes",
+  "remaining": [
+    "fresh merger final branch audit and FF",
+    "user decision on unidentified-process release A/B; ticket 72 stays open",
+    "historical native default-data incident impact remains unknown; do not infer resolution from these tempfile checks"
+  ]
+}

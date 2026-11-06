@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/manual-baseline/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/review-gate-fix-20261106-1/manual-restore-panic-restored/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/restore.rs"
+  ],
+  "failureContains": [
+    "已收束的批次有结果"
+  ]
+}

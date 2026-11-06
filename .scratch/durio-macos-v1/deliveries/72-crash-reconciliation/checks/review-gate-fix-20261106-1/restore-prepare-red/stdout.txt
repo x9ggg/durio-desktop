@@ -1,0 +1,18 @@
+
+running 1 test
+test run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease stdout ----
+
+thread 'run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease' (471623648) panicked at apps/desktop/src-tauri/src/restore.rs:244:64:
+已收束的批次有结果
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 768 filtered out; finished in 0.12s
+

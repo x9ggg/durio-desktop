@@ -1,0 +1,11 @@
+--- /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src-tauri/src/store/recovery.rs	2026-11-06 08:48:16
++++ /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/target/restart-fix-manual-copy/apps/desktop/src-tauri/src/store/recovery.rs	2026-11-06 08:59:01
+@@ -205,7 +205,7 @@
+         "SELECT i.id, i.session_id, coalesce(j.source_run_id, i.run_id), i.process_leader,
+                 i.process_started
+          FROM terminal_instance i LEFT JOIN background_job j ON j.instance_id = i.id
+-         WHERE json_extract(i.collection, '$.state') = 'pending' ORDER BY i.rowid",
++         WHERE i.ended_at IS NULL ORDER BY i.rowid",
+         |instance, session| Holder::Instance {
+             instance,
+             session: session.unwrap_or_default(),

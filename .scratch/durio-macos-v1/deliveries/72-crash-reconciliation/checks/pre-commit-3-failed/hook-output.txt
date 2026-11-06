@@ -1,0 +1,17 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+Diff in /Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/apps/desktop/src-tauri/src/store.rs:50:
+ pub use events::{CommandReceipt, EventRecord, Receipted};
+ pub use model_settings::ServiceUnchanged;
+ pub use pauses::PauseEnd;
+[31m-pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
+(B[m #[cfg(test)]
+ pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
+[32m+pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
+(B[m pub use restore::{NewRestoreItem, RestoredWrite};
+ pub use review::{ReviewBatch, WrittenSave};
+ pub use runs::{AcceptError, AttemptEnd, AttemptIds, BeginError, NewRun};
+[ELIFECYCLE] Command failed with exit code 1.
+[ELIFECYCLE] Command failed with exit code 1.
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":1}

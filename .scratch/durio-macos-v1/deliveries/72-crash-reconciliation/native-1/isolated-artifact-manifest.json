@@ -1,0 +1,56 @@
+{
+  "scope": "only controlled native72 data area; default data area never read",
+  "artifacts": [
+    {
+      "path": "native-old-authorized.db",
+      "sha256": "b55c76ebfa2034cf9885710ea7b8b8421be04831efbe54cc703e6751b87ea84a",
+      "bytes": 466944
+    },
+    {
+      "path": "native-final.db",
+      "sha256": "deeb235519bed19f1159a5074e0afe6fb08a632d6f27f90f95afeb07f857d467",
+      "bytes": 466944
+    },
+    {
+      "path": "app-5.log",
+      "sha256": "53f0518749d1b45dc098d3dad2e978d86fc256d102520e3c60a4d03d48d5d47a",
+      "bytes": 800
+    },
+    {
+      "path": "app-4.log",
+      "sha256": "f22ff7d66673c4a2db76c550224c971bff641f8f5beb2c3e2f8e7c1fcc547cc1",
+      "bytes": 797
+    },
+    {
+      "path": "app-6.log",
+      "sha256": "55b6189e929e7d7b19ab2fb4d5e68482c823006e8424b8cc6407eb83fc921b33",
+      "bytes": 849
+    },
+    {
+      "path": "app-3.log",
+      "sha256": "519d69af4c628e8e7bf85b34117f3ddec750a9eb7b6befaf92dd0434b7521008",
+      "bytes": 796
+    },
+    {
+      "path": "app-2.log",
+      "sha256": "73c6d88e13283b0d632733d048d47a7df388cc7a728433d4170e51e90fd96ff7",
+      "bytes": 587
+    },
+    {
+      "path": "app-1.log",
+      "sha256": "d04a29762517db74b2593a3afbedd1f5f3a7ef68f7938df15af38568a73aeda7",
+      "bytes": 470
+    },
+    {
+      "path": "test-bundle-Info.plist",
+      "sha256": "e6abb94ece18320405aaca5b21a5f4acb7478ea496d89dbb39068ad2e9fe3b4c",
+      "bytes": 706
+    },
+    {
+      "path": "bundle-entry.sh",
+      "sha256": "6fcf332c268013f9d180898aba48e6425bf3a0ded59e7fa2d8f17b350f68c3b3",
+      "bytes": 187
+    }
+  ],
+  "syntheticCredentialValueFound": false
+}

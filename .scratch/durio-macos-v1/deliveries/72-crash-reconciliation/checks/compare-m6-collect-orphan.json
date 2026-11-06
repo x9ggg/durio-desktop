@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/baseline-host-restart/receipt.json",
+    "sha256": "0a0a9f3d578099ef5f7f1c173e1770807f86b29254d18b89726db4ff7855bd99"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-t72/Durio-desktop/.scratch/durio-macos-v1/deliveries/72-crash-reconciliation/checks/mutant-m6-collect-orphan/receipt.json",
+    "sha256": "64e4725effabbb3ce0bc4669920121ada21d49d0539a90314ed597b16143e6ca"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/recovery.rs"
+  ],
+  "failureContains": [
+    "the call never got there"
+  ],
+  "killedBy": [
+    "run_manager::tests::recovery::a_host_killed_mid_command_reopens_with_its_records_kept_the_outcome_unknown_and_its_orphan_collected"
+  ]
+}

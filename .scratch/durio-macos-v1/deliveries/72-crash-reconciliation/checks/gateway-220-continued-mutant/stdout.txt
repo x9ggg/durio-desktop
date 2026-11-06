@@ -1,0 +1,22 @@
+
+running 1 test
+test gateway::tests::a_gateway_that_never_connected_is_not_restarted ... FAILED
+
+failures:
+
+---- gateway::tests::a_gateway_that_never_connected_is_not_restarted stdout ----
+[durio] gateway status: Failed { failure: ExitedBeforeHandshake { exit: "退出码 7" } }
+[durio] gateway 进程组 87827 收束：OnTerminate
+[durio] gateway status: Restarting { detail: "ExitedBeforeHandshake { exit: \"退出码 7\" }", attempt: 1, delay_ms: 20 }
+
+thread 'gateway::tests::a_gateway_that_never_connected_is_not_restarted' (441230896) panicked at apps/desktop/src-tauri/src/gateway.rs:2374:9:
+assertion failed: matches!(next_status(&mut status, starting).await, GatewayStatus::Failed
+    { failure: GatewayFailure::ExitedBeforeHandshake { .. } })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gateway::tests::a_gateway_that_never_connected_is_not_restarted
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 716 filtered out; finished in 0.09s
+

@@ -1,0 +1,28 @@
+# 72 重复重启修复日志
+
+- fresh implementer：Codex；只在票 72 原 worktree 施工。接续 HEAD `084229309cff95746755e0ede323e79fe64674ef`、MERGE_HEAD `8810cc9bb2a304d3d4acfd815a26a357221e28e9` 的既有合并；冲突已暂存且没有 unmerged 项，保留全部索引与未暂存回归。
+- 读取项目 testing/domain/research/issue-tracker、72、父规格相关契约、ADR 0001、ub-mode/tdd、implementer-brief。当前明确授权覆盖本地修复、合并现场的正常 hook 提交；不按旧简报添加虚假 coauthor、不推送或操作主线。
+- 核实原 `merge-20261106-1` 两份有效 RED：连续第二次 Host::start 丢实际写入归属，以及真实 exit 5/output + Pending 第一次重开丢占用；保留原失败与两份无效／降级先行记录。
+- 持久选择只筛 running/unended，导致已结束但 Pending 的事实从后续进程核对及批次归属重建中消失。新增 store 终端重复核对、作业批次重复选择、已退出实例保留结局并分别收束的回归；新增 Host 连续三次重开 Run 实例／Background Job／用户终端的实际写归属检查。实现尚未改。
+- 新增合成 72/v33 fork 的真实 CoreStore::open 拒绝／快照／回滚用例；该入口本来应正确，作为已有行为补证，不伪称新增 RED。
+- 新 RED：store 3 条确实在预期未决选择断言失败；Host 的 Run/Job 均在第 2 次实际写归属断言失败，用户终端守护用例通过。`migration-entry` 首测 PASS，真实入口拒绝合成 fork-v33、保存快照并回滚。
+- 最小修复：只改 store/recovery.rs；running/unended 的结局转换仍限定原目标，随后从全部持久 Pending 返回遗留进程；批次查询补 Pending ToolCall 和已结束 Pending 实例的来源 Run。未改迁移 SQL、Gateway、重放或解除策略。
+- store 查询修正后 GREEN，但 Host 实例 GREEN 首轮真实失败并保留：Run/Job 在第 2/3 次仍丢锁。确认 HeldBatch 在运行时退出时无条件捕获结果；下一次启动按已有结果排除 Pending 的批次。这是正常退出与收束分离的第二个根因。新增结果入口保护与旧库已有结果仍 Pending 的回归，先取 RED。
+- 两份额外有效 RED：真实结果入口在 Pending 时仍成功捕获结果；旧库已有结果的 Pending 实例未重建批次归属。修复把 Pending 所属 Run 的 SQL 事实集中为 PENDING_WRITERS，供恢复批次与结果入口共用；结果入口在捕获前核对并拒绝未决，旧结果不覆盖进程 Pending 的占用。
+- recovery GREEN 第一次只余旧结果用例失败：第一次核对之前实例仍未结束、尚未标 Pending，已有结果也须重建占用；原失败保留。将同一个未收束写入者事实包含“已交出仍 running 的命令／未结束实例／持久 Pending”，恢复与结果入口共用；后续 recovery-green-2 为 18 PASS、2 ignored。
+- 增强补证：Job 旧结果路径也实际连续三次 Host 重建写锁；已正常退出且已 wait 的独立空组经产品核对后记录结果、释放写锁并连续三次保持可写；真实 exit 5/output/Pending 用例改为连续三次重开。没有新增产品策略。
+- recovery-green-3 的新旧库Job回归命中夹具锁短暂继承，保留原失败；reopen 复用已有 AppDataArea::reacquire，仍必须成功取得真实独占锁。recovery-green-4 全部 20 PASS / 2 ignored。
+- 运行恢复相关指标与受影响检查；已收到协调者说明：Gateway monitor 可能出现 OnTerminate + Unconfirmed(PermissionDenied) 与旧 AfterKill 断言差异。正常hook若命中保留并报告，不重复到偶然通过，不修改他人Gateway逻辑。
+- llvm-cov 首次入口把测试过滤词放在 -- 前，被命令解析拒绝（unrecognized subcommand review::）；保存为 coverage-review-green，运行器标 COMPILE_ERROR，实际未启动编译/测试，不作 RED 或行为失败证据。修正计划将过滤词交给 libtest。
+- LLVM覆盖先复用到未插桩的热二进制：coverage-review-green-2 只证明测试通过，不用于指标。核实 nm 无 profile 符号后用本树 cargo llvm-cov clean --workspace 清可再生workspace构建产物，再取 coverage-review-green-3 和 coverage-recovery-green-2；已核实当前二进制有 LLVM profile 符号。原始失败与通过均保留。
+- 当前覆盖：review 全范围与 recovery 全范围通过；CRAP 所有本轮产品改动函数 <10，record_result=6、batch_has_unsettled_writers=1、unsettled_batches=7、end_calls=4、end_instances=2；dryer threshold 0.8 无重复。原输出、edn及LCOV归档。
+- mutator 使用单worker、timeout-factor60、明确共享 target/mutator-target（debug链接本树热缓存），只选恢复实现6个自动点；SQL与布尔入口另准备独立常规文件源码副本里的手工变异，同参数 baseline/compare，不修改产品源。
+- mutator 自动6/6 KILLED，全部自然完成，无超时/强停。另加手工 result-column 复核工具自身的 81 行变异；SQL与结果guard点由单独手工变异补足。
+- 首次只读迁移前缀脚本误用换行结束串，在提取时 ValueError，未写文件/建库；改用既有审计的字符串提取方式后证明整合源前33条SQL原文未改、72原SQL整体仍在34，续修新增迁移0条。
+- 手工变异：9个原目标中8份初次比较KILLED；exit覆盖首份比较INVALID，原因是既有CHECK拦住覆盖，事务失败后的实际写锁断言先失败。保留INVALID，新 -2 比较绑定这一同目标诊断为KILLED；另加清空配对exit列的明确覆盖变异，经真实exit5状态断言直接KILLED。共10份实际变异具有有效比较，最后恢复副本20 PASS，产品源hash未改。
+- 最终孤儿审计按PPID=1的完整命令路径与cwd限本树及副本，另核对故障输出具体受控进程组长；结果见 orphan-audit.json，未发送清理信号、未动 durio-probe.sh。
+- 检查真实钥匙串测试有 #[ignore] 与单独授权守卫，默认 pnpm check 不运行它；没有设置授权变量或读取凭证。正常hook已安装 .githooks，不跳过。
+- 产品源未变，touch 两处本轮产品文件，仅令共享缓存重新按当前根目录源构建，防止上一次隔离变异的产物掩盖最终检查。准备暂存原merge、全部本轮修复及证据，经正常 git commit hook；原始输出保存。
+- 正常 git commit hook 第一次：protocol/format/docs/typecheck 通过，clippy 在新增空组正例的显式drop读锁处判 await_holding_lock，未运行Rust行为测试、未提交。只把同一读锁与断言收进词法块，实际释放点保持在await前；未用allow或跳过hook，产品代码与CRAP/dryer/变异输入未变。按相关测试变化重新运行正常hook，原输出保留 pre-commit-1.txt。
+- 正常第二次 commit hook 完整 pnpm check PASS，merge commit `b6386e56f03243a4c5382fe4c3a5fb1e450ef8c8`；桌面733 PASS/18 ignored，其余workspace通过，真实钥匙串测试ignored；Gateway EPERM本次未命中，不声称修复。原始输出与hash归档；提交后审计无本票PPID=1遗留，未发信号。
+- 仅归档完整hook输出与最终记录，更新本票实现提交和真实当前执行者；产品源码不变，复用已通过检查。最后正常文档提交的原始输出写本树可再生 target/restart-fix-final-record-commit.txt，避免记录提交本身的输出再引入未提交文件。

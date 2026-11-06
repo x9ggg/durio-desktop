@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src/runView.ts",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::a_recorded_real_exit_with_pending_collection_still_holds_writes_after_restart"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64; explicit temp data; real Gateway/Pi/fake-upstream and real supervisor executes shell exit 5; supervisor proxy drops Started and injects Pending while preserving original Finished exit/output; normal host records then subprocess SIGKILL; Host::start reopen; pinned Node renders runRow; no GUI/default data/real credentials"
+}

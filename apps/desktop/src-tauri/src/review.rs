@@ -41,6 +41,12 @@ pub fn record_result(
     root: &Path,
     secrets: &Redactor,
 ) -> Result<(), String> {
+    if CoreStore::lock(store)?
+        .batch_has_unsettled_writers(batch_id)
+        .map_err(|e| format!("没能核对批次写入者的收束状态：{e}"))?
+    {
+        return Err("写入者收束尚未确认，批次结果继续等待核对".into());
+    }
     let captured = baseline::capture(root, secrets, blobs, &|_| {})
         .map_err(|e| format!("批次结果内容保存失败：{e}"))?;
     CoreStore::lock(store)?
@@ -240,6 +246,10 @@ pub(crate) fn batch_changes(
     let Some((result_id, captured_at)) = &row.result else {
         return Ok(None);
     };
+    // 历史结果不证明此刻已收束；与结果捕获、重启占用使用同一持久写入者事实。
+    if store.batch_has_unsettled_writers(&row.id).map_err(unread)? {
+        return Ok(None);
+    }
     let changes = changes(
         versions(store.checkpoint_objects(&row.baseline_id).map_err(unread)?),
         versions(store.checkpoint_objects(result_id).map_err(unread)?),

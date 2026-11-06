@@ -1,0 +1,13 @@
+warning: unused imports: `CALL_NEVER_HANDED_OVER`, `COLLECTION_CHECKING`, `Holder`, `IDENTITY_UNKNOWN`, `LeftBatch`, `LeftProcess`, `Leftovers`, `OUTCOME_UNKNOWN`, and `RUN_INTERRUPTED`
+  --> apps/desktop/src-tauri/src/store.rs:54:5
+   |
+54 |     CALL_NEVER_HANDED_OVER, COLLECTION_CHECKING, Holder, IDENTITY_UNKNOWN, LeftBatch, LeftProcess,
+   |     ^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^  ^^^^^^  ^^^^^^^^^^^^^^^^  ^^^^^^^^^  ^^^^^^^^^^^
+55 |     Leftovers, OUTCOME_UNKNOWN, RUN_INTERRUPTED,
+   |     ^^^^^^^^^  ^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.84s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-259892bbead69c5d)

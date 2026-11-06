@@ -1,0 +1,71 @@
+
+running 5 tests
+test run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease ... FAILED
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending ... FAILED
+test run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected ... FAILED
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending ... FAILED
+test run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease stdout ----
+
+thread 'run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease' (472322333) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:925:5:
+assertion `left == right` failed
+  left: Done { restore: RestoreRecord { id: "01a1aeb9-3d17-76bc-ab0c-fbdeb7a1eddf", batch_id: "01a1aeb9-3cba-75ff-a77e-113d42708d59", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1aeb9-3cf6-7481-b506-7e0d1d05ab8d", requested_at: 1793932737815, ended_at: Some(1793932737821), state: Restored, items: [RestoreItem { path: "edit.txt", change: Created, target: Absent, before: Read { version: File { sha256: "3bb4fad543cbbab919a35c5b6f538262a11565ad813532bb0c4be572195db5b6", size: 13 } }, outcome: Some(Restored) }] } }
+ right: Refused { reason: NotSettled }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 3854 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 3857 收束：OnTerminate
+[durio] Change Batch 01a1aeb9-3cb8-727e-9f6e-b42baf897455 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+
+thread 'run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending' (472322331) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:854:5:
+assertion `left == right` failed: tool: a historical result does not settle a Pending writer or permit Review acceptance
+  left: ([Accepted { accepted_at: 1793932738425 }, Accepted { accepted_at: 1793932738427 }], 2, 1)
+ right: ([Refused { reason: NotSettled }, Refused { reason: NotSettled }], 0, 0)
+
+---- run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected stdout ----
+[durio] 隔离自检：Passed
+[durio] Change Batch 01a1aeb9-3cbc-70a6-8353-4b1e8521b40b 的结果没有记下：批次结果没能记下：UNIQUE constraint failed: change_batch_result.batch_id
+[durio] 执行监督器进程组 3853 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 3856 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected' (472322329) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:1009:9:
+assertion `left == right` failed: tool: the collected writer permits review
+  left: 0
+ right: 1
+
+---- run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 3852 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 3843 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending' (472322332) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:854:5:
+assertion `left == right` failed: job: a historical result does not settle a Pending writer or permit Review acceptance
+  left: ([Accepted { accepted_at: 1793932738425 }, Accepted { accepted_at: 1793932738426 }], 2, 1)
+ right: ([Refused { reason: NotSettled }, Refused { reason: NotSettled }], 0, 0)
+
+---- run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 3844 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 3835 收束：OnTerminate
+[durio] Change Batch 01a1aeb9-3cba-75ff-a77e-113efdf2d50d 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+
+thread 'run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending' (472322330) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery.rs:854:5:
+assertion `left == right` failed: run: a historical result does not settle a Pending writer or permit Review acceptance
+  left: ([Accepted { accepted_at: 1793932738427 }, Accepted { accepted_at: 1793932738428 }], 2, 1)
+ right: ([Refused { reason: NotSettled }, Refused { reason: NotSettled }], 0, 0)
+
+
+failures:
+    run_manager::tests::recovery::a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected
+    run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_run_terminal_is_pending
+    run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_exited_tool_call_is_pending
+    run_manager::tests::recovery::a_prior_result_cannot_be_accepted_while_its_recovered_writer_is_pending
+    run_manager::tests::recovery::a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_memory_lease
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 765 filtered out; finished in 1.37s
+
