@@ -1,0 +1,35 @@
+{
+  "candidate_product": "85defb3ad6492353170bc7bbddfbba4379a80fb9",
+  "measurement_git_head": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+  "current_head_before_archive": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+  "ranges_baseline": "PASS",
+  "m01_mutant": "TEST_FAILED",
+  "m01_compare": "KILLED",
+  "ranges_restored": "PASS",
+  "killedBy": [
+    "run_manager::sweep_memory_ranges::one_sequence_is_a_number_and_a_range_keeps_both_ends"
+  ],
+  "same_plan_except_phase": true,
+  "signals_sent": 0,
+  "rust_window_released_at_receipt_finishedAt": "2026-11-06T09:12:59.770Z",
+  "m01_only": true,
+  "pending_memory_sites": 9,
+  "m11": "LEGACY_INVALID retained; no new execution",
+  "ordinary_turn_pilot_run": false,
+  "product_changed": false,
+  "artifacts_sha256": {
+    "runs/baseline-ranges/plan.json": "b9492c2d0bb5f51061235d33c518efa5c11b9654bb4eac70229a78b560fa4ae7",
+    "runs/baseline-ranges/receipt.json": "26e3a3b99b05f756105a255aafe04ab25eb5d16d7c350da0ee0c004935b6bb9a",
+    "runs/baseline-ranges/stderr.txt": "b7b7fdb9d01936afdd382c17fb0555a8b6884ba89448e1d7890e54cfd92d909e",
+    "runs/baseline-ranges/stdout.txt": "b1ad9723f6785eab7e7ed9b78419c556bbc5fb4881b3958b282ed5bae9cb5df3",
+    "runs/m01-run_manager-151/plan.json": "58acebd40a82a1814e896acf82799570a9b2cabfcca0d9b1109eccc2895ef9a4",
+    "runs/m01-run_manager-151/receipt.json": "1b4817c4488d04f8e567385fed543830cab41ebc1cf99d7965a38dda2331c575",
+    "runs/m01-run_manager-151/stderr.txt": "d43c830387a6cf1180fd221bafa758bacb5d93c6905bd84b40b7d218b398770e",
+    "runs/m01-run_manager-151/stdout.txt": "2d8cfec35fd51b1486c4243720f87b1d9e280a99c955ee88b0aebfa0f1bb8ecc",
+    "runs/m01-run_manager-151.report.json": "09464c723fab3bb37de37c967d5a93c8039d2b22845e4ab05ceb072ebec27b29",
+    "runs/restored-ranges/plan.json": "b9492c2d0bb5f51061235d33c518efa5c11b9654bb4eac70229a78b560fa4ae7",
+    "runs/restored-ranges/receipt.json": "cc11785d1245855e3f77b2c37d201ca307d4517430f7e68875ce0c4a6e1ecf15",
+    "runs/restored-ranges/stderr.txt": "e715502c82922a8ff63f1d1472c652072967037f48c1ca9ecc9627c7f24f000c",
+    "runs/restored-ranges/stdout.txt": "d5e837ba68f5b9e071228f1044b9dbd6da46d70adaeeb9f6edfe7ce90aec4868"
+  }
+}

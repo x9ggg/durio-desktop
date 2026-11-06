@@ -1,0 +1,25 @@
+{
+  "receipt_sha256": "cc11785d1245855e3f77b2c37d201ca307d4517430f7e68875ce0c4a6e1ecf15",
+  "verdict": "PASS",
+  "stable_inputs": true,
+  "git_head": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+  "events": [
+    {
+      "measurement14": "command_started",
+      "pid": 61543,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/resume14-memory-85de",
+      "limit_seconds": 900
+    },
+    {
+      "measurement14": "command_complete",
+      "exit_code": 0,
+      "signals_sent": 0,
+      "elapsed_seconds": 25.76963908295147
+    }
+  ],
+  "root_product_unchanged": true,
+  "worker_original_fixture_hashes_restored": true,
+  "finished_at": "2026-11-06T09:12:59.770Z",
+  "free_GiB": 5.6994781494140625,
+  "window_rust_complete": true
+}

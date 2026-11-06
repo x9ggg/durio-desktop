@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -148,7 +148,7 @@
+ 
+ /// 一段序号（含两端）的写法。
+ fn seq_range(from: u64, to: u64) -> String {
+-    if from == to {
++    if from != to {
+         from.to_string()
+     } else {
+         format!("{from}–{to}")

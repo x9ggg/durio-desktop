@@ -1,0 +1,28 @@
+{
+  "receipt_sha256": "1b4817c4488d04f8e567385fed543830cab41ebc1cf99d7965a38dda2331c575",
+  "report_sha256": "09464c723fab3bb37de37c967d5a93c8039d2b22845e4ab05ceb072ebec27b29",
+  "receipt_verdict": "TEST_FAILED",
+  "compare_verdict": "KILLED",
+  "killedBy": [
+    "run_manager::sweep_memory_ranges::one_sequence_is_a_number_and_a_range_keeps_both_ends"
+  ],
+  "designated_assertion": "single sequence keeps its number",
+  "observed_left": "7–7",
+  "expected_right": "7",
+  "events": [
+    {
+      "measurement14": "command_started",
+      "pid": 85402,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/resume14-memory-85de",
+      "limit_seconds": 900
+    },
+    {
+      "measurement14": "command_complete",
+      "exit_code": 101,
+      "signals_sent": 0,
+      "elapsed_seconds": 27.049188792007044
+    }
+  ],
+  "worker_source_original_hashes_restored": true,
+  "root_product_unchanged": true
+}

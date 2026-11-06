@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-06T09:11:22.067815+00:00",
+  "head": "4cd01d61c3a08265c4baa4b0586e9baca78e25f3",
+  "free_bytes": 6141329408,
+  "target_lsof_exit_code": 1,
+  "target_lsof_stdout": "",
+  "target_lsof_stderr": "",
+  "source_hashes_match": true,
+  "baseline_receipt_sha256": "26e3a3b99b05f756105a255aafe04ab25eb5d16d7c350da0ee0c004935b6bb9a",
+  "authorized_scope": "m01 only then compare and restored ranges; renewed window"
+}
