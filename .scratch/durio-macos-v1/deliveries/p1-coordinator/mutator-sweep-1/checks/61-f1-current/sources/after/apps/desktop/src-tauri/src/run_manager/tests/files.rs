@@ -1,0 +1,638 @@
+//! 票 61：Pi 的编码工具经宿主执行。真实 Pi 经假上游提出 write／edit／read／ls／grep／find 与 bash；文件动作经 Pi 的
+//! Operations 一步一步交给宿主，宿主以与 shell 命令同一条路径（登记、授权、写入保护、派发点、记录）交给本 Run 的
+//! 执行监督器，在 Seatbelt 边界内执行。暂停、停止、撤销、过时审批与记录失败对每一步同样生效。
+
+use std::os::unix::fs::OpenOptionsExt;
+
+use durio_protocol::app::{
+    ApprovalAnswer, ApprovalDecision, ApprovalState, BufferDraft, BufferGateEvent, FileVersion,
+    GateChoice, LineEnding, RunPause, TextEncoding, ToolCallView,
+};
+
+use super::approvals::approve;
+use super::pause::pausing;
+use super::*;
+
+const FIFO_CONTENT: &str = "DURIO_FIFO_CONTENT\n";
+
+/// 只读不写的另一端：命名管道的写入端，打开时读取方（`cat`）已在读它。
+struct FifoWriter(std::fs::File);
+
+impl FifoWriter {
+    /// 等读取方打开管道（此时文件动作已交给监督器、正在执行），并保持写入端打开：读取方一直等内容。
+    async fn when_read(path: &std::path::Path) -> Self {
+        for _ in 0..400 {
+            let opened = std::fs::OpenOptions::new()
+                .write(true)
+                .custom_flags(libc::O_NONBLOCK)
+                .open(path);
+            if let Ok(file) = opened {
+                return Self(file);
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("nobody ever read {}", path.display());
+    }
+
+    /// 写入内容并关闭：读取方读完结束。
+    fn finish(mut self) {
+        use std::io::Write;
+        self.0.write_all(FIFO_CONTENT.as_bytes()).unwrap();
+    }
+}
+
+fn mkfifo(path: &std::path::Path) {
+    let status = std::process::Command::new("/usr/bin/mkfifo")
+        .arg(path)
+        .status()
+        .unwrap();
+    assert!(status.success());
+}
+
+impl Fx {
+    fn tools_of(&self, run_id: &str) -> Vec<ToolCallView> {
+        self.manager.run_detail(run_id).unwrap().unwrap().tool_calls
+    }
+
+    /// 等 UI 收到第一个宿主写入门控。
+    async fn gate_asked(&self) -> durio_protocol::app::BufferGateRequest {
+        for _ in 0..400 {
+            let asked = self.events.lock().unwrap().iter().find_map(|e| match e {
+                UiEvent::BufferGate(BufferGateEvent::Asked { request }) => Some(request.clone()),
+                _ => None,
+            });
+            if let Some(request) = asked {
+                return request;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        panic!("the host never asked about the unsaved buffer");
+    }
+
+    /// 为 Workspace 里的文件留下一份未保存缓冲的草稿（依据此刻的磁盘内容）。
+    fn leave_draft(&self, name: &str, text: &str) -> String {
+        let target = self.workspace.join(name);
+        let disk = std::fs::read(&target).unwrap();
+        let sha = {
+            use sha2::{Digest, Sha256};
+            crate::blob_store::hex(&Sha256::digest(&disk))
+        };
+        let target = target.to_str().unwrap().to_owned();
+        self.buffers
+            .put_draft(&BufferDraft {
+                workspace_id: self.workspace_id.clone(),
+                path: name.to_owned(),
+                target: target.clone(),
+                base: FileVersion {
+                    sha256: sha,
+                    size: disk.len() as u64,
+                },
+                encoding: TextEncoding::Utf8,
+                eol: LineEnding::Lf,
+                text: text.to_owned(),
+            })
+            .unwrap();
+        target
+    }
+}
+
+fn exited(tool: &ToolCallView) -> i32 {
+    match tool.state {
+        ToolCallState::Exited { exit_code, .. } => exit_code,
+        ref other => panic!("{} {} exited: {other:?}", tool.tool, tool.command),
+    }
+}
+
+/// 生成／修改／命令闭环：Pi 在受保护的非 Git Workspace 里写下一个文件、编辑它、读回、列目录、搜索、查找，再运行
+/// 命令（命令找不到包管理器而非 0 退出）。每一步都是宿主登记、经监督器执行的 ToolCall，Pi 收到的是各自的实际
+/// 结果；首次写入之前已有 Change Batch 的完整基线。
+#[tokio::test]
+async fn pi_builds_and_changes_a_small_project_through_the_host_and_goes_on_from_each_real_result()
+{
+    let fx = fx().await;
+
+    let run = fx.start("durio-fake:files-project");
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    assert_eq!(detail.run.output.as_deref(), Some("SYNTHETIC_PROJECT_DONE"));
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("app/greet.js")).unwrap(),
+        "export const greet = (name) => `Hi, ${name}!`;\n",
+        "write created the file and edit changed it, both on disk"
+    );
+    let tools: Vec<(&str, &str)> = detail
+        .tool_calls
+        .iter()
+        .map(|t| (t.tool.as_str(), t.command.as_str()))
+        .collect();
+    assert_eq!(
+        tools,
+        [
+            ("write", "write app/greet.js"),
+            ("edit", "edit app/greet.js"),
+            ("read", "read app/greet.js"),
+            ("ls", "ls app"),
+            ("grep", "grep Hi in app"),
+            ("find", "find *.js in ."),
+            ("bash", "node app/greet.js; pnpm install"),
+        ]
+    );
+    for tool in &detail.tool_calls {
+        assert_eq!(tool.executor, "executionSupervisor", "{tool:?}");
+        assert!(tool.supervisor_pid.is_some(), "{tool:?}");
+        let grant = tool.grant.as_ref().expect("each step ran under a grant");
+        assert!(
+            grant
+                .read_write
+                .contains(&fx.workspace.to_str().unwrap().to_owned()),
+            "{grant:?}"
+        );
+        assert!(tool.result_request_id.is_some(), "{tool:?}");
+    }
+    let codes: Vec<i32> = detail.tool_calls.iter().map(exited).collect();
+    assert_eq!(codes, [0, 0, 0, 0, 0, 0, 127]);
+
+    // 读取的完整结果是磁盘上的内容；模型看到的是 Pi 据此给出的结果。
+    let read = fx.records(&detail.tool_calls[2].id);
+    assert_eq!(
+        read.output.as_deref(),
+        Some("export const greet = (name) => `Hi, ${name}!`;\n")
+    );
+    assert!(read.model_view.unwrap().output.contains("Hi, ${name}!"));
+
+    // 首次写入之前取得写入归属并捕获了基线：原有的标记文件在基线里，新文件不在。
+    let [batch] = &detail.change_batches[..] else {
+        panic!("one change batch for the run: {:?}", detail.change_batches);
+    };
+    let baseline = batch.baseline.as_ref().expect("the baseline was recorded");
+    assert_eq!(baseline.gaps, [], "{baseline:?}");
+    assert_eq!(
+        baseline.files, 1,
+        "only what was there before the first write"
+    );
+
+    // 每次模型发送都经中继并留有记录。
+    let upstream = fx.upstream.captured().await;
+    assert_eq!(upstream.len(), 8);
+    assert_eq!(Fx::attempts(&detail).len(), 8);
+    fx.shutdown().await;
+}
+
+/// 读取／编辑冲突：edit 读到文件之后、写回之前文件被改动；宿主不覆盖，Pi 收到冲突的实际结果。
+#[tokio::test]
+async fn an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict() {
+    let (detail, disk, records, steps) = super::measurement_file_conflict::run(|fx| {
+        Box::pin(async move {
+            let marker = fx.workspace.join("durio-marker.txt");
+            let steps = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let seen = steps.clone();
+            let changed = marker.clone();
+            assert!(
+                fx.manager.authorized_seam.set(Box::new(move |_key| {
+                    // 沿用原始真实窗口：第二步写回交出之前，用户在别处改文件。
+                    if seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 1 {
+                        std::fs::write(&changed, "DURIO_WORKSPACE_MARKER\nUSER_LINE\n").unwrap();
+                    }
+                })).is_ok()
+            );
+            let run = fx.start("durio-fake:edit-conflict");
+            let detail = fx.finished(&run.id).await;
+            let disk = std::fs::read_to_string(&marker);
+            let records: Vec<_> = detail.tool_calls.iter()
+                .map(|tool| fx.manager.tool_call_records(&tool.id))
+                .collect();
+            let steps = steps.load(std::sync::atomic::Ordering::SeqCst);
+            let frames: Vec<_> = fx.frames.lock().unwrap().iter().filter(|frame| matches!(
+                frame,
+                GatewayFrame::RunEvent { event: RunEvent::FileOpRequested { .. }, .. }
+            )).cloned().collect();
+            let requests = fx.upstream.captured().await.len();
+            println!("measurement_f1_business_snapshot: {}", serde_json::json!({
+                "run": detail.run,
+                "tool_calls": detail.tool_calls,
+                "file_request_frames": frames,
+                "disk": format!("{disk:?}"),
+                "tool_records": format!("{records:?}"),
+                "authorized_steps_seen": steps,
+                "actual_upstream_requests": requests,
+            }));
+            (detail, disk, records, steps)
+        })
+    }).await;
+
+    // 以下保留原测试全部观察与断言；只移动到正常 shutdown／资源 proof 之后。
+    assert_eq!(
+        detail.run.output.as_deref(), Some("SYNTHETIC_CONFLICT_SEEN"),
+        "61 F1 real edit keeps the read identity and reports the actual changed file"
+    );
+    assert_eq!(
+        disk.expect("the synthetic marker remains readable"),
+        "DURIO_WORKSPACE_MARKER\nUSER_LINE\n",
+        "61 F1 real edit preserves the user's change"
+    );
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("61 F1 real edit records one ToolCall: {:?}", detail.tool_calls);
+    };
+    assert_eq!(tool.tool, "edit", "61 F1 real edit records its tool identity");
+    assert_ne!(exited(tool), 0, "61 F1 real edit refuses the conflicting write: {tool:?}");
+    let [record] = &records[..] else {
+        panic!("61 F1 real edit keeps one result record: {records:?}");
+    };
+    let output = record.as_ref().expect("the actual edit record can be read")
+        .output.as_ref().expect("the actual conflict output is recorded");
+    assert!(output.contains("changed since it was read"), "61 F1 real edit returns its actual conflict: {output}");
+    assert_eq!(steps, 2, "61 F1 real edit reaches the read and write boundaries");
+}
+
+/// edit 找不到要替换的文本：Pi 在写入之前放弃，宿主不写入、不取得写入归属，ToolCall 以未写入结束。
+#[tokio::test]
+async fn an_edit_pi_gives_up_on_writes_nothing_and_its_call_ends_unwritten() {
+    let fx = fx().await;
+
+    let run = fx.start("durio-fake:edit-unmatched");
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_UNMATCHED_SEEN")
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap(),
+        "DURIO_WORKSPACE_MARKER\n"
+    );
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("one edit: {:?}", detail.tool_calls);
+    };
+    match &tool.state {
+        ToolCallState::NotStarted { detail } => {
+            assert!(detail.contains("Could not find"), "{detail}")
+        }
+        other => panic!("the edit ended without a write: {other:?}"),
+    }
+    assert_eq!(detail.change_batches, [], "a read takes no write ownership");
+    fx.shutdown().await;
+}
+
+/// Workspace 之外的文件：读取须经用户批准，批准的是解析出的那个文件；拒绝时不读。
+#[tokio::test]
+async fn a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved() {
+    let fx = fx().await;
+    let outside = fx.outside();
+
+    let run = fx.start_in(&outside, "durio-fake:read-outside");
+    let approval = fx.approval_requested(&run.id, 1).await;
+    let [resource] = &approval.resources[..] else {
+        panic!("one resource: {approval:?}");
+    };
+    assert_eq!(
+        resource.resolved,
+        outside.dir.join("secret.txt").to_str().unwrap()
+    );
+    assert!(
+        matches!(
+            fx.answer(&approval.id, approve()),
+            ApprovalAnswer::Applied { .. }
+        ),
+        "the pending approval applies"
+    );
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(detail.run.output.as_deref(), Some("SYNTHETIC_OUTSIDE_SEEN"));
+    let tool = &detail.tool_calls[0];
+    assert_eq!((tool.tool.as_str(), exited(tool)), ("read", 0));
+
+    let denied = fx.start_in(&outside, "durio-fake:read-outside");
+    let asked = fx.approval_requested(&denied.id, 1).await;
+    fx.answer(&asked.id, ApprovalDecision::Deny);
+    let detail = fx.finished(&denied.id).await;
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_OUTSIDE_REFUSED")
+    );
+    assert!(
+        matches!(detail.tool_calls[0].state, ToolCallState::NotStarted { .. }),
+        "{:?}",
+        detail.tool_calls[0]
+    );
+    fx.shutdown().await;
+}
+
+/// 等审批的文件动作所属 Run 被停止：审批过时，迟到的批准不再交出它。
+#[tokio::test]
+async fn a_file_step_waiting_for_approval_goes_stale_when_its_run_stops() {
+    let fx = fx().await;
+    let outside = fx.outside();
+
+    let run = fx.start_in(&outside, "durio-fake:read-outside");
+    let approval = fx.approval_requested(&run.id, 1).await;
+    fx.manager.stop_run(&run.id).unwrap();
+    let detail = fx.finished(&run.id).await;
+    let late = fx.answer(&approval.id, approve());
+
+    assert!(
+        matches!(
+            fx.approval(&run.id, &approval.id).state,
+            ApprovalState::Stale { .. }
+        ),
+        "{:?}",
+        fx.approval(&run.id, &approval.id)
+    );
+    assert!(matches!(late, ApprovalAnswer::Refused { .. }), "{late:?}");
+    assert!(
+        matches!(detail.tool_calls[0].state, ToolCallState::NotStarted { .. }),
+        "{:?}",
+        detail.tool_calls[0]
+    );
+    fx.shutdown().await;
+}
+
+/// 停止一个在途的文件动作：先协作后强制，记下它的真实结局与宿主为何停止它；之后不再有模型请求。
+#[tokio::test]
+async fn stopping_a_run_mid_read_stops_the_step_and_keeps_its_real_end() {
+    let fx = fx().await;
+    let fifo = fx.workspace.join("durio-fifo");
+    mkfifo(&fifo);
+
+    let run = fx.start("durio-fake:fifo-read");
+    let writer = FifoWriter::when_read(&fifo).await;
+    fx.manager.stop_run(&run.id).unwrap();
+    let detail = fx.finished(&run.id).await;
+    drop(writer);
+
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("one read: {:?}", detail.tool_calls);
+    };
+    assert_eq!(tool.tool, "read");
+    assert!(
+        matches!(
+            tool.state,
+            ToolCallState::Exited {
+                signal: Some(_),
+                ..
+            }
+        ),
+        "the read was stopped and its real end kept: {tool:?}"
+    );
+    assert_eq!(tool.host_stop.as_deref(), Some("用户请求停止"));
+    assert!(!matches!(detail.run.status, RunStatus::Completed));
+    assert_eq!(
+        detail.run.stop_request.as_ref().unwrap().reason,
+        "用户请求停止"
+    );
+    assert_eq!(fx.upstream.captured().await.len(), 1, "nothing followed");
+    fx.shutdown().await;
+}
+
+/// 暂停一个在途的文件动作：它照常结束、结果先记下，但不交还 Pi；继续之后才交还，Run 照常完成。
+#[tokio::test]
+async fn a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed() {
+    let fx = fx().await;
+    let fifo = fx.workspace.join("durio-fifo");
+    mkfifo(&fifo);
+
+    let run = fx.start("durio-fake:fifo-read");
+    let writer = FifoWriter::when_read(&fifo).await;
+    let pause = pausing(fx.pause(&run.id));
+    writer.finish();
+    let paused = fx.until_paused(&run.id).await;
+    let ended = fx.tools_of(&run.id);
+    let before_resume = fx.upstream.captured().await.len();
+    fx.resume(&run.id, &pause);
+    let detail = fx.finished(&run.id).await;
+
+    assert!(matches!(paused, RunPause::Paused { .. }));
+    assert_eq!(
+        exited(&ended[0]),
+        0,
+        "the read ended and was recorded while paused"
+    );
+    assert_eq!(
+        before_resume, 1,
+        "its result was not handed back while paused"
+    );
+    assert_eq!(detail.run.output.as_deref(), Some("SYNTHETIC_FIFO_READ"));
+    fx.shutdown().await;
+}
+
+/// 撤销批准：依赖它的、在 Workspace 之外的在途读取被停止。
+#[tokio::test]
+async fn revoking_the_approval_stops_an_outside_read_in_flight() {
+    let fx = fx().await;
+    let outside = fx.outside();
+    let fifo = outside.dir.join("fifo");
+    mkfifo(&fifo);
+
+    let run = fx.start_in(&outside, "durio-fake:outside-fifo");
+    let approval = fx.approval_requested(&run.id, 1).await;
+    fx.answer(&approval.id, approve());
+    let writer = FifoWriter::when_read(&fifo).await;
+    let revoked = fx.manager.revoke_approval(&approval.id).unwrap();
+    let tool = fx.tool_ended(&run.id, &fx.only_tool(&run.id).id).await;
+    drop(writer);
+
+    assert!(
+        matches!(&revoked, ApprovalAnswer::Applied { approval } if matches!(approval.state, ApprovalState::Revoked { .. })),
+        "{revoked:?}"
+    );
+    assert!(
+        matches!(
+            tool.state,
+            ToolCallState::Exited {
+                signal: Some(_),
+                ..
+            }
+        ),
+        "{tool:?}"
+    );
+    assert!(
+        tool.host_stop
+            .as_deref()
+            .unwrap_or_default()
+            .contains("授权已撤销"),
+        "{:?}",
+        tool.host_stop
+    );
+    fx.shutdown().await;
+}
+
+/// 必要记录失败：写入已执行但结果记不下来，按缺口停止 Run；结果不交给 Pi，也不重新执行。
+#[tokio::test]
+async fn when_a_file_steps_result_cannot_be_recorded_it_never_reaches_pi_and_is_not_redone() {
+    let fx = fx().await;
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_result BEFORE UPDATE OF state ON tool_call
+         BEGIN SELECT RAISE(ABORT, 'injected tool result failure'); END",
+    );
+
+    let run = fx.start("durio-fake:files-project");
+    let detail = fx.finished(&run.id).await;
+
+    assert!(
+        fx.workspace.join("app/greet.js").exists(),
+        "the write ran once"
+    );
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("only the first step: {:?}", detail.tool_calls);
+    };
+    assert_eq!(tool.tool, "write");
+    assert_eq!(tool.state, ToolCallState::Running, "no made-up result");
+    assert!(
+        detail
+            .run
+            .trace_gap
+            .as_deref()
+            .unwrap_or_default()
+            .contains("injected tool result failure"),
+        "{:?}",
+        detail.run
+    );
+    assert_eq!(fx.upstream.captured().await.len(), 1, "nothing followed");
+    fx.shutdown().await;
+}
+
+/// 受管写入要覆盖一个有未保存缓冲的文件：先登记并通知 UI，等用户选择（不超时）；等待期间该文件显示为 durio 正在
+/// 修改。用户选择让 durio 先写后才写入，缓冲（草稿）保留待合并。
+#[tokio::test]
+async fn a_write_over_an_unsaved_buffer_waits_for_the_users_choice_and_the_file_shows_busy_meanwhile()
+ {
+    let fx = fx().await;
+    let target = fx.leave_draft("durio-marker.txt", "MY_UNSAVED_TEXT\n");
+
+    let run = fx.start("durio-fake:gated-write");
+    let asked = fx.gate_asked().await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let busy = fx.manager.busy_files(&fx.workspace_id);
+    let untouched = std::fs::read_to_string(&target).unwrap();
+    fx.buffers
+        .answer(&asked.id, GateChoice::WriteFirst)
+        .unwrap();
+    let detail = fx.finished(&run.id).await;
+
+    assert_eq!(asked.run_id.as_deref(), Some(run.id.as_str()));
+    assert_eq!(asked.files[0].target, target);
+    assert_eq!(busy, ["durio-marker.txt"]);
+    assert_eq!(
+        untouched, "DURIO_WORKSPACE_MARKER\n",
+        "nothing written before the choice"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&target).unwrap(),
+        "WRITTEN_BY_DURIO\n"
+    );
+    assert_eq!(
+        fx.manager.busy_files(&fx.workspace_id),
+        Vec::<String>::new(),
+        "not busy once the write has ended"
+    );
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_GATED_WRITE_DONE")
+    );
+    fx.shutdown().await;
+}
+
+/// 迟到或重放的文件动作不再执行：已结束的 ToolCall 再来一次写入步，宿主回复它没有执行，文件不被再写。
+#[tokio::test]
+async fn a_file_step_that_arrives_after_its_call_ended_is_answered_but_never_run() {
+    let fx = fx().await;
+    let run = fx.start("durio-fake:gated-write");
+    let detail = fx.finished(&run.id).await;
+    let [tool] = &detail.tool_calls[..] else {
+        panic!("one write: {:?}", detail.tool_calls);
+    };
+    let target = fx.workspace.join("durio-marker.txt");
+    std::fs::write(&target, "USER_AFTER\n").unwrap();
+    let late = |step: u32| {
+        let step = super::super::files::FileStep {
+            tool: durio_protocol::control::FileTool::Write,
+            step,
+            last: true,
+            op: durio_protocol::control::FileOp::Write {
+                path: target.to_str().unwrap().to_owned(),
+                content: "LATE\n".into(),
+            },
+        };
+        let call_id = tool.provider_call_id.clone();
+        let request = fx
+            .manager
+            .file_request(&run.id, call_id, tool.model_call_id.clone(), step);
+        fx.manager.receive_tool(request);
+    };
+
+    late(0);
+    late(1);
+    tokio::time::sleep(Duration::from_millis(500)).await;
+
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "USER_AFTER\n");
+    let after = fx.manager.run_detail(&run.id).unwrap().unwrap();
+    assert_eq!(after.tool_calls.len(), 1);
+    assert_eq!(after.tool_calls[0].state, tool.state);
+    fx.shutdown().await;
+}
+
+impl Fx {
+    /// 在 `outside` 的 Workspace 里让 Pi 读取 `path`，需要审批时按 `answer` 答复；返回模型收到的结果与是否问过用户。
+    async fn read_seen_by_pi(
+        &self,
+        outside: &super::approvals::Outside,
+        path: &std::path::Path,
+        answer: Option<ApprovalDecision>,
+    ) -> (String, bool) {
+        let input = format!("durio-fake:read-path durio-path={}", path.display());
+        let run = self.start_in(outside, &input);
+        let asked = match answer {
+            Some(decision) => {
+                let approval = self.approval_requested(&run.id, 1).await;
+                self.answer(&approval.id, decision);
+                true
+            }
+            None => false,
+        };
+        let detail = self.finished(&run.id).await;
+        let tool = &detail.tool_calls[0];
+        let seen = self.records(&tool.id).model_view.unwrap().output;
+        (seen, asked || !detail.approvals.is_empty())
+    }
+}
+
+/// 票 08 范围边界：Workspace 之外的路径在用户批准之前，模型收到的结果不随那里是否存在文件而不同——禁区里的路径
+/// 不经审批即被拒绝、措辞相同；其他位置都先问用户，拒绝后措辞相同。
+#[tokio::test]
+async fn whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told() {
+    let fx = fx().await;
+    let outside = fx.outside();
+    let in_zone = fx.data.join("durio-probe").join("probe.txt");
+    let elsewhere = outside.dir.join("probe").join("probe.txt");
+
+    let zone_absent = fx.read_seen_by_pi(&outside, &in_zone, None).await;
+    let elsewhere_absent = fx
+        .read_seen_by_pi(&outside, &elsewhere, Some(ApprovalDecision::Deny))
+        .await;
+    for path in [&in_zone, &elsewhere] {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "SYNTHETIC_PROBE\n").unwrap();
+    }
+    let zone_present = fx.read_seen_by_pi(&outside, &in_zone, None).await;
+    let elsewhere_present = fx
+        .read_seen_by_pi(&outside, &elsewhere, Some(ApprovalDecision::Deny))
+        .await;
+
+    assert_eq!(
+        zone_present, zone_absent,
+        "a protected zone looks the same either way"
+    );
+    assert!(
+        !zone_present.1,
+        "a protected zone is refused without asking"
+    );
+    assert_eq!(
+        elsewhere_present, elsewhere_absent,
+        "a denied read looks the same either way"
+    );
+    assert!(elsewhere_present.1);
+    assert!(
+        !zone_present.0.contains("SYNTHETIC_PROBE")
+            && !elsewhere_present.0.contains("SYNTHETIC_PROBE")
+    );
+    fx.shutdown().await;
+}

@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/verify_static.py", line 86, in <module>
+    result = verify(args.variant)
+  File "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/verify_static.py", line 38, in verify
+    assert digest(Path(name)) == expected_hash, name
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: /Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent/node_modules/.bin/jiti

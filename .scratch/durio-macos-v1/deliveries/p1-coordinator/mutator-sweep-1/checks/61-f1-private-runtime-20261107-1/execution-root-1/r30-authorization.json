@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-06T18:40:45.941128+00:00",
+  "worker_head": "0eadc1b0dae2e4431b6fb213c50c3ec0911747e2",
+  "exclusive_target_window": true,
+  "synthetic_tls_scope_resolved": true,
+  "authorized_variants": [
+    "r30"
+  ],
+  "state": "ROOT_SINGLE_MUTANT_AFTER_REVIEWED_PASS_BASELINE",
+  "scope": "r30",
+  "baselineReceiptSha256": "6d140d26d254b5bd0e1474cb2727f5a5ab630db5f8a01d0108231a5169e73873"
+}

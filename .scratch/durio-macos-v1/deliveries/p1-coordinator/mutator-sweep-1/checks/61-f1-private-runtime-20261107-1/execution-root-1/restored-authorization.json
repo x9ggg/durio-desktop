@@ -1,0 +1,10 @@
+{
+  "at": "2026-11-06T18:51:20.922231+00:00",
+  "worker_head": "0eadc1b0dae2e4431b6fb213c50c3ec0911747e2",
+  "exclusive_target_window": true,
+  "synthetic_tls_scope_resolved": true,
+  "authorized_variants": [
+    "baseline"
+  ],
+  "state": "ROOT_RESTORED_AFTER_FOUR_SINGLE_POINTS"
+}
