@@ -1,15 +1,13 @@
-# 57 恢复指针
+# 57 最终恢复指针
 
-当前 `codex/p1-fix-57-recording-failure` / `a6b1f45d0ac33e521cb16290d403ce41e1537602`，worktree `/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop`；产品与本票交付均未提交，index未暂存，dirty清单见 `resume-state.json`。票57尚未完成；不关闭票、不改父47/README/SYNC、不push/main/GitHub。
+分支 `codex/p1-fix-57-recording-failure`，正常代码HEAD `7511556b0ad9dca8beea66c043e0fa7a6c8e6989`（基于017b）。实现与normal hook/full完成，尚待最终纯归档提交与fresh merger；票保持open，root负责关闭，不push/main/GitHub/历史重写。
 
-- 最终7个精确GREEN已PASS且root独立回读：`final-seven-green-1.json`、`frozen-green-source-1.json`、`sources/green-final/`（177完整输入），普通实际binary SHA `cf39cf2f746cc441e47786fdb226ec4aaeed53963dcdc37f804b529113609ad6`。初始2RED、额外4RED、所有原始失败/INCOMPLETE均保留。
-- root授予coverage独占窗口后，执行前确认free≥5GiB/无Rust与目标句柄，177源、8脚本、runtime3的2156文件+4链接、私有TMPDIR与无环境注入全部有效；33个local crate输入与最后51源逐SHA一致，保存420个fingerprint原件，不clean。`coverage-preflight-20261107-1.json`、`warm-coverage-source-binding-1.json` 保存实际依据。
-- 原 `coverage-plan.json` 的7个exact host-only范围已自然PASS/resource审计有效，`coverage-audit-20261107-1.json`核对24raw和177基底输入；新实际binary与立即保存的单binary副本SHA均为 `72f94e81512dbb961c6f188cf1f502138300d4c20c03c659bfd97d7cffe04c81`。7新profiles/profdata/LCOV在 `checks/coverage-host-1/`，LCOV SHA `ba53d76e51b2a641259d5f437b71c116621770f44224051fc6baa24a37190331`。不重跑这批普通/插桩GREEN，不复用旧profile、不复制完整target。
-- 最新Rust窗口已在 `rust-release-coverage-host-1.json`（20:14:47Z）释放，ps与73目标句柄空；源码/runtime3/privateTMP/脚本前后有效。随后仅静态Crapper/Dryer与文档。`checks/quality-scope-1.json`：5生产fn与2接缝CRAP均<10（最高await_decision8.0691），dryer0.8无候选；当前无需为CRAP门槛追加正常控制。
-- 下一步有限实际mutator已静态冻结：从 `actual-mutator-sequence-2.json`（SHA f699b3b218305302f2cbd93cf1f7928366440f70bb212613a32b6af49d05be6a）开始；controller SHA `0f36a0fd4e6c2606834e3e89ab855c0ec8ea9dc96a8c5480d4ec194491ad2c65`，`mutator-inputs.json` SHA `ee569e5fcc5b020d91d2831168150d7a8b215aec41bbe209212deefbaa6b10bb`。199输入/200 nested、原177/runtime3/TMP、当前tool-runtime2的89文件/2链接、6case同argv/input/env均经 `mutator-static-preflight-3.json` 静态核对；没有实际变异/fixture执行，须root新租约。只运行1个生成的helper `key.0 -> key.1`，stale/expiry分别有新PASS baseline→mutant→restore，共6 exact执行；旧a08/a09位点已归并，仅补对应不变量，不冒称对删除的原字节运行过K。
-- 实际工具把timeout/任意非零都标killed，不能据标签计K。`mutator-timeout-contract-2.json`绑定实际engine/runner/workers/cli与CPython subprocess/selectors六份源/片段/SHA、max2秒/factor100/无最大clamp及完整起止点；正常observe子进程wait记录实际exit/signal/完成sha/每scope自然process，CLI wrapper保留实际退出与单调计时，仅在保守下界不等式可证明未触发该工具timeout时继续比较。任何公式不确定/缺完成/信号/timeout/编译错误/缺资源proof仍INVALID，不加kill或清理。旧静态准备版本与SHA原件保留在 `sources/mutator-preparation-*`，不作为运行证据。
-- 新协调门槛为每次新Cargo前free≥4GiB；这不是用户要求。先保存当前host/dep-info/fingerprints并逐字节gzip已有exe，仅按 `mutator-normal-fingerprint-1.json` 匹配并失效普通test-host fingerprint hash；保留所有exe/JSON/dep-info/object/lib/profile/build-script，不cargo clean，不复制target。source/packageId/manifestDir/profile/features/fresh与普通local artifact哈希在每scope归档；资源仍原正常OwnedChild与登记身份只读退出观察。
-- 全量提交前正常合入最新int（已授权；root最新说017b0a5b，已含51/74产品与61归档，实际再核对），若own锁变更建立新运行绑定并保留旧manifest/原件；正常commit hook承担必需pnpm check，不先手动全量再重复。继承 `PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=error` 禁自动改装；精确evidence继续固定Node直连原evidence.mjs。本树node_modules/gateway/Node仍链接int，不能直接pnpm install；若依赖预检拒绝，先保留失败并建立本树独立APFS副本/冻结绑定，再offline/frozen/ignore-scripts安装，不写共享int。51的74 Codex资产前提在全量前按实际核对，不在当前冻结测量修改。
-- 用户持续禁止真实Provider/Keychain、系统信任、应用签名、TCC及默认app.durio.desktop.dev data/cache任何访问。本轮既有内存CA/localhost证书机制已专项授权，不需重问、不追认历史。Hub/Workbench均用同一临时synthetic home/Keychains；Platform默认账户目录/生产权限未改。
+下一步只暂存当前新增hook2/raw/frozen/post-audit与交付文档、正常纯archive commit，核对clean并把最终SHA交root；不要再Rust/fixture/full。root已在22:00:27Z收到明确release，73接续唯一Rust窗口。
 
-仍未执行：有限mutator/a08-a09、最新int合流、正常full hook、本地提交与fresh merger。共享冲突点是run_manager.rs审批/record_tool_end、tests.rs Fx字段/home/Drop guard、supervisor.rs cfg(test)接缝及test_support.rs owned_pid；不读取/复制73 WIP。
+- 正常hook2：Node367/48/125、Rust930PASS/0FAIL/25ignored；普通Popen捕获，实际751提交tree匹配且源输入稳定。首轮Clippy items_after_test_module失败完整保留，setter原样移到tests前，body哈希与适用性见normal-hook-layout-fix-1.json。
+- post源/运行依赖/binary审计见normal-code-full-audit-1.json（e7c6a9a0...），22004文件/609链接稳定；e0871ed8正常host二进制、相对源dep-info+env-dep own CARGO_MANIFEST_DIR、普通指纹/源manifest冻结在checks/normal-code-hook-2/frozen。rust-release-normal-code-hook-2.json确认无Rust/目标句柄。
+- 7真实GREEN、7新host-only覆盖、限定CRAP/dryer、真实CLI1site/2scope K与恢复全部完成；actual-mutator-audit-1.json及所有原始RED/旧green失败/INCOMPLETE/源/资源/工具计时公式原件不覆盖。恢复binary不等于baseline与worker库lineage已如实记录。
+- 私有依赖全部在本树，原INT4symlink已APFS复制，PNPM error首拒绝/私有offline frozen安装/后置PASS、所有code/shim/meta/link前后清单在private-runtime-1；INT来源未变。当前新锁d36，历史runtime3旧锁2a不改。8Codex固定资产已本地copy/hash/纯verify，无执行或下载。
+- 只读历史测量脚本command.py/runtime3/actual-mutator控制器仍绑定旧实测输入，不再直接跑（HEAD/lock/links已变）；使用完整最终RESULT.md及对应原件判断适用性。5生产fn与两接缝body没变，cfg(test) setter仅位置移动。
+
+持续边界：无真实模型/Keychain/系统信任/签名/TCC/默认app.durio.desktop.dev数据或缓存访问；生产Platform默认home不改。当前专项内存CA/localhost合成TLS许可沿用，不追认旧时点。不改root主题README/SYNC，不自关57。共享73冲突点见RESULT.md。

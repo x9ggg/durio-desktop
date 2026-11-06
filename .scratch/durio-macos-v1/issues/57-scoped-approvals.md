@@ -12,7 +12,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（同步原关闭历史与审批结束记录失败回归重开）
-Updated: 2026-11-07（记录失败修复与合成质量通过，待正常提交hook/fresh merger）
+Updated: 2026-11-07（记录失败修复、正常hook/full通过，待fresh merger）
 Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 0257d8e6、记录 3bbf1082（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -96,7 +96,7 @@ Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 
 
 ## Recording failure repair candidate（2026-11-07，尚未关闭）
 
-修复分支 `codex/p1-fix-57-recording-failure` 从 clean `a6b1f45d` 开始，完成测量后正常快进合入 `017b0a5b`；本票6份源码未变，尚待正常代码提交hook与fresh merger。详见[本轮交付](../deliveries/57-scoped-approvals/record-failure-20261107/fix/README.md)。
+修复分支 `codex/p1-fix-57-recording-failure` 从 clean `a6b1f45d` 开始，完成测量后正常快进合入 `017b0a5b`；本票6份源码未变。正常hook首轮Clippy要求把cfg(test)接缝移到测试模块之前，原样移动后正常提交 `7511556b0ad9dca8beea66c043e0fa7a6c8e6989` 的完整 `pnpm check` PASS：Node desktop367/Gateway48/工具夹具125，Rust930 PASS、0 FAIL、25默认ignored。原失败与移动前后相同body证明均保留，待fresh merger。详见[本轮交付](../deliveries/57-scoped-approvals/record-failure-20261107/fix/README.md)。
 
 - 审批结束、首次登记或有效授权读取失败时，已知未派发的操作先阻止该Run后续派发，再尽量保存NotStarted；审批原错误与真实Pending保留。结果自身也写不下时不伪造结束时间或成功，gap也写不下时保留现有内存事实；不扩大授权或自动重试。
 - 新真实RED→GREEN覆盖两项原回归、首次登记/读取、结果与gap的独立拒写及双拒写。最终7个精确GREEN、7个新host-only覆盖用例及资源审计均有效；本票5个生产函数和2个测试接缝CRAP均低于10，最高8.0691，dryer0.8无重复候选。原phase green的失败基线不改称RED，不作K。

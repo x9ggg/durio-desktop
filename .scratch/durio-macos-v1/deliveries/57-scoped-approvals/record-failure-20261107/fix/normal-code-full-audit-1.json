@@ -1,0 +1,151 @@
+{
+  "at": "2026-11-06T22:00:25.040703+00:00",
+  "state": "NORMAL_CODE_COMMIT_HOOK_FULL_PASS",
+  "commit": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "indexTree": "c7af4e8efe9b9d5b55d9ffda45edcf87b25db79a",
+  "hookResultSha256": "672ce438348b4841d0c8d770ab901b9bbb8fd6d45bad51c9ee25b061fc5aa06c",
+  "stdoutSha256": "e4d3f09a122443c4ca7473c2db6c5cac7de8e0792dd08104ca3e93f9c600d4c8",
+  "stderrSha256": "92ee96f04ffd2f8c543f95d13be398ef4a792e23a5c173178f4efe0a7e0580e7",
+  "sourceFilesBeforeAfter": 290,
+  "sourceInputsStable": true,
+  "runtimeImmutableFilesVerifiedAfter": 22004,
+  "runtimeLinksVerifiedAfter": 609,
+  "runtimeMetadataAfter": {
+    "node_modules/.modules.yaml": "70ba6d7b71ed46908d313f8e83a1dddefaf7017d91d739d54aa9c8191c32a06b",
+    "node_modules/.pnpm-workspace-state-v1.json": "0ce24b8faa79ba20d5c52b86dc31f53813d47462b9b66e70e018cd124c5e4246",
+    "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+  },
+  "rustSummaryEntries": [
+    {
+      "passed": 798,
+      "failed": 0,
+      "ignored": 21
+    },
+    {
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 11,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "rustTotals": {
+    "passed": 930,
+    "failed": 0,
+    "ignored": 25
+  },
+  "nodeDesktop367Gateway48Fixtures125": true,
+  "actualTestBinary": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+  "frozenTestBinary": "/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/checks/normal-code-hook-2/frozen/durio_desktop-3dc79e5bfb07947a",
+  "binarySha256": "e0871ed8bd26a5a45a5df9cc3cb553fe67fbe44127962f80a6b0d12bb0833e3d",
+  "depInfoSha256": "63801c56c84918983ac377673452ce295c33f5f9b7be8e0c4dd9504874778cba",
+  "depInfoBinding": "relative workspace sources plus actual env-dep:CARGO_MANIFEST_DIR own57; no assumption that .d uses absolute source paths",
+  "compilerMetadataFiles": 124,
+  "firstFailurePreserved": "checks/normal-code-hook-1",
+  "pureLayoutFix": "normal-hook-layout-fix-1.json",
+  "noManualPreFull": true,
+  "limit": "normal synthetic checks only; no native/model/real Keychain/default dev data/system trust/signing/TCC acceptance; production functions and seam bodies unchanged, cfg(test) setter only relocated"
+}

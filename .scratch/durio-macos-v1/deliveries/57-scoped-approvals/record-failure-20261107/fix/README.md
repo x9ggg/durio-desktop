@@ -1,6 +1,6 @@
 # 57 审批记录失败修复
 
-实现分支：`codex/p1-fix-57-recording-failure`，独立 worktree `/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop`；基于 clean int `a6b1f45d0ac33e521cb16290d403ce41e1537602`，测量后正常快进合入 `017b0a5b1eb6da79bf5c81d1f42c77198632d477`。本票6份源码字节未变；代码与证据尚未提交，本票保持 open，实施者不关闭。
+实现分支：`codex/p1-fix-57-recording-failure`，独立 worktree `/Users/nineofour/.codex/worktrees/durio-p1-fix-57-recording-failure/Durio-desktop`；基于 clean int `a6b1f45d0ac33e521cb16290d403ce41e1537602`，测量后正常快进合入 `017b0a5b1eb6da79bf5c81d1f42c77198632d477`。本票6份源码字节在合入时未变；随后仅原样移动cfg(test)接缝以满足Clippy。正常代码提交为 `7511556b0ad9dca8beea66c043e0fa7a6c8e6989`，本票保持 open，实施者不关闭。
 
 ## 修复行为
 
@@ -56,4 +56,6 @@ Rust 覆盖窗口在 [coverage release](rust-release-coverage-host-1.json) 释�
 
 4个共享入口已换成本树APFS副本。前后完整包/运行时/链接快照在 `private-runtime-1/`；首次PNPM error预检拒绝已保存，随后仅在私有树offline/frozen/ignore-scripts安装并保留error设置。包代码无变化、27个shim与3个元数据变化、两个root alias新增；来源INT全树未变，609链接与82shim均无其他worktree引用。8个Codex资源仅按74的cf40固定catalog本地clone/hash，[产品纯校验](checks/private-assets-verify-1/receipt.json)通过，没有执行Codex或下载。
 
-本地正常提交hook/full与候选SHA仍待完成；详见[计划](PLAN.md)与[操作日志](LOG.md)。完成后再交fresh merger，父47/76的接受和关闭仍归用户。
+[正常代码hook/full](normal-code-full-audit-1.json)已完整PASS，实际提交 `7511556b0ad9dca8beea66c043e0fa7a6c8e6989`：Node desktop367、Gateway48、工具夹具125；Rust930 PASS、0 FAIL、25默认ignored。首轮Clippy失败原件在 `checks/normal-code-hook-1/`，纯位置调整及相同body适用性在 `normal-hook-layout-fix-1.json`；没有加allow或行为修改。普通Popen保留前后HEAD/源SHA与stdout/stderr，成功HEAD变化不判SOURCE_CHANGED，未以check:evidence包裹git commit。
+
+实际正常test binary SHA `e0871ed8bd26a5a45a5df9cc3cb553fe67fbe44127962f80a6b0d12bb0833e3d`已APFS冻结；源/22004不可变runtime文件/609链接后验稳定，[22:00:27Z release](rust-release-normal-code-hook-2.json)确认无Rust/目标句柄，后续仅归档与文档。详见[最终交付](RESULT.md)、[计划](PLAN.md)与[操作日志](LOG.md)。fresh merger/关闭仍由协调者负责，父47/76的接受仍归用户。
