@@ -864,3 +864,7 @@ fresh merger已通过7106b1439af5d3d9414b858c01f2fd07a8973524将codex/p1-61-f1-m
 [本次RESULT](deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-private-runtime-20261107-1/RESULT.md)保留真实baseline PASS、r30/r32/r33/r34四个有效K、restored PASS；merger独立复核6receipt/18raw、4份KILLED compare及同目标资源/编译产物绑定。实际测量Git HEAD仍为0eadc1b0、产品pin仍为a8b290b3；合并/收尾HEAD不替代测量身份。相对整合前55028e68，关键Rust/协议/Gateway/fake路径无差异，74的UI/构建资产不用于该精确headless场景，51新修复尚未整合。
 
 独立冻结Node/Pi运行时manifest登记21999文件/602链接；继承的38份历史JSON及准备manifest仅按原范围保留，不冒充本次整包manifest。共享安装树漂移的早期拒绝、首次stderr未落盘和未永久保留每个中间mutant binary的限制保留。本次merger只核验归档，未重跑旧seal、预检、Rust或测量执行。仅61 F1四点归档已整合，仍余26 Fx+home1；51/57保持重开，73实施中，74整票partial/open，其他未测/失败点不覆盖。不关闭任何票，不代表全票变异、P1、Tier A或真实模型通过，GitHub待同步。
+
+## 2026-11-07：51模型生命周期身份修复再次本地关闭
+
+51产品b59a254dcf991c16483cfde7345e537ea5a0080f、完整来源2847f584c16ae495067d942389e8accb0c233bde经fresh merger正常FF进入集成，旧档案与父47保留。正常hook完整Node367/48/125、Rust923/0/25ignored通过；九源/71输入、42receipt/126raw/30最终compare核对一致。root按现有授权再次closed/completed并清认领，原重开/失败/S/INVALID及无新真实WebView/native的边界保留，73必须继续模型身份与草稿队列交叉核验。待GitHub恢复后同步重开、修复、整合和再次关闭记录，不声称远端已更新；47/76保持open，18行不改。

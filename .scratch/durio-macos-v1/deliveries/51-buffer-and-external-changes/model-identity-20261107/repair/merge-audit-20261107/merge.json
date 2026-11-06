@@ -1,0 +1,90 @@
+{
+  "startedAt": "2026-11-06T19:57:57.818306+00:00",
+  "argv": [
+    "git",
+    "merge",
+    "--ff-only",
+    "2847f584c16ae495067d942389e8accb0c233bde"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "before": {
+    "source": {
+      "head": "2847f584c16ae495067d942389e8accb0c233bde",
+      "tree": "7e17be013df64808c80c64f802d06fd3d571ce13",
+      "branch": "codex/p1-fix-51-model-identity",
+      "status": ""
+    },
+    "integration": {
+      "head": "f426bf4d77005534ee259895570cd9338230eef0",
+      "tree": "70ef0e709bb245ce726e855c56f15d4470f31e01",
+      "branch": "codex/p1-remaining",
+      "status": ""
+    }
+  },
+  "preMergeAuditSha256": "7c4874e69d24f5be189bcbe25f7268710c8690c6418df8a8bd0b8572fc0b5f7c",
+  "sourceIgnoredAssetsBefore": {
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex": "39acf979729dd290f9a24ee38b2914e036c91b65952872e28ae2a6b88a7db7c1",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host": "fd37051bfdce0b65cf22a7077e265720a7bd6709d5e400dcbc26197f3041400a",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/codex-path/rg": "db94328a1765b7d5fd4ee6a94442ebf24a78d1fce246fe3219b578561ab3dfc1",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/codex-package.json": "384d5773b5570ae3afddc33bfeeb12fd704d1b7220b18bd737edcd7a833b4110",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/package.json": "f225d91554ea50b3d209a08e34bc7f3be5cabd7aac8daad2d936f08b9356aafa",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/LICENSE": "d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/NOTICE": "9d71575ecfd9a843fc1677b0efb08053c6ba9fd686a0de1a6f5382fd3c220915",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/RIPGREP-LICENSE-MIT": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/node/bin/node": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4"
+  },
+  "environmentOverrides": {
+    "PATH": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/node/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "process": {
+    "exitCode": 0,
+    "stdoutSha256": "d6a98ef729e91b7653b8af4ffc9a054bb6019ff00d474f24550e6bc18c8fb078",
+    "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "finishedAt": "2026-11-06T19:57:59.392696+00:00",
+  "after": {
+    "source": {
+      "head": "2847f584c16ae495067d942389e8accb0c233bde",
+      "tree": "7e17be013df64808c80c64f802d06fd3d571ce13",
+      "branch": "codex/p1-fix-51-model-identity",
+      "status": ""
+    },
+    "integration": {
+      "head": "2847f584c16ae495067d942389e8accb0c233bde",
+      "tree": "7e17be013df64808c80c64f802d06fd3d571ce13",
+      "branch": "codex/p1-remaining",
+      "status": ""
+    }
+  },
+  "sourceIgnoredAssetsAfter": {
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex": "39acf979729dd290f9a24ee38b2914e036c91b65952872e28ae2a6b88a7db7c1",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host": "fd37051bfdce0b65cf22a7077e265720a7bd6709d5e400dcbc26197f3041400a",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/codex-path/rg": "db94328a1765b7d5fd4ee6a94442ebf24a78d1fce246fe3219b578561ab3dfc1",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/codex-package.json": "384d5773b5570ae3afddc33bfeeb12fd704d1b7220b18bd737edcd7a833b4110",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/package.json": "f225d91554ea50b3d209a08e34bc7f3be5cabd7aac8daad2d936f08b9356aafa",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/LICENSE": "d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/NOTICE": "9d71575ecfd9a843fc1677b0efb08053c6ba9fd686a0de1a6f5382fd3c220915",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/codex/RIPGREP-LICENSE-MIT": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-model-identity/Durio-desktop/apps/desktop/sidecars/node/bin/node": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4"
+  },
+  "sourceRetainedBinaryArchivesUnchanged": true,
+  "integrationTreeExactlyEqualsSource": true,
+  "originalTwoCommitsPreserved": true,
+  "oldArchivePreservation": 22900,
+  "preservedTickets": {
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md": "100644 blob 579dec2fc3cd993d7df305c0b357e9ca089d7176",
+    ".scratch/durio-macos-v1/issues/51-buffer-and-external-changes.md": "100644 blob 639e6f79543310d9552956f16309c267862c658a",
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": "100644 blob 388176ac6e5f279b2cebd0614301ebb983ccc002"
+  },
+  "productDiffCheckReused": {
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "testsRerun": false,
+  "reasonNoTestsRerun": "ff-only preserves the exact reviewed source tree and the already validated hook inputs; no integration code/config/dependency change",
+  "trackerEdited": false,
+  "leaseReturned": true,
+  "result": "PASS"
+}

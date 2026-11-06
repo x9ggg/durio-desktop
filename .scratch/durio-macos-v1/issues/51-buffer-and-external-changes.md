@@ -3,17 +3,17 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: open
-Resolution: reopened（同路径重开模型身份复用缺口待验证与修复）
-Assignee: Codex（fresh fix51_model_identity，gpt-6.1-sol max）
+State: closed
+Resolution: completed（模型生命周期身份修复及整合核对通过）
+Assignee: none
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（补同步模型身份复用回归重开与修复；原Workspace归属关闭及历史保留）
+Sync: pending（补同步模型身份复用重开、修复、整合及再次关闭；全部历史保留）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-07（同路径重开模型身份复用缺口重新打开）
+Updated: 2026-11-07（模型生命周期身份修复后再次本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -147,3 +147,15 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 ## Model identity regression（2026-11-07，重新打开）
 
 73的模型边界检查发现同路径clean关闭/重开在一次模型同步前完成时，generation1被重复使用，旧模型可能被当作新buffer模型。原Node两项有效失败与作用域见[模型身份回归](../deliveries/51-buffer-and-external-changes/model-identity-20261107/README.md)。fresh实现者先在当前集成源重现，再修复模型身份与迟到回调；未声称原生React时序已验收。原owner修复和Closeout完整保留，本缺口不取消其仍适用的通过结果。
+
+## Closeout record（2026-11-07，模型生命周期身份修复）
+
+产品提交 `b59a254dcf991c16483cfde7345e537ea5a0080f`、完整来源 `2847f584c16ae495067d942389e8accb0c233bde` 经 fresh merger 正常 FF 进入集成。协调者已读实际产品差异、真实 Binding 接线用例及原始失败；独立整合核对确认九个产品／测试文件、71个当前检查输入、42份receipt／126份raw与30份最终compare一致，旧22900个档案条目及父47不变。来源与集成均clean，前置48／50已关闭，据本轮50–75技术交付授权再次本地closed／completed。见[修复结果](../deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/RESULT.md)、[质量范围](../deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/QUALITY.md)及[独立整合审计](../deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/merge-audit-20261107/merge.json)。
+
+同一控制器内的新开、重载、恢复、改名及另存模型使用不复用的generation；旧模型的loaded／edited／snapshot／selection不能初始化、保存、持久化或丢弃同路径新缓冲。保存后草稿删除与磁盘核对的迟到返回也绑定原Tab，保留实际文本、行尾、Workspace owner与既有revision语义。原产品上的合并状态close/reopen、旧回调／快照／选区、关闭丢弃及保存完成等待窗口均有有效RED，最终受影响回归和完整检查通过。
+
+正常提交hook第32轮完整`pnpm check`通过：前端367／Gateway48／工具夹具125；Rust923 passed、0 failed、25 ignored（desktop791 passed／21 ignored），协议、格式、类型和Clippy通过。实际覆盖率对应的检查函数CRAP最高9.6，dryer 0.8无候选；所选实际mutator19点与额外11个接口条件均经严格compare有效K，未把未选扫描范围、早期存活或超时外推为全杀。FF没有相关源、配置或环境变化，整合复用这些检查。
+
+最初正常hook的pnpm工作区元数据拒绝、随后缺固定Codex资产导致7个夹具失败及次生chmod失败均保留。私有offline安装和本地catalog资产复制后才有完整通过；安装未保存包／shim／元数据完整before摘要，不补造比较证据。早期12轮九个超时运行原本无完成receipt，逐PID确认后的回收不追认K；其余已完成receipt/raw仍相符。未新增真实React／Monaco／WebView／原生退出验收，没有真实模型或凭证操作。
+
+[73交叉清单](../deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/INTEGRATION-73.md)仍须由73在其最终源上合并草稿串行队列、flush与退出屏障并验证；这不改变73当前open。72默认开发区自动启动事故影响未知、历史两份INVALID原始哈希不符及旧native binary覆盖限制继续保留。父47／76不关闭，18行验收不变；未推送、未合主线、未写GitHub。
