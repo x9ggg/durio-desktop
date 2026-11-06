@@ -1,0 +1,23 @@
+
+running 157 tests
+..................................................................................ii... 87/157
+.................................................................... 155/157
+toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched --- FAILED
+.
+failures:
+
+---- toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched stdout ----
+
+thread 'toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched' (447163162) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:533:5:
+assertion `left == right` failed: nvm brings Node and npm, nothing brings pnpm
+  left: []
+ right: [Pnpm]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    toolchain::tests::a_login_shell_that_hangs_is_cut_off_with_its_children_and_known_roots_are_still_searched
+
+test result: FAILED. 154 passed; 1 failed; 2 ignored; 0 measured; 543 filtered out; finished in 15.61s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

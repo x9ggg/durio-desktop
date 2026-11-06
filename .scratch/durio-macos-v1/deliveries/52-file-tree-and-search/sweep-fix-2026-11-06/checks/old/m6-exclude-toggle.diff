@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/project_files.rs b/apps/desktop/src-tauri/src/project_files.rs
+index fffcf40d..680715e0 100644
+--- a/apps/desktop/src-tauri/src/project_files.rs
++++ b/apps/desktop/src-tauri/src/project_files.rs
+@@ -423,7 +423,7 @@ fn walker(
+         .follow_links(false)
+         .ignore(!include_ignored)
+         .git_ignore(!include_ignored)
+-        .git_exclude(!include_ignored)
++        .git_exclude(include_ignored)
+         .sort_by_file_name(|a, b| a.cmp(b))
+         .filter_entry(move |e| {
+             let name = e.file_name();

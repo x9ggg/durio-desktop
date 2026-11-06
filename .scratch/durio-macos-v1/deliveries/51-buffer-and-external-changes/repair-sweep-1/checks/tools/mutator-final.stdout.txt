@@ -1,0 +1,68 @@
+KILLED    apps/desktop/src-tauri/src/buffers.rs:204 false -> true
+KILLED    apps/desktop/src-tauri/src/editor.rs:289 false -> true
+KILLED    apps/desktop/src-tauri/src/file_watch.rs:50 == -> !=
+KILLED    apps/desktop/src-tauri/src/file_watch.rs:50 && -> ||
+SURVIVED  apps/desktop/src-tauri/src/file_watch.rs:50 == -> !=
+KILLED    apps/desktop/src-tauri/src/store/buffers.rs:88 0 -> 1
+KILLED    apps/desktop/src-tauri/src/store/buffers.rs:89 1 -> 0
+Function           Namespace                                 Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------------------------
+allowed            durio_desktop::editor::Editor                  0         0          0      0    n/a
+answer             durio_desktop::buffers::Buffers                0         0          0      2    n/a
+before_overwrite   durio_desktop::buffers::Buffers                0         0          0      0    n/a
+begin_save         durio_desktop::store::buffers::CoreStore       0         0          0      0    n/a
+check              durio_desktop::editor::Editor                  0         0          0      0    n/a
+classify           durio_desktop::editor                          0         0          0      4    n/a
+current_target     durio_desktop::editor::Editor                  0         0          0      0    n/a
+decide             durio_desktop::store::buffers::CoreStore       0         0          0      2    n/a
+decisions_for_test durio_desktop::store::buffers::CoreStore       0         0          0      2    n/a
+decode             durio_desktop::editor                          0         0          0      1    n/a
+digest             durio_desktop::store::buffers                  0         0          0      0    n/a
+draft_content      durio_desktop::store::buffers                  0         0          0      1    n/a
+drafted            durio_desktop::store::buffers::CoreStore       0         0          0      1    n/a
+drop               durio_desktop::buffers::Waiting                0         0          0      0    n/a
+drop_draft         durio_desktop::buffers::Buffers                0         0          0      0    n/a
+drop_draft         durio_desktop::store::buffers::CoreStore       0         0          0      0    n/a
+editable_encoding  durio_desktop::editor                          0         0          0      1    n/a
+encode             durio_desktop::editor                          0         0          0      0    n/a
+end_save           durio_desktop::store::buffers::CoreStore       0         0          0      0    n/a
+from_utf16         durio_desktop::editor                          0         0          0      1    n/a
+image              durio_desktop::editor                          0         0          0      4    n/a
+into_content       durio_desktop::editor::Classified              0         0          0      0    n/a
+large              durio_desktop::editor                          0         0          0      3    n/a
+line_endings       durio_desktop::editor                          0         0          0     11    n/a
+new                durio_desktop::buffers::Buffers                0         0          0      0    n/a
+new                durio_desktop::editor::Editor                  0         0          0      0    n/a
+new                durio_desktop::file_watch::FileWatch           0         0          0      0    n/a
+new_target         durio_desktop::editor::Editor                  0         0          0      0    n/a
+open               durio_desktop::editor::Editor                  0         0          0      0    n/a
+put_draft          durio_desktop::buffers::Buffers                0         0          0      0    n/a
+put_draft          durio_desktop::store::buffers::CoreStore       0         0          0      0    n/a
+read_at            durio_desktop::editor::Editor                  0         0          0      0    n/a
+read_file          durio_desktop::editor                          0         0          0      2    n/a
+record_decision    durio_desktop::store::buffers::CoreStore       0         0          0      0    n/a
+record_send        durio_desktop::buffers::Buffers                0         0          0      0    n/a
+recorded           durio_desktop::editor::Editor                  0         0          0      0    n/a
+recover            durio_desktop::buffers::Buffers                0         0          0      0    n/a
+resolve            durio_desktop::editor::Editor                  0         0          0      2    n/a
+save               durio_desktop::editor::Editor                  0         0          0      0    n/a
+save_as            durio_desktop::editor::Editor                  0         0          0      0    n/a
+save_in            durio_desktop::editor::Editor                  0         0          0      0    n/a
+saves_for_test     durio_desktop::store::buffers::CoreStore       0         0          0      2    n/a
+show               durio_desktop::editor::Editor                  0         0          0      1    n/a
+signal             durio_desktop::file_watch                      0         0          0      1    n/a
+start              durio_desktop::file_watch::FileWatch           0         0          0      0    n/a
+unreadable         durio_desktop::editor                          0         0          0      0    n/a
+utf16              durio_desktop::editor                          0         0          0      0    n/a
+verified           durio_desktop::editor::Editor                  0         0          0      1    n/a
+version            durio_desktop::editor                          0         0          0      0    n/a
+withdraw           durio_desktop::buffers::Buffers                0         0          0      0    n/a
+write              durio_desktop::editor                          0         0          0      0    n/a
+write_in_place     durio_desktop::editor                          0         0          0      2    n/a
+write_new          durio_desktop::editor                          0         0          0      2    n/a
+follow             durio_desktop::file_watch::FileWatch           2         1          0      3  66.7%
+create             durio_desktop::editor::Editor                  1         0          0      2 100.0%
+drafts             durio_desktop::store::buffers::CoreStore       2         0          0      2 100.0%
+recovered          durio_desktop::buffers                         1         0          0      1 100.0%
+-------------------------------------------------------------------------------------------------------
+Total                                                             6         1          0     54   85.7%

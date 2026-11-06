@@ -1,0 +1,27 @@
+[
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/52.md",
+    "copy": ".scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/original-sweep-source/summary/52.md",
+    "sha256": "aa493915ade6a9e12f55c1830eca5620ca4b09a098c8babe073f735a2bfe15db"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/summary/notes/52.json",
+    "copy": ".scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/original-sweep-source/summary/notes/52.json",
+    "sha256": "7f927a3a0a39f7d88017065c583ce82ba768fc5afd39a8c83b4a7922b70064bd"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/b3-52/mutator-project_files.txt",
+    "copy": ".scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/original-sweep-source/checks/b3-52/mutator-project_files.txt",
+    "sha256": "a4406a57eef20eacb1493cac6aa7f9c2c43b9547ca9a949f5daf4d09a07abea0"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/b3-52/mutator-search.txt",
+    "copy": ".scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/original-sweep-source/checks/b3-52/mutator-search.txt",
+    "sha256": "5e767fab8a10118bbffaadd5188922b2db8d36745157ab4207ffaa223392e52a"
+  },
+  {
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/b3-52/mutator-platform-macos.txt",
+    "copy": ".scratch/durio-macos-v1/deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/original-sweep-source/checks/b3-52/mutator-platform-macos.txt",
+    "sha256": "ea75f959258c2a5048ef5beba3dfbb4850116e79a535ba1653730ca0e52914d5"
+  }
+]

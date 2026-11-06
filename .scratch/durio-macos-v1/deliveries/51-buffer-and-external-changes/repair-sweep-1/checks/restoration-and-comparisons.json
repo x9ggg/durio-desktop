@@ -1,0 +1,108 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final/receipt.json",
+  "expectedTests": 66,
+  "inputFiles": 145,
+  "mismatchesAfterRestoration": [],
+  "originalSeven": [
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/mutant-draft-path.report.json",
+      "verdict": "KILLED"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/mutant-draft-target.report.json",
+      "verdict": "KILLED"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/mutant-recovery-mixed-eol.report.json",
+      "verdict": "KILLED"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/mutant-save-as-image.report.json",
+      "verdict": "KILLED"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/mutant-unused-drop-ge.report.json",
+      "verdict": "SURVIVED"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/mutant-unused-drop-one.report.json",
+      "verdict": "SURVIVED"
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-1/mutant-watch-identity.report.json",
+      "verdict": "KILLED"
+    }
+  ],
+  "finalComparisons": [
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-draft-path.report.json",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/store/buffers.rs"
+      ],
+      "killedBy": [
+        "buffers::tests::a_draft_opened_through_a_link_keeps_its_path_and_target_when_the_link_moves"
+      ]
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-draft-target.report.json",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/store/buffers.rs"
+      ],
+      "killedBy": [
+        "buffers::tests::a_draft_opened_through_a_link_keeps_its_path_and_target_when_the_link_moves"
+      ]
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-recovery-mixed-eol.report.json",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/buffers.rs"
+      ],
+      "killedBy": [
+        "buffers::tests::a_draft_restores_the_normalized_buffer_line_endings_and_keeps_its_encoding"
+      ]
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-save-as-image.report.json",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/editor.rs"
+      ],
+      "killedBy": [
+        "editor::tests::save_as_classifies_an_image_header_like_opening_the_written_file"
+      ]
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-watch-identity-ne.report.json",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/file_watch.rs"
+      ],
+      "killedBy": [
+        "file_watch::tests::reopening_a_replaced_directory_watches_its_new_workspace_identity_at_the_same_path"
+      ]
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-watch-identity.report.json",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/file_watch.rs"
+      ],
+      "killedBy": [
+        "file_watch::tests::reopening_a_replaced_directory_watches_its_new_workspace_identity_at_the_same_path"
+      ]
+    },
+    {
+      "file": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-watch-root-ne.report.json",
+      "verdict": "KILLED",
+      "actualChanges": [
+        "apps/desktop/src-tauri/src/file_watch.rs"
+      ],
+      "killedBy": [
+        "file_watch::tests::following_the_same_workspace_again_does_not_restart_and_switching_restarts_with_a_resync"
+      ]
+    }
+  ]
+}

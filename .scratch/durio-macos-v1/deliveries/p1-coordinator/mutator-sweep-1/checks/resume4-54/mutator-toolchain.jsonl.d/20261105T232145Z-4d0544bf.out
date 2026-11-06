@@ -1,0 +1,33 @@
+
+running 157 tests
+..................................................................................ii... 87/157
+..................................................... 140/157
+toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error --- FAILED
+............. 154/157
+toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches --- FAILED
+..
+failures:
+
+---- toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error' (447710507) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:870:5:
+assertion `left == right` failed
+  left: Some(ExecutionBasis { path: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpxQpJMW/brew/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"], read_only: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpxQpJMW/brew"], writable: [], mach_services: ["com.apple.trustd.agent", "com.apple.FSEvents"], env: [("COREPACK_HOME", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpxQpJMW/exec/home/.cache/node/corepack")] })
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches stdout ----
+
+thread 'toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches' (447713578) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:1114:5:
+assertion `left == right` failed
+  left: Some(ExecutionBasis { path: ["/usr/bin", "/bin", "/usr/sbin", "/sbin"], read_only: [], writable: [], mach_services: ["com.apple.trustd.agent", "com.apple.FSEvents"], env: [("COREPACK_HOME", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp7WLUfl/exec/home/.cache/node/corepack")] })
+ right: None
+
+
+failures:
+    toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error
+    toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches
+
+test result: FAILED. 153 passed; 2 failed; 2 ignored; 0 measured; 543 filtered out; finished in 11.91s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

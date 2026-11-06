@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/editor.rs
++++ apps/desktop/src-tauri/src/editor.rs
+@@ -286,7 +286,7 @@
+                 };
+             }
+         }
+-        match self.read_at(root, &real, false) {
++        match self.read_at(root, &real, true) {
+             Ok((target, in_workspace, bytes, content)) => SaveAsOutcome::Saved {
+                 file: OpenedFile {
+                     path: shown,

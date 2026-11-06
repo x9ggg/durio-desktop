@@ -3,16 +3,17 @@
 ID: 52
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 52 修复 implementer（codex/p1-fix-52-sweep）
+State: closed
+Resolution: completed（补测整合，现有验收逐项核对后再次关闭）
+Assignee: none
 Blocked by: 51
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步既有关闭、修正口径复核与本地重开）
-Implementation commits: ce7e289b（宿主＋平台＋协议＋迁移）、c5ba33d2（界面与编辑器导航）、eb41a77c（变异补测；最终代码）；记录 9048c71b；合并 7e616a46、记录 e9307f59／25be35f7（集成分支快进至此）
-Updated: 2026-11-06（按修正口径变异复核重开，保留首次关闭记录）
+Sync: pending（同步原关闭、重开、修复、残余证据边界和再次关闭）
+Implementation commits: ce7e289b（宿主＋平台＋协议＋迁移）、c5ba33d2（界面与编辑器导航）、eb41a77c（首次交付最终代码）；记录 9048c71b；合并 7e616a46、记录 e9307f59／25be35f7（首次关闭）；b83a2652275723081ef4b18bb60c4dfa7d994928（2026-11-06：存活复核与正常入口覆盖修复）
+Updated: 2026-11-06（修正口径复核后再次关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -89,3 +90,15 @@ Updated: 2026-11-06（按修正口径变异复核重开，保留首次关闭记�
 - 2026-11-03：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
 
 - 2026-11-06：协调者重开。修正口径批次 `mutator-sweep-1/checks/b3-52/mutator-project_files.txt` 已完成。例：`project_files.rs` 中 `files.len() > limit` 判定是否截断；恰好取满且没有更多文件时，替换为 `>=` 会误报截断，旧用例没有捕获。将原始 sweep 基线 `ff82a86a` 与集成 `1d17fb81` 比较，该文件、搜索实现及测试没有变化。8 处文件树／快速打开及 2 处搜索存活需按当前入口区分有效与等价，保存定向回执。原 Closeout 和原始运行均保留。
+
+- 2026-11-06：Codex implementer 在独立树 `codex/p1-fix-52-sweep`（基线 `5caf33be`）完成覆盖修复，本地提交 `b83a2652275723081ef4b18bb60c4dfa7d994928`。先在当前旧 20 用例上手工复现原 10 项全部 SURVIVED，再补正常 `ProjectFiles` 入口断言；最终 23 用例通过（另 1 个隔离 HOME 子用例由父测试显式运行并确认命中）。8 个有效存活均由预期断言杀死；额外手工抽样原 KILLED 的 visible OR→AND 也 KILLED。详见[逐位点报告](../deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/README.md)、`checks/final/*-report.json` 与 `checks/final-summary.json`。
+- 2026-11-06：两项如实保留：`unnamed += 1 → 0` 在本机 APFS 上不能通过真实创建非法 UTF-8 名称构造（errno 92，合法 U+FFFD 对照成功），HFS 未实测；`elapsed >= limit → >` 仅一次时钟采样恰等于预算时不同，正常入口无法稳定控制，不声称数学等价。不为指标增加私有时钟／调用接缝，不改产品源码。原五项验收的文件操作／导航与原生证据按既有交付复用；本轮补强第 3 项忽略／截断／搜索说明及第 5 项相关回归覆盖。边界由协调者核对后再决定整合与关闭，本 implementer 不关闭本票。
+- 2026-11-06：定向 mutator 使用共享 `target/mutator-target`、timeout factor 60、单 worker，11 个位点为 9 KILLED／2 SURVIVED／0 UNCOVERED，与手工一致。被改测试函数 CRAP 最坏值最高 6.0；Dryer 阈值 0.8 无候选。中间三份 INVALID 比较原样保留，最终轮全为有效比较。最终代码提交 hook `pnpm check` 首次通过（desktop TS 320、Gateway 48、脚本夹具 106，Rust desktop 688 通过／16 忽略，工作区其余 Rust 测试通过），原始输出为 `sweep-fix-2026-11-06/checks/pre-commit-code-1.txt`。本树可归属 PPID 1 夹具清单为空（`checks/cleanup-1.json`），没有发送清理信号。没有迁移、协议或共享接口变更；可能并行冲突仅 `project_files/tests.rs` 与本票记录。未打开原生应用、未读现实凭证、未调用模型、未签名、未调整 TCC、未推送或整合；父票和总览不变。
+
+## Closeout record（2026-11-06，重开后再次本地关闭）
+
+修复提交 `b83a2652`、交付 `151e0925` 经合并 `9eaa8e8b` 整合到 `a3058453`。前置 51 已再次关闭。原产品实现不变；变更仅补充正常入口的测试及证据。[修复报告](../deliveries/52-file-tree-and-search/sweep-fix-2026-11-06/README.md)。
+
+- 10 个原存活中的 8 个可观察差异已被断言捕获；另抽样一个历史 KILLED，也取得真实失败诊断。合并后的 ProjectFiles 定向检查 23 项通过，完整 hook 通过，其中 desktop Rust 701 项通过、16 项默认忽略。原生文件操作和导航证据沿用原交付。[合并核对](../deliveries/52-file-tree-and-search/checks/merge-reopen-20261106-1/RESULT.md)。
+- 两个原位点仍为 SURVIVED。非法 UTF-8 名称在本机 APFS 的两次创建均被拒绝（errno 92），合法替代字符对照可列出；其他文件系统未测。时间限额有零预算和提前停止的正常路径证据，采样时刻恰好等于预算的单次边界未能稳定观察。两项均不宣称跨平台等价或已杀死。
+- 五项验收所要求的忽略、不可读项说明、截断和可解释限额已有适用的宿主／界面证据。上述平台与采样限制交最终评审，其他环境的新证据可触发重开。

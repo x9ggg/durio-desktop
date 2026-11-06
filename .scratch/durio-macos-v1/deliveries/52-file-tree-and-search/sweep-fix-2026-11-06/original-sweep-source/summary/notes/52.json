@@ -1,0 +1,14 @@
+{
+ "behaviour": {
+  "apps/desktop/src-tauri/src/project_files.rs:345:1 -> 0:1": "列目录时名称不能转为 UTF-8 的项计数（unnamed += 1 → += 0）",
+  "apps/desktop/src-tauri/src/project_files.rs:398:> -> >=:1": "visible() 的进入条件：深度大于目标层 → 大于等于",
+  "apps/desktop/src-tauri/src/project_files.rs:420:false -> true:1": "遍历时读取 Workspace 上级目录的忽略文件（parents）",
+  "apps/desktop/src-tauri/src/project_files.rs:421:false -> true:1": "遍历时读取全局 Git 忽略配置（git_global）",
+  "apps/desktop/src-tauri/src/project_files.rs:424:delete !:1": ".ignore 文件规则的开关与 include_ignored 同向（默认不按 .ignore 过滤，包含忽略项时反而过滤）",
+  "apps/desktop/src-tauri/src/project_files.rs:426:delete !:1": ".git/info/exclude 规则的开关与 include_ignored 同向",
+  "apps/desktop/src-tauri/src/project_files.rs:449:> -> >=:1": "快速打开文件列表的截断标志：数量恰等于 limit 时是否报告 truncated",
+  "apps/desktop/src-tauri/src/project_files.rs:534:&& -> ||:1": "自然排序：两段都以数字开头才按数值比较 → 任一段以数字开头即按数值比较",
+  "apps/desktop/src-tauri/src/project_files/search.rs:129:>= -> >:1": "全局搜索时限：已用时间恰等于时限时是否报告 SearchLimit::Time",
+  "apps/desktop/src-tauri/src/project_files/search.rs:166:> -> >=:1": "全局搜索跳过大文件：大小恰等于 EDIT_BYTES 时是否读取"
+ }
+}

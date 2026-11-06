@@ -1,0 +1,72 @@
+
+running 157 tests
+..................................................................................ii... 87/157
+................................................ 135/157
+toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart --- FAILED
+... 139/157
+toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported --- FAILED
+toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error --- FAILED
+. 142/157
+toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before --- FAILED
+.......... 153/157
+toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock --- FAILED
+toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches --- FAILED
+toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither --- FAILED
+.
+failures:
+
+---- toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart stdout ----
+
+thread 'toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart' (446832531) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:657:5:
+assertion `left == right` failed
+  left: [(Node, Problem { problem: ResourceReplaced { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpQkmZJq/brew" } }), (Pnpm, Problem { problem: ResourceReplaced { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpQkmZJq/brew" } })]
+ right: [(Node, Matches), (Pnpm, Matches)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported stdout ----
+
+thread 'toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported' (446833417) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:967:5:
+assertion `left == right` failed
+  left: [(Node, Matches), (Npm, Matches)]
+ right: [(Node, Problem { problem: ResourceReplaced { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8GG2NN/home/.nvm/versions/node/v24.11.0" } }), (Npm, Problem { problem: ResourceReplaced { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8GG2NN/home/.nvm/versions/node/v24.11.0" } })]
+
+---- toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error' (446833443) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:869:5:
+assertion `left == right` failed
+  left: Problem { problem: ResourceReplaced { path: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmphNnvxX/brew" } }
+ right: Matches
+
+---- toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before stdout ----
+
+thread 'toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before' (446834142) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:837:5:
+assertion failed: before.tools.iter().all(|t| t.check == ToolCheck::Matches)
+
+---- toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock stdout ----
+
+thread 'toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock' (446835771) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:1012:37:
+called `Option::unwrap()` on a `None` value
+
+---- toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches stdout ----
+
+thread 'toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches' (446836459) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:1108:5:
+assertion failed: registered.execution.is_some()
+
+---- toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither stdout ----
+
+thread 'toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither' (446836691) panicked at apps/desktop/src-tauri/src/toolchain/tests.rs:1077:37:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    toolchain::tests::a_confirmed_selection_is_saved_with_its_identity_and_reads_back_after_a_restart
+    toolchain::tests::a_registered_install_directory_that_was_replaced_is_reported
+    toolchain::tests::a_registered_tool_that_can_no_longer_be_read_is_reported_with_the_error
+    toolchain::tests::a_registered_tool_that_disappears_shows_missing_although_it_matched_before
+    toolchain::tests::the_execution_basis_holds_only_the_registered_resources_command_line_tools_and_the_pnpm_lock
+    toolchain::tests::there_is_no_execution_basis_while_nothing_is_registered_or_a_tool_no_longer_matches
+    toolchain::tests::without_pnpm_or_command_line_tools_the_basis_grants_neither
+
+test result: FAILED. 148 passed; 7 failed; 2 ignored; 0 measured; 543 filtered out; finished in 11.70s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

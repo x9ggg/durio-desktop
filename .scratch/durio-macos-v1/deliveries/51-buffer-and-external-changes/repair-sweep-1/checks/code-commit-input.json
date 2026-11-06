@@ -1,0 +1,13 @@
+{
+  "headBeforeCommit": "59bef0148fc3189129a661533e177ef9785439c9",
+  "branch": "codex/p1-fix-51-sweep",
+  "stagedTree": "0dbc37cb8dc65692ddc6ab6af56013ef076439cb",
+  "stagedPaths": [
+    "apps/desktop/src-tauri/src/buffers.rs",
+    "apps/desktop/src-tauri/src/buffers/tests.rs",
+    "apps/desktop/src-tauri/src/editor/tests.rs",
+    "apps/desktop/src-tauri/src/file_watch/tests.rs",
+    "apps/desktop/src-tauri/src/store/buffers.rs"
+  ],
+  "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/target"
+}

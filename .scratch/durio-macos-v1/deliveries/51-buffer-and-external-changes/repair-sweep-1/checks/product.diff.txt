@@ -1,0 +1,34 @@
+diff --git a/apps/desktop/src-tauri/src/buffers.rs b/apps/desktop/src-tauri/src/buffers.rs
+index 48404651..d7d40ab4 100644
+--- a/apps/desktop/src-tauri/src/buffers.rs
++++ b/apps/desktop/src-tauri/src/buffers.rs
+@@ -50,7 +50,6 @@ impl Buffers {
+     pub fn drop_draft(&self, workspace_id: &str, target: &str) -> Result<(), String> {
+         CoreStore::lock(&self.store)?
+             .drop_draft(workspace_id, target)
+-            .map(|_| ())
+             .map_err(|e| format!("没能删除草稿：{e}"))
+     }
+ 
+diff --git a/apps/desktop/src-tauri/src/store/buffers.rs b/apps/desktop/src-tauri/src/store/buffers.rs
+index 205d6a05..40d14a06 100644
+--- a/apps/desktop/src-tauri/src/store/buffers.rs
++++ b/apps/desktop/src-tauri/src/store/buffers.rs
+@@ -66,13 +66,13 @@ impl CoreStore {
+         Ok(())
+     }
+ 
+-    /// 删除一份草稿；返回是否原来有。
+-    pub fn drop_draft(&mut self, workspace_id: &str, target: &str) -> rusqlite::Result<bool> {
+-        let removed = self.conn.execute(
++    /// 删除一份草稿；原来没有时也成功。
++    pub fn drop_draft(&mut self, workspace_id: &str, target: &str) -> rusqlite::Result<()> {
++        self.conn.execute(
+             "DELETE FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
+             params![workspace_id, target],
+         )?;
+-        Ok(removed > 0)
++        Ok(())
+     }
+ 
+     /// 某个 Workspace 的全部草稿，按真实路径排序。内容按登记的摘要核对，不符或不可识别时为损坏。

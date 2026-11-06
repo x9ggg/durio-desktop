@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final/receipt.json",
+    "sha256": "8f0194d4c9769671ed41db624b4043eb811c3edaf5c8c4e7aae7ceb2042650eb"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/repair-sweep-1/checks/manual-2/final-mutant-watch-identity/receipt.json",
+    "sha256": "22ee9b44db112e940e05891d3d2c454f85a3d59bef3b850f4ef8b54f944ace89"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/file_watch.rs"
+  ],
+  "failureContains": [
+    "a new identity at the same path starts a fresh watch and requests resync"
+  ],
+  "killedBy": [
+    "file_watch::tests::reopening_a_replaced_directory_watches_its_new_workspace_identity_at_the_same_path"
+  ]
+}

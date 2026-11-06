@@ -1,0 +1,331 @@
+{
+  "prior_evidence_commit": "27029387c43a5cb34c102968fe01c4891917bb95",
+  "product_candidate": "1d17fb81b577c2037f75a1b58d2f0882b292b362",
+  "files": [
+    {
+      "path": "checks/commit-freeze-resume4.txt",
+      "size": 641,
+      "sha256": "a34c34aac4a4c5a7350e5c2b1ed7d58d22b5df588e0718ae37ea5fadbe21b97f"
+    },
+    {
+      "path": "checks/docs-before-freeze-resume5.txt",
+      "size": 340,
+      "sha256": "ba1a1bffcddcc30402b0671fa0d283588853a2dcd81dae70d24869de3e85ff4b"
+    },
+    {
+      "path": "checks/freeze-raw-platform-account-resume5.json",
+      "size": 1433,
+      "sha256": "b4f65cf03214e9a7f55b9d3d752b4759359628a5b27033a561f2618c4090dee5"
+    },
+    {
+      "path": "checks/freeze-recompare-resume5/macos-607-0_to_1-1.report.json",
+      "size": 1107,
+      "sha256": "fd888ef137f1b67b5046bc7edcc8c05b0b7a40389a7eb033716adcbbbfb92568"
+    },
+    {
+      "path": "checks/freeze-recompare-resume5/macos-607-ne_to_eq-1.report.json",
+      "size": 1109,
+      "sha256": "2e530251ffe41704436787fb24b77ca4873ee4614d64bbcda35b3447102317ba"
+    },
+    {
+      "path": "checks/freeze-recompare-resume5/macos-610-delete_not-1.report.json",
+      "size": 1129,
+      "sha256": "a6f9962185a753f9c1bc8ed6b48cf972b01f70a14d37f27be4b13c747e850637"
+    },
+    {
+      "path": "checks/freeze-recompare-resume5/manifest.json",
+      "size": 615,
+      "sha256": "9cc0cd7177fa3ff6e1d78fa60730002d2b8fe619f284752d4395b209f123c9f6"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5.log",
+      "size": 1531,
+      "sha256": "ea7e369d8f49dad6ca4375f5eec3386217949cebec91089632104502ba9d399b"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/baseline.plan.json",
+      "size": 1346,
+      "sha256": "d2b52f07b74cfa95ad1bcfa6caac124a9cbf9138d7e5c75de1284c6ad393f42a"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/baseline.uptime.txt",
+      "size": 67,
+      "sha256": "3fbac1a6bcb3e2f603d561184ad79fd2d36b8323612455ee800ada9338b25e70"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/baseline/plan.json",
+      "size": 1346,
+      "sha256": "d2b52f07b74cfa95ad1bcfa6caac124a9cbf9138d7e5c75de1284c6ad393f42a"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/baseline/receipt.json",
+      "size": 36405,
+      "sha256": "9c5ad286cd9b1c747c8102d3fcb130332176db54b96d5c0302b4f3a1ae60f792"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/baseline/stderr.txt",
+      "size": 388,
+      "sha256": "b2c8ee834231d73a8bd3cbd7b3d914e0224a975e3c92e35dfb7f81ed2143d8b1"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/baseline/stdout.txt",
+      "size": 481,
+      "sha256": "f6b9caa6a4b056f30f9cfe6327cb0b3c5ddb927d304365c577000ff2a5d461da"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-0_to_1-1.compare.json",
+      "size": 508,
+      "sha256": "c8ece74e80cac2aa2e7f2d640028c20fcaa89ad80424c6bd30e1c2952d1565af"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-0_to_1-1.diff.txt",
+      "size": 527,
+      "sha256": "bfe34dead0193552d0316c22a4a9794fd5e671ed0cb14abd6fd5fb026272b663"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-0_to_1-1.plan.json",
+      "size": 1347,
+      "sha256": "2a636af3bdc8eaabce28eeba93b435e5536dab19745f9d6bedb8d95e9d8e9b38"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-0_to_1-1.report.json",
+      "size": 1107,
+      "sha256": "fd888ef137f1b67b5046bc7edcc8c05b0b7a40389a7eb033716adcbbbfb92568"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-0_to_1-1.uptime.txt",
+      "size": 67,
+      "sha256": "d2e1df14313369518323435d414dfc3b6b0276672961d52af35f6f617e7eb7f3"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-0_to_1-1/plan.json",
+      "size": 1347,
+      "sha256": "2a636af3bdc8eaabce28eeba93b435e5536dab19745f9d6bedb8d95e9d8e9b38"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-0_to_1-1/receipt.json",
+      "size": 36415,
+      "sha256": "bccc7625144fa848e58452a32dd8edb1c9091cb5b07e1c409f0df63eb29be97f"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-0_to_1-1/stderr.txt",
+      "size": 457,
+      "sha256": "d76da8bb2c450ef1bb92b5a003a2584cd6f22f024a7e1ec53dc3d998ca8abf5b"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-0_to_1-1/stdout.txt",
+      "size": 1197,
+      "sha256": "712e63a67ea1f08dcad7773b76ea755b665af07586e9409e6a13c50db7d27917"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-ne_to_eq-1.compare.json",
+      "size": 510,
+      "sha256": "4322416fc090f2c6ba5d65be1139697e365c9581b525cb3d0ed960116ebbeba8"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-ne_to_eq-1.diff.txt",
+      "size": 527,
+      "sha256": "d90c912d376219de079a6cb310ea3ac630e9f968f80805a98c7ccd62f41adaf3"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-ne_to_eq-1.plan.json",
+      "size": 1347,
+      "sha256": "2a636af3bdc8eaabce28eeba93b435e5536dab19745f9d6bedb8d95e9d8e9b38"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-ne_to_eq-1.report.json",
+      "size": 1109,
+      "sha256": "2e530251ffe41704436787fb24b77ca4873ee4614d64bbcda35b3447102317ba"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-ne_to_eq-1.uptime.txt",
+      "size": 67,
+      "sha256": "55293d0ad80875c63be5e2fce4407dfd8780634d0e526af20ad7f19f0b1168a6"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-ne_to_eq-1/plan.json",
+      "size": 1347,
+      "sha256": "2a636af3bdc8eaabce28eeba93b435e5536dab19745f9d6bedb8d95e9d8e9b38"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-ne_to_eq-1/receipt.json",
+      "size": 36415,
+      "sha256": "3ae0dd25834453169d5d83ff10706fc1717eb80a5feba0120271e957bfdde65b"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-ne_to_eq-1/stderr.txt",
+      "size": 457,
+      "sha256": "37119c29aeffb8c88f708b9b7cc96da92031f5e247b6aa6288d28463f2106a16"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-607-ne_to_eq-1/stdout.txt",
+      "size": 1197,
+      "sha256": "9946e2ad5b711c5133069781293e7fd15f059abfa6a8aaf4a2cedd3a336a078c"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-610-delete_not-1.compare.json",
+      "size": 530,
+      "sha256": "a96296dc3a3d76f1ca45a34cc9b90545ab52c29ddc5aae44b2b2d8958112d98c"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-610-delete_not-1.diff.txt",
+      "size": 614,
+      "sha256": "8ccf9c04e95e1546f0f05343981915785bdae87ca3b36636ffadd82b494e2873"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-610-delete_not-1.plan.json",
+      "size": 1347,
+      "sha256": "2a636af3bdc8eaabce28eeba93b435e5536dab19745f9d6bedb8d95e9d8e9b38"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-610-delete_not-1.report.json",
+      "size": 1129,
+      "sha256": "a6f9962185a753f9c1bc8ed6b48cf972b01f70a14d37f27be4b13c747e850637"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-610-delete_not-1.uptime.txt",
+      "size": 67,
+      "sha256": "27df1ca2c1549549a12577b4a14f8e220575423801cb301def10621a7281e0cf"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-610-delete_not-1/plan.json",
+      "size": 1347,
+      "sha256": "2a636af3bdc8eaabce28eeba93b435e5536dab19745f9d6bedb8d95e9d8e9b38"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-610-delete_not-1/receipt.json",
+      "size": 36415,
+      "sha256": "78e9fe8b2bdc666e1cb67700826cfa4ed77f55353ec54ce7a198f8dac7cc0c78"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-610-delete_not-1/stderr.txt",
+      "size": 457,
+      "sha256": "d76da8bb2c450ef1bb92b5a003a2584cd6f22f024a7e1ec53dc3d998ca8abf5b"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/macos-610-delete_not-1/stdout.txt",
+      "size": 1215,
+      "sha256": "0f276c6511517b6317bcff55ecdce89ad7627d6cba302eec87fa2b8fba675f53"
+    },
+    {
+      "path": "checks/manual-platform-account-resume5/tests.txt",
+      "size": 207,
+      "sha256": "fae1dfa1d88477ee43de4d5a00a3856f160bd287f915c0522dd156cfe0799fb0"
+    },
+    {
+      "path": "checks/orphans-before-freeze-resume5.json",
+      "size": 322,
+      "sha256": "5a7bd5af64e538f61640dda685e38661c6500dd2c3aa2778e3e397d7effee5e0"
+    },
+    {
+      "path": "checks/restored-platform-account-resume5.log",
+      "size": 238,
+      "sha256": "224f6ae61fa62070594a48d5a8cb97d3400064be71c3d4a19ab137ea464fe403"
+    },
+    {
+      "path": "checks/restored-platform-account-resume5/baseline.plan.json",
+      "size": 1346,
+      "sha256": "d2b52f07b74cfa95ad1bcfa6caac124a9cbf9138d7e5c75de1284c6ad393f42a"
+    },
+    {
+      "path": "checks/restored-platform-account-resume5/baseline.uptime.txt",
+      "size": 67,
+      "sha256": "7a2073f9e77d16ce0d3c436ce7f06e952e500fd9b184db1153560ba80b17616f"
+    },
+    {
+      "path": "checks/restored-platform-account-resume5/baseline/plan.json",
+      "size": 1346,
+      "sha256": "d2b52f07b74cfa95ad1bcfa6caac124a9cbf9138d7e5c75de1284c6ad393f42a"
+    },
+    {
+      "path": "checks/restored-platform-account-resume5/baseline/receipt.json",
+      "size": 36405,
+      "sha256": "14f95ea79826d3650d3821ae4f87ea1819affa03d15a71b7f57634002bc1f387"
+    },
+    {
+      "path": "checks/restored-platform-account-resume5/baseline/stderr.txt",
+      "size": 264,
+      "sha256": "2302d15b2dcfedf3dde41d5f5300dbaad88ae1ce94f7792cc448d4676aa9be4f"
+    },
+    {
+      "path": "checks/restored-platform-account-resume5/baseline/stdout.txt",
+      "size": 481,
+      "sha256": "2740c2eb74411dfbff23f84fdc4c002837dabafe91f71cd3a127398ea9a40399"
+    },
+    {
+      "path": "checks/restored-platform-account-resume5/tests.txt",
+      "size": 207,
+      "sha256": "fae1dfa1d88477ee43de4d5a00a3856f160bd287f915c0522dd156cfe0799fb0"
+    },
+    {
+      "path": "checks/resume5-54/limits.json",
+      "size": 208,
+      "sha256": "a861fa0c42ab3d046f8acf54d4def05ca6f258135c8c8867fa73ab09baebc676"
+    },
+    {
+      "path": "checks/resume5-54/mutator-platform-account.jsonl",
+      "size": 5814,
+      "sha256": "6c0acf744b55e018f2e3cfff3b66ee937bc8d47bcab52746d048726f82cd0c8c"
+    },
+    {
+      "path": "checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233536Z-d4adeea8.out",
+      "size": 230,
+      "sha256": "f70975e8f9467056d326e4aa4161a34bd06306930f797c589c01165b49d89884"
+    },
+    {
+      "path": "checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233544Z-46e36d28.out",
+      "size": 230,
+      "sha256": "f70975e8f9467056d326e4aa4161a34bd06306930f797c589c01165b49d89884"
+    },
+    {
+      "path": "checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233548Z-3c91bca7.out",
+      "size": 1124,
+      "sha256": "a1af3d5d81e2827a9f7ac2fb47ef34d0b669f5fdce7f262a5698231ddb441a70"
+    },
+    {
+      "path": "checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233554Z-4970c9f1.out",
+      "size": 1124,
+      "sha256": "9867ef12ccc2412dff3247ca46df1b7840cf4db3b5a1075c3da6877d5fdb1f56"
+    },
+    {
+      "path": "checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233559Z-b85c41c1.out",
+      "size": 1142,
+      "sha256": "4ae31d5191c1963d16a91b565506be579451d9613f75f1d7bf2f30c0fcca7257"
+    },
+    {
+      "path": "checks/resume5-54/mutator-platform-account.jsonl.d/20261105T233604Z-85fd3e28.out",
+      "size": 410,
+      "sha256": "30c3ba451847b58d6d6ce70b4e93f51837f8213784b0f0cb04bac4807272a5c5"
+    },
+    {
+      "path": "checks/resume5-54/mutator-platform-account.txt",
+      "size": 16777,
+      "sha256": "69a841910eba86940eacc1404ecfd676965c7956fba12f0a96bd02556c16cb8a"
+    },
+    {
+      "path": "scripts/manual-safe-resume5.py",
+      "size": 8045,
+      "sha256": "f7ed6b0351477d7ff44a7c7734bb9a2af1fe0f305012954706f730a2da4fa9c1"
+    },
+    {
+      "path": "summary/resume-5/54-total.md",
+      "size": 1126,
+      "sha256": "ea1106a43fd5ec7f4d7d282dba634c46fb442f53328941f480571e7368a698c2"
+    },
+    {
+      "path": "summary/resume-5/README.md",
+      "size": 1736,
+      "sha256": "7106a1ea730771c0e17cab3e9a2f1864c5a1e0e35e459c1910c47328db4a9965"
+    },
+    {
+      "path": "summary/resume-5/log.md",
+      "size": 466,
+      "sha256": "5c9af48fbcda7124604e9e52eacbc600a10985001d83226f26f0ee5b7a8f4e0d"
+    },
+    {
+      "path": "summary/resume-5/platform-account-final.json",
+      "size": 6985,
+      "sha256": "11c2a27554df1ba47782e0ac2af30c7471eb4b9c002968adffaf177be1ab6c85"
+    }
+  ]
+}

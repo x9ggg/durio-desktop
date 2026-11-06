@@ -1,0 +1,21 @@
+{
+  "audited": {
+    "pid": 85576,
+    "ppid": 1,
+    "uid": 501,
+    "executable": "sleep",
+    "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/crates/platform",
+    "command": "sleep 60",
+    "started": "Fri Nov  6 07:30:58 2026"
+  },
+  "revalidated": {
+    "pid": 85576,
+    "ppid": 1,
+    "uid": 501,
+    "command": "sleep 60",
+    "started": "Fri Nov  6 07:30:58 2026",
+    "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop/crates/platform"
+  },
+  "signal": "SIGTERM",
+  "action": "sent only to the revalidated owned fixture PID"
+}

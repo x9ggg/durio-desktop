@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-platform-account-resume5/baseline/receipt.json",
+    "sha256": "9c5ad286cd9b1c747c8102d3fcb130332176db54b96d5c0302b4f3a1ae60f792"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/manual-platform-account-resume5/macos-607-ne_to_eq-1/receipt.json",
+    "sha256": "3ae0dd25834453169d5d83ff10706fc1717eb80a5feba0120271e957bfdde65b"
+  },
+  "actualChanges": [
+    "crates/platform/src/macos.rs"
+  ],
+  "failureContains": [
+    "called `Result::unwrap()` on an `Err` value: Os { code: 0, kind: Uncategorized, message: \"Undefined error: 0\" }"
+  ],
+  "killedBy": [
+    "the_login_shell_is_the_one_in_the_account_record"
+  ]
+}

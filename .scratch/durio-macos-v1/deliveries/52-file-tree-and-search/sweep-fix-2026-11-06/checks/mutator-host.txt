@@ -1,0 +1,49 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.metrics/mutate/durio_desktop/project_files.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop/.metrics/mutate/durio_desktop/project_files/ProjectFiles.edn
+SURVIVED  apps/desktop/src-tauri/src/project_files.rs:345 1 -> 0
+KILLED    apps/desktop/src-tauri/src/project_files.rs:398 > -> >=
+KILLED    apps/desktop/src-tauri/src/project_files.rs:398 || -> &&
+KILLED    apps/desktop/src-tauri/src/project_files.rs:420 false -> true
+KILLED    apps/desktop/src-tauri/src/project_files.rs:421 false -> true
+KILLED    apps/desktop/src-tauri/src/project_files.rs:424 delete !
+KILLED    apps/desktop/src-tauri/src/project_files.rs:426 delete !
+KILLED    apps/desktop/src-tauri/src/project_files.rs:449 > -> >=
+KILLED    apps/desktop/src-tauri/src/project_files.rs:534 && -> ||
+Function         Namespace                                   Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------------------------------------
+chunks           durio_desktop::project_files                     0         0          0      1    n/a
+create_file      durio_desktop::project_files                     0         0          0      2    n/a
+execute          durio_desktop::project_files::ProjectFiles       0         0          0      1    n/a
+existing         durio_desktop::project_files::ProjectFiles       0         0          0      1    n/a
+failed_path      durio_desktop::project_files                     0         0          0      0    n/a
+folder           durio_desktop::project_files                     0         0          0      2    n/a
+inside           durio_desktop::project_files::ProjectFiles       0         0          0      1    n/a
+invalid          durio_desktop::project_files                     0         0          0      0    n/a
+is_listed_file   durio_desktop::project_files                     0         0          0      1    n/a
+kind             durio_desktop::project_files                     0         0          0      0    n/a
+list_directory   durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+list_files       durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+list_files_up_to durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+natural          durio_desktop::project_files                     0         0          0      0    n/a
+new              durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+object_id        durio_desktop::project_files                     0         0          0      0    n/a
+os_error         durio_desktop::project_files                     0         0          0      0    n/a
+perform          durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+place            durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+plan             durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+recorded         durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+relative         durio_desktop::project_files                     0         0          0      0    n/a
+relative_to      durio_desktop::project_files                     0         0          0      0    n/a
+rename           durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+search           durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+search_within    durio_desktop::project_files::ProjectFiles       0         0          0      0    n/a
+single_name      durio_desktop::project_files                     0         0          0      1    n/a
+tree_order       durio_desktop::project_files                     0         0          0      1    n/a
+walk_failure     durio_desktop::project_files                     0         0          0      0    n/a
+list             durio_desktop::project_files                     0         1          0      4   0.0%
+compare_chunk    durio_desktop::project_files                     1         0          0      1 100.0%
+files            durio_desktop::project_files                     1         0          0      4 100.0%
+visible          durio_desktop::project_files                     2         0          0      8 100.0%
+walker           durio_desktop::project_files                     4         0          0     13 100.0%
+-------------------------------------------------------------------------------------------------------
+Total                                                             8         1          0     41   88.9%

@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/store/toolchain.rs b/apps/desktop/src-tauri/src/store/toolchain.rs
+index 7792863d..8e77ecb0 100644
+--- a/apps/desktop/src-tauri/src/store/toolchain.rs
++++ b/apps/desktop/src-tauri/src/store/toolchain.rs
+@@ -99,7 +99,7 @@ fn object(row: &rusqlite::Row<'_>, first: usize) -> rusqlite::Result<DirectoryId
+ 
+ /// 从第 `first` 列起的实际文件身份：卷、对象编号、大小与修改时间。
+ fn file_identity(row: &rusqlite::Row<'_>, first: usize) -> rusqlite::Result<FileIdentity> {
+-    let size: i64 = row.get(first + 2)?;
++    let size: i64 = row.get(first - 2)?;
+     Ok(FileIdentity {
+         object: object(row, first)?,
+         size: size as u64,

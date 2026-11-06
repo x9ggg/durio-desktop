@@ -3,16 +3,17 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: P1 协调者与票 51 修复 implementer（codex/p1-fix-51-sweep）
+State: closed
+Resolution: completed（重开修复整合后再次本地关闭）
+Assignee: none
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、新复核结果及重开状态）
-Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）
-Updated: 2026-11-06（按修正口径重开）
+Sync: pending（同步原关闭、重开、修复和再次关闭记录）
+Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
+Updated: 2026-11-06（修正口径复核后再次关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -93,3 +94,30 @@ RED／GREEN、crapper、dryer、mutator 与手工变异的结论见交付 README
 - 2026-11-06：候选 `1d17fb81` 的有效基线运行后，旧用例允许恢复草稿的混合换行标志由 false 变成 true，也允许监听器在仅 Workspace id 或仅根路径相同时跳过重建。对照目录 `deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/`（原始材料当前保存在独立 sweep worktree），报告 `buffers-205-false_to_true-1.report.json` 和 `file_watch-50-and_to_or-1.report.json` 均为 SURVIVED。复核各自真实入口与可达性；相邻票 50 重开，按原依赖推进。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：50 再次本地关闭后，按依赖认领修复。7 个存活及 3 个真杀抽样已冻结在 `70c82114`（集成 `a0b5bd0e`）；逐点依据见[原始对照](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-1/50-51-manual.md)。
+
+## Reopened repair delivery（2026-11-06，本地提交、待整合）
+
+Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.codex/worktrees/durio-p1-fix-51-sweep/Durio-desktop` 从固定 `59bef0148fc3189129a661533e177ef9785439c9` 推进；代码提交 `17f1f7cc9b65d686f88c97b2b32553e64daf1ac5`。详情及逐项原始证据见 [repair-sweep-1/RESULT.md](../deliveries/51-buffer-and-external-changes/repair-sweep-1/RESULT.md)，操作记录见 [LOG.md](../deliveries/51-buffer-and-external-changes/repair-sweep-1/LOG.md)。State 保持 open，Assignee 保留，待协调者整合复核；未推送或写 GitHub，未改其他票、README／SYNC 或父规格。
+
+原七个存活中的五处行为变异已由正常宿主入口断言有效杀死；`drop_draft` 的两个仅返回值变异仍为原 SURVIVED，按 ub-mode 删除无人使用的布尔值与丢弃映射，公开 Buffers／Tauri 仍为 `Result<()>`。删除失败、幂等删除和恢复材料保留先在原实现上固定行为后再清理。原产品在新行为用例上即 PASS，不制造产品缺陷 RED。没有新增迁移，没有协议／跨进程接口变化；内部 `CoreStore::drop_draft` 返回值变为 unit。
+
+| 验收条目                                   | 本轮结论与证据                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 外部变化、冲突与另存为                   | 补强已证明：`a_draft_opened_through_a_link_keeps_its_path_and_target_when_the_link_moves` 经真实打开／草稿／恢复区分 symlink 路径与原目标，改向后保留缓冲并报告 Retargeted；`save_as_classifies_an_image_header_like_opening_the_written_file` 核对字节、签名分类与版本。最终 `checks/manual-2/` 三份对应 compare 为 KILLED。                                                             |
+| 2 监听跟随当前 Workspace 与重新同步        | 补强已证明：`reopening_a_replaced_directory_watches_its_new_workspace_identity_at_the_same_path` 经真实 Workbench 登记、目录替换与 FSEvents 核对新身份；`following_the_same_workspace_again_does_not_restart_and_switching_restarts_with_a_resync` 每步核对 Started。`&&` 改为逻辑或 及两处 `== → !=` 三份手工 compare 均 KILLED，该行实际工具复跑 3/3 KILLED。真实丢事件未新增原生证据。 |
+| 3 两种未保存门控、不自动选择               | 既有自动回归通过：最终相关 66 项及完整 hook 包含发送与宿主覆盖写入门控；未改门控产品行为。当前构建的原生门控界面未重跑，不扩大历史原生证据的适用范围。                                                                                                                                                                                                                                    |
+| 4 异常退出恢复、依据与材料错误             | 补强已证明：`a_draft_restores_the_normalized_buffer_line_endings_and_keeps_its_encoding` 固定规范化 LF／CRLF、BOM 编码、mixed_eol=false 和原版本，磁盘不变；上述 symlink 用例保留原路径／目标；标准自有子进程强退恢复、损坏／不可读材料等现有宿主用例在最终 66 项与完整 hook 中通过。未执行原生 app 强退。                                                                                |
+| 5 自动回归、恢复与冲突、决定和结果分开记录 | 本轮相关自动回归通过：`manual-2/final` 66/66 PASS，七份有效手工 KILLED（原五处行为加监听两处相等比较）；145 个输入恢复后与基线哈希一致。新增删除失败用例证明错误不吞、草稿仍可恢复；原保存意图／实际结果记录回归通过。详见 `restoration-and-comparisons.json` 及最终 hook 原始输出。                                                                                                      |
+
+工具首轮另发现监听根路径比较变异存活：旧汇总允许重复 Started 与漏发 Started 抵消；保持产品逻辑，改为每次 follow 后即时核对，最终手工与实际工具都杀死。初始 6 KILLED／1 SURVIVED 输出保留。crapper 对本轮改动函数与测试 CC ≤ 2，在缺新 Rust 插桩报告时按 0% 覆盖保守计 CRAP 上界 ≤ 6；未声称该覆盖率为实测。dryer 阈值 0.8 只报告两处未改动的 version helper 重复，新／改动函数无候选；未借此扩成其他票重构。
+
+代码提交的第二次 hook 完整 `pnpm check` PASS（宿主 695 passed／15 默认 ignored，前端 320、Gateway 48、工具夹具 106）；原始输出 `repair-sweep-1/checks/pre-commit-code-2.txt`，输入暂存树 `0dbc37cb8dc65692ddc6ab6af56013ef076439cb`。首次 hook 的未改动 Gateway 收束断言失败保留在 `pre-commit-code.txt`，失败后 PID 已不存在、聚焦复跑 PASS；未证明根因，未改 Gateway。收尾一个本树 `sleep 60` 夹具在逐 PID 身份复核前自然退出，未发清理信号，最终孤儿审计为 0。
+
+本轮没有启动原生应用、触碰默认开发数据区或真实模型／凭证／Keychain／签名／TCC；签名分类样例不证明图片体解码，规范化草稿样例不替代本轮 Monaco／WebView 观察。原生、系统面板、真实事件丢失、完整草稿管理等既有适用限制继续保留；本轮无待授权操作。
+
+## Closeout record（2026-11-06，重开后再次本地关闭）
+
+修复提交 `17f1f7cc` 和证据交付 `f4006884` 经合并 `fd60f000` 进入集成，核对记录为 `a92b22cd`。五项验收沿用原生观察并补充受影响的宿主入口自动证据。[修复报告](../deliveries/51-buffer-and-external-changes/repair-sweep-1/RESULT.md)。
+
+- 原 7 个存活中的 5 个行为差异均由有效断言捕获。另 2 个只改变所有调用方都丢弃的 `drop_draft` 返回值；保留原 SURVIVED，并删除了冗余返回值。对监听的两个同位点比较另加了逐次观察，最终 7 份手工 compare 全部 KILLED。
+- 首次代码 hook 的 Gateway 退出断言失败，原始日志保留；该进程已退出，定向用例通过，同一暂存树的完整重试通过，根因未证明。合并 hook 的完整 `pnpm check` 通过，包括 desktop Rust 698 项通过、15 项默认忽略。没有迁移、协议或现有 UI 行为变化。[合并证据](../deliveries/51-buffer-and-external-changes/checks/merge-repair-20261106-1/RESULT.md)。
