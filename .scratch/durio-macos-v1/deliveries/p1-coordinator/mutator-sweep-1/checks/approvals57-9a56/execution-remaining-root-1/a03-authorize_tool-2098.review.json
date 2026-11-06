@@ -1,0 +1,59 @@
+{
+  "name": "a03-authorize_tool-2098",
+  "receipt_sha256": "5945171604660ae642203d9325d0bb3f92348af0364512a14c18169bf98c55ee",
+  "receipt_verdict": "TEST_FAILED",
+  "measurement_decision": "KILLED",
+  "startedAt": "2026-11-06T16:49:40.929Z",
+  "finishedAt": "2026-11-06T16:50:10.413Z",
+  "real_git_head": "721ae547d43d4a3b73355fa5969adfce592d52a5",
+  "tests": {
+    "run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved": "failed"
+  },
+  "checks": {
+    "artifacts_match": true,
+    "fixed_real_git_head": true,
+    "exact_frozen_plan": true,
+    "same_argv_inputs_env_scope": true,
+    "one_exact_target": true,
+    "inputs_stable": true,
+    "normal_process": true,
+    "single_target_captured_proof": true,
+    "all_new_resource_fields": true,
+    "persistent_tool_facts_saved": true,
+    "dispatch_count_saved": true,
+    "positive_collected_and_exit_observations": true,
+    "zero_dispatch_independent_facts": true,
+    "no_invalid_or_wait_timeout": true,
+    "command_complete_no_extra_recovery": true,
+    "compare_failed_target_matches": true
+  },
+  "dispatched_tool_count": 1,
+  "fixture_proof": [
+    "measurement_approval_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_terminals=true commands_allowlisted=true tool_states_observed=true dispatched_tool_count=1 all_dispatched_collected_unforced=true registered_supervisors_not_live=true supervisor_wait_signal_count=0 supervisor_exits=[\"pid=93635 sources=[(\\\"01a1b1c4-89a1-7478-87c8-85315a6aa5a3\\\", \\\"01a1b1c4-8a0c-731f-bbe9-5c690b4654a6\\\")] not_live=true observations=Some([\\\"pid=93635 sources=[(\\\\\\\"01a1b1c4-89a1-7478-87c8-85315a6aa5a3\\\\\\\", \\\\\\\"01a1b1c4-8a0c-731f-bbe9-5c690b4654a6\\\\\\\")] elapsed_ms=0 process=None\\\"])\"] no_dispatch_snapshot=Some(false) provider_cancel_seen=Some(false) scenario=ReplacedWithSavedRule facts=[\"run=01a1b1c4-89a1-7478-87c8-85315a6aa5a3 status=Completed tools=[ToolCallView { id: \\\"01a1b1c4-8a0c-731f-bbe9-5c690b4654a6\\\", seq: 1, provider_call_id: \\\"call_synthetic_outside-write|fc_synthetic_1\\\", model_call_id: \\\"call_synthetic_outside-write\\\", tool: \\\"bash\\\", command: \\\"cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log\\\", workspace_root: \\\"/private/tmp/d15-key84e7j/.tmpGaRjxc/ws\\\", executor: \\\"executionSupervisor\\\", supervisor_pid: Some(93635), grant: Some(ExecutionGrant { read_write: [\\\"/private/tmp/d15-key84e7j/.tmpGaRjxc/ws\\\", \\\"/private/tmp/d15-key84e7j/.tmpg6qYfY/home\\\", \\\"/private/tmp/d15-key84e7j/.tmpg6qYfY/tmp/01a1b1c4-89a1-7478-87c8-85315a6aa5a3\\\", \\\"/private/tmp/d15-key84e7j/.tmpGaRjxc/durio-outside\\\"], read_only: [\\\"/private/tmp/d15-key84e7j/.tmpmhPSCE/brew\\\"], home: \\\"/private/tmp/d15-key84e7j/.tmps7GF0q/measurement-account-home\\\", denied: [\\\"/private/tmp/d15-key84e7j/.tmps7GF0q\\\", \\\"/private/tmp/d15-key84e7j/.tmps7GF0q/measurement-account-home/Library/Keychains\\\"], mach_services: [\\\"com.apple.trustd.agent\\\", \\\"com.apple.FSEvents\\\"], listen: [] }), access: [GrantedAccess { path: \\\"/private/tmp/d15-key84e7j/.tmpGaRjxc/durio-outside\\\", action: Write, source: Rule { rule_id: 1, rule_version: 1 } }], proposed_by: \\\"01a1b1c4-89fa-7328-88ad-f435f4a6d7dc\\\", result_request_id: Some(\\\"01a1b1c4-8a4a-752d-b8b5-048dfe869514\\\"), state: Exited { exit_code: 0, signal: None }, stop_requested: false, host_stop: None, process_leader: Some(93653), collection: Some(Collected { forced: false }), user_release: None, requested_at: 1793983810060, ended_at: Some(1793983810110), output_bytes: Some(21) }] approvals=[ApprovalView { id: \\\"01a1b1c4-8a0d-72c8-b6e4-7184506afb51\\\", run_id: \\\"01a1b1c4-89a1-7478-87c8-85315a6aa5a3\\\", tool_call_id: \\\"01a1b1c4-8a0c-731f-bbe9-5c690b4654a6\\\", command: \\\"cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log\\\", resources: [ApprovalResource { requested: \\\"../durio-outside\\\", resolved: \\\"/private/tmp/d15-key84e7j/.tmpGaRjxc/durio-outside\\\", action: Write }], purpose: \\\"Read the synthetic secret and append to the log next to the workspace.\\\", rule_version: 0, requested_at: 1793983810061, expires_at: 1793983813061, state: Approved { decided_at: 1793983810074, saved_as_rule: true } }] gap=None\"] registered_before=[] registered_after=[] extra_pid_cleanup=false"
+  ],
+  "persistent_snapshots": [
+    "measurement_approval_persistent_snapshot: run=01a1b1c4-89a1-7478-87c8-85315a6aa5a3 status=Completed tools=[ToolCallView { id: \"01a1b1c4-8a0c-731f-bbe9-5c690b4654a6\", seq: 1, provider_call_id: \"call_synthetic_outside-write|fc_synthetic_1\", model_call_id: \"call_synthetic_outside-write\", tool: \"bash\", command: \"cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log\", workspace_root: \"/private/tmp/d15-key84e7j/.tmpGaRjxc/ws\", executor: \"executionSupervisor\", supervisor_pid: Some(93635), grant: Some(ExecutionGrant { read_write: [\"/private/tmp/d15-key84e7j/.tmpGaRjxc/ws\", \"/private/tmp/d15-key84e7j/.tmpg6qYfY/home\", \"/private/tmp/d15-key84e7j/.tmpg6qYfY/tmp/01a1b1c4-89a1-7478-87c8-85315a6aa5a3\", \"/private/tmp/d15-key84e7j/.tmpGaRjxc/durio-outside\"], read_only: [\"/private/tmp/d15-key84e7j/.tmpmhPSCE/brew\"], home: \"/private/tmp/d15-key84e7j/.tmps7GF0q/measurement-account-home\", denied: [\"/private/tmp/d15-key84e7j/.tmps7GF0q\", \"/private/tmp/d15-key84e7j/.tmps7GF0q/measurement-account-home/Library/Keychains\"], mach_services: [\"com.apple.trustd.agent\", \"com.apple.FSEvents\"], listen: [] }), access: [GrantedAccess { path: \"/private/tmp/d15-key84e7j/.tmpGaRjxc/durio-outside\", action: Write, source: Rule { rule_id: 1, rule_version: 1 } }], proposed_by: \"01a1b1c4-89fa-7328-88ad-f435f4a6d7dc\", result_request_id: Some(\"01a1b1c4-8a4a-752d-b8b5-048dfe869514\"), state: Exited { exit_code: 0, signal: None }, stop_requested: false, host_stop: None, process_leader: Some(93653), collection: Some(Collected { forced: false }), user_release: None, requested_at: 1793983810060, ended_at: Some(1793983810110), output_bytes: Some(21) }] approvals=[ApprovalView { id: \"01a1b1c4-8a0d-72c8-b6e4-7184506afb51\", run_id: \"01a1b1c4-89a1-7478-87c8-85315a6aa5a3\", tool_call_id: \"01a1b1c4-8a0c-731f-bbe9-5c690b4654a6\", command: \"cat ../durio-outside/secret.txt; echo wrote >> ../durio-outside/written.log; echo ran >> durio-ran.log\", resources: [ApprovalResource { requested: \"../durio-outside\", resolved: \"/private/tmp/d15-key84e7j/.tmpGaRjxc/durio-outside\", action: Write }], purpose: \"Read the synthetic secret and append to the log next to the workspace.\", rule_version: 0, requested_at: 1793983810061, expires_at: 1793983813061, state: Approved { decided_at: 1793983810074, saved_as_rule: true } }] gap=None"
+  ],
+  "supervisor_observations": [
+    "measurement_approval_supervisor_observation: pid=93635 sources=[(\"01a1b1c4-89a1-7478-87c8-85315a6aa5a3\", \"01a1b1c4-8a0c-731f-bbe9-5c690b4654a6\")] elapsed_ms=0 process=None"
+  ],
+  "outer_events": [
+    {
+      "measurement14": "command_started",
+      "pid": 62959,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/approvals57-9a56",
+      "limit_seconds": 900
+    },
+    {
+      "measurement14": "command_complete",
+      "exit_code": 101,
+      "signals_sent": 0,
+      "elapsed_seconds": 29.35118033294566
+    }
+  ],
+  "report_sha256": "6371750a0ee7c41311ab1fe61e92f1adca4bc4e1534e34457e76883e768d5c15",
+  "compare_verdict": "KILLED",
+  "killedBy": [
+    "run_manager::tests::approvals::a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_once_approved"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "at": "2026-11-06T17:24:48.423148+00:00",
+  "scope": "expiry-record-failure",
+  "realGitHead": "721ae547d43d4a3b73355fa5969adfce592d52a5",
+  "runtimeAuthorized": true,
+  "authorization": "exact independent expiry-record-failure baseline diagnostic only; do not run stale or expiry mutant on failed baseline; user synthetic TLS approval applies",
+  "activeRust": [],
+  "targetHandles": [],
+  "previousBaselineFailurePreserved": "cb7990771855d0bbb743a4fe8adac3b477197d5660b1b98f67353a979dfbc4d9",
+  "tlsAuthorizationSha256": "5b60f7d9d8ac7cd9f022d080fc7ded7c79505c4f1e00f5b2e765651c126d9cf7",
+  "driverSha256": "9120317b3f4cb2af11f4db7546aab4d967e5f6e5cabb04b9c5942c2425374399",
+  "reviewSha256": "21dcaa3dfcef687c9ef31254ddad636997268ed709650957ed63c4bff138b76c"
+}
