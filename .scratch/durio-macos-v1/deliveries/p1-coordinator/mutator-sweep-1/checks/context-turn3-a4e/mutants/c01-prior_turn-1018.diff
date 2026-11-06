@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -1015,7 +1015,7 @@
+         };
+         Ok(PriorTurn {
+             prompt,
+-            reply: turn.reply.filter(|reply| !reply.is_empty()),
++            reply: turn.reply.filter(|reply| reply.is_empty()),
+         })
+     }
+ 

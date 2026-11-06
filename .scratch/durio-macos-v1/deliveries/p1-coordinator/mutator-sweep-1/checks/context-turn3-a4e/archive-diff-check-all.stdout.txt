@@ -1,0 +1,11 @@
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/fixture.diff:35: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/fixture.diff:45: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/fixture.diff:194: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/fixture.diff:395: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/mutants/c01-prior_turn-1018.diff:11: trailing whitespace.
++ 
+.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/context-turn3-a4e/mutants/c01-prior_turn-1018.diff:11: new blank line at EOF.
