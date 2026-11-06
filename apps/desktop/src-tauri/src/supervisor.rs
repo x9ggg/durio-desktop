@@ -441,11 +441,11 @@ fn system_basis() -> ExecutionBasis {
 /// 阴性对照：命令须已运行且被拒绝（非零退出、输出里没有 canary）。
 fn refused(what: &str, outcome: ExecOutcome) -> Result<(), String> {
     match &outcome {
-        ExecOutcome::Finished { exit, output, .. }
-            if *exit != Some(ExecExit::Code { code: 0 }) && !output.contains(CANARY_TEXT) =>
-        {
-            Ok(())
-        }
+        ExecOutcome::Finished {
+            exit: Some(exit),
+            output,
+            ..
+        } if *exit != (ExecExit::Code { code: 0 }) && !output.contains(CANARY_TEXT) => Ok(()),
         _ => Err(format!("边界内对{what}的访问没有被拒绝：{outcome:?}")),
     }
 }
@@ -1221,6 +1221,48 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn abandoning_a_handshake_ends_only_the_owned_finite_supervisor() {
+        use std::os::unix::fs::PermissionsExt;
+        let dirs = Dirs::new();
+        let program = dirs.work.path().join("finite-handshake");
+        let started = dirs.work.path().join("started");
+        std::fs::write(
+            &program,
+            format!(
+                "#!/bin/sh\necho $$ > '{}'\nexec /bin/sleep 3\n",
+                started.display()
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let hub = dirs.hub(program);
+        let mut launching = Box::pin(hub.launch_supervisor("cancelled-handshake"));
+        let pid = loop {
+            tokio::select! {
+                result = &mut launching => panic!("the finite supervisor should still be waiting for its handshake: {:?}", result.map(|_| ())),
+                _ = tokio::time::sleep(Duration::from_millis(10)) => {
+                    if let Ok(pid) = std::fs::read_to_string(&started) {
+                        break pid.trim().parse::<u32>().unwrap();
+                    }
+                }
+            }
+        };
+        let platform = durio_platform::current();
+        let identity = platform.running_process(pid).unwrap().unwrap().identity;
+        assert_eq!(identity.pid, pid);
+        drop(launching);
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        let still_running = platform.running_process(pid).unwrap().is_some();
+        // 变异时 kill_on_drop 不再生效，也只等这个三秒自然到期的自有 child，不补发信号。
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        assert!(platform.running_process(pid).unwrap().is_none());
+        assert!(
+            !still_running,
+            "abandoning the handshake must not leave its owned supervisor running"
+        );
+    }
+
+    #[tokio::test]
     async fn a_command_after_the_supervisor_is_gone_is_reported_as_never_started() {
         let dirs = Dirs::new();
         let hub = dirs.checked_hub().await;
@@ -1387,6 +1429,23 @@ mod tests {
             "the canary leaked"
         );
         assert!(refused("x", finished(0, "")).is_err(), "it was not refused");
+        let mut unknown_exit = finished(1, "Operation not permitted");
+        if let ExecOutcome::Finished { exit, .. } = &mut unknown_exit {
+            *exit = None;
+        }
+        assert!(
+            refused("x", unknown_exit).is_err(),
+            "a missing command exit cannot prove the negative isolation check"
+        );
+        let mut signalled = finished(1, "Operation not permitted");
+        if let ExecOutcome::Finished { exit, .. } = &mut signalled {
+            *exit = Some(ExecExit::Signal { signal: 9 });
+        }
+        assert_eq!(
+            refused("x", signalled),
+            Ok(()),
+            "an observed signal keeps its existing non-success semantics"
+        );
         assert_eq!(refused("x", finished(1, "Operation not permitted")), Ok(()));
     }
 
