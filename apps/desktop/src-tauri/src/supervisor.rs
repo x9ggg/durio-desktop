@@ -1241,8 +1241,11 @@ mod tests {
             tokio::select! {
                 result = &mut launching => panic!("the finite supervisor should still be waiting for its handshake: {:?}", result.map(|_| ())),
                 _ = tokio::time::sleep(Duration::from_millis(10)) => {
-                    if let Ok(pid) = std::fs::read_to_string(&started) {
-                        break pid.trim().parse::<u32>().unwrap();
+                    if let Some(pid) = std::fs::read_to_string(&started)
+                        .ok()
+                        .and_then(|written| written.trim().parse::<u32>().ok())
+                    {
+                        break pid;
                     }
                 }
             }
