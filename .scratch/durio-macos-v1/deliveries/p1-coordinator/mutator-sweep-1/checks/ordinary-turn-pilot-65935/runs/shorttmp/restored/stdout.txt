@@ -1,0 +1,21 @@
+{"measurement14": "command_started", "pid": 65395, "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935", "limit_seconds": 900}
+
+running 1 test
+test run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments ... ok
+
+successes:
+
+---- run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments stdout ----
+[durio] 隔离自检：Passed
+[durio] gateway status: Connected { gateway_instance_id: "01a1b0b9-860f-7014-8fa1-c3c6cebe4c19", pid: 93218, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 93217 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 93218 收束：OnTerminate
+measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs=[("01a1b0b9-8c03-7334-a53a-d44c33816880", "Completed")] registered_before=[] registered_after=[] extra_pid_cleanup=false
+
+
+successes:
+    run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 792 filtered out; finished in 1.91s
+
+{"measurement14": "command_complete", "exit_code": 0, "signals_sent": 0, "elapsed_seconds": 28.373237541061826}

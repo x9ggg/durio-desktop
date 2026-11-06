@@ -1,0 +1,46 @@
+{
+  "measurement_decision": "INVALID",
+  "receipt_verdict_retained": "TEST_FAILED",
+  "cause": "startup fixture TMPDIR made the Unix-domain supervisor socket path exceed SUN_LEN; not product mutant evidence",
+  "compile_observed": "cargo Finished test profile and entered one exact test",
+  "expected_test_observed": {
+    "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments": "failed"
+  },
+  "startedAt": "2026-11-06T11:11:47.044Z",
+  "finishedAt": "2026-11-06T11:12:37.224Z",
+  "receipt_sha256": "7b00d8ac31d08837a11ff1e04fa76a1938cd2cb15c2dd992c92b92d33c721226",
+  "stable_inputs": true,
+  "runtime_hashes_unchanged": true,
+  "fixture_complete_present": false,
+  "fixture_invalid_present": false,
+  "outer_command_events": [
+    {
+      "measurement14": "command_started",
+      "pid": 56841,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935",
+      "limit_seconds": 900
+    },
+    {
+      "measurement14": "command_complete",
+      "exit_code": 101,
+      "signals_sent": 0,
+      "elapsed_seconds": 50.03802237496711
+    }
+  ],
+  "extra_wrapper_cleanup_signals": 0,
+  "product_normal_signals": "not claimed absent; existing owned Child drop policy retained",
+  "source_root_unchanged": true,
+  "worker_fixture_unchanged": true,
+  "tmpdir": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935/.measurement-ordinary/tmp/",
+  "tmpdir_base_bytes": 140,
+  "socket_path_lower_bound_bytes": 162,
+  "illustrative_socket_path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935/.measurement-ordinary/tmp/.tmpXXXXXX/run/supervisor.sock",
+  "illustrative_socket_path_bytes": 171,
+  "failure_stage": "SupervisorHub.start UnixListener.bind before self_check/RunManager construction/body/fixture proof",
+  "next_step_proposal_only": "use a short private synthetic TMPDIR and explicitly retain its identity/cwd boundary in wrapper cleanup; require root review/new baseline window; do not change product",
+  "plan_or_fixture_patch_applied_after_failure": false,
+  "retry_runs": 0,
+  "mutants_run": 0,
+  "window_released": true,
+  "git_head": "65935cf00aea828eb946e307f59759d091f88335"
+}

@@ -1,0 +1,29 @@
+{"measurement14": "command_started", "pid": 34993, "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935", "limit_seconds": 900}
+
+running 1 test
+test run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments stdout ----
+[durio] 隔离自检：Passed
+[durio] gateway status: Connected { gateway_instance_id: "01a1b0b9-155e-7609-8eef-616ec85759d2", pid: 62753, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 62750 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 62753 收束：OnTerminate
+measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs=[("01a1b0b9-1b4d-729b-9827-dd8c0af786e5", "Completed")] registered_before=[] registered_after=[] extra_pid_cleanup=false
+
+thread 'run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments' (545674551) panicked at apps/desktop/src-tauri/src/run_manager/tests/turns.rs:410:18:
+maximum key creates a new run: Ok(Accepted { run: RunSummary { id: "01a1b0b9-1b4d-729b-9827-dd8c0af786e5", task_id: "01a1b0b9-1b4e-72c4-b22b-3bf4421d2891", session_id: "01a1b0b9-1b4e-72c4-b22b-3bf3248b7e89", turn_id: "01a1b0b9-1b4e-72c4-b22b-3bf6c0ce7361", turn_seq: 1, workspace_id: "01a1b0b9-151f-742d-a2bf-49146c27c0b2", workspace_root: "/private/tmp/d15-key84e7j/.tmp9GJXzz", input: "hi", status: Accepted, output: None, trace_gap: None, accepted_at: 1793966283598, ended_at: None, model_request_count: 0, stop_request: None, unsettled_processes: 0, pause: None, reconciled_at: None }, replayed: true })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 792 filtered out; finished in 1.90s
+
+{"measurement14": "command_complete", "exit_code": 101, "signals_sent": 0, "elapsed_seconds": 28.383843041956425}

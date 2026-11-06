@@ -1,0 +1,1 @@
+{"private_root": "/private/tmp/d15-key84e7j", "owner_uid": 501, "inode": 221021922, "mode": "0o700", "worst_socket_utf8_bytes": {"supervisor.sock": 74, "gateway.sock": 71}, "new_wrapper_sha256": "fa9c67899432fd21ef512db363a25a2a4de8dee8a9e9c2accfce24df05354722", "old_files_preserved": 58, "new_baselines": 0}

@@ -1,0 +1,37 @@
+{
+  "receipt_sha256": "6954fb61916e8f7fa2eede08d4df24ae48218852a69ec8b7b1397aec95a1e9f2",
+  "report_sha256": "c1f353c05d46f92bbe0c7af14af21ca66c380249d960ef4c5aaf7d7a9bbad1af",
+  "receipt_verdict": "TEST_FAILED",
+  "compare_verdict": "KILLED",
+  "measurement_decision": "KILLED",
+  "expected_diagnostics": [
+    "empty idempotency key is refused"
+  ],
+  "killedBy": [
+    "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments"
+  ],
+  "proof_valid": true,
+  "target": "run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments",
+  "fixture_proof": [
+    "measurement_fixture_complete: after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_tools=true no_terminals=true runs=[(\"01a1b0b7-cbd1-74de-b1fd-608a94a5bf73\", \"Completed\"), (\"01a1b0b7-cbcf-7297-96ec-07a4326ea8b6\", \"Completed\"), (\"01a1b0b7-cbcc-7379-b718-5acb8b55ceb7\", \"Completed\")] registered_before=[] registered_after=[] extra_pid_cleanup=false"
+  ],
+  "registered_no_live": true,
+  "outer_events": [
+    {
+      "measurement14": "command_started",
+      "pid": 39553,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935",
+      "limit_seconds": 900
+    },
+    {
+      "measurement14": "command_complete",
+      "exit_code": 101,
+      "signals_sent": 0,
+      "elapsed_seconds": 29.10543720901478
+    }
+  ],
+  "fixture_valid": true,
+  "outer_valid": true,
+  "source_restored": true,
+  "head": "65935cf00aea828eb946e307f59759d091f88335"
+}

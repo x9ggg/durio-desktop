@@ -1,0 +1,24 @@
+{"measurement14": "command_started", "pid": 56841, "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutation-workers/ordinary-turn-65935", "limit_seconds": 900}
+
+running 1 test
+test run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments stdout ----
+
+thread 'run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments' (539777482) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:185:6:
+called `Result::unwrap()` on an `Err` value: Error { kind: InvalidInput, message: "path must be shorter than SUN_LEN" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::turns::the_same_key_replays_only_the_same_turn_with_the_same_attachments
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 792 filtered out; finished in 13.33s
+
+{"measurement14": "command_complete", "exit_code": 101, "signals_sent": 0, "elapsed_seconds": 50.03802237496711}

@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -933,7 +933,7 @@
+         self.changed(&run_id);
+         Ok(RunAcceptance::Accepted {
+             run: self.summary(&run_id)?,
+-            replayed: false,
++            replayed: true,
+         })
+     }
+ 
