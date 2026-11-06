@@ -1,0 +1,542 @@
+//! 文件树、用户文件操作、快速打开与全局搜索（票 52；票 22「文件树」「用户文件操作」「快速打开、搜索」）。
+//!
+//! 都只作用于当前 Workspace，路径相对其根目录。遍历按目录现状进行，不建索引；忽略规则是 Workspace 内的
+//! `.gitignore`／`.ignore` 与 `.git/info/exclude`（不要求是 Git 仓库），另有 durio 默认排除 `node_modules`；
+//! `.git` 从不列出、遍历或搜索。链接不跟随。用户文件操作以宿主身份执行：操作前核对路径上仍是列出时的对象、
+//! 目标不存在才新建或改名（不覆盖），删除移到废纸篓；先登记意图再记录实际结果，登记失败时不操作。
+
+use std::cmp::Ordering;
+use std::collections::HashSet;
+use std::ffi::{OsStr, OsString};
+use std::io;
+use std::os::unix::fs::MetadataExt;
+use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+use durio_platform::Platform;
+use durio_protocol::app::{
+    EntryKind, FileOperation, FileOperationOutcome, FileProblem, FileRefusal, ListDirectory,
+    ListFiles, SearchOutcome, SearchQuery, TreeEntry, UnreadablePath,
+};
+use ignore::{DirEntry, WalkBuilder};
+
+use crate::editor::unreadable;
+use crate::store::CoreStore;
+use crate::workspace::{Workbench, access_problem};
+
+mod search;
+
+/// 把一个路径移到废纸篓；产品中是平台接缝，测试中可替换。
+pub type Trash = Box<dyn Fn(&Path) -> io::Result<()> + Send + Sync>;
+
+/// 搜索的上限（票 23）。
+#[derive(Debug, Clone, Copy)]
+pub struct Limits {
+    pub matches: u64,
+    pub files: usize,
+    pub time: Duration,
+}
+
+pub const SEARCH_LIMITS: Limits = Limits {
+    matches: 10_000,
+    files: 2_000,
+    time: Duration::from_secs(30),
+};
+
+/// 快速打开的文件清单上限（票 23：树与监听 ≤ 100,000 文件）。
+pub const FILE_LIST_LIMIT: usize = 100_000;
+
+/// 文件树每层显示的上限（票 23）。
+const TREE_ENTRY_LIMIT: usize = 2_000;
+
+/// durio 默认排除的目录名（「包含忽略文件」时不排除）。
+const DEFAULT_EXCLUDED: &str = "node_modules";
+
+pub struct ProjectFiles {
+    workbench: Arc<Workbench>,
+    trash: Trash,
+}
+
+impl ProjectFiles {
+    pub fn new(workbench: Arc<Workbench>, trash: Trash) -> Self {
+        Self { workbench, trash }
+    }
+
+    /// 列出目录 `path`（相对根目录，空串为根目录）的一层。`Err` 只表示核心库读取失败。
+    pub fn list_directory(&self, path: &str) -> Result<ListDirectory, String> {
+        let listed = self
+            .workbench
+            .root()?
+            .and_then(|root| list(&root, path))
+            .map(|(entries, total, unnamed)| ListDirectory::Listed {
+                path: path.to_owned(),
+                entries,
+                total,
+                unnamed,
+            });
+        Ok(listed.unwrap_or_else(|reason| ListDirectory::NotListed {
+            path: path.to_owned(),
+            reason,
+        }))
+    }
+
+    /// 快速打开的文件清单。
+    pub fn list_files(&self) -> Result<ListFiles, String> {
+        self.list_files_up_to(FILE_LIST_LIMIT)
+    }
+
+    /// 至多 `limit` 个文件的清单。
+    pub fn list_files_up_to(&self, limit: usize) -> Result<ListFiles, String> {
+        Ok(match self.workbench.root()? {
+            Ok(root) => files(&root, limit),
+            Err(reason) => ListFiles::NotListed { reason },
+        })
+    }
+
+    /// 全局搜索（不含替换）。
+    pub fn search(&self, query: &SearchQuery) -> Result<SearchOutcome, String> {
+        self.search_within(query, SEARCH_LIMITS)
+    }
+
+    /// 按给定上限搜索。
+    pub fn search_within(
+        &self,
+        query: &SearchQuery,
+        limits: Limits,
+    ) -> Result<SearchOutcome, String> {
+        Ok(match self.workbench.root()? {
+            Ok(root) => search::run(&root, query, limits, self.workbench.protected()),
+            Err(reason) => SearchOutcome::Refused { reason },
+        })
+    }
+
+    /// 执行一次用户文件操作。只有返回 `Done` 时磁盘有变化。`Err` 只表示核心库读取失败。
+    pub fn perform(&self, operation: &FileOperation) -> Result<FileOperationOutcome, String> {
+        let workspace = match self.workbench.usable()? {
+            Ok(workspace) => workspace,
+            Err(reason) => return Ok(FileOperationOutcome::Refused { reason }),
+        };
+        let root = PathBuf::from(&workspace.root_path);
+        Ok(match self.plan(&root, operation) {
+            Ok(planned) => self.recorded(&workspace.id, operation, || self.execute(&root, planned)),
+            Err(outcome) => outcome,
+        })
+    }
+
+    /// 核对一次操作：路径与名称有效、所在目录的真实路径在 Workspace 内且不在禁区、要改名或删除的仍是
+    /// 列出时的对象。通过时返回要做的事；否则是不操作的结果。
+    fn plan(
+        &self,
+        root: &Path,
+        operation: &FileOperation,
+    ) -> Result<Planned, FileOperationOutcome> {
+        Ok(match operation {
+            FileOperation::CreateFile { parent, name } => {
+                Planned::CreateFile(self.place(root, parent, name)?)
+            }
+            FileOperation::CreateDirectory { parent, name } => {
+                Planned::CreateDirectory(self.place(root, parent, name)?)
+            }
+            FileOperation::Rename { path, object, name } => {
+                self.rename(root, path, object, name)?
+            }
+            FileOperation::Delete { path, object } => {
+                Planned::Delete(self.existing(root, path, object)?)
+            }
+        })
+    }
+
+    /// 同一目录内改名：原位置仍是列出时的对象，新名称有效。
+    fn rename(
+        &self,
+        root: &Path,
+        path: &str,
+        object: &str,
+        name: &str,
+    ) -> Result<Planned, FileOperationOutcome> {
+        let from = self.existing(root, path, object)?;
+        let to = from.with_file_name(single_name(name)?);
+        Ok(Planned::Rename { from, to })
+    }
+
+    /// 目录 `parent` 中名为 `name` 的新位置。
+    fn place(
+        &self,
+        root: &Path,
+        parent: &str,
+        name: &str,
+    ) -> Result<PathBuf, FileOperationOutcome> {
+        let name = single_name(name)?;
+        let parent = relative(parent).ok_or_else(invalid)?;
+        self.inside(root, parent, name.as_ref())
+    }
+
+    /// 列出时看到的那个对象此刻的位置：上级目录在 Workspace 内，路径上仍是同一个对象（不跟随链接）。
+    fn existing(
+        &self,
+        root: &Path,
+        path: &str,
+        object: &str,
+    ) -> Result<PathBuf, FileOperationOutcome> {
+        let rel = relative(path).ok_or_else(invalid)?;
+        let (Some(parent), Some(name)) = (rel.parent(), rel.file_name()) else {
+            return Err(invalid());
+        };
+        let at = self.inside(root, parent, name)?;
+        match std::fs::symlink_metadata(&at) {
+            Ok(metadata) if object_id(&metadata) == object => Ok(at),
+            _ => Err(FileOperationOutcome::Changed {
+                path: path.to_owned(),
+            }),
+        }
+    }
+
+    /// 根目录下的目录 `parent` 中 `name` 的真实位置：目录解析链接后在 Workspace 内、不在禁区。
+    fn inside(
+        &self,
+        root: &Path,
+        parent: &Path,
+        name: &OsStr,
+    ) -> Result<PathBuf, FileOperationOutcome> {
+        let real = root
+            .join(parent)
+            .canonicalize()
+            .map_err(|e| FileOperationOutcome::Refused {
+                reason: unreadable(&e),
+            })?;
+        let at = real.join(name);
+        if self.workbench.protected().holds(&real) {
+            return Err(FileOperationOutcome::Refused {
+                reason: FileRefusal::ControlData,
+            });
+        }
+        if !real.starts_with(root) {
+            return Err(FileOperationOutcome::OutsideWorkspace {
+                path: at.display().to_string(),
+            });
+        }
+        Ok(at)
+    }
+
+    /// 登记意图，执行 `act`，再记录结果。登记失败时不执行；结果没能记下只报告（记录里结果未知）。
+    fn recorded(
+        &self,
+        workspace: &str,
+        operation: &FileOperation,
+        act: impl FnOnce() -> FileOperationOutcome,
+    ) -> FileOperationOutcome {
+        let store = self.workbench.store();
+        let begun = CoreStore::lock(store).and_then(|mut s| {
+            s.begin_file_operation(workspace, operation)
+                .map_err(|e| e.to_string())
+        });
+        let id = match begun {
+            Ok(id) => id,
+            Err(e) => {
+                return FileOperationOutcome::Refused {
+                    reason: FileRefusal::NotRecorded {
+                        detail: format!("没能登记这次文件操作：{e}"),
+                    },
+                };
+            }
+        };
+        let outcome = act();
+        let ended = CoreStore::lock(store).and_then(|mut s| {
+            s.end_file_operation(id, &outcome)
+                .map_err(|e| e.to_string())
+        });
+        if let Err(e) = ended {
+            eprintln!("[durio] 文件操作记录 {id} 的结果没有记下（结果未知）：{e}");
+        }
+        outcome
+    }
+
+    fn execute(&self, root: &Path, planned: Planned) -> FileOperationOutcome {
+        let (result, at, previous) = match planned {
+            Planned::CreateFile(at) => (create_file(&at), at, None),
+            Planned::CreateDirectory(at) => (std::fs::create_dir(&at), at, None),
+            Planned::Rename { from, to } => (
+                durio_platform::current().rename_exclusive(&from, &to),
+                to,
+                Some(from.display().to_string()),
+            ),
+            Planned::Delete(at) => ((self.trash)(&at), at, None),
+        };
+        let path = relative_to(root, &at);
+        match result {
+            Ok(()) => FileOperationOutcome::Done {
+                path,
+                absolute: at.display().to_string(),
+                previous,
+            },
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                FileOperationOutcome::Exists { path }
+            }
+            Err(e) => FileOperationOutcome::Failed {
+                problem: access_problem(&e),
+            },
+        }
+    }
+}
+
+/// 核对通过、要执行的操作（都是真实路径）。
+enum Planned {
+    CreateFile(PathBuf),
+    CreateDirectory(PathBuf),
+    Rename { from: PathBuf, to: PathBuf },
+    Delete(PathBuf),
+}
+
+fn invalid() -> FileOperationOutcome {
+    FileOperationOutcome::Refused {
+        reason: FileRefusal::InvalidPath,
+    }
+}
+
+/// 新建空文件；已存在时失败（`AlreadyExists`），不覆盖。
+fn create_file(at: &Path) -> io::Result<()> {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(at)
+        .map(drop)
+}
+
+/// 一个目录项的名称：非空、不含 `/`、不是 `.` 或 `..`。
+fn single_name(name: &str) -> Result<&str, FileOperationOutcome> {
+    let mut components = Path::new(name).components();
+    match (components.next(), components.next()) {
+        (Some(Component::Normal(_)), None) if !name.contains('/') => Ok(name),
+        _ => Err(invalid()),
+    }
+}
+
+/// 相对根目录的路径：只由普通分量组成（空串为根目录本身）；绝对路径、`.`、`..` 都不是。
+fn relative(path: &str) -> Option<&Path> {
+    let path = Path::new(path);
+    path.components()
+        .all(|c| matches!(c, Component::Normal(_)))
+        .then_some(path)
+}
+
+/// 路径上对象的身份：所在设备与卷内编号。原路径上换成另一个对象时不同。
+fn object_id(metadata: &std::fs::Metadata) -> String {
+    format!("{}:{}", metadata.dev(), metadata.ino())
+}
+
+/// `path` 相对 `root` 的 `/` 分隔形式。
+fn relative_to(root: &Path, path: &Path) -> String {
+    path.strip_prefix(root)
+        .unwrap_or(path)
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// 列出 `root` 下的目录 `path` 的一层：目录在前、自然排序，至多 [`TREE_ENTRY_LIMIT`] 项。
+fn list(root: &Path, path: &str) -> Result<(Vec<TreeEntry>, u64, u64), FileRefusal> {
+    let (rel, real) = folder(root, path)?;
+    let shown = visible(root, rel);
+    let (mut entries, mut unnamed) = (Vec::new(), 0);
+    for item in std::fs::read_dir(&real).map_err(|e| unreadable(&e))? {
+        let item = item.map_err(|e| unreadable(&e))?;
+        let name = item.file_name();
+        let Some(text) = name.to_str() else {
+            unnamed += 1;
+            continue;
+        };
+        if text == ".git" {
+            continue;
+        }
+        let metadata = item.metadata().map_err(|e| unreadable(&e))?;
+        entries.push(TreeEntry {
+            name: text.to_owned(),
+            path: rel.join(text).to_string_lossy().into_owned(),
+            kind: kind(&metadata.file_type()),
+            ignored: !shown.contains(&name),
+            object: object_id(&metadata),
+        });
+    }
+    entries.sort_by(tree_order);
+    let total = entries.len() as u64;
+    entries.truncate(TREE_ENTRY_LIMIT);
+    Ok((entries, total, unnamed))
+}
+
+/// 树能列出的目录：相对路径有效，路径上没有经链接到别处（树不展开链接），且是目录。
+fn folder<'a>(root: &Path, path: &'a str) -> Result<(&'a Path, PathBuf), FileRefusal> {
+    let rel = relative(path).ok_or(FileRefusal::InvalidPath)?;
+    let dir = root.join(rel);
+    let real = dir.canonicalize().map_err(|e| unreadable(&e))?;
+    if real != dir {
+        return Err(FileRefusal::InvalidPath);
+    }
+    if !real.is_dir() {
+        return Err(FileRefusal::NotAFile);
+    }
+    Ok((rel, real))
+}
+
+fn kind(file_type: &std::fs::FileType) -> EntryKind {
+    if file_type.is_symlink() {
+        EntryKind::Link
+    } else if file_type.is_dir() {
+        EntryKind::Directory
+    } else if file_type.is_file() {
+        EntryKind::File
+    } else {
+        EntryKind::Other
+    }
+}
+
+/// 目录 `rel` 中没有被忽略规则与默认排除命中的项的名称：从根目录按同一规则只沿这条路径遍历到这一层。
+fn visible(root: &Path, rel: &Path) -> HashSet<OsString> {
+    let depth = rel.components().count();
+    let target = root.join(rel);
+    let along = target.clone();
+    let mut builder = walker(root, false, move |e| {
+        e.depth() > depth || along.starts_with(e.path())
+    });
+    builder.max_depth(Some(depth + 1));
+    builder
+        .build()
+        .filter_map(Result::ok)
+        .filter(|e| e.depth() == depth + 1)
+        .map(|e| e.file_name().to_owned())
+        .collect()
+}
+
+/// 遍历 `root` 的规则：显示点文件；Workspace 内的忽略文件（不要求 Git 仓库，不读全局配置与上级目录）；
+/// 不跟随链接；`.git` 从不进入；`include_ignored` 时不按忽略规则与默认排除过滤。按名称排序。
+/// `also` 是调用方另加的进入条件。
+fn walker(
+    root: &Path,
+    include_ignored: bool,
+    also: impl Fn(&DirEntry) -> bool + Send + Sync + 'static,
+) -> WalkBuilder {
+    let mut builder = WalkBuilder::new(root);
+    builder
+        .hidden(false)
+        .parents(false)
+        .git_global(false)
+        .require_git(false)
+        .follow_links(false)
+        .ignore(!include_ignored)
+        .git_ignore(!include_ignored)
+        .git_exclude(!include_ignored)
+        .sort_by_file_name(|a, b| a.cmp(b))
+        .filter_entry(move |e| {
+            let name = e.file_name();
+            name != ".git" && (include_ignored || name != DEFAULT_EXCLUDED) && also(e)
+        });
+    builder
+}
+
+/// 快速打开的清单：遍历得到的普通文件与链接（打开时按编辑器规则解析），至多 `limit` 个。票 67 的被测输入清单
+/// 沿用同一规则。
+pub(crate) fn files(root: &Path, limit: usize) -> ListFiles {
+    let (mut files, mut unreadable) = (Vec::new(), Vec::new());
+    for entry in walker(root, false, |_| true).build() {
+        if files.len() > limit {
+            break;
+        }
+        match entry {
+            Ok(entry) if is_listed_file(&entry) => files.push(relative_to(root, entry.path())),
+            Ok(_) => {}
+            Err(e) => unreadable.push(walk_failure(root, &e)),
+        }
+    }
+    let truncated = files.len() > limit;
+    files.truncate(limit);
+    ListFiles::Listed {
+        files,
+        truncated,
+        unreadable,
+    }
+}
+
+fn is_listed_file(entry: &DirEntry) -> bool {
+    entry
+        .file_type()
+        .is_some_and(|t| t.is_file() || t.is_symlink())
+}
+
+/// 遍历中读不到的项：路径（相对根目录）与原因。
+fn walk_failure(root: &Path, error: &ignore::Error) -> UnreadablePath {
+    let path = failed_path(error).map_or_else(String::new, |p| relative_to(root, p));
+    let problem = error.io_error().map(os_error).map_or_else(
+        || FileProblem::Other {
+            detail: error.to_string(),
+        },
+        access_problem,
+    );
+    UnreadablePath { path, problem }
+}
+
+/// 遍历库把目录读取失败包成 walkdir 的错误，系统错误码在里面一层。
+fn os_error(error: &io::Error) -> &io::Error {
+    error
+        .get_ref()
+        .and_then(|inner| inner.downcast_ref::<walkdir::Error>())
+        .and_then(walkdir::Error::io_error)
+        .unwrap_or(error)
+}
+
+fn failed_path(error: &ignore::Error) -> Option<&Path> {
+    match error {
+        ignore::Error::WithPath { path, .. } => Some(path),
+        ignore::Error::WithDepth { err, .. } | ignore::Error::WithLineNumber { err, .. } => {
+            failed_path(err)
+        }
+        _ => None,
+    }
+}
+
+/// 树的顺序：目录在前；同类按自然顺序（数字按数值、字母不分大小写），完全相同时按原字节。
+fn tree_order(a: &TreeEntry, b: &TreeEntry) -> Ordering {
+    let not_folder = |e: &TreeEntry| e.kind != EntryKind::Directory;
+    not_folder(a)
+        .cmp(&not_folder(b))
+        .then_with(|| natural(&a.name, &b.name))
+        .then_with(|| a.name.cmp(&b.name))
+}
+
+/// 自然顺序：连续数字按数值比较，其余字符不分大小写比较；一方是另一方的前缀时短的在前。
+fn natural(a: &str, b: &str) -> Ordering {
+    let (mut a, mut b) = (chunks(a), chunks(b));
+    loop {
+        let order = match (a.next(), b.next()) {
+            (Some(x), Some(y)) => compare_chunk(x, y),
+            (x, y) => return x.is_some().cmp(&y.is_some()),
+        };
+        if order.is_ne() {
+            return order;
+        }
+    }
+}
+
+/// 把名称切成连续数字与连续非数字的片段。
+fn chunks(name: &str) -> impl Iterator<Item = &str> {
+    let mut rest = name;
+    std::iter::from_fn(move || {
+        let digit = rest.chars().next()?.is_ascii_digit();
+        let end = rest
+            .find(|c: char| c.is_ascii_digit() != digit)
+            .unwrap_or(rest.len());
+        let (chunk, tail) = rest.split_at(end);
+        rest = tail;
+        Some(chunk)
+    })
+}
+
+fn compare_chunk(x: &str, y: &str) -> Ordering {
+    let numeric = |s: &str| s.starts_with(|c: char| c.is_ascii_digit());
+    if numeric(x) && numeric(y) {
+        let (x, y) = (x.trim_start_matches('0'), y.trim_start_matches('0'));
+        return x.len().cmp(&y.len()).then_with(|| x.cmp(y));
+    }
+    x.to_lowercase().cmp(&y.to_lowercase())
+}
+
+#[cfg(test)]
+mod tests;

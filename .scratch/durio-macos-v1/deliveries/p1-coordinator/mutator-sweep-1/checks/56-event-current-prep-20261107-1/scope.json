@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "source_pin": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "runtime_authorized": false,
+  "scenarios": {
+    "live": {
+      "fqn": "run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect",
+      "first_business_diagnostic": "56 live event conflict records a gap before completing",
+      "point": "m50",
+      "committed_consumption_seq": 3,
+      "prior_ack": 2,
+      "wire_order": [
+        "Started1",
+        "OutputA2",
+        "OutputX2 conflict",
+        "FinishedA3"
+      ]
+    },
+    "completed": {
+      "fqn": "run_manager::tests::replay::a_changed_repeat_after_completion_keeps_the_completed_run_and_its_output_without_a_new_gap",
+      "first_business_diagnostic": "56 completed event conflict leaves the finished Run unchanged",
+      "point": "m51",
+      "committed_consumption_seq": 4,
+      "prior_ack": 3,
+      "wire_order": [
+        "Started1",
+        "OutputA2",
+        "FinishedA3",
+        "OutputX2 conflict",
+        "OutputAFTER_FINISH_SENTINEL4"
+      ]
+    }
+  },
+  "stable_harness_inputs": [
+    ".measurement56/command.py",
+    ".measurement56/audit.py",
+    ".measurement56/scope.json",
+    ".measurement56/source-manifest.json",
+    ".measurement56/runtime-manifest.json",
+    ".measurement56/harness-manifest.json",
+    ".measurement56/binding.json"
+  ],
+  "authorization_policy": "Separate mutable root authorization outside worker/inputs; archive raw before/after for each stage; cannot rewrite immutable harness."
+}

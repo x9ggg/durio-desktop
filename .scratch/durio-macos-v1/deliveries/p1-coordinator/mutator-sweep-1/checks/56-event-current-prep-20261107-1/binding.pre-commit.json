@@ -1,0 +1,54 @@
+{
+  "state": "ACTUAL_BOUND_NOT_RUNTIME_AUTHORIZED",
+  "runtime_authorized": false,
+  "source_pin": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "rebind_required": false,
+  "worker": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/target/mutation-workers/56-event-current",
+  "worker_head": null,
+  "source_manifest_sha256": "d1ed2083d18937308062a9717afebfe0db86c5a79fd05c0f0342bdb436b1951f",
+  "runtime_manifest_sha256": "34356218c904a25d3bbb78b67041a5255bfc55c809972c35991bed411a613dea",
+  "target_dir": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "short_tmp": "/private/tmp/d56e-vovjrud0",
+  "short_tmp_identity": {
+    "path": "/private/tmp/d56e-vovjrud0",
+    "owner_uid": 501,
+    "gid": 0,
+    "device": 16777230,
+    "inode": 221940248,
+    "mode": 448
+  },
+  "environment": {
+    "PATH": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/target/mutation-workers/56-event-current/apps/desktop/sidecars/node/bin:/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/bin:/bin:/usr/sbin:/sbin",
+    "HOME": "/Users/nineofour",
+    "TMPDIR": "/private/tmp/d56e-vovjrud0/",
+    "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_INCREMENTAL": "0",
+    "RUST_TEST_THREADS": "1",
+    "CARGO_NET_OFFLINE": "true",
+    "LC_ALL": "C",
+    "TZ": "UTC"
+  },
+  "synthetic_tls_scope_resolved": false,
+  "pending": [
+    "Normal preparation commit then ignored worker-head seal; no technical runtime dependency remains unbound.",
+    "Root later activates stable runtime/synthetic-TLS flags before first baseline and grants one external stage window."
+  ],
+  "harness_manifest_sha256": "0f68adcafe5e3c654727ff93c5bf19d26936c6c713055a529fe6d9bf4e22efc7",
+  "root_authorization_path": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/target/measurement56-control/root-authorization.json",
+  "authorization_archive_root": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/execution-root-1",
+  "normal_tool_environment": {
+    "HOME": "/Users/nineofour"
+  },
+  "cargo_cache_policy": "reuse-bound-normal-cache-no-copy-no-install",
+  "environment_note": "HOME/CARGO_HOME/RUSTUP_HOME/RUSTUP_TOOLCHAIN, when selected, are unchanged recorded normal tool choices. They are optional, never forced private or copied. No account isolation claim derives from tool HOME.",
+  "stage_fields_forbidden_here": [
+    "scenario",
+    "stage",
+    "source_variant",
+    "authorized_stages",
+    "exclusive_rust_window",
+    "baseline_receipt",
+    "baseline_audit"
+  ]
+}

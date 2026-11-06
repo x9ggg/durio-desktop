@@ -1,0 +1,14 @@
+{
+  "short_tmp": "/private/tmp/d56e-vovjrud0",
+  "default_tempfile_template": ".tmpXXXXXX",
+  "estimated_paths": {
+    "gateway.sock": "/private/tmp/d56e-vovjrud0/.tmpXXXXXX/run/gateway.sock",
+    "supervisor.sock": "/private/tmp/d56e-vovjrud0/.tmpXXXXXX/run/supervisor.sock"
+  },
+  "utf8_bytes": {
+    "gateway.sock": 54,
+    "supervisor.sock": 57
+  },
+  "sun_path_limit": 104,
+  "actual_fixture_not_run": true
+}

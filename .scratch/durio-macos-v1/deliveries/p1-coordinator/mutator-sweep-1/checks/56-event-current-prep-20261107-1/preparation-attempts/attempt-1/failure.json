@@ -1,0 +1,7 @@
+{
+  "stage": "static assembly initial Git check",
+  "exit_code": 1,
+  "reason": "Initial status assertion included this newly created untracked preparation archive; no source/runtime copied yet",
+  "rust_or_fixture_run": false,
+  "runtime_authorized": false
+}

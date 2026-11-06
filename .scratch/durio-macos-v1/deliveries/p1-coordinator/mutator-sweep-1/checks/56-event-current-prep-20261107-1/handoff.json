@@ -1,0 +1,24 @@
+{
+  "state": "PREPARATION_READY_FOR_NORMAL_COMMIT",
+  "source_pin": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "tree": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop",
+  "branch": "codex/p1-56-event-measurement",
+  "worker": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/target/mutation-workers/56-event-current",
+  "archive": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1",
+  "binding": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/target/mutation-workers/56-event-current/.measurement56/binding.json",
+  "source_counts": {
+    "before": 331,
+    "after": 332
+  },
+  "each_plan_inputs": 339,
+  "six_stage_entry": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/commands.json",
+  "private_node_builtin_only": true,
+  "pi_npm_files_copied": 0,
+  "runtime_authorized": false,
+  "stage_authorization": false,
+  "shared_target_accessed": false,
+  "rust_or_fixture_run": false,
+  "minimum_free_bytes_before_each_build": 4294967296,
+  "cache_policy": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/cache-policy.json",
+  "postcommit_seal": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/target/mutation-workers/56-event-current/.measurement56/preparation-seal.json"
+}

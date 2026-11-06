@@ -1,0 +1,16 @@
+{
+  "state": "PREPARED_NOT_GRANTED",
+  "runtime_authorized": false,
+  "exclusive_rust_window": false,
+  "source_pin": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "worker_head": null,
+  "stable_binding_sha256": "034eb642786067246841105ef5a12d216b46f4622c66712b23e7b7e92fbb264b",
+  "approval_id": null,
+  "scenario": "live",
+  "stage": "m50",
+  "source_variant": "m50",
+  "authorized_stages": [],
+  "baseline_receipt": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/execution-root-1/live.baseline/receipt.json",
+  "baseline_audit": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/execution-root-1/live.baseline.audit.json",
+  "archive_directory": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/execution-root-1/live.m50"
+}

@@ -1,0 +1,196 @@
+{
+  "state": "RESOURCE_VALID",
+  "scenario": "live",
+  "stage": "restored",
+  "exact_fqn": "run_manager::tests::replay::a_changed_repeat_of_an_event_is_a_conflict_and_never_takes_effect",
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/execution-root-1/live.restored/receipt.json",
+  "receipt_sha256": "cbe06007be3169904d4e180fc8a9577fe82dfc35adfc62f1620c1f81b426e7a5",
+  "git": {
+    "head": "f6672e8feb24f74c8df4eed210e3669c47a2cdbd",
+    "branch": "codex/p1-56-event-measurement"
+  },
+  "test_verdict": "PASS",
+  "resource_proof": {
+    "after_normal_fx_shutdown": true,
+    "before_shutdown": {
+      "active_execs": 0,
+      "live_runs": 0,
+      "open_relay_endpoints": 0,
+      "recovered_holds": 0,
+      "tool_gate_entries": 0,
+      "unsettled": 0
+    },
+    "extra_pid_cleanup": false,
+    "owned_fake_upstream": {
+      "ended": true,
+      "initial": {
+        "group": 33353,
+        "pid": 61795,
+        "started_micros": 1794000000643256
+      },
+      "owner": "FakeUpstream._child.id()",
+      "role": "FakeUpstream"
+    },
+    "owned_gateway": {
+      "ended": true,
+      "initial": {
+        "group": 61862,
+        "pid": 61862,
+        "started_micros": 1794000000709698
+      },
+      "owner": "Gateway host launch Child.id()",
+      "role": "Gateway"
+    },
+    "owned_self_check_supervisor": {
+      "ended": true,
+      "initial": {
+        "group": 61861,
+        "pid": 61861,
+        "started_micros": 1794000000708207
+      },
+      "owner": "SupervisorHub::launch_supervisor Child.id()",
+      "role": "ExecutionSupervisor"
+    },
+    "registered_gateway_after": {
+      "pids": [
+        61862
+      ],
+      "running": null
+    },
+    "registered_gateway_before": {
+      "pids": [
+        61862
+      ],
+      "running": {
+        "group": 61862,
+        "pid": 61862,
+        "started_micros": 1794000000709698
+      }
+    },
+    "resource_snapshot": {
+      "attempts": 0,
+      "in_flight_attempts": 0,
+      "model_requests": 0,
+      "runs": [
+        {
+          "id": "01a1b2bb-9853-7730-a34d-eb002fbac710",
+          "status": {
+            "state": "completed"
+          }
+        }
+      ],
+      "terminals": 0,
+      "tool_calls": 0,
+      "unended_terminal_leaders": 0
+    },
+    "self_check_run_id": "self-check-01a1b2bb-96c3-7052-9717-7083db371a62",
+    "supervisor_tmp_empty": true
+  },
+  "business_snapshot": {
+    "actual_gateway_run_frames": [
+      {
+        "event": {
+          "type": "started"
+        },
+        "seq": 1
+      },
+      {
+        "event": {
+          "delta": "A",
+          "type": "output"
+        },
+        "seq": 2
+      },
+      {
+        "event": {
+          "delta": "X",
+          "type": "output"
+        },
+        "seq": 2
+      },
+      {
+        "event": {
+          "outcome": {
+            "kind": "completed",
+            "text": "A"
+          },
+          "type": "finished"
+        },
+        "seq": 3
+      }
+    ],
+    "committed_consumption_seq": 3,
+    "event_gaps": [],
+    "events": [
+      [
+        1,
+        "started"
+      ],
+      [
+        2,
+        "output"
+      ],
+      [
+        3,
+        "finished"
+      ]
+    ],
+    "host_acks": [
+      1,
+      2
+    ],
+    "live_output": "A",
+    "model_requests": 0,
+    "observed_prior_ack": 2,
+    "run": {
+      "acceptedAt": 1794000001107,
+      "endedAt": 1794000001111,
+      "id": "01a1b2bb-9853-7730-a34d-eb002fbac710",
+      "input": "hello",
+      "modelRequestCount": 0,
+      "output": "A",
+      "pause": null,
+      "reconciledAt": null,
+      "sessionId": "01a1b2bb-9853-7730-a34d-eb0185757758",
+      "status": {
+        "state": "completed"
+      },
+      "stopRequest": null,
+      "taskId": "01a1b2bb-9853-7730-a34d-eb0294e74525",
+      "traceGap": "Gateway 事件序号 2 与已记录的内容不同，未生效",
+      "turnId": "01a1b2bb-9853-7730-a34d-eb047e4f0644",
+      "turnSeq": 1,
+      "unsettledProcesses": 0,
+      "workspaceId": "01a1b2bb-9681-71c2-b2b8-98ac8b3eabf7",
+      "workspaceRoot": "/private/tmp/d56e-vovjrud0/.tmpF6OZzO"
+    },
+    "source_kind": "scripted protocol Gateway, not Pi SDK",
+    "tool_calls": 0,
+    "upstream_requests": 0
+  },
+  "artifact": {
+    "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+    "sha256": "d6e8bb05c36d426987b5455d31101f4d3c94974b2b5c5f48a4590046d4268703",
+    "fresh": false,
+    "owner_uid": 501,
+    "device": 16777230,
+    "inode": 222002361,
+    "bytes": 70488608,
+    "mode": 493,
+    "file_identity_unchanged_during_sha": true
+  },
+  "normal_supervisor_artifact": {
+    "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor",
+    "sha256": "834e61c58d58c7d155af423772a9d26d64f2ba89d27a23312e1a1b3f07150f6f",
+    "owner_uid": 501,
+    "device": 16777230,
+    "inode": 222002372,
+    "bytes": 4798112,
+    "file_identity_unchanged_during_sha": true,
+    "build_entry": "normal test_support::supervisor_program(); no override",
+    "source_manifest_sha256": "d1ed2083d18937308062a9717afebfe0db86c5a79fd05c0f0342bdb436b1951f",
+    "provenance_limit": "Same bound source/toolchain and normal nested Cargo build entry; this post-run file hash does not independently prove cache freshness."
+  },
+  "root_authorization_sha256": "a820c5844915dc6da6dcd534dba265ca96bddb1d88cde4aca196e7a94c3a6861",
+  "limitation": "RESOURCE_VALID only. K needs fresh same-FQN PASS baseline, exact single token, project compare and failure-cause review. No runtime was executed during preparation."
+}

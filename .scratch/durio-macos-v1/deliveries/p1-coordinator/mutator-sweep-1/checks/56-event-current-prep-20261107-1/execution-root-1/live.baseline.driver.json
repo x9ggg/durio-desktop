@@ -1,0 +1,12 @@
+{
+  "startedAt": "2026-11-06T21:15:18.334999+00:00",
+  "endedAt": "2026-11-06T21:16:05.444343+00:00",
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/target/mutation-workers/56-event-current/apps/desktop/sidecars/node/bin/node",
+    "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/target/mutation-workers/56-event-current/scripts/agent-checks/evidence.mjs",
+    "run",
+    "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/plans/live.baseline.plan.json",
+    "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/execution-root-1/live.baseline"
+  ],
+  "exitCode": 0
+}

@@ -1,0 +1,33 @@
+[
+  {
+    "packages": [
+      "@earendil-works/pi-agent-core",
+      "@earendil-works/pi-ai",
+      "@earendil-works/pi-codemode",
+      "@earendil-works/pi-coding-agent",
+      "@earendil-works/pi-mcp",
+      "@earendil-works/pi-telemetry",
+      "@earendil-works/pi-tui"
+    ],
+    "file": "pi-MIT.txt",
+    "source": "https://raw.githubusercontent.com/earendil-works/pi/v1.4.0/LICENSE",
+    "license": "MIT",
+    "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+  },
+  {
+    "packages": ["data-uri-to-buffer"],
+    "file": "data-uri-to-buffer-MIT.txt",
+    "source": "https://github.com/TooTallNate/node-data-uri-to-buffer/blob/85cd8c854aefbf1bb636789d80364cfac8ea1583/README.md",
+    "license": "MIT",
+    "extraction": "Complete License section from the pinned npm 4.0.1 README; package lock binds npm integrity.",
+    "sha256": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9"
+  },
+  {
+    "packages": ["standardwebhooks"],
+    "file": "standardwebhooks-LICENSE.txt",
+    "source": "https://raw.githubusercontent.com/standard-webhooks/standard-webhooks/b4d2c14fc5b4ccff3ff271e3b087dff812254c59/LICENSE",
+    "license": "Apache-2.0",
+    "note": "The npm 1.1.1 package declares MIT but omits a license text; include its exact source commit root LICENSE as supplied, and preserve the npm license declaration in THIRD-PARTY-NOTICES.",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  }
+]

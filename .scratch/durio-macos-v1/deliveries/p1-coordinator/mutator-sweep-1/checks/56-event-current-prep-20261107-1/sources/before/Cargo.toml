@@ -1,0 +1,7 @@
+[workspace]
+resolver = "3"
+members = ["apps/desktop/src-tauri", "crates/platform", "crates/protocol", "crates/supervisor"]
+
+[workspace.package]
+edition = "2024"
+publish = false

@@ -1,0 +1,16 @@
+{
+  "artifact": {
+    "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+    "sha256": "d6e8bb05c36d426987b5455d31101f4d3c94974b2b5c5f48a4590046d4268703",
+    "fresh": false,
+    "owner_uid": 501,
+    "device": 16777230,
+    "inode": 222001333,
+    "bytes": 70488608,
+    "mode": 493,
+    "file_identity_unchanged_during_sha": true
+  },
+  "archive": "/Users/nineofour/.codex/worktrees/durio-p1-56-event-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/56-event-current-prep-20261107-1/execution-root-1/binaries/d6e8bb05c36d426987b5455d31101f4d3c94974b2b5c5f48a4590046d4268703.gz",
+  "archiveSha256": "e9f1cab1a8daba681bbb5b6c2b49c878b38a614ecf7b5000d20b861870f68cf1",
+  "decompressedSha256Verified": "d6e8bb05c36d426987b5455d31101f4d3c94974b2b5c5f48a4590046d4268703"
+}

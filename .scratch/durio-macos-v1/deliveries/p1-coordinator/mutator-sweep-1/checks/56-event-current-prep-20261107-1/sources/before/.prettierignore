@@ -1,0 +1,9 @@
+.scratch/
+docs/
+*.md
+pnpm-lock.yaml
+packages/protocol/src/
+apps/desktop/sidecars/
+apps/desktop/src-tauri/gen/
+apps/desktop/src/tokens.css
+target/

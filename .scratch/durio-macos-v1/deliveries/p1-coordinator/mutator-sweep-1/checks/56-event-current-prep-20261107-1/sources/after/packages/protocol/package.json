@@ -1,0 +1,8 @@
+{
+  "name": "@durio/protocol",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "由 crates/protocol 生成的 TS 类型（生成产物，勿手改）",
+  "exports": "./src/index.ts"
+}

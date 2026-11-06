@@ -1,0 +1,9 @@
+{
+  "shared_target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "shared_target_accessed": false,
+  "invalidations_executed": [],
+  "minimum_free_bytes_before_each_build": 4294967296,
+  "minimum_proposal": "In the root-granted target window, invalidate only the selected current durio-desktop test-bin fingerprint markers if provenance requires a forced fixture rebuild. Preserve existing binary and dep-info; no Cargo clean or dependency/global fingerprint reset. Normal supervisor_program still builds/rechecks its own binary, never an override.",
+  "rust_source_delta_from_old_pin": "none; nine TS-only changes plus two added TS files already represented by current source manifest",
+  "supervisor_binary_invalidation": "Not requested by default: normal helper source is unchanged. Re-evaluate only on actual source/toolchain/provenance mismatch."
+}
