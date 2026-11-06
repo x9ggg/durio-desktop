@@ -1,0 +1,75 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/target/mutation-workers/run-0e10d6cb-da6c-44e3-b4ac-8b137737a905/worker-0/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.41s
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-fix-63-sweep/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a)
+
+running 36 tests
+test restore::tests::a_failure_part_way_reports_each_item_as_it_really_ended ... ok
+test restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted ... ok
+test restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory ... FAILED
+test restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown ... FAILED
+test restore::tests::a_restore_does_not_start_while_any_writer_still_holds_the_workspace ... ok
+test restore::tests::a_restore_makes_earlier_acceptances_history_even_for_the_same_content ... ok
+test restore::tests::a_same_millisecond_acceptance_before_restore_stays_history ... ok
+test restore::tests::a_same_millisecond_restore_explains_the_changed_current_version ... ok
+test restore::tests::a_same_millisecond_restore_is_visible_even_when_the_result_content_matches ... ok
+test restore::tests::a_same_millisecond_save_after_restore_keeps_its_known_source ... ok
+test restore::tests::a_same_millisecond_save_and_restore_tie_prefers_the_user_save ... ok
+test restore::tests::an_interrupted_restore_reads_back_as_interrupted_with_unknown_items ... ok
+test restore::tests::an_unconfirmed_result_cannot_be_restored ... ok
+test restore::tests::an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written ... ok
+test restore::tests::missing_restore_material_is_a_conflict_not_a_guess ... ok
+test restore::tests::one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items ... ok
+test restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else ... FAILED
+test restore::tests::the_next_turn_after_a_restore_tells_the_provider_what_was_restored ... ok
+test review::tests::a_batch_keeps_its_first_result ... ok
+test review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link ... ok
+test review::tests::a_five_mib_text_still_has_an_inline_diff_but_one_more_byte_does_not ... ok
+test review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted ... ok
+test review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits ... ok
+test review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits ... ok
+test review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline ... ok
+test review::tests::a_view_older_than_the_disk_records_no_acceptance ... ok
+test review::tests::accepting_a_file_binds_the_decision_to_the_version_shown ... ok
+test review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing ... ok
+test review::tests::an_acceptance_requires_one_file_or_a_nonempty_batch ... ok
+test review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance ... ok
+test review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution ... ok
+test review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed ... ok
+test review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations ... ok
+test review::tests::only_the_batchs_own_changes_can_be_accepted ... ok
+test review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now ... ok
+test review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept ... ok
+
+failures:
+
+---- restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory stdout ----
+
+thread 'restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory' (471944440) panicked at apps/desktop/src-tauri/src/restore/tests.rs:1163:5:
+assertion `left == right` failed: [("zdir", Some(Restored)), ("a-new.txt", Some(Conflict { conflict: Occupied { path: "zdir/old.txt", now: Read { version: Absent } } }))]
+  left: Partial
+ right: Restored
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown stdout ----
+
+thread 'restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown' (471944575) panicked at apps/desktop/src-tauri/src/restore/tests.rs:1076:5:
+assertion `left == right` failed
+  left: Held
+ right: NothingRestored
+
+---- restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else stdout ----
+
+thread 'restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else' (471946693) panicked at apps/desktop/src-tauri/src/restore/tests.rs:373:5:
+assertion `left == right` failed: RestoreRecord { id: "01a1aeb6-8799-72f1-942e-833cd99a6037", batch_id: "01a1aeb6-8771-7718-acc1-d25a2991e062", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1aeb6-8794-7283-a6e9-5e508e5bd0e3", requested_at: 1793932560281, ended_at: Some(1793932560283), state: Partial, items: [RestoreItem { path: "docs", change: Deleted, target: Directory, before: Read { version: Absent }, outcome: Some(Restored) }, RestoreItem { path: "docs/a.md", change: Deleted, target: File { sha256: "30a4ab973ef8fd561d930d55502df855108ca0b081454b0e761d5141f3778780", size: 4 }, before: Read { version: Absent }, outcome: Some(Restored) }, RestoreItem { path: "edit.txt", change: Modified, target: File { sha256: "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf", size: 3 }, before: Read { version: File { sha256: "81db67b6a5702b9b68f0016f061c409bf3fb16d062fc854d1b424bb4e9c28c56", size: 3 } }, outcome: Some(Restored) }, RestoreItem { path: "gone.txt", change: Deleted, target: File { sha256: "4b9f2c32577beb1ebc8ab2a1e226faaa9176a81cd4eedbaa22f8a0db919972b5", size: 5 }, before: Read { version: Absent }, outcome: Some(Restored) }, RestoreItem { path: "link", change: Modified, target: Symlink { target: "edit.txt" }, before: Read { version: Symlink { target: "made.txt" } }, outcome: Some(Restored) }, RestoreItem { path: "new.txt", change: Renamed { from: "old.txt" }, target: File { sha256: "2c85ab0700b597297552509665d1f5a95111d16c5416fdc88d5bb85fcf4d0017", size: 6 }, before: Read { version: File { sha256: "2c85ab0700b597297552509665d1f5a95111d16c5416fdc88d5bb85fcf4d0017", size: 6 } }, outcome: Some(Conflict { conflict: Occupied { path: "old.txt", now: Read { version: Absent } } }) }, RestoreItem { path: "newdir/x.txt", change: Created, target: Absent, before: Read { version: File { sha256: "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac", size: 2 } }, outcome: Some(Restored) }, RestoreItem { path: "newdir", change: Created, target: Absent, before: Read { version: Directory }, outcome: Some(Restored) }, RestoreItem { path: "made.txt", change: Created, target: Absent, before: Read { version: File { sha256: "9ccbd3f1b19a1cdfd8d7c6ae48e9e822e2345f5be1a6187b19e41486c6941004", size: 5 } }, outcome: Some(Restored) }] }
+  left: Partial
+ right: Restored
+
+
+failures:
+    restore::tests::a_rename_out_of_a_deleted_directory_is_restored_after_the_directory
+    restore::tests::a_rename_restore_that_fails_half_way_is_reported_as_unknown
+    restore::tests::rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else
+
+test result: FAILED. 33 passed; 3 failed; 0 ignored; 0 measured; 701 filtered out; finished in 5.11s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

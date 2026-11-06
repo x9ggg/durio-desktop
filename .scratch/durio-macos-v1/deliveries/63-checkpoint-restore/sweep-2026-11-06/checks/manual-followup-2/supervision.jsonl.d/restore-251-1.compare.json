@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual-followup-2/supervision.jsonl.d/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual-followup-2/supervision.jsonl.d/restore-251-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/restore.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: the rename's new path is gone because of the restore"
+  ]
+}

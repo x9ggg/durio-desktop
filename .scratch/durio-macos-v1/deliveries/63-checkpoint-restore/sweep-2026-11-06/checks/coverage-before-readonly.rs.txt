@@ -1,0 +1,1174 @@
+//! 拒绝改动＝恢复：在临时目录、合成主目录与临时应用数据区上，按宿主的顺序建立并收束批次（沿用审阅的夹具），
+//! 再经宿主入口 [`Restore`] 恢复；未保存缓冲的门控经宿主的 [`Buffers`]，写入归属经同一个 [`WriteCoordinator`]。
+
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
+
+use durio_protocol::app::{
+    AcceptScope, BufferDraft, BufferGateEvent, ChangeKind, ChangeSource, ConflictChoice,
+    GateChoice, LineEnding, OpenFile, RestoreChanges, RestoreConflict, RestoreItemOutcome,
+    RestoreOutcome, RestoreRecord, RestoreRefusal, RestoreState, ReviewState, TextEncoding,
+};
+
+use super::*;
+use crate::review::tests::{Fx as ReviewFx, file_version, fx as review_fx, read};
+use crate::run_manager::UiEvent;
+use crate::write_lease::WriteScope;
+
+struct Fx {
+    r: ReviewFx,
+    buffers: Arc<Buffers>,
+    writes: Arc<WriteCoordinator>,
+    restore: Arc<Restore>,
+    gates: Arc<Mutex<Vec<BufferGateEvent>>>,
+}
+
+async fn fx() -> Fx {
+    let r = review_fx().await;
+    let gates = Arc::new(Mutex::new(Vec::new()));
+    let sink = gates.clone();
+    let buffers = Buffers::new(
+        r.store.clone(),
+        Arc::new(move |event: UiEvent| {
+            if let UiEvent::BufferGate(gate) = event {
+                sink.lock().unwrap().push(gate);
+            }
+        }),
+    );
+    let writes = WriteCoordinator::new();
+    let restore = Arc::new(Restore::new(
+        r.store.clone(),
+        r.blobs.clone(),
+        buffers.clone(),
+        writes.clone(),
+    ));
+    Fx {
+        r,
+        buffers,
+        writes,
+        restore,
+        gates,
+    }
+}
+
+fn request(
+    batch: &str,
+    scope: AcceptScope,
+    paths: &[&str],
+    on_conflict: ConflictChoice,
+) -> RestoreChanges {
+    RestoreChanges {
+        batch_id: batch.into(),
+        scope,
+        paths: paths.iter().map(|p| (*p).to_owned()).collect(),
+        on_conflict,
+    }
+}
+
+impl Fx {
+    async fn restore(
+        &self,
+        batch: &str,
+        scope: AcceptScope,
+        paths: &[&str],
+        on_conflict: ConflictChoice,
+    ) -> RestoreOutcome {
+        self.restore
+            .restore(&request(batch, scope, paths, on_conflict))
+            .await
+            .unwrap()
+    }
+
+    async fn restored(
+        &self,
+        batch: &str,
+        scope: AcceptScope,
+        paths: &[&str],
+        on_conflict: ConflictChoice,
+    ) -> RestoreRecord {
+        match self.restore(batch, scope, paths, on_conflict).await {
+            RestoreOutcome::Done { restore } => restore,
+            refused => panic!("the restore was carried out: {refused:?}"),
+        }
+    }
+
+    async fn whole(&self, batch: &str, on_conflict: ConflictChoice) -> RestoreRecord {
+        self.restored(batch, AcceptScope::Batch, &[], on_conflict)
+            .await
+    }
+
+    fn bytes(&self, path: &str) -> Option<Vec<u8>> {
+        std::fs::read(self.r.ws.join(path)).ok()
+    }
+
+    fn exists(&self, path: &str) -> bool {
+        std::fs::symlink_metadata(self.r.ws.join(path)).is_ok()
+    }
+
+    fn mode(&self, path: &str) -> u32 {
+        std::fs::symlink_metadata(self.r.ws.join(path))
+            .unwrap()
+            .mode()
+            & 0o7777
+    }
+
+    /// 批次（唯一一个）中记下的恢复。
+    fn records(&self) -> Vec<RestoreRecord> {
+        let [batch] = &self.r.reviews()[..] else {
+            panic!("one reviewable batch");
+        };
+        batch.restores.clone()
+    }
+
+    fn gate_requests(&self) -> Vec<BufferGateEvent> {
+        self.gates.lock().unwrap().clone()
+    }
+}
+
+fn outcomes(record: &RestoreRecord) -> Vec<(String, Option<RestoreItemOutcome>)> {
+    record
+        .items
+        .iter()
+        .map(|i| (i.path.clone(), i.outcome.clone()))
+        .collect()
+}
+
+fn outcome_of(record: &RestoreRecord, path: &str) -> RestoreItemOutcome {
+    record
+        .items
+        .iter()
+        .find(|i| i.path == path)
+        .unwrap_or_else(|| panic!("{path} is an item: {record:?}"))
+        .outcome
+        .clone()
+        .unwrap_or_else(|| panic!("{path} has an outcome"))
+}
+
+fn conflict_of(record: &RestoreRecord, path: &str) -> RestoreConflict {
+    match outcome_of(record, path) {
+        RestoreItemOutcome::Conflict { conflict } => conflict,
+        other => panic!("{path} conflicts: {other:?}"),
+    }
+}
+
+fn set_mtime(path: &Path, secs: u64) {
+    let file = std::fs::File::options().write(true).open(path).unwrap();
+    file.set_modified(
+        SystemTime::UNIX_EPOCH + Duration::from_secs(secs) + Duration::from_nanos(123_456_789),
+    )
+    .unwrap();
+}
+
+fn mtime_ns(path: &Path) -> i64 {
+    let meta = std::fs::symlink_metadata(path).unwrap();
+    meta.mtime() * 1_000_000_000 + meta.mtime_nsec()
+}
+
+/// 真实保存／恢复完成后，只把本临时库中的记录放在指定毫秒，确定性覆盖时钟粒度边界。
+/// 文件版本、改动与写入结果均来自产品入口；不直接构造 Review 的内部 Writes。
+fn place_recorded_writes_at(fx: &Fx, restore: &RestoreRecord, at: i64, save_at: Option<i64>) {
+    let mut sql = format!(
+        "UPDATE checkpoint_restore SET requested_at = {at}, ended_at = {at} WHERE id = '{}';
+         UPDATE restore_item SET ended_at = {at} WHERE restore_id = '{}' AND outcome IS NOT NULL;",
+        restore.id, restore.id
+    );
+    if let Some(save_at) = save_at {
+        sql.push_str(&format!(
+            "UPDATE file_save SET requested_at = {save_at}, ended_at = {save_at}
+             WHERE written_sha256 IS NOT NULL;"
+        ));
+    }
+    fx.r.store.lock().unwrap().inject_failure_for_test(&sql);
+}
+
+fn captured_at(fx: &Fx, batch: &str) -> i64 {
+    fx.r.reviews()
+        .into_iter()
+        .find(|review| review.batch_id == batch)
+        .unwrap()
+        .result
+        .unwrap()
+        .captured_at
+}
+
+/// 新批次的恢复把文件写回旧批次的结果，即使内容未变且恢复与旧结果在同一毫秒，旧批次也显示已恢复。
+#[tokio::test]
+async fn a_same_millisecond_restore_is_visible_even_when_the_result_content_matches() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "base\n");
+    let first = fx.r.open_batch();
+    fx.r.write("a.txt", "result\n");
+    fx.r.settle(&first);
+    let at = captured_at(&fx, &first);
+
+    let second = fx.r.open_batch();
+    fx.r.write("a.txt", "base\n");
+    fx.r.settle(&second);
+    let restored = fx.whole(&second, ConflictChoice::HoldBatch).await;
+    assert_eq!(restored.state, RestoreState::Restored);
+    place_recorded_writes_at(&fx, &restored, at, None);
+    fx.r.store.lock().unwrap().inject_failure_for_test(&format!(
+        "UPDATE change_batch SET opened_at = {at}, ended_at = {at} WHERE id = '{second}';
+         UPDATE code_checkpoint SET captured_at = {at}
+         WHERE id = (SELECT baseline_id FROM change_batch WHERE id = '{second}')
+            OR id = (SELECT checkpoint_id FROM change_batch_result WHERE batch_id = '{second}');"
+    ));
+
+    let first_review =
+        fx.r.reviews()
+            .into_iter()
+            .find(|review| review.batch_id == first)
+            .unwrap();
+    let file = &first_review.files[0];
+    assert_eq!(file.current, read("result\n"));
+    assert_eq!(
+        file.current,
+        DiskObject::Read {
+            version: file.result.clone().unwrap()
+        }
+    );
+    assert_eq!(
+        file.sources,
+        [ChangeSource::Restored],
+        "same content still has a restore source"
+    );
+}
+
+/// 恢复与结果捕获同毫秒，内容已变：最近恢复仍说明此刻的版本，不能变成归属不确定。
+#[tokio::test]
+async fn a_same_millisecond_restore_explains_the_changed_current_version() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "base\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "result\n");
+    fx.r.settle(&batch);
+    let at = captured_at(&fx, &batch);
+    let restored = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+    assert_eq!(restored.state, RestoreState::Restored);
+    place_recorded_writes_at(&fx, &restored, at, None);
+
+    let file = fx.r.file("a.txt");
+    assert_eq!(file.current, read("base\n"));
+    assert_eq!(
+        file.sources,
+        [ChangeSource::Restored],
+        "the restore at capture time explains the current version"
+    );
+}
+
+/// 恢复之后的用户保存与捕获同毫秒时，保存不能从最近写入候选中丢掉并另标归属不确定。
+#[tokio::test]
+async fn a_same_millisecond_save_after_restore_keeps_its_known_source() {
+    restore_followed_by_save(0).await;
+}
+
+/// 结果捕获之后，恢复与用户保存同毫秒：按公开的保守排序规则，保存记录优先。
+#[tokio::test]
+async fn a_same_millisecond_save_and_restore_tie_prefers_the_user_save() {
+    restore_followed_by_save(1).await;
+}
+
+async fn restore_followed_by_save(after_capture: i64) {
+    let fx = fx().await;
+    fx.r.write("a.txt", "base\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "result\n");
+    fx.r.settle(&batch);
+    let at = captured_at(&fx, &batch) + after_capture;
+    let restored = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+    fx.r.user_saves("a.txt", "user version\n");
+    place_recorded_writes_at(&fx, &restored, at, Some(at));
+
+    let file = fx.r.file("a.txt");
+    assert_eq!(file.current, read("user version\n"));
+    assert_eq!(
+        file.sources,
+        [ChangeSource::IncludesYourEdits],
+        "the save is explained even when timestamps tie ({after_capture} ms after capture)"
+    );
+}
+
+/// 旧接受与恢复恰同毫秒，恢复后用户存回相同内容也必须重新审阅，不能继承旧接受。
+#[tokio::test]
+async fn a_same_millisecond_acceptance_before_restore_stays_history() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "base\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "result\n");
+    fx.r.settle(&batch);
+    let accepted =
+        fx.r.accept(&batch, AcceptScope::File, vec![fx.r.shown("a.txt")]);
+    assert!(matches!(
+        accepted,
+        durio_protocol::app::AcceptOutcome::Accepted { .. }
+    ));
+    let at = captured_at(&fx, &batch);
+    let restored = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+    fx.r.user_saves("a.txt", "result\n");
+    place_recorded_writes_at(&fx, &restored, at, Some(at + 1));
+    fx.r.store.lock().unwrap().inject_failure_for_test(&format!(
+        "UPDATE change_acceptance SET accepted_at = {at} WHERE batch_id = '{batch}';"
+    ));
+
+    let file = fx.r.file("a.txt");
+    assert_eq!(file.current, read("result\n"));
+    let ReviewState::Pending {
+        superseded: Some(acceptance),
+    } = file.review
+    else {
+        panic!(
+            "the acceptance at restore time remains history: {:?}",
+            file.review
+        );
+    };
+    assert_eq!(acceptance.accepted_at, at);
+    assert_eq!(
+        fx.r.acceptance_rows(),
+        1,
+        "the old decision is retained as history"
+    );
+}
+
+/// 非 Git 目录：修改（含权限位）、删除、重命名、新建、删除目录、新建目录与链接改向的批次，整批恢复后每一项都
+/// 回到基线的内容、权限、修改时间与链接目标；批次之外的内容（之后才有的文件、按规则排除的依赖目录）保持不动；
+/// 批次、检查点与接受记录都还在。
+#[tokio::test]
+async fn rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everything_else() {
+    let fx = fx().await;
+    let ws = fx.r.ws.clone();
+    fx.r.write("edit.txt", "v1\n");
+    std::fs::set_permissions(ws.join("edit.txt"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    set_mtime(&ws.join("edit.txt"), 1_700_000_000);
+    let baseline_mtime = mtime_ns(&ws.join("edit.txt"));
+    fx.r.write("gone.txt", "gone\n");
+    fx.r.write("old.txt", "moved\n");
+    fx.r.write("docs/a.md", "doc\n");
+    std::os::unix::fs::symlink("edit.txt", ws.join("link")).unwrap();
+    assert!(!git_dir_exists(&ws));
+    let batch = fx.r.open_batch();
+    fx.r.write("edit.txt", "v2\n");
+    std::fs::set_permissions(ws.join("edit.txt"), std::fs::Permissions::from_mode(0o644)).unwrap();
+    std::fs::remove_file(ws.join("gone.txt")).unwrap();
+    std::fs::rename(ws.join("old.txt"), ws.join("new.txt")).unwrap();
+    fx.r.write("made.txt", "made\n");
+    std::fs::remove_dir_all(ws.join("docs")).unwrap();
+    fx.r.write("newdir/x.txt", "x\n");
+    std::fs::remove_file(ws.join("link")).unwrap();
+    std::os::unix::fs::symlink("made.txt", ws.join("link")).unwrap();
+    fx.r.write("node_modules/pkg/index.js", "dep\n");
+    fx.r.settle(&batch);
+    let accepted =
+        fx.r.accept(&batch, AcceptScope::File, vec![fx.r.shown("edit.txt")]);
+    assert!(matches!(
+        accepted,
+        durio_protocol::app::AcceptOutcome::Accepted { .. }
+    ));
+    fx.r.write("later.txt", "made after the batch\n");
+    let changes_before = fx.r.files();
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(record.state, RestoreState::Restored, "{record:?}");
+    assert!(
+        record
+            .items
+            .iter()
+            .all(|i| i.outcome == Some(RestoreItemOutcome::Restored)),
+        "{:?}",
+        outcomes(&record)
+    );
+    assert_eq!(fx.bytes("edit.txt").as_deref(), Some(&b"v1\n"[..]));
+    assert_eq!(fx.mode("edit.txt"), 0o755, "the permission bits come back");
+    assert_eq!(
+        mtime_ns(&ws.join("edit.txt")),
+        baseline_mtime,
+        "the modification time comes back"
+    );
+    assert_eq!(fx.bytes("gone.txt").as_deref(), Some(&b"gone\n"[..]));
+    assert_eq!(fx.bytes("old.txt").as_deref(), Some(&b"moved\n"[..]));
+    assert!(!fx.exists("new.txt"), "the rename is undone");
+    assert!(!fx.exists("made.txt"));
+    assert_eq!(fx.bytes("docs/a.md").as_deref(), Some(&b"doc\n"[..]));
+    assert!(
+        !fx.exists("newdir"),
+        "the new directory and what was made in it are gone"
+    );
+    assert_eq!(
+        std::fs::read_link(ws.join("link")).unwrap(),
+        Path::new("edit.txt")
+    );
+    assert_eq!(
+        fx.bytes("later.txt").as_deref(),
+        Some(&b"made after the batch\n"[..]),
+        "not a whole-directory rollback"
+    );
+    assert!(
+        fx.exists("node_modules/pkg/index.js"),
+        "excluded content is left alone"
+    );
+    assert!(
+        !git_dir_exists(&ws),
+        "no Git is set up for a checkpoint restore"
+    );
+
+    assert_eq!(
+        fx.r.acceptance_rows(),
+        1,
+        "acceptances are history, not removed"
+    );
+    let after = fx.r.files();
+    assert_eq!(
+        after
+            .iter()
+            .map(|f| (&f.path, &f.change, &f.baseline, &f.result))
+            .collect::<Vec<_>>(),
+        changes_before
+            .iter()
+            .map(|f| (&f.path, &f.change, &f.baseline, &f.result))
+            .collect::<Vec<_>>(),
+        "the batch keeps its changes and versions"
+    );
+    let edit = fx.r.file("edit.txt");
+    assert_eq!(edit.current, read("v1\n"));
+    assert_eq!(
+        edit.sources,
+        [ChangeSource::Restored],
+        "the restore is a known writer"
+    );
+    assert!(
+        matches!(
+            edit.review,
+            ReviewState::Pending {
+                superseded: Some(_)
+            }
+        ),
+        "the restored version is not the accepted one: {:?}",
+        edit.review
+    );
+    assert_eq!(
+        fx.r.file("new.txt").sources,
+        [ChangeSource::Restored],
+        "the rename's new path is gone because of the restore"
+    );
+    assert_eq!(record.batch_id, batch);
+    assert_eq!(
+        fx.records(),
+        [record],
+        "the restore reads back as it was reported"
+    );
+}
+
+fn git_dir_exists(ws: &Path) -> bool {
+    ws.join(".git").exists()
+}
+
+/// 一项在批次结果之后又被改动：默认整批暂缓，什么都不写；用户明确选择只恢复无冲突项时，其余项恢复，冲突项
+/// 保留用户的内容，结果是部分恢复而不是整批成功。
+#[tokio::test]
+async fn one_later_change_holds_the_whole_batch_until_the_user_restores_only_the_clean_items() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    fx.r.write("b.txt", "b1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+    fx.r.write("b.txt", "b2\n");
+    fx.r.settle(&batch);
+    fx.r.write("b.txt", "b2 and mine\n");
+
+    let held = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(held.state, RestoreState::Held);
+    assert_eq!(
+        conflict_of(&held, "b.txt"),
+        RestoreConflict::ChangedSince {
+            now: read("b2 and mine\n")
+        }
+    );
+    assert!(matches!(
+        outcome_of(&held, "a.txt"),
+        RestoreItemOutcome::Untouched { .. }
+    ));
+    assert_eq!(
+        fx.bytes("a.txt").as_deref(),
+        Some(&b"a2\n"[..]),
+        "nothing is written"
+    );
+    assert_eq!(fx.bytes("b.txt").as_deref(), Some(&b"b2 and mine\n"[..]));
+
+    let partial = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert_eq!(
+        partial.state,
+        RestoreState::Partial,
+        "a partial restore is not a batch restore"
+    );
+    assert_eq!(outcome_of(&partial, "a.txt"), RestoreItemOutcome::Restored);
+    assert!(matches!(
+        conflict_of(&partial, "b.txt"),
+        RestoreConflict::ChangedSince { .. }
+    ));
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a1\n"[..]));
+    assert_eq!(
+        fx.bytes("b.txt").as_deref(),
+        Some(&b"b2 and mine\n"[..]),
+        "the user's edit stays"
+    );
+    assert_eq!(
+        fx.records().iter().map(|r| r.state).collect::<Vec<_>>(),
+        [RestoreState::Held, RestoreState::Partial]
+    );
+}
+
+/// 之后在同名路径上出现的对象：删除的文件原处又有了新文件、新建的文件被改写、重命名的原路径被占用——都不覆盖、
+/// 不删除，逐项报告冲突。
+#[tokio::test]
+async fn a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted() {
+    let fx = fx().await;
+    let ws = fx.r.ws.clone();
+    fx.r.write("gone.txt", "gone\n");
+    fx.r.write("old.txt", "moved\n");
+    let batch = fx.r.open_batch();
+    std::fs::remove_file(ws.join("gone.txt")).unwrap();
+    fx.r.write("made.txt", "made\n");
+    std::fs::rename(ws.join("old.txt"), ws.join("new.txt")).unwrap();
+    fx.r.settle(&batch);
+    fx.r.write("gone.txt", "a new file with the old name\n");
+    fx.r.write("made.txt", "rewritten later\n");
+    fx.r.write("old.txt", "someone took the old name\n");
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert_eq!(record.state, RestoreState::NothingRestored);
+    assert_eq!(
+        conflict_of(&record, "gone.txt"),
+        RestoreConflict::ChangedSince {
+            now: read("a new file with the old name\n")
+        }
+    );
+    assert_eq!(
+        conflict_of(&record, "made.txt"),
+        RestoreConflict::ChangedSince {
+            now: read("rewritten later\n")
+        }
+    );
+    assert_eq!(
+        conflict_of(&record, "new.txt"),
+        RestoreConflict::Occupied {
+            path: "old.txt".into(),
+            now: read("someone took the old name\n")
+        }
+    );
+    assert_eq!(
+        fx.bytes("gone.txt").as_deref(),
+        Some(&b"a new file with the old name\n"[..])
+    );
+    assert_eq!(
+        fx.bytes("made.txt").as_deref(),
+        Some(&b"rewritten later\n"[..])
+    );
+    assert_eq!(
+        fx.bytes("old.txt").as_deref(),
+        Some(&b"someone took the old name\n"[..])
+    );
+    assert_eq!(fx.bytes("new.txt").as_deref(), Some(&b"moved\n"[..]));
+}
+
+/// 恢复材料缺失（基线内容的 Blob 不在了）：这一项不能准确恢复，默认整批暂缓；逐文件恢复它也只报告冲突。
+#[tokio::test]
+async fn missing_restore_material_is_a_conflict_not_a_guess() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1 only in the checkpoint\n");
+    fx.r.write("b.txt", "b1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+    fx.r.write("b.txt", "b2\n");
+    fx.r.settle(&batch);
+    let blob = crate::review::tests::sha(b"a1 only in the checkpoint\n");
+    std::fs::remove_file(fx.r.blobs.path_for_test(&blob)).unwrap();
+
+    let held = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+    assert_eq!(held.state, RestoreState::Held);
+    assert!(matches!(
+        conflict_of(&held, "a.txt"),
+        RestoreConflict::MaterialMissing { .. }
+    ));
+    assert_eq!(fx.bytes("b.txt").as_deref(), Some(&b"b2\n"[..]));
+
+    let one = fx
+        .restored(
+            &batch,
+            AcceptScope::File,
+            &["a.txt"],
+            ConflictChoice::HoldBatch,
+        )
+        .await;
+    assert_eq!(one.state, RestoreState::Held);
+    assert_eq!(
+        fx.bytes("a.txt").as_deref(),
+        Some(&b"a2\n"[..]),
+        "no lossy content stands in"
+    );
+}
+
+/// 结果没能确认的改动不知道恢复会覆盖什么：冲突。
+#[tokio::test]
+async fn an_unconfirmed_result_cannot_be_restored() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "SYNTHETIC_RESTORE_SECRET in the result\n");
+    fx.r.settle_with(
+        &batch,
+        &crate::redact::Redactor::new(["SYNTHETIC_RESTORE_SECRET".to_owned()]),
+    );
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert!(matches!(
+        conflict_of(&record, "a.txt"),
+        RestoreConflict::Unconfirmed { .. }
+    ));
+    assert!(
+        fx.bytes("a.txt")
+            .unwrap()
+            .starts_with(b"SYNTHETIC_RESTORE_SECRET")
+    );
+}
+
+/// 写入中途的失败：每一项写入前按此刻的磁盘再核对一次（预检之后的改动是冲突），写入失败而磁盘未变是「未动」；
+/// 其余项照常恢复，整体是部分恢复，逐项结局与磁盘一致。
+#[tokio::test]
+async fn a_failure_part_way_reports_each_item_as_it_really_ended() {
+    let fx = fx().await;
+    let ws = fx.r.ws.clone();
+    fx.r.write("a.txt", "a1\n");
+    fx.r.write("locked/b.txt", "b1\n");
+    fx.r.write("c.txt", "c1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+    fx.r.write("locked/b.txt", "b2\n");
+    fx.r.write("c.txt", "c2\n");
+    fx.r.settle(&batch);
+    let seam_ws = ws.clone();
+    let _ = fx
+        .restore
+        .before_write
+        .set(Box::new(move |path: &str| match path {
+            "locked/b.txt" => std::fs::set_permissions(
+                seam_ws.join("locked"),
+                std::fs::Permissions::from_mode(0o555),
+            )
+            .unwrap(),
+            "c.txt" => {
+                std::fs::write(seam_ws.join("c.txt"), "c2 changed after the check\n").unwrap()
+            }
+            _ => {}
+        }));
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+    std::fs::set_permissions(ws.join("locked"), std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    assert_eq!(
+        record.state,
+        RestoreState::Partial,
+        "{:?}",
+        outcomes(&record)
+    );
+    assert_eq!(outcome_of(&record, "a.txt"), RestoreItemOutcome::Restored);
+    assert!(
+        matches!(
+            outcome_of(&record, "locked/b.txt"),
+            RestoreItemOutcome::Untouched { .. }
+        ),
+        "{:?}",
+        outcomes(&record)
+    );
+    assert_eq!(
+        conflict_of(&record, "c.txt"),
+        RestoreConflict::ChangedSince {
+            now: read("c2 changed after the check\n")
+        }
+    );
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a1\n"[..]));
+    assert_eq!(fx.bytes("locked/b.txt").as_deref(), Some(&b"b2\n"[..]));
+    assert_eq!(
+        fx.bytes("c.txt").as_deref(),
+        Some(&b"c2 changed after the check\n"[..])
+    );
+    let leftovers: Vec<_> = std::fs::read_dir(&ws)
+        .unwrap()
+        .chain(std::fs::read_dir(ws.join("locked")).unwrap())
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| name.starts_with(".durio-restore"))
+        .collect();
+    assert_eq!(
+        leftovers,
+        Vec::<String>::new(),
+        "no temporary file is left behind"
+    );
+    assert_eq!(fx.records(), [record]);
+}
+
+/// 写入者没有收束、另一个受管写入者持有 Workspace，或有命令的进程收束未确认时，不开始恢复：什么都不写、不记录。
+#[tokio::test]
+async fn a_restore_does_not_start_while_any_writer_still_holds_the_workspace() {
+    let fx = fx().await;
+    let ws = fx.r.ws.clone();
+    fx.r.write("a.txt", "a1\n");
+    let open = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+
+    let refused = fx
+        .restore(&open, AcceptScope::Batch, &[], ConflictChoice::HoldBatch)
+        .await;
+    assert_eq!(
+        refused,
+        RestoreOutcome::Refused {
+            reason: RestoreRefusal::NotSettled
+        }
+    );
+
+    fx.r.settle(&open);
+    let lease = fx.writes.acquire(WriteScope::new(&ws, None)).await;
+    let refused = fx
+        .restore(&open, AcceptScope::Batch, &[], ConflictChoice::HoldBatch)
+        .await;
+    assert_eq!(
+        refused,
+        RestoreOutcome::Refused {
+            reason: RestoreRefusal::WriterActive
+        }
+    );
+    drop(lease);
+
+    for bad in [
+        request(&open, AcceptScope::File, &[], ConflictChoice::HoldBatch),
+        request(
+            &open,
+            AcceptScope::Batch,
+            &["a.txt"],
+            ConflictChoice::HoldBatch,
+        ),
+    ] {
+        assert_eq!(
+            fx.restore.restore(&bad).await.unwrap(),
+            RestoreOutcome::Refused {
+                reason: RestoreRefusal::InvalidRequest
+            }
+        );
+    }
+    assert_eq!(
+        fx.restore(
+            &open,
+            AcceptScope::File,
+            &["never.txt"],
+            ConflictChoice::HoldBatch
+        )
+        .await,
+        RestoreOutcome::Refused {
+            reason: RestoreRefusal::NotInBatch {
+                path: "never.txt".into()
+            }
+        }
+    );
+    assert_eq!(
+        fx.restore(
+            "no-such-batch",
+            AcceptScope::Batch,
+            &[],
+            ConflictChoice::HoldBatch
+        )
+        .await,
+        RestoreOutcome::Refused {
+            reason: RestoreRefusal::UnknownBatch
+        }
+    );
+
+    let unsettled =
+        crate::review::tests::accept_run(&fx.r.store, &fx.r.workspace_id, "r-unsettled");
+    pending_collection(&fx.r.store, &unsettled);
+    let refused = fx
+        .restore(&open, AcceptScope::Batch, &[], ConflictChoice::HoldBatch)
+        .await;
+    assert_eq!(
+        refused,
+        RestoreOutcome::Refused {
+            reason: RestoreRefusal::StopPending { run_id: unsettled }
+        }
+    );
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a2\n"[..]));
+    assert_eq!(fx.records(), []);
+}
+
+/// 一条命令的进程组收束未确认（票 59）。
+fn pending_collection(store: &Mutex<CoreStore>, run_id: &str) {
+    let mut store = store.lock().unwrap();
+    store.inject_failure_for_test(&format!(
+        "INSERT INTO model_request VALUES ('{run_id}-q1', '{run_id}', 1, 'agent', 1);
+         INSERT INTO tool_call_proposal VALUES ('{run_id}', 'call_1', '{run_id}-q1');"
+    ));
+    let tool = store
+        .register_tool_call(&crate::store::NewToolCall {
+            run_id,
+            provider_call_id: "call_1|fc",
+            model_call_id: "call_1",
+            tool: "bash",
+            command: "sleep 100",
+            workspace_root: "/ws",
+            executor: "executionSupervisor",
+            proposed_by: &format!("{run_id}-q1"),
+        })
+        .unwrap();
+    store.inject_failure_for_test(&format!(
+        "UPDATE tool_call SET collection = '{{\"state\":\"pending\",\"running\":[4242],\"detail\":\"synthetic\"}}'
+         WHERE id = '{tool}'"
+    ));
+}
+
+fn draft(fx: &Fx, path: &str, text: &str) {
+    let OpenFile::Opened { file } = fx.r.editor.open(path, false).unwrap() else {
+        panic!("{path} opens");
+    };
+    fx.buffers
+        .put_draft(&BufferDraft {
+            workspace_id: fx.r.workspace_id.clone(),
+            path: file.path,
+            target: file.target,
+            base: file.version,
+            encoding: TextEncoding::Utf8,
+            eol: LineEnding::Lf,
+            text: text.to_owned(),
+        })
+        .unwrap();
+}
+
+async fn asked(fx: &Fx) -> durio_protocol::app::BufferGateRequest {
+    for _ in 0..1000 {
+        if let Some(BufferGateEvent::Asked { request }) = fx.gate_requests().into_iter().next() {
+            return request;
+        }
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    panic!("the UI was never asked");
+}
+
+/// 恢复要覆盖有未保存缓冲的文件：写入前经宿主写入门控等用户选择（不超时、不替用户选），只列出有缓冲的目标；
+/// 选择「放弃我的修改」后才写入。选择「保存并继续」时，保存出的新内容在写入前被核对为冲突，不被覆盖。
+#[tokio::test]
+async fn an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    fx.r.write("b.txt", "b1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+    fx.r.write("b.txt", "b2\n");
+    fx.r.settle(&batch);
+    draft(&fx, "a.txt", "a2 with unsaved typing\n");
+
+    let restore = fx.restore.clone();
+    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
+    let running = tokio::spawn(async move { restore.restore(&req).await });
+    let gate = asked(&fx).await;
+    let target = fx.r.ws.join("a.txt").to_str().unwrap().to_owned();
+    assert_eq!(
+        gate.files
+            .iter()
+            .map(|f| f.target.clone())
+            .collect::<Vec<_>>(),
+        [target],
+        "only the target with an unsaved buffer"
+    );
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(!running.is_finished(), "the restore waits for the user");
+    assert_eq!(
+        fx.bytes("a.txt").as_deref(),
+        Some(&b"a2\n"[..]),
+        "nothing written while asking"
+    );
+    assert_eq!(fx.bytes("b.txt").as_deref(), Some(&b"b2\n"[..]));
+
+    fx.buffers.answer(&gate.id, GateChoice::Discard).unwrap();
+    let RestoreOutcome::Done { restore } = running.await.unwrap().unwrap() else {
+        panic!("restored");
+    };
+    assert_eq!(restore.state, RestoreState::Restored);
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a1\n"[..]));
+
+    // 第二个批次：用户选择保存，保存的内容不被恢复覆盖。
+    let again = fx.r.open_batch();
+    fx.r.write("a.txt", "a3\n");
+    fx.r.settle(&again);
+    fx.gates.lock().unwrap().clear();
+    draft(&fx, "a.txt", "a3 typed\n");
+    let restore = fx.restore.clone();
+    let req = request(
+        &again,
+        AcceptScope::File,
+        &["a.txt"],
+        ConflictChoice::HoldBatch,
+    );
+    let running = tokio::spawn(async move { restore.restore(&req).await });
+    let gate = asked(&fx).await;
+    fx.r.user_saves("a.txt", "a3 typed\n");
+    fx.buffers.answer(&gate.id, GateChoice::Save).unwrap();
+    let RestoreOutcome::Done { restore } = running.await.unwrap().unwrap() else {
+        panic!("checked");
+    };
+    assert_eq!(restore.state, RestoreState::Held);
+    assert_eq!(
+        conflict_of(&restore, "a.txt"),
+        RestoreConflict::ChangedSince {
+            now: read("a3 typed\n")
+        }
+    );
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a3 typed\n"[..]));
+}
+
+/// 恢复生成新版本：之前对同一内容的接受不被继承（恢复后用户又存回被接受过的内容，也要重新审阅）。
+#[tokio::test]
+async fn a_restore_makes_earlier_acceptances_history_even_for_the_same_content() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "v1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "v2\n");
+    fx.r.settle(&batch);
+    fx.r.accept(&batch, AcceptScope::File, vec![fx.r.shown("a.txt")]);
+    assert!(matches!(
+        fx.r.file("a.txt").review,
+        ReviewState::Accepted { .. }
+    ));
+
+    let record = fx
+        .restored(
+            &batch,
+            AcceptScope::File,
+            &["a.txt"],
+            ConflictChoice::HoldBatch,
+        )
+        .await;
+    assert_eq!(record.state, RestoreState::Restored);
+    let restored = fx.r.file("a.txt");
+    assert_eq!(restored.current, read("v1\n"));
+    assert_eq!(restored.sources, [ChangeSource::Restored]);
+
+    fx.r.user_saves("a.txt", "v2\n");
+
+    let again = fx.r.file("a.txt");
+    assert_eq!(again.current, read("v2\n"));
+    assert!(
+        matches!(
+            again.review,
+            ReviewState::Pending {
+                superseded: Some(_)
+            }
+        ),
+        "the acceptance from before the restore does not carry over: {:?}",
+        again.review
+    );
+    assert_eq!(again.sources, [ChangeSource::IncludesYourEdits]);
+    let accepted =
+        fx.r.accept(&batch, AcceptScope::File, vec![fx.r.shown("a.txt")]);
+    assert!(matches!(
+        accepted,
+        durio_protocol::app::AcceptOutcome::Accepted { .. }
+    ));
+    assert!(matches!(
+        fx.r.file("a.txt").review,
+        ReviewState::Accepted { .. }
+    ));
+}
+
+/// 开始恢复后没有记下结束（进程中断）：读回为中断，没有结局的项效果未知，不补造。
+#[tokio::test]
+async fn an_interrupted_restore_reads_back_as_interrupted_with_unknown_items() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+    fx.r.settle(&batch);
+    let basis = fx.r.reviews()[0].result.clone().unwrap().checkpoint_id;
+    let item = crate::store::NewRestoreItem {
+        path: "a.txt".into(),
+        change: ChangeKind::Modified,
+        target: file_version("a1\n"),
+        before: read("a2\n"),
+    };
+    fx.r.store
+        .lock()
+        .unwrap()
+        .begin_restore(
+            &batch,
+            (AcceptScope::Batch, ConflictChoice::HoldBatch),
+            &basis,
+            &[item],
+        )
+        .unwrap();
+
+    let [record] = &fx.records()[..] else {
+        panic!("one restore");
+    };
+    assert_eq!(record.state, RestoreState::Interrupted);
+    assert_eq!(record.ended_at, None);
+    assert_eq!(outcomes(record), [("a.txt".to_owned(), None)]);
+    assert_eq!(record.basis_checkpoint, basis);
+}
+
+/// 恢复之后同一 Task 的下一个 Turn：交给 Provider 的消息先说明哪些路径已被恢复、之前的认识已过时；没有恢复时不加。
+#[tokio::test]
+async fn the_next_turn_after_a_restore_tells_the_provider_what_was_restored() {
+    let fx = fx().await;
+    let task =
+        fx.r.store
+            .lock()
+            .unwrap()
+            .run_detail(&fx.r.run_id)
+            .unwrap()
+            .unwrap()
+            .run
+            .task_id;
+    assert_eq!(provider_notice(&fx.r.store, Some(&task)).unwrap(), None);
+    fx.r.write("a.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+    fx.r.write("made.txt", "made\n");
+    fx.r.settle(&batch);
+    fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    let notice = provider_notice(&fx.r.store, Some(&task))
+        .unwrap()
+        .expect("a notice");
+    for needle in ["a.txt", "made.txt", "restored", "read"] {
+        assert!(notice.contains(needle), "{needle} in {notice}");
+    }
+    assert_eq!(
+        provider_notice(&fx.r.store, None).unwrap(),
+        None,
+        "a new Task has no earlier context"
+    );
+}
+
+/// 重命名的恢复写回原路径之后、删除新路径之前失败：磁盘既不是恢复前也不是基线，如实报告为未知，不说成已恢复或
+/// 未动；原路径上写回的内容保留，记录与磁盘一致。
+#[tokio::test]
+async fn a_rename_restore_that_fails_half_way_is_reported_as_unknown() {
+    let fx = fx().await;
+    let ws = fx.r.ws.clone();
+    fx.r.write("old.txt", "moved\n");
+    std::fs::create_dir(ws.join("sub")).unwrap();
+    let batch = fx.r.open_batch();
+    std::fs::rename(ws.join("old.txt"), ws.join("sub/new.txt")).unwrap();
+    fx.r.settle(&batch);
+    assert!(matches!(
+        fx.r.file("sub/new.txt").change,
+        ChangeKind::Renamed { .. }
+    ));
+    let seam_ws = ws.clone();
+    let _ = fx.restore.before_write.set(Box::new(move |_: &str| {
+        std::fs::set_permissions(seam_ws.join("sub"), std::fs::Permissions::from_mode(0o555))
+            .unwrap()
+    }));
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+    std::fs::set_permissions(ws.join("sub"), std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    assert_eq!(record.state, RestoreState::NothingRestored);
+    assert!(
+        matches!(
+            outcome_of(&record, "sub/new.txt"),
+            RestoreItemOutcome::Unknown { .. }
+        ),
+        "{:?}",
+        outcomes(&record)
+    );
+    assert_eq!(fx.bytes("old.txt").as_deref(), Some(&b"moved\n"[..]));
+    assert_eq!(fx.bytes("sub/new.txt").as_deref(), Some(&b"moved\n"[..]));
+}
+
+/// 实机核对用：在 `DURIO_SEED_DATA`（应用数据区，当前 Workspace 已由票 50 的种子登记为 `DURIO_SEED_WORKSPACE`）
+/// 按宿主建立批次的顺序（受理 Run、登记批次、捕获基线、改动、收束、记下结果）留下一个已收束的批次，供在真实
+/// 应用中拒绝／恢复。批次不是经真实 shell Run 产生的（那条路径由票 62 的原生走查证明）。
+#[tokio::test]
+#[ignore = "实机核对前手动运行，见票 63 交付 README"]
+async fn seed_a_settled_batch_for_a_desktop_check() {
+    use crate::data_area::AppDataArea;
+    let data = std::path::PathBuf::from(std::env::var("DURIO_SEED_DATA").expect("DURIO_SEED_DATA"));
+    let ws = std::path::PathBuf::from(
+        std::env::var("DURIO_SEED_WORKSPACE").expect("DURIO_SEED_WORKSPACE"),
+    )
+    .canonicalize()
+    .unwrap();
+    let area = Arc::new(AppDataArea::acquire(&data).unwrap());
+    let store = Arc::new(Mutex::new(CoreStore::open(area.clone()).unwrap().0));
+    let blobs = BlobStore::new(area.clone());
+    let workspace_id = store
+        .lock()
+        .unwrap()
+        .current_workspace()
+        .unwrap()
+        .unwrap()
+        .0
+        .id;
+    let write = |rel: &str, text: &str| std::fs::write(ws.join(rel), text).unwrap();
+    write("edit.txt", "line 1\nline 2\nline 3\n");
+    write("gone.txt", "this file will be deleted\n");
+    write("old.txt", "this file will be renamed\n");
+    write("made.txt", "placeholder\n");
+    std::fs::remove_file(ws.join("made.txt")).unwrap();
+    let run =
+        crate::review::tests::accept_run(&store, &workspace_id, &uuid::Uuid::now_v7().to_string());
+    let redactor = crate::redact::Redactor::default();
+    let batch = {
+        let mut s = store.lock().unwrap();
+        let batch = s.begin_change_batch(&run).unwrap();
+        let captured = crate::baseline::capture(&ws, &redactor, &blobs, &|_| {}).unwrap();
+        assert!(captured.complete(), "{:?}", captured.gaps);
+        s.record_baseline(&batch, ws.to_str().unwrap(), &captured)
+            .unwrap();
+        batch
+    };
+    write(
+        "edit.txt",
+        "line 1\nline 2 changed by the batch\nline 3\nline 4 added\n",
+    );
+    std::fs::remove_file(ws.join("gone.txt")).unwrap();
+    std::fs::rename(ws.join("old.txt"), ws.join("new.txt")).unwrap();
+    write("made.txt", "created by the batch\n");
+    store.lock().unwrap().release_change_batches(&run).unwrap();
+    crate::review::record_result(&store, &blobs, &batch, &ws, &redactor).unwrap();
+    println!("SEEDED batch {batch} run {run}");
+    drop(store);
+    area.exit_cleanly();
+}
+
+/// 写回的顺序：重命名的原路径在一个同批被删除的目录里时，先重建目录再写回原路径（按实际写入的路径排序，而不是
+/// 按改动的路径）。
+#[tokio::test]
+async fn a_rename_out_of_a_deleted_directory_is_restored_after_the_directory() {
+    let fx = fx().await;
+    let ws = fx.r.ws.clone();
+    fx.r.write("zdir/old.txt", "moved out\n");
+    let batch = fx.r.open_batch();
+    std::fs::rename(ws.join("zdir/old.txt"), ws.join("a-new.txt")).unwrap();
+    std::fs::remove_dir(ws.join("zdir")).unwrap();
+    fx.r.settle(&batch);
+    assert!(matches!(
+        fx.r.file("a-new.txt").change,
+        ChangeKind::Renamed { .. }
+    ));
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(
+        record.state,
+        RestoreState::Restored,
+        "{:?}",
+        outcomes(&record)
+    );
+    assert_eq!(
+        fx.bytes("zdir/old.txt").as_deref(),
+        Some(&b"moved out\n"[..])
+    );
+    assert!(!fx.exists("a-new.txt"));
+}

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual/supervision.jsonl.d/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/sweep-2026-11-06/checks/manual/supervision.jsonl.d/review-499-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/review.rs"
+  ],
+  "failureContains": [
+    "assertion `left == right` failed: the save is explained even when timestamps tie (0 ms after capture)"
+  ]
+}

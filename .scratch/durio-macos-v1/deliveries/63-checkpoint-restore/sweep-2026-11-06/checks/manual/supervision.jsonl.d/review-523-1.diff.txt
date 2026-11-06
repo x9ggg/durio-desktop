@@ -1,0 +1,9 @@
+--- apps/desktop/src-tauri/src/review.rs
++++ apps/desktop/src-tauri/src/review.rs
+@@ -521,5 +521,5 @@
+             .iter()
+             .rev()
+-            .find(|a| a.version == *version && a.accepted_at > since),
++            .find(|a| a.version == *version && a.accepted_at >= since),
+         DiskObject::Unreadable { .. } => None,
+     };
