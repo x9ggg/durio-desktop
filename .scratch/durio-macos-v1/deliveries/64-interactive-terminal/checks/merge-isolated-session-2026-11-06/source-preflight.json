@@ -1,0 +1,88 @@
+{
+  "status": "PASS",
+  "sourceFinal": "479542a85005da6f6a7dc69ebb70a80950d8aea4",
+  "codeCommit": "d5c0920e68a43c66c2a50fd456271460bcb7b9ba",
+  "integrationBefore": "91d971ece35db81e9ba3aec8eb1567c490bdccad",
+  "base": "fcf0edca41ed2eb68110fc48cdb3251eed3a45ac",
+  "integrationExtraFiles": 66,
+  "integrationDelta": "archived measurement fixtures only; all additions",
+  "codeFiles": [
+    "crates/platform/src/macos.rs",
+    "crates/platform/tests/session_members.rs",
+    "crates/platform/tests/signal_process.rs"
+  ],
+  "sourceManifestFiles": 150,
+  "sourceReceipts": 16,
+  "receiptVerdicts": {
+    "checks/ambient-before/receipt.json": "PASS",
+    "checks/canonical-2/esrch-false-to-true/baseline/receipt.json": "PASS",
+    "checks/canonical-2/esrch-false-to-true/mutant/receipt.json": "TEST_FAILED",
+    "checks/canonical-2/esrch-false-to-true/restored/receipt.json": "PASS",
+    "checks/canonical-2/esrch-guard-equality/baseline/receipt.json": "PASS",
+    "checks/canonical-2/esrch-guard-equality/mutant/receipt.json": "TEST_FAILED",
+    "checks/canonical-2/esrch-guard-equality/restored/receipt.json": "PASS",
+    "checks/canonical-2/positive-pid-filter/baseline/receipt.json": "PASS",
+    "checks/canonical-2/positive-pid-filter/mutant/receipt.json": "TEST_FAILED",
+    "checks/canonical-2/positive-pid-filter/restored/receipt.json": "PASS",
+    "checks/clippy/receipt.json": "PASS",
+    "checks/coverage/receipt.json": "PASS",
+    "checks/session-green/receipt.json": "PASS",
+    "checks/signal-before/receipt.json": "PASS",
+    "checks/signal-green/receipt.json": "PASS",
+    "checks/signal-green-with-group/receipt.json": "PASS"
+  },
+  "canonicalReports": [
+    {
+      "file": "checks/canonical-2/esrch-false-to-true/report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch"
+      ]
+    },
+    {
+      "file": "checks/canonical-2/esrch-guard-equality/report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "macos::tests::a_signal_error_proves_absence_only_for_esrch"
+      ]
+    },
+    {
+      "file": "checks/canonical-2/positive-pid-filter/report.json",
+      "verdict": "KILLED",
+      "killedBy": [
+        "the_callers_session_lists_the_caller_as_a_positive_process"
+      ]
+    }
+  ],
+  "normalHookProductInputs": 256,
+  "codeStageAndCommitTree": "8882c015f6d5eb54e04846be78bdbc4d55ebbde3",
+  "normalHookResult": {
+    "status": "PASS",
+    "documents": {
+      "status": "SKIP",
+      "checked": [],
+      "failed": [],
+      "excluded": []
+    },
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "rustTotal": {
+    "passed": 898,
+    "failed": 0,
+    "ignored": 22
+  },
+  "nodePassed": {
+    "frontend": 324,
+    "gateway": 48,
+    "fixtures": 106
+  },
+  "reusedFullHook": true,
+  "productRecheckNeeded": false,
+  "boundaries": [
+    "64 remains open",
+    "ambient-before PASS is not RED",
+    "original failing member PID unknown",
+    "ESRCH proof is shared mapper classification, not OS missing PID signaling"
+  ]
+}
