@@ -152,7 +152,7 @@ E5 必须在 E6 的恢复之前；E7 的强杀与断网放在固定样本证据�
 
 - [checklist.md](checklist.md)：执行时逐项勾选的空表。
 - [capture-binding.sh](capture-binding.sh)：只读记录 B1–B5、B9、B11、B12 的文件事实；不运行 pnpm、不访问钥匙串或网络。
-- [evidence-digest.sh](evidence-digest.sh)：对证据目录生成 SHA-256 清单；只读输入，输出写到尚不存在的文件。
+- [evidence-digest.sh](evidence-digest.sh)：对证据目录生成 SHA-256 清单；只读输入，以 macOS 自带 `/bin/link` 原子创建精确输出路径。输出父目录须支持硬链接；已有或并发出现的文件、目录、symlink 均拒绝发布，不支持硬链接时安全失败。
 
 两份脚本均需显式参数，无默认动作；本次起草未运行。
 

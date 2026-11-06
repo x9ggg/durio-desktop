@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-76-exact-publication/Durio-desktop",
+  "git": {
+    "head": "9aa0048396b84c02b68b78046b47dafb4c34de36",
+    "branch": "codex/p1-fix-76-exact-publication"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T07:39:58.571Z",
+  "finishedAt": "2026-11-06T07:39:58.690Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "scripts/agent-checks/documents.mjs",
+      ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md",
+      "scripts/agent-checks/documents.mjs",
+      ".prettierrc.json",
+      "package.json"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; pinned Node v26.13.0; existing integration Prettier 3.9.10 read through a local tooling pointer; exact maintained issue only, archived delivery Markdown intentionally excluded by project policy; no product check/network"
+  },
+  "inputs": {
+    ".prettierrc.json": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": "75f4f869ac1e8abc1daf38a89392b10962ebfe5a9885857fe37be8b7c545ded8",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac"
+  },
+  "inputsAfter": {
+    ".prettierrc.json": "3fe5097c99332a687b34277b7e330b7cadd8de8bce1ce99281822f340adb4f3d",
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": "75f4f869ac1e8abc1daf38a89392b10962ebfe5a9885857fe37be8b7c545ded8",
+    "package.json": "d41a84169dddd5843322fc85e1893de521bdc6dde6a2cf5fad2f91b696d5f3b6",
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "126ea9894358c46059d2958646e8e2574f38acb2a108921802f939b093dc0c7e",
+    "stdout.txt": "02c65b5b284273873735a364762e46d6b3b0018968b13191e314f677c41e010b",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

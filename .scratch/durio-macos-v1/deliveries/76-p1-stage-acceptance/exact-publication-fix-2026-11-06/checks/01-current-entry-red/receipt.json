@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-76-exact-publication/Durio-desktop",
+  "git": {
+    "head": "7442bd67fadf9813e8ba4aef5c65d250baa68391",
+    "branch": "codex/p1-fix-76-exact-publication"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T07:30:15.417Z",
+  "finishedAt": "2026-11-06T07:30:19.003Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs"
+    ],
+    "expectedTests": [
+      "a directory created during hashing is preserved without publishing into it",
+      "a directory-symlink created during hashing is preserved without publishing into it",
+      "a file-symlink created during hashing is preserved without publishing into it",
+      "a dangling-symlink created during hashing is preserved without publishing into it"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; pinned Node v26.13.0 for runner and tests; /bin/bash 3.2 and system find/sort/shasum; synthetic mkdtemp evidence and shasum handoff only; no Rust/product/real data/network"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs": "ce3014d33f635fe35a8ce0347070d71ef13762bad2e9065fc7e5f6fd27d711d2",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "6d58d4e4434e55aa976cf56e73f650ecc14fe15007b941fefc5c6ab41a25a7c9"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/exact-publication-fix-2026-11-06/exact-publication.test.mjs": "ce3014d33f635fe35a8ce0347070d71ef13762bad2e9065fc7e5f6fd27d711d2",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "6d58d4e4434e55aa976cf56e73f650ecc14fe15007b941fefc5c6ab41a25a7c9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "a directory created during hashing is preserved without publishing into it": "failed",
+    "a directory-symlink created during hashing is preserved without publishing into it": "failed",
+    "a file-symlink created during hashing is preserved without publishing into it": "passed",
+    "a dangling-symlink created during hashing is preserved without publishing into it": "failed"
+  },
+  "artifacts": {
+    "plan.json": "4ae9358a15a5e5b62bc2c2abb6fdaf982c9ede9d8c28da7fbc6b83ec99dbe75f",
+    "stdout.txt": "7ef867d909e641b9893965cde91bb905c010352dd2f48f732340cc2811c1f9e0",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

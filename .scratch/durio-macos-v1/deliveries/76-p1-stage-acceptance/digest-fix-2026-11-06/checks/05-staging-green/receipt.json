@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-76-digest/Durio-desktop",
+  "git": {
+    "head": "93ec9d81b89402a73089b386ca2131cdc418334f",
+    "branch": "codex/p1-fix-76-digest"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T04:19:35.608Z",
+  "finishedAt": "2026-11-06T04:19:35.845Z",
+  "plan": {
+    "argv": [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh",
+      ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs"
+    ],
+    "expectedTests": [
+      "an in-tree receipt preserves an existing partial-named evidence file"
+    ],
+    "timeoutMs": 10000,
+    "environment": "macOS arm64; host Node; /bin/bash 3.2; system find/sort/shasum; synthetic mkdtemp evidence only; no product or real data"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs": "904236f8a50b6db2c0eb436995482f23bef739024e0e4db4ded2ac125208e2ca",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "46e2fd95ac8eadb9d0a2a3247ba5d84b5361c9c5bb50388064db29d704df57b1"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/digest-fix-2026-11-06/evidence-digest.test.mjs": "904236f8a50b6db2c0eb436995482f23bef739024e0e4db4ded2ac125208e2ca",
+    ".scratch/durio-macos-v1/deliveries/76-p1-stage-acceptance/plan/evidence-digest.sh": "46e2fd95ac8eadb9d0a2a3247ba5d84b5361c9c5bb50388064db29d704df57b1"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "an external receipt keeps evidence files with matching basenames": "passed",
+    "an in-tree receipt preserves an existing partial-named evidence file": "passed"
+  },
+  "artifacts": {
+    "plan.json": "47a292f07e2c679215d0d7de8fbc5faaf845c64ee52c6f5c2c5fb0978b25ea51",
+    "stdout.txt": "258758edba211b114ff7a59aebc6d336064f6dea10d2794796c3e691d7ae384a",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
