@@ -1,0 +1,13 @@
+{"status":"PASS","documents":{"status":"PASS","checked":[".scratch/durio-macos-v1/SYNC.md",".scratch/durio-macos-v1/issues/72-crash-reconciliation.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/LOG.md",".scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/RESULT.md"]},"checks":"documents only"}
+[codex/p1-merge-72-user-release 2676afa] Record final 72 recovery integration and evidence limits
+ 12 files changed, 1192 insertions(+), 2 deletions(-)
+ create mode 100644 .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/LOG.md
+ create mode 100644 .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/RESULT.md
+ create mode 100644 .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/audit-attempts.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/candidate-checks.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/current-72-test-names.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/historical-native-applicability.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/migration-and-evidence.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/native-readback.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/source-preservation-digests.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/72-crash-reconciliation/user-release-20261106-1/checks/final-user-release-merge-20261106-1/source-preservation.json.gz
