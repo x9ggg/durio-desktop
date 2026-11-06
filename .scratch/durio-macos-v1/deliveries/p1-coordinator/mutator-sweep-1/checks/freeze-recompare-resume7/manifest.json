@@ -1,0 +1,17 @@
+[
+  {
+    "report": "checks/manual-store-events-resume7/events-177-1_to_0-1.report.json",
+    "sha256": "b61e92ad30e29cc5b6fa7c59272c4ebc3617b25e8b079158a82b0e6ac2898bb2",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-store-events-resume7/events-49-0_to_1-1.report.json",
+    "sha256": "67d6e4d81da5d7e9db8446f7f27cdf47b6cf37dea9a6d025b88fc4b3fda04f13",
+    "verdict": "KILLED"
+  },
+  {
+    "report": "checks/manual-store-events-resume7/events-76-0_to_1-1.report.json",
+    "sha256": "2824652e8dec861036142430775d5a523019335953ee419fe59ee7d1369c5bb6",
+    "verdict": "KILLED"
+  }
+]

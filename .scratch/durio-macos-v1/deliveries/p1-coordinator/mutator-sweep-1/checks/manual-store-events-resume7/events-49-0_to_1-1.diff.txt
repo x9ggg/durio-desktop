@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src-tauri/src/store/events.rs b/apps/desktop/src-tauri/src/store/events.rs
+index 64b72f20..e9451c6f 100644
+--- a/apps/desktop/src-tauri/src/store/events.rs
++++ b/apps/desktop/src-tauri/src/store/events.rs
+@@ -46,7 +46,7 @@ impl CoreStore {
+                 "SELECT content_sha256, operation_id FROM command_receipt
+                  WHERE scope = ?1 AND idempotency_key = ?2",
+                 [receipt.scope, receipt.key],
+-                |r| Ok((r.get(0)?, r.get(1)?)),
++                |r| Ok((r.get(1)?, r.get(1)?)),
+             )
+             .optional()?;
+         Ok(found.map(|(content, operation)| {
