@@ -4,7 +4,7 @@ ID: 59
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: P1 协调者与票 59 修复 implementer（codex/p1-fix-59-sweep；本轮 Gateway：codex/p1-fix-gateway-collection）
+Assignee: Codex fix59_remaining（codex/p1-fix-59-remaining）
 Blocked by: 57
 Parent: 47
 Stage: P1
@@ -151,3 +151,5 @@ README 限制里「停止后暂停记录保持到 Run 结束、界面仍显示�
 - 2026-11-06：首个完整 hook 有一次服务启动结果非 exit 0，但原断言未保存 start 具体值；带完整状态／输出的定向与 725 项并发范围均得到 Exited 0、实际 ready，历史原因仍未定。terminate 共享调用审计另确认监督器两处提前回收；cleanup 自然 exit 7 的正式 RED 得到 Unconfirmed(NotFound)，修正后及两个 caller 的回退变异均通过核对。原失败和诊断均在本轮交付目录，保持 open，不据复跑追认失败已解释。
 
 - 2026-11-06：Gateway 独立代码提交 `e1c985dee03639f87eac8db78f701918eaaa7574`，正常第二次 pre-commit 的 pnpm check PASS（desktop 712/0/16 ignored、platform lib 32/0、supervisor native 28/0）。提交树与被检暂存树一致；9 份有效手工比较、最终 CRAP 最高7.1及 dryer 无候选；hook 后 cwd／命令路径孤儿清单均空。原服务首次启动失败仍未定，保持 open；票62未提交测试未纳入此结论，票72整合须接非回收等待。
+
+- 2026-11-06：72 完成独立整合核对后，从 `ba1c29bf` 在 `codex/p1-fix-59-remaining` 创建独立树，fresh implementer 继续 run_manager／supervisor 剩余位点和旧存活／无效结果的精确对账。已适用的两轮收束修复与 72 检查复用。禁止危险 fork 变异夹具和组信号清理，完整关闭待后续整合核对。
