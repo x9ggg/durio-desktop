@@ -1,0 +1,47 @@
+{
+  "planning_pin": "90a9c3a384994b7d04105b87a50bd74dc6dbf015",
+  "final_pin": null,
+  "product_or_worker_patch_applied": false,
+  "rust_compiles": 0,
+  "runtime_tests": 0,
+  "mutants": 0,
+  "pure_memory": [
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "before_sha256": "52bace5618eac2709904cf9238c35e6f23c496d72e5f377f5fc0e40a4f92f52d",
+      "after_sha256": "39c32a0bbb7b00a18bbd10fa15892f4c7c9f5e2c49342198a4282d4ad94f82ed"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "before_sha256": "14e602cb377ee94159cb57bd709f48849683a3c66d52dbf415147c2eb338dfb9",
+      "after_sha256": "34707ae5be0acd5b4c080f23701aaaebb33ec11a36adf3e996aff80bb290f50c"
+    }
+  ],
+  "ordinary_turn_pilot": [
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "before_sha256": "048955844d7a0450565547023c8f3556ef354f41816973e7595918d4706faaf5",
+      "after_sha256": "22fb0aea7259181eb62a0db12a56e58fba1f8f60796499925baaf3a26d8c3a05"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests/measurement_no_tools.rs",
+      "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after_sha256": "9744d9d19b1f78c4a6c25c5d97381897274fea0082f69d8227cc014a3cc6ba60"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+      "before_sha256": "5a6d0cdeb14bffa03bc3aa94a60bf9be3ad05b957232e98f467cc349fe5162a4",
+      "after_sha256": "5b6951ce767470b856e287a98771904b81b03ba8d371fc0c86bdd7f9c41adf68"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "before_sha256": "9167a4e342d27ca213799ae13fa80b832085e061429fe0d6a7940e45b1aaec2c",
+      "after_sha256": "9b381f1f162787187f194ef0d58c3c1a6e7e96e6b79b77e0f01ba9162d90e04e"
+    }
+  ],
+  "production_function_bodies_edited": false,
+  "supervisor_child_policy_unchanged": true,
+  "fake_upstream_file_unchanged": true,
+  "requires_root_review_and_runtime_baseline": true,
+  "retracted": "fixture13-plan-90a9提议已撤销，所有原材料保留；不应用cfg(test)改false或60sNode租约。"
+}

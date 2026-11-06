@@ -1,0 +1,390 @@
+--- a/apps/desktop/src-tauri/src/run_manager/tests.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests.rs
+@@ -19,6 +19,7 @@
+ };
+ 
+ struct Fx {
++    measurement: measurement_no_tools::Lease,
+     _data: tempfile::TempDir,
+     /// 执行侧数据区（与应用数据区、Workspace 分离）。
+     exec_area: tempfile::TempDir,
+@@ -68,6 +69,7 @@
+     supervisor: PathBuf,
+ ) -> Fx {
+     let data = tempfile::tempdir().unwrap();
++    let measurement = measurement_no_tools::Lease::new(data.path());
+     let exec_area = tempfile::tempdir().unwrap();
+     let project = tempfile::tempdir().unwrap();
+     std::fs::write(
+@@ -82,8 +84,8 @@
+         .unwrap()
+         .id;
+     let store = Arc::new(Mutex::new(store));
+-    let upstream = FakeUpstream::start().await;
+-    let gateway = Gateway::start(launch(area.clone()));
++    let upstream = FakeUpstream::start_measurement(&measurement.upstream_preload).await;
++    let gateway = Gateway::start(measurement.wrap_gateway(launch(area.clone())));
+     let events = Arc::new(Mutex::new(Vec::new()));
+     let sink = events.clone();
+     let credentials = Arc::new(crate::test_support::FakeCredentials::default());
+@@ -175,7 +177,7 @@
+             }
+         }
+     });
+-    let supervisors = SupervisorHub::start(
++    let mut supervisors = SupervisorHub::start(
+         area.clone(),
+         SupervisorLaunch {
+             program: supervisor,
+@@ -183,6 +185,7 @@
+         },
+     )
+     .unwrap();
++    supervisors.measurement_home(measurement.home.clone());
+     supervisors.self_check().await;
+     let tools = tempfile::tempdir().unwrap();
+     let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;
+@@ -192,7 +195,7 @@
+         Arc::new(move |event| gate_sink.lock().unwrap().push(event)),
+     );
+     let supervisors = Arc::new(supervisors);
+-    let home = durio_platform::Platform::user_home(&durio_platform::current()).unwrap();
++    let home = measurement.home.clone();
+     let workbench = Arc::new(crate::workspace::Workbench::new(
+         store.clone(),
+         crate::workspace::ProtectedDirs::new(&home, area.root()),
+@@ -231,6 +234,7 @@
+     .expect("gateway settles")
+     .unwrap();
+     Fx {
++        measurement,
+         data: data.path().to_path_buf(),
+         workspace: project.path().canonicalize().unwrap(),
+         _data: data,
+@@ -275,9 +279,9 @@
+ impl Drop for Fx {
+     /// 用例在服务实例收束之前失败时，执行监督器随运行时被强制结束，实例的进程来不及收束：按记录的组长收回（票 65）。
+     fn drop(&mut self) {
+-        crate::test_support::kill_fakes(&self.data);
+-        let store = self.store.lock().unwrap_or_else(|e| e.into_inner());
+-        crate::test_support::kill_unended_terminals(&store);
++        // measurement-only：panic也只请求自建Node协作退出，不枚举、不发信号。
++        self.measurement.release_gateway();
++        self.upstream.release_measurement();
+     }
+ }
+ 
+@@ -3722,3 +3726,5 @@
+ mod stop;
+ mod turns;
+ mod verification;
++
++mod measurement_no_tools;
+--- /dev/null
++++ b/apps/desktop/src-tauri/src/run_manager/tests/measurement-node.cjs
+@@ -0,0 +1,22 @@
++// 仅预加载到本次自建 Node：原入口和协议保持原样；文件协作退出，不发送 OS 信号。
++const fs = require('node:fs');
++const release = @@RELEASE@@;
++const identity = @@IDENTITY@@;
++const exitProof = @@EXIT_PROOF@@;
++const expired = @@EXPIRED@@;
++let reason = 'ordinary';
++fs.writeFileSync(identity, JSON.stringify({ pid: process.pid, ppid: process.ppid, cwd: process.cwd(), execPath: process.execPath }));
++process.on('exit', (code) => {
++  try { fs.writeFileSync(exitProof, JSON.stringify({ pid: process.pid, code, reason })); } catch {}
++});
++setInterval(() => {
++  if (fs.existsSync(release)) {
++    reason = 'released';
++    process.exit(0);
++  }
++}, 20).unref();
++setTimeout(() => {
++  reason = 'expired';
++  try { fs.writeFileSync(expired, 'fixture lifetime exceeded'); } catch {}
++  process.exit(91);
++}, 60000).unref();
+--- /dev/null
++++ b/apps/desktop/src-tauri/src/run_manager/tests/measurement_no_tools.rs
+@@ -0,0 +1,147 @@
++//! 评审草案：只用于两类普通无Tool Turn测量；未编译，不能直接套用到其余46点。
++use std::future::Future;
++use std::path::{Path, PathBuf};
++use std::pin::Pin;
++use std::time::Duration;
++
++use durio_platform::{Platform, ProcessIdentity};
++use futures_util::FutureExt;
++
++use super::Fx;
++
++pub(super) struct Lease {
++    root: PathBuf,
++    pub(super) home: PathBuf,
++    pub(super) gateway_preload: PathBuf,
++    pub(super) upstream_preload: PathBuf,
++}
++
++impl Lease {
++    pub(super) fn new(data: &Path) -> Self {
++        let root = data.join("measurement-only");
++        let home = root.join("account-home");
++        std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
++        let lease = Self {
++            gateway_preload: root.join("gateway.cjs"),
++            upstream_preload: root.join("upstream.cjs"),
++            root,
++            home,
++        };
++        for role in ["gateway", "upstream"] {
++            let mut script = include_str!("measurement-node.cjs").to_owned();
++            for (token, suffix) in [
++                ("@@RELEASE@@", "release"), ("@@IDENTITY@@", "identity.json"),
++                ("@@EXIT_PROOF@@", "exit.json"), ("@@EXPIRED@@", "expired"),
++            ] {
++                let value = serde_json::to_string(&lease.path(role, suffix)).unwrap();
++                script = script.replace(token, &value);
++            }
++            let target = if role == "gateway" { &lease.gateway_preload } else { &lease.upstream_preload };
++            std::fs::write(target, script).unwrap();
++        }
++        lease
++    }
++
++    fn path(&self, role: &str, suffix: &str) -> PathBuf {
++        self.root.join(format!("{role}-{suffix}"))
++    }
++
++    pub(super) fn wrap_gateway(&self, mut launch: crate::gateway::GatewayLaunch) -> crate::gateway::GatewayLaunch {
++        launch.args.splice(0..0, ["--require".into(), self.gateway_preload.clone().into_os_string()]);
++        // 本scope不测崩溃重启；释放后不启动另一代进程。
++        launch.restart = None;
++        launch
++    }
++
++    pub(super) fn release_gateway(&self) {
++        let _ = std::fs::write(self.path("gateway", "release"), "normal fixture release");
++    }
++
++    fn pin(&self, role: &str, expected: Option<u32>) -> Result<ProcessIdentity, String> {
++        let bytes = std::fs::read(self.path(role, "identity.json")).map_err(|e| e.to_string())?;
++        let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
++        let pid = value["pid"].as_u64().and_then(|p| u32::try_from(p).ok()).filter(|p| *p > 0)
++            .ok_or("positive fixture PID missing")?;
++        if Some(pid) != expected { return Err(format!("{role}: launched handle and preload PID differ")); }
++        let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
++        if value["cwd"].as_str() != cwd.to_str() { return Err(format!("{role}: inherited cwd differs")); }
++        durio_platform::current().running_process(pid).map_err(|e| e.to_string())?
++            .map(|p| p.identity).ok_or_else(|| format!("{role}: exited before identity pin"))
++    }
++
++    fn normal_exit(&self, role: &str) -> Result<(), String> {
++        if self.path(role, "expired").exists() { return Err(format!("{role}: finite fixture expired")); }
++        let bytes = std::fs::read(self.path(role, "exit.json")).map_err(|e| e.to_string())?;
++        let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
++        if value["code"] != 0 || value["reason"] == "expired" {
++            return Err(format!("{role}: normal exit0 not proven: {value}"));
++        }
++        Ok(())
++    }
++}
++
++async fn gone(identity: ProcessIdentity) -> Result<(), String> {
++    let until = tokio::time::Instant::now() + Duration::from_secs(10);
++    loop {
++        match durio_platform::current().running_process(identity.pid).map_err(|e| e.to_string())? {
++            None => return Ok(()),
++            Some(now) if now.identity != identity => return Err("fixture PID identity changed".into()),
++            Some(_) => {}
++        }
++        if tokio::time::Instant::now() >= until { return Err("fixture did not exit after cooperative release".into()); }
++        tokio::time::sleep(Duration::from_millis(20)).await;
++    }
++}
++
++fn empty_collections(fx: &Fx) -> Result<(), String> {
++    for run in fx.manager.runs()? {
++        let detail = fx.manager.run_detail(&run.id)?.ok_or("run disappeared")?;
++        if !detail.tool_calls.is_empty() { return Err("no-tools scope created a ToolCall".into()); }
++    }
++    let store = fx.store.lock().map_err(|_| "store lock poisoned")?;
++    if !store.terminals(&fx.workspace_id).map_err(|e| e.to_string())?.is_empty()
++        || !store.unended_terminal_leaders_for_test().is_empty()
++    { return Err("no-tools scope created a Terminal instance".into()); }
++    Ok(())
++}
++
++async fn finish(fx: &mut Fx) -> Result<(), String> {
++    let empty = empty_collections(fx);
++    let gateway_pid = fx.gateway.as_ref().and_then(|gateway| {
++        let status = gateway.status().borrow().status.clone();
++        match status { super::GatewayStatus::Connected { pid, .. } => Some(pid), _ => None }
++    });
++    let gateway = fx.measurement.pin("gateway", gateway_pid);
++    let upstream = fx.measurement.pin("upstream", fx.upstream.measurement_pid());
++    println!("measurement_owned_children: gateway={gateway:?} upstream={upstream:?}");
++    // 只使用本次创建的控制文件与Child stdin；不从枚举结果生成清理动作。
++    fx.measurement.release_gateway();
++    fx.upstream.release_measurement();
++    let gateway_gone = match gateway { Ok(identity) => gone(identity).await, Err(e) => Err(e) };
++    let upstream_gone = match upstream { Ok(identity) => gone(identity).await, Err(e) => Err(e) };
++    let upstream_wait = fx.upstream.wait_measurement().await;
++    if gateway_gone.is_ok() {
++        // 此前已只读证明正PID不再运行，再join正常Gateway收尾；不得用shutdown发起强杀。
++        if let Some(gateway) = fx.gateway.take() { gateway.shutdown().await; }
++    } else if let Some(gateway) = fx.gateway.take() {
++        // 安全失败时保留句柄，避免Sender析构触发产品收束；有限预加载器仍会自行退出。
++        std::mem::forget(gateway);
++    }
++    empty?;
++    gateway_gone?;
++    upstream_gone?;
++    upstream_wait?;
++    fx.measurement.normal_exit("gateway")?;
++    fx.measurement.normal_exit("upstream")?;
++    println!("measurement_fixture_complete: no_tools=true no_terminals=true gateway_exit0=true upstream_exit0=true fixture_signal_calls=0");
++    Ok(())
++}
++
++pub(super) async fn run<T>(body: impl for<'a> FnOnce(&'a Fx) -> Pin<Box<dyn Future<Output = T> + 'a>>) -> T {
++    let mut fx = super::fx().await;
++    let observed = std::panic::AssertUnwindSafe(body(&fx)).catch_unwind().await;
++    if let Err(error) = finish(&mut fx).await {
++        panic!("measurement_fixture_invalid: {error}");
++    }
++    match observed { Ok(value) => value, Err(panic) => std::panic::resume_unwind(panic) }
++}
+--- a/apps/desktop/src-tauri/src/run_manager/tests/turns.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/turns.rs
+@@ -347,41 +347,38 @@
+     fx.shutdown().await;
+ }
+ 
++// 替换隔离副本中的同名现有测试：仍经真实RunManager→真实Gateway/Pi→假上游。
+ #[tokio::test]
+ async fn the_same_key_replays_only_the_same_turn_with_the_same_attachments() {
+-    let fx = fx().await;
+-    fx.write("a.md", "A");
+-    fx.write("b.md", "B");
+-    // 幂等键长度的上限本身可以使用（界面铸造的是 UUID）。
+-    let submission = TurnSubmission {
+-        idempotency_key: "k".repeat(MAX_IDEMPOTENCY_KEY),
+-        ..turn(&fx, None, "hi", vec![file("a.md")])
+-    };
+-    let first = fx.accepted(&submission);
+-
+-    let again = fx.manager.start_run(&submission).unwrap();
+-    let changed = fx
+-        .manager
+-        .start_run(&TurnSubmission {
+-            attachments: vec![file("b.md")],
+-            ..submission.clone()
+-        })
+-        .unwrap();
+-
+-    assert!(
+-        matches!(&again, RunAcceptance::Accepted { run, replayed: true } if run.id == first.id),
+-        "{again:?}"
+-    );
+-    assert_eq!(
+-        changed,
+-        RunAcceptance::Conflict {
+-            run_id: first.id.clone()
+-        },
+-        "other attachments under the same key are another submission"
+-    );
+-    fx.finished(&first.id).await;
+-    fx.shutdown().await;
+-}
++    let (empty, overlong, first, again, changed) = super::measurement_no_tools::run(|fx| Box::pin(async move {
++        fx.write("a.md", "A");
++        fx.write("b.md", "B");
++        let ordinary = turn(fx, None, "hi", vec![file("a.md")]);
++        let empty = fx.manager.start_run(&TurnSubmission { idempotency_key: String::new(), ..ordinary.clone() });
++        let overlong = fx.manager.start_run(&TurnSubmission { idempotency_key: "k".repeat(MAX_IDEMPOTENCY_KEY + 1), ..ordinary.clone() });
++        let submission = TurnSubmission { idempotency_key: "k".repeat(MAX_IDEMPOTENCY_KEY), ..ordinary };
++        let first = fx.manager.start_run(&submission);
++        let again = fx.manager.start_run(&submission);
++        let changed = fx.manager.start_run(&TurnSubmission { attachments: vec![file("b.md")], ..submission });
++        // 变异可能错误地受理无效键；这些仍只是有限普通请求，逐一等真实结果，未断言即失败退出。
++        let mut runs = std::collections::BTreeSet::new();
++        for answer in [&empty, &overlong, &first, &again, &changed] {
++            if let Ok(RunAcceptance::Accepted { run, .. }) = answer { runs.insert(run.id.clone()); }
++        }
++        for id in runs { fx.finished(&id).await; }
++        (empty, overlong, first, again, changed)
++    })).await;
++    // 协作退出、Child.wait及空Tool/Terminal证明已完成后，才评价产品事实。
++    assert!(empty.is_err(), "empty idempotency key is refused: {empty:?}");
++    assert!(overlong.is_err(), "overlong idempotency key is refused: {overlong:?}");
++    let first_id = match first {
++        Ok(RunAcceptance::Accepted { run, replayed: false }) => run.id,
++        other => panic!("maximum key creates a new run: {other:?}"),
++    };
++    assert!(matches!(again, Ok(RunAcceptance::Accepted { run, replayed: true }) if run.id == first_id));
++    assert_eq!(changed, Ok(RunAcceptance::Conflict { run_id: first_id }));
++}
++
+ 
+ #[tokio::test]
+ async fn instruction_text_reaches_the_model_but_does_not_widen_what_a_command_may_touch() {
+--- a/apps/desktop/src-tauri/src/supervisor.rs
++++ b/apps/desktop/src-tauri/src/supervisor.rs
+@@ -1539,3 +1539,9 @@
+         assert!(!output.contains("WATCH_TIMEOUT"), "{output}");
+     }
+ }
++
++// measurement-only：在任何authorize/probe之前将账户home参数指向自建临时对象。
++#[cfg(test)]
++impl SupervisorHub {
++    pub(crate) fn measurement_home(&mut self, home: PathBuf) { self.home = home; }
++}
+--- a/apps/desktop/src-tauri/src/test_support.rs
++++ b/apps/desktop/src-tauri/src/test_support.rs
+@@ -137,8 +137,14 @@
+ }
+ 
+ impl FakeUpstream {
+-    pub async fn start() -> Self {
+-        let mut child = tokio::process::Command::new(pinned_node())
++    pub async fn start() -> Self { Self::start_inner(None).await }
++
++    pub async fn start_measurement(preload: &Path) -> Self { Self::start_inner(Some(preload)).await }
++
++    async fn start_inner(measurement: Option<&Path>) -> Self {
++        let mut command = tokio::process::Command::new(pinned_node());
++        if let Some(preload) = measurement { command.arg("--require").arg(preload); }
++        let mut child = command
+             .arg(repo_root().join("scripts/fake-upstream/serve.mjs"))
+             .env_clear()
+             .env(
+@@ -150,7 +156,7 @@
+             .stdin(Stdio::piped())
+             .stdout(Stdio::piped())
+             .stderr(Stdio::null())
+-            .kill_on_drop(true)
++            .kill_on_drop(measurement.is_none())
+             .spawn()
+             .expect("pinned node; run `pnpm sidecars:fetch`");
+         let mut line = String::new();
+@@ -165,6 +171,18 @@
+             port: ready["port"].as_u64().unwrap() as u16,
+             tls_port: ready["tlsPort"].as_u64().unwrap() as u16,
+         }
++    }
++
++    pub fn measurement_pid(&self) -> Option<u32> { self._child.id() }
++
++    pub fn release_measurement(&mut self) { drop(self._child.stdin.take()); }
++
++    pub async fn wait_measurement(&mut self) -> Result<(), String> {
++        let status = tokio::time::timeout(std::time::Duration::from_secs(10), self._child.wait())
++            .await.map_err(|_| "upstream did not exit after stdin EOF")?
++            .map_err(|e| e.to_string())?;
++        if !status.success() { return Err(format!("upstream did not exit0: {status:?}")); }
++        Ok(())
+     }
+ 
+     pub fn base_url(&self) -> String {
