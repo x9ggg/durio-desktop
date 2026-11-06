@@ -1,0 +1,38 @@
+{
+  "exact_fqn": "run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict",
+  "selected_ledger_ids": [
+    "r30",
+    "r32",
+    "r33",
+    "r34"
+  ],
+  "must_before_any_mutant": [
+    "root review actual static fixture/binding/runtime/resource plan",
+    "post-commit actual receipt Git HEAD seal",
+    "root confirms synthetic TLS scope and exclusive Rust/shared target window",
+    "fresh baseline PASS exactly one target with complete normal resource proof and command_complete",
+    "root separately authorizes the requested single point; no auto queue"
+  ],
+  "failureContains": [
+    "61 F1 real edit keeps the read identity and reports the actual changed file"
+  ],
+  "K_required": [
+    "TEST_FAILED in the exact target, first retained behavior diagnostic",
+    "same target captured output contains full F1 post-shutdown resource proof",
+    "all actual dispatched commands have matching real Finished/Code/Collected(forced=false) pairs and positive PID/start identities; supervisors match this actual spawn registry",
+    "all accepted Runs terminal and Attempts not InFlight",
+    "only this Fx known owned Supervisor/Gateway/FakeUpstream PID/start identities observed; all normally no longer running; synthetic exec tmp empty; no live/unknown/reused registered fake and no Terminal",
+    "no active ToolLife exec or unsettled write before Fx Drop",
+    "no timeout/signal/source drift/outer intervention/extra recovery/missing outcome or identity proof; any such run INVALID, never K"
+  ],
+  "ToolCall_state": "Business snapshot and post-proof assertion; Running is not unconditionally an INVALID resource state.",
+  "normal_child_policy": "Preserved. FakeUpstream kill_on_drop and production Gateway/Supervisor lifecycle may signal owned children; no extra raw PID/group/DB cleanup.",
+  "body_panic": "Catch only for normal shutdown/read-only audit, print invalid if proof fails, then resume original payload.",
+  "restore": "Reverse exactly one point diff, verify byte SHA and function SHA, then same FQN/argv/inputs/environment restored check. Do not remove the fixture until restore completes.",
+  "runtime_authorized": false,
+  "source_pin": "a8b290b397b18782eeb06a55cb54f95dcaab6395",
+  "measurement_baseline": "F1-current-a8b290b3",
+  "proof_wait_limit_ms": 8000,
+  "timeout_policy": "Fx.finished limit, helper proof wait and 900s wrapper limit can only make INVALID; none is a business K",
+  "compiler_identity": "Require compiler-artifact profile test=true, executable and exact current worker manifest_path/src_path; record fresh and actual artifact SHA with before/after file identity; resource proof must come from selected binary. Obtain actual cargo/rustc verbose versions in root window; manifest paths alone or mtime do not prove cache bytes."
+}

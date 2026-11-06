@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/files.rs
+@@ -331,7 +331,7 @@
+             tools.remove(key);
+             return None;
+         }
+-        if let Some(why) = self.not_running(&key.0) {
++        if let Some(why) = self.not_running(&key.1) {
+             let tool = tools.remove(key)?;
+             return Some((tool.file?.tool_call_id, why, tool.cancelled));
+         }

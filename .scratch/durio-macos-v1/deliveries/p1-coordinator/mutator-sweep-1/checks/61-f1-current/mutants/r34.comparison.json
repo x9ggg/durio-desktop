@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r34-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs"
+  ],
+  "failureContains": [
+    "61 F1 real edit keeps the read identity and reports the actual changed file"
+  ]
+}

@@ -1,0 +1,502 @@
+{
+  "state": "PREPARED_ONLY_NO_QUEUE_NOT_EXECUTED",
+  "worker": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+  "archive": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current",
+  "source_pin": "a8b290b397b18782eeb06a55cb54f95dcaab6395",
+  "runtime_authorized": false,
+  "root_stage_authorization_initially": [],
+  "create_runs_parent": {
+    "argv": [
+      "mkdir",
+      "-p",
+      "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs"
+    ]
+  },
+  "baseline": {
+    "prerequisites": [
+      "normal preparation commit and actual ignored Git seal",
+      "root review actual fixture/binding/runtime/resource plan",
+      "root grants exclusive Rust/shared target window and authorizes baseline only",
+      "actual cargo/rustc versions recorded in that window"
+    ],
+    "run": {
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+      "argv": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/execute_one.py",
+        "baseline",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1"
+      ]
+    },
+    "audit_immediately_before_another_build": {
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+      "argv": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/audit.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1/receipt.json",
+        "baseline",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1.resource-audit.json"
+      ]
+    },
+    "gate": "PASS exact one FQN + full proof + command_complete + actual selected artifact SHA/fresh + no invalid/recovery marker; otherwise STOP with originals preserved"
+  },
+  "mutants": {
+    "r30": {
+      "prerequisites": [
+        "root separately authorizes this point and exclusive target window",
+        "fresh baseline PASS and full archived baseline audit",
+        "worker target exactly baseline SHA; only this one patch applied"
+      ],
+      "apply_check": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--check",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r30.diff"
+        ]
+      },
+      "apply": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r30.diff"
+        ]
+      },
+      "run": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/execute_one.py",
+          "r30",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r30-1",
+          "--baseline-receipt",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1/receipt.json",
+          "--baseline-audit",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1.resource-audit.json"
+        ]
+      },
+      "audit_immediately_before_another_build": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/audit.py",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r30-1/receipt.json",
+          "r30",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r30-1.resource-audit.json"
+        ]
+      },
+      "project_compare": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/apps/desktop/sidecars/node/bin/node",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/scripts/agent-checks/evidence.mjs",
+          "compare",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r30.comparison.json",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r30-1.comparison-report.json"
+        ]
+      },
+      "reverse_check": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--check",
+          "--reverse",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r30.diff"
+        ]
+      },
+      "reverse_exactly_one_point": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--reverse",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r30.diff"
+        ]
+      },
+      "restored_source_readback": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/verify_static.py",
+          "--variant",
+          "baseline"
+        ]
+      }
+    },
+    "r32": {
+      "prerequisites": [
+        "root separately authorizes this point and exclusive target window",
+        "fresh baseline PASS and full archived baseline audit",
+        "worker target exactly baseline SHA; only this one patch applied"
+      ],
+      "apply_check": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--check",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r32.diff"
+        ]
+      },
+      "apply": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r32.diff"
+        ]
+      },
+      "run": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/execute_one.py",
+          "r32",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r32-1",
+          "--baseline-receipt",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1/receipt.json",
+          "--baseline-audit",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1.resource-audit.json"
+        ]
+      },
+      "audit_immediately_before_another_build": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/audit.py",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r32-1/receipt.json",
+          "r32",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r32-1.resource-audit.json"
+        ]
+      },
+      "project_compare": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/apps/desktop/sidecars/node/bin/node",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/scripts/agent-checks/evidence.mjs",
+          "compare",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r32.comparison.json",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r32-1.comparison-report.json"
+        ]
+      },
+      "reverse_check": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--check",
+          "--reverse",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r32.diff"
+        ]
+      },
+      "reverse_exactly_one_point": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--reverse",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r32.diff"
+        ]
+      },
+      "restored_source_readback": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/verify_static.py",
+          "--variant",
+          "baseline"
+        ]
+      }
+    },
+    "r33": {
+      "prerequisites": [
+        "root separately authorizes this point and exclusive target window",
+        "fresh baseline PASS and full archived baseline audit",
+        "worker target exactly baseline SHA; only this one patch applied"
+      ],
+      "apply_check": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--check",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r33.diff"
+        ]
+      },
+      "apply": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r33.diff"
+        ]
+      },
+      "run": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/execute_one.py",
+          "r33",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r33-1",
+          "--baseline-receipt",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1/receipt.json",
+          "--baseline-audit",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1.resource-audit.json"
+        ]
+      },
+      "audit_immediately_before_another_build": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/audit.py",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r33-1/receipt.json",
+          "r33",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r33-1.resource-audit.json"
+        ]
+      },
+      "project_compare": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/apps/desktop/sidecars/node/bin/node",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/scripts/agent-checks/evidence.mjs",
+          "compare",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r33.comparison.json",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r33-1.comparison-report.json"
+        ]
+      },
+      "reverse_check": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--check",
+          "--reverse",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r33.diff"
+        ]
+      },
+      "reverse_exactly_one_point": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--reverse",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r33.diff"
+        ]
+      },
+      "restored_source_readback": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/verify_static.py",
+          "--variant",
+          "baseline"
+        ]
+      }
+    },
+    "r34": {
+      "prerequisites": [
+        "root separately authorizes this point and exclusive target window",
+        "fresh baseline PASS and full archived baseline audit",
+        "worker target exactly baseline SHA; only this one patch applied"
+      ],
+      "apply_check": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--check",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r34.diff"
+        ]
+      },
+      "apply": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r34.diff"
+        ]
+      },
+      "run": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/execute_one.py",
+          "r34",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r34-1",
+          "--baseline-receipt",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1/receipt.json",
+          "--baseline-audit",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1.resource-audit.json"
+        ]
+      },
+      "audit_immediately_before_another_build": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/audit.py",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r34-1/receipt.json",
+          "r34",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r34-1.resource-audit.json"
+        ]
+      },
+      "project_compare": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/apps/desktop/sidecars/node/bin/node",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current/scripts/agent-checks/evidence.mjs",
+          "compare",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r34.comparison.json",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/r34-1.comparison-report.json"
+        ]
+      },
+      "reverse_check": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--check",
+          "--reverse",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r34.diff"
+        ]
+      },
+      "reverse_exactly_one_point": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "environment": {
+          "GIT_CEILING_DIRECTORIES": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers"
+        },
+        "argv": [
+          "git",
+          "apply",
+          "--reverse",
+          "--unsafe-paths",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/mutants/r34.diff"
+        ]
+      },
+      "restored_source_readback": {
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+        "argv": [
+          "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+          "-B",
+          "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/verify_static.py",
+          "--variant",
+          "baseline"
+        ]
+      }
+    }
+  },
+  "restored": {
+    "prerequisites": [
+      "reverse only current single point and verify baseline file/function SHA",
+      "same root exclusive window and explicit restored run approval"
+    ],
+    "run": {
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+      "argv": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/execute_one.py",
+        "restored",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/restored-1",
+        "--baseline-receipt",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1/receipt.json",
+        "--baseline-audit",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/baseline-1.resource-audit.json"
+      ]
+    },
+    "audit_immediately_before_another_build": {
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/target/mutation-workers/61-f1-current",
+      "argv": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/audit.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/restored-1/receipt.json",
+        "restored",
+        "/Users/nineofour/.codex/worktrees/durio-p1-61-f1-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-f1-current/runs/restored-1.resource-audit.json"
+      ]
+    }
+  },
+  "notes": [
+    "These are separate reviewable argv arrays, never an automatic execution queue.",
+    "No shared target access during preparation.",
+    "Project compare K is provisional until both baseline/mutant resource audits pass and failure cause is reviewed.",
+    "Signals, timeouts, missing proof, outer intervention, source/runtime/head/private-root drift: INVALID, never K.",
+    "ToolCall Running is business evidence; it does not alone invalidate resource proof.",
+    "Use a new receipt/report output for every failed, invalid, survived or repeated attempt; do not overwrite prior files."
+  ]
+}
