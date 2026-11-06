@@ -1,0 +1,52 @@
+{
+  "head": "44e162b285f8879ac50d7baf04ca60cf0b362cf1",
+  "source": "crates/platform/src/macos.rs",
+  "sourceSha256": "927ceb5df1d22068b30a2d5de751a368079f08a927cfcf5bd5812e8e540a8407",
+  "sourceHasSyntheticHome": false,
+  "relevantEnvironmentNames": [],
+  "artifacts": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/workspace_roots-ae4ee13d4d581e66",
+      "sha256": "177e3f36cb1ba45227e9aaf3ebd9ebc9d76c1d93294065d4436372e3794b432f",
+      "bytes": 1533648,
+      "containsSyntheticHome": true,
+      "preservedGzip": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-cache-diagnosis/workspace_roots-ae4ee13d4d581e66.gz",
+      "preservedGzipSha256": "45c4cee6a622a8067e6f0c2d5495cb9f91b87f974122add77fbb804b792c74b5"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_platform-e40f11d5491df97a.rlib",
+      "sha256": "448904aa08abda3c305cfbefa1f563cfe01cb7ca0e2f311b420d0590a1a30aa3",
+      "bytes": 1354408,
+      "containsSyntheticHome": true,
+      "preservedGzip": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-cache-diagnosis/libdurio_platform-e40f11d5491df97a.rlib.gz",
+      "preservedGzipSha256": "ca90f589dbf36d37964c26f56b9810a1b55369d3c91092b82230b89b43ba5b40"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_platform-daea8890e98c71ca.rlib",
+      "sha256": "8a439223c000f0cc21fc3f1eee9c650cb348a8837c679bd9e05e0880dc6f4790",
+      "bytes": 1355336,
+      "containsSyntheticHome": true,
+      "preservedGzip": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-cache-diagnosis/libdurio_platform-daea8890e98c71ca.rlib.gz",
+      "preservedGzipSha256": "82f76af2a26832743ebb0c07ecc752a531291696c94d290273ef2093e5a8536c"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_platform-c197b8de615f2135.rlib",
+      "sha256": "df6068589f949da194a5bb1c253b9e98107665cf7f09372be2a0b2e03eb007ca",
+      "bytes": 1341936,
+      "containsSyntheticHome": true,
+      "preservedGzip": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/16-cache-diagnosis/libdurio_platform-c197b8de615f2135.rlib.gz",
+      "preservedGzipSha256": "4ed446465dca52b0dddf53c0aa8875f5e99462665ed9bebd8944e96fa2c98828"
+    }
+  ],
+  "failedTest": "the_account_home_is_used_even_when_home_points_elsewhere",
+  "observation": "source has account_field, runtime artifacts return the synthetic native-fixture HOME; no source or cache deletion performed",
+  "nativePatchSha256": "2d7838f5cbf19061048110ca77ccd7b95762b9cd658fee855086673f3664771f",
+  "mtimeInvalidation": {
+    "path": "crates/platform/src/macos.rs",
+    "beforeMtimeNs": 1793979136839910832,
+    "afterMtimeNs": 1793982238985935000,
+    "contentSha256Before": "927ceb5df1d22068b30a2d5de751a368079f08a927cfcf5bd5812e8e540a8407",
+    "contentSha256After": "927ceb5df1d22068b30a2d5de751a368079f08a927cfcf5bd5812e8e540a8407",
+    "reason": "normal library shared the unrenamed durio-platform native fixture artifact; touch current source metadata to rebuild without deleting or cloning caches"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop",
+  "git": {
+    "head": "21cfa6240a349b14922cd568acb951fc4b99e935",
+    "branch": "codex/p1-fix-51-workspace-owner"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:37:41.722Z",
+  "finishedAt": "2026-11-06T15:37:41.871Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=^switching Workspace keeps the original owner when persisting and discarding an existing buffer$",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/editorView.ts",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "expectedTests": [
+      "switching Workspace keeps the original owner when persisting and discarding an existing buffer"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node 26.13.0; synthetic existing controller bench; no Rust/native/data/credentials/model"
+  },
+  "inputs": {
+    "apps/desktop/src/bufferView.test.ts": "bd31360f44afd0b6eb6812f635c93cb60b350c91ad681d3d21113d4fa339f0d2",
+    "apps/desktop/src/editorView.ts": "c7997aa6533dfa44879bf973b711006d19cf7e3d5d420b8477f06ac2b49649d3"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/bufferView.test.ts": "bd31360f44afd0b6eb6812f635c93cb60b350c91ad681d3d21113d4fa339f0d2",
+    "apps/desktop/src/editorView.ts": "c7997aa6533dfa44879bf973b711006d19cf7e3d5d420b8477f06ac2b49649d3"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "switching Workspace keeps the original owner when persisting and discarding an existing buffer": "passed"
+  },
+  "artifacts": {
+    "plan.json": "3d0b64429de96cdfdab4a66eb582a354082db868fb31652d7ea31a253bdccc03",
+    "stdout.txt": "2e38eb3e25a523dfe52fa3ece41fc18fe4c05594f7f54f8686ce8bda00672668",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

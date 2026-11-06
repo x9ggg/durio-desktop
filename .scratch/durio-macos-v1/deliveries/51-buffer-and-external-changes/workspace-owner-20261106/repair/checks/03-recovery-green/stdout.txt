@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material
+ok 1 - a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material
+  ---
+  duration_ms: 1.527958
+  type: 'test'
+  ...
+# Subtest: discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question
+ok 2 - discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question
+  ---
+  duration_ms: 0.177084
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 116.662417

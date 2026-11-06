@@ -1,0 +1,41 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                                         Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------------------------
+answers_that_do_not_belong_to_a_host_write_are_refused_and_it_keeps_waiting durio_desktop::buffers::tests          4   N/A       N/A
+a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it durio_desktop::buffers::tests          3   N/A       N/A
+apply_frontend_draft                             durio_desktop::buffers::tests          3   N/A       N/A
+damaged_recovery_material_is_reported_and_its_content_is_not_restored durio_desktop::buffers::tests          3   N/A       N/A
+intact                                           durio_desktop::buffers::tests          3   N/A       N/A
+text_of                                          durio_desktop::buffers::tests          3   N/A       N/A
+opened                                           durio_desktop::buffers::tests::Fx      3   N/A       N/A
+a_draft_restores_the_normalized_buffer_line_endings_and_keeps_its_encoding durio_desktop::buffers::tests          2   N/A       N/A
+frontend_drafts_keep_their_workspace_when_the_store_is_reopened durio_desktop::buffers::tests          2   N/A       N/A
+a_draft_follows_the_latest_edit_and_is_gone_once_the_buffer_is_saved_or_discarded durio_desktop::buffers::tests          1   N/A       N/A
+a_draft_opened_through_a_link_keeps_its_path_and_target_when_the_link_moves durio_desktop::buffers::tests          1   N/A       N/A
+a_draft_that_cannot_be_deleted_is_reported_and_remains_recoverable durio_desktop::buffers::tests          1   N/A       N/A
+a_draft_that_cannot_be_saved_is_reported         durio_desktop::buffers::tests          1   N/A       N/A
+a_host_write_gate_that_cannot_be_recorded_does_not_let_the_write_proceed durio_desktop::buffers::tests          1   N/A       N/A
+a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeout durio_desktop::buffers::tests          1   N/A       N/A
+a_host_write_over_clean_files_proceeds_without_asking_or_recording durio_desktop::buffers::tests          1   N/A       N/A
+a_host_write_that_stops_waiting_is_recorded_as_withdrawn_and_the_ui_is_told durio_desktop::buffers::tests          1   N/A       N/A
+a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote durio_desktop::buffers::tests          1   N/A       N/A
+a_send_decision_that_cannot_be_recorded_is_reported durio_desktop::buffers::tests          1   N/A       N/A
+an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version durio_desktop::buffers::tests          1   N/A       N/A
+assert_linked_draft                              durio_desktop::buffers::tests          1   N/A       N/A
+drafts_of_another_workspace_are_neither_recovered_nor_gated_here durio_desktop::buffers::tests          1   N/A       N/A
+forced_exit_child_process                        durio_desktop::buffers::tests          1   N/A       N/A
+frontend_drafts                                  durio_desktop::buffers::tests          1   N/A       N/A
+fx                                               durio_desktop::buffers::tests          1   N/A       N/A
+host_on                                          durio_desktop::buffers::tests          1   N/A       N/A
+recovery_material_that_cannot_be_read_is_an_explicit_failure_not_an_empty_list durio_desktop::buffers::tests          1   N/A       N/A
+version                                          durio_desktop::buffers::tests          1   N/A       N/A
+draft                                            durio_desktop::buffers::tests::Fx      1   N/A       N/A
+events                                           durio_desktop::buffers::tests::Fx      1   N/A       N/A
+gate_events                                      durio_desktop::buffers::tests::Fx      1   N/A       N/A
+put                                              durio_desktop::buffers::tests::Fx      1   N/A       N/A
+recover                                          durio_desktop::buffers::tests::Fx      1   N/A       N/A
+store                                            durio_desktop::buffers::tests::Fx      1   N/A       N/A
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.metrics/crap.edn

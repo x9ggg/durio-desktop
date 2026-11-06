@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop",
+  "git": {
+    "head": "21cfa6240a349b14922cd568acb951fc4b99e935",
+    "branch": "codex/p1-fix-51-workspace-owner"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:47:04.925Z",
+  "finishedAt": "2026-11-06T15:47:05.105Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=^(a late draft acknowledgement cannot mark a new buffer at the same path as drafted|a late save cannot change the base or delete the draft of a new Workspace buffer at the same path|a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice|save as into the selected Workspace captures its owner before deleting the old draft)$",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/editorView.ts",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "expectedTests": [
+      "a late draft acknowledgement cannot mark a new buffer at the same path as drafted",
+      "a late save cannot change the base or delete the draft of a new Workspace buffer at the same path",
+      "a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice",
+      "save as into the selected Workspace captures its owner before deleting the old draft"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node 26.13.0; synthetic existing controller bench; no Rust/native/data/credentials/model"
+  },
+  "inputs": {
+    "apps/desktop/src/bufferView.test.ts": "ab56667525646fe009b9474473f337f5aaf1f1d6e0a3e1d812ea950caa74a73b",
+    "apps/desktop/src/editorView.ts": "df897ec0ad8ed7255bb8d52dd45b922f6c1b2105464949e3746910241d18a8ef"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/bufferView.test.ts": "ab56667525646fe009b9474473f337f5aaf1f1d6e0a3e1d812ea950caa74a73b",
+    "apps/desktop/src/editorView.ts": "df897ec0ad8ed7255bb8d52dd45b922f6c1b2105464949e3746910241d18a8ef"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "a late draft acknowledgement cannot mark a new buffer at the same path as drafted": "failed",
+    "a late save cannot change the base or delete the draft of a new Workspace buffer at the same path": "failed",
+    "a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice": "failed",
+    "save as into the selected Workspace captures its owner before deleting the old draft": "failed"
+  },
+  "artifacts": {
+    "plan.json": "95121042fee7966a900bd4bcf4c25f23c19c7bb7bd94f1713a8a693e9a6638f3",
+    "stdout.txt": "09101941c5c9d42dff14995bfa8707c3a4effacd8a28678174ec08e3e79d630c",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

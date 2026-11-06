@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/workspace_roots-ae4ee13d4d581e66",
+    "--exact",
+    "the_account_home_is_used_even_when_home_points_elsewhere",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/17-workspace-no-run/actual-workspace-platform-artifact.json"
+  ],
+  "expectedTests": [
+    "the_account_home_is_used_even_when_home_points_elsewhere"
+  ],
+  "timeoutMs": 30000,
+  "environment": "same exact executable selected from full workspace --no-run JSON; coordinator-authorized platform-only cache reset; original source, no synthetic HOME literal; account metadata comparison only, no native application/default app data/cache/credentials; external warm-target executable SHA is separately bound before/after; evidence runner hashes in-root sources and binding JSON, not the out-of-root executable"
+}

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop",
+  "git": {
+    "head": "21cfa6240a349b14922cd568acb951fc4b99e935",
+    "branch": "codex/p1-fix-51-workspace-owner"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:37:08.522Z",
+  "finishedAt": "2026-11-06T15:37:08.673Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=^switching Workspace keeps the original owner when persisting and discarding an existing buffer$",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/editorView.ts",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "expectedTests": [
+      "switching Workspace keeps the original owner when persisting and discarding an existing buffer"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node 26.13.0; synthetic existing controller bench; no Rust/native/data/credentials/model"
+  },
+  "inputs": {
+    "apps/desktop/src/bufferView.test.ts": "bd31360f44afd0b6eb6812f635c93cb60b350c91ad681d3d21113d4fa339f0d2",
+    "apps/desktop/src/editorView.ts": "1b26f69bbb481016715ed04ddf4cd808568de8240df19e5febf282f1d8855bd6"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/bufferView.test.ts": "bd31360f44afd0b6eb6812f635c93cb60b350c91ad681d3d21113d4fa339f0d2",
+    "apps/desktop/src/editorView.ts": "1b26f69bbb481016715ed04ddf4cd808568de8240df19e5febf282f1d8855bd6"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "switching Workspace keeps the original owner when persisting and discarding an existing buffer": "failed"
+  },
+  "artifacts": {
+    "plan.json": "85b234b8137844b9b896e1f9a5633d9d48f56a1caa4079442c438404791ef1e4",
+    "stdout.txt": "4425013cb1359a37dd2178eb4fa47d6dd0917bbf003e7944929d13bea9c96d36",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

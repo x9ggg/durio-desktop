@@ -123,6 +123,24 @@ test('an opened file becomes the active tab with the content the host read', asy
   assert.equal(isDirty(h.tab('/ws/src/a.ts')), false);
 });
 
+test('an open answered after leaving and returning to its Workspace does not replace the current selection', async () => {
+  const h = host();
+  await h.editor.attach('w1');
+  const opening = h.editor.open('old.ts');
+  await h.editor.attach('w2');
+  await h.load(file('/other/current.ts'));
+  await h.editor.attach('w1');
+  h.opened(0).resolve({ outcome: 'opened', file: file('/ws/old.ts') });
+  await opening;
+  assert.deepEqual(
+    h.last().tabs.map((t) => t.key),
+    ['/other/current.ts'],
+    'an obsolete open must not add a buffer',
+  );
+  assert.equal(h.last().active, '/other/current.ts', 'an obsolete open must not steal the active tab');
+  assert.equal(h.last().opening, false);
+});
+
 test('opening the same file again, even through another path, switches to its tab and keeps the buffer', async () => {
   const h = host();
   await h.load(file('/ws/a.ts'));

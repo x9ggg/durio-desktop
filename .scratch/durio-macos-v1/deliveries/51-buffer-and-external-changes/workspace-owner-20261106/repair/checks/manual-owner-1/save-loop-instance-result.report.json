@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/baseline/receipt.json",
+    "sha256": "af5b0d8d39056b8b6cc0b6df41bc022755628983425902e33c2bd96a3182a8d7"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/save-loop-instance-result/receipt.json",
+    "sha256": "4df0b0f9cf5bdb31e1c3d78801c2ff9af835875299b94de67216313984289c8b"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/source/editorView.ts"
+  ],
+  "failureContains": [
+    "the recorded choice must not approve a different buffer instance"
+  ],
+  "killedBy": [
+    "a send choice cannot approve a newly reopened buffer while an earlier file is being saved"
+  ]
+}

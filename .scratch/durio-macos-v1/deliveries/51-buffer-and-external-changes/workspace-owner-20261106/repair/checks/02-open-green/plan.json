@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=^an open answered after leaving and returning to its Workspace does not replace the current selection$",
+    "apps/desktop/src/editorView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/editorView.ts",
+    "apps/desktop/src/editorView.test.ts"
+  ],
+  "expectedTests": [
+    "an open answered after leaving and returning to its Workspace does not replace the current selection"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; fixed Node 26.13.0; synthetic existing controller bench; no Rust/native/data/credentials/model"
+}

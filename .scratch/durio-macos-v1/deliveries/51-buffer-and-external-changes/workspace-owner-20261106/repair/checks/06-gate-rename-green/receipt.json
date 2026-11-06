@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop",
+  "git": {
+    "head": "21cfa6240a349b14922cd568acb951fc4b99e935",
+    "branch": "codex/p1-fix-51-workspace-owner"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:51:01.232Z",
+  "finishedAt": "2026-11-06T15:51:01.384Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=^(sending in a Workspace gates only its own buffers and records no other Workspace files|a send decision answered after changing Workspace neither saves old files nor sends into the new selection|save-as from a send gate cannot record another Workspace buffer as a current-Workspace decision|a host gate for one Workspace cannot save or discard a buffer owned by another Workspace|a delayed rename redraft cannot persist an old snapshot into a new Workspace buffer at the destination)$",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/editorView.ts",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "expectedTests": [
+      "sending in a Workspace gates only its own buffers and records no other Workspace files",
+      "a send decision answered after changing Workspace neither saves old files nor sends into the new selection",
+      "save-as from a send gate cannot record another Workspace buffer as a current-Workspace decision",
+      "a host gate for one Workspace cannot save or discard a buffer owned by another Workspace",
+      "a delayed rename redraft cannot persist an old snapshot into a new Workspace buffer at the destination"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node 26.13.0; synthetic existing controller bench; no Rust/native/data/credentials/model"
+  },
+  "inputs": {
+    "apps/desktop/src/bufferView.test.ts": "3239f6190d6cb4ad7cf4b47bedb8bd13525cbc651c6ce3aefce6f2072b3a28bc",
+    "apps/desktop/src/editorView.ts": "3cc1abde1ac8cfa8310d2f7950c226adf6ed86f4213049429d772b506df0f0df"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/bufferView.test.ts": "3239f6190d6cb4ad7cf4b47bedb8bd13525cbc651c6ce3aefce6f2072b3a28bc",
+    "apps/desktop/src/editorView.ts": "3cc1abde1ac8cfa8310d2f7950c226adf6ed86f4213049429d772b506df0f0df"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "sending in a Workspace gates only its own buffers and records no other Workspace files": "passed",
+    "a send decision answered after changing Workspace neither saves old files nor sends into the new selection": "passed",
+    "save-as from a send gate cannot record another Workspace buffer as a current-Workspace decision": "passed",
+    "a host gate for one Workspace cannot save or discard a buffer owned by another Workspace": "passed",
+    "a delayed rename redraft cannot persist an old snapshot into a new Workspace buffer at the destination": "passed"
+  },
+  "artifacts": {
+    "plan.json": "f898a6e2f563acdc190cf776fc14e0a7944ddb8d01cc3b92eb3b7ec96d965d84",
+    "stdout.txt": "09ccd0d3802aae705693dcde9010dbb43899f65a78566191767d16d946eceb42",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,36 @@
+# 51 Workspace owner 修复操作记录
+
+- 2026-11-06：确认独占树 clean，HEAD `21cfa6240a349b14922cd568acb951fc4b99e935`，与协调者指定集成相同；不写其他工作树。
+- 读取 implement-spec、ub-mode、tdd、本树 AGENTS、issue-tracker/domain/research/testing、GLOSSARY、ADR 0001、主题当前状态、51 最近重开记录及冻结 integrated-red，确定本轮只修 owner seam；不覆盖首次 RED。
+- 读取 editorView、现有 buffer/editor bench、EditorPanel Tauri 适配、Buffers/CoreStore/Editor 入口。原根因是 persist/forget/redraft 临时读取当前 Workspace；open/saveAs 协议不携带 owner，采用在途 Workspace epoch 防止迟到结果误归属。
+- 与73执行者协调：不复制其 draftTask 串行队列/退出 barrier 工作；本轮保留 owner 字段与入口，最终由 merger 合并双方。向协调者报告无协议变更方案及 inactive save 继续宿主当前 root 保护。
+- 先把冻结 RED 的行为加入现有 bufferView bench；保持旧测试观察，用独立 dropOwners 记录删除归属。所有材料只用合成路径，不访问真实默认 app data/cache、凭证或模型；Rust 窗口尚未获准。
+- 01-owner-red：现有bench在未修改产品上精确1项失败，put/drop均为w2。新增Tab.workspaceId并使fresh/reload/restore/carry保留来源，persist/forget/redraft使用Tab owner；不改变草稿队列及退出策略。
+- 02-open-red：离开再返回w1期间的旧open回包实际新增旧tab，精确1 FAIL。引入Workspace epoch，read拒绝迟到结果及错误；open受理时捕获owner，attach清空过时opening状态，undefined选择同样使旧读取失效。
+- 03-recovery-red：旧recover回包导入w1缓冲并覆盖w2恢复列表；旧损坏材料drop完成还会移除w2同target提示，2项均行为FAIL。attach成功/失败及discardDraft完成后按受理epoch核对，迟到回包不改当前恢复视图。
+- 协调者释放73暖target短窗口；ps核对无Rust/native任务，当前7.9GiB可用。准备真实前端请求→Buffers/CoreStore→重开恢复回归，同时固定inactive显式save仍被OutsideWorkspace拒绝；此为原owner RED之后的跨层补证，不伪称Host启动或原生验收。
+- 04-cross-layer-green PASS：实际暖target编译45.22s；CoreStore重开后原Workspace恢复latest edit，另一个Workspace无草稿，显式丢弃不复活，磁盘未写；inactive save仍OutsideWorkspace。随后同窗口运行Buffers和Editor定向宿主回归，复用此相同输入的精确跨层证据。
+- 05-async-owner-red：4种真实在途失效均FAIL：旧put标记W2同path新tab、旧save改新tab依据并删其草稿、迟到saveAs替换原buffer、等待旧drop后saveAs新tab被贴w3。新增currentTab按受理owner/generation/file实例验证；save/put完成只改原buffer；saveAs捕获受理owner/epoch，稳定时在等待drop之前采用新tab，跨选择完成只提示实际另存结果并保留原buffer/draft。
+- 05首GREEN保留3 PASS/1 FAIL：第四夹具漏调用新模型loaded，实际未触发新put，初次该项RED也不能证明owner错误。补loaded；在普通独立源码副本恢复精确HEAD产品，重新跑该项真实RED；不改写旧失败，不用mutant追认首次RED。
+- 原始源码隔离副本首跑INCOMPLETE：漏复制workspaceView的运行时runView依赖，保留该目录及产物；新副本补全精确HEAD前端.ts依赖，再运行修正后的另存为窗口回归。修复产品在修正夹具上4项PASS，05-async-owner-green-2。
+- 06-gate-rename-red：5项均行为FAIL，覆盖旧Workspace缓冲被放进新发送决定、迟到决定继续save/send、gateSaveAs误记owner、host gate处理其他owner同path、rename等待drop后把旧snapshot写到新owner。发送列表/决定限当前owner，Workspace epoch使旧决定失效；host gate必须匹配请求owner并成功处理原buffer；redraft等待后须仍为原after身份。
+- 对本轮四份TS文件按仓库Prettier格式化，diff --check通过。开始相同源码下editor/buffer全回归与desktop typecheck；无Rust/原生进程并发。
+- 07首全回归2项FAIL：成功save后的既有verify可合法重载，generation guard把真实save成功误判false。恢复其成功语义，同时阻止回到另一owner；修改前失败材料保留。首typecheck发现既有turnContext测试的手工Tab缺新增必填owner，补w1身份，不改产品接口含义。
+- 08实际全前端覆盖率运行349/349 PASS，cached c8离线执行、仅8.4MiB本树报告。09实际crapper发现saveTab=11、saveAsAt=11.4、resolveHostGate=10.3，其余本轮函数<10；dryer0.8无候选；保留首轮指标并准备小范围提炼及覆盖owner边界的缺口。
+- 10-cross-boundaries-red：逐文件门控保存跨Workspace后仍开始第二个save、旧owner核对回包可重载同base新owner模型，两项真实FAIL。saveAll每一文件重新核对受理epoch，apply采用currentTab身份；并按已通过行为提炼saveRequest/unadoptedSaveAs，降低本轮函数CRAP而不改变已固定语义。
+- 11覆盖重跑首INCOMPLETE：更新计划时错误argv数组下标把被测Node可执行路径换成coverage目录；保留原件并仅修正计划。没有产品失败或覆盖结论。
+- 12有限实际mutator：15个已选owner/epoch条件位点，首轮14 KILLED/1 SURVIVED，自然exit3；保存原metrics。存活为saveAll stale身份分支false→true，补同Workspace等待首save时关闭/重开第二buffer的真实门控行为，原产品即PASS，不能冒称产品新RED。扩展原草稿/恢复/改名用例观察owner并包含同Workspace重开实例，避免只测跨id替换。
+- 自动mutator第二轮同15点全部KILLED，普通副本手工16点均经先行PASS基线/同目标诊断compare有效KILLED，恢复后PASS且产品SHA不变。73确认未改saveAs，并请51负责其等待期间新revision保护：与owner完成采用是同一seam，先增真实RED，不重写73队列。
+- 13-save-as-edit-red精确1 FAIL：请求等待期间已编辑到revision3/CRLF且已持久化最新草稿，迟到saveAs仍用旧快照换Tab并删草稿。saveAsChange同时核对Workspace选择、buffer身份与immutable current mark；已实际写出的旧内容明确提示，现有buffer/draft保留；无自动重写/保存/切换。
+- 按协调者指令在dirty WIP完整保留时fast-forward到int 44e162b2（仅docs/57归档/74认领，无产品输入变化），为最终fresh merger FF复用正常hook。未运行cargo/hook，等待73正式释放。新saveAsChange仅需补两项手工变异和映射后的实际工具点，其余15项未变函数以具体文本SHA复用原compare，不声称原整文件SHA相同。
+- 14最终全前端353/353 PASS、typecheck PASS；实际全文件TS CRAP最高9.6、本轮函数最高9.3，dryer0.8无候选；新saveAs手工2点均有效KILLED，原手工15个未变函数按精确文本SHA复用。协调者给最终Rust/正常hook窗口，确认int44e已合入、全部有限mutations恢复、产品源码SHA已固定。
+- 写入RESULT/QUALITY/INTEGRATION-73，明确全部历史失败、真实跨层入口边界及73队列/close/quit合并不变量；最终actual mutator映射后15/15 KILLED，原S及当前metrics均保留。最终源码跨层精确验证运行中，报告对其与normal hook保持待完成措辞。
+- 15-final-cross-layer精确1/1 PASS，最终Node源绑定、compile28.25s/run0.20s；正常hook窗口开始。按授权暂存本轮六份源/测试及repair证据，正常git commit将执行原.githooks，不跳hook、不设置任意跳过项。目标73暖target、jobs2/incremental0、Rust测试threads4。
+- 16正常hook首FAIL，HEAD仍44e；Node353/48/106、Clippy、desktop791/21ignored等已PASS，但platform账户HOME对照left=/private/tmp/d73q1/account-home、right=/Users/nineofour。真实源无该literal/无Git差异/无DYLD等env，实际binary及3个platform rlib含该literal，确认73 native合成账户缓存污染；原日志与artifact SHA诊断保留。等待完整native临时改源清单，不能将此环境的通过冒称正常候选通过，未清缓存/未重写证据。
+- 读取73实际test-shell.patch确认仅main/guard（包名已换native73）与仍同包名platform/macos的HOME替代。对污染的测试binary和3个rlib保留gzip原件及前后SHA、patch副本；仅touch本树macos.rs mtime强制原源重编，内容SHA不变、Git无源变化，不删除/clone缓存。先定向账户HOME对照，成功后才正常完整hook重试。
+- 16-cache-fixed-platform精确1/1 PASS；新binary d88e7251e34e8428与首失败ae4ee不同，新执行原件无synthetic HOME literal，已记录SHA。因共享依赖artifact环境已变，正常git commit完整hook必须重试，不能仅拿局部PASS覆盖首full失败。源和依赖字节、前端质量输入均未变。
+- 16正常hook第二次仍FAIL相同账户断言；workspace实际仍为污染ae4ee变体，与首失败binary SHA相同；standalone精确d88e是另一变体。两次尝试共同前提“touch当前源即可使共享target全部变体失效”已移除，native平台/standalone测试/workspace-feature测试共3个actor共享缓存。停止第三次盲重跑，请协调者授权仅cargo clean -p durio-platform；起始禁止自行删缓存继续生效。
+- 协调者明确批准durio-platform单包clean，实际执行前ps无cargo/rustc/平台binary，lsof +D指定target无handle/无stderr。仅cargo clean --locked --offline --target-dir73 -p durio-platform成功，污染gzip原件/哈希和73固定物保留；未清整个target或其他包。接着以完整workspace feature组合no-run，先选择真实artifact验证账户对照，再normal hook。
+- 17包级clean实际2992文件/105.5MiB；完整workspace no-run原源编译47.77s PASS。由Cargo JSON唯一选择workspace_roots实际binary，SHA不同于污染原件且其自身/所有现有platform rlib均不含synthetic HOME，绑定已保留。先运行此完整feature实际binary的精确账户对照。
+- 17实际binary证据首计划被runner拒绝input escapes root：外部共享target executable不能作为本树inputs，没有测试执行。保留计划，改为本树Cargo artifact绑定JSON作为input，并单独在执行前后核对实际外部binary SHA；不伪称runner直接哈希了外部文件。
+- 17完整workspace实际变体账户对照精确1/1 PASS，binary前后SHA一致、所有现有platform rlib均无fake-home；已满足协调者“同full feature、先实际验证再hook”的条件。启动第三次正常git commit/full hook，保留前两FAIL，不改产品/依赖逻辑、不跳步骤。

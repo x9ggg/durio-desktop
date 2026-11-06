@@ -1,0 +1,61 @@
+TAP version 13
+# Subtest: changing Workspace during a host-gate save stops before saving another buffer or answering the old request
+not ok 1 - changing Workspace during a host-gate save stops before saving another buffer or answering the old request
+  ---
+  duration_ms: 3.413208
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/apps/desktop/src/bufferView.test.ts:864:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a decision from an old selection must not begin saving another buffer after the selection changed
+    + actual - expected
+    
+      [
+        '/ws/a.ts',
+    +   '/ws/b.ts'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '/ws/a.ts'
+  actual:
+    0: '/ws/a.ts'
+    1: '/ws/b.ts'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/apps/desktop/src/bufferView.test.ts:877:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a disk check from an old Workspace cannot reload a new owner buffer at the same path and base
+not ok 2 - a disk check from an old Workspace cannot reload a new owner buffer at the same path and base
+  ---
+  duration_ms: 1.761125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/apps/desktop/src/bufferView.test.ts:885:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    an obsolete check must not replace the new owner model
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/apps/desktop/src/bufferView.test.ts:896:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 111.686375

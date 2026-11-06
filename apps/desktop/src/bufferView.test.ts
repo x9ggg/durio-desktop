@@ -57,6 +57,16 @@ const file = (target: string, version = v('aaa'), body = 'a\n'): OpenedFile => (
 const snap = (body: string, revision = 2): Snapshot => ({ text: body, revision, eol: 'lf' });
 const present = (version: FileVersion): DiskState => ({ state: 'present', version });
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
 /** 立即应答的宿主替身。`disk` 是核对看到的状态，`files` 是重新读取得到的文件。 */
 function bench() {
   const disk = new Map<string, DiskState>();
@@ -69,6 +79,7 @@ function bench() {
     saveAs: [] as SaveAs[],
     puts: [] as BufferDraft[],
     drops: [] as string[],
+    dropOwners: [] as string[],
     decisions: [] as GateDecision[],
     answers: [] as Array<[string, GateChoice]>,
     recovers: [] as string[],
@@ -78,13 +89,14 @@ function bench() {
       outcome: 'saved',
       version: v(`saved:${request.text}`),
     }),
-    saveAs: (request: SaveAs): SaveAsOutcome => ({
+    saveAs: (request: SaveAs): SaveAsOutcome | Promise<SaveAsOutcome> => ({
       outcome: 'saved',
       file: file(request.path.startsWith('/') ? request.path : `/ws/${request.path}`, v('new'), request.text),
     }),
-    recover: async (): Promise<RecoveredDraft[]> => [],
+    recover: async (_workspace: string): Promise<RecoveredDraft[]> => [],
     decision: async (): Promise<string> => `d${calls.decisions.length}`,
     put: async () => {},
+    drop: async () => {},
     check: async (now: DiskState[]): Promise<DiskState[]> => now,
   };
   const states: EditorState[] = [];
@@ -121,10 +133,12 @@ function bench() {
       },
       dropDraft: async (_workspace, target) => {
         calls.drops.push(target);
+        calls.dropOwners.push(_workspace);
+        await results.drop();
       },
       recover: async (workspace) => {
         calls.recovers.push(workspace);
-        return results.recover();
+        return results.recover(workspace);
       },
       recordDecision: async (decision) => {
         calls.decisions.push(decision);
@@ -157,6 +171,139 @@ async function attached(b = bench()) {
   await b.editor.attach('w1');
   return b;
 }
+
+test('switching Workspace keeps the original owner when persisting and discarding an existing buffer', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  await b.editor.persist('/ws/a.ts', snap('mine\n'));
+  await b.editor.attach('w2');
+  await b.editor.persist('/ws/a.ts', snap('mine\n'));
+  b.editor.close('/ws/a.ts');
+  await b.editor.resolveClose('discard', snap('mine\n'));
+  assert.deepEqual(
+    { putOwner: b.calls.puts.at(-1)?.workspaceId, dropOwners: b.calls.dropOwners, drops: b.calls.drops },
+    { putOwner: 'w1', dropOwners: ['w1'], drops: ['/ws/a.ts'] },
+    'the original open buffer must not be relabelled as the newly selected Workspace',
+  );
+});
+
+test('a late draft acknowledgement cannot mark a new buffer at the same path as drafted', async () => {
+  for (const workspaceId of ['w1', 'w2']) {
+    const b = await attached();
+    await b.load(file('/shared/a.ts'));
+    b.edit('/shared/a.ts');
+    const written = deferred<void>();
+    b.results.put = () => written.promise;
+    const persisting = b.editor.persist('/shared/a.ts', snap('old owner\n'));
+    b.editor.close('/shared/a.ts');
+    await b.editor.resolveClose('discard', snap('old owner\n'));
+    await b.editor.attach(workspaceId);
+    await b.load(file('/shared/a.ts'));
+    written.resolve();
+    await persisting;
+    b.editor.close('/shared/a.ts');
+    assert.deepEqual(b.calls.dropOwners, [], 'the new buffer must not delete a draft it never owned');
+    assert.equal(b.calls.puts[0]!.workspaceId, 'w1');
+  }
+});
+
+test('a late save cannot change the base or delete the draft of a new Workspace buffer at the same path', async () => {
+  const b = await attached();
+  await b.load(file('/shared/a.ts'));
+  b.edit('/shared/a.ts');
+  await b.editor.persist('/shared/a.ts', snap('old owner\n'));
+  const written = deferred<SaveOutcome>();
+  b.results.save = () => written.promise;
+  const saving = b.editor.save('/shared/a.ts', snap('old owner\n'));
+  b.editor.close('/shared/a.ts');
+  await b.editor.resolveClose('discard', snap('old owner\n'));
+  await b.editor.attach('w2');
+  await b.load(file('/shared/a.ts', v('new-base')));
+  b.edit('/shared/a.ts');
+  await b.editor.persist('/shared/a.ts', snap('new owner\n'));
+  written.resolve({ outcome: 'saved', version: v('old-save-result') });
+  await saving;
+  assert.deepEqual(b.tab('/shared/a.ts').base, v('new-base'), 'a stale save must not replace the new buffer base');
+  assert.equal(isDirty(b.tab('/shared/a.ts')), true);
+  assert.deepEqual(b.calls.dropOwners, ['w1'], 'only the explicitly discarded old buffer loses its draft');
+});
+
+test('a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  await b.editor.persist('/ws/a.ts', snap('mine\n'));
+  const written = deferred<SaveAsOutcome>();
+  b.results.saveAs = () => written.promise;
+  b.editor.startSaveAs('/ws/a.ts');
+  const saving = b.editor.saveAs('copy.ts', snap('mine\n'));
+  await b.editor.attach('w2');
+  await b.editor.attach('w1');
+  written.resolve({ outcome: 'saved', file: file('/ws/copy.ts', v('copy'), 'mine\n') });
+  await saving;
+  assert.deepEqual(
+    b.last().tabs.map((t) => t.key),
+    ['/ws/a.ts'],
+    'a stale save-as must not relabel the original buffer',
+  );
+  assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+  assert.deepEqual(b.calls.dropOwners, [], 'the original recovery draft must remain');
+  assert.match(b.last().notice!.text, /已另存.*copy\.ts.*工作目录.*变化.*原缓冲.*草稿.*保留/);
+});
+
+test('new edits made while save as is pending keep their original buffer and recovery draft', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  await b.editor.persist('/ws/a.ts', snap('earlier contents\n'));
+  const written = deferred<SaveAsOutcome>();
+  b.results.saveAs = () => written.promise;
+  b.editor.startSaveAs('/ws/a.ts');
+  const saving = b.editor.saveAs('copy.ts', snap('earlier contents\n'));
+  b.editor.edited('/ws/a.ts', 3, 'crlf');
+  await b.editor.persist('/ws/a.ts', { text: 'new contents\r\n', eol: 'crlf', revision: 3 });
+  written.resolve({ outcome: 'saved', file: file('/ws/copy.ts', v('copy'), 'earlier contents\n') });
+  await saving;
+  assert.deepEqual(
+    b.last().tabs.map((t) => t.key),
+    ['/ws/a.ts'],
+    'save as must not replace a buffer edited after its snapshot',
+  );
+  assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+  assert.deepEqual(b.calls.puts.at(-1)?.text, 'new contents\r\n');
+  assert.deepEqual(b.calls.dropOwners, [], 'the latest recovery draft must remain with the edited buffer');
+  assert.match(b.last().notice!.text, /已另存.*较早.*缓冲.*草稿.*保留/);
+});
+
+test('save as into the selected Workspace captures its owner before deleting the old draft', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  await b.editor.persist('/ws/a.ts', snap('mine\n'));
+  await b.editor.attach('w2');
+  const started = deferred<void>();
+  const dropped = deferred<void>();
+  b.results.drop = () => {
+    started.resolve();
+    return dropped.promise;
+  };
+  b.editor.startSaveAs('/ws/a.ts');
+  const saving = b.editor.saveAs('copy.ts', snap('mine\n'));
+  await started.promise;
+  await b.editor.attach('w3');
+  dropped.resolve();
+  await saving;
+  b.editor.loaded('/ws/copy.ts', b.tab('/ws/copy.ts').generation, { revision: 1, eol: 'lf' });
+  b.edit('/ws/copy.ts');
+  await b.editor.persist('/ws/copy.ts', snap('new edit\n'));
+  assert.deepEqual(b.calls.dropOwners, ['w1']);
+  assert.equal(
+    b.calls.puts.at(-1)?.workspaceId,
+    'w2',
+    'the new file belongs to the save-as selection, not the later one',
+  );
+});
 
 // —— 外部修改与删除 ——
 
@@ -423,6 +570,56 @@ const draft = (target: string, disk: DiskState, body = 'mine\n'): RecoveredDraft
   disk,
 });
 
+const damagedDraft = (target: string, detail: string): RecoveredDraft => ({
+  path: target,
+  target,
+  savedAt: 1,
+  content: { state: 'damaged', detail },
+  disk: present(v('aaa')),
+});
+
+test('a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material', async () => {
+  const b = bench();
+  const old = deferred<RecoveredDraft[]>();
+  b.results.recover = async (workspace) =>
+    workspace === 'w1' ? old.promise : [damagedDraft('/other/b.ts', 'current damage')];
+  const recovering = b.editor.attach('w1');
+  await b.editor.attach('w2');
+  old.resolve([draft('/ws/old.ts', present(v('aaa'))), damagedDraft('/ws/bad.ts', 'old damage')]);
+  await recovering;
+  assert.deepEqual(b.last().tabs, [], 'a late recovery must not import another Workspace buffer');
+  assert.deepEqual(
+    recoveryView(b.last()).items.map((i) => i.target),
+    ['/other/b.ts'],
+  );
+
+  const failed = deferred<RecoveredDraft[]>();
+  b.results.recover = async (workspace) => (workspace === 'w1' ? failed.promise : []);
+  const failing = b.editor.attach('w1');
+  await b.editor.attach('w2');
+  failed.reject(new Error('old store failure'));
+  await failing;
+  assert.equal(recoveryView(b.last()).shown, false, 'an obsolete recovery error must not replace the current view');
+});
+
+test('discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question', async () => {
+  const b = bench();
+  b.results.recover = async () => [damagedDraft('/shared/a.ts', 'damage')];
+  await b.editor.attach('w1');
+  const dropped = deferred<void>();
+  b.results.drop = () => dropped.promise;
+  const discarding = b.editor.discardDraft('/shared/a.ts');
+  await b.editor.attach('w2');
+  dropped.resolve();
+  await discarding;
+  assert.deepEqual(b.calls.dropOwners, ['w1']);
+  assert.deepEqual(
+    recoveryView(b.last()).items.map((i) => i.target),
+    ['/shared/a.ts'],
+    'the late deletion of old material must not dismiss another Workspace recovery item',
+  );
+});
+
 test('after a forced exit, drafts come back as unsaved recovered tabs without writing the disk', async () => {
   const b = bench();
   b.results.recover = async () => [
@@ -443,6 +640,13 @@ test('after a forced exit, drafts come back as unsaved recovered tabs without wr
   assert.deepEqual(b.tab('/ws/gone.ts').external, { kind: 'deleted' });
   assert.equal(tabsView(b.last())[0]!.mark, '未保存的恢复内容');
   assert.deepEqual([b.calls.saves, b.calls.saveAs], [[], []], 'nothing is written');
+  await b.editor.attach('w2');
+  await b.editor.persist('/ws/same.ts', snap('edited after recovery\n'));
+  assert.equal(
+    b.calls.puts.at(-1)?.workspaceId,
+    'w1',
+    'a recovered buffer keeps the Workspace that supplied its draft',
+  );
 });
 
 test('damaged or unreadable recovery material is shown, not silently skipped', async () => {
@@ -565,6 +769,82 @@ test('a decision that cannot be recorded sends nothing and saves nothing', async
   assert.match(b.last().sendGate!.problem!, /store locked/);
 });
 
+test('sending in a Workspace gates only its own buffers and records no other Workspace files', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  await b.editor.attach('w2');
+  assert.equal(b.editor.askSend(), true, 'an old Workspace buffer must not gate a new Workspace task');
+  await b.load(file('/other/b.ts'));
+  b.edit('/other/b.ts');
+  assert.equal(b.editor.askSend(), false);
+  assert.deepEqual(
+    sendGateView(b.last())!.files.map((f) => f.key),
+    ['/other/b.ts'],
+  );
+  await b.editor.resolveSend('diskOnly', () => snap('mine\n'));
+  assert.deepEqual(b.calls.decisions[0], {
+    workspaceId: 'w2',
+    choice: 'diskOnly',
+    files: [{ target: '/other/b.ts', base: 'aaa' }],
+  });
+  assert.equal(b.tab('/ws/a.ts').diskOnly, undefined, 'the old buffer must keep its independent send status');
+});
+
+test('a send decision answered after changing Workspace neither saves old files nor sends into the new selection', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  const decision = deferred<string>();
+  b.results.decision = () => decision.promise;
+  const sent: string[] = [];
+  await b.editor.send(async () => {
+    sent.push('old task');
+  });
+  const choosing = b.editor.resolveSend('save', () => snap('mine\n'));
+  await b.editor.attach('w2');
+  decision.resolve('old-decision');
+  assert.equal(await choosing, false);
+  assert.deepEqual(b.calls.saves, [], 'an obsolete decision must not save or attach its id to new Workspace work');
+  assert.deepEqual(sent, []);
+  assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+});
+
+test('a send choice cannot approve a newly reopened buffer while an earlier file is being saved', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  await b.load(file('/ws/b.ts'));
+  b.edit('/ws/a.ts');
+  b.edit('/ws/b.ts');
+  const written = deferred<SaveOutcome>();
+  b.results.save = () => written.promise;
+  const sent: string[] = [];
+  await b.editor.send(async () => {
+    sent.push('task');
+  });
+  const choosing = b.editor.resolveSend('save', () => snap('mine\n'));
+  // 决定登记完成且第一份保存已经交出，再替换其后的缓冲。
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  b.editor.close('/ws/b.ts');
+  await b.editor.resolveClose('discard', snap('mine\n'));
+  await b.load(file('/ws/b.ts'));
+  b.edit('/ws/b.ts');
+  written.resolve({ outcome: 'saved', version: v('saved') });
+  assert.equal(await choosing, false, 'the recorded choice must not approve a different buffer instance');
+  assert.deepEqual(sent, []);
+  assert.equal(isDirty(b.tab('/ws/b.ts')), true);
+});
+
+test('save-as from a send gate cannot record another Workspace buffer as a current-Workspace decision', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  await b.editor.attach('w2');
+  await b.editor.gateSaveAs('/ws/a.ts');
+  assert.deepEqual(b.calls.decisions, [], 'a send choice must not relabel another Workspace buffer');
+  assert.equal(b.last().savingAs, undefined);
+});
+
 // —— 宿主写入前的未保存门控 ——
 
 const asked = (files = [{ target: '/ws/a.ts', base: 'aaa' }]) => ({
@@ -621,6 +901,71 @@ test('discarding reloads the buffer from disk before answering; writing first ke
   await b.editor.resolveHostGate('writeFirst', () => snap('mine\n'));
   assert.deepEqual(b.calls.answers.at(-1), ['g1', 'writeFirst']);
   assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+});
+
+test('a host gate for one Workspace cannot save or discard a buffer owned by another Workspace', async () => {
+  const b = await attached();
+  await b.load(file('/shared/a.ts'));
+  b.edit('/shared/a.ts');
+  await b.editor.attach('w2');
+  b.editor.gateEvent({
+    kind: 'asked',
+    request: { id: 'g2', workspaceId: 'w2', runId: null, files: [{ target: '/shared/a.ts', base: 'aaa' }] },
+  });
+  await b.editor.resolveHostGate('save', () => snap('mine\n'));
+  await b.editor.resolveHostGate('discard', () => snap('mine\n'));
+  b.editor.gateEvent({
+    kind: 'asked',
+    request: { id: 'g3', workspaceId: 'w2', runId: null, files: [{ target: '/other/missing.ts', base: 'aaa' }] },
+  });
+  await b.editor.resolveHostGate('save', () => snap('mine\n'));
+  assert.deepEqual(b.calls.answers, [], 'without its owned buffer the host request must keep waiting');
+  assert.deepEqual(b.calls.saves, []);
+  assert.equal(isDirty(b.tab('/shared/a.ts')), true, 'another Workspace buffer must not be discarded');
+});
+
+test('changing Workspace during a host-gate save stops before saving another buffer or answering the old request', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  await b.load(file('/ws/b.ts'));
+  b.edit('/ws/a.ts');
+  b.edit('/ws/b.ts');
+  const written = deferred<SaveOutcome>();
+  b.results.save = () => written.promise;
+  b.editor.gateEvent(
+    asked([
+      { target: '/ws/a.ts', base: 'aaa' },
+      { target: '/ws/b.ts', base: 'aaa' },
+    ]),
+  );
+  const choosing = b.editor.resolveHostGate('save', () => snap('mine\n'));
+  await b.editor.attach('w2');
+  written.resolve({ outcome: 'saved', version: v('saved') });
+  await choosing;
+  assert.deepEqual(
+    b.calls.saves.map((r) => r.target),
+    ['/ws/a.ts'],
+    'a decision from an old selection must not begin saving another buffer after the selection changed',
+  );
+  assert.deepEqual(b.calls.answers, []);
+  assert.equal(isDirty(b.tab('/ws/b.ts')), true);
+  await b.editor.resolveHostGate('discard', () => snap('mine\n'));
+  assert.equal(isDirty(b.tab('/ws/b.ts')), true, 'the old request cannot discard while another Workspace is selected');
+});
+
+test('a disk check from an old Workspace cannot reload a new owner buffer at the same path and base', async () => {
+  const b = await attached();
+  await b.load(file('/shared/a.ts'));
+  const checked = deferred<DiskState[]>();
+  b.results.check = () => checked.promise;
+  const checking = b.editor.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/shared/a.ts'] });
+  b.editor.close('/shared/a.ts');
+  await b.editor.attach('w2');
+  await b.load(file('/shared/a.ts'));
+  checked.resolve([present(v('old-workspace-change'))]);
+  await checking;
+  assert.equal(b.tab('/shared/a.ts').generation, 1, 'an obsolete check must not replace the new owner model');
+  assert.equal(b.calls.opens.length, 2);
 });
 
 test('a withdrawn host write closes its question', async () => {
@@ -980,6 +1325,7 @@ test('renaming in the tree moves open tabs to the new path and keeps unsaved buf
   b.editor.activate('/ws/dir/b.ts');
   b.files.set('/ws/lib/a.ts', file('/ws/lib/a.ts'));
   b.files.set('/ws/lib/b.ts', file('/ws/lib/b.ts', v('bbb'), 'b\n'));
+  await b.editor.attach('w2');
 
   await b.editor.moved({ from: '/ws/dir', to: '/ws/lib', fromPath: 'dir', toPath: 'lib' }, (key) =>
     key === '/ws/dir/b.ts' ? snap('mine\n') : snap('not the disk text', 1),
@@ -1008,13 +1354,51 @@ test('renaming in the tree moves open tabs to the new path and keeps unsaved buf
   assert.deepEqual(b.calls.drops, ['/ws/dir/b.ts'], 'the draft under the old path is dropped');
   assert.equal(b.calls.puts.at(-1)?.target, '/ws/lib/b.ts', 'and kept under the new one');
   assert.deepEqual(
+    b.calls.dropOwners,
+    ['w1'],
+    'a rename completing after selection changes must drop from the old owner',
+  );
+  assert.equal(b.calls.puts.at(-1)!.workspaceId, 'w1');
+  assert.deepEqual(
     b.calls.checks.at(-1)?.map((c) => c.target),
     ['/ws/lib/a.ts', '/ws/lib/b.ts'],
     'moved tabs are checked against the disk',
   );
 
+  await b.editor.attach('w1');
   await b.editor.save('/ws/lib/b.ts', snap('mine\n', 1));
   assert.equal(isDirty(b.tab('/ws/lib/b.ts')), false, 'saving ends the carried state');
+});
+
+test('a delayed rename redraft cannot persist an old snapshot into a new Workspace buffer at the destination', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  await b.editor.persist('/ws/a.ts', snap('old buffer\n'));
+  const started = deferred<void>();
+  const dropped = deferred<void>();
+  b.results.drop = () => {
+    started.resolve();
+    return dropped.promise;
+  };
+  const moving = b.editor.moved({ from: '/ws/a.ts', to: '/ws/new.ts', fromPath: 'a.ts', toPath: 'new.ts' }, () =>
+    snap('old buffer\n'),
+  );
+  await started.promise;
+  b.editor.close('/ws/new.ts');
+  await b.editor.resolveClose('discard', snap('old buffer\n'));
+  await b.editor.attach('w2');
+  await b.load(file('/ws/new.ts'));
+  b.edit('/ws/new.ts');
+  await b.editor.persist('/ws/new.ts', snap('new buffer\n'));
+  dropped.resolve();
+  await moving;
+  assert.deepEqual(
+    b.calls.puts.filter((p) => p.workspaceId === 'w2').map((p) => p.text),
+    ['new buffer\n'],
+    'the old rename must not overwrite the new owner draft after waiting for its own deletion',
+  );
+  assert.deepEqual(b.calls.dropOwners, ['w1']);
 });
 
 test('a rename elsewhere or of a sibling with a common prefix leaves tabs alone', async () => {

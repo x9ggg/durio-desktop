@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop",
+  "git": {
+    "head": "21cfa6240a349b14922cd568acb951fc4b99e935",
+    "branch": "codex/p1-fix-51-workspace-owner"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:40:17.839Z",
+  "finishedAt": "2026-11-06T15:40:17.995Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=^an open answered after leaving and returning to its Workspace does not replace the current selection$",
+      "apps/desktop/src/editorView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/editorView.ts",
+      "apps/desktop/src/editorView.test.ts"
+    ],
+    "expectedTests": [
+      "an open answered after leaving and returning to its Workspace does not replace the current selection"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node 26.13.0; synthetic existing controller bench; no Rust/native/data/credentials/model"
+  },
+  "inputs": {
+    "apps/desktop/src/editorView.test.ts": "f1db34f2da5d7dd9204d0d55adc429e250d4d4a258bdebd2923610128043e349",
+    "apps/desktop/src/editorView.ts": "3c892854b1e58d6db24415382bb7551da3740d4b784c681d934d352f7923c0ce"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/editorView.test.ts": "f1db34f2da5d7dd9204d0d55adc429e250d4d4a258bdebd2923610128043e349",
+    "apps/desktop/src/editorView.ts": "3c892854b1e58d6db24415382bb7551da3740d4b784c681d934d352f7923c0ce"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "an open answered after leaving and returning to its Workspace does not replace the current selection": "passed"
+  },
+  "artifacts": {
+    "plan.json": "3b6e12e36d38be6ce3691185e95b8ee8768b1130b4c7cfa00161ba5f010addfe",
+    "stdout.txt": "3da1b0ded02ed322818a4127ef4b27c33f69b7962f42646a5482712015ebdaf0",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

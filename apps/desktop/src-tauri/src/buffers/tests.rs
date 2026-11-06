@@ -760,3 +760,119 @@ async fn drafts_of_another_workspace_are_neither_recovered_nor_gated_here() {
     );
     let _ = &fx.data;
 }
+
+/// 真正的 followEditor 请求；持久化由本测试交给 Buffers，不用 Node 的数据库替身。
+#[derive(serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum FrontendDraftCommand {
+    Put {
+        draft: BufferDraft,
+    },
+    Drop {
+        #[serde(rename = "workspaceId")]
+        workspace_id: String,
+        target: String,
+    },
+}
+
+fn frontend_drafts(fx: &Fx, other_id: &str, files: &[OpenedFile]) -> Vec<FrontendDraftCommand> {
+    let input = serde_json::json!({
+        "workspaceId": fx.workspace_id, "otherId": other_id, "files": files,
+    });
+    let output = std::process::Command::new(crate::test_support::pinned_node())
+        .arg(
+            crate::test_support::repo_root()
+                .join("apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts"),
+        )
+        .arg(input.to_string())
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+fn apply_frontend_draft(buffers: &Buffers, command: FrontendDraftCommand) {
+    match command {
+        FrontendDraftCommand::Put { draft } => buffers.put_draft(&draft).unwrap(),
+        FrontendDraftCommand::Drop {
+            workspace_id,
+            target,
+        } => {
+            buffers.drop_draft(&workspace_id, &target).unwrap();
+        }
+    }
+}
+
+#[tokio::test]
+async fn frontend_drafts_keep_their_workspace_when_the_store_is_reopened() {
+    let mut fx = fx().await;
+    fx.put("keep.md", b"one\n");
+    fx.put("discard.md", b"one\n");
+    let files = [fx.opened("keep.md"), fx.opened("discard.md")];
+    let other = fx.ws.parent().unwrap().join("other");
+    std::fs::create_dir_all(&other).unwrap();
+    let OpenWorkspace::Opened { view, .. } =
+        fx.workbench.open(async move { Ok(Some(other)) }).await
+    else {
+        panic!("the other folder opens");
+    };
+    let commands = frontend_drafts(&fx, &view.workspace.id, &files);
+    assert_eq!(
+        commands.len(),
+        4,
+        "two initial puts, a later edit and an explicit discard"
+    );
+    for command in commands {
+        apply_frontend_draft(&fx.buffers, command);
+    }
+    let inactive_save = fx
+        .editor
+        .save(&SaveFile {
+            path: files[0].path.clone(),
+            target: files[0].target.clone(),
+            base: files[0].version.sha256.clone(),
+            text: "not written\n".into(),
+            eol: LineEnding::Lf,
+            decision: None,
+        })
+        .unwrap();
+    assert_eq!(
+        inactive_save,
+        SaveOutcome::ReadOnly {
+            reason: durio_protocol::app::ReadOnly::OutsideWorkspace
+        }
+    );
+    let root = fx.ws.parent().unwrap().parent().unwrap().to_path_buf();
+    let data = fx.data.clone();
+    let base = fx._base.take();
+    drop(fx);
+    let area = AppDataArea::reacquire(&data).unwrap();
+    let reopened = host_on(root, base, area).await;
+    let recovered = reopened.recover();
+    let [draft] = recovered.as_slice() else {
+        panic!("only the retained buffer must recover under its original Workspace: {recovered:?}");
+    };
+    assert_eq!(draft.target, files[0].target);
+    assert_eq!(
+        text_of(intact(draft)),
+        "latest edit\n",
+        "the latest old-Workspace edit must survive reopening"
+    );
+    assert_eq!(intact(draft).version, files[0].version);
+    assert_eq!(intact(draft).in_workspace.as_deref(), Some("keep.md"));
+    assert_eq!(
+        reopened
+            .buffers
+            .recover(&view.workspace.id, &reopened.editor)
+            .unwrap(),
+        vec![],
+        "another Workspace must have no foreign drafts"
+    );
+    assert_eq!(std::fs::read(&files[0].path).unwrap(), b"one\n");
+    assert_eq!(std::fs::read(&files[1].path).unwrap(), b"one\n");
+}

@@ -43,6 +43,8 @@ export type SaveProblem = { tone: Tone; text: string; actions: SaveAction[]; ove
 export type Tab = {
   /** 真实路径：同一个文件只有一个标签。 */
   key: string;
+  /** 打开／恢复这个缓冲的 Workspace；切换当前工作目录不改变草稿的归属。 */
+  workspaceId: string | undefined;
   file: OpenedFile;
   /** 内容从磁盘替换（重新读取、以文本打开）时加一，组件据此重建模型。 */
   generation: number;
@@ -318,8 +320,8 @@ export function problemsView(markers: Marker[]) {
   };
 }
 
-function fresh(file: OpenedFile, generation: number): Omit<Tab, 'key'> {
-  return { file, generation, base: file.version, saving: false, savedHere: false };
+function fresh(file: OpenedFile, generation: number, workspaceId: string | undefined): Omit<Tab, 'key'> {
+  return { file, generation, workspaceId, base: file.version, saving: false, savedHere: false };
 }
 
 /** 编辑器状态的唯一写入处：宿主替身或 Tauri 调用由 `host` 提供，每次变化交给 `render`。 */
@@ -327,6 +329,8 @@ type Session = {
   host: EditorHost;
   state: EditorState;
   render: (state: EditorState) => void;
+  /** 一次 Workspace 选择的代数；离开再回来也不能采用上一次选择的迟到读取。 */
+  workspaceEpoch: number;
   /** 门控打开时等着发送的任务。 */
   pendingSend?: Send;
 };
@@ -350,6 +354,14 @@ export function update<S>(s: { state: S; render: (state: S) => void }, change: P
 
 const find = (s: Session, key: string) => s.state.tabs.find((t) => t.key === key);
 
+/** 异步回包只属于受理时的缓冲；同路径的新标签、重新载入或改名后的内容都有独立身份。 */
+function currentTab(s: Session, before: Tab): Tab | undefined {
+  const now = find(s, before.key);
+  return now?.workspaceId === before.workspaceId && now?.generation === before.generation && now?.file === before.file
+    ? now
+    : undefined;
+}
+
 function patch(s: Session, key: string, change: Partial<Tab>) {
   update(s, { tabs: s.state.tabs.map((t) => (t.key === key ? { ...t, ...change } : t)) });
 }
@@ -358,28 +370,31 @@ const fail = (s: Session, text: string) => update(s, { opening: false, notice: {
 
 /** 向宿主读取文件；没有打开时给出原因并返回 undefined。 */
 async function read(s: Session, path: string, asText: boolean): Promise<OpenedFile | undefined> {
+  const epoch = s.workspaceEpoch;
   try {
     const outcome = await s.host.open(path, asText);
+    if (epoch !== s.workspaceEpoch) return undefined;
     if (outcome.outcome === 'opened') return outcome.file;
     fail(s, `没有打开 ${outcome.path ?? path}：${refusalText(outcome.reason)}`);
   } catch (error) {
-    fail(s, `无法打开 ${path}：${String(error)}`);
+    if (epoch === s.workspaceEpoch) fail(s, `无法打开 ${path}：${String(error)}`);
   }
   return undefined;
 }
 
 /** 打开文件；成为当前标签时返回其键，没有打开时返回 undefined（原因已写入说明）。 */
 async function openFile(s: Session, path: string, asText: boolean): Promise<string | undefined> {
+  const workspaceId = s.state.workspaceId;
   update(s, { opening: true, notice: undefined });
   const file = await read(s, path, asText);
-  return file && admit(s, file, asText) ? file.target : undefined;
+  return file && admit(s, file, asText, workspaceId) ? file.target : undefined;
 }
 
 /** 宿主读到的文件进入标签：已打开的只切换过去、不替换缓冲（二进制信息卡上的「以文本打开」除外）。 */
-function admit(s: Session, file: OpenedFile, asText: boolean): boolean {
+function admit(s: Session, file: OpenedFile, asText: boolean, workspaceId: string | undefined): boolean {
   const existing = find(s, file.target);
   if (existing && asText && existing.file.content.kind === 'binary') {
-    patch(s, file.target, fresh(file, existing.generation + 1));
+    patch(s, file.target, fresh(file, existing.generation + 1, existing.workspaceId));
   }
   if (existing) {
     update(s, { opening: false, active: file.target });
@@ -389,7 +404,11 @@ function admit(s: Session, file: OpenedFile, asText: boolean): boolean {
     fail(s, `最多同时打开 ${MAX_TABS} 个标签，请先关闭一些标签。`);
     return false;
   }
-  update(s, { opening: false, tabs: [...s.state.tabs, { key: file.target, ...fresh(file, 1) }], active: file.target });
+  update(s, {
+    opening: false,
+    tabs: [...s.state.tabs, { key: file.target, ...fresh(file, 1, workspaceId) }],
+    active: file.target,
+  });
   return true;
 }
 
@@ -403,15 +422,9 @@ async function saveTab(
   const tab = find(s, key);
   if (!tab || !editable(tab) || tab.saving) return false;
   patch(s, key, { saving: true });
-  const request: SaveFile = {
-    path: tab.file.path,
-    target: tab.file.target,
-    base: base ?? tab.base.sha256,
-    text: snapshot.text,
-    eol: snapshot.eol,
-    decision: decision ?? null,
-  };
-  const problem = await send(s, request, tab.base, snapshot.revision);
+  const request = saveRequest(tab, snapshot, base, decision);
+  const problem = await send(s, tab, request, snapshot.revision);
+  if (!currentTab(s, tab)) return false;
   if (problem) {
     patch(s, key, { saving: false, problem });
     return false;
@@ -420,19 +433,27 @@ async function saveTab(
   await forget(s, key);
   // 保存期间收到的核对结果没有采用：保存后再核对一次。
   await verify(s, [key]);
-  return true;
+  // 核对可以静默重载已保存的标签；这不改变本次写入成功的事实。
+  return find(s, key)?.workspaceId === tab.workspaceId;
+}
+
+function saveRequest(tab: Tab, snapshot: Snapshot, base?: string, decision?: string): SaveFile {
+  return {
+    path: tab.file.path,
+    target: tab.file.target,
+    base: base ?? tab.base.sha256,
+    text: snapshot.text,
+    eol: snapshot.eol,
+    decision: decision ?? null,
+  };
 }
 
 /** 把一次保存交给宿主；成功时记下依据的新版本与保存时的修订号，否则返回说明。 */
-async function send(
-  s: Session,
-  request: SaveFile,
-  base: FileVersion,
-  revision: number,
-): Promise<SaveProblem | undefined> {
+async function send(s: Session, tab: Tab, request: SaveFile, revision: number): Promise<SaveProblem | undefined> {
   try {
     const outcome = await s.host.save(request);
-    if (outcome.outcome !== 'saved') return saveProblem(outcome, base);
+    if (outcome.outcome !== 'saved') return saveProblem(outcome, tab.base);
+    if (!currentTab(s, tab)) return undefined;
     const saved = { revision, eol: request.eol };
     patch(s, request.target, {
       ...CLEARED,
@@ -462,10 +483,13 @@ function removeTab(s: Session, key: string) {
 async function reloadTab(s: Session, key: string) {
   const tab = find(s, key);
   const file = tab && (await read(s, tab.file.path, false));
-  if (!tab || !file) return;
-  if (file.target !== key) return fail(s, `${tab.file.path} 现在指向 ${file.target}，没有替换这个标签的内容。`);
+  if (!tab || !file || !currentTab(s, tab)) return false;
+  if (file.target !== key) {
+    fail(s, `${tab.file.path} 现在指向 ${file.target}，没有替换这个标签的内容。`);
+    return false;
+  }
   patch(s, key, {
-    ...fresh(file, tab.generation + 1),
+    ...fresh(file, tab.generation + 1, tab.workspaceId),
     ...CLEARED,
     saved: undefined,
     current: undefined,
@@ -473,6 +497,7 @@ async function reloadTab(s: Session, key: string) {
   });
   update(s, { opening: false, comparing: s.state.comparing?.key === key ? undefined : s.state.comparing });
   await forget(s, key);
+  return true;
 }
 
 function closeTab(s: Session, key: string) {
@@ -498,7 +523,7 @@ function loaded(s: Session, key: string, generation: number, mark: BufferMark) {
  * 冲突、拒绝、写入失败与宿主错误都保留缓冲与原依据，并给出说明。保存期间的编辑仍是未保存。
  */
 export function followEditor(host: EditorHost, render: (state: EditorState) => void) {
-  const s: Session = { host, render, state: { tabs: [], opening: false } };
+  const s: Session = { host, render, state: { tabs: [], opening: false }, workspaceEpoch: 0 };
   const save = (key: string, snapshot: Snapshot, base?: string) => saveTab(s, key, snapshot, base);
   return {
     open: async (path: string, asText = false) => void (await openFile(s, path, asText)),
@@ -599,7 +624,7 @@ async function moved(s: Session, move: Move, snapshot: (key: string) => Snapshot
     closing: rekey(s.state.closing),
     comparing,
   });
-  for (const { before, after, buffer } of carried) await redraft(s, before, after.key, buffer);
+  for (const { before, after, buffer } of carried) await redraft(s, before, after, buffer);
   await verify(
     s,
     carried.map((c) => c.after.key),
@@ -631,14 +656,14 @@ function carry(tab: Tab, key: string, move: Move, buffer: Snapshot): Tab {
 }
 
 /** 草稿跟到新位置：删掉旧路径下的草稿，未保存的缓冲在新路径下再存一份。 */
-async function redraft(s: Session, before: Tab, key: string, buffer: Snapshot) {
-  const workspaceId = s.state.workspaceId;
+async function redraft(s: Session, before: Tab, after: Tab, buffer: Snapshot) {
+  const workspaceId = before.workspaceId;
   if (before.drafted && workspaceId) {
     await s.host.dropDraft(workspaceId, before.key).catch((error: unknown) => {
       update(s, { notice: { tone: 'err', text: `没能删除 ${baseName(before.key)} 的旧草稿（${String(error)}）。` } });
     });
   }
-  await persist(s, key, buffer);
+  if (currentTab(s, after)) await persist(s, after.key, buffer);
 }
 
 async function removed(s: Session, absolute: string) {
@@ -705,7 +730,7 @@ export function sendGateView(
   state: EditorState,
 ): { files: Array<{ key: string; name: string }>; problem?: string } | undefined {
   if (!state.sendGate) return undefined;
-  const files = unsavedTabs(state).map((t) => ({ key: t.key, name: shownName(t) }));
+  const files = unsavedInWorkspace(state).map((t) => ({ key: t.key, name: shownName(t) }));
   return { files, problem: state.sendGate.problem };
 }
 
@@ -770,6 +795,8 @@ export function saveAsProblem(outcome: Exclude<SaveAsOutcome, { outcome: 'saved'
 // —— 票 51 的流程 ——
 
 const unsavedTabs = (state: EditorState) => state.tabs.filter((t) => editable(t) && isDirty(t));
+const unsavedInWorkspace = (state: EditorState) =>
+  unsavedTabs(state).filter((t) => t.workspaceId === state.workspaceId);
 
 function externalOf(disk: DiskState, base: FileVersion): External | undefined {
   switch (disk.state) {
@@ -791,7 +818,7 @@ function syncOf(state: WatchState): SyncState {
 }
 
 async function workspaceChanged(s: Session, workspaceId: string | undefined, watch: () => Promise<WatchState>) {
-  if (workspaceId) await attach(s, workspaceId);
+  await attach(s, workspaceId);
   try {
     update(s, { sync: syncOf(await watch()) });
   } catch (error) {
@@ -800,29 +827,35 @@ async function workspaceChanged(s: Session, workspaceId: string | undefined, wat
 }
 
 /** 进入一个 Workspace：读回它留下的草稿，完好的恢复成未保存的标签，损坏的列出。 */
-async function attach(s: Session, workspaceId: string) {
+async function attach(s: Session, workspaceId: string | undefined) {
   if (s.state.workspaceId === workspaceId) return;
-  update(s, { workspaceId, recovery: undefined });
+  s.workspaceEpoch += 1;
+  const epoch = s.workspaceEpoch;
+  s.pendingSend = undefined;
+  update(s, { workspaceId, recovery: undefined, opening: false, sendGate: undefined, savingAs: undefined });
+  if (!workspaceId) return;
   let drafts: RecoveredDraft[];
   try {
     drafts = await s.host.recover(workspaceId);
   } catch (error) {
+    if (epoch !== s.workspaceEpoch) return;
     return update(s, { recovery: { damaged: [], error: `无法读取恢复内容：${String(error)}` } });
   }
+  if (epoch !== s.workspaceEpoch) return;
   const damaged: Array<{ target: string; detail: string }> = [];
   for (const draft of drafts) {
     if (draft.content.state === 'damaged') damaged.push({ target: draft.target, detail: draft.content.detail });
-    else restore(s, draft.content.file, draft.disk);
+    else restore(s, workspaceId, draft.content.file, draft.disk);
   }
   update(s, { recovery: { damaged } });
 }
 
 /** 恢复的缓冲：依据草稿登记的磁盘版本，内容是草稿；此刻的磁盘不同时立即标出，不写盘。 */
-function restore(s: Session, file: OpenedFile, disk: DiskState) {
+function restore(s: Session, workspaceId: string, file: OpenedFile, disk: DiskState) {
   if (find(s, file.target) || s.state.tabs.length >= MAX_TABS) return;
   const tab: Tab = {
     key: file.target,
-    ...fresh(file, 1),
+    ...fresh(file, 1, workspaceId),
     recovered: true,
     drafted: true,
     external: externalOf(disk, file.version),
@@ -871,7 +904,7 @@ async function verify(s: Session, keys: string[]) {
 
 /** 采用一次核对结果：干净缓冲静默重载，其余只标出，缓冲不动。期间开始保存或依据已变的标签不采用。 */
 async function apply(s: Session, before: Tab, disk: DiskState) {
-  const tab = find(s, before.key);
+  const tab = currentTab(s, before);
   if (!tab || tab.saving || tab.base.sha256 !== before.base.sha256) return;
   const external = externalOf(disk, tab.base);
   if (external?.kind === 'changed' && !isDirty(tab)) return reloadChanged(s, tab);
@@ -894,7 +927,7 @@ async function compare(s: Session, key: string) {
 /** 删除草稿（若有）。删除失败只提示：草稿留着，下次启动会作为恢复内容出现。 */
 async function forget(s: Session, key: string) {
   const tab = find(s, key);
-  const workspaceId = s.state.workspaceId;
+  const workspaceId = tab?.workspaceId;
   if (!tab?.drafted || !workspaceId) return;
   patch(s, key, { drafted: false });
   try {
@@ -906,7 +939,7 @@ async function forget(s: Session, key: string) {
 
 async function persist(s: Session, key: string, snapshot: Snapshot) {
   const tab = find(s, key);
-  const workspaceId = s.state.workspaceId;
+  const workspaceId = tab?.workspaceId;
   if (!tab || !workspaceId || !editable(tab)) return;
   if (!isDirty(tab)) return forget(s, key);
   const content = tab.file.content as Extract<FileContent, { kind: 'text' }>;
@@ -920,7 +953,7 @@ async function persist(s: Session, key: string, snapshot: Snapshot) {
       eol: snapshot.eol,
       text: snapshot.text,
     });
-    patch(s, key, { drafted: true });
+    if (currentTab(s, tab)) patch(s, key, { drafted: true });
   } catch (error) {
     const text = `${baseName(key)} 的未保存内容没能保存为草稿（${String(error)}）；强制退出后无法恢复。`;
     update(s, { notice: { tone: 'err', text } });
@@ -929,8 +962,10 @@ async function persist(s: Session, key: string, snapshot: Snapshot) {
 
 async function discardDraft(s: Session, target: string) {
   const workspaceId = s.state.workspaceId;
+  const epoch = s.workspaceEpoch;
   if (!workspaceId) return;
   await s.host.dropDraft(workspaceId, target);
+  if (epoch !== s.workspaceEpoch) return;
   const damaged = (s.state.recovery?.damaged ?? []).filter((d) => d.target !== target);
   update(s, { recovery: { ...s.state.recovery, damaged } });
 }
@@ -945,11 +980,37 @@ async function saveAsAt(s: Session, key: string, path: string, snapshot: Snapsho
   const tab = find(s, key);
   const encoding = tab && textOf(tab.file.content)?.encoding;
   if (!tab || !encoding) return;
+  const workspaceId = s.state.workspaceId;
+  const epoch = s.workspaceEpoch;
   const request = { path, text: snapshot.text, encoding, eol: snapshot.eol, decision: decision ?? null };
   const result = await sendSaveAs(s, request);
+  const change = saveAsChange(s, tab, epoch);
+  if (change) return unadoptedSaveAs(s, result, change);
   if (typeof result === 'string') return update(s, { savingAs: { key, decision, problem: result } });
-  await forget(s, key);
-  moveTab(s, tab, result);
+  const forgetting = forget(s, key);
+  moveTab(s, tab, result, workspaceId);
+  await forgetting;
+}
+
+type SaveAsChange = 'workspace' | 'buffer' | 'edited';
+
+function saveAsChange(s: Session, tab: Tab, epoch: number): SaveAsChange | undefined {
+  if (epoch !== s.workspaceEpoch) return 'workspace';
+  const current = currentTab(s, tab);
+  if (!current) return 'buffer';
+  if (current.current !== tab.current) return 'edited';
+  return undefined;
+}
+
+/** 宿主已另存，但这次操作的界面上下文已变化：说明实际结果，保留当前缓冲及恢复材料。 */
+function unadoptedSaveAs(s: Session, result: OpenedFile | string, change: SaveAsChange) {
+  if (typeof result === 'string') return;
+  const reason = {
+    workspace: '工作目录在另存期间发生变化，原缓冲与草稿仍保留',
+    buffer: '原标签已变化，当前缓冲与草稿仍保留',
+    edited: '已另存的是较早内容；另存期间缓冲又有更新，当前缓冲与草稿仍保留',
+  }[change];
+  update(s, { notice: { tone: 'ok', text: `已另存为 ${result.target}；${reason}。可以从实际路径打开已另存的文件。` } });
 }
 
 /** 交给宿主另存；成功时为新文件，否则为说明。 */
@@ -963,8 +1024,8 @@ async function sendSaveAs(s: Session, request: SaveAs): Promise<OpenedFile | str
 }
 
 /** 标签换成另存得到的新文件（在原位置时就是重新创建的文件）。 */
-function moveTab(s: Session, tab: Tab, file: OpenedFile) {
-  const replacement: Tab = { key: file.target, ...fresh(file, tab.generation + 1) };
+function moveTab(s: Session, tab: Tab, file: OpenedFile, workspaceId: string | undefined) {
+  const replacement: Tab = { key: file.target, ...fresh(file, tab.generation + 1, workspaceId) };
   const tabs = s.state.tabs
     .filter((t) => t.key === tab.key || t.key !== replacement.key)
     .map((t) => (t.key === tab.key ? replacement : t));
@@ -985,7 +1046,7 @@ async function chooseSend(s: Session, choice: 'save' | 'diskOnly' | 'cancel', sn
 }
 
 function askSend(s: Session): boolean {
-  if (unsavedTabs(s.state).length === 0) return true;
+  if (unsavedInWorkspace(s.state).length === 0) return true;
   update(s, { sendGate: {} });
   return false;
 }
@@ -993,10 +1054,13 @@ function askSend(s: Session): boolean {
 /** 记下发送门控的决定；记不下时说明原因，返回 undefined（不保存也不发送）。 */
 async function decide(s: Session, choice: GateChoice, tabs: Tab[]): Promise<string | undefined> {
   const workspaceId = s.state.workspaceId ?? '';
+  const epoch = s.workspaceEpoch;
   const files = tabs.map((t) => ({ target: t.key, base: t.base.sha256 }));
   try {
-    return await s.host.recordDecision({ workspaceId, choice, files });
+    const decision = await s.host.recordDecision({ workspaceId, choice, files });
+    return epoch === s.workspaceEpoch ? decision : undefined;
   } catch (error) {
+    if (epoch !== s.workspaceEpoch) return undefined;
     update(s, { sendGate: { problem: `没能记录这次选择，没有保存也没有发送（${String(error)}）。` } });
     return undefined;
   }
@@ -1008,7 +1072,8 @@ async function resolveSend(
   choice: 'save' | 'diskOnly' | 'cancel',
   snapshot: (key: string) => Snapshot,
 ): Promise<string | undefined> {
-  const tabs = unsavedTabs(s.state);
+  const epoch = s.workspaceEpoch;
+  const tabs = unsavedInWorkspace(s.state);
   const decision = await decide(s, choice, tabs);
   if (decision === undefined) return undefined;
   if (choice === 'cancel') {
@@ -1021,19 +1086,25 @@ async function resolveSend(
     return decision;
   }
   const saved = await saveAll(s, tabs, snapshot, decision);
+  if (epoch !== s.workspaceEpoch) return undefined;
   const problem = '有文件没有保存，任务没有发送。原因见各文件；可以重试、另存为或只用磁盘版。';
   update(s, { sendGate: saved ? undefined : { problem } });
   return saved ? decision : undefined;
 }
 
 async function saveAll(s: Session, tabs: Tab[], snapshot: (key: string) => Snapshot, decision: string) {
+  const epoch = s.workspaceEpoch;
   let all = true;
-  for (const tab of tabs) all = (await saveTab(s, tab.key, snapshot(tab.key), undefined, decision)) && all;
+  for (const tab of tabs) {
+    if (epoch !== s.workspaceEpoch || !currentTab(s, tab)) return false;
+    all = (await saveTab(s, tab.key, snapshot(tab.key), undefined, decision)) && all;
+  }
   return all;
 }
 
 async function gateSaveAs(s: Session, key: string) {
   const tab = find(s, key);
+  if (tab?.workspaceId !== s.state.workspaceId) return;
   const decision = tab && (await decide(s, 'saveAs', [tab]));
   if (decision) update(s, { savingAs: { key, decision } });
 }
@@ -1054,10 +1125,15 @@ async function resolveHostGate(
 ) {
   const request = s.state.hostGate?.request;
   if (!request) return;
-  const problem = (text: string) => update(s, { hostGate: { request, problem: text } });
+  const epoch = s.workspaceEpoch;
+  const problem = (text: string) =>
+    s.state.hostGate?.request.id === request.id && update(s, { hostGate: { request, problem: text } });
+  if (request.workspaceId !== s.state.workspaceId)
+    return problem('工作目录已变化；请返回这个请求所属的工作目录后重试。');
   if (!(await prepareHostWrite(s, choice, request, snapshot))) {
     return problem('有文件没有保存，durio 仍在等你选择。原因见各文件。');
   }
+  if (epoch !== s.workspaceEpoch) return problem('工作目录已变化，durio 仍在等你选择。');
   try {
     await s.host.answerGate(request.id, choice);
   } catch (error) {
@@ -1073,9 +1149,15 @@ async function prepareHostWrite(
   request: BufferGateRequest,
   snapshot: (key: string) => Snapshot,
 ): Promise<boolean> {
-  const tabs = request.files.map((f) => find(s, f.target)).filter((t): t is Tab => !!t);
+  if (choice === 'writeFirst') return true;
+  const tabs = request.files
+    .map((f) => find(s, f.target))
+    .filter((t): t is Tab => t?.workspaceId === request.workspaceId);
+  if (tabs.length !== request.files.length) return false;
   if (choice === 'save') return saveAll(s, tabs.filter(isDirty), snapshot, request.id);
-  if (choice === 'discard') for (const tab of tabs) await reloadTab(s, tab.key);
+  for (const tab of tabs) {
+    if (!currentTab(s, tab) || !(await reloadTab(s, tab.key))) return false;
+  }
   return true;
 }
 

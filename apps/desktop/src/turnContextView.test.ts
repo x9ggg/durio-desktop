@@ -46,6 +46,7 @@ const tab = (over: { inWorkspace?: string | null; dirty?: boolean } = {}): Tab =
   const version = { sha256: 'disk-sha', size: 10 };
   return {
     key: '/ws/src/a.ts',
+    workspaceId: 'w1',
     file: {
       path: '/ws/src/a.ts',
       target: '/ws/src/a.ts',

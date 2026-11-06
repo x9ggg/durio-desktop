@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop",
+  "git": {
+    "head": "21cfa6240a349b14922cd568acb951fc4b99e935",
+    "branch": "codex/p1-fix-51-workspace-owner"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:42:49.472Z",
+  "finishedAt": "2026-11-06T15:42:49.636Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=^(a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material|discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question)$",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/editorView.ts",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "expectedTests": [
+      "a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material",
+      "discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node 26.13.0; synthetic existing controller bench; no Rust/native/data/credentials/model"
+  },
+  "inputs": {
+    "apps/desktop/src/bufferView.test.ts": "55593cf436c6fe595578074e83cbf2e5378a64b8c9ac47fa3138d5450faf55fb",
+    "apps/desktop/src/editorView.ts": "df897ec0ad8ed7255bb8d52dd45b922f6c1b2105464949e3746910241d18a8ef"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/bufferView.test.ts": "55593cf436c6fe595578074e83cbf2e5378a64b8c9ac47fa3138d5450faf55fb",
+    "apps/desktop/src/editorView.ts": "df897ec0ad8ed7255bb8d52dd45b922f6c1b2105464949e3746910241d18a8ef"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material": "passed",
+    "discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question": "passed"
+  },
+  "artifacts": {
+    "plan.json": "d86d86f06c5efbae3eb0752d2fe4d767c52f52c8b96726d7ad5429e6f9f06026",
+    "stdout.txt": "cb31cf4d785d0903de37e142f75fdc5e5fc54007c619cd591d07281b68ddeb12",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

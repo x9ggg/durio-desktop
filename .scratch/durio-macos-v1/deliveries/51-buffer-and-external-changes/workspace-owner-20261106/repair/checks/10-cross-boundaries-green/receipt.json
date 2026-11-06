@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop",
+  "git": {
+    "head": "21cfa6240a349b14922cd568acb951fc4b99e935",
+    "branch": "codex/p1-fix-51-workspace-owner"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:56:29.194Z",
+  "finishedAt": "2026-11-06T15:56:29.345Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=^(changing Workspace during a host-gate save stops before saving another buffer or answering the old request|a disk check from an old Workspace cannot reload a new owner buffer at the same path and base)$",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/editorView.ts",
+      "apps/desktop/src/bufferView.test.ts"
+    ],
+    "expectedTests": [
+      "changing Workspace during a host-gate save stops before saving another buffer or answering the old request",
+      "a disk check from an old Workspace cannot reload a new owner buffer at the same path and base"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node 26.13.0; synthetic existing controller bench; no Rust/native/data/credentials/model"
+  },
+  "inputs": {
+    "apps/desktop/src/bufferView.test.ts": "05b8239bd6ff4ef05fc6de0dcd1e497100a6252c1fbcd76ec719754dda2c038e",
+    "apps/desktop/src/editorView.ts": "b15b6c73ceed2771a29927c4aefbbb809c19c741c84bfa86f171353d5a5c51c1"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/bufferView.test.ts": "05b8239bd6ff4ef05fc6de0dcd1e497100a6252c1fbcd76ec719754dda2c038e",
+    "apps/desktop/src/editorView.ts": "b15b6c73ceed2771a29927c4aefbbb809c19c741c84bfa86f171353d5a5c51c1"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "changing Workspace during a host-gate save stops before saving another buffer or answering the old request": "passed",
+    "a disk check from an old Workspace cannot reload a new owner buffer at the same path and base": "passed"
+  },
+  "artifacts": {
+    "plan.json": "b6c1a33c0c7d8d46588ffdcbcf5097356e38121654d214af29548f59025cca86",
+    "stdout.txt": "dd1a2608a91d15a1c07f640ed2ed5651923cc74ff49f9611e721e69afbeefcdf",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

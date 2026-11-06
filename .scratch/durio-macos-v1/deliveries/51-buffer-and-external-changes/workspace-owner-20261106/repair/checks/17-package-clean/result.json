@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "cargo",
+    "clean",
+    "--locked",
+    "--offline",
+    "--target-dir",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target",
+    "-p",
+    "durio-platform"
+  ],
+  "exitCode": 0,
+  "finishedAt": "2026-11-06T16:35:10.711118+00:00"
+}

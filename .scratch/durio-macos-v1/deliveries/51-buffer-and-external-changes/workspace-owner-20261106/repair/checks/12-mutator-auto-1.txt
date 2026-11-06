@@ -1,0 +1,116 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.metrics/mutate/editorView.edn
+KILLED    apps/desktop/src/editorView.ts:376 !== -> ===
+KILLED    apps/desktop/src/editorView.ts:799 === -> !==
+KILLED    apps/desktop/src/editorView.ts:841 !== -> ===
+KILLED    apps/desktop/src/editorView.ts:844 !== -> ===
+KILLED    apps/desktop/src/editorView.ts:968 !== -> ===
+KILLED    apps/desktop/src/editorView.ts:987 !== -> ===
+KILLED    apps/desktop/src/editorView.ts:987 || -> &&
+KILLED    apps/desktop/src/editorView.ts:987 delete !
+KILLED    apps/desktop/src/editorView.ts:1049 === -> !==
+KILLED    apps/desktop/src/editorView.ts:1087 !== -> ===
+KILLED    apps/desktop/src/editorView.ts:1087 || -> &&
+KILLED    apps/desktop/src/editorView.ts:1087 delete !
+SURVIVED  apps/desktop/src/editorView.ts:1087 false -> true
+KILLED    apps/desktop/src/editorView.ts:1143 ?. -> .
+KILLED    apps/desktop/src/editorView.ts:1143 === -> !==
+Function           Namespace   Killed  Survived  Uncovered  Sites   Score
+-------------------------------------------------------------------------
+activeView         editorView       0         0          0      9    n/a
+admit              editorView       0         0          0     12    n/a
+apply              editorView       0         0          0      8    n/a
+askSend            editorView       0         0          0      4    n/a
+baseName           editorView       0         0          0      2    n/a
+carry              editorView       0         0          0      9    n/a
+chooseSend         editorView       0         0          0      3    n/a
+closeHostGate      editorView       0         0          0      2    n/a
+closeTab           editorView       0         0          0      1    n/a
+compare            editorView       0         0          0      3    n/a
+compareView        editorView       0         0          0      3    n/a
+currentTab         editorView       0         0          0      8    n/a
+drift              editorView       0         0          0      4    n/a
+editable           editorView       0         0          0      3    n/a
+editorMode         editorView       0         0          0     10    n/a
+encodingText       editorView       0         0          0      2    n/a
+externalOf         editorView       0         0          0      1    n/a
+externalView       editorView       0         0          0      1    n/a
+fail               editorView       0         0          0      1    n/a
+fileEvent          editorView       0         0          0      3    n/a
+fileProblemText    editorView       0         0          0      0    n/a
+find               editorView       0         0          0      1    n/a
+follow             editorView       0         0          0      1    n/a
+followEditor       editorView       0         0          0      6    n/a
+forget             editorView       0         0          0      6    n/a
+formatSize         editorView       0         0          0      8    n/a
+fresh              editorView       0         0          0      2    n/a
+gateEvent          editorView       0         0          0      2    n/a
+gateSaveAs         editorView       0         0          0      3    n/a
+headerView         editorView       0         0          0      8    n/a
+hostGateView       editorView       0         0          0      3    n/a
+isDirty            editorView       0         0          0     15    n/a
+languageFor        editorView       0         0          0     12    n/a
+loaded             editorView       0         0          0      4    n/a
+modelPlan          editorView       0         0          0      4    n/a
+moveTab            editorView       0         0          0      8    n/a
+moved              editorView       0         0          0      5    n/a
+navigate           editorView       0         0          0      9    n/a
+nonTextView        editorView       0         0          0      5    n/a
+noticeView         editorView       0         0          0      1    n/a
+openFile           editorView       0         0          0      2    n/a
+overwrite          editorView       0         0          0      0    n/a
+overwriteBase      editorView       0         0          0      6    n/a
+patch              editorView       0         0          0      1    n/a
+persist            editorView       0         0          0      8    n/a
+problemsView       editorView       0         0          0      1    n/a
+readOnlyText       editorView       0         0          0      0    n/a
+recoveryView       editorView       0         0          0      9    n/a
+redraft            editorView       0         0          0      1    n/a
+refusalText        editorView       0         0          0      0    n/a
+reloadChanged      editorView       0         0          0      2    n/a
+reloadTab          editorView       0         0          0     16    n/a
+removeTab          editorView       0         0          0      6    n/a
+removed            editorView       0         0          0      0    n/a
+resolveClose       editorView       0         0          0      5    n/a
+resolveHostGate    editorView       0         0          0      8    n/a
+resolveSend        editorView       0         0          0      5    n/a
+restore            editorView       0         0          0      6    n/a
+revealTarget       editorView       0         0          0      4    n/a
+saveAsFrom         editorView       0         0          0      0    n/a
+saveAsProblem      editorView       0         0          0      0    n/a
+saveProblem        editorView       0         0          0      2    n/a
+saveRequest        editorView       0         0          0      2    n/a
+saveTab            editorView       0         0          0     14    n/a
+send               editorView       0         0          0      4    n/a
+sendGateView       editorView       0         0          0      1    n/a
+sendSaveAs         editorView       0         0          0      1    n/a
+sendTask           editorView       0         0          0      0    n/a
+short              editorView       0         0          0      2    n/a
+shownName          editorView       0         0          0      1    n/a
+spec               editorView       0         0          0      0    n/a
+stateText          editorView       0         0          0      0    n/a
+statusItems        editorView       0         0          0      5    n/a
+statusOf           editorView       0         0          0      0    n/a
+syncOf             editorView       0         0          0      2    n/a
+syncView           editorView       0         0          0      1    n/a
+tabMark            editorView       0         0          0      2    n/a
+tabsView           editorView       0         0          0      1    n/a
+textOf             editorView       0         0          0      1    n/a
+unadoptedSaveAs    editorView       0         0          0      2    n/a
+unsavedTabs        editorView       0         0          0      1    n/a
+unsavedUnder       editorView       0         0          0      0    n/a
+update             editorView       0         0          0      0    n/a
+verify             editorView       0         0          0      6    n/a
+within             editorView       0         0          0      2    n/a
+workspaceChanged   editorView       0         0          0      0    n/a
+workspaceKey       editorView       0         0          0      3    n/a
+writeFailedText    editorView       0         0          0      3    n/a
+saveAll            editorView       3         1          0      6  75.0%
+attach             editorView       2         0          0      7 100.0%
+decide             editorView       1         0          0      3 100.0%
+discardDraft       editorView       1         0          0      5 100.0%
+prepareHostWrite   editorView       2         0          0     12 100.0%
+read               editorView       1         0          0      4 100.0%
+saveAsAt           editorView       3         0          0     10 100.0%
+unsavedInWorkspace editorView       1         0          0      1 100.0%
+-------------------------------------------------------------------------
+Total                              14         1          0    376   93.3%

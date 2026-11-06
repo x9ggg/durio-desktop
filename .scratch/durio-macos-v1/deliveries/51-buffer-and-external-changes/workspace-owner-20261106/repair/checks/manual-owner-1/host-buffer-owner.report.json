@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/baseline/receipt.json",
+    "sha256": "af5b0d8d39056b8b6cc0b6df41bc022755628983425902e33c2bd96a3182a8d7"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-51-workspace-owner/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/host-buffer-owner/receipt.json",
+    "sha256": "ab478c80cfa9f370090079551b6d8ff276f41d21943a04914b840ec504becc35"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/workspace-owner-20261106/repair/checks/manual-owner-1/source/editorView.ts"
+  ],
+  "failureContains": [
+    "without its owned buffer the host request must keep waiting"
+  ],
+  "killedBy": [
+    "a host gate for one Workspace cannot save or discard a buffer owned by another Workspace"
+  ]
+}

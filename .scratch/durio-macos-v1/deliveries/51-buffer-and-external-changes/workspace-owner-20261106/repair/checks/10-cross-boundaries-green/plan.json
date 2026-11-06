@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=^(changing Workspace during a host-gate save stops before saving another buffer or answering the old request|a disk check from an old Workspace cannot reload a new owner buffer at the same path and base)$",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/editorView.ts",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "expectedTests": [
+    "changing Workspace during a host-gate save stops before saving another buffer or answering the old request",
+    "a disk check from an old Workspace cannot reload a new owner buffer at the same path and base"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; fixed Node 26.13.0; synthetic existing controller bench; no Rust/native/data/credentials/model"
+}

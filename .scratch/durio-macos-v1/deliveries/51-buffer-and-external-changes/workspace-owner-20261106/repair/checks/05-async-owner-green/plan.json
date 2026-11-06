@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=^(a late draft acknowledgement cannot mark a new buffer at the same path as drafted|a late save cannot change the base or delete the draft of a new Workspace buffer at the same path|a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice|save as into the selected Workspace captures its owner before deleting the old draft)$",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/editorView.ts",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "expectedTests": [
+    "a late draft acknowledgement cannot mark a new buffer at the same path as drafted",
+    "a late save cannot change the base or delete the draft of a new Workspace buffer at the same path",
+    "a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice",
+    "save as into the selected Workspace captures its owner before deleting the old draft"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; fixed Node 26.13.0; synthetic existing controller bench; no Rust/native/data/credentials/model"
+}
