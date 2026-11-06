@@ -10,3 +10,6 @@
 - `checks/02-exact-publication-green` 的新增 4 项通过；因最终发布操作改变，再通过同一证据入口执行原 12 项与新增 4 项，`checks/03-canonical-green` 为 16/16 PASS，无 skip／TODO、signal、timeout 或输入漂移。原 12 项测试文件和历史 receipts 未改，仍保留其原来源；新 canonical receipt 绑定当前合并来源和修复后的实际脚本字节。
 - 对新 JavaScript 夹具及 Bash 脚本实际执行 crapper、dryer、mutator，见 `checks/04-crapper`、`05-dryer`、`06-mutator`。crapper `--no-coverage` 输出空函数表（本夹具使用回调，未产出逐函数分数）；dryer 输出 `No source files to analyze.`；mutator `--scan` 跳过测试文件并输出 `No source files to mutate.`。Bash 不受三工具支持，JS 夹具没有可报告的 CRAP／重复度／自动变异结论；命令 receipt 的 PASS 只表示工具正常完成，不表示指标达标或变异全杀。
 - `/bin/bash -n`、pinned Node `--check` 和显式 Prettier `--check --ignore-path /dev/null` 针对新增夹具均通过。没有产品实现、共享工具或依赖声明变更，因此未启动全量 `pnpm check`、Rust、GUI、模型、Keychain、签名、TCC 或真实开发数据访问。
+- 正常本地代码提交 `9aa0048396b84c02b68b78046b47dafb4c34de36` 固定最小发布修复、新测试、RED／GREEN 和来源归档；正常 pre-commit 回读为 `SKIP / no maintained content to check`，逐项列出了按仓库约定排除的交付文档，没有绕过 hook、包装 commit 为检查证据或启动产品检查。差异空白检查只排除原始 stdout／stderr，未改它们的字节。
+- 更新 76 责任票的后续修复记录和日期，保留 open、未认领、原依赖和 pending 同步状态；README／SYNC／map 的集成索引归协调者维护，本树不改。增加 `candidate-source.json` 验证 canonical receipt 的三项输入与代码提交及当前文件一致，复用已通过确定性检查，不因文档收尾重跑行为测试。
+- `checks/07-maintained-docs` 经项目 `docs:check` 相同的 `documents.mjs` 入口显式检查 76 责任票，结果 PASS，实际 `checked` 正好 1 份维护文档；没有把交付归档的 excluded 当作通过。再次核对 8 份原 RED 来源文件及旧 12 项夹具哈希均未改变。代码提交后的修改仅含交付记录、来源绑定和 76 责任票，收尾文档提交继续使用正常 hook。
