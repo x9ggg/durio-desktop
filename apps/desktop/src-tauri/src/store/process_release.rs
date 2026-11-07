@@ -8,11 +8,12 @@ use durio_protocol::supervisor::ProcessCollection;
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::Deserialize;
 
-use super::CoreStore;
 use super::batches::parse_json;
 use super::recovery::UNSETTLED_WRITERS;
+use super::{CoreStore, checkpoint_root};
 use crate::baseline::Capture;
 use crate::shared::now_millis;
+use crate::workspace_files::RegisteredRoot;
 
 /// 快照也保留 SQL binding 内的交出/结局时刻；这里只投影 UI 所需部分，不从缺失字段推造事实。
 #[derive(Deserialize)]
@@ -60,7 +61,7 @@ impl CoreStore {
     pub fn confirm_process_release(
         &mut self,
         request: &ConfirmProcessRelease,
-        capture: impl Fn(&str) -> Result<Capture, String>,
+        capture: impl Fn(&RegisteredRoot) -> Result<Capture, String>,
     ) -> Result<ProcessRecovery, String> {
         let note = explanation(request)?;
         let tx = self.conn.transaction().map_err(unrecorded)?;
@@ -74,7 +75,7 @@ fn record_confirmation(
     tx: &Transaction<'_>,
     request: &ConfirmProcessRelease,
     note: &str,
-    capture: &impl Fn(&str) -> Result<Capture, String>,
+    capture: &impl Fn(&RegisteredRoot) -> Result<Capture, String>,
 ) -> Result<ProcessRecovery, String> {
     let item = required(tx, &request.recovery_id)?;
     validate(&item, request, note)?;
@@ -127,14 +128,14 @@ fn validate(
 fn settle_results(
     tx: &Transaction<'_>,
     run_id: &str,
-    capture: &impl Fn(&str) -> Result<Capture, String>,
+    capture: &impl Fn(&RegisteredRoot) -> Result<Capture, String>,
 ) -> Result<(), String> {
     if pending_writers(tx, run_id)? {
         return Ok(());
     }
     for (id, root) in missing_results(tx, run_id)? {
         let captured = capture(&root)?;
-        super::review::insert_result(tx, &id, &root, &captured).map_err(unrecorded)?;
+        super::review::insert_result(tx, &id, &root.path, &captured).map_err(unrecorded)?;
     }
     Ok(())
 }
@@ -143,12 +144,17 @@ fn pending_writers(tx: &Transaction<'_>, run_id: &str) -> Result<bool, String> {
     tx.query_row(&format!("WITH writer(run_id) AS ({UNSETTLED_WRITERS}) SELECT EXISTS (SELECT 1 FROM writer WHERE run_id = ?1)"), [run_id], |r| r.get(0)).map_err(unrecorded)
 }
 
-fn missing_results(tx: &Transaction<'_>, run_id: &str) -> Result<Vec<(String, String)>, String> {
-    let batches = tx.prepare("SELECT b.id, k.root_path FROM change_batch b JOIN code_checkpoint k ON k.id = b.baseline_id
+fn missing_results(
+    tx: &Transaction<'_>,
+    run_id: &str,
+) -> Result<Vec<(String, RegisteredRoot)>, String> {
+    let batches = tx.prepare("SELECT b.id, k.root_path, w.root_volume, w.root_object
+        FROM change_batch b JOIN code_checkpoint k ON k.id = b.baseline_id
+        LEFT JOIN workspace w ON w.id = b.workspace_id AND w.root_path = k.root_path
         WHERE b.run_id = ?1 AND b.state IN ('open', 'released')
           AND NOT EXISTS (SELECT 1 FROM checkpoint_gap g WHERE g.checkpoint_id = b.baseline_id)
           AND NOT EXISTS (SELECT 1 FROM change_batch_result r WHERE r.batch_id = b.id) ORDER BY b.rowid")
-        .map_err(unrecorded)?.query_map([run_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        .map_err(unrecorded)?.query_map([run_id], |r| Ok((r.get(0)?, checkpoint_root(r, 1, 2)?)))
         .map_err(unrecorded)?.collect::<rusqlite::Result<Vec<_>>>().map_err(unrecorded)?;
     Ok(batches)
 }

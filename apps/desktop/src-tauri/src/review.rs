@@ -13,22 +13,27 @@
 //!   出自 Agent（shell 命令期间的外部写入无法与之区分）。
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, AcceptRefusal, AcceptScope, Acceptance, BatchResult, BatchReview,
-    ChangeKind, ChangeSource, DiffSide, DiskObject, FileDiff, NotTextReason, ObjectVersion,
-    ProtectionGap, ReviewFile, ReviewState, StaleFile,
+    ChangeKind, ChangeSource, DiffSide, DiskObject, FileDiff, GapReason, NotTextReason,
+    ObjectVersion, ProtectionGap, ReviewFile, ReviewState, StaleFile,
 };
+use rustix::fs::{FileType, Stat};
 use sha2::{Digest, Sha256};
 
 use crate::baseline;
 use crate::blob_store::{BlobStore, hex};
 use crate::redact::Redactor;
-use crate::store::{BaselineObject, CoreStore, RestoredWrite, ReviewBatch, WrittenSave};
+use crate::store::{
+    BaselineEntry, BaselineObject, CoreStore, RestoredWrite, ReviewBatch, WrittenSave,
+};
+use crate::workspace_files::{
+    Directory, EntryAt, ObjectIdentity, RegisteredRoot, missing_parent, require_version,
+};
 
 /// Inline Diff 按文本比较的上限；更大的文件只比较版本。
 const DIFF_BYTES: usize = 5 * 1024 * 1024;
@@ -38,32 +43,35 @@ pub fn record_result(
     store: &Mutex<CoreStore>,
     blobs: &BlobStore,
     batch_id: &str,
-    root: &Path,
     secrets: &Redactor,
 ) -> Result<(), String> {
-    if !result_needed(store, batch_id)? {
+    let Some(root) = pending_result_root(store, batch_id)? else {
         return Ok(());
-    }
-    let captured = baseline::capture(root, secrets, blobs, &|_| {})
+    };
+    let captured = baseline::capture_workspace(&root, secrets, blobs, &|_| {})
         .map_err(|e| format!("批次结果内容保存失败：{e}"))?;
     CoreStore::lock(store)?
-        .record_batch_result(batch_id, &root.to_string_lossy(), &captured)
+        .record_batch_result(batch_id, &root.path, &captured)
         .map(drop)
         .map_err(|e| format!("批次结果没能记下：{e}"))
 }
 
-fn result_needed(store: &Mutex<CoreStore>, batch_id: &str) -> Result<bool, String> {
+fn pending_result_root(
+    store: &Mutex<CoreStore>,
+    batch_id: &str,
+) -> Result<Option<RegisteredRoot>, String> {
     let store = CoreStore::lock(store)?;
     if store
         .batch_has_unsettled_writers(batch_id)
-        .map_err(|e| format!("没能核对批次写入者的收束状态：{e}"))?
+        .map_err(unread)?
     {
         return Err("写入者收束尚未确认，批次结果继续等待核对".into());
     }
-    Ok(store
+    let batch = store
         .review_batch(batch_id)
         .map_err(unread)?
-        .is_none_or(|batch| batch.result.is_none()))
+        .ok_or("不是可审阅的批次")?;
+    Ok(batch.result.is_none().then_some(batch.root))
 }
 
 /// 审阅的宿主入口。
@@ -81,6 +89,7 @@ pub(crate) struct Change {
     pub(crate) baseline_path: String,
     pub(crate) baseline: ObjectVersion,
     pub(crate) result: Option<ObjectVersion>,
+    pub(crate) result_identity: Option<ObjectIdentity>,
 }
 
 /// 已收束批次的记录，从核心库一次读出：结果捕获时间、改动、接受，以及各改动路径上的用户保存与恢复写入。
@@ -132,7 +141,7 @@ impl Review {
             state: row.state,
             opened_at: row.opened_at,
             baseline_id: row.baseline_id,
-            root_path: row.root_path,
+            root_path: row.root.path,
             files,
         })
     }
@@ -150,7 +159,7 @@ impl Review {
             batch_id: batch_id.to_owned(),
             path: path.to_owned(),
             baseline: self.baseline_side(&row.baseline_id, change),
-            current: current_side(Path::new(&row.root_path), path),
+            current: current_side(&row.root.open(), path),
         })
     }
 
@@ -207,7 +216,7 @@ impl Review {
         let Some(settled) = self.settled(&row)? else {
             return Ok(Err(AcceptRefusal::NotSettled));
         };
-        let stale = stale_files(Path::new(&row.root_path), &settled, request);
+        let stale = stale_files(&row.root.open(), &settled, request);
         Ok(stale.map(|stale| (row, stale)))
     }
 
@@ -221,7 +230,7 @@ impl Review {
         let Some((changes, captured_at)) = batch_changes(&store, row)? else {
             return Ok(None);
         };
-        let root = Path::new(&row.root_path);
+        let root = Path::new(&row.root.path);
         let writes = changes
             .iter()
             .map(|c| {
@@ -262,8 +271,8 @@ pub(crate) fn batch_changes(
         return Ok(None);
     }
     let changes = changes(
-        versions(store.checkpoint_objects(&row.baseline_id).map_err(unread)?),
-        versions(store.checkpoint_objects(result_id).map_err(unread)?),
+        recorded_versions(store.checkpoint_objects(&row.baseline_id).map_err(unread)?),
+        recorded_versions(store.checkpoint_objects(result_id).map_err(unread)?),
         store.checkpoint_gaps(result_id).map_err(unread)?,
     );
     Ok(Some((changes, *captured_at)))
@@ -271,13 +280,13 @@ pub(crate) fn batch_changes(
 
 /// 审阅中的各文件：此刻的磁盘版本、来源标示与审阅状态。
 fn files(row: &ReviewBatch, settled: &Settled) -> Vec<ReviewFile> {
-    let root = Path::new(&row.root_path);
+    let root = row.root.open();
     settled
         .changes
         .iter()
         .zip(&settled.writes)
         .map(|(change, writes)| {
-            let current = disk(root, &change.path);
+            let current = disk(&root, &change.path);
             let window = (row.opened_at, settled.captured_at);
             let accepted: Vec<_> = settled
                 .acceptances
@@ -301,7 +310,7 @@ fn files(row: &ReviewBatch, settled: &Settled) -> Vec<ReviewFile> {
 /// 接受前的核对：请求的每个文件都是本批次已确认结果的改动；整批接受须包含全部改动。返回展示版本已不是
 /// 此刻磁盘版本（或整批接受时没有展示）的文件；不能接受时为拒绝原因。
 fn stale_files(
-    root: &Path,
+    root: &io::Result<Directory>,
     settled: &Settled,
     request: &AcceptChanges,
 ) -> Result<Vec<StaleFile>, AcceptRefusal> {
@@ -363,10 +372,24 @@ fn accepted_change<'a>(settled: &'a Settled, path: &str) -> Result<&'a Change, A
 }
 
 /// 检查点对象按路径的版本。
-fn versions(objects: Vec<(String, BaselineObject)>) -> BTreeMap<String, ObjectVersion> {
+#[derive(Debug)]
+struct RecordedVersion {
+    version: ObjectVersion,
+    identity: Option<ObjectIdentity>,
+}
+
+fn recorded_versions(objects: Vec<(String, BaselineEntry)>) -> BTreeMap<String, RecordedVersion> {
     objects
         .into_iter()
-        .map(|(path, object)| (path, version_of(object)))
+        .map(|(path, entry)| {
+            (
+                path,
+                RecordedVersion {
+                    version: version_of(entry.object),
+                    identity: entry.identity,
+                },
+            )
+        })
         .collect()
 }
 
@@ -384,8 +407,8 @@ fn version_of(object: BaselineObject) -> ObjectVersion {
 /// 基线与结果的差异（按路径排序）。结果中没能保护的路径记为未确认；其余按有无与版本比较，再把一一对应的
 /// 「删除＋内容相同的创建」合为重命名。
 fn changes(
-    baseline: BTreeMap<String, ObjectVersion>,
-    result: BTreeMap<String, ObjectVersion>,
+    baseline: BTreeMap<String, RecordedVersion>,
+    result: BTreeMap<String, RecordedVersion>,
     gaps: Vec<ProtectionGap>,
 ) -> Vec<Change> {
     let gaps: BTreeMap<_, _> = gaps.into_iter().map(|g| (g.path, g.reason)).collect();
@@ -397,8 +420,9 @@ fn changes(
     let changes = paths
         .into_iter()
         .filter_map(|path| {
-            let before = baseline.get(path).cloned().unwrap_or(ObjectVersion::Absent);
-            let (kind, after) = match gaps.get(path) {
+            let before = recorded_version(baseline.get(path));
+            let recorded = result.get(path);
+            let (kind, after) = match covering_gap(&gaps, path) {
                 Some(reason) => (
                     ChangeKind::Unconfirmed {
                         reason: reason.clone(),
@@ -406,7 +430,7 @@ fn changes(
                     None,
                 ),
                 None => {
-                    let after = result.get(path).cloned().unwrap_or(ObjectVersion::Absent);
+                    let after = recorded_version(recorded);
                     (change_kind(&before, &after)?, Some(after))
                 }
             };
@@ -416,10 +440,22 @@ fn changes(
                 baseline_path: path.clone(),
                 baseline: before,
                 result: after,
+                result_identity: recorded.and_then(|object| object.identity),
             })
         })
         .collect();
     pair_renames(changes)
+}
+
+fn recorded_version(object: Option<&RecordedVersion>) -> ObjectVersion {
+    object.map_or(ObjectVersion::Absent, |object| object.version.clone())
+}
+
+fn covering_gap<'a>(gaps: &'a BTreeMap<String, GapReason>, path: &str) -> Option<&'a GapReason> {
+    Path::new(path)
+        .ancestors()
+        .filter_map(Path::to_str)
+        .find_map(|path| gaps.get(if path.is_empty() { "." } else { path }))
 }
 
 fn change_kind(before: &ObjectVersion, after: &ObjectVersion) -> Option<ChangeKind> {
@@ -559,59 +595,129 @@ fn saved_path(root: &Path, rel: &str) -> String {
     root.join(rel).display().to_string()
 }
 
-pub(crate) fn disk(root: &Path, rel: &str) -> DiskObject {
-    match read_object(root, rel) {
-        Ok((version, _)) => DiskObject::Read { version },
-        Err(detail) => DiskObject::Unreadable { detail },
+pub(crate) struct Observed {
+    pub(crate) disk: DiskObject,
+    pub(crate) stat: Option<Stat>,
+}
+
+impl Observed {
+    pub(crate) fn identity(&self) -> Option<ObjectIdentity> {
+        self.stat.as_ref().map(ObjectIdentity::from)
     }
 }
 
-/// Workspace 中 `rel` 处此刻的对象及（文件的）内容。不跟随链接，上级目录也不：上级不是目录时，此处没有对象。
-fn read_object(root: &Path, rel: &str) -> Result<(ObjectVersion, Option<Vec<u8>>), String> {
-    let Some((meta, path)) = object_at(root, rel).map_err(|e| e.to_string())? else {
-        return Ok((ObjectVersion::Absent, None));
+fn observed(result: Result<Contents, String>) -> Observed {
+    match result {
+        Ok(contents) => Observed {
+            disk: DiskObject::Read {
+                version: contents.version,
+            },
+            stat: contents.stat,
+        },
+        Err(detail) => Observed {
+            disk: DiskObject::Unreadable { detail },
+            stat: None,
+        },
+    }
+}
+
+pub(crate) fn disk(root: &io::Result<Directory>, rel: &str) -> DiskObject {
+    observe(root, rel).disk
+}
+
+pub(crate) fn observe(root: &io::Result<Directory>, rel: &str) -> Observed {
+    observed(read_object(root, rel))
+}
+
+pub(crate) fn observe_at(at: &EntryAt<'_>) -> Observed {
+    observed(read_at(at))
+}
+
+struct Contents {
+    version: ObjectVersion,
+    bytes: Option<Vec<u8>>,
+    stat: Option<Stat>,
+}
+
+impl Contents {
+    fn absent() -> Self {
+        Self {
+            version: ObjectVersion::Absent,
+            bytes: None,
+            stat: None,
+        }
+    }
+}
+
+/// 上级已被删除或换成非目录时，此处没有对象。恢复写入另外要求能打开并确认实际父目录。
+fn read_object(root: &io::Result<Directory>, rel: &str) -> Result<Contents, String> {
+    let root = root.as_ref().map_err(ToString::to_string)?;
+    match root.at(rel) {
+        Ok(at) => read_at(&at),
+        Err(error) if missing_parent(&error) => Ok(Contents::absent()),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+fn read_at(at: &EntryAt<'_>) -> Result<Contents, String> {
+    let Some(stat) = at.stat().map_err(|error| error.to_string())? else {
+        return Ok(Contents::absent());
     };
-    let file_type = meta.file_type();
-    if file_type.is_dir() {
-        Ok((ObjectVersion::Directory, None))
-    } else if file_type.is_symlink() {
-        let target = fs::read_link(&path).map_err(|e| e.to_string())?;
-        let target = target.to_str().ok_or("链接目标不是 UTF-8")?.to_owned();
-        Ok((ObjectVersion::Symlink { target }, None))
-    } else if file_type.is_file() {
-        let bytes = fs::read(&path).map_err(|e| e.to_string())?;
-        let sha256 = hex(&Sha256::digest(&bytes));
-        let size = bytes.len() as u64;
-        Ok((ObjectVersion::File { sha256, size }, Some(bytes)))
-    } else {
-        Err("不支持的特殊文件".to_owned())
+    let (version, bytes) = current_version(at, &stat)?;
+    let latest = at.stat().map_err(|error| error.to_string())?;
+    require_version(&stat, latest.as_ref()).map_err(|error| error.to_string())?;
+    Ok(Contents {
+        version,
+        bytes,
+        stat: Some(stat),
+    })
+}
+
+fn current_version(
+    at: &EntryAt<'_>,
+    stat: &Stat,
+) -> Result<(ObjectVersion, Option<Vec<u8>>), String> {
+    match FileType::from_raw_mode(stat.st_mode) {
+        FileType::Directory => Ok((ObjectVersion::Directory, None)),
+        FileType::Symlink => {
+            let target = at
+                .parent
+                .read_link(at.name)
+                .map_err(|error| error.to_string())?;
+            let target = target
+                .to_str()
+                .map_err(|_| "链接目标不是 UTF-8")?
+                .to_owned();
+            Ok((ObjectVersion::Symlink { target }, None))
+        }
+        FileType::RegularFile => {
+            let size = stat.st_size as u64;
+            if size > baseline::MAX_FILE_BYTES {
+                return Err("文件超出代码检查点的单文件上限".into());
+            }
+            let bytes = at
+                .parent
+                .read_file(at.name, stat, baseline::MAX_FILE_BYTES)
+                .map_err(|error| error.to_string())?;
+            let sha256 = hex(&Sha256::digest(&bytes));
+            Ok((ObjectVersion::File { sha256, size }, Some(bytes)))
+        }
+        _ => Err("不支持的特殊文件".to_owned()),
     }
 }
 
-fn object_at(root: &Path, rel: &str) -> io::Result<Option<(fs::Metadata, PathBuf)>> {
-    let mut at = root.to_path_buf();
-    let mut parts = rel.split('/').peekable();
-    while let Some(part) = parts.next() {
-        at.push(part);
-        let meta = match fs::symlink_metadata(&at) {
-            Ok(meta) => meta,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
-            Err(e) => return Err(e),
-        };
-        if parts.peek().is_none() {
-            return Ok(Some((meta, at)));
-        }
-        if !meta.is_dir() {
-            return Ok(None);
-        }
-    }
-    Ok(None)
-}
-
-fn current_side(root: &Path, rel: &str) -> DiffSide {
+fn current_side(root: &io::Result<Directory>, rel: &str) -> DiffSide {
     match read_object(root, rel) {
-        Ok((version, Some(bytes))) => text_side(version, bytes),
-        Ok((version, None)) => object_side(version),
+        Ok(Contents {
+            version,
+            bytes: Some(bytes),
+            ..
+        }) => text_side(version, bytes),
+        Ok(Contents {
+            version,
+            bytes: None,
+            ..
+        }) => object_side(version),
         Err(detail) => DiffSide::Unreadable { detail },
     }
 }

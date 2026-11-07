@@ -17,25 +17,30 @@
 //!   先告诉 Provider 哪些路径已恢复（[`provider_notice`]）。预检与写入之间仍可能有外部写入竞争：每项写入前的
 //!   核对缩小但不消除这个窗口，也不是跨文件事务。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+#[cfg(test)]
 use std::fs;
+use std::fs::File;
 use std::io;
-use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use durio_protocol::app::{
-    AcceptScope, ChangeKind, ConflictChoice, DiskObject, ObjectVersion, RestoreChanges,
+    AcceptScope, ChangeKind, ConflictChoice, DiskObject, GapReason, ObjectVersion, RestoreChanges,
     RestoreConflict, RestoreItemOutcome, RestoreOutcome, RestoreRecord, RestoreRefusal,
 };
 use futures_util::FutureExt;
+use rustix::fs::{self as at_fs, AtFlags, FileType, Mode, OFlags, RawMode, RenameFlags, Stat};
 
 use crate::baseline;
 use crate::blob_store::BlobStore;
 use crate::buffers::Buffers;
-use crate::review::{self, Change, disk};
+use crate::review::{self, Change, Observed, disk, observe, observe_at};
 use crate::store::{BaselineObject, CoreStore, NewRestoreItem, ReviewBatch};
+use crate::workspace_files::{
+    Directory, EntryAt, ObjectIdentity, RegisteredRoot, missing_parent, require_version,
+};
 use crate::write_lease::{WriteCoordinator, WriteScope};
 
 #[cfg(test)]
@@ -96,20 +101,52 @@ struct Planned {
     /// 恢复前依据：预检时此刻磁盘上的对象。
     before: DiskObject,
     /// 能做时的动作；不能时为冲突。
+    action: Result<Located, RestoreConflict>,
+}
+
+struct Candidate<'a> {
+    change: &'a Change,
+    before: DiskObject,
     action: Result<Action, RestoreConflict>,
 }
+
+struct Located {
+    action: Action,
+    parent: Parent,
+    rename_source: Option<Parent>,
+}
+
+#[derive(Clone, Copy)]
+enum Parent {
+    Existing(ObjectIdentity),
+    Rebuilt,
+}
+
+enum RebuildPlan {
+    Pending,
+    Eligible,
+}
+
+type RebuildPlans = BTreeMap<String, RebuildPlan>;
+type RebuiltDirectories = BTreeMap<String, ObjectIdentity>;
 
 impl Planned {
     /// 实际写入的路径（重命名时是原路径）。
     fn written(&self) -> &str {
-        match &self.action {
-            Ok(Action::Move { from, .. }) => from,
-            _ => &self.change.path,
-        }
+        written_path(
+            &self.change.path,
+            self.action.as_ref().ok().map(|located| &located.action),
+        )
     }
 
     fn removes(&self) -> bool {
-        matches!(self.action, Ok(Action::Remove))
+        matches!(
+            self.action,
+            Ok(Located {
+                action: Action::Remove,
+                ..
+            })
+        )
     }
 
     fn target(&self) -> ObjectVersion {
@@ -150,15 +187,13 @@ impl Restore {
             Ok(admitted) => admitted,
             Err(reason) => return Ok(RestoreOutcome::Refused { reason }),
         };
-        let root = PathBuf::from(&row.root_path);
-        let plan = self.preflight(&row, &root, &changes);
+        let plan = self.preflight(&row, &changes);
         let plan = if held(&plan, request.on_conflict) {
             plan
         } else {
-            self.gated(&row, &workspace_id, &root, &changes, plan)
-                .await?
+            self.gated(&row, &workspace_id, &changes, plan).await?
         };
-        let record = self.carry_out(&row, request, &root, plan)?;
+        let record = self.carry_out(&row, request, plan)?;
         Ok(RestoreOutcome::Done { restore: record })
     }
 
@@ -192,7 +227,6 @@ impl Restore {
         &self,
         row: &ReviewBatch,
         workspace_id: &str,
-        root: &Path,
         changes: &[Change],
         plan: Vec<Planned>,
     ) -> Result<Vec<Planned>, String> {
@@ -202,14 +236,14 @@ impl Restore {
             .flat_map(|p| [p.written(), p.change.path.as_str()])
             .collect::<BTreeSet<_>>()
             .into_iter()
-            .map(|rel| root.join(rel).display().to_string())
+            .map(|rel| Path::new(&row.root.path).join(rel).display().to_string())
             .collect();
         let choice = self
             .buffers
             .before_overwrite(workspace_id, None, &targets)
             .await?;
         Ok(match choice {
-            Some(_) => self.preflight(row, root, changes),
+            Some(_) => self.preflight(row, changes),
             None => plan,
         })
     }
@@ -231,11 +265,7 @@ impl Restore {
         if let Some(run_id) = store.unsettled_run(&workspace_id).map_err(unread)? {
             return Ok(Err(RestoreRefusal::StopPending { run_id }));
         }
-        let identity = store
-            .workspace_root(&workspace_id)
-            .map_err(unread)?
-            .and_then(|(_, identity)| identity);
-        let scope = WriteScope::new(&row.root_path, identity);
+        let scope = WriteScope::new(&row.root.path, row.root.identity);
         Ok(Ok((row, workspace_id, scope)))
     }
 
@@ -264,74 +294,51 @@ impl Restore {
             .ok_or_else(|| RestoreRefusal::NotInBatch { path: path.clone() }))
     }
 
-    /// 逐项预检（见模块说明），再核对上级目录与新建目录中的其他内容。
-    fn preflight(&self, row: &ReviewBatch, root: &Path, changes: &[Change]) -> Vec<Planned> {
-        let mut plan: Vec<Planned> = changes
+    /// Check versions first, then place writes in parent-before-child order.
+    fn preflight(&self, row: &ReviewBatch, changes: &[Change]) -> Vec<Planned> {
+        let root = row.root.open();
+        let mut candidates: Vec<_> = changes
             .iter()
             .map(|change| {
-                let before = disk(root, &change.path);
-                let action = self.check(row, root, change, &before);
-                Planned {
-                    change: change.clone(),
-                    before,
+                let before = observe(&root, &change.path);
+                let action = self.check(row, &root, change, &before);
+                Candidate {
+                    change,
+                    before: before.disk,
                     action,
                 }
             })
             .collect();
-        let rebuilt: BTreeSet<String> = plan
+        candidates.sort_by(|a, b| a.written().cmp(b.written()));
+        let leaving = candidates
             .iter()
-            .filter(|p| matches!(p.action, Ok(Action::Put(Material::Directory { .. }))))
+            .filter(|p| matches!(p.action, Ok(Action::Remove | Action::Move { .. })))
             .map(|p| p.change.path.clone())
             .collect();
-        let leaving: BTreeSet<String> = plan
+        let mut rebuilds = changes
             .iter()
-            .filter(|p| p.removes() || matches!(p.action, Ok(Action::Move { .. })))
-            .map(|p| p.change.path.clone())
+            .filter(|change| change.baseline == ObjectVersion::Directory)
+            .map(|change| (change.path.clone(), RebuildPlan::Pending))
             .collect();
-        for item in plan.iter_mut().filter(|p| p.action.is_ok()) {
-            if let Some(conflict) = placement(root, item, &rebuilt, &leaving) {
-                item.action = Err(conflict);
-            }
-        }
-        plan
+        candidates
+            .into_iter()
+            .map(|candidate| candidate.locate(&root, &mut rebuilds, &leaving))
+            .collect()
     }
 
     /// 一项的版本、占用与材料核对。
     fn check(
         &self,
         row: &ReviewBatch,
-        root: &Path,
+        root: &io::Result<Directory>,
         change: &Change,
-        before: &DiskObject,
+        before: &Observed,
     ) -> Result<Action, RestoreConflict> {
-        if let ChangeKind::Unconfirmed { reason } = &change.kind {
-            let reason = reason.clone();
-            return Err(RestoreConflict::Unconfirmed { reason });
-        }
-        let result = change.result.as_ref().expect("已确认的改动有结果版本");
-        if *before
-            != (DiskObject::Read {
-                version: result.clone(),
-            })
-        {
-            return Err(RestoreConflict::ChangedSince {
-                now: before.clone(),
-            });
-        }
+        confirmed_version(change, before)?;
         match &change.kind {
             ChangeKind::Created => Ok(Action::Remove),
             ChangeKind::Renamed { from } => {
-                let now = disk(root, from);
-                if now
-                    != (DiskObject::Read {
-                        version: ObjectVersion::Absent,
-                    })
-                {
-                    return Err(RestoreConflict::Occupied {
-                        path: from.clone(),
-                        now,
-                    });
-                }
+                require_absent(from, disk(root, from))?;
                 let material = self.material(&row.baseline_id, from)?;
                 Ok(Action::Move {
                     from: from.clone(),
@@ -370,14 +377,14 @@ impl Restore {
         &self,
         row: &ReviewBatch,
         request: &RestoreChanges,
-        root: &Path,
         mut plan: Vec<Planned>,
     ) -> Result<RestoreRecord, String> {
         let held = held(&plan, request.on_conflict);
         plan.sort_by(write_order);
         let id = self.begin(row, request, &plan)?;
+        let mut rebuilt = RebuiltDirectories::new();
         for (seq, item) in plan.iter().enumerate() {
-            let outcome = self.outcome(root, item, held);
+            let outcome = self.outcome(&row.root, item, held, &mut rebuilt);
             CoreStore::lock(&self.store)?
                 .end_restore_item(&id, seq, &outcome)
                 .map_err(|e| format!("恢复结局没能记下（{}）：{e}", item.change.path))?;
@@ -386,7 +393,13 @@ impl Restore {
     }
 
     /// 一项的结局：冲突、整批暂缓时未动，否则写入。
-    fn outcome(&self, root: &Path, item: &Planned, held: bool) -> RestoreItemOutcome {
+    fn outcome(
+        &self,
+        root: &RegisteredRoot,
+        item: &Planned,
+        held: bool,
+        rebuilt: &mut RebuiltDirectories,
+    ) -> RestoreItemOutcome {
         match &item.action {
             Err(conflict) => RestoreItemOutcome::Conflict {
                 conflict: conflict.clone(),
@@ -394,7 +407,7 @@ impl Restore {
             Ok(_) if held => RestoreItemOutcome::Untouched {
                 detail: "同批有冲突，整批暂缓".to_owned(),
             },
-            Ok(action) => self.write(root, item, action),
+            Ok(action) => self.write(root, item, action, rebuilt),
         }
     }
 
@@ -433,44 +446,124 @@ impl Restore {
             .expect("刚记下的恢复"))
     }
 
-    /// 写入一项：写入前按此刻的磁盘再核对，写后读回核对；失败时按实际磁盘判断结局。
-    fn write(&self, root: &Path, item: &Planned, action: &Action) -> RestoreItemOutcome {
+    /// Reopen the registered root and bind the paths used by the actual write.
+    fn write(
+        &self,
+        root: &RegisteredRoot,
+        item: &Planned,
+        located: &Located,
+        rebuilt: &mut RebuiltDirectories,
+    ) -> RestoreItemOutcome {
         #[cfg(test)]
         if let Some(seam) = self.before_write.get() {
             seam(&item.change.path);
         }
-        let path = &item.change.path;
-        let now = disk(root, path);
-        if now != item.before {
-            return RestoreItemOutcome::Conflict {
-                conflict: RestoreConflict::ChangedSince { now },
-            };
-        }
-        let written = match action {
-            Action::Put(material) => put(root, path, material),
-            Action::Remove => remove(&root.join(path)),
-            Action::Move { from, material } => {
-                let now = disk(root, from);
-                if now
-                    != (DiskObject::Read {
-                        version: ObjectVersion::Absent,
-                    })
-                {
-                    return RestoreItemOutcome::Conflict {
-                        conflict: RestoreConflict::Occupied {
-                            path: from.clone(),
-                            now,
-                        },
-                    };
-                }
-                put(root, from, material).and_then(|()| remove(&root.join(path)))
-            }
+        let written = match apply_write(root, item, located, rebuilt) {
+            Ok(written) => written,
+            Err(conflict) => return RestoreItemOutcome::Conflict { conflict },
         };
         #[cfg(test)]
         if let Some(seam) = self.after_write.get() {
             seam(&item.change.path);
         }
-        settle_outcome(root, item, written)
+        let outcome = settle_outcome(&root.open(), item, &written);
+        if outcome == RestoreItemOutcome::Restored
+            && let Ok(Some(identity)) = written
+        {
+            rebuilt.insert(item.change.path.clone(), identity);
+        }
+        outcome
+    }
+}
+
+impl Candidate<'_> {
+    fn written(&self) -> &str {
+        written_path(&self.change.path, self.action.as_ref().ok())
+    }
+
+    fn locate(
+        self,
+        root: &io::Result<Directory>,
+        rebuilds: &mut RebuildPlans,
+        leaving: &BTreeSet<String>,
+    ) -> Planned {
+        let Self {
+            change,
+            before,
+            action,
+        } = self;
+        let action = action.and_then(|action| {
+            let root = root
+                .as_ref()
+                .map_err(|error| unreadable_change(error.to_string()))?;
+            let located = placement(root, &change.path, &before, action, rebuilds, leaving)?;
+            if matches!(located.action, Action::Put(Material::Directory { .. })) {
+                rebuilds.insert(change.path.clone(), RebuildPlan::Eligible);
+            }
+            Ok(located)
+        });
+        Planned {
+            change: change.clone(),
+            before,
+            action,
+        }
+    }
+}
+
+fn written_path<'a>(path: &'a str, action: Option<&'a Action>) -> &'a str {
+    match action {
+        Some(Action::Move { from, .. }) => from,
+        _ => path,
+    }
+}
+
+fn confirmed_version(change: &Change, current: &Observed) -> Result<(), RestoreConflict> {
+    if let ChangeKind::Unconfirmed { reason } = &change.kind {
+        return Err(RestoreConflict::Unconfirmed {
+            reason: reason.clone(),
+        });
+    }
+    let result = change.result.as_ref().expect("已确认的改动有结果版本");
+    if current.disk != read(result.clone()) {
+        return Err(RestoreConflict::ChangedSince {
+            now: current.disk.clone(),
+        });
+    }
+    if *result == ObjectVersion::Absent
+        || current.identity() == change.result_identity && change.result_identity.is_some()
+    {
+        return Ok(());
+    }
+    let detail = if change.result_identity.is_none() {
+        "历史批次没有保存此对象的身份"
+    } else {
+        "路径上的对象已被替换"
+    };
+    Err(unconfirmed(detail))
+}
+
+fn require_absent(path: &str, now: DiskObject) -> Result<(), RestoreConflict> {
+    if now == absent() {
+        Ok(())
+    } else {
+        Err(RestoreConflict::Occupied {
+            path: path.to_owned(),
+            now,
+        })
+    }
+}
+
+fn unconfirmed(detail: impl Into<String>) -> RestoreConflict {
+    RestoreConflict::Unconfirmed {
+        reason: GapReason::Unreadable {
+            detail: detail.into(),
+        },
+    }
+}
+
+fn unreadable_change(detail: String) -> RestoreConflict {
+    RestoreConflict::ChangedSince {
+        now: DiskObject::Unreadable { detail },
     }
 }
 
@@ -488,63 +581,167 @@ fn held(plan: &[Planned], choice: ConflictChoice) -> bool {
     choice == ConflictChoice::HoldBatch && plan.iter().any(|p| p.action.is_err())
 }
 
-/// 上级目录在（或在本次恢复中重建）且可写；新建目录中没有本次恢复之外的内容。
-fn placement(
-    root: &Path,
-    item: &Planned,
-    rebuilt: &BTreeSet<String>,
-    leaving: &BTreeSet<String>,
-) -> Option<RestoreConflict> {
-    let written = item.written();
-    if let Some((parent, _)) = written.rsplit_once('/') {
-        match disk(root, parent) {
-            DiskObject::Read {
-                version: ObjectVersion::Directory,
-            } => {}
-            _ if rebuilt.contains(parent) => return None,
-            _ => {
-                return Some(RestoreConflict::ParentMissing {
-                    path: parent.to_owned(),
-                });
-            }
-        }
-    }
-    let parent = root.join(written);
-    let parent = parent.parent().expect("Workspace 内的路径有上级");
-    let writable = fs::metadata(parent).is_ok_and(|m| m.permissions().mode() & 0o200 != 0);
-    if !writable {
-        let path = written.rsplit_once('/').map_or(".", |(p, _)| p).to_owned();
-        return Some(RestoreConflict::NotWritable { path });
-    }
-    let created_dir = item.removes()
-        && item.before
-            == (DiskObject::Read {
-                version: ObjectVersion::Directory,
-            });
-    if created_dir && !only_leaving(&root.join(written), written, leaving) {
-        return Some(RestoreConflict::DirectoryNotEmpty);
-    }
-    None
+fn parent_path(path: &str) -> &str {
+    path.rsplit_once('/').map_or(".", |(parent, _)| parent)
 }
 
-/// 目录 `abs`（相对路径 `rel`）中的每一项都在本次恢复中删除或移走。
-fn only_leaving(abs: &Path, rel: &str, leaving: &BTreeSet<String>) -> bool {
-    fs::read_dir(abs).is_ok_and(|entries| {
-        entries.into_iter().all(|entry| {
-            entry.is_ok_and(|e| {
-                e.file_name()
-                    .to_str()
-                    .is_some_and(|name| leaving.contains(&format!("{rel}/{name}")))
+fn parent_missing(path: &str) -> RestoreConflict {
+    RestoreConflict::ParentMissing {
+        path: parent_path(path).to_owned(),
+    }
+}
+
+fn parent_entry<'a>(root: &Directory, path: &'a str) -> Result<EntryAt<'a>, RestoreConflict> {
+    root.at(path).map_err(|error| {
+        if missing_parent(&error) {
+            parent_missing(path)
+        } else {
+            unreadable_change(error.to_string())
+        }
+    })
+}
+
+fn stat_parent(at: &EntryAt<'_>) -> Result<Stat, RestoreConflict> {
+    at.parent
+        .stat()
+        .map_err(|error| unreadable_change(error.to_string()))
+}
+
+/// A child depends only on a parent that has passed preflight. A rename also binds its existing source parent.
+fn placement(
+    root: &Directory,
+    path: &str,
+    before: &DiskObject,
+    action: Action,
+    rebuilds: &RebuildPlans,
+    leaving: &BTreeSet<String>,
+) -> Result<Located, RestoreConflict> {
+    let written = written_path(path, Some(&action));
+    let removes_dir = matches!(action, Action::Remove) && *before == read(ObjectVersion::Directory);
+    let parent = place_parent(root, written, rebuilds, removes_dir.then_some(leaving))?;
+    let rename_source = match action {
+        Action::Move { .. } => {
+            let from = parent_entry(root, path)?;
+            Some(Parent::Existing((&stat_parent(&from)?).into()))
+        }
+        _ => None,
+    };
+    Ok(Located {
+        action,
+        parent,
+        rename_source,
+    })
+}
+
+fn place_parent(
+    root: &Directory,
+    path: &str,
+    rebuilds: &RebuildPlans,
+    leaving: Option<&BTreeSet<String>>,
+) -> Result<Parent, RestoreConflict> {
+    let relative = parent_path(path);
+    match rebuilds.get(relative) {
+        Some(RebuildPlan::Eligible) => return Ok(Parent::Rebuilt),
+        Some(RebuildPlan::Pending) => return Err(parent_missing(path)),
+        None => {}
+    }
+    let at = parent_entry(root, path)?;
+    let stat = stat_parent(&at)?;
+    if stat.st_mode & 0o200 == 0 {
+        return Err(RestoreConflict::NotWritable {
+            path: relative.to_owned(),
+        });
+    }
+    if let Some(leaving) = leaving {
+        check_empty_after_removals(&at, path, leaving)?;
+    }
+    Ok(Parent::Existing((&stat).into()))
+}
+
+fn check_empty_after_removals(
+    at: &EntryAt<'_>,
+    rel: &str,
+    leaving: &BTreeSet<String>,
+) -> Result<(), RestoreConflict> {
+    let empty = at
+        .parent
+        .child(at.name)
+        .and_then(|dir| dir.entries())
+        .is_ok_and(|entries| {
+            entries.iter().all(|name| {
+                name.to_str()
+                    .is_ok_and(|name| leaving.contains(format!("{rel}/{name}").as_str()))
             })
-        })
+        });
+    if empty {
+        Ok(())
+    } else {
+        Err(RestoreConflict::DirectoryNotEmpty)
+    }
+}
+
+fn bind_parent<'a>(
+    root: &Directory,
+    path: &'a str,
+    parent: Parent,
+    rebuilt: &RebuiltDirectories,
+) -> Result<EntryAt<'a>, RestoreConflict> {
+    let expected = match parent {
+        Parent::Existing(identity) => identity,
+        Parent::Rebuilt => *rebuilt
+            .get(parent_path(path))
+            .ok_or_else(|| parent_missing(path))?,
+    };
+    let at = parent_entry(root, path)?;
+    if ObjectIdentity::from(&stat_parent(&at)?) != expected {
+        return Err(unconfirmed(format!(
+            "上级目录 {} 的身份已变化",
+            parent_path(path)
+        )));
+    }
+    Ok(at)
+}
+
+fn apply_write(
+    root: &RegisteredRoot,
+    item: &Planned,
+    located: &Located,
+    rebuilt: &RebuiltDirectories,
+) -> Result<io::Result<Option<ObjectIdentity>>, RestoreConflict> {
+    let root = root
+        .open()
+        .map_err(|error| unreadable_change(error.to_string()))?;
+    let written = bind_parent(&root, item.written(), located.parent, rebuilt)?;
+    let source = located
+        .rename_source
+        .map(|parent| bind_parent(&root, &item.change.path, parent, rebuilt))
+        .transpose()?;
+    let current = source.as_ref().unwrap_or(&written);
+    let now = observe_at(current);
+    confirmed_version(&item.change, &now)?;
+    Ok(match &located.action {
+        Action::Put(material) => put(&written, material, now.stat.as_ref()),
+        Action::Remove => {
+            remove(current, now.stat.as_ref().expect("确认的删除有当前对象")).map(|()| None)
+        }
+        Action::Move { from, material } => {
+            require_absent(from, observe_at(&written).disk)?;
+            put(&written, material, None).and_then(|_| {
+                remove(current, now.stat.as_ref().expect("确认的重命名有当前对象")).map(|()| None)
+            })
+        }
     })
 }
 
 /// 写入结果按此刻的磁盘判断：是基线版本即已恢复；仍是恢复前的对象为未动；其他为未知。
-fn settle_outcome(root: &Path, item: &Planned, written: io::Result<()>) -> RestoreItemOutcome {
+fn settle_outcome(
+    root: &io::Result<Directory>,
+    item: &Planned,
+    written: &io::Result<Option<ObjectIdentity>>,
+) -> RestoreItemOutcome {
     let failed = match written {
-        Ok(()) if at_target(root, item) => return RestoreItemOutcome::Restored,
-        Ok(()) => "写入后读回的版本不是基线版本".to_owned(),
+        Ok(identity) if at_target(root, item, *identity) => return RestoreItemOutcome::Restored,
+        Ok(_) => "写入后读回的版本不是基线版本".to_owned(),
         Err(e) if e.kind() == io::ErrorKind::DirectoryNotEmpty => {
             return RestoreItemOutcome::Conflict {
                 conflict: RestoreConflict::DirectoryNotEmpty,
@@ -563,18 +760,26 @@ fn settle_outcome(root: &Path, item: &Planned, written: io::Result<()>) -> Resto
     }
 }
 
-fn at_target(root: &Path, item: &Planned) -> bool {
+fn at_target(
+    root: &io::Result<Directory>,
+    item: &Planned,
+    installed: Option<ObjectIdentity>,
+) -> bool {
     let path = &item.change.path;
     match &item.change.kind {
         ChangeKind::Renamed { from } => {
             disk(root, path) == absent() && disk(root, from) == read(item.target())
         }
-        _ => disk(root, path) == read(item.target()),
+        _ => {
+            let now = observe(root, path);
+            now.disk == read(item.target()) && installed.is_none_or(|id| now.identity() == Some(id))
+        }
     }
 }
 
-fn is_untouched(root: &Path, item: &Planned) -> bool {
-    let here = disk(root, &item.change.path) == item.before;
+fn is_untouched(root: &io::Result<Directory>, item: &Planned) -> bool {
+    let now = observe(root, &item.change.path);
+    let here = now.disk == item.before && now.identity() == item.change.result_identity;
     match &item.change.kind {
         ChangeKind::Renamed { from } => here && disk(root, from) == absent(),
         _ => here,
@@ -589,55 +794,113 @@ fn read(version: ObjectVersion) -> DiskObject {
     DiskObject::Read { version }
 }
 
-/// 把 `rel` 写回基线对象。文件与链接先在同目录写成临时对象再改名替换；原处是目录时先删除（只删空目录）。
-fn put(root: &Path, rel: &str, material: &Material) -> io::Result<()> {
-    let path = root.join(rel);
-    if let Material::Directory { mode } = material {
-        if fs::symlink_metadata(&path).is_ok() {
-            remove(&path)?;
-        }
-        fs::create_dir(&path)?;
-        return fs::set_permissions(&path, fs::Permissions::from_mode(*mode));
+/// Stage in the bound parent. If the expected target is absent, publish exclusively.
+fn put(
+    at: &EntryAt<'_>,
+    material: &Material,
+    before: Option<&Stat>,
+) -> io::Result<Option<ObjectIdentity>> {
+    let temp = format!(".durio-restore-{}", uuid::Uuid::now_v7());
+    let identity = stage(&at.parent, &temp, material)?;
+    let published = publish(at, &temp, before, identity.is_some());
+    if published.is_err() {
+        discard_stage(&at.parent, &temp, identity.is_some());
     }
-    let temp = path.with_file_name(format!(".durio-restore-{}", uuid::Uuid::now_v7()));
-    let staged = stage(&temp, material).and_then(|()| {
-        if fs::symlink_metadata(&path).is_ok_and(|m| m.is_dir()) {
-            fs::remove_dir(&path)?;
-        }
-        fs::rename(&temp, &path)
-    });
-    if staged.is_err() {
-        let _ = fs::remove_file(&temp);
-    }
-    staged
+    published.map(|()| identity)
 }
 
-/// 临时对象：文件按基线的内容、权限位与修改时间；链接按基线的目标原文（不跟随）。
-fn stage(temp: &Path, material: &Material) -> io::Result<()> {
+fn publish(at: &EntryAt<'_>, temp: &str, before: Option<&Stat>, directory: bool) -> io::Result<()> {
+    if let Some(before) = before {
+        if directory || FileType::from_raw_mode(before.st_mode) == FileType::Directory {
+            remove(at, before)?;
+        } else {
+            require_version(before, at.stat()?.as_ref())?;
+            return Ok(at_fs::renameat(&at.parent, temp, &at.parent, at.name)?);
+        }
+    }
+    Ok(at_fs::renameat_with(
+        &at.parent,
+        temp,
+        &at.parent,
+        at.name,
+        RenameFlags::NOREPLACE,
+    )?)
+}
+
+fn stage(
+    parent: &Directory,
+    temp: &str,
+    material: &Material,
+) -> io::Result<Option<ObjectIdentity>> {
     match material {
         Material::File {
             bytes,
             mode,
             modified_ns,
         } => {
-            let file = fs::File::create_new(temp)?;
-            io::Write::write_all(&mut &file, bytes)?;
-            let at = SystemTime::UNIX_EPOCH + Duration::from_nanos(*modified_ns as u64);
-            file.set_modified(at)?;
-            file.set_permissions(fs::Permissions::from_mode(*mode))
+            let flags =
+                OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+            let file = File::from(at_fs::openat(
+                parent,
+                temp,
+                flags,
+                Mode::from_raw_mode(0o600),
+            )?);
+            let written = prepare_file(&file, bytes, *mode, *modified_ns);
+            if written.is_err() {
+                discard_stage(parent, temp, false);
+            }
+            written.map(|()| None)
         }
-        Material::Symlink { target } => std::os::unix::fs::symlink(target, temp),
-        Material::Directory { .. } => unreachable!("目录不经临时对象"),
+        Material::Symlink { target } => {
+            at_fs::symlinkat(target.as_str(), parent, temp)?;
+            Ok(None)
+        }
+        Material::Directory { mode } => {
+            at_fs::mkdirat(parent, temp, Mode::from_raw_mode(0o700))?;
+            let prepared = prepare_directory(parent, temp, *mode);
+            if prepared.is_err() {
+                discard_stage(parent, temp, true);
+            }
+            prepared.map(Some)
+        }
     }
 }
 
-/// 删除一个对象：文件或链接本身；目录只删空目录。
-fn remove(path: &Path) -> io::Result<()> {
-    if fs::symlink_metadata(path)?.is_dir() {
-        fs::remove_dir(path)
+fn prepare_file(file: &File, bytes: &[u8], mode: u32, modified_ns: i64) -> io::Result<()> {
+    io::Write::write_all(&mut &*file, bytes)?;
+    let at = SystemTime::UNIX_EPOCH + Duration::from_nanos(modified_ns as u64);
+    file.set_modified(at)?;
+    Ok(at_fs::fchmod(file, Mode::from_raw_mode(mode as RawMode))?)
+}
+
+fn prepare_directory(parent: &Directory, name: &str, mode: u32) -> io::Result<ObjectIdentity> {
+    let dir = parent.child(name)?;
+    at_fs::fchmod(&dir, Mode::from_raw_mode(mode as RawMode))?;
+    Ok((&dir.stat()?).into())
+}
+
+fn discard_stage(parent: &Directory, name: &str, directory: bool) {
+    let _ = at_fs::unlinkat(parent, name, unlink_flags(directory));
+}
+
+fn unlink_flags(directory: bool) -> AtFlags {
+    if directory {
+        AtFlags::REMOVEDIR
     } else {
-        fs::remove_file(path)
+        AtFlags::empty()
     }
+}
+
+/// Unlink exactly in the checked parent; a directory must be empty.
+fn remove(at: &EntryAt<'_>, before: &Stat) -> io::Result<()> {
+    require_version(before, at.stat()?.as_ref())?;
+    let directory = FileType::from_raw_mode(before.st_mode) == FileType::Directory;
+    Ok(at_fs::unlinkat(
+        &at.parent,
+        at.name,
+        unlink_flags(directory),
+    )?)
 }
 
 fn unread(e: rusqlite::Error) -> String {

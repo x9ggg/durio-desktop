@@ -1,7 +1,8 @@
 //! 写入前基线的捕获：已有内容原样保存、保护范围（排除与缺口）如实列出、不能准确保护时不完整。
 //! 只用临时目录与合成秘密；不读取真实用户目录。
 
-use std::os::unix::fs::PermissionsExt;
+use std::fs;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::PathBuf;
 use std::sync::Arc;
 

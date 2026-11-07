@@ -9,18 +9,21 @@
 //! 秘密写进 Blob 库，脱敏后保存又不是原版本）。有缺口的基线不完整，不能据它开始写入；缺口项不保存任何内容，
 //! 不以有损版本冒充原版本。
 
-use std::ffi::OsString;
-use std::fs::{self, Metadata};
-use std::io::{self, Read};
-use std::os::unix::fs::MetadataExt;
+use std::ffi::CStr;
+use std::io;
 use std::path::Path;
 use std::sync::Mutex;
 
 use durio_protocol::app::{ExclusionRule, GapReason, ProtectionExclusion, ProtectionGap};
+use rustix::fs::{FileType, Stat};
+use rustix::io::Errno;
 
 use crate::blob_store::{BlobRef, BlobStore};
 use crate::redact::Redactor;
 use crate::store::{BaselineEntry, BaselineObject, CoreStore};
+use crate::workspace_files::{
+    Directory, ObjectIdentity, RegisteredRoot, missing_parent, require_version,
+};
 
 /// 单文件上限（票 09 默认值：单文件 > 50 MB 不纳入并显示未保护）。
 pub const MAX_FILE_BYTES: u64 = 50_000_000;
@@ -47,6 +50,7 @@ pub struct Entry {
     pub path: String,
     pub mode: u32,
     pub modified_ns: i64,
+    pub(crate) identity: ObjectIdentity,
     pub kind: EntryKind,
 }
 
@@ -85,23 +89,73 @@ pub fn file_content(
 
 /// 捕获 `root` 下的保护范围。`after_read` 在每个文件读完、复核之前调用（测试据此在这个窗口改动文件）。
 /// 返回 Err 只表示 Blob 库写入失败——必要持久化失败，不是缺口；此时不应据任何结果开始写入。
+pub(crate) fn capture_workspace(
+    root: &RegisteredRoot,
+    secrets: &Redactor,
+    blobs: &BlobStore,
+    after_read: &dyn Fn(&Path),
+) -> io::Result<Capture> {
+    let path = Path::new(&root.path);
+    let opened = root.open();
+    let captured = capture_from(path, opened, secrets, blobs, after_read)?;
+    if root.open().is_err() {
+        let mut gaps = captured.gaps;
+        if !gaps.iter().any(|gap| gap.path == ".") {
+            gaps.push(ProtectionGap {
+                path: ".".into(),
+                reason: GapReason::ChangedDuringCapture,
+            });
+        }
+        return Ok(Capture {
+            gaps,
+            ..Capture::default()
+        });
+    }
+    Ok(captured)
+}
+
+#[cfg(test)]
 pub fn capture(
     root: &Path,
     secrets: &Redactor,
     blobs: &BlobStore,
     after_read: &dyn Fn(&Path),
 ) -> io::Result<Capture> {
+    capture_from(
+        root,
+        Directory::open_for_test(root),
+        secrets,
+        blobs,
+        after_read,
+    )
+}
+
+fn capture_from(
+    root: &Path,
+    opened: io::Result<Directory>,
+    secrets: &Redactor,
+    blobs: &BlobStore,
+    after_read: &dyn Fn(&Path),
+) -> io::Result<Capture> {
     let mut walk = Walk {
+        root,
         secrets,
         blobs,
         after_read,
         out: Capture::default(),
     };
-    walk.directory("", root)?;
+    match opened.and_then(|dir| Ok((dir.stat()?, dir))) {
+        Ok((before, dir)) => {
+            walk.directory("", &dir)?;
+            walk.check_directory("", &before, dir.stat().map(Some));
+        }
+        Err(error) => walk.unreadable("", &error),
+    }
     Ok(walk.out)
 }
 
 struct Walk<'a> {
+    root: &'a Path,
     secrets: &'a Redactor,
     blobs: &'a BlobStore,
     after_read: &'a dyn Fn(&Path),
@@ -109,91 +163,128 @@ struct Walk<'a> {
 }
 
 impl Walk<'_> {
-    /// 目录内容；列出前后目录本身有变化（条目增删、改名）时记为捕获中改动。
-    fn directory(&mut self, rel: &str, abs: &Path) -> io::Result<()> {
-        let listed = fs::symlink_metadata(abs).and_then(|before| Ok((before, names(abs)?)));
-        let (before, names) = match listed {
-            Ok(listed) => listed,
-            Err(e) => {
-                self.unreadable(rel, &e);
-                return Ok(());
+    fn directory(&mut self, rel: &str, dir: &Directory) -> io::Result<()> {
+        match dir.entries() {
+            Ok(names) => {
+                for name in names {
+                    self.child(rel, dir, &name)?;
+                }
             }
-        };
-        for name in names {
-            self.child(rel, &abs.join(&name), &name)?;
-        }
-        if !same_version(&before, fs::symlink_metadata(abs).ok().as_ref()) {
-            self.gap(rel, GapReason::ChangedDuringCapture);
+            Err(error) => self.unreadable(rel, &error),
         }
         Ok(())
+    }
+
+    fn check_directory(&mut self, rel: &str, before: &Stat, now: io::Result<Option<Stat>>) {
+        if !now.is_ok_and(|now| require_version(before, now.as_ref()).is_ok())
+            && !self
+                .out
+                .gaps
+                .iter()
+                .any(|gap| gap.path == if rel.is_empty() { "." } else { rel })
+        {
+            self.gap(rel, GapReason::ChangedDuringCapture);
+        }
     }
 
     /// 目录中的一项：名称能准确、安全地记录时再看对象本身。
-    fn child(&mut self, parent: &str, abs: &Path, name: &OsString) -> io::Result<()> {
-        match name.to_str() {
-            None => self.gap(
+    fn child(&mut self, parent: &str, dir: &Directory, name: &CStr) -> io::Result<()> {
+        let Ok(text) = name.to_str() else {
+            self.gap(
                 &join(parent, &name.to_string_lossy()),
                 GapReason::NonUtf8Name,
-            ),
-            Some(name) => {
-                let rel = join(parent, name);
-                if self.holds_secret(rel.as_bytes()) {
-                    self.gap(&rel, GapReason::SecretContent);
-                } else {
-                    return self.object(&rel, abs, name);
-                }
-            }
+            );
+            return Ok(());
+        };
+        let rel = join(parent, text);
+        if self.holds_secret(rel.as_bytes()) {
+            self.gap(&rel, GapReason::SecretContent);
+            return Ok(());
         }
-        Ok(())
+        self.object(&rel, dir, name, text)
     }
 
     /// 按对象类型处理（不跟随链接）；排除项只记录，不进入。
-    fn object(&mut self, rel: &str, abs: &Path, name: &str) -> io::Result<()> {
-        let meta = match fs::symlink_metadata(abs) {
-            Ok(meta) => meta,
-            Err(e) => {
-                self.vanished_or_unreadable(rel, &e);
+    fn object(&mut self, rel: &str, dir: &Directory, name: &CStr, text: &str) -> io::Result<()> {
+        let meta = match dir.entry_stat(name) {
+            Ok(Some(meta)) => meta,
+            Ok(None) => {
+                self.gap(rel, GapReason::ChangedDuringCapture);
+                return Ok(());
+            }
+            Err(error) => {
+                self.unreadable(rel, &error);
                 return Ok(());
             }
         };
-        let file_type = meta.file_type();
-        if let Some(rule) = exclusion(name, &meta) {
-            let path = rel.to_owned();
-            self.out.exclusions.push(ProtectionExclusion { path, rule });
-        } else if file_type.is_dir() {
-            self.push(rel, &meta, EntryKind::Directory);
-            return self.directory(rel, abs);
-        } else if file_type.is_file() {
-            return self.file(rel, abs, &meta);
-        } else if file_type.is_symlink() {
-            self.symlink(rel, abs, &meta);
-        } else {
-            let file_type = special_file_type(&meta);
-            self.gap(rel, GapReason::SpecialFile { file_type });
+        let file_type = FileType::from_raw_mode(meta.st_mode);
+        if let Some(rule) = exclusion(text, file_type) {
+            self.out.exclusions.push(ProtectionExclusion {
+                path: rel.to_owned(),
+                rule,
+            });
+            return Ok(());
+        }
+        match file_type {
+            FileType::Directory => self.subdirectory(rel, dir, name, &meta),
+            FileType::RegularFile => self.file(rel, dir, name, &meta),
+            FileType::Symlink => {
+                self.symlink(rel, dir, name, &meta);
+                Ok(())
+            }
+            special => {
+                self.gap(
+                    rel,
+                    GapReason::SpecialFile {
+                        file_type: special_file_type(special),
+                    },
+                );
+                Ok(())
+            }
+        }
+    }
+
+    fn subdirectory(
+        &mut self,
+        rel: &str,
+        parent: &Directory,
+        name: &CStr,
+        meta: &Stat,
+    ) -> io::Result<()> {
+        match parent.child(name).and_then(|dir| {
+            require_version(meta, Some(&dir.stat()?))?;
+            Ok(dir)
+        }) {
+            Ok(dir) => {
+                self.push(rel, meta, EntryKind::Directory);
+                self.directory(rel, &dir)?;
+                self.check_directory(rel, meta, parent.entry_stat(name));
+            }
+            Err(error) => self.vanished_or_unreadable(rel, &error),
         }
         Ok(())
     }
 
     /// 普通文件：超限不读取；读到的必须是复核时仍在原处、未被改动的同一个版本；含秘密不保存。
-    fn file(&mut self, rel: &str, abs: &Path, meta: &Metadata) -> io::Result<()> {
-        if meta.len() > MAX_FILE_BYTES {
-            let (bytes, limit) = (meta.len(), MAX_FILE_BYTES);
+    fn file(&mut self, rel: &str, dir: &Directory, name: &CStr, meta: &Stat) -> io::Result<()> {
+        let (bytes, limit) = (meta.st_size as u64, MAX_FILE_BYTES);
+        if bytes > limit {
             self.gap(rel, GapReason::TooLarge { bytes, limit });
             return Ok(());
         }
-        let (opened, bytes) = match read(abs) {
-            Ok(read) => read,
-            Err(e) => {
-                self.vanished_or_unreadable(rel, &e);
+        let bytes = match dir.read_file(name, meta, limit) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                self.vanished_or_unreadable(rel, &error);
                 return Ok(());
             }
         };
-        (self.after_read)(abs);
-        let unchanged = same_version(meta, Some(&opened))
-            && same_version(meta, fs::symlink_metadata(abs).ok().as_ref())
-            && bytes.len() as u64 == meta.len();
-        if !unchanged {
-            self.gap(rel, GapReason::ChangedDuringCapture);
+        (self.after_read)(&self.root.join(rel));
+        if let Err(error) = dir
+            .entry_stat(name)
+            .and_then(|now| require_version(meta, now.as_ref()))
+        {
+            self.vanished_or_unreadable(rel, &error);
         } else if self.holds_secret(&bytes) {
             self.gap(rel, GapReason::SecretContent);
         } else {
@@ -204,20 +295,20 @@ impl Walk<'_> {
     }
 
     /// 符号链接：只记录链接本身的目标原文，不跟随、不读取目标。
-    fn symlink(&mut self, rel: &str, abs: &Path, meta: &Metadata) {
-        let target = match fs::read_link(abs) {
+    fn symlink(&mut self, rel: &str, dir: &Directory, name: &CStr, meta: &Stat) {
+        let target = match dir.read_link(name).and_then(|target| {
+            require_version(meta, dir.entry_stat(name)?.as_ref())?;
+            Ok(target)
+        }) {
             Ok(target) => target,
-            Err(e) => return self.vanished_or_unreadable(rel, &e),
+            Err(error) => return self.vanished_or_unreadable(rel, &error),
         };
-        if !same_version(meta, fs::symlink_metadata(abs).ok().as_ref()) {
-            return self.gap(rel, GapReason::ChangedDuringCapture);
-        }
         match target.to_str() {
-            None => self.gap(rel, GapReason::NonUtf8Name),
-            Some(target) if self.holds_secret(target.as_bytes()) => {
+            Err(_) => self.gap(rel, GapReason::NonUtf8Name),
+            Ok(target) if self.holds_secret(target.as_bytes()) => {
                 self.gap(rel, GapReason::SecretContent);
             }
-            Some(target) => self.push(rel, meta, EntryKind::Symlink(target.to_owned())),
+            Ok(target) => self.push(rel, meta, EntryKind::Symlink(target.to_owned())),
         }
     }
 
@@ -225,11 +316,12 @@ impl Walk<'_> {
         self.secrets.redact_bytes(bytes) != bytes
     }
 
-    fn push(&mut self, rel: &str, meta: &Metadata, kind: EntryKind) {
+    fn push(&mut self, rel: &str, meta: &Stat, kind: EntryKind) {
         self.out.entries.push(Entry {
             path: rel.to_owned(),
-            mode: meta.mode() & 0o7777,
-            modified_ns: meta.mtime() * 1_000_000_000 + meta.mtime_nsec(),
+            mode: u32::from(meta.st_mode & 0o7777),
+            modified_ns: meta.st_mtime * 1_000_000_000 + meta.st_mtime_nsec,
+            identity: meta.into(),
             kind,
         });
     }
@@ -241,7 +333,7 @@ impl Walk<'_> {
 
     /// 列出之后才消失的对象是捕获中被删除或改名，不是读取失败。
     fn vanished_or_unreadable(&mut self, rel: &str, error: &io::Error) {
-        if error.kind() == io::ErrorKind::NotFound {
+        if missing_parent(error) || error.raw_os_error() == Some(Errno::STALE.raw_os_error()) {
             self.gap(rel, GapReason::ChangedDuringCapture);
         } else {
             self.unreadable(rel, error);
@@ -259,56 +351,23 @@ impl Walk<'_> {
 }
 
 /// 排除规则只看名称与类型：`.git`（目录或 worktree 的指向文件）与 `node_modules` 目录。
-fn exclusion(name: &str, meta: &Metadata) -> Option<ExclusionRule> {
+fn exclusion(name: &str, file_type: FileType) -> Option<ExclusionRule> {
     match name {
-        ".git" if !meta.file_type().is_symlink() => Some(ExclusionRule::GitMetadata),
-        "node_modules" if meta.is_dir() => Some(ExclusionRule::Dependencies),
+        ".git" if file_type != FileType::Symlink => Some(ExclusionRule::GitMetadata),
+        "node_modules" if file_type == FileType::Directory => Some(ExclusionRule::Dependencies),
         _ => None,
     }
 }
 
-/// 目录条目名，排序后逐个处理（结果与目录列出顺序无关）。
-fn names(dir: &Path) -> io::Result<Vec<OsString>> {
-    let mut names = fs::read_dir(dir)?
-        .map(|entry| entry.map(|e| e.file_name()))
-        .collect::<io::Result<Vec<_>>>()?;
-    names.sort();
-    Ok(names)
-}
-
-/// 读出全部内容，连同读取时打开的那个文件对象的元数据（路径在读取前被换掉时，它与路径上的不同）。
-fn read(abs: &Path) -> io::Result<(Metadata, Vec<u8>)> {
-    let mut file = fs::File::open(abs)?;
-    let opened = file.metadata()?;
-    let mut bytes = Vec::with_capacity(opened.len() as usize);
-    file.read_to_end(&mut bytes)?;
-    Ok((opened, bytes))
-}
-
-/// 两次观察是同一个对象的同一个版本：设备、对象编号、大小、修改与状态改变时间都相同。
-fn same_version(before: &Metadata, after: Option<&Metadata>) -> bool {
-    after.is_some_and(|after| {
-        (before.dev(), before.ino(), before.size()) == (after.dev(), after.ino(), after.size())
-            && (before.mtime(), before.mtime_nsec()) == (after.mtime(), after.mtime_nsec())
-            && (before.ctime(), before.ctime_nsec()) == (after.ctime(), after.ctime_nsec())
-    })
-}
-
-fn special_file_type(meta: &Metadata) -> String {
-    use std::os::unix::fs::FileTypeExt;
-    let file_type = meta.file_type();
-    let name = if file_type.is_socket() {
-        "socket"
-    } else if file_type.is_fifo() {
-        "fifo"
-    } else if file_type.is_block_device() {
-        "blockDevice"
-    } else if file_type.is_char_device() {
-        "charDevice"
-    } else {
-        "unknown"
-    };
-    name.to_owned()
+fn special_file_type(file_type: FileType) -> String {
+    match file_type {
+        FileType::Socket => "socket",
+        FileType::Fifo => "fifo",
+        FileType::BlockDevice => "blockDevice",
+        FileType::CharacterDevice => "charDevice",
+        _ => "unknown",
+    }
+    .to_owned()
 }
 
 fn join(parent: &str, name: &str) -> String {

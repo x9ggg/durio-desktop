@@ -68,7 +68,7 @@ impl RunManager {
         recovery_held(&held, &holder, &item)?;
         let secrets = self.redactor();
         let confirmed = store.confirm_process_release(request, |root| {
-            crate::baseline::capture(std::path::Path::new(root), &secrets, &self.blobs, &|_| {})
+            crate::baseline::capture_workspace(root, &secrets, &self.blobs, &|_| {})
                 .map_err(|e| format!("批次结果捕获失败，用户确认没有提交，占用保持：{e}"))
         })?;
         drop(store);
@@ -140,7 +140,6 @@ impl RunManager {
                 blobs,
                 batch_id: batch.batch_id,
                 run_id: batch.run_id,
-                root,
                 secrets,
                 notify,
             })));

@@ -9,6 +9,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use durio_platform::DirectoryIdentity;
+
+use crate::workspace_files::RegisteredRoot;
 use tokio::sync::watch;
 
 use crate::shared::unpoisoned;
@@ -28,8 +30,11 @@ impl WriteScope {
         }
     }
 
-    pub fn root(&self) -> &std::path::Path {
-        &self.root
+    pub(crate) fn registered_root(&self) -> RegisteredRoot {
+        RegisteredRoot {
+            path: self.root.to_string_lossy().into_owned(),
+            identity: self.identity,
+        }
     }
 
     /// 两个范围是否实际重叠：同一目录、一个包含另一个（按路径分量比较），或登记身份指向同一个目录

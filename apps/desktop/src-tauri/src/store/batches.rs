@@ -15,6 +15,7 @@ use super::CoreStore;
 use super::runs::{enum_text, insert_blob, parse_enum};
 use crate::baseline::{Capture, Entry, EntryKind};
 use crate::shared::now_millis;
+use crate::workspace_files::ObjectIdentity;
 
 /// 从核心库读回的基线条目（62 审阅、63 恢复据此取内容与元数据）。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +23,7 @@ pub struct BaselineEntry {
     pub mode: u32,
     pub modified_ns: i64,
     pub object: BaselineObject,
+    pub(crate) identity: Option<ObjectIdentity>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,7 +90,7 @@ impl CoreStore {
     ) -> rusqlite::Result<Option<BaselineEntry>> {
         self.conn
             .query_row(
-                "SELECT kind, mode, modified_ns, content_blob, byte_len, link_target
+                "SELECT kind, mode, modified_ns, content_blob, byte_len, link_target, object_identity
                  FROM checkpoint_entry WHERE checkpoint_id = ?1 AND path = ?2",
                 params![checkpoint_id, path],
                 entry_row,
@@ -168,8 +170,8 @@ fn insert_entry(
     };
     tx.execute(
         "INSERT INTO checkpoint_entry
-             (checkpoint_id, path, kind, mode, modified_ns, content_blob, byte_len, link_target)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+             (checkpoint_id, path, kind, mode, modified_ns, content_blob, byte_len, link_target, object_identity)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             checkpoint_id,
             entry.path,
@@ -178,7 +180,8 @@ fn insert_entry(
             entry.modified_ns,
             blob.map(|b| b.id()),
             blob.map(|b| b.byte_len()),
-            target
+            target,
+            serde_json::to_string(&entry.identity).expect("文件对象身份可序列化")
         ],
     )?;
     Ok(())
@@ -206,15 +209,20 @@ fn insert_scope(
     Ok(())
 }
 
-fn entry_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<BaselineEntry> {
+pub(super) fn entry_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<BaselineEntry> {
     Ok(BaselineEntry {
         mode: r.get(1)?,
         modified_ns: r.get(2)?,
         object: entry_object(r)?,
+        identity: r
+            .get::<_, Option<String>>(6)?
+            .as_deref()
+            .map(parse_json)
+            .transpose()?,
     })
 }
 
-pub(super) fn entry_object(r: &rusqlite::Row<'_>) -> rusqlite::Result<BaselineObject> {
+fn entry_object(r: &rusqlite::Row<'_>) -> rusqlite::Result<BaselineObject> {
     let kind: String = r.get(0)?;
     Ok(match kind.as_str() {
         "file" => BaselineObject::File {

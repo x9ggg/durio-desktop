@@ -19,6 +19,7 @@ use durio_protocol::app::{StoreStartup, Workspace};
 use crate::data_area::AppDataArea;
 use crate::shared::now_millis;
 use crate::workspace::WorkspaceRoot;
+use crate::workspace_files::RegisteredRoot;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -1024,6 +1025,9 @@ const MIGRATIONS: &[&str] = &["
                  json(CASE WHEN c.eligible AND c.binding = p.binding THEN 'true' ELSE 'false' END)) AS fact
         FROM process_recovery p LEFT JOIN recovery_process_current c ON c.kind = p.kind AND c.holder_id = p.holder_id
         WHERE p.confirmed_at IS NOT NULL;
+", "
+    -- 票 63：恢复时验证检查点中的对象身份；旧检查点保持 NULL，不能用当前磁盘补造身份。
+    ALTER TABLE checkpoint_entry ADD COLUMN object_identity TEXT;
 "];
 
 pub struct CoreStore {
@@ -1144,6 +1148,7 @@ impl CoreStore {
     /// 旧 schema 夹具撤掉后追加的用户确认表/视图；只能用于尚未生成任何恢复/用户裁定的合成库。
     #[cfg(test)]
     pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
+        self.inject_failure_for_test("ALTER TABLE checkpoint_entry DROP COLUMN object_identity;");
         let exists: bool = self.conn.query_row("SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'process_recovery')", [], |row| row.get(0)).unwrap();
         if exists {
             assert_eq!(self.row_count_for_test("process_recovery"), 0);
@@ -1181,6 +1186,17 @@ fn workspace_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Workspace> {
         project_id: row.get(1)?,
         root_path: row.get(2)?,
         registered_at: row.get(3)?,
+    })
+}
+
+fn checkpoint_root(
+    row: &rusqlite::Row<'_>,
+    path: usize,
+    identity: usize,
+) -> rusqlite::Result<RegisteredRoot> {
+    Ok(RegisteredRoot {
+        path: row.get(path)?,
+        identity: recorded_identity(row, identity)?,
     })
 }
 

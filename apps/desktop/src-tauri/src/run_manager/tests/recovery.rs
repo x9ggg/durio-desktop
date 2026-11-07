@@ -1107,13 +1107,8 @@ fn a_batch_result_is_not_recorded_while_its_recovered_writer_is_unconfirmed() {
         .clone();
     let store = std::sync::Mutex::new(store);
 
-    let recorded = crate::review::record_result(
-        &store,
-        &blobs,
-        &batch,
-        &root,
-        &crate::redact::Redactor::default(),
-    );
+    let recorded =
+        crate::review::record_result(&store, &blobs, &batch, &crate::redact::Redactor::default());
 
     assert!(
         recorded.is_err(),

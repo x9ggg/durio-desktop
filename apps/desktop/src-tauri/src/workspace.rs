@@ -158,7 +158,17 @@ fn still_registered(
             now_at: real.display().to_string(),
         });
     }
-    let now = identify(&real)?;
+    let metadata = std::fs::metadata(&real).map_err(|e| failure(&e))?;
+    check_identity(&real, recorded, &metadata)
+}
+
+/// Compare the opened object against the registration. Checkpoint callers use metadata from their directory descriptor.
+pub(crate) fn check_identity(
+    root: &Path,
+    recorded: Option<DirectoryIdentity>,
+    metadata: &std::fs::Metadata,
+) -> Result<(), DirectoryProblem> {
+    let now = identify_metadata(root, metadata)?;
     match recorded {
         None => Err(DirectoryProblem::Unverified),
         Some(recorded) if Identified::Directory(recorded) == now => Ok(()),
@@ -173,11 +183,18 @@ fn resolve(path: &Path) -> Result<PathBuf, DirectoryProblem> {
 /// `real` 处的目录对象；不是目录时拒绝。
 fn identify(real: &Path) -> Result<Identified, DirectoryProblem> {
     let metadata = std::fs::metadata(real).map_err(|e| failure(&e))?;
+    identify_metadata(real, &metadata)
+}
+
+fn identify_metadata(
+    real: &Path,
+    metadata: &std::fs::Metadata,
+) -> Result<Identified, DirectoryProblem> {
     if !metadata.is_dir() {
         return Err(DirectoryProblem::NotADirectory);
     }
     durio_platform::current()
-        .directory_identity(real, &metadata)
+        .directory_identity(real, metadata)
         .map_err(|e| failure(&e))
 }
 

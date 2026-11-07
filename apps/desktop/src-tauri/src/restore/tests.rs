@@ -575,6 +575,335 @@ async fn a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted() {
     assert_eq!(fx.bytes("new.txt").as_deref(), Some(&b"moved\n"[..]));
 }
 
+#[tokio::test]
+async fn workspace_boundary_restore_leaves_a_replacement_root_intact() {
+    for symlink in [true, false] {
+        let fx = fx().await;
+        let batch = fx.r.open_batch();
+        fx.r.write("made.txt", "same bytes\n");
+        fx.r.settle(&batch);
+        fs::write(fx.r.outside.join("made.txt"), "same bytes\n").unwrap();
+        let displaced = fx.r.replace_workspace_root(symlink);
+
+        let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+        assert_eq!(
+            fs::read(fx.r.ws.join("made.txt")).ok().as_deref(),
+            Some(&b"same bytes\n"[..]),
+            "a rejection against the old batch must leave the replacement Workspace root intact"
+        );
+        assert!(displaced.join("made.txt").is_file());
+        assert!(matches!(
+            conflict_of(&record, "made.txt"),
+            RestoreConflict::ChangedSince {
+                now: DiskObject::Unreadable { .. }
+            }
+        ));
+    }
+}
+
+#[tokio::test]
+async fn workspace_boundary_restore_checks_the_root_again_after_preflight() {
+    let fx = fx().await;
+    let batch = fx.r.open_batch();
+    fx.r.write("made.txt", "same bytes\n");
+    fx.r.settle(&batch);
+    fs::write(fx.r.outside.join("made.txt"), "same bytes\n").unwrap();
+    let ws = fx.r.ws.clone();
+    let outside = fx.r.outside.clone();
+    let _ = fx.restore.before_write.set(Box::new(move |_| {
+        fs::rename(&ws, ws.with_file_name("displaced-ws")).unwrap();
+        std::os::unix::fs::symlink(&outside, &ws).unwrap();
+    }));
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert_eq!(
+        fs::read(fx.r.outside.join("made.txt")).ok().as_deref(),
+        Some(&b"same bytes\n"[..]),
+        "a Workspace root switched after preflight cannot be the target of a delete"
+    );
+    assert!(
+        fx.r.ws
+            .with_file_name("displaced-ws")
+            .join("made.txt")
+            .is_file()
+    );
+    assert!(matches!(
+        conflict_of(&record, "made.txt"),
+        RestoreConflict::ChangedSince {
+            now: DiskObject::Unreadable { .. }
+        }
+    ));
+}
+
+#[tokio::test]
+async fn workspace_boundary_restore_does_not_remove_equal_replacement_objects() {
+    let fx = fx().await;
+    let batch = fx.r.open_batch();
+    fx.r.write("equal.txt", "same bytes\n");
+    fx.r.write("clean.txt", "eligible for cleanup\n");
+    fs::create_dir(fx.r.ws.join("empty")).unwrap();
+    std::os::unix::fs::symlink("clean.txt", fx.r.ws.join("link")).unwrap();
+    fx.r.settle(&batch);
+    for path in ["equal.txt", "empty", "link"] {
+        fs::rename(fx.r.ws.join(path), fx.r.outside.join(path)).unwrap();
+    }
+    fx.r.write("equal.txt", "same bytes\n");
+    fs::create_dir(fx.r.ws.join("empty")).unwrap();
+    std::os::unix::fs::symlink("clean.txt", fx.r.ws.join("link")).unwrap();
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert!(
+        ["equal.txt", "empty", "link"]
+            .into_iter()
+            .all(|path| fx.exists(path)),
+        "equal content and type cannot authorize deletion of a different object: {record:?}"
+    );
+    assert_eq!(fx.bytes("equal.txt").as_deref(), Some(&b"same bytes\n"[..]));
+    assert_eq!(fs::read_dir(fx.r.ws.join("empty")).unwrap().count(), 0);
+    assert_eq!(
+        fs::read_link(fx.r.ws.join("link")).unwrap(),
+        Path::new("clean.txt")
+    );
+    for path in ["equal.txt", "empty", "link"] {
+        assert!(matches!(
+            conflict_of(&record, path),
+            RestoreConflict::Unconfirmed { .. }
+        ));
+    }
+    assert!(!fx.exists("clean.txt"));
+    assert_eq!(
+        outcome_of(&record, "clean.txt"),
+        RestoreItemOutcome::Restored
+    );
+}
+
+#[tokio::test]
+async fn workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary() {
+    let fx = fx().await;
+    let batch = fx.r.open_batch();
+    fx.r.write("made.txt", "same bytes\n");
+    fx.r.settle(&batch);
+    let file = fx.r.ws.join("made.txt");
+    let displaced = fx.r.outside.join("made.txt");
+    let _ = fx.restore.before_write.set(Box::new(move |_| {
+        fs::rename(&file, &displaced).unwrap();
+        fs::write(&file, "same bytes\n").unwrap();
+    }));
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert_eq!(
+        fx.bytes("made.txt").as_deref(),
+        Some(&b"same bytes\n"[..]),
+        "a same-content replacement after preflight must survive"
+    );
+    assert!(matches!(
+        conflict_of(&record, "made.txt"),
+        RestoreConflict::Unconfirmed { .. }
+    ));
+}
+
+#[tokio::test]
+async fn a_legacy_result_is_reviewable_but_cannot_authorize_removing_an_existing_object() {
+    let fx = fx().await;
+    fx.r.write("gone.txt", "historical contents\n");
+    let batch = fx.r.open_batch();
+    fs::remove_file(fx.r.ws.join("gone.txt")).unwrap();
+    fx.r.write("made.txt", "batch contents\n");
+    fx.r.settle(&batch);
+    fx.r.store
+        .lock()
+        .unwrap()
+        .inject_failure_for_test("UPDATE checkpoint_entry SET object_identity = NULL");
+    let diff = fx.r.review.diff(&batch, "gone.txt").unwrap();
+    assert!(
+        matches!(diff.baseline, durio_protocol::app::DiffSide::Text { text, .. } if text == "historical contents\n")
+    );
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert!(matches!(
+        conflict_of(&record, "made.txt"),
+        RestoreConflict::Unconfirmed { .. }
+    ));
+    assert_eq!(
+        fx.bytes("made.txt").as_deref(),
+        Some(&b"batch contents\n"[..])
+    );
+    assert_eq!(
+        outcome_of(&record, "gone.txt"),
+        RestoreItemOutcome::Restored
+    );
+    assert_eq!(
+        fx.bytes("gone.txt").as_deref(),
+        Some(&b"historical contents\n"[..])
+    );
+}
+
+#[tokio::test]
+async fn workspace_boundary_clean_only_skips_children_of_an_unwritable_link() {
+    let fx = fx().await;
+    let locked = fx.r.ws.join("locked");
+    let sub = locked.join("sub");
+    let guard = fx.r.outside.join("file.txt");
+    fs::write(&guard, "outside guard\n").unwrap();
+    fx.r.write("locked/sub/file.txt", "historical child\n");
+    let batch = fx.r.open_batch();
+    fs::remove_dir_all(&sub).unwrap();
+    std::os::unix::fs::symlink(&fx.r.outside, &sub).unwrap();
+    fx.r.write("clean.txt", "remove me\n");
+    fx.r.settle(&batch);
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(guard).unwrap(),
+        "outside guard\n",
+        "CleanOnly must never write through the unrecovered parent's symlink"
+    );
+    assert_eq!(fs::read_link(&sub).unwrap(), fx.r.outside);
+    assert_eq!(
+        conflict_of(&record, "locked/sub"),
+        RestoreConflict::NotWritable {
+            path: "locked".into()
+        }
+    );
+    assert_eq!(
+        conflict_of(&record, "locked/sub/file.txt"),
+        RestoreConflict::ParentMissing {
+            path: "locked/sub".into()
+        }
+    );
+    assert_eq!(
+        outcome_of(&record, "clean.txt"),
+        RestoreItemOutcome::Restored
+    );
+    assert!(!fx.exists("clean.txt"));
+}
+
+#[tokio::test]
+async fn workspace_boundary_clean_only_rechecks_a_parent_changed_after_preflight() {
+    let fx = fx().await;
+    let parent = fx.r.ws.join("parent");
+    let guard = fx.r.outside.join("file.txt");
+    fs::write(&guard, "outside guard\n").unwrap();
+    fx.r.write("parent/file.txt", "historical child\n");
+    let batch = fx.r.open_batch();
+    fs::remove_dir_all(&parent).unwrap();
+    fx.r.settle(&batch);
+    let outside = fx.r.outside.clone();
+    let _ = fx.restore.before_write.set(Box::new(move |path| {
+        if path == "parent/file.txt" {
+            fs::rename(&parent, parent.with_file_name("displaced-parent")).unwrap();
+            std::os::unix::fs::symlink(&outside, &parent).unwrap();
+        }
+    }));
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert_eq!(
+        fs::read_to_string(guard).unwrap(),
+        "outside guard\n",
+        "a previously restored parent cannot authorize writes through a later symlink"
+    );
+    assert!(!fx.exists("displaced-parent/file.txt"));
+    assert_eq!(outcome_of(&record, "parent"), RestoreItemOutcome::Restored);
+    assert_eq!(
+        conflict_of(&record, "parent/file.txt"),
+        RestoreConflict::ParentMissing {
+            path: "parent".into()
+        }
+    );
+}
+
+#[tokio::test]
+async fn workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path() {
+    let fx = fx().await;
+    fx.r.write("parent/file.txt", "historical child\n");
+    let batch = fx.r.open_batch();
+    fs::remove_file(fx.r.ws.join("parent/file.txt")).unwrap();
+    fx.r.settle(&batch);
+    let parent = fx.r.ws.join("parent");
+    let old = fx.r.outside.join("parent");
+    let _ = fx.restore.before_write.set(Box::new(move |_| {
+        fs::rename(&parent, &old).unwrap();
+        fs::create_dir(&parent).unwrap();
+    }));
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert!(
+        !fx.exists("parent/file.txt"),
+        "an absent result does not authorize writing into a replacement parent"
+    );
+    assert!(matches!(
+        outcome_of(&record, "parent/file.txt"),
+        RestoreItemOutcome::Conflict { .. }
+    ));
+}
+
+#[tokio::test]
+async fn clean_only_requires_the_planned_parent_to_have_restored_successfully() {
+    let fx = fx().await;
+    let parent = fx.r.ws.join("parent");
+    fx.r.write("parent/file.txt", "historical child\n");
+    let batch = fx.r.open_batch();
+    fs::remove_dir_all(&parent).unwrap();
+    fx.r.settle(&batch);
+    let _ = fx.restore.before_write.set(Box::new(move |path| {
+        if path == "parent" {
+            fs::create_dir(&parent).unwrap();
+        }
+    }));
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert!(!fx.exists("parent/file.txt"));
+    assert!(matches!(
+        conflict_of(&record, "parent"),
+        RestoreConflict::ChangedSince { .. }
+    ));
+    assert_eq!(
+        conflict_of(&record, "parent/file.txt"),
+        RestoreConflict::ParentMissing {
+            path: "parent".into()
+        }
+    );
+}
+
+#[tokio::test]
+async fn clean_only_does_not_use_a_replacement_for_a_parent_in_conflict_at_preflight() {
+    let fx = fx().await;
+    let parent = fx.r.ws.join("parent");
+    fx.r.write("parent/file.txt", "historical child\n");
+    let batch = fx.r.open_batch();
+    fs::remove_dir_all(&parent).unwrap();
+    fx.r.settle(&batch);
+    fs::create_dir(&parent).unwrap();
+
+    let record = fx.whole(&batch, ConflictChoice::CleanOnly).await;
+
+    assert!(
+        !fx.exists("parent/file.txt"),
+        "the child cannot be written into a later directory when its selected parent conflicted"
+    );
+    assert!(matches!(
+        conflict_of(&record, "parent"),
+        RestoreConflict::ChangedSince { .. }
+    ));
+    assert_eq!(
+        conflict_of(&record, "parent/file.txt"),
+        RestoreConflict::ParentMissing {
+            path: "parent".into()
+        }
+    );
+}
+
 /// 恢复材料缺失（基线内容的 Blob 不在了）：这一项不能准确恢复，默认整批暂缓；逐文件恢复它也只报告冲突。
 #[tokio::test]
 async fn missing_restore_material_is_a_conflict_not_a_guess() {
@@ -1136,7 +1465,7 @@ async fn seed_a_settled_batch_for_a_desktop_check() {
     std::fs::rename(ws.join("old.txt"), ws.join("new.txt")).unwrap();
     write("made.txt", "created by the batch\n");
     store.lock().unwrap().release_change_batches(&run).unwrap();
-    crate::review::record_result(&store, &blobs, &batch, &ws, &redactor).unwrap();
+    crate::review::record_result(&store, &blobs, &batch, &redactor).unwrap();
     println!("SEEDED batch {batch} run {run}");
     drop(store);
     area.exit_cleanly().unwrap();

@@ -429,20 +429,14 @@ struct Settle {
     blobs: Arc<BlobStore>,
     batch_id: String,
     run_id: String,
-    root: std::path::PathBuf,
     secrets: Redactor,
     notify: Notify,
 }
 
 impl Settle {
     fn record(self) {
-        let recorded = review::record_result(
-            &self.store,
-            &self.blobs,
-            &self.batch_id,
-            &self.root,
-            &self.secrets,
-        );
+        let recorded =
+            review::record_result(&self.store, &self.blobs, &self.batch_id, &self.secrets);
         if let Err(e) = recorded {
             let problem = format!("Change Batch {} 的结果没有记下：{e}", self.batch_id);
             eprintln!("[durio] {problem}");
@@ -2537,7 +2531,7 @@ impl RunManager {
         Ok(slot)
     }
 
-    /// 持有写入归属后：两段式登记批次与基线（[`baseline::capture`]）。基线不完整时释放归属、命令不执行；
+    /// 持有写入归属后：两段式登记批次与基线（[`baseline::capture_workspace`]）。基线不完整时释放归属、命令不执行；
     /// 批次或基线记不下来是必要记录失败，按缺口停止 Run。
     async fn open_batch(
         &self,
@@ -2557,16 +2551,13 @@ impl RunManager {
             .and_then(|mut s| s.begin_change_batch(run_id).map_err(|e| e.to_string()))
             .map_err(|e| unrecorded(format!("Change Batch 登记失败：{e}")))?;
         self.changed(run_id);
-        let (root, secrets, blobs) = (
-            scope.root().to_owned(),
-            redactor.clone(),
-            self.blobs.clone(),
-        );
+        let root = scope.registered_root();
+        let (capture_root, secrets, blobs) = (root.clone(), redactor.clone(), self.blobs.clone());
         #[cfg(test)]
         let after_read = self.baseline_after_read.get().cloned();
         let captured = self
             .blocking_work("写入前基线捕获", move || {
-                baseline::capture(&root, &secrets, &blobs, &|_path| {
+                baseline::capture_workspace(&capture_root, &secrets, &blobs, &|_path| {
                     #[cfg(test)]
                     if let Some(after_read) = &after_read {
                         after_read(_path);
@@ -2576,10 +2567,9 @@ impl RunManager {
             .await
             .expect("捕获基线的任务不会 panic")
             .map_err(|e| unrecorded(format!("写入前基线内容保存失败：{e}")))?;
-        let root = scope.root().to_string_lossy();
         self.store()
             .and_then(|mut s| {
-                s.record_baseline(&batch, &root, &captured)
+                s.record_baseline(&batch, &root.path, &captured)
                     .map_err(|e| e.to_string())
             })
             .map_err(|e| unrecorded(format!("写入前基线写入失败：{e}")))?;
@@ -2592,7 +2582,6 @@ impl RunManager {
                 blobs: self.blobs.clone(),
                 batch_id: batch,
                 run_id: run_id.clone(),
-                root: scope.root().to_owned(),
                 secrets: redactor.clone(),
                 notify: self.notify.clone(),
             })));

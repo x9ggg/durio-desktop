@@ -631,7 +631,6 @@ async fn a_restore_after_the_check_makes_its_evidence_stale_even_when_the_conten
         &fx.manager.store,
         &fx.manager.blobs,
         &batch,
-        &root,
         &crate::redact::Redactor::default(),
     )
     .unwrap();

@@ -219,7 +219,6 @@ async fn the_turn_after_a_restore_tells_the_provider_the_restored_paths_are_out_
         &fx.manager.store,
         &fx.manager.blobs,
         &batch,
-        &root,
         &Redactor::default(),
     )
     .unwrap();

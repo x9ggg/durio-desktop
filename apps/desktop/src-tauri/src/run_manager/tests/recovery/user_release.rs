@@ -375,6 +375,55 @@ fn a_user_confirmation_releases_an_unidentified_leftover_without_rewriting_its_u
     });
 }
 
+#[tokio::test]
+async fn confirming_a_recovered_writer_never_captures_the_replacement_workspace() {
+    use durio_protocol::app::ChangeKind;
+    use sha2::{Digest, Sha256};
+
+    let (data, project, exec, outside) = (
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+        tempfile::tempdir().unwrap(),
+    );
+    let root = project.path().canonicalize().unwrap();
+    left_running(data.path(), &root, None);
+    let host = reopen(data.path(), exec.path()).await;
+    let item = ready_recovery(&host, "r").await;
+    let foreign = b"contents belonging to another Workspace";
+    std::fs::write(outside.path().join("foreign.txt"), foreign).unwrap();
+    std::fs::rename(&root, outside.path().join("original")).unwrap();
+    std::os::unix::fs::symlink(outside.path(), &root).unwrap();
+
+    let confirmed = host
+        .runs
+        .confirm_process_release(&confirmation(&item))
+        .unwrap();
+
+    assert!(
+        confirmed
+            .release
+            .as_ref()
+            .is_some_and(|release| release.applies)
+    );
+    assert!(
+        host.runs
+            .blobs
+            .get(&crate::blob_store::hex(&Sha256::digest(foreign)))
+            .is_err(),
+        "manual release can settle an unconfirmed result without capturing the replacement"
+    );
+    let run = host.runs.run_detail("r").unwrap().unwrap();
+    let batches = host.review.batches(&run.run.workspace_id).unwrap();
+    assert!(
+        batches[0].files.iter().any(|file| {
+            file.path == "." && matches!(file.change, ChangeKind::Unconfirmed { .. })
+        })
+    );
+    assert!(writable(&host, &root).await);
+    host.shutdown().await;
+}
+
 #[test]
 fn a_confirmed_release_and_its_batch_result_survive_two_more_host_restarts_and_late_duplicate_clicks()
  {
@@ -894,6 +943,7 @@ fn the_confirmation_commit_records_the_result_before_an_overlapping_writer_can_a
             .find(|(path, _)| path == "ordered.txt")
             .unwrap()
             .1
+            .object
         else {
             panic!("a captured result file");
         };

@@ -3187,6 +3187,52 @@ async fn the_first_command_runs_only_after_a_change_batch_holds_a_complete_basel
 }
 
 #[tokio::test]
+async fn workspace_boundary_baseline_does_not_capture_a_replacement_after_run_admission() {
+    use durio_protocol::app::ChangeBatchState;
+    use sha2::{Digest, Sha256};
+
+    let fx = fx().await;
+    let lease = fx
+        .manager
+        .writes()
+        .acquire(WriteScope::new(&fx.workspace, None))
+        .await;
+    let foreign = b"unique contents outside the registered workspace";
+    let replacement = tempfile::tempdir().unwrap();
+    let displaced = tempfile::tempdir().unwrap();
+    std::fs::write(replacement.path().join("outside.txt"), foreign).unwrap();
+    let run = fx.start("durio-fake:shell-ok");
+    fx.tool_registered(&run.id).await;
+    std::fs::rename(&fx.workspace, displaced.path().join("original")).unwrap();
+    std::os::unix::fs::symlink(replacement.path(), &fx.workspace).unwrap();
+    drop(lease);
+
+    let detail = fx.finished(&run.id).await;
+    let found = fx
+        .manager
+        .blobs
+        .get(&crate::blob_store::hex(&Sha256::digest(foreign)));
+    fx.shutdown().await;
+
+    assert!(
+        found.is_err(),
+        "a root replaced while waiting for write ownership cannot supply baseline content"
+    );
+    let [batch] = &detail.change_batches[..] else {
+        panic!("one write batch: {detail:?}");
+    };
+    assert_eq!(batch.state, ChangeBatchState::Blocked);
+    let baseline = batch.baseline.as_ref().unwrap();
+    assert_eq!(baseline.files, 0);
+    assert!(baseline.gaps.iter().any(|gap| gap.path == "."));
+    assert!(matches!(
+        detail.tool_calls[0].state,
+        ToolCallState::NotStarted { .. }
+    ));
+    assert!(!replacement.path().join("durio-ran.log").exists());
+}
+
+#[tokio::test]
 async fn a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline()
  {
     let fx = fx().await;

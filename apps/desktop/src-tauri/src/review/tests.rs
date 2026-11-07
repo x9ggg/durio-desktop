@@ -1,6 +1,7 @@
 //! 按实际版本审阅与接受：在临时目录、合成主目录与临时应用数据区上，按宿主的顺序建立批次（登记、捕获基线、
 //! 写入、收束、记下结果），再经宿主入口 [`Review`] 审阅、看 Inline Diff 与接受；用户保存经宿主的 [`Editor`]。
 
+use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -21,12 +22,86 @@ use crate::workspace::{ProtectedDirs, Workbench};
 
 const SECRET: &str = "SYNTHETIC_REVIEW_SECRET";
 
+#[tokio::test]
+async fn workspace_boundary_review_keeps_history_but_rejects_a_replaced_root() {
+    for symlink in [true, false] {
+        let fx = fx().await;
+        fx.write("edit.txt", "checkpoint text\n");
+        let batch = fx.open_batch();
+        fx.write("edit.txt", "batch text\n");
+        fx.write("made.txt", "equal bytes\n");
+        fx.settle(&batch);
+        fs::write(fx.outside.join("edit.txt"), "foreign diff text\n").unwrap();
+        fs::write(fx.outside.join("made.txt"), "equal bytes\n").unwrap();
+        fx.replace_workspace_root(symlink);
+
+        let diff = fx.review.diff(&batch, "edit.txt").unwrap();
+        assert!(matches!(
+            diff.baseline,
+            DiffSide::Text { ref text, .. } if text == "checkpoint text\n"
+        ));
+        assert!(
+            matches!(diff.current, DiffSide::Unreadable { .. }),
+            "a replacement Workspace root cannot supply current Diff content: {diff:?}"
+        );
+        assert!(
+            fx.files()
+                .iter()
+                .all(|file| matches!(file.current, DiskObject::Unreadable { .. })),
+            "live versions cannot be read from the replacement root"
+        );
+        let acceptance = fx
+            .review
+            .accept(&AcceptChanges {
+                batch_id: batch,
+                scope: AcceptScope::File,
+                files: vec![ShownFile {
+                    path: "made.txt".into(),
+                    version: file_version("equal bytes\n"),
+                }],
+            })
+            .unwrap();
+        assert!(
+            matches!(
+                acceptance,
+                AcceptOutcome::Stale { files }
+                    if matches!(files.as_slice(), [StaleFile { now: DiskObject::Unreadable { .. }, .. }])
+            ),
+            "same-content files under a replacement root cannot be accepted"
+        );
+    }
+}
+
+#[tokio::test]
+async fn workspace_boundary_result_does_not_capture_another_root() {
+    let fx = fx().await;
+    fx.write("original.txt", "registered Workspace\n");
+    let batch = fx.open_batch();
+    let foreign = b"unique contents in the replacement root";
+    fs::write(fx.outside.join("outside.txt"), foreign).unwrap();
+    fx.replace_workspace_root(true);
+
+    fx.settle(&batch);
+
+    assert!(
+        fx.blobs.get(&hex(&Sha256::digest(foreign))).is_err(),
+        "settling a batch must never retain a Blob from a replacement Workspace root"
+    );
+    let files = fx.files();
+    assert!(
+        files.iter().all(|file| {
+            matches!(file.change, ChangeKind::Unconfirmed { .. }) && file.result.is_none()
+        }) && files.iter().any(|file| file.path == "original.txt"),
+        "the failed capture cannot present an old file as deleted: {files:?}"
+    );
+}
+
 pub(crate) struct Fx {
     _base: tempfile::TempDir,
     /// 当前 Workspace 的根目录（真实路径）。
     pub(crate) ws: PathBuf,
     /// 与 Workspace 并列、在它之外的目录。
-    outside: PathBuf,
+    pub(crate) outside: PathBuf,
     pub(crate) store: Arc<Mutex<CoreStore>>,
     pub(crate) blobs: Arc<BlobStore>,
     pub(crate) editor: Editor,
@@ -112,6 +187,17 @@ pub(crate) fn accept_run(store: &Mutex<CoreStore>, workspace_id: &str, run_id: &
 }
 
 impl Fx {
+    pub(crate) fn replace_workspace_root(&self, symlink: bool) -> PathBuf {
+        let displaced = self.ws.with_file_name("displaced-ws");
+        std::fs::rename(&self.ws, &displaced).unwrap();
+        if symlink {
+            std::os::unix::fs::symlink(&self.outside, &self.ws).unwrap();
+        } else {
+            std::fs::rename(&self.outside, &self.ws).unwrap();
+        }
+        displaced
+    }
+
     pub(crate) fn write(&self, path: &str, content: &str) {
         let file = self.ws.join(path);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -141,7 +227,7 @@ impl Fx {
             .unwrap()
             .release_change_batches(&self.run_id)
             .unwrap();
-        record_result(&self.store, &self.blobs, batch, &self.ws, secrets).unwrap();
+        record_result(&self.store, &self.blobs, batch, secrets).unwrap();
     }
 
     pub(crate) fn reviews(&self) -> Vec<BatchReview> {
@@ -818,7 +904,7 @@ async fn a_batch_keeps_its_first_result() {
     fx.write("edit.txt", "v3\n");
     fx.blobs.fail_puts_containing_for_test("v3");
 
-    let again = record_result(&fx.store, &fx.blobs, &batch, &fx.ws, &Redactor::default());
+    let again = record_result(&fx.store, &fx.blobs, &batch, &Redactor::default());
 
     assert!(
         again.is_ok(),

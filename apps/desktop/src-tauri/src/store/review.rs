@@ -9,11 +9,12 @@ use durio_protocol::app::{
 };
 use rusqlite::{OptionalExtension, params};
 
-use super::CoreStore;
-use super::batches::{BaselineObject, entry_object, gaps, insert_checkpoint, parse_json};
+use super::batches::{BaselineEntry, entry_row, gaps, insert_checkpoint, parse_json};
 use super::runs::{enum_text, parse_enum};
+use super::{CoreStore, checkpoint_root};
 use crate::baseline::Capture;
 use crate::shared::now_millis;
+use crate::workspace_files::RegisteredRoot;
 
 /// 一个可审阅的批次（基线完整、已开始写入）的记录，连同它的结果（若已记下）。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,7 +25,7 @@ pub struct ReviewBatch {
     pub state: ChangeBatchState,
     pub opened_at: i64,
     pub baseline_id: String,
-    pub root_path: String,
+    pub(crate) root: RegisteredRoot,
     /// 结果检查点的身份与捕获时间。
     pub result: Option<(String, i64)>,
 }
@@ -39,9 +40,10 @@ pub struct WrittenSave {
 /// 可审阅：基线完整（批次曾 open），写入者持有或已释放归属。不完整的基线批次从未写入。
 const REVIEW_BATCH: &str = "
     SELECT b.id, b.run_id, b.seq, b.state, b.opened_at, b.baseline_id, base.root_path,
-           res.checkpoint_id, cp.captured_at
+           res.checkpoint_id, cp.captured_at, w.root_volume, w.root_object
     FROM change_batch b
     JOIN code_checkpoint base ON base.id = b.baseline_id
+    LEFT JOIN workspace w ON w.id = b.workspace_id AND w.root_path = base.root_path
     LEFT JOIN change_batch_result res ON res.batch_id = b.id
     LEFT JOIN code_checkpoint cp ON cp.id = res.checkpoint_id
     WHERE b.state IN ('open', 'released')
@@ -87,13 +89,13 @@ impl CoreStore {
     pub fn checkpoint_objects(
         &self,
         checkpoint_id: &str,
-    ) -> rusqlite::Result<Vec<(String, BaselineObject)>> {
+    ) -> rusqlite::Result<Vec<(String, BaselineEntry)>> {
         self.conn
             .prepare(
-                "SELECT kind, mode, modified_ns, content_blob, byte_len, link_target, path
+                "SELECT kind, mode, modified_ns, content_blob, byte_len, link_target, object_identity, path
                  FROM checkpoint_entry WHERE checkpoint_id = ?1 ORDER BY path",
             )?
-            .query_map([checkpoint_id], |r| Ok((r.get(6)?, entry_object(r)?)))?
+            .query_map([checkpoint_id], |r| Ok((r.get(7)?, entry_row(r)?)))?
             .collect()
     }
 
@@ -186,7 +188,7 @@ fn review_batch(r: &rusqlite::Row<'_>) -> rusqlite::Result<ReviewBatch> {
         state,
         opened_at: r.get(4)?,
         baseline_id: r.get(5)?,
-        root_path: r.get(6)?,
+        root: checkpoint_root(r, 6, 9)?,
         result: batch_result(r)?,
     })
 }

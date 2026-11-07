@@ -30,6 +30,7 @@ mod toolchain;
 mod turn_context;
 mod verification;
 mod workspace;
+mod workspace_files;
 mod write_lease;
 
 use std::path::PathBuf;
