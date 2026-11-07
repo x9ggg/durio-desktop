@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2/execution-root-1/wire-second/baseline-1/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2/execution-root-1/wire-second/rm53-1/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "61 wire real second edit step is accepted after its first result"
+  ]
+}

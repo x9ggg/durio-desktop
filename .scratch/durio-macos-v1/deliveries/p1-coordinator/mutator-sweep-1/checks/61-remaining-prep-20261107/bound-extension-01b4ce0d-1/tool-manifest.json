@@ -1,0 +1,22 @@
+{
+  "state": "STATIC_PYTHON_NODE_BOUND_ACTUAL_COMPILER_PENDING_WINDOW",
+  "python3": {
+    "invocation": "/Users/nineofour/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3.12",
+    "realpath": "/Users/nineofour/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/bin/python3.12",
+    "sha256": "36984af9f922aec72ba5b03e811ee92512268785007192e20f826cbd07cf8d04",
+    "bytes": 49968,
+    "mode": 493
+  },
+  "node": {
+    "invocation": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/runtime-61-extension-7511556b-1/apps/desktop/sidecars/node/bin/node",
+    "realpath": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/runtime-61-extension-7511556b-1/apps/desktop/sidecars/node/bin/node",
+    "sha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+    "bytes": 147346864,
+    "mode": 493
+  },
+  "cargo": null,
+  "rustc": null,
+  "historical_compiler_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/runtime-window-F2-20261107-2/toolchain-identity.json",
+  "historical_compiler_sha256": "3cba8d1d27e8c70f614aa09510b60fbe7f47c2f3b9d92c754d21019b94ac3dd1",
+  "historical_compiler_is_not_current_execution_identity": true
+}

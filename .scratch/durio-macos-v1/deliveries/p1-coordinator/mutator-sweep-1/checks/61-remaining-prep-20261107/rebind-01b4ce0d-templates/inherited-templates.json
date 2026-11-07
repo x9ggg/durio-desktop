@@ -1,0 +1,21 @@
+{
+  "previous_templates": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/extension-candidates-20261107-2",
+  "pending_plan": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/post-fix61-static-map-20261107-1/rebind-plan.pending.json",
+  "pending_plan_sha256": "e18b1308be68b76d8c68c80f195a964594c73d81e49c6a1300e5468472ba059a",
+  "preserved_historical_packages": true,
+  "runtime_copied": false,
+  "native_parser_used": false,
+  "templates": {
+    "measurementMain.ts": "dd56144b9a33fa175334620d997bd3fbb37372a64a1142d511ef4da718e14f34",
+    "foundation.diff": "11a28582755d259384a882eb42072d81c34f34d2b56030c6075bae17ef5cb83c",
+    "audit.py": "f9b0802a53fa0bbd55882e263d49d559343e41670a06405f7f160b7cffd49b41",
+    "seal.py": "e1986f248d1d73d3a0951885de93e6b85f252dde813c7af8260628799d056691",
+    "measurement_file_resources.rs": "e9b61f20f3f660219723895f48837f8b9c847c5af08307c333932381079577d3",
+    "measurementWire.ts": "17d05ce8556f68cf03f4a508674164f32985768774c1560ad0529fdb23096e95",
+    "measurement_file_extension.rs": "538b2139e9a43a6ce5cf11fb0ce81696d5d4d0cfc2b38a30d73d164a53a70009",
+    "remap_minimal.py": "5652772812c974508bda216faf5547fbe18146b788b2f60751f050f594bcbe96",
+    "measurement_file_controls.rs": "6370f7e45d2b2a767c79c07b87d17ffeaeb63bb2009a98e7ac1b278be316df9c",
+    "cases.template.json": "f8434bfe0d4e38f9bdd83921698d69c2bce695ef451be0345dd79d7f4b7ff45b",
+    "measurement_file_remaining.rs": "aa722bbe49e8d389f0bc7afc59937ed0707554a08568ddbf648392c6815c1df1"
+  }
+}

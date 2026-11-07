@@ -1,0 +1,46 @@
+{
+  "state": "STATIC_BOUND_WAITING_NORMAL_ARCHIVE_COMMIT_AND_FALSE_GATE_SEAL",
+  "time_utc": "2026-11-07T01:31:31.713069+00:00",
+  "own_branch": "codex/p1-61-remaining-prep-20261107",
+  "head_at_preparation": "50ce3a7a82bf9bc20ee78633ac4b47346abaf9c8",
+  "product_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "source_manifest_sha256": "0d5f96fc9a35f0c877bba873252e8c0c1423afe3fc1fc1343e3fb90ff3b85efd",
+  "source_files": 339,
+  "runtime_manifest_sha256": "a4ff8747dbd47e82eb3f214762603e9f34d9fcda0fda2ab1adc1bdbf6e9c5041",
+  "referenced_runtime_manifest_sha256": "e78822e9014e5cd484fdd31e72113e9aaa5c5dfb4f055d4dfcd839bc748e776d",
+  "tool_manifest_sha256": "ffcf8809c13426df94689ea4fb0ad61073ac92af3ffda1c5771891aff9face86",
+  "fixture_sha256": "c0342ba26931c45b936d7cade7909735f3835b7860a568e4431cbecda6763c93",
+  "worker_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1",
+  "runtime_root": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/runtime-61-extension-7511556b-1",
+  "short_tmp": "/private/tmp/d61n-_v0mb33y",
+  "previous_D61remain_tracked_bytes_changed_by_FF": [],
+  "runtime_authorized": false,
+  "executed_tests": 0,
+  "new_K_S_or_compile_INVALID": 0,
+  "current_compiler_identity": null,
+  "sole_rust_lease": null,
+  "native_parser_fixture_guard_ps_or_shared_target_accessed": false,
+  "default_dev_accessed": false,
+  "root_reported_product_full_pass": {
+    "node": [
+      367,
+      48,
+      125
+    ],
+    "rust": [
+      931,
+      0,
+      25
+    ],
+    "this_task_reran": false
+  },
+  "remaining_before_execution": [
+    "root review and normal source-only seal",
+    "fresh exactcase/window authorization",
+    "fresh compiler and effective env/input binding",
+    "fresh full frozen closure verification, no-injection check",
+    "fresh no-Rust/target-handles and >=4GiB new-build gate",
+    "actual selected artifact and normal release/resource audit"
+  ],
+  "baseline_and_restore_reuse": "explicit full applicability key; no fake execution receipts or old RED as PASS"
+}

@@ -1,0 +1,15 @@
+{
+  "source_bound": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-1",
+  "source_manifest_sha256": "0d5f96fc9a35f0c877bba873252e8c0c1423afe3fc1fc1343e3fb90ff3b85efd",
+  "source_files_reused": 339,
+  "source_files_copied_or_edited": 0,
+  "fixture_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-1/fixture.diff",
+  "fixture_sha256": "c0342ba26931c45b936d7cade7909735f3835b7860a568e4431cbecda6763c93",
+  "single_point_patch_root": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-1/mutants",
+  "old339_and49_plan_archive_preserved": true,
+  "accepted_static_report": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/static-verify-01b4ce0d-1.json",
+  "accepted_static_report_sha256": "92ce2c9e2b880b0ac76a59a2470dc9a2ec3e9efdb5082476640f885410c0edbc",
+  "static_source_patch_conclusions_rechecked_only_if_input_drift": true,
+  "runtime_tree_copied_or_rewritten": false,
+  "runtime_authorized": false
+}

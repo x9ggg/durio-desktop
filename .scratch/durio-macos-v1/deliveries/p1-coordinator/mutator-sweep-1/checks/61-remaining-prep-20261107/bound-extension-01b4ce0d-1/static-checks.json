@@ -1,0 +1,29 @@
+{
+  "state": "STATIC_PREPARED_NOT_COMPILED_OR_RUN",
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "source_files": 339,
+  "changed_files": [
+    "apps/desktop/src-tauri/src/buffers.rs",
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/files.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/measurement_file_controls.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/measurement_file_extension.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/measurement_file_remaining.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/measurement_file_resources.rs",
+    "packages/gateway/src/measurementMain.ts",
+    "packages/gateway/src/measurementWire.ts"
+  ],
+  "original_rows": 20,
+  "active": 19,
+  "retired_not_k": [
+    "r29"
+  ],
+  "case_groups": 11,
+  "rust_or_fixture_or_native_parser_run": false,
+  "shared_target_accessed": false,
+  "runtime_tree_copied": false,
+  "fresh_full_runtime_scan": false,
+  "runtime_authorized": false
+}

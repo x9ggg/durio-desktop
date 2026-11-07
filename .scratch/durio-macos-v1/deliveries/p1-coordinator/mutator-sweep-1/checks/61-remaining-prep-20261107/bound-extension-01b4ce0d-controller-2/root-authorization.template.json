@@ -1,0 +1,17 @@
+{
+  "runtime_authorized": false,
+  "exclusive_target_window": false,
+  "synthetic_tls_scope_resolved": true,
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "source_manifest_sha256": "0d5f96fc9a35f0c877bba873252e8c0c1423afe3fc1fc1343e3fb90ff3b85efd",
+  "runtime_manifest_sha256": "a4ff8747dbd47e82eb3f214762603e9f34d9fcda0fda2ab1adc1bdbf6e9c5041",
+  "tool_manifest_sha256": "ffcf8809c13426df94689ea4fb0ad61073ac92af3ffda1c5771891aff9face86",
+  "environment_sha256": "20ea10311e9da169e60dbd9f7906c3f1d90b1f19ddcfe22f717e54280d3935ee",
+  "semantic_scope_sha256": null,
+  "worker_head": null,
+  "authorized_fqns": [],
+  "authorized_variants": [],
+  "window_id": null,
+  "issued_at_utc": null,
+  "expires_at_utc": null
+}
