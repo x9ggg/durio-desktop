@@ -18,3 +18,5 @@
 首批已分配 repair63_review_boundaries、repair64_review_lifecycle、repair74_review_assets，均从 `9be731f6` 的 fresh 独立树开始；首批准备时恢复组持唯一 Rust 窗口，终端静态准备，74 先执行独立 Node 检查。后续模型、Verification、缓冲、ToolCall 与价格修复仍待分配。
 
 63 已在未改产品代码上取得 10 项真实业务 RED；[协调者核对](root-63-red-audit.json)确认 192 输入前后稳定，仅 3 个测试文件不同于 pin，3 份原始产物 SHA 一致。首编译错误独立保留，不算 RED。首批回归准备阶段，63 释放 Rust 窗口进行实现，64 准备真实入口回归。74 随后完成 Node 24 项、质量测量及普通产品提交 hook，原件已随资源修复整合。
+
+64 的实际入口取得 10 项业务 RED 与 1 项 Stop-first 正控；[协调核对](root-64-red-audit.json)确认 200 输入前后稳定，10 个测试／接缝文件由保存 patch 从 pin 重建一致，其余 190 输入与 pin 相同，3 份原始产物 SHA 相符。当前正在修复，未宣告已转绿。51／73 缓冲组已从 `60db1795` 分配 fresh repair51_review_buffer_gates，先做 Node 及真实入口回归。

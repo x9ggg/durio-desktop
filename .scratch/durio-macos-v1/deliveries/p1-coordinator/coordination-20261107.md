@@ -99,3 +99,7 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 - `cache-native73-completed-objects-20261107-1`：删除 25037 个编译缓存文件，逻辑字节 8270121681；其余文件按该目录记录的元数据／SHA 核对不变。
 
 三轮 df 观测期间存在 APFS 共享和其他卷活动；74 新树曾短暂物化历史档案后正确 sparse reapply，不将卷空间变化当作回收净量。最后 fresh 可用为 5,143,781,376 字节，达到既有 4 GiB 新构建守卫。后续仍逐次核对。
+
+74 资源修复由 fresh merger 整合至 `60db17958cb9b65e3e9a4490fd3212e85e35c84e`，见[整合报告](../../integrations/74-review-assets-2026-11-07/README.md)。全产品检查为 402／48／130／Rust982 pass、25 ignored；该结果按产品身份复用，不算 74 Host 或 Tier A 通过。
+
+63 的 10 项新回归与受影响控制已转绿，质量测量后进入普通 hook；首轮因私有树缺 Codex sidecar 在 fixtures 121/130 失败，补齐固定缓存后重试，原失败保留。新发现搜索权限祖先 0111 的兼容回归另行补真实测试与最小修复，不能因前次GREEN/普通hook通过而遗漏。64 的 10 RED/1正控已核对，静态修复GREEN待窗口；51/73已开始独立Node与真实入口准备。Rust窗口仍唯一且按实际释放调度。
