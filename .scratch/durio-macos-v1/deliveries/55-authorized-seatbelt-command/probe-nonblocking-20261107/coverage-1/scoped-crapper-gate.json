@@ -1,0 +1,72 @@
+{
+  "status": "PASS",
+  "selected": [
+    {
+      "name": "probe",
+      "namespace": "durio_desktop::supervisor::SupervisorHub",
+      "complexity": 9,
+      "coverage": 94.5946,
+      "crap": 9.0128
+    },
+    {
+      "name": "isolated_hub",
+      "namespace": "durio_desktop::supervisor::tests::probe",
+      "complexity": 2,
+      "coverage": 100.0,
+      "crap": 2.0
+    },
+    {
+      "name": "capture",
+      "namespace": "durio_desktop::supervisor::tests::probe",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "name": "owned_resources_ended",
+      "namespace": "durio_desktop::supervisor::tests::probe",
+      "complexity": 9,
+      "coverage": 82.6087,
+      "crap": 9.4261
+    },
+    {
+      "name": "supervisors_stopped",
+      "namespace": "durio_desktop::supervisor::tests::probe",
+      "complexity": 6,
+      "coverage": 76.4706,
+      "crap": 6.469
+    },
+    {
+      "name": "tmp_empty",
+      "namespace": "durio_desktop::supervisor::tests::probe",
+      "complexity": 4,
+      "coverage": 66.6667,
+      "crap": 4.5926
+    },
+    {
+      "name": "finish",
+      "namespace": "durio_desktop::supervisor::tests::probe",
+      "complexity": 1,
+      "coverage": 93.3333,
+      "crap": 1.0003
+    },
+    {
+      "name": "queued_connection",
+      "namespace": "durio_desktop::supervisor::tests::probe",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "name": "a_queued_loopback_connection_fails_the_real_isolation_self_check",
+      "namespace": "durio_desktop::supervisor::tests::probe",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    }
+  ],
+  "failures": [],
+  "threshold": "strictly <10",
+  "actualTool": "crapper 0.1.0 --use-existing-coverage",
+  "untouchedFullFileRowsRetained": true
+}

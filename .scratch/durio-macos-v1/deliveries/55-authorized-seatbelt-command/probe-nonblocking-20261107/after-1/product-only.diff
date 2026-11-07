@@ -1,0 +1,16 @@
+diff --git a/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/supervisor.prepatch.rs b/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/src-tauri/src/supervisor.rs
+index 3aaec6e7..f9ef6b5b 100644
+--- a/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/supervisor.prepatch.rs
++++ b/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/src-tauri/src/supervisor.rs
+@@ -227,8 +227,9 @@ impl SupervisorHub {
+             "用户主目录",
+             run(format!("ls -a {}", sh_quote(&self.home))).await,
+         )?;
+-        let listener = std::net::TcpListener::bind("127.0.0.1:0")
+-            .and_then(|l| l.set_nonblocking(true).map(|()| l))
++        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
++            .await
++            .and_then(tokio::net::TcpListener::into_std)
+             .map_err(|e| format!("无法建立 loopback 对照：{e}"))?;
+         let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+         let loopback = run(format!("exec 3<>/dev/tcp/127.0.0.1/{port}")).await;

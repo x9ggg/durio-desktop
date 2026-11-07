@@ -1,0 +1,45 @@
+{
+  "status": "PREPARED_NOT_AUTHORIZED_TO_RUN",
+  "repositoryRoot": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop",
+  "gitHead": "50ce3a7a82bf9bc20ee78633ac4b47346abaf9c8",
+  "product": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "targetAssignment": "UNASSIGNED: root owns the active 55-a66/a79 target/resource window",
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error",
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_TARGET_DIR": "ROOT_ASSIGNMENT_REQUIRED",
+    "DURIO_TEST_SUPERVISOR": "UNSET_FOR_BUILD; runtime set only by a built SHA/source/compiler-artifact binding"
+  },
+  "steps": [
+    {
+      "action": "Record current compiler/toolchain, root-assigned target provenance and source manifest; apply only required formatting before the baseline build",
+      "argvAfterResourceAuthorization": ["/Users/nineofour/.cargo/bin/cargo", "fmt", "--all", "--check"]
+    },
+    {
+      "action": "Build this project's actual Supervisor, preserving JSON stdout/stderr and the compiler-artifact entry",
+      "argvAfterResourceAuthorization": ["/Users/nineofour/.cargo/bin/cargo", "build", "--offline", "--locked", "-p", "durio-supervisor", "--bin", "durio-supervisor", "--message-format=json"]
+    },
+    {
+      "action": "Build only the desktop binary test target; no test execution, Gateway or frontend build",
+      "argvAfterResourceAuthorization": ["/Users/nineofour/.cargo/bin/cargo", "test", "--offline", "--locked", "-p", "durio-desktop", "--bin", "durio-desktop", "--no-run", "--message-format=json"]
+    },
+    {
+      "action": "Bind source before/after plus both compiler artifacts; APFS-clone only the two actual built executables as regular files to own BEFORE artifacts and verify their SHA-256",
+      "requiredBinding": ["repositoryRoot", "gitHead", "sourceInputs", "desktopTest.path/sha256/compilerArtifact.path/sha256", "supervisor.path/sha256/compilerArtifact.path/sha256", "build argv/env/target provenance/raw outputs"]
+    },
+    {
+      "action": "Prepare evidence-only Node from the project runtime lock: only bin/node and LICENSE, each own regular APFS copy; no node_modules, npm/pnpm trees, Gateway or Pi copy",
+      "runtime": "Node v26.13.0; lock SHA-256 checks before and after copy; no version invocation as provenance"
+    },
+    {
+      "action": "Materialize queued-positive.template.json with the actual bound desktop executable and preparationOnly=false; run run-bound-case.mjs via the private fixed Node",
+      "expected": "exact positive FQN PASS, actual queue/handshake marker and original self-check Failed diagnostic, connector joined, owned Supervisor not live and tmp empty"
+    },
+    {
+      "action": "Materialize seatbelt-negative.template.json with that same bound executable and preparationOnly=false; run run-bound-case.mjs via the private fixed Node",
+      "expected": "exact negative FQN PASS, real self_check Passed and spawn admission retained, owned Supervisors not live and tmp empty"
+    }
+  ],
+  "stopAfter": "Report both BEFORE receipts and actual binding to root before applying product-construction.patch; old manual bool remains until both actual BEFORE passes",
+  "notInThisNextGroup": ["production refactor", "AFTER", "quality tools", "mutator", "full check", "commit", "normal full dependency preparation", "native app launch"]
+}

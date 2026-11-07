@@ -1,0 +1,15 @@
+{
+  "sourceInputsStable": 167,
+  "privateNodeSha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+  "toolVersions": {
+    "crapper": "0.1.0",
+    "dryer": "0.1.0",
+    "mutator": "0.1.0"
+  },
+  "existingOwnMetricsBackedUp": false,
+  "rootRustWindowOwner": "73; this group never invokes Rust or fixtures",
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  }
+}

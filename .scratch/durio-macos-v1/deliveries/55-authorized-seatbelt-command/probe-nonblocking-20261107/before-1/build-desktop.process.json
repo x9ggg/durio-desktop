@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "/Users/nineofour/.cargo/bin/cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--no-run",
+    "--message-format=json"
+  ],
+  "environment": {
+    "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+    "CARGO_BUILD_JOBS": "1",
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "startedAt": 1794015637.4308631,
+  "finishedAt": 1794015693.332191,
+  "pid": 12605,
+  "exitCode": 0,
+  "signal": null,
+  "extraSignals": 0,
+  "sourceChanged": [],
+  "protectedCovUnchanged": true
+}

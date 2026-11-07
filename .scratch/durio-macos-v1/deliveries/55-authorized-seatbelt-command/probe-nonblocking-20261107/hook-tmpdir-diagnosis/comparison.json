@@ -1,0 +1,61 @@
+{
+  "sameInputsExceptTMPDIR": true,
+  "sourceFile": "packages/gateway/test/devServer.test.ts",
+  "sourceSha256": "2e4c3b15ed8759b7001b863cc115a317e5f7186b5cec842608e2f48fa6503511",
+  "records": {
+    "long": {
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-timeout=5000",
+        "--test-force-exit",
+        "--test-name-pattern=^dev_server is declared with its background semantics and its actions$",
+        "test/devServer.test.ts"
+      ],
+      "pid": 41573,
+      "exitCode": 1,
+      "signal": null,
+      "startedAt": 1794020457.050448,
+      "finishedAt": 1794020457.6499221,
+      "TMPDIR": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp",
+      "TMPDIRBytes": 189,
+      "extraSignals": 0,
+      "diagnostics": [
+        "not ok 1 - dev_server is declared with its background semantics and its actions",
+        "  error: 'listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-MOPKrS/gateway.sock'",
+        "  code: 'EINVAL'",
+        "    Server.setupListenHandle [as _listen2] (node:net:2368:21)",
+        "    listenInCluster (node:net:2499:12)",
+        "    Server.listen (node:net:2641:5)",
+        "# pass 0",
+        "# fail 1"
+      ]
+    },
+    "short": {
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-timeout=5000",
+        "--test-force-exit",
+        "--test-name-pattern=^dev_server is declared with its background semantics and its actions$",
+        "test/devServer.test.ts"
+      ],
+      "pid": 42243,
+      "exitCode": 0,
+      "signal": null,
+      "startedAt": 1794020457.649972,
+      "finishedAt": 1794020458.3707159,
+      "TMPDIR": "/private/tmp/d55h.0087d6os",
+      "TMPDIRBytes": 26,
+      "extraSignals": 0,
+      "diagnostics": [
+        "ok 1 - dev_server is declared with its background semantics and its actions",
+        "# pass 1",
+        "# fail 0"
+      ]
+    }
+  },
+  "newHookTmpdir": "/private/tmp/d55h.0087d6os"
+}

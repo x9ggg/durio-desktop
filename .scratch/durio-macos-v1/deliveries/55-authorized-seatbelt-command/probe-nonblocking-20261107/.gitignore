@@ -1,0 +1,14 @@
+# SHA-bound runtime and target copies retained in the producing worktree.
+/before-1/artifacts/desktop-tests
+/before-1/artifacts/durio-supervisor
+/before-1/target-before/
+/after-1/artifacts/desktop-tests
+/coverage-1/artifacts/desktop-tests
+/coverage-1/normal259-before/
+/coverage-1/protected-before/
+/full-hook-1/new-ordinary-state/
+/full-hook-1/owned-wip-before-ff/index
+/full-runtime-2/cache/
+/full-runtime-2/config/
+/full-runtime-2/pnpm-package/
+/full-runtime-2/tmp/

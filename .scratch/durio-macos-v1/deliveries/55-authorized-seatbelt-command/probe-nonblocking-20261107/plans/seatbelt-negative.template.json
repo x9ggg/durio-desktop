@@ -1,0 +1,29 @@
+{
+  "preparationOnly": true,
+  "argv": [
+    "UNBOUND_DESKTOP_TEST_BINARY",
+    "--exact",
+    "supervisor::tests::the_self_check_passes_through_the_real_boundary_and_leaves_nothing_behind",
+    "--color",
+    "never",
+    "--test-threads",
+    "1",
+    "--show-output"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "scripts/agent-checks/evidence.mjs",
+    "scripts/tier-a/runtime-lock.json",
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/run-bound-case.mjs"
+  ],
+  "expectedTests": [
+    "supervisor::tests::the_self_check_passes_through_the_real_boundary_and_leaves_nothing_behind"
+  ],
+  "timeoutMs": 180000,
+  "environment": "PREP ONLY: 未绑定实际测试二进制／Supervisor／target；macOS arm64，真实 Supervisor／Seatbelt Workspace canary 阳性、合成 app-data/account-home 和 loopback 拒绝，仅自建 Library/Keychains/ProtectedDirs，不访问真实 home／默认应用数据／凭证"
+}

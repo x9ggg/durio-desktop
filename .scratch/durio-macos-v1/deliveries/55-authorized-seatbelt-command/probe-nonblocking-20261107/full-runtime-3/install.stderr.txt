@@ -1,0 +1,10 @@
+Error: ERR_PNPM_META_FETCH_FAIL
+
+  × installing dependencies
+  ╰─▶ ERR_PNPM_NO_OFFLINE_META: Failed to resolve @aws-sdk/xml-builder in
+      package mirror /Users/nineofour/.codex/worktrees/durio-p1-55-probe-
+      nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-
+      authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/
+      cache/pnpm/v12/metadata-full/https%3A+registry.npmjs.org/@aws-sdk/xml-
+      builder.jsonl
+

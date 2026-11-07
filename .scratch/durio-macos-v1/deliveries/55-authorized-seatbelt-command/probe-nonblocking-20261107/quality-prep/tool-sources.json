@@ -1,0 +1,71 @@
+{
+  "crapper": {
+    "version": "0.1.0",
+    "entry": "/Users/nineofour/.local/share/uv/tools/crapper/bin/crapper",
+    "entrySha256": "e4612295bfde8e39a7f58deef4e2c509b0dcfc34ea3750a5ba59da61614cc536",
+    "sourceFiles": {
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/__init__.py": "ee6ff931883527fa591aa84b1d9bb76b19329ee85385bfebf56211b86ddf8924",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/__main__.py": "05d00065e1dee8ba83f835c5c4b6d4506ab8c91b58f45892f4a2f2f0c08ef91e",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/analyze.py": "037bca3e241cc49c7a3eab0d1cfef3ddc490d544526a04a0d664c82010b5de76",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/cli.py": "6290c429bb0118125081b3ea56146cd7dec7785c556b236be2223c686771a04c",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/coverage.py": "ea72add0d7b41836071abde52ae905e0ae575f9d1a19282b5331d4cef223bf67",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/crap.py": "ba897cb7af52f12041b81ec8ee4a897d84bd03a1fb3f7ce34f8cb162a67fd922",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/discover.py": "012422551de300b0e1f1e4acaac123c0c8997868afcad2a7dfff90a520912ad2",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/languages/__init__.py": "c3981dcf830fbd1e37e2a96371b324dda1ceeb44785bd0c00dccfa7788ffa0f9",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/languages/clojure.py": "4b0ee8dafef1597dde4f42a80e302b235956949f81a336f3c42cc19fb75680eb",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/languages/golang.py": "4eb8ffe60e140d4a5340557b34e399528823a4baebcad11afbb95bd96a360536",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/languages/java.py": "04158d663c0ad53b0fb765904ebddb09fba34b921b7e61a5b109d24862a3fae3",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/languages/python.py": "4380ad355aa9aa13ec1832841347b0e953c16e05dc2384d5517696550a589e7a",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/languages/rust.py": "1a8a85ecb4e12e8d0caddfa4ccea17994336ff591df4978aa537952d943a48e2",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/languages/treesitter.py": "5617ad63a65593f67ed2fc4f5e0afe72a59d40a161bde5e464c829692ec0402c",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/languages/typescript.py": "67ae630eaad6bc4f4810ab455b5a50c5401e67a776ec8b4657821f8a820ea706",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/metrics.py": "faa40509457c475c9214f280e747c55d2b01655370b1a16cfc75474a744f8a48",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/model.py": "73fa01de967c9451ce4919c0fc50e6ebf3294ec5f4de95db6c182c7ede54cd03",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/report.py": "9244e197fc90b7cab6d2fe6fa7b766da858095f1d432e6dbce2a556c7aa74886",
+      "/Users/nineofour/.local/share/uv/tools/crapper/lib/python3.12/site-packages/crapper/runners.py": "6314615e23c91445845d60ba30a8d9cb7b813b593157424c0566747b70d87247"
+    },
+    "executed": false
+  },
+  "dryer": {
+    "version": "0.1.0",
+    "entry": "/Users/nineofour/.local/share/uv/tools/dryer/bin/dryer",
+    "entrySha256": "2088dbb10415e4c5593b2c072a720016af35b9533cd7815dcacd345559067507",
+    "sourceFiles": {
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/__init__.py": "b711caa2cb644f7c635135375c52d361a5dc603170ba8deb82262ca853f58a17",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/__main__.py": "4ed62c1ccca56806c40d68cf357323aa32da712032daed62a2cdf7b172413206",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/astnorm.py": "f9bb9d21d69ff23ee170a399077ddf005faad9b7a71e305aabd922e1c8db1aba",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/cli.py": "090261dbe261d99794eed82454792f01a7321f46ac3a6242d6ec49e135062639",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/clojure_read.py": "c6696f82a929b11ac2be72b5813a0b35ad6d3ecc3fb5fb62275e4bc7915e2e53",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/discover.py": "14a3686653e439fa52df1f3270a997f14ced8215571ed7482ae64b16fa02cb1e",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/extract.py": "59f6cd001cde59ff2a174f2aa0968509f1a2157c9fde5d135c053b66adc20411",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/model.py": "311175eedaf69de74be13e69631967af69626ca788d29aedf2b72c3def6cfabe",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/report.py": "26bac1d3fee8c0c0b103f163bad1092eda1f0ddd1ee3d81cb395daf5a94e20cd",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/scan.py": "e264457134f66e09bf91a588876258aab0dce9f92e7483b86a83bd326a7eba05",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/shape.py": "b2bcdf055f6a64bc33b30a019b58585f6d0e700431139b73e4c84592cc7edc77",
+      "/Users/nineofour/.local/share/uv/tools/dryer/lib/python3.12/site-packages/dryer/treesitter.py": "2877bf1ecfa8a2be01d45693f7ddf0dc1c0fad3299612676b492cf1dcfb374a9"
+    },
+    "executed": false
+  },
+  "mutator": {
+    "version": "0.1.0",
+    "entry": "/Users/nineofour/.local/share/uv/tools/mutator/bin/mutator",
+    "entrySha256": "0c1cf87885ac403e20e743af8b0ecc907b456d453cefb1344840255fc011d8f3",
+    "sourceFiles": {
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/__init__.py": "51a9b1a764ba4d00dee1e95bda0b0207ebb7f83fa58465599d2f9995286649fb",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/__main__.py": "e437437db7dfa879e769ee9314dc627a7b69c9e030a41ecfe0ac23f70115ff6c",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/cli.py": "e8724377807d14989e29e18bd928ba434d4054334e907b9970b242586f64829b",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/coverage.py": "3bd9983f6191ed020a4f6ea680735475124d1350b6f724050ae1487e4a9d22ed",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/crapper_link.py": "b0c447014831b83fcfd9916762481d0692fae3d34a1dfe7bdbd092172fe33b8b",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/edn.py": "84624536300d238e6fa101d76e132efb15cb4ffdff28c591aa519737e8d44b9b",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/engine.py": "3e6cf8e57e054a756501dd0a8b5b0c0ab7ca990e51c6acc4b5e2162ad4b3f479",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/functions.py": "a8f266e8191431de5c8c4ddf0075ab4bcde9067d3938647bb846e7f4c37840c9",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/metrics.py": "ad6bb32f8e2185d128e069b3b1ce0926073b360efb8c6964e580922fb90c6752",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/model.py": "b991f861d1c8aaebcb946733783d80f3c57990a11253731c43b67662e05733e9",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/report.py": "58a1cbcbdaa826517b11b48cb7d54280f6efce9948d370b21d906801b004326c",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/runner.py": "2957fa7f9473c2e09394a86be6a1e62796a2a9653dc7b970fa6f4c7c1088d576",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/sites.py": "8e94a5d638a9abcc6fd28c03ff416a871a79443aa6c847ed4aa042b648b139b0",
+      "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/workers.py": "474dd799511b2b0e5610e219ea441069777dff7d39e6f495b401b92ed138d8c3"
+    },
+    "executed": false
+  }
+}

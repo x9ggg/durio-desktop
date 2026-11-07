@@ -1,0 +1,198 @@
+{
+  "status": "GROUP1_COMPLETED_COVERAGE_WINDOW_PENDING",
+  "candidateHead": "50ce3a7a82bf9bc20ee78633ac4b47346abaf9c8",
+  "candidateSourceBinding": "after-1/binary-binding.json",
+  "normalAfterDesktopSha256": "8593d2a42e1d28e38b2752e321914a6576f1cbdab35df4a6b0f491830cfcd106",
+  "reusedSupervisorSha256": "808319956a1efc15d7f803c1b99bd8ec6562810d9b45223c90e6566209f2c55b",
+  "sourcePins": {
+    "apps/desktop/src-tauri/src/supervisor.rs": "674c475a9aabbefcf044fb0f7f594c0a7f85b1ed0c3a0804dff4a0a4f5692c51",
+    "apps/desktop/src-tauri/src/supervisor/tests/probe.rs": "e23c5ffad48250300b6ad23fcf9f702d35368e73b7681757ef187eec8909bd47"
+  },
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "scope": {
+    "production": [
+      {
+        "namespace": "durio_desktop::supervisor::SupervisorHub",
+        "name": "probe",
+        "file": "apps/desktop/src-tauri/src/supervisor.rs",
+        "startLine": 205,
+        "endLine": 242
+      }
+    ],
+    "explicitTestSupport": [
+      {
+        "namespace": "durio_desktop::supervisor::tests::probe",
+        "name": "isolated_hub",
+        "file": "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+        "startLine": 10
+      },
+      {
+        "namespace": "durio_desktop::supervisor::tests::probe",
+        "name": "capture",
+        "file": "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+        "startLine": 20
+      },
+      {
+        "namespace": "durio_desktop::supervisor::tests::probe",
+        "name": "owned_resources_ended",
+        "file": "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+        "startLine": 25
+      },
+      {
+        "namespace": "durio_desktop::supervisor::tests::probe",
+        "name": "supervisors_stopped",
+        "file": "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+        "startLine": 53
+      },
+      {
+        "namespace": "durio_desktop::supervisor::tests::probe",
+        "name": "tmp_empty",
+        "file": "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+        "startLine": 75
+      },
+      {
+        "namespace": "durio_desktop::supervisor::tests::probe",
+        "name": "finish",
+        "file": "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+        "startLine": 84
+      },
+      {
+        "namespace": "durio_desktop::supervisor::tests::probe",
+        "name": "queued_connection",
+        "file": "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+        "startLine": 104
+      },
+      {
+        "namespace": "durio_desktop::supervisor::tests::probe",
+        "name": "a_queued_loopback_connection_fails_the_real_isolation_self_check",
+        "file": "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+        "startLine": 129
+      }
+    ],
+    "inlineTestNote": "Installed Rust analyzer deliberately omits bodies in mod tests, including the existing negative FQN; no metric claim for that omitted row. Behavioral proof is the exact AFTER receipt.",
+    "unchangedFunctions": "Retain complete reports but do not gate or refactor untouched large Supervisor functions."
+  },
+  "group1Static": {
+    "requiresRootAuthorization": false,
+    "rustWindowNeeded": false,
+    "plans": [
+      "dryer.template.json",
+      "mutator-scan.template.json"
+    ],
+    "order": [
+      "Guard tool/source SHA; archive any existing own .metrics before tool writes",
+      "Run real dryer at 0.8; classify all reported pairs touching new/changed scope, keep unrelated unchanged pairs separate",
+      "Run real mutator --scan over probe only; retain exact inventory/count/first raw output"
+    ],
+    "mutatorZeroSites": "If real scan reports zero current sites, report actual zero-site inventory and retired old bool, never K or test success. Do not invent replacement mutants or invoke a fake test command.",
+    "mutatorNonzeroSites": "If current sites exist, prepare an actual installed-CLI run with max-workers=1 and the exact finite product checker before execution; reuse the 61 actual-mutator-check-2.py binding/regular-worker/timeout-proof pattern with fresh scope, not its old binary or plans. Worker evidence entry and all compiled inputs must be actual regular owned copies. Same exact two product FQNs, actual business failure, natural exit and zero extra signals, source/artifact binding, then project compare; first SURVIVED/INVALID preserved.",
+    "completedResult": "../quality-static-1/RESULT.json",
+    "actualDryerCandidates": 0,
+    "actualMutatorSiteCount": 0,
+    "rerunTrigger": "Only relevant source/tool/scope changes; phase transition alone does not rerun passed static checks."
+  },
+  "group2CoverageAndCrapper": {
+    "requiresSeparateRootRustWindow": true,
+    "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+    "preflight": [
+      "fresh >=4GiB",
+      "Rust=0 and targethandles=0",
+      "source matches AFTER; tool SHA and Rust toolchain match bound versions; no unknown wrappers/flags/DYLD/NODE_OPTIONS",
+      "snapshot applicable target artifact/.d/fingerprint ownership before changes; do not change flags to force an old hash"
+    ],
+    "wrapper": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/instrument-host-test.py",
+      "sha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/instrument-host-test.py",
+      "sourceSha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+      "executed": false,
+      "scope": "only --crate-name durio_desktop plus --test receives -C instrument-coverage; dependencies and actual ordinary Supervisor reused"
+    },
+    "compileArgv": [
+      "/Users/nineofour/.cargo/bin/cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "durio-desktop",
+      "--bin",
+      "durio-desktop",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "coverageEnvironment": {
+      "CARGO_TARGET_DIR": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+      "CARGO_BUILD_JOBS": "1",
+      "CARGO_INCREMENTAL": null,
+      "RUSTC_WORKSPACE_WRAPPER": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/instrument-host-test.py",
+      "LLVM_PROFILE_FILE": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/coverage-1/profiles/%p-%m.profraw",
+      "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+    },
+    "cases": [
+      "supervisor::tests::probe::a_queued_loopback_connection_fails_the_real_isolation_self_check",
+      "supervisor::tests::the_self_check_passes_through_the_real_boundary_and_leaves_nothing_behind"
+    ],
+    "runAndBind": "Bind the actual fresh=false instrumented desktop compiler-artifact/.d/source/SHA regular copy; retain unchanged normal AFTER and reused bound Supervisor. Run both same exact FQNs via project evidence, no Gateway/Pi/node_modules. Both must finish naturally with existing owned-resource markers. Instrumented coverage is a distinct configuration, not a repeat normal AFTER claim.",
+    "llvmToolsReadOnlyMetadata": {
+      "llvm-profdata": {
+        "path": "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-profdata",
+        "present": true,
+        "sha256": "67d960ae3076e5c427c23a571ce881473bcb91552514a20e9d341241eb26f871"
+      },
+      "llvm-cov": {
+        "path": "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-cov",
+        "present": true,
+        "sha256": "8d9a94c64410b5337b4cb1edb3bf4278ea41b7d479cd3adf7ba8c1d7653ac136"
+      }
+    },
+    "mergeArgvTemplate": [
+      "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-profdata",
+      "merge",
+      "-sparse",
+      "FRESH_PROFILE_FILES_ONLY",
+      "-o",
+      "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/coverage-1/host.profdata"
+    ],
+    "exportArgvTemplate": [
+      "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-cov",
+      "export",
+      "--format=lcov",
+      "--instr-profile=/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/coverage-1/host.profdata",
+      "BOUND_INSTRUMENTED_HOST_REGULAR_BINARY"
+    ],
+    "lcovDestination": "target/coverage/probe55-host-only/lcov.info; require no unrelated stale own LCOV to be merged by crapper loader; hash and source/SF binding before use",
+    "crapperPlan": "crapper.template.json",
+    "gate": "Every selected production/test-support row must be present with real coverage and finite CRAP < 10; no --no-coverage/N/A pass, no stale/missing coverage treated as accepted. Keep unselected existing-function results separate.",
+    "preferredExistingBuildTarget": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+    "readOnlyCacheBudget": "../quality-static-1/coverage-cache-budget.json",
+    "expectedAdditionalGiBRange": [
+      0.5,
+      1.0
+    ],
+    "recommendedReserveGiB": 2.0,
+    "targetConfirmedByRoot": true,
+    "windowState": "Waiting for root to release 73 and explicitly grant the coverage window; do not start.",
+    "incrementalPolicy": "Leave CARGO_INCREMENTAL unset, retaining the normal BEFORE/AFTER effective profile; bind any explicit coverage override before execution."
+  },
+  "doNotRunNow": [
+    "coverage compile/tests until the root coverage window",
+    "mutant worker (current actual inventory is zero)",
+    "pnpm check",
+    "native app",
+    "commit"
+  ],
+  "oldPoint": {
+    "source": "old set_nonblocking(true) true->false",
+    "status": "retired after actual source removal and BEFORE/AFTER behavior proof",
+    "countedAsKilled": false
+  },
+  "references": {
+    "approved61Coverage": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/coverage.py",
+    "approved61MutatorChecker": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/actual-mutator-check-2.py",
+    "approved61TimeoutContract": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/mutator-timeout-contract-2.json"
+  },
+  "currentIntegrationArchiveOnly": "3fc708e94a6f19516566f76c73602b1c5ac7b608"
+}

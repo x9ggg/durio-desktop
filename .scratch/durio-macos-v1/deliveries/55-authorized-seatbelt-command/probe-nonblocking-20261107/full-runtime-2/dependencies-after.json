@@ -1,0 +1,11 @@
+{
+  "package.json": "e848130ae604ed1250c533440f3dffc55ed1a315aa590aca77167d7d01548d05",
+  "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+  "pnpm-workspace.yaml": "db3807a16fa35ffa727ad171bebf96fe13f57d01550d78809ace0aec9e4bbe93",
+  "apps/desktop/package.json": "514658a2a28da7849d13be53c51ed1cf6bada5ddb52ca59623ca1f66dd1e55c4",
+  "packages/gateway/package.json": "f41ee72b3ae520b4740352dcafd937d4d708e7fbbc31850db3cdcde6f41fe62c",
+  "packages/protocol/package.json": "b89d8aa9f2df52a2d84216bb2777c4bdd989162d6136ad8e47daaab426cf1caa",
+  "node_modules/.modules.yaml": null,
+  "node_modules/.pnpm-workspace-state-v1.json": null,
+  "node_modules/.pnpm/lock.yaml": null
+}

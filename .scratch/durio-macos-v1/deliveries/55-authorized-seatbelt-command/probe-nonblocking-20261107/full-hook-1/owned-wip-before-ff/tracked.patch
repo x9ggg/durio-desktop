@@ -1,0 +1,73 @@
+diff --git a/apps/desktop/src-tauri/src/supervisor.rs b/apps/desktop/src-tauri/src/supervisor.rs
+index ed1e2d2b..f9ef6b5b 100644
+--- a/apps/desktop/src-tauri/src/supervisor.rs
++++ b/apps/desktop/src-tauri/src/supervisor.rs
+@@ -137,6 +137,8 @@ pub struct SupervisorHub {
+     home: PathBuf,
+     /// 本次启动的隔离自检结果；通过之前不拉起任何 Run 的执行监督器。
+     isolation: Mutex<IsolationCheck>,
++    #[cfg(test)]
++    test_queued_loopback: Option<fn(&std::net::TcpListener) -> std::net::TcpStream>,
+ }
+ 
+ impl Drop for SupervisorHub {
+@@ -170,6 +172,8 @@ impl SupervisorHub {
+             isolation: Mutex::new(IsolationCheck::Pending),
+             #[cfg(test)]
+             test_processes: Default::default(),
++            #[cfg(test)]
++            test_queued_loopback: None,
+         })
+     }
+ 
+@@ -223,11 +227,14 @@ impl SupervisorHub {
+             "用户主目录",
+             run(format!("ls -a {}", sh_quote(&self.home))).await,
+         )?;
+-        let listener = std::net::TcpListener::bind("127.0.0.1:0")
+-            .and_then(|l| l.set_nonblocking(true).map(|()| l))
++        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
++            .await
++            .and_then(tokio::net::TcpListener::into_std)
+             .map_err(|e| format!("无法建立 loopback 对照：{e}"))?;
+         let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+         let loopback = run(format!("exec 3<>/dev/tcp/127.0.0.1/{port}")).await;
++        #[cfg(test)]
++        let _queued_connection = self.test_queued_loopback.map(|connect| connect(&listener));
+         if listener.accept().is_ok() {
+             return Err("边界内的命令连上了 loopback".into());
+         }
+@@ -1039,6 +1046,8 @@ mod tests {
+     use super::*;
+     use crate::test_support::{nested_supervisor, supervisor_program};
+ 
++    mod probe;
++
+     /// 应用数据区、执行侧数据区与 Workspace 各一个临时目录。
+     struct Dirs {
+         data: tempfile::TempDir,
+@@ -1402,13 +1411,20 @@ mod tests {
+     #[tokio::test]
+     async fn the_self_check_passes_through_the_real_boundary_and_leaves_nothing_behind() {
+         let dirs = Dirs::new();
+-        let hub = dirs.hub(supervisor_program());
++        let hub = probe::isolated_hub(&dirs);
+ 
+-        let checked = hub.self_check().await;
++        let observed = probe::capture(async {
++            let checked = hub.self_check().await;
++            let isolation = hub.isolation();
++            let spawned = hub.spawn("run-1").await.map(drop);
++            (checked, isolation, spawned)
++        })
++        .await;
++        let (checked, isolation, spawned) = probe::finish(hub, &dirs, observed).await;
+ 
+         assert_eq!(checked, IsolationCheck::Passed);
+-        assert_eq!(hub.isolation(), IsolationCheck::Passed);
+-        assert!(hub.spawn("run-1").await.is_ok());
++        assert_eq!(isolation, IsolationCheck::Passed);
++        assert!(spawned.is_ok(), "{spawned:?}");
+         assert!(!dirs.data.path().join("self-check").exists());
+         assert!(!dirs.exec_area.path().join("self-check").exists());
+     }

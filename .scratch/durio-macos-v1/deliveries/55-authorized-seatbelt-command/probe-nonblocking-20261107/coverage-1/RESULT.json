@@ -1,0 +1,52 @@
+{
+  "status": "COVERAGE_CRAPPER_PASS",
+  "sourceHead": "50ce3a7a82bf9bc20ee78633ac4b47346abaf9c8",
+  "normalAfterProductTestsUnchanged": true,
+  "coverageBinarySha256": "0bda4af15a24d60cd370444e683eb790e6ed6694e3e345f60138698d41f95815",
+  "sourceAndConfigurationInputs": 165,
+  "generatedSchemaInputs": 4,
+  "actualCaseCount": 2,
+  "exactCases": {
+    "queued-positive": {
+      "receiptSha256": "a9a5c4611e31c001aa5a88dd0a51e86dd780d2ba5467cf1e506b89ddf822f66c",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "supervisor::tests::probe::a_queued_loopback_connection_fails_the_real_isolation_self_check": "passed"
+      },
+      "inputCount": 169
+    },
+    "seatbelt-negative": {
+      "receiptSha256": "0a348614c9add8210b36a4fd4cd5bbb00eef86db8a92039e8658f8a3653eda0a",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "supervisor::tests::the_self_check_passes_through_the_real_boundary_and_leaves_nothing_behind": "passed"
+      },
+      "inputCount": 169
+    }
+  },
+  "freshProfiles": {
+    "6645-3817497154007240488_0.profraw": "51297aa4eef8d23732dcf0cd31f7b4dd14ed9971e40dbc74c4ac7901fa4906d9",
+    "8759-3817497154007240488_0.profraw": "96035a97174a239c0e4e415abcbc524c295d467d7167d402b69dbe6c76649b43"
+  },
+  "lcovSha256": "96021336c2fc6892601b9c942d7d1e540db13dd3704e86e01daa21bbfcc8252c",
+  "crapperReceiptSha256": "335bbfc4104a4a4f37ae66c009e3d4b607e50e9377587957b4a5c29caaea9b5b",
+  "scopedGateSha256": "f526fc4ddfd31a6ba8894f576421e491a871122b19e85d739588d028e1e8fd58",
+  "scopedRows": 9,
+  "probeCRAP": 9.0128,
+  "maxScopedCRAP": 9.4261,
+  "protectedBeforeAfterCompileUnchanged": true,
+  "firstProductQualityFailure": null,
+  "windowReleased": true,
+  "releaseArtifact": "RUST-RELEASE.json",
+  "noFullHookStarted": true
+}

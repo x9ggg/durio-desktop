@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/artifacts/desktop-tests",
+    "--exact",
+    "supervisor::tests::probe::a_queued_loopback_connection_fails_the_real_isolation_self_check",
+    "--color",
+    "never",
+    "--test-threads",
+    "1",
+    "--show-output"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "scripts/agent-checks/evidence.mjs",
+    "scripts/tier-a/runtime-lock.json",
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/run-bound-case.mjs",
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/instrument-host-test.py",
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/coverage-config.json"
+  ],
+  "expectedTests": [
+    "supervisor::tests::probe::a_queued_loopback_connection_fails_the_real_isolation_self_check"
+  ],
+  "timeoutMs": 180000,
+  "environment": "Authorized fresh host-only coverage: current unchanged AFTER product/tests, actual compiler-artifact/source/SHA bound desktop and unchanged real Supervisor; fixed private Node v26.13.0; exact FQN; owned LLVM_PROFILE_FILE profiles; real Seatbelt with synthetic account-home only; no real provider/Keychain/default data, PNPM verify deps=error"
+}

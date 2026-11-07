@@ -1,0 +1,38 @@
+{
+  "time": 1794015473.372423,
+  "freeBytes": 8352264192,
+  "minFreeBytes": 4294967296,
+  "unboundEnvironmentNames": [],
+  "rustProcesses": {
+    "cargo": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rustc": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rustfmt": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "llvm-profdata": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "mutator": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "targetHandles": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": ""
+  }
+}

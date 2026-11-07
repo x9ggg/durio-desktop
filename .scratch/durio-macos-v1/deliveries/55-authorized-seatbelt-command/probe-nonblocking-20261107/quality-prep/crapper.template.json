@@ -1,0 +1,21 @@
+{
+  "preparationOnly": true,
+  "argv": [
+    "/Users/nineofour/.local/bin/crapper",
+    "--root",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop",
+    "--use-existing-coverage",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/supervisor/tests/probe.rs"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+    "target/coverage/probe55-host-only/lcov.info",
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/tool-sources.json"
+  ],
+  "timeoutMs": 60000,
+  "environment": "PREPARED ONLY: fresh current-source host-only LLVM LCOV must exist and be validated; never crapper automatic coverage/install; assess only scoped new/touched functions, preserve complete full-file report; missing/N/A is not a pass"
+}

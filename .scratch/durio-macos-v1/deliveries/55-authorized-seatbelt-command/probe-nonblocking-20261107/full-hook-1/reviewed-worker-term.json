@@ -1,0 +1,356 @@
+{
+  "gitPid": 63761,
+  "reviewedWorkerPids": [
+    14948,
+    14951,
+    14972
+  ],
+  "scope": "Separate SIGTERM to matching leaf workers only",
+  "startedAt": 1794020732.5005188,
+  "records": [
+    {
+      "pid": 14948,
+      "at": 1794020732.548795,
+      "before": {
+        "pid": 14948,
+        "ppid": 14880,
+        "uid": 501,
+        "start": "Sat Nov 7 10:57:23 2026",
+        "state": "S",
+        "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/sidecars/node/bin/node --heap-prof-interval=524288 --watch-kill-signal=SIGTERM --inspect-publish-uid=stderr,http --test-timeout=0 --test-concurrency=0 --max-http-header-size=16384 --stack-trace-limit=10 --test-coverage-lines=0 --test-isolation=process --inspect-port=127.0.0.1:9229 --heapsnapshot-near-heap-limit=0 --test-coverage-functions=0 --test-coverage-branches=0 --cpu-prof-interval=1000 --report-signal=SIGUSR2 --experimental-addon-modules --use-largepages=off --network-family-autoselection-attempt-timeout=500 --secure-heap-min=2 --v8-pool-size=4 --secure-heap=0 --tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-SHA256:DHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:DHE-RSA-AES256-SHA384:ECDHE-RSA-AES256-SHA256:DHE-RSA-AES256-SHA256:HIGH:!aNULL:!eNULL:!EXPORT:!DES:!RC4:!MD5:!PSK:!SRP:!CAMELLIA --node-snapshot --trace-event-file-pattern=node_trace.${rotation}.log test/devServer.test.ts",
+        "cwd": "p14948\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway"
+      },
+      "signalsSent": 1,
+      "children": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "ancestors": [
+        {
+          "pid": 14880,
+          "ppid": 14866,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "../../apps/desktop/sidecars/node/bin/node --test test/**/*.test.ts",
+          "cwd": "p14880\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway"
+        },
+        {
+          "pid": 14866,
+          "ppid": 14830,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "sh -c trap 'if [ \"$?\" -eq 130 ]; then trap - INT; kill -s INT $$; fi; trap \"trap - INT; kill -s INT $$\" INT' INT; ../../apps/desktop/sidecars/node/bin/node --test 'test/**/*.test.ts'",
+          "cwd": "p14866\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway"
+        },
+        {
+          "pid": 14830,
+          "ppid": 14796,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/pnpm-native -r test",
+          "cwd": "p14830\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 14796,
+          "ppid": 14786,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "sh -c trap 'if [ \"$?\" -eq 130 ]; then trap - INT; kill -s INT $$; fi; trap \"trap - INT; kill -s INT $$\" INT' INT; pnpm -r test && pnpm test:fixtures && cargo test --workspace",
+          "cwd": "p14796\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 14786,
+          "ppid": 67238,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/pnpm-native test",
+          "cwd": "p14786\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 67238,
+          "ppid": 67205,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:39 2026",
+          "state": "S",
+          "args": "sh -c trap 'if [ \"$?\" -eq 130 ]; then trap - INT; kill -s INT $$; fi; trap \"trap - INT; kill -s INT $$\" INT' INT; pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test",
+          "cwd": "p67238\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 67205,
+          "ppid": 63825,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:39 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/pnpm-native check",
+          "cwd": "p67205\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 63825,
+          "ppid": 63761,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:35 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/sidecars/node/bin/node /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/scripts/agent-checks/pre-commit.mjs",
+          "cwd": "p63825\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 63761,
+          "ppid": 61472,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:35 2026",
+          "state": "S",
+          "args": "/Applications/Xcode.app/Contents/Developer/usr/bin/git commit --no-gpg-sign -m refactor(supervisor): construct the self-check listener nonblocking -m Bind with Tokio and transfer the same listener to std for the immediate accept check. Verify a queued loopback connection and real Seatbelt denial before and after the change. Retire the old unmeasured boolean mutation site.",
+          "cwd": "p63761\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        }
+      ],
+      "decision": "SIGTERM sent to PID",
+      "afterSignal": {
+        "pid": 14948,
+        "ppid": 14880,
+        "uid": 501,
+        "start": "Sat Nov 7 10:57:23 2026",
+        "state": "?E",
+        "args": "(node)",
+        "cwd": ""
+      }
+    },
+    {
+      "pid": 14951,
+      "at": 1794020733.079376,
+      "before": {
+        "pid": 14951,
+        "ppid": 14880,
+        "uid": 501,
+        "start": "Sat Nov 7 10:57:23 2026",
+        "state": "S",
+        "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/sidecars/node/bin/node --heap-prof-interval=524288 --watch-kill-signal=SIGTERM --inspect-publish-uid=stderr,http --test-timeout=0 --test-concurrency=0 --max-http-header-size=16384 --stack-trace-limit=10 --test-coverage-lines=0 --test-isolation=process --inspect-port=127.0.0.1:9229 --heapsnapshot-near-heap-limit=0 --test-coverage-functions=0 --test-coverage-branches=0 --cpu-prof-interval=1000 --report-signal=SIGUSR2 --experimental-addon-modules --use-largepages=off --network-family-autoselection-attempt-timeout=500 --secure-heap-min=2 --v8-pool-size=4 --secure-heap=0 --tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-SHA256:DHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:DHE-RSA-AES256-SHA384:ECDHE-RSA-AES256-SHA256:DHE-RSA-AES256-SHA256:HIGH:!aNULL:!eNULL:!EXPORT:!DES:!RC4:!MD5:!PSK:!SRP:!CAMELLIA --node-snapshot --trace-event-file-pattern=node_trace.${rotation}.log test/fileTools.test.ts",
+        "cwd": "p14951\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway"
+      },
+      "signalsSent": 1,
+      "children": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "ancestors": [
+        {
+          "pid": 14880,
+          "ppid": 14866,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "../../apps/desktop/sidecars/node/bin/node --test test/**/*.test.ts",
+          "cwd": "p14880\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway"
+        },
+        {
+          "pid": 14866,
+          "ppid": 14830,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "sh -c trap 'if [ \"$?\" -eq 130 ]; then trap - INT; kill -s INT $$; fi; trap \"trap - INT; kill -s INT $$\" INT' INT; ../../apps/desktop/sidecars/node/bin/node --test 'test/**/*.test.ts'",
+          "cwd": "p14866\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway"
+        },
+        {
+          "pid": 14830,
+          "ppid": 14796,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/pnpm-native -r test",
+          "cwd": "p14830\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 14796,
+          "ppid": 14786,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "sh -c trap 'if [ \"$?\" -eq 130 ]; then trap - INT; kill -s INT $$; fi; trap \"trap - INT; kill -s INT $$\" INT' INT; pnpm -r test && pnpm test:fixtures && cargo test --workspace",
+          "cwd": "p14796\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 14786,
+          "ppid": 67238,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/pnpm-native test",
+          "cwd": "p14786\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 67238,
+          "ppid": 67205,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:39 2026",
+          "state": "S",
+          "args": "sh -c trap 'if [ \"$?\" -eq 130 ]; then trap - INT; kill -s INT $$; fi; trap \"trap - INT; kill -s INT $$\" INT' INT; pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test",
+          "cwd": "p67238\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 67205,
+          "ppid": 63825,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:39 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/pnpm-native check",
+          "cwd": "p67205\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 63825,
+          "ppid": 63761,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:35 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/sidecars/node/bin/node /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/scripts/agent-checks/pre-commit.mjs",
+          "cwd": "p63825\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 63761,
+          "ppid": 61472,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:35 2026",
+          "state": "S",
+          "args": "/Applications/Xcode.app/Contents/Developer/usr/bin/git commit --no-gpg-sign -m refactor(supervisor): construct the self-check listener nonblocking -m Bind with Tokio and transfer the same listener to std for the immediate accept check. Verify a queued loopback connection and real Seatbelt denial before and after the change. Retire the old unmeasured boolean mutation site.",
+          "cwd": "p63761\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        }
+      ],
+      "decision": "SIGTERM sent to PID",
+      "afterSignal": {
+        "pid": 14951,
+        "ppid": 14880,
+        "uid": 501,
+        "start": "Sat Nov 7 10:57:23 2026",
+        "state": "?E",
+        "args": "(node)",
+        "cwd": ""
+      }
+    },
+    {
+      "pid": 14972,
+      "at": 1794020733.6351948,
+      "before": {
+        "pid": 14972,
+        "ppid": 14880,
+        "uid": 501,
+        "start": "Sat Nov 7 10:57:23 2026",
+        "state": "S",
+        "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/sidecars/node/bin/node --heap-prof-interval=524288 --watch-kill-signal=SIGTERM --inspect-publish-uid=stderr,http --test-timeout=0 --test-concurrency=0 --max-http-header-size=16384 --stack-trace-limit=10 --test-coverage-lines=0 --test-isolation=process --inspect-port=127.0.0.1:9229 --heapsnapshot-near-heap-limit=0 --test-coverage-functions=0 --test-coverage-branches=0 --cpu-prof-interval=1000 --report-signal=SIGUSR2 --experimental-addon-modules --use-largepages=off --network-family-autoselection-attempt-timeout=500 --secure-heap-min=2 --v8-pool-size=4 --secure-heap=0 --tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-SHA256:DHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:DHE-RSA-AES256-SHA384:ECDHE-RSA-AES256-SHA256:DHE-RSA-AES256-SHA256:HIGH:!aNULL:!eNULL:!EXPORT:!DES:!RC4:!MD5:!PSK:!SRP:!CAMELLIA --node-snapshot --trace-event-file-pattern=node_trace.${rotation}.log test/piRuns.test.ts",
+        "cwd": "p14972\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway"
+      },
+      "signalsSent": 1,
+      "children": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "ancestors": [
+        {
+          "pid": 14880,
+          "ppid": 14866,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "../../apps/desktop/sidecars/node/bin/node --test test/**/*.test.ts",
+          "cwd": "p14880\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway"
+        },
+        {
+          "pid": 14866,
+          "ppid": 14830,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "sh -c trap 'if [ \"$?\" -eq 130 ]; then trap - INT; kill -s INT $$; fi; trap \"trap - INT; kill -s INT $$\" INT' INT; ../../apps/desktop/sidecars/node/bin/node --test 'test/**/*.test.ts'",
+          "cwd": "p14866\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway"
+        },
+        {
+          "pid": 14830,
+          "ppid": 14796,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/pnpm-native -r test",
+          "cwd": "p14830\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 14796,
+          "ppid": 14786,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "sh -c trap 'if [ \"$?\" -eq 130 ]; then trap - INT; kill -s INT $$; fi; trap \"trap - INT; kill -s INT $$\" INT' INT; pnpm -r test && pnpm test:fixtures && cargo test --workspace",
+          "cwd": "p14796\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 14786,
+          "ppid": 67238,
+          "uid": 501,
+          "start": "Sat Nov 7 10:57:23 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/pnpm-native test",
+          "cwd": "p14786\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 67238,
+          "ppid": 67205,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:39 2026",
+          "state": "S",
+          "args": "sh -c trap 'if [ \"$?\" -eq 130 ]; then trap - INT; kill -s INT $$; fi; trap \"trap - INT; kill -s INT $$\" INT' INT; pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test",
+          "cwd": "p67238\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 67205,
+          "ppid": 63825,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:39 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/pnpm-native check",
+          "cwd": "p67205\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 63825,
+          "ppid": 63761,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:35 2026",
+          "state": "S",
+          "args": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/sidecars/node/bin/node /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/scripts/agent-checks/pre-commit.mjs",
+          "cwd": "p63825\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        },
+        {
+          "pid": 63761,
+          "ppid": 61472,
+          "uid": 501,
+          "start": "Sat Nov 7 10:56:35 2026",
+          "state": "S",
+          "args": "/Applications/Xcode.app/Contents/Developer/usr/bin/git commit --no-gpg-sign -m refactor(supervisor): construct the self-check listener nonblocking -m Bind with Tokio and transfer the same listener to std for the immediate accept check. Verify a queued loopback connection and real Seatbelt denial before and after the change. Retire the old unmeasured boolean mutation site.",
+          "cwd": "p63761\nfcwd\nn/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop"
+        }
+      ],
+      "decision": "SIGTERM sent to PID",
+      "afterSignal": {
+        "pid": 14972,
+        "ppid": 14880,
+        "uid": 501,
+        "start": "Sat Nov 7 10:57:23 2026",
+        "state": "?E",
+        "args": "(node)",
+        "cwd": ""
+      }
+    }
+  ],
+  "finishedAt": 1794020735.127713,
+  "finalIdentity": {
+    "14948": null,
+    "14951": null,
+    "14972": null,
+    "14880": null,
+    "63761": null
+  }
+}

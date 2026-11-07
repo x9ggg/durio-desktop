@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/artifacts/desktop-tests",
+    "--exact",
+    "supervisor::tests::probe::a_queued_loopback_connection_fails_the_real_isolation_self_check",
+    "--color",
+    "never",
+    "--test-threads",
+    "1",
+    "--show-output"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "scripts/agent-checks/evidence.mjs",
+    "scripts/tier-a/runtime-lock.json",
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/run-bound-case.mjs"
+  ],
+  "expectedTests": [
+    "supervisor::tests::probe::a_queued_loopback_connection_fails_the_real_isolation_self_check"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; actual project Supervisor and desktop binary compiler-artifact/source/SHA bound in before-1/binary-binding.json; isolated synthetic app-data, execution data and account-home Library/Keychains/ProtectedDirs; actual Seatbelt; exact FQN; owned process identity/tmp cleanup before business assertions; no Gateway/Pi/provider/default data/real Keychain; PNPM verify deps=error; fixed private Node v26.13.0; no extra signals"
+}

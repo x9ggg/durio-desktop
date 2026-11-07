@@ -1,0 +1,1046 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ node scripts/agent-checks/documents.mjs
+{"status":"SKIP","checked":[],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/LOG.md",".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/README.md",".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/README.md",".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/README.md",".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/CHANGELOG.md",".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/README.md",".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/pnpm-package/THIRD-PARTY-NOTICES.md",".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/README.md",".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/README.md"]}
+$ pnpm -r typecheck && tsc -p scripts/tier-a
+apps/desktop typecheck$ tsc -p .
+packages/gateway typecheck$ tsc -p .
+apps/desktop typecheck: Done
+packages/gateway typecheck: Done
+$ cargo clippy --workspace --all-targets -- -D warnings
+   Compiling objc2-exception-helper v0.1.1
+   Compiling objc2 v0.6.5
+    Checking objc2-core-foundation v0.3.2
+    Checking block2 v0.6.2
+    Checking objc2-foundation v0.3.2
+    Checking objc2-quartz-core v0.3.2
+    Checking objc2-app-kit v0.3.2
+    Checking objc2-web-kit v0.3.2
+    Checking dispatch2 v0.3.1
+    Checking wry v0.57.1
+    Checking tao v0.37.2
+    Checking tauri-runtime v2.12.2
+   Compiling libsqlite3-sys v0.35.0
+   Compiling ring v0.17.14
+    Checking muda v0.20.0
+    Checking tauri-runtime-wry v2.12.3
+    Checking window-vibrancy v0.8.1
+    Checking objc2-core-services v0.3.2
+    Checking rusqlite v0.37.0
+    Checking tauri v2.12.5
+    Checking notify v8.2.1
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/src-tauri)
+    Checking rfd v0.17.2
+    Checking rcgen v0.14.10
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.00s
+$ pnpm -r test && pnpm test:fixtures && cargo test --workspace
+Scope: 3 of 4 workspace projects
+apps/desktop test$ sidecars/node/bin/node --test 'src/**/*.test.ts'
+packages/gateway test$ ../../apps/desktop/sidecars/node/bin/node --test 'test/**/*.test.ts'
+apps/desktop test: ✔ a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered (6.538667ms)
+apps/desktop test: ✔ an answered, expired or stale approval shows its real state and can no longer be answered (0.287792ms)
+apps/desktop test: ✔ an answer is sent as the decision the user chose, and the host reply says whether it took effect (0.172458ms)
+apps/desktop test: ✔ a command shows the access granted beyond the default scope and where each came from (0.481833ms)
+apps/desktop test: ✔ a running command whose run gained access after it started is marked as needing a restart for it (0.516041ms)
+apps/desktop test: ✔ saved workspace rules show their version and whether each still applies (0.373042ms)
+apps/desktop test: ✔ 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened (0.369625ms)
+apps/desktop test: ✔ 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule (0.304291ms)
+packages/gateway test: ✖ sends the host-issued identity and stays connected until the host goes away (2.594541ms)
+packages/gateway test: ✖ reports the rejection reason and does not treat it as connected (0.738417ms)
+packages/gateway test: ✔ control config names every missing variable (0.294125ms)
+packages/gateway test: ✖ host frames that break the protocol end the channel with an explicit error, never as connected (0.697666ms)
+packages/gateway test: ✖ a second welcome after the handshake is a protocol error, not silently ignored (0.491875ms)
+packages/gateway test: ✖ after the handshake run commands reach the handler and its events reach the host (0.525416ms)
+packages/gateway test: ✖ run commands missing fields are protocol errors (0.766959ms)
+packages/gateway test: ✔ a tool result from the host is accepted only with its run, call and a complete result of a known kind (0.792292ms)
+apps/desktop test: ✔ coalesced same-path reopen replaces the previous model for w1 (2.000208ms)
+apps/desktop test: ✔ coalesced same-path reopen replaces the previous model for w2 (0.247084ms)
+apps/desktop test: ✔ a save waiting for drop cannot approve a same-owner reopened buffer (0.665125ms)
+apps/desktop test: ✔ a save waiting for check cannot approve a same-owner reopened buffer (0.338792ms)
+apps/desktop test: ✔ restoring a draft after close replaces the old model and ignores its late loaded report (0.278959ms)
+apps/desktop test: ✔ saving still succeeds when its own disk check reloads the saved buffer (0.27825ms)
+apps/desktop test: ✔ renaming onto a recently closed path replaces the old destination model (0.563875ms)
+apps/desktop test: ✔ switching Workspace keeps the original owner when persisting and discarding an existing buffer (0.254042ms)
+apps/desktop test: ✔ a late draft acknowledgement cannot mark a new buffer at the same path as drafted (0.346917ms)
+apps/desktop test: ✔ a late save cannot change the base or delete the draft of a new Workspace buffer at the same path (10.23225ms)
+apps/desktop test: ✔ a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice (0.441625ms)
+apps/desktop test: ✔ new edits made while save as is pending keep their original buffer and recovery draft (0.198292ms)
+apps/desktop test: ✔ save as into the selected Workspace captures its owner before deleting the old draft (0.226958ms)
+apps/desktop test: ✔ a clean tab changed on disk is read again quietly and says so briefly (0.2265ms)
+apps/desktop test: ✔ a dirty tab changed on disk keeps the buffer and offers compare, replace or save as (6.306917ms)
+apps/desktop test: ✔ only tabs at or under the changed paths are checked, and other workspaces are ignored (0.731583ms)
+apps/desktop test: ✔ a file deleted on disk keeps its tab and content, and can be recreated or saved as (0.242417ms)
+apps/desktop test: ✔ a resync checks every open tab: no event is not proof that nothing changed (0.175583ms)
+apps/desktop test: ✔ when the disk is back at the base version the external mark goes away (8.421625ms)
+apps/desktop test: ✔ a check answered while the tab is saving is not applied, and the tab is checked again after the save (0.222792ms)
+apps/desktop test: ✔ compare reads the disk version for a side-by-side view; overwriting uses the version that was compared (0.204833ms)
+apps/desktop test: ✔ replacing with the disk version reloads the tab and forgets its draft (0.099291ms)
+apps/desktop test: ✔ save as never overwrites: an existing target is reported and the tab is unchanged (0.162791ms)
+apps/desktop test: ✔ save as moves the buffer to the new file and leaves the original on disk alone (0.094333ms)
+apps/desktop test: ✔ an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved (0.103667ms)
+apps/desktop test: ✔ undoing back to the saved text drops the draft; a clean tab never writes one (0.075916ms)
+apps/desktop test: ✔ a draft that cannot be kept is reported: the buffer would not survive a forced exit (0.139917ms)
+apps/desktop test: ✔ a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material (0.754625ms)
+apps/desktop test: ✔ discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question (0.129375ms)
+apps/desktop test: ✔ after a forced exit, drafts come back as unsaved recovered tabs without writing the disk (0.147959ms)
+apps/desktop test: ✔ damaged or unreadable recovery material is shown, not silently skipped (0.159083ms)
+apps/desktop test: ✔ without unsaved buffers a task is sent without asking (0.04925ms)
+apps/desktop test: ✔ with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing (0.103458ms)
+apps/desktop test: ✔ using only the disk version sends, keeps the buffer and keeps saying the task did not include it (0.148ms)
+apps/desktop test: ✔ saving before sending saves every unsaved buffer under the recorded decision (0.165ms)
+apps/desktop test: ✔ a save that fails before sending does not send and keeps the gate open with the reason (0.132167ms)
+apps/desktop test: ✔ a decision that cannot be recorded sends nothing and saves nothing (0.078875ms)
+apps/desktop test: ✔ sending in a Workspace gates only its own buffers and records no other Workspace files (0.094708ms)
+apps/desktop test: ✔ a send decision answered after changing Workspace neither saves old files nor sends into the new selection (2.01575ms)
+apps/desktop test: ✔ a send choice cannot approve a newly reopened buffer while an earlier file is being saved (35.69925ms)
+apps/desktop test: ✔ save-as from a send gate cannot record another Workspace buffer as a current-Workspace decision (0.155375ms)
+apps/desktop test: ✔ a host write over an unsaved buffer waits for the user and never chooses on its own (0.159958ms)
+apps/desktop test: ✔ save and continue saves under the request before answering; a failed save does not answer (0.313083ms)
+apps/desktop test: ✔ discarding reloads the buffer from disk before answering; writing first keeps the buffer (0.095083ms)
+apps/desktop test: ✔ a host gate for one Workspace cannot save or discard a buffer owned by another Workspace (0.077416ms)
+apps/desktop test: ✔ changing Workspace during a host-gate save stops before saving another buffer or answering the old request (0.148416ms)
+apps/desktop test: ✔ a disk check from an old Workspace cannot reload a new owner buffer at the same path and base (0.085958ms)
+apps/desktop test: ✔ a withdrawn host write closes its question (0.0535ms)
+apps/desktop test: ✔ the watch state says when external changes are only found on save and resync (0.1255ms)
+apps/desktop test: ✔ a task waiting at the gate is sent only after a choice that allows it (0.118791ms)
+apps/desktop test: ✔ the gate decision that let a task through is handed to the send, and none without a gate (0.090542ms)
+apps/desktop test: ✔ a workspace change restores its drafts and then follows the watch state, or says the watch failed (0.133875ms)
+apps/desktop test: ✔ save as from the send gate is recorded as that choice for that file (0.093667ms)
+apps/desktop test: ✔ every save-as outcome other than saved has its own message and keeps the buffer (0.289417ms)
+apps/desktop test: ✔ a path now leading elsewhere or a file that cannot be read is marked, and only save as is offered (0.114166ms)
+apps/desktop test: ✔ compare and workspace keys give the components only what they render (0.103625ms)
+apps/desktop test: ✔ a recovered tab that is saved forgets its draft; duplicate and excess drafts do not add tabs (0.286125ms)
+apps/desktop test: ✔ an event naming the link a tab was opened through checks that tab (0.086042ms)
+apps/desktop test: ✔ a check answer that arrives after the tab started saving or moved to a new base is not applied (0.203291ms)
+apps/desktop test: ✔ drafts are only kept for editable tabs of the current workspace (0.116333ms)
+apps/desktop test: ✔ saving as the path of another open tab replaces that tab, and closes a comparison of the moved tab (0.144041ms)
+apps/desktop test: ✔ navigating opens the file and moves the cursor to the position, again on each navigation (0.158209ms)
+apps/desktop test: ✔ navigating to an open tab checks the disk again first (0.109875ms)
+apps/desktop test: ✔ opening from the tree without a position checks an open tab again and leaves the cursor where it was (0.057208ms)
+apps/desktop test: ✔ a search result whose file changed since the search says the position may be off (0.126709ms)
+apps/desktop test: ✔ a file that cannot be opened is explained and nothing is revealed (4.672375ms)
+apps/desktop test: ✔ renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved (14.559167ms)
+apps/desktop test: ✔ a delayed rename redraft cannot persist an old snapshot into a new Workspace buffer at the destination (0.182459ms)
+apps/desktop test: ✔ a rename elsewhere or of a sibling with a common prefix leaves tabs alone (0.083875ms)
+apps/desktop test: ✔ deleting in the tree marks open tabs at or under it as deleted and keeps their content (0.116875ms)
+apps/desktop test: ✔ the tabs with unsaved changes at or under a path are named before deleting it (0.079542ms)
+apps/desktop test: ✔ the editor reveals a navigation once, and only while its tab is shown (0.041083ms)
+apps/desktop test: ✔ navigation opens as text only when asked, and reveals nothing when the tab limit refuses the file (0.402208ms)
+apps/desktop test: ✔ 票 75: price scope follows the stable service through a rename and never a deleted namesake (0.736125ms)
+apps/desktop test: ✔ 票 75: legacy rules and calls without a provable service identity stay unknown (6.282292ms)
+apps/desktop test: ✔ 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription (0.442458ms)
+apps/desktop test: ✔ 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown (29.016083ms)
+apps/desktop test: ✔ 票 75: a late usage report is never priced and does not change the cost of the final report (0.799667ms)
+apps/desktop test: ✔ 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect (0.216708ms)
+apps/desktop test: ✔ 票 75: a scope adds known costs per currency and names the attempts it could not price (0.314125ms)
+apps/desktop test: ✔ an opened file becomes the active tab with the content the host read (2.845292ms)
+apps/desktop test: ✔ an open answered after leaving and returning to its Workspace does not replace the current selection (0.366ms)
+apps/desktop test: ✔ opening the same file again, even through another path, switches to its tab and keeps the buffer (0.207875ms)
+apps/desktop test: ✔ a refused open leaves the tabs as they were and says why (0.33725ms)
+apps/desktop test: ✔ an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again (0.564208ms)
+apps/desktop test: ✔ a save sends the buffer with the version it is based on and then shows the disk version it wrote (0.627167ms)
+apps/desktop test: ✔ a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading (0.296ms)
+apps/desktop test: ✔ reloading replaces the buffer with what the disk holds now (0.215333ms)
+apps/desktop test: ✔ write failures, refusals and host errors are never shown as saved (0.63375ms)
+apps/desktop test: ✔ read-only and binary tabs are never sent to the host to save (0.148709ms)
+apps/desktop test: ✔ closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved (0.27625ms)
+apps/desktop test: ✔ a binary tab can be reopened as read-only text in place (0.095833ms)
+apps/desktop test: ✔ no more than the tab limit are open; the next one is refused with a notice (2.798375ms)
+apps/desktop test: ✔ the language comes from the file name, and only local language features are claimed (0.217ms)
+apps/desktop test: ✔ the status bar names the encoding, line ending, disk version and whether the buffer is saved (0.519083ms)
+apps/desktop test: ✔ problems are labelled as local editor diagnostics without project type checking (0.124875ms)
+apps/desktop test: ✔ the tab strip names each file, marks the active and the unsaved ones and labels the close button (0.325125ms)
+apps/desktop test: ✔ the file header says where the file is, how it was reached, what can be done and what went wrong (0.382833ms)
+apps/desktop test: ✔ the card for an image previews it and the card for other binary files offers read-only text (0.084834ms)
+apps/desktop test: ✔ models are made for each new text tab or new content and released for closed or non-text tabs (0.184ms)
+apps/desktop test: ✔ the editor shows the active text tab, read-only when the host said so, and hides for other tabs (0.114834ms)
+apps/desktop test: ✔ every refusal, file problem and read-only reason has its own message (0.174875ms)
+apps/desktop test: ✔ a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why (0.097208ms)
+apps/desktop test: ✔ the status bar says when a save is in flight and when binary content is shown as text (0.087083ms)
+apps/desktop test: ✔ sizes switch units exactly at a kibibyte and a mebibyte (0.033166ms)
+apps/desktop test: ✔ only a permission failure suggests checking permissions in Finder (0.078625ms)
+apps/desktop test: ✔ dotfiles and languages without a display name are still recognised (0.036834ms)
+apps/desktop test: ✔ before the model reports in, the status bar and header use the line ending the host read (0.076833ms)
+apps/desktop test: ✔ opening is never left in progress, whatever the outcome (0.107042ms)
+apps/desktop test: ✔ a save that is not possible reports false, and a successful one says it was saved (0.109334ms)
+apps/desktop test: ✔ closing the active tab in the middle makes the next one active, closing another keeps the active one (0.065708ms)
+apps/desktop test: ✔ overwriting is only possible after a conflict that named the disk version (0.044916ms)
+apps/desktop test: ✔ attaching lists the root, and folders are listed only when expanded (1.47175ms)
+apps/desktop test: ✔ ignored entries are marked and folders, ignored or not, start collapsed (0.139375ms)
+apps/desktop test: ✔ a folder that shows only part of its entries says how many there are, and unnamed entries are counted (0.144583ms)
+apps/desktop test: ✔ a folder that cannot be listed says why in place (0.196167ms)
+apps/desktop test: ✔ without a workspace nothing is listed (0.089833ms)
+apps/desktop test: ✔ activating a file opens it in the editor and activating a folder toggles it (0.186667ms)
+apps/desktop test: ✔ creating a file in the selected folder lists it again, then selects and opens the new file (0.513042ms)
+apps/desktop test: ✔ creating at the root without a selection, and a new folder is expanded (0.157583ms)
+apps/desktop test: ✔ an existing name keeps the dialog open with the reason and nothing is claimed as done (0.17425ms)
+apps/desktop test: ✔ renaming sends the listed object, then open tabs and expanded folders follow the new name (0.368333ms)
+apps/desktop test: ✔ deleting asks first, naming unsaved tabs, then moves to the trash and checks the open tabs (0.349708ms)
+apps/desktop test: ✔ a changed object, an outside target, a refusal or a failure is reported and the folder is listed again (0.29475ms)
+apps/desktop test: ✔ a host error is reported and not shown as done (0.16175ms)
+apps/desktop test: ✔ cancel closes the dialog, and rename or delete without a selection does nothing (0.084167ms)
+apps/desktop test: ✔ a file event lists again the shown folders it touches, and a resync lists every shown folder (0.198417ms)
+apps/desktop test: ✔ switching workspaces starts the tree afresh (0.118125ms)
+apps/desktop test: ✔ the dialog confirms by its kind, Escape cancels, and only entries respond to a click (0.209959ms)
+apps/desktop test: ✔ rows carry what the component shows: marks, tones and expansion only for folders (0.107292ms)
+apps/desktop test: ✔ the panel shows a page only for a usable workspace, and follows only an available folder (1.251375ms)
+apps/desktop test: ✔ confirming without a dialog and renaming a selection whose folder is not shown do nothing (0.05675ms)
+apps/desktop test: ✔ the tree is marked working while the host performs an operation, and only the selected row is selected (0.098625ms)
+apps/desktop test: ✔ one unnamed entry is reported too, and note rows are never selected (0.057584ms)
+apps/desktop test: ✔ a file durio is writing carries a busy mark that follows the host, and only for the current workspace (0.111667ms)
+apps/desktop test: ✔ renaming, deleting or creating over a file durio is writing warns first; waiting does nothing, going ahead performs it (0.244334ms)
+apps/desktop test: ✔ a busy list that cannot be read or answers for another workspace leaves the tree unmarked, and notes are never busy (0.146833ms)
+apps/desktop test: ✔ a change before the subscription is registered still reaches the UI (11.99775ms)
+apps/desktop test: ✔ a snapshot that answers late never rolls back a newer event (3.543458ms)
+apps/desktop test: ✔ stopping before registration completes unsubscribes and delivers nothing more (4.090333ms)
+apps/desktop test: ✔ a failed status query is reported instead of leaving the panel silent (3.496042ms)
+apps/desktop test: ✔ the gateway panel never claims Run dispatch by itself; it names what the gateway declared (0.685375ms)
+apps/desktop test: ✔ a connection shows what the host observed about the gateway process (0.358ms)
+apps/desktop test: ✔ each failure names its cause with the observed details (0.224875ms)
+apps/desktop test: ✔ a restart after a crash says when it comes and that the earlier runs are not resumed by it (0.080792ms)
+apps/desktop test: ✔ the credential line names the reference and keeps the keychain status code (0.966ms)
+apps/desktop test: ✔ the active line says which source this launch uses, and why it cannot be used (0.186375ms)
+apps/desktop test: ✔ a saved revision applies to new runs at once; only the development seam or a deleted service is explained (0.11325ms)
+apps/desktop test: ✔ each refusal says what to fix and never claims the keychain changed when it did not (0.135458ms)
+apps/desktop test: ✔ until the settings are read the panel shows neither the current settings nor the form (0.111042ms)
+apps/desktop test: ✔ the read settings show what this launch uses, the saved revision with its credential, and when it applies (68.448333ms)
+apps/desktop test: ✔ the service line says what each state blocks, and only the changes that apply are offered (0.168917ms)
+apps/desktop test: ✔ the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice (0.127209ms)
+apps/desktop test: ✔ the form starts from the saved revision, or from defaults when nothing is saved (0.299ms)
+apps/desktop test: ✔ saving sends the form, leaves an empty credential out, and clears the credential once saved (0.287625ms)
+apps/desktop test: ✔ a refused save keeps the form and the shown settings and says why (0.118291ms)
+apps/desktop test: ✔ a failing host call is reported and the panel can save again (0.134542ms)
+apps/desktop test: ✔ a service change shows the state the host reports and the running runs it affects (0.261958ms)
+apps/desktop test: ✔ a delayed old model edit cannot initialize or dirty the same-path reopened buffer (1.851083ms)
+apps/desktop test: ✔ a snapshot taken before model synchronization cannot save old bytes through the reopened tab (0.532166ms)
+apps/desktop test: ✔ an old displayed model selection cannot be attached with the reopened file version (0.348458ms)
+apps/desktop test: ✔ an old model snapshot cannot discard a new dirty buffer through the close dialog (0.271667ms)
+apps/desktop test: ✔ model replacement cancels the old draft timer and ignores edits from the disposed model (0.914583ms)
+apps/desktop test: ✔ an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer (0.518958ms)
+apps/desktop test: ✔ a tree move cannot carry text from an obsolete model into the fresh buffer (0.423125ms)
+apps/desktop test: ✔ pausing and paused are two states, neither of them an end, a suspended process or a stopped resource (0.658708ms)
+apps/desktop test: ✔ the run row shows the pause in place of the running label and still says the run has not ended (0.160625ms)
+apps/desktop test: ✔ a run that may be paused offers pause; a paused or pausing one offers resume of that very pause (0.411458ms)
+apps/desktop test: ✔ pause mints a new idempotency key for each click and resume names the pause it continues (0.112542ms)
+apps/desktop test: ✔ the host answer to a control request is shown as it is, including a rebuild that is not started for the user (0.139833ms)
+apps/desktop test: ✔ every control request is listed in order with what became of it (0.107625ms)
+apps/desktop test: ✔ 票 75: the price rule form becomes a request; a blank time means from now and a bad time is not sent (0.843417ms)
+apps/desktop test: ✔ 票 75: the exchange rate form becomes a request the same way (0.104875ms)
+apps/desktop test: ✔ 票 75: every saved version is listed with its scope, unit prices, time and user-configured source (3.674792ms)
+apps/desktop test: ✔ 票 75: the host answer is shown as recorded or as the reason it was refused (0.50625ms)
+apps/desktop test: ✔ 票 75: a form is sent only when it parses; the answer, the new book or the failure comes back to show (0.353292ms)
+apps/desktop test: ✔ an explicit stopped confirmation and explanation bind the release to the displayed Run and object (0.77675ms)
+apps/desktop test: ✔ an explanation alone, an unchecked stop assertion, and a stale object cannot release a writer (0.12975ms)
+apps/desktop test: ✔ only an available pending object exposes the two-step confirmation flow (0.131666ms)
+apps/desktop test: ✔ the view keeps a user confirmation distinct from the original unknown process facts (14.742625ms)
+apps/desktop test: ✔ a historical confirmation that no longer matches the object remains visibly inapplicable (0.106334ms)
+apps/desktop test: ✔ visible recorded process clues remain clues and an unavailable object has no confirmation action (0.100583ms)
+apps/desktop test: ✔ a run the host ended on restart says its execution is gone and how to rebuild it with a new run (0.56625ms)
+apps/desktop test: ✔ once selected the note says the composer is continuing this task with a new run (0.118959ms)
+apps/desktop test: ✔ a run that ended on its own has no rebuild note (0.093417ms)
+apps/desktop test: ✔ rejecting asks the host to restore with the whole batch held on any conflict by default (0.854333ms)
+apps/desktop test: ✔ a held restore says nothing was written and offers only the clean items or a manual merge (0.360833ms)
+apps/desktop test: ✔ a held restore with nothing clean offers no partial restore (0.913291ms)
+apps/desktop test: ✔ a partial restore never reads as a whole-batch restore and lists every real outcome (0.243333ms)
+apps/desktop test: ✔ a complete restore says what now needs review again (0.095709ms)
+apps/desktop test: ✔ nothing restored and an interrupted restore are reported as such (0.086875ms)
+apps/desktop test: ✔ a refused restore says why nothing started (0.10125ms)
+apps/desktop test: ✔ the batch card keeps each restore as history with its real result (16.879708ms)
+apps/desktop test: ✔ a settled batch lists each change with its versions, sources and review state (15.023375ms)
+apps/desktop test: ✔ versions name the object: a file by its digest and size, a link by its target (0.134292ms)
+apps/desktop test: ✔ a batch still held by its writer, or without a recorded result, offers nothing to accept (0.2005ms)
+apps/desktop test: ✔ an acceptance whose version is no longer on disk shows the file pending again in red, with its source (0.109958ms)
+apps/desktop test: ✔ an unconfirmed result or an unreadable file cannot be accepted (0.119417ms)
+apps/desktop test: ✔ whole-batch acceptance sends every change at its current version, and is not offered when all are accepted (0.112916ms)
+apps/desktop test: ✔ accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing (0.14625ms)
+apps/desktop test: ✔ the inline diff compares the batch baseline with the disk now; non-text sides compare versions only (0.1715ms)
+apps/desktop test: ✔ the review never claims a Git HEAD or index (0.237208ms)
+apps/desktop test: ✔ a Workspace without reviewable batches says so; with batches nothing extra is shown (0.099958ms)
+apps/desktop test: ✔ run status names the stage and detail that the host recorded (0.971667ms)
+apps/desktop test: ✔ usage shows missing fields as not returned, never as zero (0.241208ms)
+apps/desktop test: ✔ an interrupted attempt shows its partial usage and says the final usage is unknown (0.086667ms)
+apps/desktop test: ✔ the final report wins field by field; a field it leaves out keeps the partial value, marked as such (0.077542ms)
+apps/desktop test: ✔ 票 71: late reports are listed apart as not adopted and change none of the values (0.083417ms)
+apps/desktop test: ✔ 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording (0.156792ms)
+apps/desktop test: ✔ trace state reports gaps and unfinished records instead of claiming completeness (0.140291ms)
+apps/desktop test: ✔ attempt labels carry the HTTP status and failure (0.065ms)
+apps/desktop test: ✔ output: live text while running, the stored output once the run has ended (0.084916ms)
+apps/desktop test: ✔ a reopened view shows the output the host recorded so far until live text arrives (0.106292ms)
+apps/desktop test: ✔ a submission keeps its idempotency key until the host has received it, and changed content gets a new one (0.137125ms)
+apps/desktop test: ✔ a submission to the host carries its content, key and the gate decision that let it through (0.083375ms)
+apps/desktop test: ✔ the host’s reply to a submission: the received run, the original run of a repeat, or a conflict (0.093042ms)
+apps/desktop test: ✔ request bodies are shown as formatted JSON when they are JSON (0.079542ms)
+apps/desktop test: ✔ only the latest of overlapping reads is applied (0.103625ms)
+apps/desktop test: ✔ the composer sends only with input, an available current workspace and a host that can dispatch (0.084334ms)
+apps/desktop test: ✔ the composer sends to the current workspace and says where, or that no folder is open (0.063917ms)
+apps/desktop test: ✔ the binding facts show the chosen source and the parameters with where they came from (0.152459ms)
+apps/desktop test: ✔ the readiness line states why dispatch is blocked, or which model path is used (0.08ms)
+apps/desktop test: ✔ the isolation line says what the startup self-check found and what still works after a failure (0.073458ms)
+apps/desktop test: ✔ a run row shows status, output and any trace gap (0.122625ms)
+apps/desktop test: ✔ saved records render as the request payload and ordered response events (0.568375ms)
+apps/desktop test: ✔ 票 71: a record whose content is gone, one still to come and one never saved read apart (3.274875ms)
+apps/desktop test: ✔ trace details are shown only for the selected run (0.093958ms)
+apps/desktop test: ✔ a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains (0.345167ms)
+apps/desktop test: ✔ a tool call shows its command, executor, workspace and the requests it came from and went to (0.106541ms)
+apps/desktop test: ✔ a failed, unknown or unstarted command is never shown as a success (0.15875ms)
+apps/desktop test: ✔ a stop request is shown next to how the command actually ended, never instead of it (0.9665ms)
+apps/desktop test: ✔ 票 59: why the host stopped a command and how its process group was collected are shown beside its real end (0.104375ms)
+apps/desktop test: ✔ 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart (0.139042ms)
+apps/desktop test: ✔ a model request names the tool calls whose results it first carried (0.06375ms)
+apps/desktop test: ✔ the full output and the model view are shown separately, with missing records said as missing (0.08475ms)
+apps/desktop test: ✔ 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered (0.06325ms)
+apps/desktop test: ✔ a change batch shows its identity, baseline version and what is protected (3.410833ms)
+apps/desktop test: ✔ an incomplete baseline is shown as blocked with every unprotected path and why (0.152166ms)
+apps/desktop test: ✔ a capturing batch has no baseline and an ended batch claims no process collection or lease release (0.070583ms)
+apps/desktop test: ✔ quick open matches characters in order and prefers file names, runs and word starts (1.058625ms)
+apps/desktop test: ✔ an empty query lists the files in walk order, up to the limit (0.1455ms)
+apps/desktop test: ✔ quick open walks the folder each time it is shown and says what it could not list (0.437875ms)
+apps/desktop test: ✔ a disk change while quick open is shown marks the list as possibly out of date (0.123916ms)
+apps/desktop test: ✔ a list that cannot be read is explained (0.225125ms)
+apps/desktop test: ✔ the form becomes a query, with globs split on commas and spaces (0.19125ms)
+apps/desktop test: ✔ search results are grouped by file with line, column and the surrounding text (0.291541ms)
+apps/desktop test: ✔ the summary says what was not searched and whether the results are complete (0.216417ms)
+apps/desktop test: ✔ an invalid pattern or glob, a refusal and a host error are explained, not shown as no matches (0.251542ms)
+apps/desktop test: ✔ an empty search text does not ask the host (0.111417ms)
+apps/desktop test: ✔ a disk change after a search marks the results as possibly out of date until searched again (4.826125ms)
+apps/desktop test: ✔ a disk change before any search, or switching workspaces, leaves no stale results behind (0.135834ms)
+apps/desktop test: ✔ command-P opens quick open, and Escape closes it (0.120292ms)
+apps/desktop test: ✔ the score adds word starts, runs and file-name hits, and falls back to the whole path (0.091083ms)
+apps/desktop test: ✔ equal scores prefer the shorter file name, then the shorter path, then walk order (0.094666ms)
+apps/desktop test: ✔ quick open and search start closed and idle, and show loading or running only while the host works (0.126375ms)
+apps/desktop test: ✔ an upgrade shows where it went and the snapshot that protects the old store (1.186333ms)
+apps/desktop test: ✔ a fresh data area and an up-to-date store need no snapshot (0.160125ms)
+apps/desktop test: ✔ a newer store is refused, nothing after it ran, and the diagnosis says nothing was written (0.179209ms)
+apps/desktop test: ✔ a failed migration says which step failed, that it rolled back, and where the snapshot is (0.150541ms)
+apps/desktop test: ✔ a snapshot failure stops before migrating (0.531042ms)
+apps/desktop test: ✔ damage found after an abnormal exit is shown with its findings, and an unreadable store before any check (0.116458ms)
+apps/desktop test: ✔ a version that cannot be read after the check passed keeps the check and fails at the version step (0.086667ms)
+apps/desktop test: ✔ after an abnormal exit the check is never explained as skipped for a clean exit (0.126167ms)
+apps/desktop test: ✔ a new data area whose first migration fails had nothing to protect (0.093792ms)
+apps/desktop test: ✔ a store that cannot be opened for writing keeps the check and snapshot already done and says what failed (0.16425ms)
+apps/desktop test: ✔ a current store or a new data area that cannot be opened for writing had no snapshot to make (0.086458ms)
+apps/desktop test: ✔ a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state (0.870542ms)
+apps/desktop test: ✔ each instance shows its real state, the exit or signal, and a stop request apart from the end (0.484125ms)
+apps/desktop test: ✔ a wider grant after the start is shown as waiting for a restart only while the instance runs (0.081542ms)
+apps/desktop test: ✔ input and stop go only to a running instance; a restart waits until the old group is collected (0.103166ms)
+apps/desktop test: ✔ reopening reads back the kept output and then follows only newer chunks of the same instance (0.251ms)
+apps/desktop test: ✔ terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout (0.151792ms)
+apps/desktop test: ✔ a refused answer becomes the notice; an accepted one clears it (0.059583ms)
+apps/desktop test: ✔ closing the view only hides it; the process keeps running and the view can be reopened (0.200583ms)
+apps/desktop test: ✔ start, restart and stop go to the host and the list is read back from it (0.2105ms)
+apps/desktop test: ✔ a start or restart the host refuses is shown and nothing else changes (0.214416ms)
+apps/desktop test: ✔ a row says how the terminal runs and whether its view is open; the open view is the listed one (0.123583ms)
+apps/desktop test: ✔ toggling a view opens it, toggling again only closes it (0.079334ms)
+apps/desktop test: ✔ a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance (20.719ms)
+apps/desktop test: ✔ a pipes view takes lines and an end of input but has no terminal size to change (1.211125ms)
+apps/desktop test: ✔ a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception (0.183958ms)
+apps/desktop test: ✔ only a running, ready dev server offers to open the browser (0.06775ms)
+apps/desktop test: ✔ a port in the run form makes a dev server; a port outside 1–65535 is refused before the host (0.0735ms)
+apps/desktop test: ✔ opening the browser goes to the host for that instance; a refusal is shown (0.10275ms)
+apps/desktop test: ✔ the run form starts a dev server with its port; an invalid port is only shown and never sent (0.096875ms)
+apps/desktop test: ✔ 票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here (0.063333ms)
+apps/desktop test: ✔ 票 66: a server kept as a background job shows its own identity, grant and held resources apart from its run (0.172583ms)
+apps/desktop test: ✔ 票 66: only a running server its run still owns can be kept; a job is stopped here but not restarted (0.076125ms)
+apps/desktop test: ✔ 票 66: keeping a server goes to the host for that instance and the list is read back; a refusal is shown (0.120625ms)
+apps/desktop test: ✔ a registered tool that matches is described by its path and identity, never as having run (0.669625ms)
+apps/desktop test: ✔ a missing, changed or unusable tool is an error that says what happened (0.426375ms)
+apps/desktop test: ✔ every problem has its own explanation and keeps the facts it carries (0.177541ms)
+apps/desktop test: ✔ the summary follows only this readback: an earlier match does not hide a missing tool (0.1595ms)
+apps/desktop test: ✔ the execution basis is shown as it will be used (1.824791ms)
+apps/desktop test: ✔ a tool is shown with its command, real file, source, read-only directories and identity (0.133083ms)
+apps/desktop test: ✔ command line tools are named when present and come with guidance when missing (0.093792ms)
+apps/desktop test: ✔ a missing tool comes with install guidance and durio does not install it (0.307ms)
+apps/desktop test: ✔ the login shell probe is reported whether it worked or not (0.135958ms)
+apps/desktop test: ✔ each refusal of a selection says why (0.985459ms)
+apps/desktop test: ✔ the panel disables discovery while busy, shows only the latest notice, and no discovery before one (0.552333ms)
+apps/desktop test: ✔ a discovery can be confirmed only with a complete selection and while nothing else is running (0.217375ms)
+apps/desktop test: ✔ only one tool of each kind can be chosen and choosing again unchooses it (4.427959ms)
+apps/desktop test: ✔ before any discovery nothing can be chosen and confirming only asks for a Node (1.86525ms)
+apps/desktop test: ✔ an incomplete selection is refused without asking the host (0.177542ms)
+apps/desktop test: ✔ a confirmed selection is sent as discovered and the host readback replaces the view (0.260375ms)
+apps/desktop test: ✔ a refused confirmation keeps the registration shown and the choices made (0.141667ms)
+apps/desktop test: ✔ a status read started before a confirmation never replaces what the host just registered (0.088625ms)
+apps/desktop test: ✔ a host failure while discovering is shown and the panel is usable again (0.121542ms)
+apps/desktop test: ✔ a second discovery while one is running is not started (0.052625ms)
+apps/desktop test: ✔ attachments keep the order they were added in and the same file or selection is added once (6.616708ms)
+apps/desktop test: ✔ a selection in a saved buffer becomes an attachment bound to the disk version the buffer shows (0.252541ms)
+apps/desktop test: ✔ a selection that the host could not match to a disk version is not added, with the reason (0.163291ms)
+apps/desktop test: ✔ the composer says whether the next input continues a task or starts a new goal (0.155333ms)
+apps/desktop test: ✔ each context record shows its source, version and whether its content reached the model (0.329167ms)
+apps/desktop test: ✔ a turn accepted before context was recorded says so instead of showing an empty context (0.078625ms)
+apps/desktop test: ✔ a snapshot that is gone reads as missing, not as empty content (0.063666ms)
+apps/desktop test: ✔ the file selected in the tree can be added to the next turn; a folder or nothing cannot (0.119584ms)
+apps/desktop test: ✔ an editor selection reads its range and text; no range or an empty one is no selection (0.132417ms)
+apps/desktop test: ✔ adding the editor selection uses the active tab, and without one says there is nothing to add (0.156ms)
+apps/desktop test: ✔ 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0 (1.331125ms)
+apps/desktop test: ✔ 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks (0.211417ms)
+apps/desktop test: ✔ 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported (0.100917ms)
+apps/desktop test: ✔ 票 75: late reports and partial snapshots are not added on top of the final values (0.108708ms)
+apps/desktop test: ✔ 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription (0.079417ms)
+apps/desktop test: ✔ 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers (0.339917ms)
+apps/desktop test: ✔ 票 75: a scope without any model call says so instead of showing zero usage (0.112875ms)
+apps/desktop test: ✔ 票 75: the task scope is read from every run of the selected run’s task and no other (0.248875ms)
+apps/desktop test: ✔ the heading names the task and the plan version with where it came from (0.804042ms)
+apps/desktop test: ✔ each item shows its sources, necessity, selection, adjustment and latest evidence (0.684334ms)
+apps/desktop test: ✔ outcomes keep infrastructure, missing output, zero tests and required skips apart from a pass (0.330792ms)
+apps/desktop test: ✔ unsaved buffers and inputs that changed during the check are spelled out (0.101458ms)
+apps/desktop test: ✔ problems name their command and tested version, and only current ones count in the badge (0.218125ms)
+apps/desktop test: ✔ an adjustment is based on the version shown and needs a reason (0.105917ms)
+apps/desktop test: ✔ submitting an adjustment shows why it was not made and nothing once the host adjusted (0.200917ms)
+apps/desktop test: ✔ requirement plan rows follow the current confirmation judgment and its invalidation reasons (0.38675ms)
+apps/desktop test: ✔ requirement plan rows without a current judgment do not infer confirmation from a passing command (0.136083ms)
+apps/desktop test: ✔ the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done (0.229083ms)
+apps/desktop test: ✔ each judgment shows its conclusion, basis, why older evidence no longer applies and why a rerun is held (0.118459ms)
+apps/desktop test: ✔ the repair budget shows use against the limit, why it stopped and what can be done next (0.150084ms)
+apps/desktop test: ✔ ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver (0.125166ms)
+apps/desktop test: ✔ only the decisions that hold are offered (0.118167ms)
+apps/desktop test: ✔ decisions are based on the plan version shown and need text; the host refusal is shown (0.228083ms)
+apps/desktop test: ✔ 票 75: the result rate is passes over passes and failures, with its scope, numerator, denominator and gaps (3.232416ms)
+apps/desktop test: ✔ 票 75: with no task that has a verdict the rate says there is no usable result, never 0% or 100% (0.138916ms)
+apps/desktop test: ✔ an opened folder becomes the current workspace and the notice says whether it was registered before (0.940834ms)
+apps/desktop test: ✔ cancelling keeps the current workspace and leaves no earlier success notice behind (0.336125ms)
+apps/desktop test: ✔ a refusal keeps the current workspace and replaces the earlier success with the reason (0.194792ms)
+apps/desktop test: ✔ a read started before an open never replaces the folder that open just made current (0.473375ms)
+apps/desktop test: ✔ a second open is not started while one is in flight (2.166833ms)
+apps/desktop test: ✔ a host that cannot open is shown as an error and the current workspace stays (0.159292ms)
+apps/desktop test: ✔ a failed read is reported and does not invent a current workspace (0.129667ms)
+apps/desktop test: ✔ an available folder is shown with whether it is empty (0.391084ms)
+apps/desktop test: ✔ an unavailable folder says why, keeps the OS error and states that new runs are blocked (0.152709ms)
+apps/desktop test: ✔ a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder (0.138667ms)
+apps/desktop test: ✔ a macOS refusal points to the privacy settings while a file permission failure is not called one (0.099083ms)
+apps/desktop test: ✔ every reason a folder was not opened has its own message (0.212209ms)
+apps/desktop test: ✔ the current-workspace area shows a loading line, an invitation, or the folder with its identity (17.721666ms)
+apps/desktop test: ✔ the workbench panel disables the button while opening and shows only the latest notice and error (0.17225ms)
+apps/desktop test: ✔ a refusal names the chosen path, and where it really is only when that differs (0.090084ms)
+apps/desktop test: ℹ tests 367
+apps/desktop test: ℹ suites 0
+apps/desktop test: ℹ pass 367
+apps/desktop test: ℹ fail 0
+apps/desktop test: ℹ cancelled 0
+apps/desktop test: ℹ skipped 0
+apps/desktop test: ℹ todo 0
+apps/desktop test: ℹ duration_ms 872.831917
+apps/desktop test: Done
+packages/gateway test: ✖ dev_server is declared with its background semantics and its actions (3.222167ms)
+packages/gateway test: ✖ a start is handed to the host as a service request and Pi goes on from the host’s result (0.837792ms)
+packages/gateway test: ✖ a start the host could not confirm and a host failure both reach Pi as failed results (1.362166ms)
+packages/gateway test: ✔ each action takes only its own arguments, and a call missing one is refused before the host (0.479917ms)
+packages/gateway test: ✖ Pi builds and changes a small project one host step at a time and goes on from each actual result (4.362417ms)
+packages/gateway test: ✖ an edit whose text is not in the file ends its call without a write and Pi gets the reason (0.863958ms)
+packages/gateway test: ✖ a write the host refuses and a step the host fails both reach Pi as the failed result of that call (0.55275ms)
+packages/gateway test: ✖ while the host has not confirmed recorded events no file step is handed to it (0.492167ms)
+packages/gateway test: ✖ aborting a run mid-step asks the host to stop that step and nothing follows it (2.329959ms)
+packages/gateway test: ✔ grep and find say plainly when nothing matches, report host failures, and point at the limit when reached (8.249917ms)
+packages/gateway test: ✔ ls answers Pi from one listing: folders are those marked so, and a refused listing is Pi’s error (1.852667ms)
+packages/gateway test: ✖ a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace (1.397667ms)
+packages/gateway test: ✔ the host-backed read words its result exactly as Pi’s own read does for the same content (4.238959ms)
+packages/gateway test: ✔ declares the Pi SDK version it actually loaded (0.94ms)
+packages/gateway test: ✔ Pi describes the relayed model with the limits the host chose (0.372584ms)
+packages/gateway test: ✖ a text run streams Pi output and finishes with the reply (2.572917ms)
+packages/gateway test: ✖ the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task (0.633083ms)
+packages/gateway test: ✖ model failures are reported as failed at the model stage with what Pi saw (0.467958ms)
+packages/gateway test: ✔ the outcome follows the last assistant message, keeping streamed text when Pi stops short (0.203167ms)
+packages/gateway test: ✖ a bash call is handed to the host by its tool call id and Pi continues from the host result (0.397125ms)
+packages/gateway test: ✖ a bash call that declares resources outside the workspace hands them and its purpose to the host as a request (0.531208ms)
+packages/gateway test: ✖ a non-zero exit and a host failure both reach Pi as failed tool results (0.766791ms)
+packages/gateway test: ✔ a bash call that is already aborted is never sent to the host (0.66225ms)
+packages/gateway test: ✔ aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit (355.813917ms)
+packages/gateway test: ✔ the host decides where and how the command runs: neither Pi cwd nor env is sent (0.428ms)
+packages/gateway test: ✔ an output that cannot be read back in full never reaches Pi and is reported to the host (0.140459ms)
+packages/gateway test: ✖ when the host refuses the output read the run stops without another model request (0.706375ms)
+packages/gateway test: ✖ aborting a run mid-command asks the host to stop it and the run does not complete (0.964458ms)
+packages/gateway test: ✖ a run numbers its events 1, 2, 3… in the order the host receives them (0.419209ms)
+packages/gateway test: ✔ while the host has not confirmed recorded events no new command is handed to it and the run is told to stop (0.327666ms)
+packages/gateway test: ✖ a run the host stops acknowledging is aborted instead of asking for its command (0.442042ms)
+packages/gateway test: ✔ an acknowledgement for a run that has already ended or never ran here is ignored (0.185459ms)
+packages/gateway test: ✔ a run whose adapter fails while the host lags still reports its failure (0.541542ms)
+packages/gateway test: ✔ each run numbers its events from 1 in the order they are sent (0.820625ms)
+packages/gateway test: ✔ too many unacknowledged events make the stream lag and the run is told to stop (0.165542ms)
+packages/gateway test: ✔ an unacknowledged event older than the limit makes the stream lag (0.087916ms)
+packages/gateway test: ✖ the full output is read back over a short connection that names the run, call, blob and read token (3.246916ms)
+packages/gateway test: ✖ a refused read fails with the host reason and yields no content (0.508375ms)
+packages/gateway test: ✖ anything short of the exact referenced bytes is a failure, never partial content (0.405667ms)
+packages/gateway test: ✔ a host that cannot be reached is a failure (3.364583ms)
+packages/gateway test: ℹ tests 48
+packages/gateway test: ℹ suites 0
+packages/gateway test: ℹ pass 20
+packages/gateway test: ℹ fail 28
+packages/gateway test: ℹ cancelled 0
+packages/gateway test: ℹ skipped 0
+packages/gateway test: ℹ todo 0
+packages/gateway test: ℹ duration_ms 490525.005291
+packages/gateway test: 
+packages/gateway test: ✖ failing tests:
+packages/gateway test: 
+packages/gateway test: test at test/control.test.ts:36:1
+packages/gateway test: ✖ sends the host-issued identity and stays connected until the host goes away (2.594541ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-Yh49wM/control.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at fakeHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:9)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:39:24)
+packages/gateway test:       at Test.runInAsyncScope (node:async_hooks:226:14)
+packages/gateway test:       at Test.run (node:internal/test_runner/test:1402:25)
+packages/gateway test:       at Test.start (node:internal/test_runner/test:1262:17) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-Yh49wM/control.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/control.test.ts:59:1
+packages/gateway test: ✖ reports the rejection reason and does not treat it as connected (0.738417ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-tstF1r/control.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at fakeHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:9)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:61:24)
+packages/gateway test:       at Test.runInAsyncScope (node:async_hooks:226:14)
+packages/gateway test:       at Test.run (node:internal/test_runner/test:1402:25)
+packages/gateway test:       at Test.processPendingSubtests (node:internal/test_runner/test:974:18) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-tstF1r/control.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/control.test.ts:95:1
+packages/gateway test: ✖ host frames that break the protocol end the channel with an explicit error, never as connected (0.697666ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-YwHYSD/control.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at fakeHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:9)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:113:26)
+packages/gateway test:       at Test.runInAsyncScope (node:async_hooks:226:14)
+packages/gateway test:       at Test.run (node:internal/test_runner/test:1402:25)
+packages/gateway test:       at Test.processPendingSubtests (node:internal/test_runner/test:974:18) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-YwHYSD/control.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/control.test.ts:125:1
+packages/gateway test: ✖ a second welcome after the handshake is a protocol error, not silently ignored (0.491875ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-tAb83N/control.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at fakeHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:9)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:126:24)
+packages/gateway test:       at Test.runInAsyncScope (node:async_hooks:226:14)
+packages/gateway test:       at Test.run (node:internal/test_runner/test:1402:25)
+packages/gateway test:       at Test.processPendingSubtests (node:internal/test_runner/test:974:18) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-tAb83N/control.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/control.test.ts:137:1
+packages/gateway test: ✖ after the handshake run commands reach the handler and its events reach the host (0.525416ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-ZdF8wA/control.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at fakeHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:9)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:139:24)
+packages/gateway test:       at Test.runInAsyncScope (node:async_hooks:226:14)
+packages/gateway test:       at Test.run (node:internal/test_runner/test:1402:25)
+packages/gateway test:       at Test.processPendingSubtests (node:internal/test_runner/test:974:18) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-ZdF8wA/control.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/control.test.ts:170:1
+packages/gateway test: ✖ run commands missing fields are protocol errors (0.766959ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-HZy6um/control.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at fakeHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:24:9)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/control.test.ts:191:26)
+packages/gateway test:       at Test.runInAsyncScope (node:async_hooks:226:14)
+packages/gateway test:       at Test.run (node:internal/test_runner/test:1402:25)
+packages/gateway test:       at Test.processPendingSubtests (node:internal/test_runner/test:974:18) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-gw-HZy6um/control.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/devServer.test.ts:10:1
+packages/gateway test: ✖ dev_server is declared with its background semantics and its actions (3.222167ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-6jzPTy/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/devServer.test.ts:11:24)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-6jzPTy/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/devServer.test.ts:32:1
+packages/gateway test: ✖ a start is handed to the host as a service request and Pi goes on from the host’s result (0.837792ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-PzoOiW/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/devServer.test.ts:33:32)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-PzoOiW/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/devServer.test.ts:60:1
+packages/gateway test: ✖ a start the host could not confirm and a host failure both reach Pi as failed results (1.362166ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-vRUqu6/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/devServer.test.ts:61:19)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-vRUqu6/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/fileTools.test.ts:79:1
+packages/gateway test: ✖ Pi builds and changes a small project one host step at a time and goes on from each actual result (4.362417ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-YKQXV3/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fileTools.test.ts:81:38)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-YKQXV3/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/fileTools.test.ts:132:1
+packages/gateway test: ✖ an edit whose text is not in the file ends its call without a write and Pi gets the reason (0.863958ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-ms0UGW/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fileTools.test.ts:134:32)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-ms0UGW/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/fileTools.test.ts:151:1
+packages/gateway test: ✖ a write the host refuses and a step the host fails both reach Pi as the failed result of that call (0.55275ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-svmHlb/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fileTools.test.ts:152:20)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-svmHlb/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/fileTools.test.ts:183:1
+packages/gateway test: ✖ while the host has not confirmed recorded events no file step is handed to it (0.492167ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-BrRgo6/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fileTools.test.ts:184:22)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-BrRgo6/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/fileTools.test.ts:194:1
+packages/gateway test: ✖ aborting a run mid-step asks the host to stop that step and nothing follows it (2.329959ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-HRHYRa/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fileTools.test.ts:199:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7)
+packages/gateway test:       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-HRHYRa/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/fileTools.test.ts:352:1
+packages/gateway test: ✖ a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace (1.397667ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-FEHHj4/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fileTools.test.ts:367:21)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-FEHHj4/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/piRuns.test.ts:46:1
+packages/gateway test: ✖ a text run streams Pi output and finishes with the reply (2.572917ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-PeQLYC/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piRuns.test.ts:47:38)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-PeQLYC/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/piRuns.test.ts:73:1
+packages/gateway test: ✖ the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task (0.633083ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-xcCo5Z/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piRuns.test.ts:82:38)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-xcCo5Z/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/piRuns.test.ts:110:1
+packages/gateway test: ✖ model failures are reported as failed at the model stage with what Pi saw (0.467958ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-qa7cnr/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piRuns.test.ts:111:21)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-qa7cnr/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/piRuns.test.ts:159:1
+packages/gateway test: ✖ a bash call is handed to the host by its tool call id and Pi continues from the host result (0.397125ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-P9fz0h/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piRuns.test.ts:160:45)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-P9fz0h/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/piRuns.test.ts:192:1
+packages/gateway test: ✖ a bash call that declares resources outside the workspace hands them and its purpose to the host as a request (0.531208ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-6lvuEX/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piRuns.test.ts:193:32)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-6lvuEX/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/piRuns.test.ts:219:1
+packages/gateway test: ✖ a non-zero exit and a host failure both reach Pi as failed tool results (0.766791ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-FwSFQe/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piRuns.test.ts:220:18)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-FwSFQe/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/piRuns.test.ts:362:1
+packages/gateway test: ✖ when the host refuses the output read the run stops without another model request (0.706375ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-dxaBif/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piRuns.test.ts:363:32)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-dxaBif/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/piRuns.test.ts:377:1
+packages/gateway test: ✖ aborting a run mid-command asks the host to stop it and the run does not complete (0.964458ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-MWhnSo/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piRuns.test.ts:382:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7)
+packages/gateway test:       at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-MWhnSo/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/piRuns.test.ts:430:1
+packages/gateway test: ✖ a run numbers its events 1, 2, 3… in the order the host receives them (0.419209ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-GzQGZ7/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at runNextTicks (node:internal/process/task_queues:69:3)
+packages/gateway test:       at process.processImmediate (node:internal/timers:541:9) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-GzQGZ7/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/piRuns.test.ts:465:1
+packages/gateway test: ✖ a run the host stops acknowledging is aborted instead of asking for its command (0.442042ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-ZJ9Wsx/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at runOnce (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piHarness.ts:42:22)
+packages/gateway test:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+packages/gateway test:       at async TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/piRuns.test.ts:466:23)
+packages/gateway test:       at async Test.run (node:internal/test_runner/test:1409:7) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-ZJ9Wsx/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/toolOutput.test.ts:24:1
+packages/gateway test: ✖ the full output is read back over a short connection that names the run, call, blob and read token (3.246916ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-DPZnJx/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at readWith (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/toolOutput.test.ts:10:22)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/toolOutput.test.ts:25:41)
+packages/gateway test:       at Test.runInAsyncScope (node:async_hooks:226:14)
+packages/gateway test:       at Test.run (node:internal/test_runner/test:1402:25) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-DPZnJx/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/toolOutput.test.ts:41:1
+packages/gateway test: ✖ a refused read fails with the host reason and yields no content (0.508375ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-CAxTT6/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at readWith (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/toolOutput.test.ts:10:22)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/toolOutput.test.ts:42:26)
+packages/gateway test:       at Test.runInAsyncScope (node:async_hooks:226:14)
+packages/gateway test:       at Test.run (node:internal/test_runner/test:1402:25) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-CAxTT6/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: 
+packages/gateway test: test at test/toolOutput.test.ts:46:1
+packages/gateway test: ✖ anything short of the exact referenced bytes is a failure, never partial content (0.405667ms)
+packages/gateway test:   Error: listen EINVAL: invalid argument /Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-oYHX7o/gateway.sock
+packages/gateway test:       at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+packages/gateway test:       at listenInCluster (node:net:2499:12)
+packages/gateway test:       at Server.listen (node:net:2641:5)
+packages/gateway test:       at socketPath.socketPath (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:47)
+packages/gateway test:       at new Promise (<anonymous>)
+packages/gateway test:       at startOutputHost (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/fakeOutputHost.ts:48:9)
+packages/gateway test:       at readWith (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/toolOutput.test.ts:10:22)
+packages/gateway test:       at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway/test/toolOutput.test.ts:88:28)
+packages/gateway test:       at Test.runInAsyncScope (node:async_hooks:226:14)
+packages/gateway test:       at Test.run (node:internal/test_runner/test:1402:25) {
+packages/gateway test:     code: 'EINVAL',
+packages/gateway test:     errno: -22,
+packages/gateway test:     syscall: 'listen',
+packages/gateway test:     address: '/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/tmp/durio-out-oYHX7o/gateway.sock',
+packages/gateway test:     port: -1
+packages/gateway test:   }
+packages/gateway test: Failed
+[ELIFECYCLE] Test failed. See above for more details.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in /Users/nineofour/.codex/worktrees/durio-p1-
+  │ 55-probe-nonblocking/Durio-desktop/packages/gateway
+
+[ELIFECYCLE] Test failed. See above for more details.
+[ELIFECYCLE] Command failed with exit code 1.
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":1}

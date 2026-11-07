@@ -1,0 +1,3 @@
+[codex/p1-55-probe-nonblocking a6f4986] refactor(supervisor): construct the self-check listener nonblocking
+ 2 files changed, 173 insertions(+), 6 deletions(-)
+ create mode 100644 apps/desktop/src-tauri/src/supervisor/tests/probe.rs

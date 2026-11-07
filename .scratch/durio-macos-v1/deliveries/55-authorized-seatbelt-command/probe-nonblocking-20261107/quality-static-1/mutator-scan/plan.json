@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/bin/mutator",
+    "--root",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop",
+    "--scan",
+    "--no-coverage",
+    "--lines",
+    "205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242",
+    "apps/desktop/src-tauri/src/supervisor.rs"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/tool-sources.json"
+  ],
+  "timeoutMs": 60000,
+  "environment": "Authorized group1 only: static installed tool 0.1.0 over current AFTER source; no Rust/test/runtime/full/native/commit; PYTHONDONTWRITEBYTECODE=1; PNPM verify deps=error; external tool source SHA guard must match tool-sources.json; scan inventories only actual sites in exact SupervisorHub::probe lines 205-242; no coverage/test or metric conclusion"
+}

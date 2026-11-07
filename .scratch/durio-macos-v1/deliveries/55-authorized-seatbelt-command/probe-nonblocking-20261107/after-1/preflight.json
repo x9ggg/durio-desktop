@@ -1,0 +1,41 @@
+{
+  "time": 1794016237.661807,
+  "freeBytes": 7717502976,
+  "unboundEnvironmentNames": [],
+  "rustProcesses": {
+    "cargo": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rustc": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "rustfmt": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "llvm-profdata": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "mutator": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "targetHandles": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "beforeSourceAndBinariesIntact": true,
+  "ordinary3dcIntact": true,
+  "protectedCovFiles": 18,
+  "protectedCovIntact": true
+}

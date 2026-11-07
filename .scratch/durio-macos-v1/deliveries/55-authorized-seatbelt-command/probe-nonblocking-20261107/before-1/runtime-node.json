@@ -1,0 +1,32 @@
+{
+  "version": "v26.13.0",
+  "archive": "https://nodejs.org/dist/v26.13.0/node-v26.13.0-darwin-arm64.tar.gz",
+  "archiveSha256": "d38bd5e5a2ddce6bbb5ce45e46e208337da4d51fffe611e567fd32073d6439f6",
+  "sourceManifest": "scripts/tier-a/runtime-lock.json",
+  "files": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+      "sha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+      "expected": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+      "bytes": 147346864,
+      "mode": "0o755",
+      "sourceUnchanged": true,
+      "distinctInode": true,
+      "copyMethod": "cp -cp APFS clone"
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/sidecars/node/LICENSE",
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/apps/desktop/sidecars/node/LICENSE",
+      "sha256": "8e603aa87c70d36e497004f0dec63111511cb61b7d65ace12e10ea791599286c",
+      "expected": "8e603aa87c70d36e497004f0dec63111511cb61b7d65ace12e10ea791599286c",
+      "bytes": 156386,
+      "mode": "0o644",
+      "sourceUnchanged": true,
+      "distinctInode": true,
+      "copyMethod": "cp -cp APFS clone"
+    }
+  ],
+  "nodeModulesCopied": false,
+  "nodeOrGuardExecutedYet": false
+}

@@ -1,0 +1,29 @@
+{
+  "preparationOnly": true,
+  "argv": [
+    "UNBOUND_DESKTOP_TEST_BINARY",
+    "--exact",
+    "supervisor::tests::probe::a_queued_loopback_connection_fails_the_real_isolation_self_check",
+    "--color",
+    "never",
+    "--test-threads",
+    "1",
+    "--show-output"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "scripts/agent-checks/evidence.mjs",
+    "scripts/tier-a/runtime-lock.json",
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/run-bound-case.mjs"
+  ],
+  "expectedTests": [
+    "supervisor::tests::probe::a_queued_loopback_connection_fails_the_real_isolation_self_check"
+  ],
+  "timeoutMs": 180000,
+  "environment": "PREP ONLY: 未绑定实际测试二进制／Supervisor／target；macOS arm64，真实 Seatbelt，仅自建合成数据区、account-home 和 owned loopback socket，无 Provider／真实 Keychain／默认应用数据，DURIO_TEST_SUPERVISOR 必须先固定到已绑定真实文件"
+}

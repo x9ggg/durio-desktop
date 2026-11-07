@@ -1,0 +1,25 @@
+{
+  "preparationOnly": true,
+  "argv": [
+    "/Users/nineofour/.local/bin/dryer",
+    "--root",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop",
+    "--threshold",
+    "0.8",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs",
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/tool-sources.json"
+  ],
+  "timeoutMs": 60000,
+  "environment": "PREPARED ONLY: root authorization needed; static installed tool 0.1.0 over current AFTER source; no Rust/test/runtime/full/native/commit; PYTHONDONTWRITEBYTECODE=1; PNPM verify deps=error; external tool source SHA guard must match tool-sources.json"
+}

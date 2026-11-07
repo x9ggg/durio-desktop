@@ -1,0 +1,38 @@
+{
+  "status": "READ_ONLY_ESTIMATE_NOT_A_COVERAGE_RUN",
+  "observedAt": "2026-11-07T02:16:06.240945+00:00",
+  "preferredExistingBuildTarget": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "existingCovHostBinary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8",
+  "existingCovFingerprint": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-5cfeeb9c232f68c8/test-bin-durio-desktop.json",
+  "existingCovWorksetFiles": 18,
+  "existingCovWorksetLogicalBytes": 249259221,
+  "existingCovWorksetAllocatedBytes": 249298944,
+  "reuse": "Reuse current registry/workspace dependency caches in place; old COV binary/profiles/LCOV are not proof for the changed probe. Recompile and bind only current host test variant and rerun the same two exact cases after root Rust window assignment.",
+  "reportOnlyDirectory": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/coverage",
+  "reportOnlyDirectoryIsBuildTarget": false,
+  "noSecondBuildTargetUnderSweepObserved": true,
+  "expectedAdditionalGiBRange": [
+    0.5,
+    1.0
+  ],
+  "recommendedReserveGiB": 2.0,
+  "estimateFormula": {
+    "twoHostWorksetGenerationsBytes": 498597888,
+    "twoMaxHostBinariesBytes": 144450496,
+    "freshProfilesAndLcovAllowanceBytes": 134217728,
+    "modeledPeakAdditionalBytes": 777266112,
+    "modeledPeakAdditionalGiB": 0.724
+  },
+  "estimateLimit": "Read-only size-based budget, not a hard upper bound; local crate rebuilds/link temporaries and reuse hit rate can vary. No whole target copy.",
+  "freeBytesAtReadOnlyObservation": 7140495360,
+  "rootRustWindowOwner": "73; no target writes, coverage compile, tests, or tool installation performed",
+  "mustRecheckBeforeCoverage": [
+    "root releases 73 and assigns this coverage window/target",
+    "fresh free >=4GiB and fit 2GiB incremental reserve",
+    "no Rust process and no applicable target handle at the new window",
+    "same AFTER source/tool/toolchain and explicit host-only wrapper binding",
+    "snapshot only affected host binary/.d/fingerprints and protect the existing ordinary3dc/COV18 plus BEFORE/AFTER binaries; no library/object purge or whole target clone",
+    "fresh owned profiles and source-bound LCOV only; no stale report merge"
+  ],
+  "coverageReady": "inputs ready; execution waits for root Rust/target window"
+}

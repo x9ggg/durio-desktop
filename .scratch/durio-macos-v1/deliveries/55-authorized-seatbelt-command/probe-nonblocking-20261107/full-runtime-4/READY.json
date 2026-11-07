@@ -1,0 +1,34 @@
+{
+  "status": "PRIVATE_RUNTIME_READY",
+  "runtimeBinding": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/runtime-binding.json",
+  "cloneAudit": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-3/clone-audit.json",
+  "verifiedLockfileCache": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/verified-lockfile-cache.json",
+  "nodeVersion": "v26.13.0",
+  "pnpmVersion": "12.16.1",
+  "manifestAndConfigUnchanged": true,
+  "immutableFilesVerified": 20066,
+  "ownLinksVerified": 607,
+  "workspaceProjects": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/gateway",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/packages/protocol"
+  ],
+  "metadataBeforeOwnInstall": {
+    "node_modules/.modules.yaml": "99baab0ce044e80afc72e239a18b5dd7ea1057644608af7a16e9913b6fa8d052",
+    "node_modules/.pnpm-workspace-state-v1.json": "f87cdc0ce67f49e3bfbcc23c8e4073009ba32632b3e00eca434df53179de0670",
+    "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+  },
+  "metadataAfterOwnInstall": {
+    "node_modules/.modules.yaml": "99baab0ce044e80afc72e239a18b5dd7ea1057644608af7a16e9913b6fa8d052",
+    "node_modules/.pnpm-workspace-state-v1.json": "e4183a6dada611ff7679676c443859142054e3a611921121fbe176755c130b04",
+    "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+  },
+  "readinessDidNotMutateMetadata": true,
+  "firstFailuresRetained": [
+    "full-runtime-1/preflight.INVALID.json",
+    "full-runtime-2/install.INVALID.json",
+    "full-runtime-3/install.INVALID.json"
+  ],
+  "cargoOrHookStarted": false
+}

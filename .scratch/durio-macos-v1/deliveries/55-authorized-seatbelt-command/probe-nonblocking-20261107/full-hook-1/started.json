@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "git",
+    "commit",
+    "--no-gpg-sign",
+    "-m",
+    "refactor(supervisor): construct the self-check listener nonblocking",
+    "-m",
+    "Bind with Tokio and transfer the same listener to std for the immediate accept check. Verify a queued loopback connection and real Seatbelt denial before and after the change. Retire the old unmeasured boolean mutation site."
+  ],
+  "pid": 63761,
+  "startedAt": 1794020195.921107,
+  "stagedTree": "9cca90fe843410ee424da664dfa6f031b442273c"
+}
