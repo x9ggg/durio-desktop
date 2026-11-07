@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/checks/quality-mutator-node-1/quit-discards/baseline/receipt.json",
+    "sha256": "b1d1d191763c7521e0450870afd2983cc42f0a7c130b675bbc7e67b32c39b7c6"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/checks/quality-mutator-node-1/quit-discards/mutant/receipt.json",
+    "sha256": "557dabe768ffb2b9e5cd436fe80e59d58318db288a947ea3b4069a99c919c15e"
+  },
+  "actualChanges": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "Host receives the explicit discard"
+  ],
+  "killedBy": [
+    "quit confirmation protects real buffers before stopping and again before the final host exit"
+  ]
+}

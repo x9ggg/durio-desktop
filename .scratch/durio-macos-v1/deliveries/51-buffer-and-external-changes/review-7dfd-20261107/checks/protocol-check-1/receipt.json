@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop",
+  "git": {
+    "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+    "branch": "codex/p1-review-fix51-buffers"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-07T09:31:38.975Z",
+  "finishedAt": "2026-11-07T09:31:48.640Z",
+  "plan": {
+    "argv": [
+      "pnpm",
+      "protocol:check"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "crates/protocol",
+      "packages/protocol/src",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "timeoutMs": 180000,
+    "environment": "固定 Rust、共享 target 独占、jobs2/incremental0；Tauri本地协议生成读回。"
+  },
+  "inputs": {
+    "Cargo.lock": "9a88620cd06186399ad3306a6cdacbc2a450e067edb657a18cba2bd402397174",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/protocol/src/app.rs": "38dec848d715fb9b6e47db672ec31e4d154c337d8c528d314da3c09a95b14ef8",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "f57aa7271bc820dd78137f3e2d8febde1f229f362d866ba8bf48c1f724112668",
+    "crates/protocol/src/lib.rs": "638e31d9b78e79a0e0d73ffbc8ccad9abf8baf0e08e01539529f033e880025e0",
+    "crates/protocol/src/lifecycle.rs": "54772d8a335fb49209a79e5bc4031481f27e0b477725df38619a871b2e5ea39d",
+    "crates/protocol/src/recovery.rs": "2cdc3d7be4a6845ee862909d28aa7ad6a68cf8d8c2142cefc515966242348ef8",
+    "crates/protocol/src/supervisor.rs": "069c0998dd9d3e2c4192fd5946c2a3984e782d35f5413a8735f5ade1f0fd865e",
+    "crates/protocol/src/terminal.rs": "764a96325a0303d465b2012b9b21ecfdea9b0e7cc6c8a61323c1cde9b149a68a",
+    "crates/protocol/src/verification.rs": "b7e3e827addcb1a4c8b61f2ecfc8e74f9454ae27c4414bf8bf8857c50286023d",
+    "crates/protocol/tests/gen_ts.rs": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+    "packages/protocol/src/index.ts": "b5da0d9b1bdbf0522b49cc9b3c5fe736c19544ee267ab321acddcad68a3d708d"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "9a88620cd06186399ad3306a6cdacbc2a450e067edb657a18cba2bd402397174",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/protocol/src/app.rs": "38dec848d715fb9b6e47db672ec31e4d154c337d8c528d314da3c09a95b14ef8",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "f57aa7271bc820dd78137f3e2d8febde1f229f362d866ba8bf48c1f724112668",
+    "crates/protocol/src/lib.rs": "638e31d9b78e79a0e0d73ffbc8ccad9abf8baf0e08e01539529f033e880025e0",
+    "crates/protocol/src/lifecycle.rs": "54772d8a335fb49209a79e5bc4031481f27e0b477725df38619a871b2e5ea39d",
+    "crates/protocol/src/recovery.rs": "2cdc3d7be4a6845ee862909d28aa7ad6a68cf8d8c2142cefc515966242348ef8",
+    "crates/protocol/src/supervisor.rs": "069c0998dd9d3e2c4192fd5946c2a3984e782d35f5413a8735f5ade1f0fd865e",
+    "crates/protocol/src/terminal.rs": "764a96325a0303d465b2012b9b21ecfdea9b0e7cc6c8a61323c1cde9b149a68a",
+    "crates/protocol/src/verification.rs": "b7e3e827addcb1a4c8b61f2ecfc8e74f9454ae27c4414bf8bf8857c50286023d",
+    "crates/protocol/tests/gen_ts.rs": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754",
+    "packages/protocol/src/index.ts": "b5da0d9b1bdbf0522b49cc9b3c5fe736c19544ee267ab321acddcad68a3d708d"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "f24c0c89838afe4f26a43ba1d876d4d63696491a0360174896747c84c03dcbe4",
+    "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr.txt": "b7eecd1b4a36a5e21eb33265d54aa7843adaa9f2f5f20c2dee98918d6c4ed569"
+  }
+}

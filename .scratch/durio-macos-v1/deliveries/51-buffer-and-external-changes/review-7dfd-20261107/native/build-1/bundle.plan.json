@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/private/tmp/d51q1/source/apps/desktop/node_modules/.bin/tauri",
+    "build",
+    "--debug",
+    "--bundles",
+    "app",
+    "--no-sign",
+    "--config",
+    "{\"build\":{\"beforeBuildCommand\":\"\"}}"
+  ],
+  "cwd": "/private/tmp/d51q1/source/apps/desktop",
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "tmpdir": "/private/tmp/d51n.3ny8fqn_"
+}

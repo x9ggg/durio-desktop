@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/checks/quality-mutator-node-1/quit-discards/baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/checks/quality-mutator-node-1/quit-discards/mutant/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "Host receives the explicit discard"
+  ]
+}

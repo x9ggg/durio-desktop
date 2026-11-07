@@ -1,0 +1,27 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::resources::final_commit::a_late_sqlite_commit_failure_remains_abnormal_even_if_the_marker_cannot_be_rewritten ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- run_manager::tests::recovery::quit::resources::final_commit::a_late_sqlite_commit_failure_remains_abnormal_even_if_the_marker_cannot_be_rewritten stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 4029 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b556-8027-7139-a87f-6712105f8d4d", pid: 4027, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 4027 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::recovery::quit::resources::final_commit::a_late_sqlite_commit_failure_remains_abnormal_even_if_the_marker_cannot_be_rewritten' (711760136) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/final_commit.rs:443:5:
+a failed discard COMMIT followed by a failed marker rewrite must remain abnormal on reopen
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::resources::final_commit::a_late_sqlite_commit_failure_remains_abnormal_even_if_the_marker_cannot_be_rewritten
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 893 filtered out; finished in 0.87s
+

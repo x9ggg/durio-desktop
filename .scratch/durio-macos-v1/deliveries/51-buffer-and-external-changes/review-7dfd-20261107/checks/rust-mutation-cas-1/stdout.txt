@@ -1,0 +1,26 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::resources::final_commit::a_registered_final_commit_refuses_cancel_and_finishes_without_the_original_waiter ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::resources::final_commit::a_registered_final_commit_refuses_cancel_and_finishes_without_the_original_waiter stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 94366 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b568-eb11-77d8-9636-f5cda6d9a7af", pid: 94365, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 94365 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::recovery::quit::resources::final_commit::a_registered_final_commit_refuses_cancel_and_finishes_without_the_original_waiter' (714339516) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/final_commit.rs:262:9:
+the Host-owned commit applied the discard without the original caller
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'run_manager::tests::recovery::quit::resources::final_commit::a_registered_final_commit_refuses_cancel_and_finishes_without_the_original_waiter' (714339516) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs:185:9:
+normal Host resource cleanup failed: ShutdownReport { gateway: GatewayShutdown { outcomes: [GatewayExit { pid: 94365, collection: OnTerminate, log: Ok(()) }], problems: [] }, supervisors: SupervisorReport { exits: [SupervisorExit { pid: 94366, collection: OnTerminate, cleanup: None }], logs: [SupervisorLog { pid: 94366, result: Ok(()) }], pending: [], problems: [] }, problems: ["退出等待期间 /private/tmp/d51r.EvxW9b/.tmp9rTCJz/durio-marker.txt 的草稿已变化，请重新核对。"] }
+
+
+failures:
+    run_manager::tests::recovery::quit::resources::final_commit::a_registered_final_commit_refuses_cancel_and_finishes_without_the_original_waiter
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 908 filtered out; finished in 0.91s
+

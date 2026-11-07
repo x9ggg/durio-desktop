@@ -1,0 +1,17 @@
+warning: use of deprecated method `std::sync::atomic::Atomic::<i64>::fetch_update`: renamed to `try_update` for consistency
+  --> apps/desktop/src-tauri/src/store/buffers.rs:63:10
+   |
+63 |         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |last| {
+   |          ^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+   |
+63 -         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |last| {
+63 +         .try_update(Ordering::Relaxed, Ordering::Relaxed, |last| {
+   |
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-b959a74dbc7cfee6)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

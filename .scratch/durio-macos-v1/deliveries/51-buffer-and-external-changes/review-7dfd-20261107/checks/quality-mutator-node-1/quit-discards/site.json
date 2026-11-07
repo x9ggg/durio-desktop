@@ -1,0 +1,16 @@
+{
+  "file": "apps/desktop/src/editorView.ts",
+  "namespace": "editorView",
+  "form_id": "defn/quitDiscards",
+  "name": "quitDiscards",
+  "line": 712,
+  "start": 32100,
+  "end": 32103,
+  "original": "===",
+  "mutant": "!==",
+  "category": "equality",
+  "mutation_id": "[\"apps/desktop/src/editorView.ts\",\"editorView\",\"defn/quitDiscards\",32100,32103,\"===\",\"!==\"]",
+  "anchor_line": 711,
+  "before": "4860f42a927596ff71d8c0a77ab65c37360d5423b574ad3048cab9483a6cc944",
+  "after": "fa956d16f81d26132a121487957bb2f8ca5856c06b5facf89aa71c0c8ee7b7fd"
+}

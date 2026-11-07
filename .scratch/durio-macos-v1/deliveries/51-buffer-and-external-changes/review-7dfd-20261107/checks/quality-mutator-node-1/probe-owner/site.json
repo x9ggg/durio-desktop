@@ -1,0 +1,16 @@
+{
+  "file": "apps/desktop/src/editorView.ts",
+  "namespace": "editorView",
+  "form_id": "defn/reportDirtyBuffers",
+  "name": "reportDirtyBuffers",
+  "line": 1353,
+  "start": 58849,
+  "end": 58852,
+  "original": "!==",
+  "mutant": "===",
+  "category": "equality",
+  "mutation_id": "[\"apps/desktop/src/editorView.ts\",\"editorView\",\"defn/reportDirtyBuffers\",58849,58852,\"!==\",\"===\"]",
+  "anchor_line": 1353,
+  "before": "4860f42a927596ff71d8c0a77ab65c37360d5423b574ad3048cab9483a6cc944",
+  "after": "e803f1bd8de1efcdbd432f6d729c355f6a34064f4e7ae2bd5b0ff75f1a8f057f"
+}

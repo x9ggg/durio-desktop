@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "--exact",
+    "run_manager::tests::recovery::quit::resources::final_commit::a_registered_final_commit_refuses_cancel_and_finishes_without_the_original_waiter"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src",
+    "apps/desktop/sidecars/node/bin/node",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::resources::final_commit::a_registered_final_commit_refuses_cancel_and_finishes_without_the_original_waiter"
+  ],
+  "timeoutMs": 420000,
+  "environment": "macOS arm64；固定 Node/Pi、真实 Supervisor/Seatbelt，临时合成 Workspace、应用数据区与账户；假上游。前端实际 Binding/Editor 运行于固定 Node，替换浏览器 Monaco 模型和 Tauri 传输；持久化用实际 CoreStore，子进程真实 SIGKILL 后重开。"
+}

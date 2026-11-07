@@ -1,0 +1,16 @@
+{
+  "paths": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+    "/private/tmp/d51n.3ny8fqn_",
+    "/private/tmp/d51q1"
+  ],
+  "handles": [],
+  "processes": [],
+  "freeBytes": 3909459968,
+  "guardTestBinary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop_native51-f9c29b556f770999",
+  "guardTestBinarySha256": "6dca12f3bbd8b3687f70161d9b96e6545d9536834cd913221906b0e40798aeb3",
+  "bundleBindingSha256": "36ad730e02fc2031618407cc1d604aa33ede12cacfe4f8ec0aee9b0f8c435d3f",
+  "testShellPatchSha256": "e3e3b93e6447ae57a9ef8f0d0548291189f4e81a8d9f647b1aa8cbe98b5655cc",
+  "disabledLauncherProofSha256": "ff3b8b1112868f40c112b02073fd0e8046de02f8320572c9227954e820a48027",
+  "launcherSha256": "255342acd33e8c7e517bce215462abd35729d505e4b571966931db3224ad2b6f"
+}

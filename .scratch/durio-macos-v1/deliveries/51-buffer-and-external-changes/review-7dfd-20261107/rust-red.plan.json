@@ -1,0 +1,39 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--show-output",
+    "--test-threads=1",
+    "buffers::tests::an_already_durable_draft_recovers_after_quit_discard_cancel_and_sigkill",
+    "restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft",
+    "run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft",
+    "restore::tests::restore_does_not_overwrite_an_unsaved_model_owned_by_a_nested_workspace"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src",
+    "apps/desktop/sidecars/node/bin/node",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "buffers::tests::an_already_durable_draft_recovers_after_quit_discard_cancel_and_sigkill",
+    "restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft",
+    "run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft",
+    "restore::tests::restore_does_not_overwrite_an_unsaved_model_owned_by_a_nested_workspace"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；固定 Node/Pi、真实 Supervisor/Seatbelt，临时合成 Workspace、应用数据区与账户；假上游。前端实际 Binding/Editor 运行于固定 Node，替换浏览器 Monaco 模型和 Tauri 传输；持久化用实际 CoreStore，子进程真实 SIGKILL 后重开。"
+}

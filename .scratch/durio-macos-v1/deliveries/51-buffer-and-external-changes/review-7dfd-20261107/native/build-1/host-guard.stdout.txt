@@ -1,0 +1,9 @@
+
+running 4 tests
+test native51_guard::tests::actual_paths_and_account_must_match_before_external_filesystem_access ... ok
+test native51_guard::tests::both_actual_socket_names_fit_and_overlong_utf8_is_refused ... ok
+test native51_guard::tests::missing_disabled_and_wrong_markers_refuse_before_host ... ok
+test native51_guard::tests::owned_directories_cannot_be_redirected_through_symlinks ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 909 filtered out; finished in 0.01s
+

@@ -1,0 +1,3 @@
+apps/desktop/src-tauri/src/test_support/editor_bridge.rs
+apps/desktop/src/fixtures/editorBridge.fixture.ts
+apps/desktop/src/fixtures/monacoBinding.fixture.ts

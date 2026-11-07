@@ -1,0 +1,10 @@
+{
+  "argv": [
+    "/private/tmp/d51q1/source/apps/desktop/sidecars/node/bin/node",
+    "/private/tmp/d51q1/source/apps/desktop/node_modules/vite/bin/vite.js",
+    "build"
+  ],
+  "cwd": "/private/tmp/d51q1/source/apps/desktop",
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "tmpdir": "/private/tmp/d51n.3ny8fqn_"
+}

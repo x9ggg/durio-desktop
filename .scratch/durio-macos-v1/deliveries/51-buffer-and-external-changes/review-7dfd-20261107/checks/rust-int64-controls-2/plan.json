@@ -1,0 +1,44 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--show-output",
+    "--test-threads=1",
+    "restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft",
+    "run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft",
+    "restore::tests::confirming_quit_cancels_a_restore_waiting_for_the_actual_editor_probe",
+    "run_manager::tests::files::a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer",
+    "run_manager::tests::recovery::quit::resources::final_commit::a_late_sqlite_commit_failure_remains_abnormal_even_if_the_marker_cannot_be_rewritten",
+    "quit_commands::blocked_startup_can_complete_its_confirmed_quit_without_a_host"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src",
+    "apps/desktop/sidecars/node/bin/node",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft",
+    "run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft",
+    "restore::tests::confirming_quit_cancels_a_restore_waiting_for_the_actual_editor_probe",
+    "run_manager::tests::files::a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer",
+    "run_manager::tests::recovery::quit::resources::final_commit::a_late_sqlite_commit_failure_remains_abnormal_even_if_the_marker_cannot_be_rewritten",
+    "quit_commands::blocked_startup_can_complete_its_confirmed_quit_without_a_host"
+  ],
+  "timeoutMs": 420000,
+  "environment": "macOS arm64；固定 Node/Pi、真实 Supervisor/Seatbelt，临时合成 Workspace、应用数据区与账户；假上游。前端实际 Binding/Editor 运行于固定 Node，替换浏览器 Monaco 模型和 Tauri 传输；持久化用实际 CoreStore，子进程真实 SIGKILL 后重开。"
+}

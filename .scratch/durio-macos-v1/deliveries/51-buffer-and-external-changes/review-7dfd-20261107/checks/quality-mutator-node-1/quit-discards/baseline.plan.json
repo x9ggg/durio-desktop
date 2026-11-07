@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-timeout=10000",
+    "--test-reporter=tap",
+    "--test-name-pattern=quit confirmation protects real buffers before stopping and again before the final host exit",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src",
+    "pnpm-lock.yaml",
+    "apps/desktop/sidecars/node/bin/node"
+  ],
+  "expectedTests": [
+    "quit confirmation protects real buffers before stopping and again before the final host exit"
+  ],
+  "timeoutMs": 30000,
+  "environment": "固定 Node 26.13.0；同树同入口，唯一 mutator AST 位点；真实 Binding/Editor 或 QuitController"
+}

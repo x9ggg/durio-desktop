@@ -1,0 +1,54 @@
+
+running 4 tests
+test buffers::tests::an_already_durable_draft_recovers_after_quit_discard_cancel_and_sigkill ... FAILED
+test restore::tests::restore_does_not_overwrite_an_unsaved_model_owned_by_a_nested_workspace ... FAILED
+test restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft ... FAILED
+test run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- buffers::tests::an_already_durable_draft_recovers_after_quit_discard_cancel_and_sigkill stdout ----
+child wait confirmed ExitStatus(unix_wait_status(9)); test-owned child before SIGKILL: ProcessIdentity { pid: 8228, started_micros: 1794041977133959 }, exe="/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a", data="/private/tmp/d51r.6wWknY/.tmpj7Pfjt/data"
+
+reopened the same synthetic data area after SIGKILL: "/private/tmp/d51r.6wWknY/.tmpj7Pfjt/data"
+
+thread 'buffers::tests::an_already_durable_draft_recovers_after_quit_discard_cancel_and_sigkill' (707998068) panicked at apps/desktop/src-tauri/src/buffers/tests.rs:449:9:
+the already durable draft was lost after SIGKILL (cancel=true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::restore_does_not_overwrite_an_unsaved_model_owned_by_a_nested_workspace stdout ----
+
+thread 'restore::tests::restore_does_not_overwrite_an_unsaved_model_owned_by_a_nested_workspace' (707998901) panicked at apps/desktop/src-tauri/src/restore/tests.rs:1365:5:
+assertion `left == right` failed: Restore must refuse to overwrite a dirty buffer owned by a different Workspace at the same real target: Ok(Done { restore: RestoreRecord { id: "01a1b53c-1c25-75b3-8be2-531aa00cb3ca", batch_id: "01a1b53c-1af2-70d6-a771-f068e8ce070d", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1b53c-1afe-7239-86c9-657bd10ce348", requested_at: 1794041977893, ended_at: Some(1794041977894), state: Restored, items: [RestoreItem { path: "nested/a.txt", change: Modified, target: File { sha256: "25718360e05d3c2d0963d1381e9dd4dae5fca789244ee4b9f861adcc0cc96218", size: 9 }, before: Read { version: File { sha256: "83cb4b696f3a34f06583413834633733e743cce2d7977735250bb4658427bee9", size: 13 } }, outcome: Some(Restored) }] } })
+  left: Some([111, 114, 105, 103, 105, 110, 97, 108, 10])
+ right: Some([97, 103, 101, 110, 116, 32, 99, 104, 97, 110, 103, 101, 10])
+
+---- restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft stdout ----
+
+thread 'restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft' (707999765) panicked at apps/desktop/src-tauri/src/restore/tests.rs:1320:9:
+Restore overwrote an unsaved live buffer without asking: Some([111, 114, 105, 103, 105, 110, 97, 108, 10])
+
+---- run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 20465 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b53c-454a-767a-a8de-0415f611a335", pid: 20464, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 21816 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 20464 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft' (708000584) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:688:9:
+Pi wrote over an unsaved live buffer without asking: "WRITTEN_BY_DURIO\n"
+
+
+failures:
+    buffers::tests::an_already_durable_draft_recovers_after_quit_discard_cancel_and_sigkill
+    restore::tests::restore_does_not_overwrite_an_unsaved_model_owned_by_a_nested_workspace
+    restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft
+    run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 871 filtered out; finished in 12.65s
+

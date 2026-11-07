@@ -1,0 +1,104 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/apps/desktop/src-tauri)
+error[E0432]: unresolved import `durio_protocol::app::EditorProbeAnswer`
+  --> apps/desktop/src-tauri/src/buffers.rs:14:79
+   |
+14 |     BufferDraft, BufferGateEvent, BufferGateRequest, CheckFile, DraftContent, EditorProbeAnswer,
+   |                                                                               ^^^^^^^^^^^^^^^^^ no `EditorProbeAnswer` in `app`
+
+error[E0432]: unresolved import `durio_protocol::lifecycle::QuitDiscard`
+  --> apps/desktop/src-tauri/src/buffers.rs:17:5
+   |
+17 | use durio_protocol::lifecycle::QuitDiscard;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^-----------
+   |                                |
+   |                                no `QuitDiscard` in `lifecycle`
+
+error[E0432]: unresolved imports `durio_protocol::app::EditorBufferProbe`, `durio_protocol::app::EditorProbeAnswer`
+ --> apps/desktop/src-tauri/src/buffers/live.rs:6:44
+  |
+6 | use durio_protocol::app::{BufferGateEvent, EditorBufferProbe, EditorProbeAnswer, GateFile};
+  |                                            ^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^ no `EditorProbeAnswer` in `app`
+  |                                            |
+  |                                            no `EditorBufferProbe` in `app`
+
+error[E0432]: unresolved import `durio_protocol::lifecycle::QuitDiscard`
+ --> apps/desktop/src-tauri/src/host/shutdown.rs:2:33
+  |
+2 | use durio_protocol::lifecycle::{QuitDiscard, QuitPhase, QuitView};
+  |                                 ^^^^^^^^^^^ no `QuitDiscard` in `lifecycle`
+
+error[E0432]: unresolved import `durio_protocol::lifecycle::QuitDiscard`
+ --> apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/final_commit.rs:8:33
+  |
+8 | use durio_protocol::lifecycle::{QuitDiscard, QuitPhase};
+  |                                 ^^^^^^^^^^^ no `QuitDiscard` in `lifecycle`
+
+error[E0432]: unresolved import `durio_protocol::lifecycle::QuitDiscard`
+  --> apps/desktop/src-tauri/src/store/buffers.rs:11:5
+   |
+11 | use durio_protocol::lifecycle::QuitDiscard;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^-----------
+   |                                |
+   |                                no `QuitDiscard` in `lifecycle`
+
+error[E0432]: unresolved import `durio_protocol::app::EditorProbeAnswer`
+ --> apps/desktop/src-tauri/src/test_support/editor_bridge.rs:7:63
+  |
+7 | use durio_protocol::app::{BufferGateEvent, BufferGateRequest, EditorProbeAnswer, OpenedFile};
+  |                                                               ^^^^^^^^^^^^^^^^^ no `EditorProbeAnswer` in `app`
+
+error[E0432]: unresolved import `durio_protocol::app::EditorProbeAnswer`
+  --> apps/desktop/src-tauri/src/main.rs:40:62
+   |
+40 |     BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff,
+   |                                                              ^^^^^^^^^^^^^^^^^ no `EditorProbeAnswer` in `app`
+
+error[E0432]: unresolved import `durio_protocol::lifecycle::QuitDiscard`
+  --> apps/desktop/src-tauri/src/main.rs:50:53
+   |
+50 | use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
+   |                                                     ^^^^^^^^^^^ no `QuitDiscard` in `lifecycle`
+
+error[E0432]: unresolved import `durio_protocol::app::EditorProbeAnswer`
+    --> apps/desktop/src-tauri/src/restore/tests.rs:1755:9
+     |
+1755 |     use durio_protocol::app::EditorProbeAnswer;
+     |         ^^^^^^^^^^^^^^^^^^^^^-----------------
+     |                              |
+     |                              no `EditorProbeAnswer` in `app`
+
+error[E0432]: unresolved import `durio_protocol::app::EditorProbeAnswer`
+   --> apps/desktop/src-tauri/src/run_manager/tests/files.rs:718:9
+    |
+718 |     use durio_protocol::app::EditorProbeAnswer;
+    |         ^^^^^^^^^^^^^^^^^^^^^-----------------
+    |                              |
+    |                              no `EditorProbeAnswer` in `app`
+
+error[E0599]: no variant named `Probe` found for enum `BufferGateEvent`
+  --> apps/desktop/src-tauri/src/buffers/live.rs:45:53
+   |
+45 |         notify(UiEvent::BufferGate(BufferGateEvent::Probe {
+   |                                                     ^^^^^ variant not found in `BufferGateEvent`
+
+error[E0599]: no variant named `Probe` found for enum `BufferGateEvent`
+  --> apps/desktop/src-tauri/src/test_support/editor_bridge.rs:86:42
+   |
+86 |                         BufferGateEvent::Probe { request }
+   |                                          ^^^^^ variant not found in `BufferGateEvent`
+
+error[E0599]: no variant named `Probe` found for enum `BufferGateEvent`
+    --> apps/desktop/src-tauri/src/restore/tests.rs:1770:46
+     |
+1770 |                 if let Some(BufferGateEvent::Probe { request }) = fx.gate_requests().into_iter().next() {
+     |                                              ^^^^^ variant not found in `BufferGateEvent`
+
+error[E0599]: no variant named `Probe` found for enum `BufferGateEvent`
+   --> apps/desktop/src-tauri/src/run_manager/tests/files.rs:731:58
+    |
+731 |                     UiEvent::BufferGate(BufferGateEvent::Probe { request }) => {
+    |                                                          ^^^^^ variant not found in `BufferGateEvent`
+
+Some errors have detailed explanations: E0432, E0599.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 15 previous errors

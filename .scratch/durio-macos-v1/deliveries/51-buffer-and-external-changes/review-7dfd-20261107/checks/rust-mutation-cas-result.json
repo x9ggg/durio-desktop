@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/checks/rust-mutation-baseline-1/receipt.json",
+    "sha256": "d5189da60f05f7cdf16c0957f248cd5739fabd8c45a633f38be70d5394886f31"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/checks/rust-mutation-cas-1/receipt.json",
+    "sha256": "0e4bc6dd6b580cf28ebd6e2fa04068938043cc10fb3be2645fa55f2258a915c3"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/buffers.rs"
+  ],
+  "failureContains": [
+    "the Host-owned commit applied the discard without the original caller"
+  ],
+  "killedBy": [
+    "run_manager::tests::recovery::quit::resources::final_commit::a_registered_final_commit_refuses_cancel_and_finishes_without_the_original_waiter"
+  ]
+}

@@ -1,0 +1,6 @@
+M	apps/desktop/src-tauri/src/buffers/tests.rs
+M	apps/desktop/src-tauri/src/restore/tests.rs
+M	apps/desktop/src-tauri/src/run_manager/tests/files.rs
+M	apps/desktop/src-tauri/src/test_support.rs
+M	apps/desktop/src/monacoBinding.test.ts
+M	scripts/fake-upstream/fake-model.mjs

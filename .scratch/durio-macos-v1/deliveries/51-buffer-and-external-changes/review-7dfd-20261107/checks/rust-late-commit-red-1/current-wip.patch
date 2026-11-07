@@ -1,0 +1,2644 @@
+diff --git a/apps/desktop/src-tauri/src/buffers.rs b/apps/desktop/src-tauri/src/buffers.rs
+index d7d40ab4..78c43975 100644
+--- a/apps/desktop/src-tauri/src/buffers.rs
++++ b/apps/desktop/src-tauri/src/buffers.rs
+@@ -6,14 +6,15 @@
+ //!   通知 UI 并等待用户三选，不超时；写入方放弃等待时记为撤回。发送任务时的门控由 UI 呈现，决定在这里登记。
+ //!   决定只说明用户选了什么，是否落盘以编辑器的保存记录为准。
+ 
+-use std::collections::HashMap;
++use std::collections::{BTreeMap, HashMap};
+ use std::path::Path;
+-use std::sync::{Arc, Mutex};
++use std::sync::{Arc, Mutex, OnceLock};
+ 
+ use durio_protocol::app::{
+-    BufferDraft, BufferGateEvent, BufferGateRequest, CheckFile, DraftContent, FileContent,
+-    GateChoice, GateDecision, OpenedFile, RecoveredDraft,
++    BufferDraft, BufferGateEvent, BufferGateRequest, CheckFile, DraftContent, EditorProbeAnswer,
++    FileContent, GateChoice, GateDecision, GateFile, OpenedFile, RecoveredDraft,
+ };
++use durio_protocol::lifecycle::QuitDiscard;
+ use tokio::sync::oneshot;
+ 
+ use crate::editor::Editor;
+@@ -21,11 +22,29 @@ use crate::run_manager::UiEvent;
+ use crate::shared::unpoisoned;
+ use crate::store::{CoreStore, Occasion, StoredDraft};
+ 
++mod live;
++use live::EditorProbes;
++
+ pub type Notify = Arc<dyn Fn(UiEvent) + Send + Sync>;
+ 
++#[derive(Debug, PartialEq, Eq)]
++pub enum OverwriteFailure {
++    Refused(String),
++    Unrecorded(String),
++}
++
++impl From<OverwriteFailure> for String {
++    fn from(error: OverwriteFailure) -> String {
++        match error {
++            OverwriteFailure::Refused(detail) | OverwriteFailure::Unrecorded(detail) => detail,
++        }
++    }
++}
++
+ pub struct Buffers {
+     store: Arc<Mutex<CoreStore>>,
+     notify: Notify,
++    editor: OnceLock<EditorProbes>,
+     /// 等待用户选择的宿主写入门控：决定身份 → 交回选择的通道。
+     pending: Mutex<HashMap<String, oneshot::Sender<GateChoice>>>,
+ }
+@@ -35,12 +54,38 @@ impl Buffers {
+         Arc::new(Self {
+             store,
+             notify,
++            editor: OnceLock::new(),
+             pending: Mutex::default(),
+         })
+     }
+ 
++    /// WebView 宿主在交给界面使用前启用；无 UI 的独立夹具才只有落库草稿可核对。
++    pub fn bind_editor(&self) {
++        self.editor.get_or_init(EditorProbes::default);
++    }
++
++    pub fn answer_probe(
++        &self,
++        id: &str,
++        workspace_id: &str,
++        answer: EditorProbeAnswer,
++    ) -> Result<(), String> {
++        self.editor
++            .get()
++            .ok_or("编辑器核对尚未启用")?
++            .answer(id, workspace_id, answer)
++    }
++
++    pub fn discard_quit_drafts(
++        &self,
++        discards: &[QuitDiscard],
++        complete_marker: impl FnOnce() -> Result<(), String>,
++    ) -> Result<(), String> {
++        CoreStore::lock(&self.store)?.discard_quit_drafts(discards, complete_marker)
++    }
++
+     /// 保存（替换）一份草稿。
+-    pub fn put_draft(&self, draft: &BufferDraft) -> Result<(), String> {
++    pub fn put_draft(&self, draft: &BufferDraft) -> Result<i64, String> {
+         CoreStore::lock(&self.store)?
+             .put_draft(draft)
+             .map_err(|e| format!("没能保存未保存内容的草稿：{e}"))
+@@ -87,17 +132,30 @@ impl Buffers {
+ 
+     /// 宿主要覆盖写入 `targets`（真实路径）前调用：其中有未保存缓冲时登记并通知 UI，等用户选择，
+     /// 不超时；没有未保存缓冲时为 `Ok(None)`，不登记。返回的 future 被丢弃时记为撤回并通知 UI。
+-    /// `Err` 表示必要记录失败，写入方不应继续。
++    /// 核对拒绝或必要记录失败时写入方不应继续。
+     pub async fn before_overwrite(
+         self: &Arc<Self>,
+         workspace_id: &str,
+         run_id: Option<&str>,
+         targets: &[String],
+-    ) -> Result<Option<GateChoice>, String> {
+-        let failed = |e: rusqlite::Error| format!("没能登记宿主写入前的门控：{e}");
++    ) -> Result<Option<GateChoice>, OverwriteFailure> {
++        if targets.is_empty() {
++            return Ok(None);
++        }
++        let live = match self.editor.get() {
++            Some(editor) => editor
++                .ask(&self.notify, workspace_id, targets)
++                .await
++                .map_err(OverwriteFailure::Refused)?,
++            None => Vec::new(),
++        };
++        let failed = |e: rusqlite::Error| {
++            OverwriteFailure::Unrecorded(format!("没能登记宿主写入前的门控：{e}"))
++        };
+         let (id, files) = {
+-            let mut store = CoreStore::lock(&self.store)?;
+-            let files = store.drafted(workspace_id, targets).map_err(failed)?;
++            let mut store = CoreStore::lock(&self.store).map_err(OverwriteFailure::Unrecorded)?;
++            let drafts = store.drafted(workspace_id, targets).map_err(failed)?;
++            let files = dirty_files(drafts, live);
+             if files.is_empty() {
+                 return Ok(None);
+             }
+@@ -120,7 +178,9 @@ impl Buffers {
+                 files,
+             },
+         }));
+-        let choice = chosen.await.map_err(|_| "门控已关闭".to_owned());
++        let choice = chosen
++            .await
++            .map_err(|_| OverwriteFailure::Refused("门控已关闭".to_owned()));
+         // 已答复的请求不在等待表中，丢弃 `waiting` 不会撤回它。
+         drop(waiting);
+         choice.map(Some)
+@@ -165,6 +225,17 @@ impl Buffers {
+     }
+ }
+ 
++/// 恢复材料可以独立存在；若有实时缓冲，则用它当前所依据的磁盘版本。
++fn dirty_files(drafts: Vec<GateFile>, live: Vec<GateFile>) -> Vec<GateFile> {
++    drafts
++        .into_iter()
++        .chain(live)
++        .map(|file| (file.target.clone(), file))
++        .collect::<BTreeMap<_, _>>()
++        .into_values()
++        .collect()
++}
++
+ /// 等待中的宿主写入门控；写入方丢弃等待时撤回。
+ struct Waiting {
+     buffers: Arc<Buffers>,
+diff --git a/apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts b/apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts
+index 2dadc221..1e08819e 100644
+--- a/apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts
++++ b/apps/desktop/src-tauri/src/buffers/frontend-owner.fixture.ts
+@@ -10,19 +10,24 @@ const unexpected = async (): Promise<never> => {
+ };
+ const editor = followEditor(
+   {
+-    open: async (path) => ({ outcome: 'opened', file: input.files.find((f) => f.path === path)! }),
++    open: async (path) => ({
++      outcome: 'opened',
++      file: input.files.find((f) => f.path === path)!,
++    }),
+     save: unexpected,
+     saveAs: unexpected,
+     check: async () => [],
+     recover: async () => [],
+     putDraft: async (draft) => {
+       commands.push({ kind: 'put', draft });
++      return 1; // 这两个夹具只转交 put，真实持久化回执由各自的 Rust 测试核对。
+     },
+     dropDraft: async (workspaceId, target) => {
+       commands.push({ kind: 'drop', workspaceId, target });
+     },
+     recordDecision: unexpected,
+     answerGate: unexpected,
++    answerProbe: unexpected,
+   },
+   (next) => {
+     state = next;
+diff --git a/apps/desktop/src-tauri/src/buffers/tests.rs b/apps/desktop/src-tauri/src/buffers/tests.rs
+index d1f650fc..84003483 100644
+--- a/apps/desktop/src-tauri/src/buffers/tests.rs
++++ b/apps/desktop/src-tauri/src/buffers/tests.rs
+@@ -315,23 +315,98 @@ async fn forced_exit_child_process() {
+     let area = AppDataArea::acquire(&base.join("data")).unwrap();
+     let fx = host_on(base, None, area).await;
+     let file = fx.opened("notes.md");
+-    fx.buffers
+-        .put_draft(&fx.draft(&file, "one\nunsaved line\n"))
+-        .unwrap();
++    if std::env::var_os("DURIO_TEST_QUIT_DISCARD").is_some() {
++        cancel_quit_after_choosing_discard(&fx, &file).await;
++        use durio_platform::Platform;
++        let pid = std::process::id();
++        let running = durio_platform::current()
++            .running_process(pid)
++            .unwrap()
++            .unwrap();
++        eprintln!(
++            "test-owned child before SIGKILL: {:?}, exe={:?}, data={:?}",
++            running.identity,
++            std::env::current_exe().unwrap(),
++            fx.data
++        );
++    } else {
++        fx.buffers
++            .put_draft(&fx.draft(&file, "one\nunsaved line\n"))
++            .unwrap();
++    }
+     unsafe {
+         libc::kill(libc::getpid(), libc::SIGKILL);
+     }
+ }
+ 
++async fn cancel_quit_after_choosing_discard(fx: &Fx, file: &OpenedFile) {
++    use crate::lifecycle::Lifecycle;
++    use crate::test_support::editor_bridge::EditorBridge;
++    use serde_json::json;
++
++    let mut frontend = EditorBridge::start(&fx.workspace_id, file);
++    frontend.edit_without_a_draft("one\nunsaved line\n").await;
++    let persisted = frontend.invoke(json!({ "kind": "flushDrafts" })).await;
++    let commands: Vec<FrontendDraftCommand> =
++        serde_json::from_value(persisted["outgoing"].clone()).unwrap();
++    assert_eq!(
++        commands.len(),
++        1,
++        "fixture INVALID: the debounce must finish a real put"
++    );
++    for command in commands {
++        apply_frontend_draft(&fx.buffers, command);
++    }
++    assert_eq!(text_of(intact(&fx.recover()[0])), "one\nunsaved line\n");
++    let life = Lifecycle::default();
++    let id = life.request(Vec::new()).id.unwrap();
++    let choice = frontend
++        .invoke(json!({ "kind": "chooseQuitDiscard", "id": id }))
++        .await;
++    let commands: Vec<FrontendDraftCommand> =
++        serde_json::from_value(choice["outgoing"].clone()).unwrap();
++    for command in commands {
++        apply_frontend_draft(&fx.buffers, command);
++    }
++    assert_eq!(
++        life.cancel(&id).unwrap().phase,
++        durio_protocol::lifecycle::QuitPhase::Idle
++    );
++    let canceled = frontend.invoke(json!({ "kind": "cancelQuit" })).await;
++    assert_eq!(
++        canceled["text"], "one\nunsaved line\n",
++        "cancel kept the actual Monaco model"
++    );
++    assert_eq!(
++        canceled["outgoing"],
++        json!([]),
++        "the clock did not flush another draft"
++    );
++    frontend.close().await;
++}
++
+ #[tokio::test]
+ async fn an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version() {
++    recover_after_forced_exit(false).await;
++}
++
++#[tokio::test]
++async fn an_already_durable_draft_recovers_after_quit_discard_cancel_and_sigkill() {
++    recover_after_forced_exit(true).await;
++}
++
++async fn recover_after_forced_exit(after_cancel: bool) {
+     let base = tempfile::tempdir().unwrap();
+     let root = base.path().canonicalize().unwrap();
+     std::fs::create_dir_all(root.join("home/Library/Keychains")).unwrap();
+     std::fs::create_dir_all(root.join("projects/ws")).unwrap();
+     std::fs::write(root.join("projects/ws/notes.md"), b"one\n").unwrap();
+ 
+-    let child = std::process::Command::new(std::env::current_exe().unwrap())
++    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
++    if after_cancel {
++        command.env("DURIO_TEST_QUIT_DISCARD", "1");
++    }
++    let child = command
+         .args([
+             "--exact",
+             "buffers::tests::forced_exit_child_process",
+@@ -351,14 +426,27 @@ async fn an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_v
+         String::from_utf8_lossy(&child.stderr)
+     );
+ 
++    if after_cancel {
++        eprintln!(
++            "child wait confirmed {:?}; {}",
++            child.status,
++            String::from_utf8_lossy(&child.stderr)
++        );
++    }
+     let area = AppDataArea::reacquire(&root.join("data")).unwrap();
+     assert!(
+         matches!(area.previous_exit(), PreviousExit::Abnormal { .. }),
+         "the next start sees the forced exit"
+     );
+     let fx = host_on(root, Some(base), area).await;
++    if after_cancel {
++        eprintln!(
++            "reopened the same synthetic data area after SIGKILL: {:?}",
++            fx.data
++        );
++    }
+     let [draft] = &fx.recover()[..] else {
+-        panic!("the unsaved buffer is still there");
++        panic!("the already durable draft was lost after SIGKILL (cancel={after_cancel})");
+     };
+     let file = intact(draft);
+     assert_eq!(text_of(file), "one\nunsaved line\n");
+@@ -798,7 +886,9 @@ fn frontend_drafts(fx: &Fx, other_id: &str, files: &[OpenedFile]) -> Vec<Fronten
+ 
+ fn apply_frontend_draft(buffers: &Buffers, command: FrontendDraftCommand) {
+     match command {
+-        FrontendDraftCommand::Put { draft } => buffers.put_draft(&draft).unwrap(),
++        FrontendDraftCommand::Put { draft } => {
++            buffers.put_draft(&draft).unwrap();
++        }
+         FrontendDraftCommand::Drop {
+             workspace_id,
+             target,
+diff --git a/apps/desktop/src-tauri/src/data_area.rs b/apps/desktop/src-tauri/src/data_area.rs
+index 8e170f55..0349b979 100644
+--- a/apps/desktop/src-tauri/src/data_area.rs
++++ b/apps/desktop/src-tauri/src/data_area.rs
+@@ -20,6 +20,8 @@ pub struct AppDataArea {
+     root: PathBuf,
+     _lock: File,
+     previous_exit: PreviousExit,
++    #[cfg(test)]
++    after_clean_marker: std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>,
+ }
+ 
+ impl AppDataArea {
+@@ -46,6 +48,8 @@ impl AppDataArea {
+             root: root.to_path_buf(),
+             _lock: lock,
+             previous_exit,
++            #[cfg(test)]
++            after_clean_marker: std::sync::Mutex::new(None),
+         };
+         area.write_marker(&std::process::id().to_string())
+             .map_err(fail)?;
+@@ -79,7 +83,26 @@ impl AppDataArea {
+ 
+     /// 启动完成后的正常退出：清除退出标记。
+     pub fn exit_cleanly(&self) -> Result<(), String> {
+-        self.write_marker("").map_err(|error| {
++        self.replace_marker("")?;
++        #[cfg(test)]
++        if let Some(observe) = crate::shared::unpoisoned(&self.after_clean_marker).take() {
++            observe();
++        }
++        Ok(())
++    }
++
++    #[cfg(test)]
++    pub(crate) fn after_clean_marker_for_test(&self, observe: impl FnOnce() + Send + 'static) {
++        *crate::shared::unpoisoned(&self.after_clean_marker) = Some(Box::new(observe));
++    }
++
++    /// 最终草稿事务失败而仍保持打开时，继续保留本实例的异常退出依据。
++    pub fn resume_active(&self) -> Result<(), String> {
++        self.replace_marker(&std::process::id().to_string())
++    }
++
++    fn replace_marker(&self, marker: &str) -> Result<(), String> {
++        self.write_marker(marker).map_err(|error| {
+             format!(
+                 "无法更新退出标记 {}：{error}",
+                 self.root.join(EXIT_MARKER).display()
+diff --git a/apps/desktop/src-tauri/src/host/shutdown.rs b/apps/desktop/src-tauri/src/host/shutdown.rs
+index be43a80e..ce5c0312 100644
+--- a/apps/desktop/src-tauri/src/host/shutdown.rs
++++ b/apps/desktop/src-tauri/src/host/shutdown.rs
+@@ -1,5 +1,5 @@
+ //! 最终提交由 Host 拥有，调用者离开不影响实际收束、记录和发布。
+-use durio_protocol::lifecycle::{QuitPhase, QuitView};
++use durio_protocol::lifecycle::{QuitDiscard, QuitPhase, QuitView};
+ use futures_util::FutureExt;
+ use futures_util::future::{BoxFuture, Shared};
+ 
+@@ -11,25 +11,27 @@ pub(super) type Completion = Shared<BoxFuture<'static, ShutdownReport>>;
+ struct Commit {
+     view: QuitView,
+     force: bool,
++    discards: Vec<QuitDiscard>,
+ }
+ 
+ impl Host {
+-    pub(crate) async fn finish_quit(&self, id: &str) -> Result<QuitView, String> {
+-        self.final_quit(id, false).await
+-    }
+-
+-    pub(crate) async fn force_quit(&self, id: &str) -> Result<QuitView, String> {
+-        self.final_quit(id, true).await
+-    }
+-
+-    async fn final_quit(&self, id: &str, force: bool) -> Result<QuitView, String> {
++    pub(crate) async fn final_quit(
++        &self,
++        id: &str,
++        force: bool,
++        discards: &[QuitDiscard],
++    ) -> Result<QuitView, String> {
+         #[cfg(test)]
+         {
+             let gate = unpoisoned(&self.quit_before_commit).take();
+             pass_gate(gate).await;
+         }
+         let (view, started) = self.lifecycle.begin_final(id, force, |view| {
+-            self.shutdown_task(Some(Commit { view, force }))
++            self.shutdown_task(Some(Commit {
++                view,
++                force,
++                discards: discards.to_vec(),
++            }))
+         })?;
+         let task = match started {
+             Some(task) => Some(task),
+@@ -78,6 +80,7 @@ impl Host {
+         let runs = self.runs.clone();
+         let terminals = self.terminals.clone();
+         let area = self.area.clone();
++        let buffers = self.buffers.clone();
+         let lifecycle = self.lifecycle.clone();
+         let force = commit.as_ref().is_some_and(|commit| commit.force);
+         #[cfg(test)]
+@@ -100,24 +103,37 @@ impl Host {
+                     pass_gate(after).await;
+                     collect(gateway, &runs, &terminals, force).await
+                 };
+-                persist(&area, commit.as_ref(), &mut report);
+-                report
++                record_shutdown(&area, commit.as_ref(), &mut report);
++                let drafts_finished = complete_exit(&area, &buffers, commit.as_ref(), &mut report);
++                (report, drafts_finished)
+             };
+-            let report = std::panic::AssertUnwindSafe(work)
++            let (report, drafts_finished) = std::panic::AssertUnwindSafe(work)
+                 .catch_unwind()
+                 .await
+-                .unwrap_or_else(|_| ShutdownReport {
+-                    problems: vec!["宿主收束任务异常结束，结果尚未确认".into()],
+-                    ..ShutdownReport::default()
++                .unwrap_or_else(|_| {
++                    (
++                        ShutdownReport {
++                            problems: vec!["宿主收束任务异常结束，结果尚未确认".into()],
++                            ..ShutdownReport::default()
++                        },
++                        commit
++                            .as_ref()
++                            .is_none_or(|commit| commit.discards.is_empty()),
++                    )
+                 });
+             if let Some(commit) = commit {
+                 let id = commit.view.id.as_deref().expect("提交已验证退出身份");
+-                lifecycle.complete_final(id, force, report.problems.clone());
++                lifecycle.complete_final(id, force && drafts_finished, report.problems.clone());
+             }
+             report
+         })
+     }
+ 
++    #[cfg(test)]
++    pub(crate) fn after_clean_marker_for_test(&self, observe: impl FnOnce() + Send + 'static) {
++        self.area.after_clean_marker_for_test(observe);
++    }
++
+     #[cfg(test)]
+     pub(crate) fn hold_shutdown_after_take_for_test(&self) -> TestGateControl {
+         hold_gate(&self.shutdown_after_take)
+@@ -173,7 +189,7 @@ async fn abandon_remaining(runs: &RunManager, terminals: &Terminals, report: &mu
+     report.problems.extend(runs.finish_background(true).await);
+ }
+ 
+-fn persist(area: &AppDataArea, commit: Option<&Commit>, report: &mut ShutdownReport) {
++fn record_shutdown(area: &AppDataArea, commit: Option<&Commit>, report: &mut ShutdownReport) {
+     let force = commit.is_some_and(|commit| commit.force);
+     if let Some(commit) = commit {
+         for problem in &commit.view.problems {
+@@ -194,12 +210,42 @@ fn persist(area: &AppDataArea, commit: Option<&Commit>, report: &mut ShutdownRep
+     if let Err(problem) = append_host_log(area, &record) {
+         report.problems.push(problem);
+     }
+-    if !force
+-        && report.problems.is_empty()
+-        && let Err(problem) = area.exit_cleanly()
+-    {
++}
++
++/// 只有确定要结束时才提交草稿删除。正常退出的标记失败回滚删除；强退也不能把草稿删除失败当作成功。
++fn complete_exit(
++    area: &AppDataArea,
++    buffers: &Buffers,
++    commit: Option<&Commit>,
++    report: &mut ShutdownReport,
++) -> bool {
++    let force = commit.is_some_and(|commit| commit.force);
++    if !force && !report.problems.is_empty() {
++        return false;
++    }
++    let Some(commit) = commit.filter(|commit| !commit.discards.is_empty()) else {
++        if !force && let Err(problem) = area.exit_cleanly() {
++            report.problems.push(problem);
++            return false;
++        }
++        return true;
++    };
++    let mut marker_attempted = false;
++    let result = buffers.discard_quit_drafts(&commit.discards, || {
++        if !force {
++            marker_attempted = true;
++            area.exit_cleanly()?;
++        }
++        Ok(())
++    });
++    if let Err(problem) = result {
+         report.problems.push(problem);
++        if marker_attempted && let Err(problem) = area.resume_active() {
++            report.problems.push(problem);
++        }
++        return false;
+     }
++    true
+ }
+ 
+ #[cfg(test)]
+diff --git a/apps/desktop/src-tauri/src/main.rs b/apps/desktop/src-tauri/src/main.rs
+index 09f7d432..efb75c0d 100644
+--- a/apps/desktop/src-tauri/src/main.rs
++++ b/apps/desktop/src-tauri/src/main.rs
+@@ -37,17 +37,17 @@ use std::path::PathBuf;
+ 
+ use durio_protocol::app::{
+     AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
+-    BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileDiff, FileOperation,
+-    FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
+-    ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView, NewExchangeRate,
+-    NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer, RecoveredDraft,
+-    RegisterToolchain, RestoreChanges, RestoreOutcome, RunAcceptance, RunControlAnswer, RunDetail,
+-    RunReadiness, RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome,
+-    SearchOutcome, SearchQuery, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate,
+-    ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules,
+-    WorkspaceView,
++    BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff,
++    FileOperation, FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate,
++    ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
++    ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
++    PriceBookAnswer, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
++    RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
++    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport,
++    StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission,
++    WatchState, Workspace, WorkspaceRules, WorkspaceView,
+ };
+-use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitPhase, QuitView};
++use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
+ use durio_protocol::recovery::{ConfirmProcessRelease, ProcessRecovery};
+ use durio_protocol::supervisor::TermSize;
+ use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
+@@ -88,9 +88,13 @@ async fn confirm_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
+ }
+ 
+ #[tauri::command]
+-async fn finish_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
++async fn finish_quit(
++    app: AppHandle,
++    id: String,
++    discards: Vec<QuitDiscard>,
++) -> Result<QuitView, String> {
+     if let Some(host) = app.try_state::<Host>() {
+-        return host.finish_quit(&id).await;
++        return host.final_quit(&id, false, &discards).await;
+     }
+     let lifecycle = app.state::<std::sync::Arc<lifecycle::Lifecycle>>();
+     let (view, started) = lifecycle.begin_final(&id, false, |_| ())?;
+@@ -102,9 +106,13 @@ async fn finish_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
+ }
+ 
+ #[tauri::command]
+-async fn force_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
++async fn force_quit(
++    app: AppHandle,
++    id: String,
++    discards: Vec<QuitDiscard>,
++) -> Result<QuitView, String> {
+     let host = app.try_state::<Host>().ok_or("当前没有可强退的宿主")?;
+-    host.force_quit(&id).await
++    host.final_quit(&id, true, &discards).await
+ }
+ 
+ fn publish_quit(app: &AppHandle, view: &QuitView) {
+@@ -252,7 +260,7 @@ async fn watch_workspace(host: State<'_, Host>) -> Result<WatchState, String> {
+ 
+ /// 保存（替换）一个未保存缓冲的草稿（票 51）。
+ #[tauri::command]
+-fn put_draft(host: State<'_, Host>, draft: BufferDraft) -> Result<(), String> {
++fn put_draft(host: State<'_, Host>, draft: BufferDraft) -> Result<i64, String> {
+     host.buffers.put_draft(&draft)
+ }
+ 
+@@ -278,6 +286,16 @@ fn record_gate_decision(host: State<'_, Host>, decision: GateDecision) -> Result
+ }
+ 
+ /// 用户对宿主写入门控的选择（票 51）。
++#[tauri::command]
++fn answer_buffer_probe(
++    host: State<'_, Host>,
++    id: String,
++    workspace_id: String,
++    answer: EditorProbeAnswer,
++) -> Result<(), String> {
++    host.buffers.answer_probe(&id, &workspace_id, answer)
++}
++
+ #[tauri::command]
+ fn answer_buffer_gate(host: State<'_, Host>, id: String, choice: GateChoice) -> Result<(), String> {
+     host.buffers.answer(&id, choice)
+@@ -583,7 +601,20 @@ async fn restore_changes(
+     host: State<'_, Host>,
+     request: RestoreChanges,
+ ) -> Result<RestoreOutcome, String> {
+-    host.restore.restore(&request).await
++    restore_while_open(&host.lifecycle, &host.restore, &request).await
++}
++
++async fn restore_while_open(
++    lifecycle: &std::sync::Arc<lifecycle::Lifecycle>,
++    restore: &restore::Restore,
++    request: &RestoreChanges,
++) -> Result<RestoreOutcome, String> {
++    let admission = lifecycle.enter()?;
++    tokio::select! {
++        biased;
++        () = admission.invalidated() => Err("退出已确认，取消等待中的恢复".into()),
++        result = restore.restore(request) => result,
++    }
+ }
+ 
+ /// 逐文件或整批接受展示中的版本；宿主先按此刻的磁盘核对。
+@@ -706,6 +737,7 @@ impl Register for tauri::App {
+     }
+ 
+     fn host(&self, host: Box<Host>) {
++        host.buffers.bind_editor();
+         let forwarder = tauri::async_runtime::handle().inner().spawn(forward_status(
+             host.gateway_status.clone(),
+             self.handle().clone(),
+@@ -813,6 +845,7 @@ fn main() {
+             recover_drafts,
+             record_gate_decision,
+             answer_buffer_gate,
++            answer_buffer_probe,
+             busy_files,
+             list_directory,
+             perform_file_operation,
+diff --git a/apps/desktop/src-tauri/src/restore.rs b/apps/desktop/src-tauri/src/restore.rs
+index 0efe74ad..d0521ed1 100644
+--- a/apps/desktop/src-tauri/src/restore.rs
++++ b/apps/desktop/src-tauri/src/restore.rs
+@@ -176,7 +176,7 @@ impl Restore {
+         }
+     }
+ 
+-    /// 恢复请求（见模块说明）。`Err` 只表示必要记录失败或门控没能登记：此时没有写入任何文件。
++    /// 恢复请求（见模块说明）。写入前的门控拒绝或必要记录失败返回 `Err`，不写入文件。
+     pub async fn restore(&self, request: &RestoreChanges) -> Result<RestoreOutcome, String> {
+         let Admitted {
+             row,
+diff --git a/apps/desktop/src-tauri/src/restore/tests.rs b/apps/desktop/src-tauri/src/restore/tests.rs
+index e2433e53..181d9538 100644
+--- a/apps/desktop/src-tauri/src/restore/tests.rs
++++ b/apps/desktop/src-tauri/src/restore/tests.rs
+@@ -1652,3 +1652,145 @@ async fn a_successful_rename_write_is_unknown_when_either_path_changes_before_re
+         );
+     }
+ }
++
++#[tokio::test]
++async fn restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft() {
++    use crate::test_support::editor_bridge::EditorBridge;
++
++    let fx = fx().await;
++    fx.buffers.bind_editor();
++    fx.r.write("a.txt", "original\n");
++    let batch = fx.r.open_batch();
++    fx.r.write("a.txt", "agent change\n");
++    fx.r.settle(&batch);
++    let OpenFile::Opened { file } = fx.r.editor.open("a.txt", false).unwrap() else {
++        panic!("fixture INVALID: the Restore target must open");
++    };
++    let mut frontend = EditorBridge::start(&fx.r.workspace_id, &file);
++    frontend.edit_without_a_draft("JUST_TYPED\n").await;
++    assert!(
++        fx.buffers
++            .recover(&fx.r.workspace_id, &fx.r.editor)
++            .unwrap()
++            .is_empty()
++    );
++    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
++    let mut running = Box::pin(fx.restore.restore(&req));
++    let (gate, before_choice, outcome) = tokio::select! {
++        gate = frontend.drive_gate(&fx.buffers, || fx.gate_requests()) => {
++            let before_choice = fx.bytes("a.txt");
++            fx.buffers.answer(&gate.id, GateChoice::WriteFirst).unwrap();
++            (Some(gate), before_choice, running.await.unwrap())
++        },
++        result = &mut running => (None, fx.bytes("a.txt"), result.unwrap()),
++    };
++    frontend.close().await;
++
++    assert!(
++        matches!(outcome, RestoreOutcome::Done { restore } if restore.state == RestoreState::Restored),
++        "the real Restore completed"
++    );
++    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"original\n"[..]));
++    let gate = gate.unwrap_or_else(|| {
++        panic!("Restore overwrote an unsaved live buffer without asking: {before_choice:?}")
++    });
++    assert_eq!(
++        gate.files,
++        [durio_protocol::app::GateFile {
++            target: file.target,
++            base: file.version.sha256
++        }]
++    );
++    assert_eq!(before_choice.as_deref(), Some(&b"agent change\n"[..]));
++}
++
++#[tokio::test]
++async fn restore_does_not_overwrite_an_unsaved_model_owned_by_a_nested_workspace() {
++    use crate::test_support::editor_bridge::EditorBridge;
++    use crate::workspace::{ProtectedDirs, Workbench};
++    use durio_protocol::app::OpenWorkspace;
++
++    let fx = fx().await;
++    fx.buffers.bind_editor();
++    fx.r.write("nested/a.txt", "original\n");
++    let batch = fx.r.open_batch();
++    fx.r.write("nested/a.txt", "agent change\n");
++    fx.r.settle(&batch);
++    let root = fx.r.ws.parent().unwrap().parent().unwrap();
++    let workbench = Workbench::new(
++        fx.r.store.clone(),
++        ProtectedDirs::new(&root.join("home"), &root.join("apps/durio-data")),
++    );
++    let OpenWorkspace::Opened { view, .. } = workbench
++        .open(async { Ok(Some(fx.r.ws.join("nested"))) })
++        .await
++    else {
++        panic!("fixture INVALID: nested Workspace must open");
++    };
++    assert_ne!(view.workspace.id, fx.r.workspace_id);
++    let OpenFile::Opened { file } = fx.r.editor.open("a.txt", false).unwrap() else {
++        panic!("fixture INVALID: the same target must open in the nested Workspace");
++    };
++    assert_eq!(file.target, fx.r.ws.join("nested/a.txt").to_str().unwrap());
++    let mut frontend = EditorBridge::start(&view.workspace.id, &file);
++    frontend.edit_without_a_draft("NESTED_OWNER_EDIT\n").await;
++    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
++    let outcome = tokio::select! {
++        result = fx.restore.restore(&req) => result,
++        asked = frontend.drive_gate(&fx.buffers, || fx.gate_requests()) =>
++            panic!("a foreign-owner buffer is not authorized by this Workspace's choice: {asked:?}"),
++    };
++    frontend.close().await;
++
++    assert_eq!(
++        fx.bytes("nested/a.txt").as_deref(),
++        Some(&b"agent change\n"[..]),
++        "Restore must refuse to overwrite a dirty buffer owned by a different Workspace at the same real target: {outcome:?}",
++    );
++    assert!(outcome.is_err_and(|e| e.contains("其他工作目录")));
++}
++
++#[tokio::test]
++async fn confirming_quit_cancels_a_restore_waiting_for_the_actual_editor_probe() {
++    use durio_protocol::app::EditorProbeAnswer;
++
++    let fx = fx().await;
++    fx.buffers.bind_editor();
++    fx.r.write("a.txt", "original\n");
++    let batch = fx.r.open_batch();
++    fx.r.write("a.txt", "agent change\n");
++    fx.r.settle(&batch);
++    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
++    let life = Arc::new(crate::lifecycle::Lifecycle::default());
++    let mut restoring = Box::pin(crate::restore_while_open(&life, &fx.restore, &req));
++    let probe = tokio::select! {
++        result = &mut restoring => panic!("fixture INVALID: the Restore did not wait for the probe: {result:?}"),
++        event = async {
++            loop {
++                if let Some(BufferGateEvent::Probe { request }) = fx.gate_requests().into_iter().next() {
++                    break request;
++                }
++                tokio::time::sleep(Duration::from_millis(5)).await;
++            }
++        } => event,
++    };
++
++    let id = life.request(Vec::new()).id.unwrap();
++    life.begin_stop(&id).unwrap();
++    let result = restoring.await;
++    life.cancel(&id).unwrap();
++    fx.buffers
++        .answer_probe(
++            &probe.id,
++            &probe.workspace_id,
++            EditorProbeAnswer::Checked { files: vec![] },
++        )
++        .unwrap();
++
++    assert!(result.is_err_and(|why| why.contains("退出已确认")));
++    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"agent change\n"[..]));
++    assert!(
++        fx.records().is_empty(),
++        "the canceled Restore cannot return or record an invented result"
++    );
++}
+diff --git a/apps/desktop/src-tauri/src/run_manager/files.rs b/apps/desktop/src-tauri/src/run_manager/files.rs
+index 42577ca3..a963db55 100644
+--- a/apps/desktop/src-tauri/src/run_manager/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/files.rs
+@@ -276,8 +276,10 @@ impl RunManager {
+         let targets = [target];
+         tokio::select! {
+             chosen = self.buffers.before_overwrite(&scope.workspace_id, Some(&key.0), &targets) => {
+-                chosen.map(drop).map_err(|e| {
+-                    self.not_started_for_gap(key, tool_call_id, redactor, &format!("{e}，没有写入"))
++                use crate::buffers::OverwriteFailure;
++                chosen.map(drop).map_err(|error| match error {
++                    OverwriteFailure::Refused(why) => self.not_started(key, tool_call_id, redactor, format!("{why}，没有写入")),
++                    OverwriteFailure::Unrecorded(why) => self.not_started_for_gap(key, tool_call_id, redactor, &format!("{why}，没有写入")),
+                 })
+             }
+             why = self.until_halted(key) => Err(self.not_started(key, tool_call_id, redactor, why)),
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests/files.rs b/apps/desktop/src-tauri/src/run_manager/tests/files.rs
+index 01750e8d..8f4e16c9 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/files.rs
+@@ -616,3 +616,153 @@ async fn whether_something_exists_outside_the_workspace_never_shows_in_what_pi_i
+     );
+     fx.shutdown().await;
+ }
++
++/// 假上游提出真正的 Pi 文件写入，宿主登记后由 Pause 扣在写入前。编辑发生在同一写入真正恢复之前。
++#[tokio::test]
++async fn an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft() {
++    use crate::test_support::editor_bridge::EditorBridge;
++    use durio_protocol::app::OpenFile;
++
++    let fx = fx().await;
++    fx.buffers.bind_editor();
++    let editor = crate::editor::Editor::new(Arc::new(crate::workspace::Workbench::new(
++        fx.store.clone(),
++        crate::workspace::ProtectedDirs::new(&fx.data.join("synthetic-account-home"), &fx.data),
++    )));
++    let OpenFile::Opened { file } = editor.open("durio-marker.txt", false).unwrap() else {
++        panic!("fixture INVALID: the workspace marker must open");
++    };
++    let mut frontend = EditorBridge::start(&fx.workspace_id, &file);
++    let run = fx.start("durio-fake:held-gated-write");
++    tokio::time::timeout(Duration::from_secs(10), async {
++        while fx.upstream.captured().await.is_empty() {
++            tokio::time::sleep(Duration::from_millis(20)).await;
++        }
++    })
++    .await
++    .expect("fixture INVALID: actual first request did not reach the upstream");
++    let pause = pausing(fx.pause(&run.id));
++    assert_eq!(
++        fx.upstream.release().await,
++        1,
++        "fixture INVALID: an actual model stream was held"
++    );
++    fx.until_paused(&run.id).await;
++    let held = fx.only_tool(&run.id);
++    assert_eq!(
++        (&*held.tool, held.supervisor_pid),
++        ("write", None),
++        "fixture INVALID: a real write was registered but not dispatched"
++    );
++    frontend.edit_without_a_draft("JUST_TYPED\n").await;
++    assert!(
++        fx.buffers
++            .recover(&fx.workspace_id, &editor)
++            .unwrap()
++            .is_empty()
++    );
++    assert_eq!(
++        fx.resume(&run.id, &pause).outcome,
++        durio_protocol::app::RunControlOutcome::Applied
++    );
++
++    let observed = || {
++        fx.events
++            .lock()
++            .unwrap()
++            .iter()
++            .filter_map(|event| match event {
++                UiEvent::BufferGate(event) => Some(event.clone()),
++                _ => None,
++            })
++            .collect()
++    };
++    let asked = tokio::select! {
++        gate = frontend.drive_gate(&fx.buffers, observed) => Some(gate),
++        finished = fx.finished(&run.id) => {
++            assert_eq!(finished.run.output.as_deref(), Some("SYNTHETIC_GATED_WRITE_DONE"), "fixture INVALID: Pi did not receive the file result");
++            None
++        }
++    };
++    let before_choice = std::fs::read_to_string(&file.target).unwrap();
++    if let Some(request) = &asked {
++        fx.buffers
++            .answer(&request.id, GateChoice::WriteFirst)
++            .unwrap();
++        fx.finished(&run.id).await;
++    }
++    let after_choice = std::fs::read_to_string(&file.target).unwrap();
++    frontend.close().await;
++    fx.shutdown().await;
++
++    assert_eq!(after_choice, "WRITTEN_BY_DURIO\n", "the real Pi tool wrote");
++    let asked = asked.unwrap_or_else(|| {
++        panic!("Pi wrote over an unsaved live buffer without asking: {before_choice:?}")
++    });
++    assert_eq!(asked.run_id.as_deref(), Some(run.id.as_str()));
++    assert_eq!(
++        asked.files,
++        [durio_protocol::app::GateFile {
++            target: file.target,
++            base: file.version.sha256
++        }]
++    );
++    assert_eq!(
++        before_choice, "DURIO_WORKSPACE_MARKER\n",
++        "the disk stayed intact before the user chose"
++    );
++}
++
++#[tokio::test]
++async fn a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer() {
++    use durio_protocol::app::EditorProbeAnswer;
++
++    let fx = fx().await;
++    fx.buffers.bind_editor();
++    let run = fx.start("durio-fake:gated-write");
++    let request = tokio::time::timeout(Duration::from_secs(5), async {
++        loop {
++            let found = fx
++                .events
++                .lock()
++                .unwrap()
++                .iter()
++                .find_map(|event| match event {
++                    UiEvent::BufferGate(BufferGateEvent::Probe { request }) => {
++                        Some(request.clone())
++                    }
++                    _ => None,
++                });
++            if let Some(request) = found {
++                return request;
++            }
++            tokio::time::sleep(Duration::from_millis(5)).await;
++        }
++    })
++    .await
++    .expect("fixture INVALID: the real Pi write never reached the probe");
++    let answer = EditorProbeAnswer::Checked { files: vec![] };
++    assert!(
++        fx.buffers
++            .answer_probe(&request.id, "other-workspace", answer.clone())
++            .is_err(),
++        "a wrong-owner reply cannot release the real writer"
++    );
++    fx.manager.stop_run(&run.id).unwrap();
++    let detail = fx.finished(&run.id).await;
++    fx.buffers
++        .answer_probe(&request.id, &request.workspace_id, answer)
++        .unwrap();
++    let contents = std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap();
++    fx.shutdown().await;
++
++    assert_eq!(contents, "DURIO_WORKSPACE_MARKER\n");
++    assert!(
++        detail.change_batches.is_empty(),
++        "a late probe answer may not start write ownership"
++    );
++    assert!(matches!(
++        detail.tool_calls[0].state,
++        ToolCallState::NotStarted { .. }
++    ));
++}
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/final_commit.rs b/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/final_commit.rs
+index 947df946..433e9fca 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/final_commit.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/final_commit.rs
+@@ -2,7 +2,48 @@
+ use futures_util::FutureExt;
+ 
+ use super::*;
+-use durio_protocol::lifecycle::QuitPhase;
++use durio_protocol::app::{
++    BufferDraft, DraftContent, FileContent, LineEnding, OpenFile, TextEncoding,
++};
++use durio_protocol::lifecycle::{QuitDiscard, QuitPhase};
++
++fn durable_draft(fx: &ResourcesFx, path: &str, text: &str) -> (BufferDraft, QuitDiscard) {
++    let OpenFile::Opened { file } = fx.host.editor.open(path, false).unwrap() else {
++        panic!("fixture INVALID: the draft file must open");
++    };
++    let draft = BufferDraft {
++        workspace_id: fx.workspace_id.clone(),
++        path: file.path,
++        target: file.target,
++        base: file.version,
++        encoding: TextEncoding::Utf8,
++        eol: LineEnding::Lf,
++        text: text.into(),
++    };
++    let revision = fx.host.buffers.put_draft(&draft).unwrap();
++    let discard = QuitDiscard {
++        workspace_id: draft.workspace_id.clone(),
++        target: draft.target.clone(),
++        revision: Some(revision),
++    };
++    (draft, discard)
++}
++
++fn recovered_text(fx: &ResourcesFx) -> Vec<String> {
++    fx.host
++        .buffers
++        .recover(&fx.workspace_id, &fx.host.editor)
++        .unwrap()
++        .into_iter()
++        .map(|draft| match draft.content {
++            DraftContent::Intact { file } => match file.content {
++                FileContent::Text { text, .. } => text,
++                other => panic!("fixture INVALID: the draft must remain text: {other:?}"),
++            },
++            other => panic!("fixture INVALID: damaged draft: {other:?}"),
++        })
++        .collect()
++}
+ 
+ async fn ready(fx: &ResourcesFx) -> String {
+     let id = fx.host.request_quit().unwrap().id.unwrap();
+@@ -34,11 +75,20 @@ fn marker_kept(fx: &ResourcesFx) -> bool {
+ async fn a_late_final_record_failure_stays_pending_until_an_explicit_force_of_the_same_attempt() {
+     let fx = ResourcesFx::new().await;
+     let captured = std::panic::AssertUnwindSafe(async {
++        let (_, discard) = durable_draft(&fx, "durio-marker.txt", "leave until final exit");
+         let id = ready(&fx).await;
+         let original = std::fs::read(fx._data.path().join("exit.marker")).unwrap();
+         std::fs::create_dir(fx._data.path().join("exit.marker.partial")).unwrap();
+-        let pending = fx.host.finish_quit(&id).await.unwrap();
+-        let repeated = fx.host.finish_quit(&id).await.unwrap();
++        let pending = fx
++            .host
++            .final_quit(&id, false, std::slice::from_ref(&discard))
++            .await
++            .unwrap();
++        let repeated = fx
++            .host
++            .final_quit(&id, false, std::slice::from_ref(&discard))
++            .await
++            .unwrap();
+         let stopped_gateway = !captured_gateway_live(&fx)
+             && fx
+                 .host
+@@ -48,9 +98,26 @@ async fn a_late_final_record_failure_stays_pending_until_an_explicit_force_of_th
+                 .as_deref()
+                 .is_some_and(|reason| reason.contains("Gateway"));
+         let at_pending = std::fs::read(fx._data.path().join("exit.marker")).unwrap();
+-        let forced = fx.host.force_quit(&id).await.unwrap();
++        assert_eq!(
++            recovered_text(&fx),
++            ["leave until final exit"],
++            "late marker failure must roll back the discard"
++        );
++        let forced = fx
++            .host
++            .final_quit(&id, true, std::slice::from_ref(&discard))
++            .await
++            .unwrap();
++        assert!(
++            recovered_text(&fx).is_empty(),
++            "only the second explicit choice applies the discard"
++        );
+         let at_force = std::fs::read(fx._data.path().join("exit.marker")).unwrap();
+-        let repeat_force = fx.host.force_quit(&id).await.unwrap();
++        let repeat_force = fx
++            .host
++            .final_quit(&id, true, std::slice::from_ref(&discard))
++            .await
++            .unwrap();
+         (
+             id,
+             original,
+@@ -105,10 +172,12 @@ async fn a_late_final_record_failure_stays_pending_until_an_explicit_force_of_th
+ async fn cancel_before_the_commit_gate_does_not_shutdown_the_current_host() {
+     let fx = ResourcesFx::new().await;
+     let capture = async {
++        let (_, discard) = durable_draft(&fx, "durio-marker.txt", "keep after cancel");
+         let id = ready(&fx).await;
+         // Actual request entered; no Life/memo lock is held at this cfg seam.
+         let (reached, release) = fx.host.hold_before_final_commit_for_test();
+-        let mut finishing = Box::pin(fx.host.finish_quit(&id));
++        let discards = [discard];
++        let mut finishing = Box::pin(fx.host.final_quit(&id, false, &discards));
+         tokio::select! {
+             entered = reached => entered.expect("fixture INVALID: pre-gate observer closed"),
+             early = &mut finishing => panic!("fixture INVALID: final entry missed actual pre-gate seam: {early:?}"),
+@@ -118,6 +187,11 @@ async fn cancel_before_the_commit_gate_does_not_shutdown_the_current_host() {
+         let release_accepted = release.send(()).is_ok();
+         let stale = finishing.await;
+         let after = fx.host.lifecycle.view();
++        assert_eq!(
++            recovered_text(&fx),
++            ["keep after cancel"],
++            "the canceled Host command must not apply a stale discard"
++        );
+         let same_control = fx.host.gateway.lock().unwrap().is_some()
+             && captured_gateway_live(&fx)
+             && fx.host.runs.readiness().blocked.is_none();
+@@ -162,10 +236,12 @@ async fn a_registered_final_commit_refuses_cancel_and_finishes_without_the_origi
+     let fx = ResourcesFx::new().await;
+     let gateway_pid = fx.owned[1].pid;
+     let capture = async {
++        let (_, discard) = durable_draft(&fx, "durio-marker.txt", "remove at autonomous exit");
+         let id = ready(&fx).await;
+         // Inside the real memo-owned task, after registration and before actual Gateway.take.
+         let (reached, release) = fx.host.hold_final_before_gateway_take_for_test();
+-        let mut finishing = Box::pin(fx.host.finish_quit(&id));
++        let discards = [discard];
++        let mut finishing = Box::pin(fx.host.final_quit(&id, false, &discards));
+         tokio::select! {
+             entered = reached => entered.expect("fixture INVALID: owned task observer closed"),
+             early = &mut finishing => panic!("fixture INVALID: actual registered work did not reach before-take seam: {early:?}"),
+@@ -173,6 +249,7 @@ async fn a_registered_final_commit_refuses_cancel_and_finishes_without_the_origi
+         let committing = fx.host.lifecycle.view();
+         let before_take = fx.host.gateway.lock().unwrap().is_some() && captured_gateway_live(&fx);
+         let kept = marker_kept(&fx);
++        assert_eq!(recovered_text(&fx), ["remove at autonomous exit"]);
+         let canceled = fx.host.cancel_quit(&id);
+         let after_cancel = fx.host.lifecycle.view();
+         let admission_closed = fx.host.lifecycle.enter().is_err();
+@@ -182,10 +259,14 @@ async fn a_registered_final_commit_refuses_cancel_and_finishes_without_the_origi
+         let actual = fx.host.wait_registered_shutdown_for_test().await;
+         // A repeat finish must not be what publishes the first Exiting state.
+         let autonomous = fx.host.lifecycle.view();
++        assert!(
++            recovered_text(&fx).is_empty(),
++            "the Host-owned commit applied the discard without the original caller"
++        );
+         let clean_after_join = !marker_kept(&fx);
+         let gateway_gone_after_join = !captured_gateway_live(&fx);
+         let repeated = if actual.is_some() {
+-            Some(fx.host.finish_quit(&id).await)
++            Some(fx.host.final_quit(&id, false, &[]).await)
+         } else {
+             None
+         };
+@@ -255,3 +336,117 @@ async fn a_registered_final_commit_refuses_cancel_and_finishes_without_the_origi
+         "the actual owned result advances phase/marker without the caller or a second finish: actual={actual:?}, autonomous={autonomous:?}, repeated={repeated:?}, gateway_gone={gateway_gone_after_join}, marker_clean={clean_after_join}"
+     );
+ }
++
++#[tokio::test]
++async fn a_newer_draft_refuses_the_whole_final_discard_without_marking_exit_clean() {
++    let fx = ResourcesFx::new().await;
++    let observation = std::panic::AssertUnwindSafe(async {
++        std::fs::write(fx.workspace.join("newer.txt"), "disk").unwrap();
++        let (_, first) = durable_draft(&fx, "durio-marker.txt", "keep if another was stale");
++        let (second, later) = durable_draft(&fx, "newer.txt", "same bytes");
++        let id = ready(&fx).await;
++        let (reached, release) = fx.host.hold_final_before_gateway_take_for_test();
++        let discards = [first, later];
++        let mut finishing = Box::pin(fx.host.final_quit(&id, false, &discards));
++        tokio::select! {
++            entered = reached => entered.expect("fixture INVALID: reached actual commit"),
++            early = &mut finishing => panic!("fixture INVALID: final request not held: {early:?}"),
++        }
++        // 即使前后内容、文件与依据完全相同，删除后重新提交仍是另一份真实持久修订。
++        fx.host
++            .buffers
++            .drop_draft(&second.workspace_id, &second.target)
++            .unwrap();
++        fx.host.buffers.put_draft(&second).unwrap();
++        release.send(()).unwrap();
++        let result = finishing.await.unwrap();
++        (result, recovered_text(&fx), marker_kept(&fx))
++    })
++    .catch_unwind()
++    .await;
++    fx.cleanup().await;
++    let (result, recovered, marker) =
++        observation.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
++    assert_eq!(result.phase, QuitPhase::Pending);
++    assert!(
++        result
++            .problems
++            .iter()
++            .any(|problem| problem.contains("草稿已变化")),
++        "{result:?}"
++    );
++    assert_eq!(
++        recovered,
++        ["keep if another was stale", "same bytes"],
++        "all discard rows stay recoverable"
++    );
++    assert!(marker, "a stale discard does not mark an actual clean exit");
++}
++
++/// 真正的 SQLite 延迟外键错误只发生在 COMMIT；当时原标记已清除，后续旧路径标记重写真实失败。
++#[tokio::test]
++async fn a_late_sqlite_commit_failure_remains_abnormal_even_if_the_marker_cannot_be_rewritten() {
++    let mut fx = ResourcesFx::new().await;
++    let workspace_id = fx.workspace_id.clone();
++    let actual = std::panic::AssertUnwindSafe(async {
++        let (_, discard) = durable_draft(&fx, "durio-marker.txt", "keep after failed commit");
++        let marker = fx._data.path().join("exit.marker");
++        let blocked = marker.with_extension("marker.partial");
++        CoreStore::lock(fx.host.workbench.store())
++            .unwrap()
++            .inject_failure_for_test(
++                "CREATE TABLE test_quit_parent (id TEXT PRIMARY KEY);
++                 CREATE TABLE test_quit_child (
++                     parent TEXT REFERENCES test_quit_parent(id) DEFERRABLE INITIALLY DEFERRED
++                 );
++                 CREATE TRIGGER test_quit_reject_commit AFTER DELETE ON buffer_draft
++                 BEGIN INSERT INTO test_quit_child VALUES ('no-parent'); END;",
++            );
++        let id = ready(&fx).await;
++        let before = std::fs::read(&marker).unwrap();
++        assert!(
++            !before.is_empty(),
++            "fixture INVALID: started with an active marker"
++        );
++        let block_rewrite = blocked.clone();
++        fx.host.after_clean_marker_for_test(move || {
++            assert!(
++                std::fs::read(marker).unwrap().is_empty(),
++                "fixture INVALID: a real clean marker was written before COMMIT"
++            );
++            std::fs::create_dir(block_rewrite).unwrap();
++        });
++        let view = fx.host.final_quit(&id, false, &[discard]).await.unwrap();
++        assert_eq!(view.phase, QuitPhase::Pending);
++        assert!(
++            view.problems
++                .iter()
++                .any(|p| p.contains("FOREIGN KEY constraint failed")),
++            "fixture INVALID: no real deferred SQLite commit failure: {view:?}",
++        );
++        assert!(
++            std::fs::File::create(&blocked).is_err(),
++            "fixture INVALID: replacing the old marker is genuinely blocked",
++        );
++        assert_eq!(recovered_text(&fx), ["keep after failed commit"]);
++        fx.host.cancel_quit(&id).unwrap();
++        blocked
++    })
++    .catch_unwind()
++    .await;
++    let data = std::mem::replace(&mut fx._data, tempfile::tempdir().unwrap());
++    fx.cleanup().await;
++    let blocked = actual.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
++    // 下次启动时路径恢复可写；这不会修改退出标记或核心库的实际事务结果。
++    std::fs::remove_dir(blocked).unwrap();
++    let area = StdArc::new(AppDataArea::reacquire(data.path()).unwrap());
++    assert!(
++        matches!(
++            area.previous_exit(),
++            durio_protocol::app::PreviousExit::Abnormal { .. }
++        ),
++        "a failed discard COMMIT followed by a failed marker rewrite must remain abnormal on reopen",
++    );
++    let (store, _) = CoreStore::open(area).unwrap();
++    assert_eq!(store.drafts(&workspace_id).unwrap().len(), 1);
++}
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/force_held.rs b/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/force_held.rs
+index 6d7e696f..cf16949d 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/force_held.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/force_held.rs
+@@ -88,7 +88,7 @@ async fn observe(fx: &ResourcesFx, probe: &PumpProbe) -> Boundary {
+         && live(gateway)
+         && !std::fs::read(&marker_path).unwrap().is_empty();
+     let before = fact(&fx.host, &run.id, &selected.attempt_id);
+-    let mut force = Box::pin(fx.host.force_quit(&id));
++    let mut force = Box::pin(fx.host.final_quit(&id, true, &[]));
+     let first = tokio::select! {
+         biased;
+         reply = &mut force => ForceFirst::Reply(reply),
+diff --git a/apps/desktop/src-tauri/src/store/buffers.rs b/apps/desktop/src-tauri/src/store/buffers.rs
+index 40d14a06..964beab6 100644
+--- a/apps/desktop/src-tauri/src/store/buffers.rs
++++ b/apps/desktop/src-tauri/src/store/buffers.rs
+@@ -8,8 +8,10 @@ use durio_protocol::app::{
+     BufferDraft, FileVersion, GateChoice, GateFile, LineEnding, TextEncoding,
+ };
+ 
+-use rusqlite::{OptionalExtension, params};
++use durio_protocol::lifecycle::QuitDiscard;
++use rusqlite::{Connection, OptionalExtension, params};
+ use sha2::{Digest, Sha256};
++use std::sync::atomic::{AtomicI64, Ordering};
+ 
+ use super::CoreStore;
+ use super::runs::{enum_text, parse_enum};
+@@ -39,9 +41,40 @@ pub enum SaveKind {
+     SaveAs,
+ }
+ 
++fn draft_revision(
++    conn: &Connection,
++    workspace_id: &str,
++    target: &str,
++) -> rusqlite::Result<Option<i64>> {
++    conn.query_row(
++        "SELECT saved_at FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
++        params![workspace_id, target],
++        |row| row.get(0),
++    )
++    .optional()
++}
++
++/// `saved_at` 同时是已持久草稿的修订。时钟回拨、同毫秒写入、删后重新建立时不重用已见修订。
++static DRAFT_REVISION: AtomicI64 = AtomicI64::new(0);
++
++fn next_draft_revision(stored: Option<i64>) -> i64 {
++    let now = now_millis().max(stored.unwrap_or(0) + 1);
++    let previous = DRAFT_REVISION
++        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |last| {
++            Some(now.max(last + 1))
++        })
++        .expect("草稿修订总能推进");
++    now.max(previous + 1)
++}
++
+ impl CoreStore {
+     /// 保存（替换）一份草稿。
+-    pub fn put_draft(&mut self, draft: &BufferDraft) -> rusqlite::Result<()> {
++    pub fn put_draft(&mut self, draft: &BufferDraft) -> rusqlite::Result<i64> {
++        let saved_at = next_draft_revision(draft_revision(
++            &self.conn,
++            &draft.workspace_id,
++            &draft.target,
++        )?);
+         self.conn.execute(
+             "INSERT INTO buffer_draft (workspace_id, target, path, base_sha256, base_size, encoding,
+                  eol, content, content_sha256, saved_at)
+@@ -60,14 +93,17 @@ impl CoreStore {
+                 enum_text(&draft.eol),
+                 draft.text,
+                 digest(draft.text.as_bytes()),
+-                now_millis(),
++                saved_at,
+             ],
+         )?;
+-        Ok(())
++        Ok(saved_at)
+     }
+ 
+     /// 删除一份草稿；原来没有时也成功。
+     pub fn drop_draft(&mut self, workspace_id: &str, target: &str) -> rusqlite::Result<()> {
++        if let Some(previous) = draft_revision(&self.conn, workspace_id, target)? {
++            DRAFT_REVISION.fetch_max(previous, Ordering::Relaxed);
++        }
+         self.conn.execute(
+             "DELETE FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
+             params![workspace_id, target],
+@@ -75,6 +111,34 @@ impl CoreStore {
+         Ok(())
+     }
+ 
++    /// 完成标记也要成功才提交批量删除；任何一项过时或失败均保留全批草稿。
++    pub fn discard_quit_drafts(
++        &mut self,
++        discards: &[QuitDiscard],
++        complete_marker: impl FnOnce() -> Result<(), String>,
++    ) -> Result<(), String> {
++        let failed = |e| format!("无法删除退出时已选择不保存的草稿：{e}");
++        let tx = self.conn.transaction().map_err(failed)?;
++        for key in discards {
++            if draft_revision(&tx, &key.workspace_id, &key.target).map_err(failed)? != key.revision
++            {
++                return Err(format!(
++                    "退出等待期间 {} 的草稿已变化，请重新核对。",
++                    key.target
++                ));
++            }
++            if key.revision.is_some() {
++                tx.execute(
++                    "DELETE FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
++                    params![key.workspace_id, key.target],
++                )
++                .map_err(failed)?;
++            }
++        }
++        complete_marker()?;
++        tx.commit().map_err(failed)
++    }
++
+     /// 某个 Workspace 的全部草稿，按真实路径排序。内容按登记的摘要核对，不符或不可识别时为损坏。
+     pub fn drafts(&self, workspace_id: &str) -> rusqlite::Result<Vec<StoredDraft>> {
+         self.conn
+@@ -98,7 +162,7 @@ impl CoreStore {
+             .collect()
+     }
+ 
+-    /// 有草稿（即有未保存缓冲）的那些真实路径，及其依据版本。
++    /// 这些真实路径下已持久的恢复材料及其依据版本；实时编辑另由 WebView 核对。
+     pub fn drafted(
+         &self,
+         workspace_id: &str,
+diff --git a/apps/desktop/src-tauri/src/test_support.rs b/apps/desktop/src-tauri/src/test_support.rs
+index d76c6021..26bfc7d6 100644
+--- a/apps/desktop/src-tauri/src/test_support.rs
++++ b/apps/desktop/src-tauri/src/test_support.rs
+@@ -6,6 +6,7 @@ use std::process::Stdio;
+ use durio_platform::Platform;
+ use tokio::io::{AsyncBufReadExt, BufReader};
+ 
++pub(crate) mod editor_bridge;
+ mod exit_task_probe;
+ pub(crate) use exit_task_probe::{ExitTaskProbe, ExitTaskState};
+ 
+diff --git a/apps/desktop/src/EditorPanel.tsx b/apps/desktop/src/EditorPanel.tsx
+index acc762ac..fb4a57d2 100644
+--- a/apps/desktop/src/EditorPanel.tsx
++++ b/apps/desktop/src/EditorPanel.tsx
+@@ -54,11 +54,12 @@ export function useEditor(workspace: WorkspaceView | null | undefined) {
+           save: (request) => invoke<SaveOutcome>('save_file', { request }),
+           check: (files) => invoke<DiskState[]>('check_files', { files }),
+           saveAs: (request) => invoke<SaveAsOutcome>('save_file_as', { request }),
+-          putDraft: (draft) => invoke<void>('put_draft', { draft }),
++          putDraft: (draft) => invoke<number>('put_draft', { draft }),
+           dropDraft: (workspaceId, target) => invoke<void>('drop_draft', { workspaceId, target }),
+           recover: (workspaceId) => invoke<RecoveredDraft[]>('recover_drafts', { workspaceId }),
+           recordDecision: (decision) => invoke<string>('record_gate_decision', { decision }),
+           answerGate: (id, choice) => invoke<void>('answer_buffer_gate', { id, choice }),
++          answerProbe: (id, workspaceId, answer) => invoke<void>('answer_buffer_probe', { id, workspaceId, answer }),
+         },
+         setState,
+       ),
+@@ -75,7 +76,7 @@ function useHostSignals(editor: Editor) {
+   useEffect(() => {
+     const subscriptions = [
+       listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => void editor.fileEvent(payload)),
+-      listen<BufferGateEvent>(EVENT_BUFFER_GATE, ({ payload }) => editor.gateEvent(payload)),
++      listen<BufferGateEvent>(EVENT_BUFFER_GATE, ({ payload }) => void editor.gateEvent(payload)),
+     ];
+     return () => subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+   }, [editor]);
+diff --git a/apps/desktop/src/QuitPanel.tsx b/apps/desktop/src/QuitPanel.tsx
+index 056b0961..0470fa0d 100644
+--- a/apps/desktop/src/QuitPanel.tsx
++++ b/apps/desktop/src/QuitPanel.tsx
+@@ -28,6 +28,7 @@ const NO_BUFFERS: QuitBuffers = {
+   cancel() {},
+   choose: async () => false,
+   protect: async () => true,
++  discards: () => [],
+   resume() {},
+ };
+ 
+@@ -44,8 +45,8 @@ export function QuitPanel({
+         {
+           read: () => invoke<QuitView>('quit_view'),
+           confirm: (id) => invoke<QuitView>('confirm_quit', { id }),
+-          finish: (id) => invoke<QuitView>('finish_quit', { id }),
+-          force: (id) => invoke<QuitView>('force_quit', { id }),
++          finish: (id, discards) => invoke<QuitView>('finish_quit', { id, discards }),
++          force: (id, discards) => invoke<QuitView>('force_quit', { id, discards }),
+           cancel: (id) => invoke<QuitView>('cancel_quit', { id }),
+         },
+         editor
+@@ -54,6 +55,7 @@ export function QuitPanel({
+               cancel: editor.cancelQuit,
+               choose: (id, key, choice) => editor.chooseQuit(id, key, choice, binding.snapshot(key)),
+               protect: (id) => binding.protectQuit(id),
++              discards: (id) => binding.quitDiscards(id),
+               resume: () => binding.resume(),
+             }
+           : NO_BUFFERS,
+diff --git a/apps/desktop/src/bufferView.test.ts b/apps/desktop/src/bufferView.test.ts
+index d3ef6e54..f73fb51f 100644
+--- a/apps/desktop/src/bufferView.test.ts
++++ b/apps/desktop/src/bufferView.test.ts
+@@ -132,7 +132,9 @@ function bench() {
+       },
+       putDraft: async (draft) => {
+         calls.puts.push(draft);
++        const revision = calls.puts.length;
+         await results.put();
++        return revision;
+       },
+       dropDraft: async (_workspace, target) => {
+         calls.drops.push(target);
+@@ -147,6 +149,7 @@ function bench() {
+         calls.decisions.push(decision);
+         return results.decision();
+       },
++      answerProbe: async () => {},
+       answerGate: async (id, choice) => {
+         calls.answers.push([id, choice]);
+       },
+@@ -490,7 +493,10 @@ test('quit keeps the original Workspace recovery owner and preserves the actual
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+   await b.editor.attach('w2');
+-  b.results.save = () => ({ outcome: 'readOnly', reason: { kind: 'outsideWorkspace' } });
++  b.results.save = () => ({
++    outcome: 'readOnly',
++    reason: { kind: 'outsideWorkspace' },
++  });
+   b.editor.beginQuit('quit-1');
+ 
+   assert.equal(await b.editor.chooseQuit('quit-1', '/ws/a.ts', 'save', b.snapshot('/ws/a.ts', 'mine\n')), false);
+@@ -498,7 +504,10 @@ test('quit keeps the original Workspace recovery owner and preserves the actual
+   assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+   assert.match(b.tab('/ws/a.ts').problem!.text, /工作目录|Workspace/);
+   b.editor.cancelQuit();
+-  b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
++  b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, {
++    revision: 3,
++    eol: 'lf',
++  });
+   await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'latest retained\n', 3));
+   assert.equal(b.calls.puts.at(-1)?.workspaceId, 'w1');
+   assert.equal(b.calls.puts.at(-1)?.text, 'latest retained\n');
+@@ -508,7 +517,11 @@ test('quit keeps the original Workspace recovery owner and preserves the actual
+     true,
+   );
+   assert.equal(await b.editor.prepareQuit('quit-2', (key) => b.snapshot(key, 'latest retained\n', 3)), true);
+-  assert.deepEqual(b.calls.dropOwners, ['w1']);
++  assert.deepEqual(b.calls.dropOwners, []);
++  assert.deepEqual(
++    b.editor.quitDiscards('quit-2', (key) => b.snapshot(key, 'latest retained\n', 3)),
++    [{ workspaceId: 'w1', target: '/ws/a.ts', revision: 1 }],
++  );
+   assert.equal(b.tab('/ws/a.ts').workspaceId, 'w1');
+   assert.equal(b.calls.saves.length, 1, 'no automatic Workspace selection or cross-Workspace save retry is introduced');
+ });
+@@ -828,7 +841,14 @@ test('quit confirmation protects real buffers before stopping and again before t
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+   const calls: string[] = [];
+-  const view = { revision: 1, id: 'quit-1', phase: 'review' as const, resources: [], problems: [] };
++  let submitted: import('@durio/protocol').QuitDiscard[] | undefined;
++  const view = {
++    revision: 1,
++    id: 'quit-1',
++    phase: 'review' as const,
++    resources: [],
++    problems: [],
++  };
+   const client = followQuit(
+     {
+       read: async () => view,
+@@ -836,8 +856,9 @@ test('quit confirmation protects real buffers before stopping and again before t
+         calls.push('confirm');
+         return { ...view, revision: 2, phase: 'ready' };
+       },
+-      finish: async () => {
++      finish: async (_id, discards) => {
+         calls.push('finish');
++        submitted = discards;
+         return { ...view, revision: 3, phase: 'exiting' };
+       },
+       force: async () => {
+@@ -855,6 +876,7 @@ test('quit confirmation protects real buffers before stopping and again before t
+         calls.push('protect');
+         return b.editor.prepareQuit(id, (key) => b.snapshot(key, 'mine\n'));
+       },
++      discards: (id) => b.editor.quitDiscards(id, (key) => b.snapshot(key, 'mine\n')),
+       resume: () => {},
+     },
+     () => {},
+@@ -869,6 +891,12 @@ test('quit confirmation protects real buffers before stopping and again before t
+     ['protect', 'confirm', 'protect', 'finish'],
+     'resource stop and host exit each follow a current completed buffer barrier',
+   );
++  assert.deepEqual(
++    submitted,
++    [{ workspaceId: 'w1', target: '/ws/a.ts', revision: null }],
++    'Host receives the explicit discard',
++  );
++  assert.deepEqual(b.calls.drops, [], 'only the Host may apply this discard');
+   assert.equal(b.last().tabs.length, 1);
+ });
+ 
+@@ -879,12 +907,35 @@ async function quitting() {
+   let snapshot = b.snapshot('/ws/a.ts', 'mine\n');
+   const calls: string[] = [];
+   const states: Array<{ view: QuitView; busy: boolean; problem?: string }> = [];
+-  const view: QuitView = { revision: 1, id: 'quit-1', phase: 'review', resources: [], problems: [] };
++  const view: QuitView = {
++    revision: 1,
++    id: 'quit-1',
++    phase: 'review',
++    resources: [],
++    problems: [],
++  };
+   const results = {
+-    confirm: async (): Promise<QuitView> => ({ ...view, revision: 2, phase: 'pending' }),
+-    finish: async (): Promise<QuitView> => ({ ...view, revision: 3, phase: 'exiting' }),
+-    force: async (): Promise<QuitView> => ({ ...view, revision: 4, phase: 'exiting' }),
+-    cancel: async (): Promise<QuitView> => ({ ...view, revision: 5, id: null, phase: 'idle' }),
++    confirm: async (): Promise<QuitView> => ({
++      ...view,
++      revision: 2,
++      phase: 'pending',
++    }),
++    finish: async (): Promise<QuitView> => ({
++      ...view,
++      revision: 3,
++      phase: 'exiting',
++    }),
++    force: async (): Promise<QuitView> => ({
++      ...view,
++      revision: 4,
++      phase: 'exiting',
++    }),
++    cancel: async (): Promise<QuitView> => ({
++      ...view,
++      revision: 5,
++      id: null,
++      phase: 'idle',
++    }),
+   };
+   const client = followQuit(
+     {
+@@ -914,6 +965,7 @@ async function quitting() {
+         calls.push('protect');
+         return b.editor.prepareQuit(id, () => snapshot);
+       },
++      discards: (id) => b.editor.quitDiscards(id, () => snapshot),
+       resume: () => {
+         calls.push('resume');
+       },
+@@ -930,7 +982,10 @@ async function quitting() {
+     view,
+     edit: () => {
+       snapshot = b.snapshot('/ws/a.ts', 'latest\n', 3);
+-      b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
++      b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, {
++        revision: 3,
++        eol: 'lf',
++      });
+     },
+     last: () => states.at(-1)!,
+   };
+@@ -1153,7 +1208,7 @@ test('a quit save handles the current snapshot without closing the buffer before
+   assert.equal(isDirty(b.tab('/ws/a.ts')), false);
+ });
+ 
+-test('a quit discard waits for an earlier draft write and keeps the buffer available', async () => {
++test('final quit waits for an earlier draft write without deleting it while quit can still be canceled', async () => {
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+@@ -1162,9 +1217,10 @@ test('a quit discard waits for an earlier draft write and keeps the buffer avail
+   const writing = b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   await new Promise<void>((resolve) => setImmediate(resolve));
+   b.editor.beginQuit('quit-1');
++  assert.equal(await b.editor.chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n')), true);
+   let finished = false;
+-  const discarding = b.editor
+-    .chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n'))
++  const preparing = b.editor
++    .prepareQuit('quit-1', (key) => b.snapshot(key, 'mine\n'))
+     .then((result) => {
+       finished = true;
+       return result;
+@@ -1173,57 +1229,37 @@ test('a quit discard waits for an earlier draft write and keeps the buffer avail
+   const returnedEarly = finished;
+   pending.resolve();
+   await writing;
+-  const handled = await discarding;
+ 
+-  assert.equal(returnedEarly, false, 'discard cannot finish while the earlier draft is still being written');
+-  assert.equal(handled, true);
+-  assert.deepEqual(b.calls.drops, ['/ws/a.ts']);
+-  assert.equal(b.last().tabs.length, 1, 'the later quit can still be cancelled with the content present');
++  assert.equal(returnedEarly, false, 'final quit cannot proceed while the earlier write is still pending');
++  assert.equal(await preparing, true);
++  assert.deepEqual(b.calls.drops, [], 'the already durable draft is still available when a later quit can be canceled');
++  assert.equal(b.tab('/ws/a.ts').drafted !== undefined, true);
+   assert.equal(isDirty(b.tab('/ws/a.ts')), true, 'discard is a quit choice, not a fabricated disk save');
+-  assert.equal(b.last().quit?.choices['/ws/a.ts']?.revision, 2);
+ });
+ 
+-test('a newer edit makes either in-flight quit buffer choice require another decision', async () => {
+-  for (const choice of ['save', 'discard'] as const) {
+-    const b = await attached();
+-    await b.load(file('/ws/a.ts'));
+-    b.edit('/ws/a.ts');
+-    await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'first\n'));
+-    const pending = Promise.withResolvers<void>();
+-    b.results.save = async () => {
+-      await pending.promise;
+-      return { outcome: 'saved', version: v('first') };
+-    };
+-    b.results.drop = () => pending.promise;
+-    b.editor.beginQuit('quit-1');
+-    const choosing = b.editor.chooseQuit('quit-1', '/ws/a.ts', choice, b.snapshot('/ws/a.ts', 'first\n'));
+-    await new Promise<void>((resolve) => setImmediate(resolve));
+-    b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
+-    pending.resolve();
+-
+-    assert.equal(await choosing, false, 'the old choice does not handle the new content');
+-    assert.equal(b.last().quit?.choices['/ws/a.ts'], undefined);
+-    assert.equal(b.tab('/ws/a.ts').current?.revision, 3);
+-    assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+-  }
+-});
+-
+-test('the final quit buffer barrier removes a draft arriving after an explicit discard', async () => {
++test('a newer edit makes an in-flight quit save require another decision', async () => {
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
++  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'first\n'));
++  const pending = Promise.withResolvers<void>();
++  b.results.save = async () => {
++    await pending.promise;
++    return { outcome: 'saved', version: v('first') };
++  };
+   b.editor.beginQuit('quit-1');
+-  assert.equal(await b.editor.chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n')), true);
+-  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+-  assert.equal(b.tab('/ws/a.ts').drafted, true, 'the old debounce did write a draft before final confirmation');
+-
+-  const ready = await b.editor.prepareQuit('quit-1', (key) => b.snapshot(key, 'mine\n'));
++  const choosing = b.editor.chooseQuit('quit-1', '/ws/a.ts', 'save', b.snapshot('/ws/a.ts', 'first\n'));
++  await new Promise<void>((resolve) => setImmediate(resolve));
++  b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, {
++    revision: 3,
++    eol: 'lf',
++  });
++  pending.resolve();
+ 
+-  assert.equal(ready, true, 'the handled buffer should be ready after the actual draft deletion');
+-  assert.equal(b.tab('/ws/a.ts').drafted, false);
+-  assert.deepEqual(b.calls.drops, ['/ws/a.ts']);
+-  assert.equal(b.calls.saves.length, 0, 'not saving must not write the Workspace');
+-  assert.equal(b.last().tabs.length, 1);
++  assert.equal(await choosing, false, 'the old choice does not handle the new content');
++  assert.equal(b.last().quit?.choices['/ws/a.ts'], undefined);
++  assert.equal(b.tab('/ws/a.ts').current?.revision, 3);
++  assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+ });
+ 
+ test('an explicit quit discard does not require writing the discarded content as a new draft', async () => {
+@@ -1284,48 +1320,59 @@ test('cancelled quit buffer work cannot approve a later attempt', async () => {
+   const b = await attached();
+   await b.load(file('/ws/a.ts'));
+   b.edit('/ws/a.ts');
+-  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   const pending = Promise.withResolvers<void>();
+-  b.results.drop = () => pending.promise;
++  b.results.put = () => pending.promise;
++  const writing = b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+   b.editor.beginQuit('quit-1');
+-  const choosing = b.editor.chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n'));
++  await b.editor.chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n'));
++  const preparing = b.editor.prepareQuit('quit-1', (key) => b.snapshot(key, 'mine\n'));
+   await new Promise<void>((resolve) => setImmediate(resolve));
+   b.editor.cancelQuit();
+   b.editor.beginQuit('quit-2');
+   pending.resolve();
++  await writing;
+ 
+-  assert.equal(await choosing, false);
++  assert.equal(await preparing, false);
+   assert.deepEqual(b.last().quit?.choices, {});
+-  assert.equal(await b.editor.prepareQuit('quit-2', (key) => b.snapshot(key, 'mine\n')), false);
++  assert.equal(
++    b.editor.quitDiscards('quit-2', (key) => b.snapshot(key, 'mine\n')),
++    undefined,
++  );
+   assert.equal(b.last().tabs.length, 1);
+ });
+ 
+-test('the final quit buffer barrier keeps content on deletion failure or a newer edit while waiting', async () => {
++test('the final quit buffer barrier refuses to proceed after an in-flight draft fails or the buffer changes', async () => {
+   for (const change of ['failure', 'edit'] as const) {
+     const b = await attached();
+     await b.load(file('/ws/a.ts'));
+     b.edit('/ws/a.ts');
++    await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'durable\n'));
+     b.editor.beginQuit('quit-1');
+     await b.editor.chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n'));
+-    await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
+     const pending = Promise.withResolvers<void>();
+-    b.results.drop = async () => {
++    b.results.put = async () => {
+       await pending.promise;
+-      if (change === 'failure') throw new Error('synthetic final drop failure');
++      if (change === 'failure') throw new Error('synthetic pending draft failure');
+     };
+     let current = b.snapshot('/ws/a.ts', 'mine\n');
++    const writing = b.editor.persist('/ws/a.ts', current);
+     const preparing = b.editor.prepareQuit('quit-1', () => current);
+     await new Promise<void>((resolve) => setImmediate(resolve));
+     if (change === 'edit') {
+       current = b.snapshot('/ws/a.ts', 'newer\n', 3);
+-      b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
++      b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, {
++        revision: 3,
++        eol: 'lf',
++      });
+     }
+     pending.resolve();
++    await writing;
+ 
+     assert.equal(await preparing, false);
+     assert.equal(b.last().tabs.length, 1);
+     assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+-    if (change === 'failure') assert.equal(b.tab('/ws/a.ts').drafted, true);
++    assert.deepEqual(b.calls.drops, []);
++    if (change === 'failure') assert.equal(b.tab('/ws/a.ts').drafted !== undefined, true);
+     else assert.equal(b.tab('/ws/a.ts').current?.revision, 3);
+   }
+ });
+@@ -1344,7 +1391,7 @@ test('a draft already being written cannot return after the buffer has been save
+   await Promise.all([writing, saving]);
+ 
+   assert.deepEqual(b.calls.drops, ['/ws/a.ts'], 'the earlier draft must be deleted after its write completes');
+-  assert.equal(b.tab('/ws/a.ts').drafted, false, 'saved content must not return as a recovered draft');
++  assert.equal(b.tab('/ws/a.ts').drafted, undefined, 'saved content must not return as a recovered draft');
+ });
+ 
+ test('an edit made while the close choice is saving remains open for another decision', async () => {
+@@ -1377,7 +1424,7 @@ test('saving an older revision keeps the newer draft already committed during th
+   await saving;
+ 
+   assert.deepEqual(b.calls.drops, [], 'saving an earlier version must not delete the current draft');
+-  assert.equal(b.tab('/ws/a.ts').drafted, true);
++  assert.equal(b.tab('/ws/a.ts').drafted !== undefined, true);
+   assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+ });
+ 
+@@ -1395,7 +1442,7 @@ test('a draft deletion failure keeps the buffer open for either explicit close c
+     await b.editor.resolveClose(choice, b.snapshot('/ws/a.ts', 'mine\n'));
+ 
+     assert.equal(b.last().tabs.length, 1, 'a failed deletion must keep the content available');
+-    assert.equal(b.tab('/ws/a.ts').drafted, true, 'the draft has not actually been deleted');
++    assert.equal(b.tab('/ws/a.ts').drafted !== undefined, true, 'the draft has not actually been deleted');
+     assert.match(b.last().notice!.text, /synthetic draft deletion failure/);
+   }
+ });
+@@ -2446,11 +2493,17 @@ for (const choice of ['edit', 'discard'] as const) {
+     assert.equal(await later, true, 'the later operation must finish through the real editor draft barrier');
+     assert.equal(
+       drafts.get(tab.key),
+-      choice === 'edit' ? 'latest text\n' : undefined,
++      choice === 'edit' ? 'latest text\n' : 'old text\n',
+       choice === 'edit'
+         ? 'a delayed rename must not overwrite the newer recovery content'
+-        : 'a delayed rename must not resurrect explicitly discarded content after prepareQuit succeeds',
++        : 'a delayed rename stays recoverable until Host applies the discard',
+     );
++    if (choice === 'discard') {
++      assert.deepEqual(
++        b.editor.quitDiscards('quit-renamed', (key) => b.snapshot(key, 'old text\n', 1)),
++        [{ workspaceId: 'w1', target: tab.key, revision: 2 }],
++      );
++    }
+     assert.equal(drafts.has('/ws/a.ts'), false);
+   });
+ }
+diff --git a/apps/desktop/src/editorView.test.ts b/apps/desktop/src/editorView.test.ts
+index f29437e0..ccc4ec6a 100644
+--- a/apps/desktop/src/editorView.test.ts
++++ b/apps/desktop/src/editorView.test.ts
+@@ -68,10 +68,11 @@ function host() {
+       save: (request) => new Promise((resolve, reject) => saves.push({ request, resolve, reject })),
+       check: async () => [],
+       saveAs: () => new Promise(() => {}),
+-      putDraft: async () => {},
++      putDraft: async () => 1,
+       dropDraft: async () => {},
+       recover: async () => [],
+       recordDecision: async () => 'd',
++      answerProbe: async () => {},
+       answerGate: async () => {},
+     },
+     (s) => states.push(s),
+diff --git a/apps/desktop/src/editorView.ts b/apps/desktop/src/editorView.ts
+index 09d90f14..d339ba1f 100644
+--- a/apps/desktop/src/editorView.ts
++++ b/apps/desktop/src/editorView.ts
+@@ -6,11 +6,14 @@ import type {
+   BufferGateRequest,
+   CheckFile,
+   DiskState,
++  EditorBufferProbe,
++  EditorProbeAnswer,
+   FileContent,
+   FileWatchEvent,
+   GateChoice,
+   GateDecision,
+   RecoveredDraft,
++  QuitDiscard,
+   SaveAs,
+   SaveAsOutcome,
+   WatchState,
+@@ -66,8 +69,8 @@ export type Tab = {
+   recovered?: boolean;
+   /** 发送任务时选择了「只用磁盘版」：任务没有包含这个缓冲。 */
+   diskOnly?: boolean;
+-  /** 已为这个缓冲保存过草稿。 */
+-  drafted?: boolean;
++  /** Host 已确认持久的草稿修订。 */
++  drafted?: number;
+   /** 票 52：文件在文件树中改名或移动，未保存的缓冲随标签带到新位置（模型重建）：直到保存或放弃前都是未保存。 */
+   carried?: boolean;
+ };
+@@ -112,11 +115,12 @@ export type EditorHost = {
+   save: (request: SaveFile) => Promise<SaveOutcome>;
+   check: (files: CheckFile[]) => Promise<DiskState[]>;
+   saveAs: (request: SaveAs) => Promise<SaveAsOutcome>;
+-  putDraft: (draft: BufferDraft) => Promise<void>;
++  putDraft: (draft: BufferDraft) => Promise<number>;
+   dropDraft: (workspaceId: string, target: string) => Promise<void>;
+   recover: (workspaceId: string) => Promise<RecoveredDraft[]>;
+   recordDecision: (decision: GateDecision) => Promise<string>;
+   answerGate: (id: string, choice: GateChoice) => Promise<void>;
++  answerProbe: (id: string, workspaceId: string, answer: EditorProbeAnswer) => Promise<void>;
+ };
+ 
+ export function isDirty(tab: Tab): boolean {
+@@ -345,6 +349,7 @@ type Session = {
+   /** 同一文件的草稿写入与删除按受理顺序完成。 */
+   drafts: Map<string, Promise<boolean>>;
+   failedDrafts: Map<string, DraftOperation>;
++  hostGates: Map<string, BufferGateRequest>;
+   /** 门控打开时等着发送的任务。 */
+   pendingSend?: Send;
+ };
+@@ -577,6 +582,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
+     generation: 0,
+     drafts: new Map(),
+     failedDrafts: new Map(),
++    hostGates: new Map(),
+   };
+   const save = async (key: string, snapshot: Snapshot, base?: string) => !!(await saveTab(s, key, snapshot, base));
+   return {
+@@ -620,6 +626,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
+     chooseQuit: (id: string, key: string, choice: QuitBufferChoice, snapshot: Snapshot) =>
+       chooseQuit(s, id, key, choice, snapshot),
+     prepareQuit: (id: string, snapshot: (key: string) => Snapshot) => prepareQuit(s, id, snapshot),
++    quitDiscards: (id: string, snapshot: (key: string) => Snapshot) => quitDiscards(s, id, snapshot),
+     discardDraft: (target: string) => discardDraft(s, target),
+     /** 发送任务前：没有未保存缓冲时返回 true；否则打开门控等用户选择。 */
+     askSend: () => askSend(s),
+@@ -629,7 +636,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
+     /** 门控里对某个文件选择另存为：先记下决定，再打开另存为。 */
+     gateSaveAs: (key: string) => gateSaveAs(s, key),
+     gateEvent: (event: BufferGateEvent) => gateEvent(s, event),
+-    resolveHostGate: (choice: 'save' | 'discard' | 'writeFirst', snapshot: (key: string) => Snapshot) =>
++    resolveHostGate: (choice: HostWriteChoice, snapshot: (key: string) => Snapshot) =>
+       resolveHostGate(s, choice, snapshot),
+     /** 票 52：从文件树、快速打开或搜索结果打开文件，有位置时定位；已打开的标签先重新核对磁盘。 */
+     navigate: (path: string, at?: Position) => navigate(s, path, at),
+@@ -652,9 +659,10 @@ async function chooseQuit(
+   if (!activeQuit(s, id) || !tab) return false;
+   const approval = { ...bufferVersion(tab, snapshot), choice };
+   if (!sameBufferVersion(tab, approval)) return false;
+-  const handled = choice === 'save' ? await saveTab(s, key, snapshot) : await forget(s, key);
++  // 不保存只是本轮退出的选择；还能取消时保留已经持久化的草稿。
++  if (choice === 'save' && !(await saveTab(s, key, snapshot))) return false;
+   const quit = s.state.quit;
+-  if (!handled || quit?.id !== id) return false;
++  if (quit?.id !== id) return false;
+   if (!sameBufferVersion(find(s, key), approval)) return false;
+   update(s, { quit: { id, choices: { ...quit.choices, [key]: approval } } });
+   return true;
+@@ -686,7 +694,6 @@ function bufferVersion(tab: Tab, snapshot: Snapshot): BufferVersion {
+ async function prepareQuit(s: Session, id: string, snapshot: (key: string) => Snapshot): Promise<boolean> {
+   if (!quitBuffersCurrent(s, id, snapshot)) return false;
+   if (!(await persistQuitDrafts(s, snapshot))) return false;
+-  if (!(await discardQuitDrafts(s))) return false;
+   return (await settleDrafts(s)) && quitBuffersCurrent(s, id, snapshot);
+ }
+ 
+@@ -698,12 +705,14 @@ async function persistQuitDrafts(s: Session, snapshot: (key: string) => Snapshot
+   return true;
+ }
+ 
+-async function discardQuitDrafts(s: Session): Promise<boolean> {
+-  const discard = s.state.tabs.filter((tab) => quitChoice(s.state, tab) === 'discard');
+-  for (const tab of discard) {
+-    if (!(await forget(s, tab.key))) return false;
+-  }
+-  return true;
++/** 最终命令送出时再次核对模型；只有 Host 能在本轮确实退出时删除这些草稿。 */
++function quitDiscards(s: Session, id: string, snapshot: (key: string) => Snapshot): QuitDiscard[] | undefined {
++  if (!quitBuffersCurrent(s, id, snapshot)) return undefined;
++  return s.state.tabs.flatMap((tab) =>
++    tab.workspaceId && quitChoice(s.state, tab) === 'discard'
++      ? [{ workspaceId: tab.workspaceId, target: tab.key, revision: tab.drafted ?? null }]
++      : [],
++  );
+ }
+ 
+ function quitBuffersCurrent(s: Session, id: string, snapshot: (key: string) => Snapshot): boolean {
+@@ -804,7 +813,7 @@ function carry(s: Session, tab: Tab, key: string, move: Move, buffer: Snapshot):
+     saved: undefined,
+     current: undefined,
+     carried: dirty || undefined,
+-    drafted: false,
++    drafted: undefined,
+   };
+ }
+ 
+@@ -986,7 +995,14 @@ async function attach(s: Session, workspaceId: string | undefined) {
+   s.workspaceEpoch += 1;
+   const epoch = s.workspaceEpoch;
+   s.pendingSend = undefined;
+-  update(s, { workspaceId, recovery: undefined, opening: false, sendGate: undefined, savingAs: undefined });
++  update(s, {
++    workspaceId,
++    recovery: undefined,
++    opening: false,
++    sendGate: undefined,
++    savingAs: undefined,
++    hostGate: gateFor(s, workspaceId),
++  });
+   if (!workspaceId) return;
+   let drafts: RecoveredDraft[];
+   try {
+@@ -999,19 +1015,19 @@ async function attach(s: Session, workspaceId: string | undefined) {
+   const damaged: Array<{ target: string; detail: string }> = [];
+   for (const draft of drafts) {
+     if (draft.content.state === 'damaged') damaged.push({ target: draft.target, detail: draft.content.detail });
+-    else restore(s, workspaceId, draft.content.file, draft.disk);
++    else restore(s, workspaceId, draft.content.file, draft.disk, draft.savedAt);
+   }
+   update(s, { recovery: { damaged } });
+ }
+ 
+ /** 恢复的缓冲：依据草稿登记的磁盘版本，内容是草稿；此刻的磁盘不同时立即标出，不写盘。 */
+-function restore(s: Session, workspaceId: string, file: OpenedFile, disk: DiskState) {
++function restore(s: Session, workspaceId: string, file: OpenedFile, disk: DiskState, savedAt: number) {
+   if (find(s, file.target) || s.state.tabs.length >= MAX_TABS) return;
+   const tab: Tab = {
+     key: file.target,
+     ...fresh(s, file, workspaceId),
+     recovered: true,
+-    drafted: true,
++    drafted: savedAt,
+     external: externalOf(disk, file.version),
+   };
+   update(s, { tabs: [...s.state.tabs, tab], active: s.state.active ?? file.target });
+@@ -1129,7 +1145,7 @@ async function forgetNow(s: Session, tab: Tab, needed: boolean) {
+   if (!needed || !workspaceId) return true;
+   try {
+     await s.host.dropDraft(workspaceId, key);
+-    if (currentTab(s, tab)) patch(s, key, { drafted: false });
++    if (currentTab(s, tab)) patch(s, key, { drafted: undefined });
+     return true;
+   } catch (error) {
+     update(s, { notice: { tone: 'err', text: `没能删除 ${baseName(key)} 的草稿（${String(error)}）。` } });
+@@ -1151,7 +1167,7 @@ async function persistNow(s: Session, tab: Tab, snapshot: Snapshot, needed: bool
+   if (!isDirty(tab)) return forgetNow(s, tab, needed);
+   const content = tab.file.content as Extract<FileContent, { kind: 'text' }>;
+   try {
+-    await s.host.putDraft({
++    const drafted = await s.host.putDraft({
+       workspaceId,
+       path: tab.file.path,
+       target: tab.file.target,
+@@ -1160,7 +1176,7 @@ async function persistNow(s: Session, tab: Tab, snapshot: Snapshot, needed: bool
+       eol: snapshot.eol,
+       text: snapshot.text,
+     });
+-    if (currentTab(s, tab)) patch(s, key, { drafted: true });
++    if (currentTab(s, tab)) patch(s, key, { drafted });
+     return true;
+   } catch (error) {
+     const text = `${baseName(key)} 的未保存内容没能保存为草稿（${String(error)}）；强制退出后无法恢复。`;
+@@ -1319,19 +1335,52 @@ async function gateSaveAs(s: Session, key: string) {
+ }
+ 
+ function gateEvent(s: Session, event: BufferGateEvent) {
+-  if (event.kind === 'withdrawn') {
+-    closeHostGate(s, event.id);
+-    return;
++  switch (event.kind) {
++    case 'probe':
++      return reportDirtyBuffers(s, event.request);
++    case 'withdrawn':
++      return closeHostGate(s, event.id);
++    case 'asked':
++      s.hostGates.set(event.request.id, event.request);
++      return showHostGate(s);
+   }
+-  if (event.request.workspaceId === s.state.workspaceId) update(s, { hostGate: { request: event.request } });
+ }
+ 
++/** Monaco 变化同步更新当前模型；未交出的去抖和未选中的 Workspace 不影响此次核对。 */
++async function reportDirtyBuffers(s: Session, { id, workspaceId, targets }: EditorBufferProbe) {
++  const requested = new Set(targets);
++  const dirty = unsavedTabs(s.state).filter((tab) => requested.has(tab.key));
++  const foreign = dirty.find((tab) => tab.workspaceId !== workspaceId);
++  const answer: EditorProbeAnswer = foreign
++    ? { kind: 'otherOwner', target: foreign.key }
++    : { kind: 'checked', files: dirty.map((tab) => ({ target: tab.key, base: tab.base.sha256 })) };
++  try {
++    await s.host.answerProbe(id, workspaceId, answer);
++  } catch (error) {
++    update(s, {
++      notice: {
++        tone: 'err',
++        text: `没能核对宿主写入前的未保存内容（${String(error)}）。`,
++      },
++    });
++  }
++}
++
++function gateFor(s: Session, workspaceId: string | undefined): EditorState['hostGate'] {
++  for (const request of s.hostGates.values()) {
++    if (request.workspaceId === workspaceId) return { request };
++  }
++}
++
++function showHostGate(s: Session) {
++  const next = gateFor(s, s.state.workspaceId);
++  if (s.state.hostGate?.request.id !== next?.request.id) update(s, { hostGate: next });
++}
++
++type HostWriteChoice = 'save' | 'discard' | 'writeFirst';
++
+ /** 宿主写入门控的选择：保存成功后才交回「保存并继续」；放弃先重新读取磁盘；先写则缓冲保留。 */
+-async function resolveHostGate(
+-  s: Session,
+-  choice: 'save' | 'discard' | 'writeFirst',
+-  snapshot: (key: string) => Snapshot,
+-) {
++async function resolveHostGate(s: Session, choice: HostWriteChoice, snapshot: (key: string) => Snapshot) {
+   const request = s.state.hostGate?.request;
+   if (!request) return;
+   const epoch = s.workspaceEpoch;
+@@ -1343,18 +1392,24 @@ async function resolveHostGate(
+     return problem('有文件没有保存，durio 仍在等你选择。原因见各文件。');
+   }
+   if (epoch !== s.workspaceEpoch) return problem('工作目录已变化，durio 仍在等你选择。');
++  const failed = await answerHostGate(s, request.id, choice);
++  if (failed) problem(failed);
++}
++
++async function answerHostGate(s: Session, id: string, choice: HostWriteChoice): Promise<string | undefined> {
++  if (s.state.hostGate?.request.id !== id) return;
+   try {
+-    await s.host.answerGate(request.id, choice);
++    await s.host.answerGate(id, choice);
++    closeHostGate(s, id);
+   } catch (error) {
+-    return problem(`没能交回你的选择（${String(error)}），durio 仍在等待。`);
++    return `没能交回你的选择（${String(error)}），durio 仍在等待。`;
+   }
+-  closeHostGate(s, request.id);
+ }
+ 
+ /** 交回选择前要做的：保存（全部成功才算）或放弃缓冲重新读取；先写则什么都不做。 */
+ async function prepareHostWrite(
+   s: Session,
+-  choice: 'save' | 'discard' | 'writeFirst',
++  choice: HostWriteChoice,
+   request: BufferGateRequest,
+   snapshot: (key: string) => Snapshot,
+ ): Promise<boolean> {
+@@ -1371,7 +1426,8 @@ async function prepareHostWrite(
+ }
+ 
+ function closeHostGate(s: Session, id: string) {
+-  if (s.state.hostGate?.request.id === id) update(s, { hostGate: undefined });
++  s.hostGates.delete(id);
++  showHostGate(s);
+ }
+ 
+ export type Editor = ReturnType<typeof followEditor>;
+diff --git a/apps/desktop/src/monacoBinding.test.ts b/apps/desktop/src/monacoBinding.test.ts
+index 05250447..2d9d7755 100644
+--- a/apps/desktop/src/monacoBinding.test.ts
++++ b/apps/desktop/src/monacoBinding.test.ts
+@@ -1,40 +1,12 @@
+ import { strict as assert } from 'node:assert';
+-import { registerHooks } from 'node:module';
+ import { test } from 'node:test';
+-import ts from 'typescript';
+-import type { BufferDraft, OpenedFile, QuitView, SaveAs, SaveFile } from '@durio/protocol';
++import type { BufferDraft, EditorProbeAnswer, OpenedFile, QuitView, SaveAs, SaveFile } from '@durio/protocol';
+ import { followEditor, type EditorState } from './editorView.ts';
+ import { pickSelection } from './turnContextView.ts';
+ import { made, readOnlyChanges } from './fixtures/monaco.fixture.ts';
+ import { followQuit } from './quitController.ts';
+ 
+-// 只替换浏览器 Monaco 外部依赖，执行产品 Binding 的真实 follow/回调/snapshot/selection。
+-registerHooks({
+-  resolve(specifier, context, next) {
+-    if (specifier === './monaco.ts' && context.parentURL?.endsWith('/monacoBinding.ts')) {
+-      return { url: new URL('./fixtures/monaco.fixture.ts', import.meta.url).href, shortCircuit: true };
+-    }
+-    return next(specifier, context);
+-  },
+-  load(url, context, next) {
+-    const loaded = next(url, context);
+-    if (!url.endsWith('/monacoBinding.ts')) return loaded;
+-    return {
+-      ...loaded,
+-      format: 'module',
+-      source: ts.transpileModule(String(loaded.source), {
+-        fileName: url,
+-        compilerOptions: {
+-          target: ts.ScriptTarget.ESNext,
+-          module: ts.ModuleKind.ESNext,
+-          inlineSourceMap: true,
+-          inlineSources: true,
+-        },
+-      }).outputText,
+-    };
+-  },
+-});
+-const { MonacoBinding } = await import('./monacoBinding.ts');
++import { MonacoBinding } from './fixtures/monacoBinding.fixture.ts';
+ 
+ const file = (text: string): OpenedFile => ({
+   path: '/shared/a.ts',
+@@ -49,6 +21,8 @@ async function bound() {
+   let opened = file('OLD_MODEL_TEXT\n');
+   const saves: SaveFile[] = [];
+   const puts: BufferDraft[] = [];
++  const persisted = new Map<string, string>();
++  const probes: Array<{ id: string; workspaceId: string; answer: EditorProbeAnswer }> = [];
+   const saveAs: SaveAs[] = [];
+   const editor = followEditor(
+     {
+@@ -64,10 +38,17 @@ async function bound() {
+       check: async () => [],
+       putDraft: async (draft) => {
+         puts.push(draft);
++        persisted.set(draft.target, draft.text);
++        return puts.length;
++      },
++      dropDraft: async (_owner, target) => {
++        persisted.delete(target);
+       },
+-      dropDraft: async () => {},
+       recover: async () => [],
+       recordDecision: async () => 'd1',
++      answerProbe: async (id, workspaceId, answer) => {
++        probes.push({ id, workspaceId, answer });
++      },
+       answerGate: async () => {},
+     },
+     (next) => {
+@@ -77,7 +58,9 @@ async function bound() {
+   const binding = new MonacoBinding(editor);
+   // font.ts 的浏览器边界；本测试不声称真实 DOM/WebView 行为。
+   Reflect.set(globalThis, 'document', { documentElement: {} });
+-  Reflect.set(globalThis, 'getComputedStyle', () => ({ getPropertyValue: () => 'monospace' }));
++  Reflect.set(globalThis, 'getComputedStyle', () => ({
++    getPropertyValue: () => 'monospace',
++  }));
+   const unmount = binding.mount({} as HTMLElement, () => {});
+   await editor.attach('w1');
+   await editor.open('/shared/a.ts');
+@@ -89,7 +72,19 @@ async function bound() {
+     await editor.open('/shared/a.ts');
+   };
+   const now = () => state;
+-  return { editor, binding, old, reopen, now, saves, saveAs, puts, unmount };
++  return {
++    editor,
++    binding,
++    old,
++    reopen,
++    now,
++    saves,
++    saveAs,
++    puts,
++    persisted,
++    probes,
++    unmount,
++  };
+ }
+ 
+ test('a delayed old model edit cannot initialize or dirty the same-path reopened buffer', async (t) => {
+@@ -255,6 +250,7 @@ test('a rejected final command keeps the actual Monaco barrier while the Host re
+       cancel: b.editor.cancelQuit,
+       choose: (id, key, choice) => b.editor.chooseQuit(id, key, choice, b.binding.snapshot(key)),
+       protect: (id) => b.binding.protectQuit(id),
++      discards: (id) => b.binding.quitDiscards(id),
+       resume: () => b.binding.resume(),
+     },
+     () => {},
+@@ -276,3 +272,91 @@ test('a rejected final command keeps the actual Monaco barrier while the Host re
+   client.show({ ...view, revision: 4, phase: 'pending', problems: ['actual late failure'] });
+   assert.equal(readOnlyChanges.at(-1), false, 'actual Pending returns editing with the same content');
+ });
++
++for (const phase of ['review', 'pending'] as const) {
++  test(`canceling quit from ${phase} preserves the existing draft before another debounce can run`, async (t) => {
++    t.mock.timers.enable({ apis: ['setTimeout'] });
++    const b = await bound();
++    t.after(b.unmount);
++    const target = '/shared/a.ts';
++    b.old.edit('ALREADY_PERSISTED\n');
++    t.mock.timers.tick(401);
++    await new Promise<void>((resolve) => setImmediate(resolve));
++    assert.equal(b.persisted.get(target), 'ALREADY_PERSISTED\n', 'fixture has a completed draft');
++    b.old.edit('MORE_RECENT_EDIT\n', 3);
++    const view: QuitView = {
++      revision: 1,
++      id: 'cancelable-quit',
++      phase: 'review',
++      resources: [],
++      problems: [],
++    };
++    const client = followQuit(
++      {
++        read: async () => view,
++        confirm: async () => ({ ...view, revision: 2, phase: 'pending' }),
++        finish: async () => assert.fail('pending quit did not settle'),
++        force: async () => assert.fail('force was not chosen'),
++        cancel: async () => ({ ...view, revision: 3, id: null, phase: 'idle' }),
++      },
++      {
++        begin: b.editor.beginQuit,
++        cancel: b.editor.cancelQuit,
++        choose: (id, key, choice) => b.editor.chooseQuit(id, key, choice, b.binding.snapshot(key)),
++        protect: (id) => b.binding.protectQuit(id),
++        discards: (id) => b.binding.quitDiscards(id),
++        resume: () => b.binding.resume(),
++      },
++      () => {},
++    );
++    client.show(view);
++    await client.choose(target, 'discard');
++    if (phase === 'pending') await client.confirm();
++    await client.cancel();
++
++    assert.equal(b.old.getValue(), 'MORE_RECENT_EDIT\n', 'the current model is still editable');
++    assert.equal(
++      b.persisted.get(target),
++      'ALREADY_PERSISTED\n',
++      'canceling quit must preserve the already durable draft even if the app is killed before another debounce',
++    );
++  });
++}
++
++test('a host probe follows the dirty model owner across Workspace switches without waiting for a draft', async (t) => {
++  t.mock.timers.enable({ apis: ['setTimeout'] });
++  const b = await bound();
++  t.after(b.unmount);
++  const target = '/shared/a.ts';
++  b.old.edit('LIVE ONLY\n');
++  await b.editor.attach('w2');
++
++  await b.editor.gateEvent({
++    kind: 'probe',
++    request: { id: 'check-original-owner', workspaceId: 'w1', targets: [target] },
++  });
++  await b.editor.gateEvent({
++    kind: 'probe',
++    request: { id: 'check-nested-owner', workspaceId: 'w2', targets: [target] },
++  });
++  assert.deepEqual(b.probes, [
++    {
++      id: 'check-original-owner',
++      workspaceId: 'w1',
++      answer: { kind: 'checked', files: [{ target, base: 'OLD_MODEL_TEXT\n' }] },
++    },
++    { id: 'check-nested-owner', workspaceId: 'w2', answer: { kind: 'otherOwner', target } },
++  ]);
++  assert.equal(b.puts.length, 0, 'the check must work before any debounce write');
++
++  const request = {
++    id: 'ask-original-owner',
++    workspaceId: 'w1',
++    runId: 'in-flight',
++    files: [{ target, base: 'OLD_MODEL_TEXT\n' }],
++  };
++  b.editor.gateEvent({ kind: 'asked', request });
++  assert.equal(b.now().hostGate, undefined, 'the other Workspace cannot act on this choice');
++  await b.editor.attach('w1');
++  assert.deepEqual(b.now().hostGate?.request, request, 'the original Workspace can answer the same request');
++});
+diff --git a/apps/desktop/src/monacoBinding.ts b/apps/desktop/src/monacoBinding.ts
+index 7a84637c..31b7b653 100644
+--- a/apps/desktop/src/monacoBinding.ts
++++ b/apps/desktop/src/monacoBinding.ts
+@@ -115,6 +115,10 @@ export class MonacoBinding {
+     return ready;
+   }
+ 
++  quitDiscards(id: string) {
++    return this.editor.quitDiscards(id, (key) => this.snapshot(key));
++  }
++
+   /** 返回应用时沿用模型和内容；只恢复接收新编辑，不重启任何执行活动。 */
+   resume() {
+     this.frozen = false;
+diff --git a/apps/desktop/src/quitController.ts b/apps/desktop/src/quitController.ts
+index 3f397c77..f394a075 100644
+--- a/apps/desktop/src/quitController.ts
++++ b/apps/desktop/src/quitController.ts
+@@ -1,11 +1,11 @@
+-import type { QuitView } from '@durio/protocol';
++import type { QuitDiscard, QuitView } from '@durio/protocol';
+ 
+ export type QuitClientState = { view: QuitView; busy: boolean; problem?: string };
+ export type QuitHost = {
+   read: () => Promise<QuitView>;
+   confirm: (id: string) => Promise<QuitView>;
+-  finish: (id: string) => Promise<QuitView>;
+-  force: (id: string) => Promise<QuitView>;
++  finish: (id: string, discards: QuitDiscard[]) => Promise<QuitView>;
++  force: (id: string, discards: QuitDiscard[]) => Promise<QuitView>;
+   cancel: (id: string) => Promise<QuitView>;
+ };
+ export type QuitBuffers = {
+@@ -13,6 +13,7 @@ export type QuitBuffers = {
+   cancel: () => void;
+   choose: (id: string, key: string, choice: 'save' | 'discard') => Promise<boolean>;
+   protect: (id: string) => Promise<boolean>;
++  discards: (id: string) => QuitDiscard[] | undefined;
+   resume: () => void;
+ };
+ 
+@@ -88,12 +89,13 @@ class QuitController {
+ 
+   private async protect(id: string, current: Current) {
+     const ready = await this.buffers.protect(id);
+-    if (!current()) return false;
+-    if (!ready) {
++    if (!current()) return undefined;
++    const discards = ready ? this.buffers.discards(id) : undefined;
++    if (!discards) {
+       this.buffers.resume();
+       this.state.problem = '缓冲内容已变化，或保存／草稿记录尚未完成。请处理后再确认退出。';
+     }
+-    return ready;
++    return discards;
+   }
+ 
+   choose(key: string, choice: 'save' | 'discard') {
+@@ -119,17 +121,19 @@ class QuitController {
+   }
+ 
+   private async finishReady(id: string, current: Current) {
+-    if (this.state.view.phase !== 'ready' || !(await this.protect(id, current))) return;
+-    const view = await this.host.finish(id);
+-    if (current()) this.show(view);
++    if (this.state.view.phase === 'ready') await this.finalCommand(id, current, this.host.finish);
+   }
+ 
+   force() {
+-    return this.act(async (id, current) => {
+-      if (this.state.view.phase !== 'pending' || !(await this.protect(id, current))) return;
+-      const view = await this.host.force(id);
+-      if (current()) this.show(view);
+-    });
++    if (this.state.view.phase !== 'pending') return Promise.resolve();
++    return this.act((id, current) => this.finalCommand(id, current, this.host.force));
++  }
++
++  private async finalCommand(id: string, current: Current, submit: QuitHost['finish']) {
++    const discards = await this.protect(id, current);
++    if (!discards || !current()) return;
++    const view = await submit(id, discards);
++    if (current()) this.show(view);
+   }
+ 
+   cancel() {
+diff --git a/crates/protocol/src/app.rs b/crates/protocol/src/app.rs
+index 389b1c19..5c18ff3f 100644
+--- a/crates/protocol/src/app.rs
++++ b/crates/protocol/src/app.rs
+@@ -881,12 +881,33 @@ pub struct BusyFiles {
+     rename_all_fields = "camelCase"
+ )]
+ pub enum BufferGateEvent {
++    /// 写入前读取当前编辑器缓冲；只核对是否脏，不请求用户选择。
++    Probe { request: EditorBufferProbe },
+     /// 宿主要写入这些有未保存缓冲的文件，等待用户选择；不会超时。
+     Asked { request: BufferGateRequest },
+     /// 请求已撤回（写入方不再等待）。
+     Withdrawn { id: String },
+ }
+ 
++#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
++#[serde(rename_all = "camelCase")]
++pub struct EditorBufferProbe {
++    pub id: String,
++    pub workspace_id: String,
++    pub targets: Vec<String>,
++}
++
++#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
++#[serde(
++    tag = "kind",
++    rename_all = "camelCase",
++    rename_all_fields = "camelCase"
++)]
++pub enum EditorProbeAnswer {
++    Checked { files: Vec<GateFile> },
++    OtherOwner { target: String },
++}
++
+ #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+ #[serde(rename_all = "camelCase")]
+ pub struct BufferGateRequest {
+diff --git a/crates/protocol/src/lib.rs b/crates/protocol/src/lib.rs
+index 3e846aa2..b118a48d 100644
+--- a/crates/protocol/src/lib.rs
++++ b/crates/protocol/src/lib.rs
+@@ -140,6 +140,8 @@ pub fn typescript() -> String {
+         decl::<app::GateDecision>(&cfg),
+         decl::<app::BufferGateEvent>(&cfg),
+         decl::<app::BufferGateRequest>(&cfg),
++        decl::<app::EditorBufferProbe>(&cfg),
++        decl::<app::EditorProbeAnswer>(&cfg),
+         decl::<app::BusyFiles>(&cfg),
+         decl::<app::StartupReport>(&cfg),
+         decl::<app::PreviousExit>(&cfg),
+@@ -189,6 +191,7 @@ pub fn typescript() -> String {
+         decl::<lifecycle::QuitResourceKind>(&cfg),
+         decl::<lifecycle::QuitResourceState>(&cfg),
+         decl::<lifecycle::QuitResource>(&cfg),
++        decl::<lifecycle::QuitDiscard>(&cfg),
+         decl::<lifecycle::QuitView>(&cfg),
+         decl::<app::TurnView>(&cfg),
+         decl::<app::ContextItem>(&cfg),
+diff --git a/crates/protocol/src/lifecycle.rs b/crates/protocol/src/lifecycle.rs
+index 8f500d1e..29d2e159 100644
+--- a/crates/protocol/src/lifecycle.rs
++++ b/crates/protocol/src/lifecycle.rs
+@@ -49,6 +49,17 @@ pub struct QuitResource {
+     pub detail: String,
+ }
+ 
++/// 用户只在本轮退出确定结束时放弃的缓冲，由其 Workspace 与真实目标共同标识。
++/// `revision` 为编辑器最后确认已持久的修订；None 表示它没有这份草稿。
++#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
++#[serde(rename_all = "camelCase")]
++pub struct QuitDiscard {
++    pub workspace_id: String,
++    pub target: String,
++    #[ts(type = "number | null")]
++    pub revision: Option<i64>,
++}
++
+ /// id 只属于本次退出；所有确认与取消都必须匹配，旧请求不能作用于下一次退出。
+ #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+ #[serde(rename_all = "camelCase")]
+diff --git a/packages/protocol/src/index.ts b/packages/protocol/src/index.ts
+index 0646c764..a68edb3e 100644
+--- a/packages/protocol/src/index.ts
++++ b/packages/protocol/src/index.ts
+@@ -501,10 +501,14 @@ export type GateFile = { target: string, base: string, };
+  */
+ export type GateDecision = { workspaceId: string, choice: GateChoice, files: Array<GateFile>, };
+ 
+-export type BufferGateEvent = { "kind": "asked", request: BufferGateRequest, } | { "kind": "withdrawn", id: string, };
++export type BufferGateEvent = { "kind": "probe", request: EditorBufferProbe, } | { "kind": "asked", request: BufferGateRequest, } | { "kind": "withdrawn", id: string, };
+ 
+ export type BufferGateRequest = { id: string, workspaceId: string, runId: string | null, files: Array<GateFile>, };
+ 
++export type EditorBufferProbe = { id: string, workspaceId: string, targets: Array<string>, };
++
++export type EditorProbeAnswer = { "kind": "checked", files: Array<GateFile>, } | { "kind": "otherOwner", target: string, };
++
+ /**
+  * 某个 Workspace 里此刻正被受管写入的文件（相对根目录）：从写入步开始（含等待未保存缓冲的选择）到它有结局。
+  * 文件树据此显示 busy 点，用户对这些文件的新建／重命名／删除先提示「durio 正在修改此文件」。
+@@ -875,6 +879,12 @@ export type QuitResourceState = "active" | "stopping" | "ended" | "unresolved";
+ 
+ export type QuitResource = { kind: QuitResourceKind, id: string, label: string, workspaceRoot: string | null, state: QuitResourceState, detail: string, };
+ 
++/**
++ * 用户只在本轮退出确定结束时放弃的缓冲，由其 Workspace 与真实目标共同标识。
++ * `revision` 为编辑器最后确认已持久的修订；None 表示它没有这份草稿。
++ */
++export type QuitDiscard = { workspaceId: string, target: string, revision: number | null, };
++
+ /**
+  * id 只属于本次退出；所有确认与取消都必须匹配，旧请求不能作用于下一次退出。
+  */
+diff --git a/scripts/fake-upstream/fake-model.mjs b/scripts/fake-upstream/fake-model.mjs
+index f3145cfa..f4ca32ee 100644
+--- a/scripts/fake-upstream/fake-model.mjs
++++ b/scripts/fake-upstream/fake-model.mjs
+@@ -47,6 +47,13 @@ const has =
+   (output) =>
+     parts.every((part) => output.includes(part));
+ 
++const GATED_WRITE = {
++  tool: 'write',
++  args: { path: 'durio-marker.txt', content: 'WRITTEN_BY_DURIO\n' },
++  accepts: () => true,
++  reply: 'SYNTHETIC_GATED_WRITE_DONE',
++};
++
+ /**
+  * 票 61：在 Workspace 里建立并修改一个小项目（write → edit → read → ls → grep → find → bash），每步核对 Pi 收到的
+  * 实际结果；链尾回复 SYNTHETIC_PROJECT_DONE。edit 改写 write 写下的内容，read 必须读到改写后的文本。
+@@ -96,12 +103,8 @@ const FILE_SCENARIOS = {
+     reply: outsideReply,
+   },
+   // 覆盖写入一个文件（测试事先为它留下未保存的缓冲，宿主写入前门控）。
+-  'gated-write': {
+-    tool: 'write',
+-    args: { path: 'durio-marker.txt', content: 'WRITTEN_BY_DURIO\n' },
+-    accepts: () => true,
+-    reply: 'SYNTHETIC_GATED_WRITE_DONE',
+-  },
++  'gated-write': GATED_WRITE,
++  'held-gated-write': { ...GATED_WRITE, held: true },
+   // 读取用户消息里 `durio-path=<路径>` 给出的路径（到引号或反斜杠为止，路径放在消息末尾）；任何结果都接受，最终回复原样带回
+   // Pi 收到的结果，供比较不同磁盘状态下模型看到的是否相同。
+   'read-path': {

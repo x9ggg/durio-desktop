@@ -1,0 +1,22 @@
+{
+  "node": {
+    "file": "/private/tmp/d51q1/source/apps/desktop/sidecars/node/bin/node",
+    "sha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+    "version": "v26.13.0"
+  },
+  "packages": {
+    "pi-ai": {
+      "fileCount": 847,
+      "location": "/private/tmp/d51q1/source/node_modules/.pnpm/@earendil-works+pi-ai@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signatur_5a97c116d6a080130e267883e2ee03d2/node_modules/@earendil-works/pi-ai",
+      "treeSha256": "dbed115a0f80e363d2de97a205548c993dc855c8626adeb4d3c25aef99a0b8e3",
+      "version": "1.4.0"
+    },
+    "pi-coding-agent": {
+      "fileCount": 1284,
+      "location": "/private/tmp/d51q1/source/node_modules/.pnpm/@earendil-works+pi-coding-agent@1.4.0_@aws-sdk+credential-provider-node@3.972.92_@smithy+signature-v4@5.7.5_ws@8.22.1/node_modules/@earendil-works/pi-coding-agent",
+      "treeSha256": "c8f209580eebd78b9f9995f2abcb2eecbb9114ce975775abfee8093911b3924d",
+      "version": "1.4.0"
+    }
+  },
+  "pnpmLockSha256": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6"
+}

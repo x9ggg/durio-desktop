@@ -1,0 +1,990 @@
+TAP version 13
+# Subtest: coalesced same-path reopen replaces the previous model for w1
+ok 1 - coalesced same-path reopen replaces the previous model for w1
+  ---
+  duration_ms: 3.032416
+  type: 'test'
+  ...
+# Subtest: coalesced same-path reopen replaces the previous model for w2
+ok 2 - coalesced same-path reopen replaces the previous model for w2
+  ---
+  duration_ms: 0.223459
+  type: 'test'
+  ...
+# Subtest: a save waiting for drop cannot approve a same-owner reopened buffer
+ok 3 - a save waiting for drop cannot approve a same-owner reopened buffer
+  ---
+  duration_ms: 0.822458
+  type: 'test'
+  ...
+# Subtest: a save waiting for check cannot approve a same-owner reopened buffer
+ok 4 - a save waiting for check cannot approve a same-owner reopened buffer
+  ---
+  duration_ms: 0.363459
+  type: 'test'
+  ...
+# Subtest: restoring a draft after close replaces the old model and ignores its late loaded report
+ok 5 - restoring a draft after close replaces the old model and ignores its late loaded report
+  ---
+  duration_ms: 2.381958
+  type: 'test'
+  ...
+# Subtest: saving still succeeds when its own disk check reloads the saved buffer
+ok 6 - saving still succeeds when its own disk check reloads the saved buffer
+  ---
+  duration_ms: 0.422084
+  type: 'test'
+  ...
+# Subtest: renaming onto a recently closed path replaces the old destination model
+ok 7 - renaming onto a recently closed path replaces the old destination model
+  ---
+  duration_ms: 1.320375
+  type: 'test'
+  ...
+# Subtest: switching Workspace keeps the original owner when persisting and discarding an existing buffer
+ok 8 - switching Workspace keeps the original owner when persisting and discarding an existing buffer
+  ---
+  duration_ms: 1.346917
+  type: 'test'
+  ...
+# Subtest: a late draft acknowledgement cannot mark a new buffer at the same path as drafted
+ok 9 - a late draft acknowledgement cannot mark a new buffer at the same path as drafted
+  ---
+  duration_ms: 10.807666
+  type: 'test'
+  ...
+# Subtest: queued draft operations keep their accepted owner and file instance after replacement at the same path
+ok 10 - queued draft operations keep their accepted owner and file instance after replacement at the same path
+  ---
+  duration_ms: 0.58325
+  type: 'test'
+  ...
+# Subtest: an old close decision cannot remove a replacement buffer owned by another Workspace when model marks match
+ok 11 - an old close decision cannot remove a replacement buffer owned by another Workspace when model marks match
+  ---
+  duration_ms: 0.301208
+  type: 'test'
+  ...
+# Subtest: a rename serializes old draft cleanup after the accepted put and before the new-path draft
+ok 12 - a rename serializes old draft cleanup after the accepted put and before the new-path draft
+  ---
+  duration_ms: 0.343208
+  type: 'test'
+  ...
+# Subtest: prepareQuit waits for old-path draft work after save as has already replaced the visible tab
+ok 13 - prepareQuit waits for old-path draft work after save as has already replaced the visible tab
+  ---
+  duration_ms: 0.45625
+  type: 'test'
+  ...
+# Subtest: a completed old-path draft deletion failure remains part of the final quit barrier until a real retry succeeds
+ok 14 - a completed old-path draft deletion failure remains part of the final quit barrier until a real retry succeeds
+  ---
+  duration_ms: 0.225
+  type: 'test'
+  ...
+# Subtest: quit keeps the original Workspace recovery owner and preserves the actual outside-Workspace save refusal
+not ok 15 - quit keeps the original Workspace recovery owner and preserves the actual outside-Workspace save refusal
+  ---
+  duration_ms: 1.217042
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/apps/desktop/src/bufferView.test.ts:491:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+    +     revision: 1,
+          target: '/ws/a.ts',
+          workspaceId: 'w1'
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      workspaceId: 'w1'
+      target: '/ws/a.ts'
+  actual:
+    0:
+      workspaceId: 'w1'
+      target: '/ws/a.ts'
+      revision: 1
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/apps/desktop/src/bufferView.test.ts:521:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a late save cannot change the base or delete the draft of a new Workspace buffer at the same path
+ok 16 - a late save cannot change the base or delete the draft of a new Workspace buffer at the same path
+  ---
+  duration_ms: 0.178833
+  type: 'test'
+  ...
+# Subtest: a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice
+ok 17 - a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice
+  ---
+  duration_ms: 0.172625
+  type: 'test'
+  ...
+# Subtest: new edits made while save as is pending keep their original buffer and recovery draft
+ok 18 - new edits made while save as is pending keep their original buffer and recovery draft
+  ---
+  duration_ms: 0.14925
+  type: 'test'
+  ...
+# Subtest: save as into the selected Workspace captures its owner before deleting the old draft
+ok 19 - save as into the selected Workspace captures its owner before deleting the old draft
+  ---
+  duration_ms: 0.144625
+  type: 'test'
+  ...
+# Subtest: a clean tab changed on disk is read again quietly and says so briefly
+ok 20 - a clean tab changed on disk is read again quietly and says so briefly
+  ---
+  duration_ms: 0.178792
+  type: 'test'
+  ...
+# Subtest: a dirty tab changed on disk keeps the buffer and offers compare, replace or save as
+ok 21 - a dirty tab changed on disk keeps the buffer and offers compare, replace or save as
+  ---
+  duration_ms: 0.173958
+  type: 'test'
+  ...
+# Subtest: only tabs at or under the changed paths are checked, and other workspaces are ignored
+ok 22 - only tabs at or under the changed paths are checked, and other workspaces are ignored
+  ---
+  duration_ms: 0.103916
+  type: 'test'
+  ...
+# Subtest: a file deleted on disk keeps its tab and content, and can be recreated or saved as
+ok 23 - a file deleted on disk keeps its tab and content, and can be recreated or saved as
+  ---
+  duration_ms: 0.163125
+  type: 'test'
+  ...
+# Subtest: a resync checks every open tab: no event is not proof that nothing changed
+ok 24 - a resync checks every open tab: no event is not proof that nothing changed
+  ---
+  duration_ms: 0.16275
+  type: 'test'
+  ...
+# Subtest: when the disk is back at the base version the external mark goes away
+ok 25 - when the disk is back at the base version the external mark goes away
+  ---
+  duration_ms: 0.136625
+  type: 'test'
+  ...
+# Subtest: a check answered while the tab is saving is not applied, and the tab is checked again after the save
+ok 26 - a check answered while the tab is saving is not applied, and the tab is checked again after the save
+  ---
+  duration_ms: 0.159583
+  type: 'test'
+  ...
+# Subtest: compare reads the disk version for a side-by-side view; overwriting uses the version that was compared
+ok 27 - compare reads the disk version for a side-by-side view; overwriting uses the version that was compared
+  ---
+  duration_ms: 0.236208
+  type: 'test'
+  ...
+# Subtest: replacing with the disk version reloads the tab and forgets its draft
+ok 28 - replacing with the disk version reloads the tab and forgets its draft
+  ---
+  duration_ms: 0.267583
+  type: 'test'
+  ...
+# Subtest: save as never overwrites: an existing target is reported and the tab is unchanged
+ok 29 - save as never overwrites: an existing target is reported and the tab is unchanged
+  ---
+  duration_ms: 0.198
+  type: 'test'
+  ...
+# Subtest: save as moves the buffer to the new file and leaves the original on disk alone
+ok 30 - save as moves the buffer to the new file and leaves the original on disk alone
+  ---
+  duration_ms: 0.131833
+  type: 'test'
+  ...
+# Subtest: quit confirmation protects real buffers before stopping and again before the final host exit
+ok 31 - quit confirmation protects real buffers before stopping and again before the final host exit
+  ---
+  duration_ms: 0.464958
+  type: 'test'
+  ...
+# Subtest: the final quit barrier cancels a delayed draft and suppresses new debounce writes until returning
+ok 32 - the final quit barrier cancels a delayed draft and suppresses new debounce writes until returning
+  ---
+  duration_ms: 3.975375
+  type: 'test'
+  ...
+# Subtest: pending quit leaves the real buffer usable and requires a second explicit force choice
+ok 33 - pending quit leaves the real buffer usable and requires a second explicit force choice
+  ---
+  duration_ms: 0.541125
+  type: 'test'
+  ...
+# Subtest: force is only a second choice after unresolved stop
+ok 34 - force is only a second choice after unresolved stop
+  ---
+  duration_ms: 0.108
+  type: 'test'
+  ...
+# Subtest: committing or exiting cannot be canceled through a stale UI action
+ok 35 - committing or exiting cannot be canceled through a stale UI action
+  ---
+  duration_ms: 0.132542
+  type: 'test'
+  ...
+# Subtest: a pending cancellation invalidates the earlier confirm before its acknowledgement
+ok 36 - a pending cancellation invalidates the earlier confirm before its acknowledgement
+  ---
+  duration_ms: 0.641375
+  type: 'test'
+  ...
+# Subtest: duplicate quit confirmation during an ongoing stop does not issue a second host stop
+ok 37 - duplicate quit confirmation during an ongoing stop does not issue a second host stop
+  ---
+  duration_ms: 0.813875
+  type: 'test'
+  ...
+# Subtest: cancel during resource stop ignores its late ready result and never commits the host exit
+ok 38 - cancel during resource stop ignores its late ready result and never commits the host exit
+  ---
+  duration_ms: 1.839541
+  type: 'test'
+  ...
+# Subtest: quit snapshots and late actions cannot move a newer authoritative attempt backwards
+ok 39 - quit snapshots and late actions cannot move a newer authoritative attempt backwards
+  ---
+  duration_ms: 0.765291
+  type: 'test'
+  ...
+# Subtest: a refused quit command restores editing and a pending attempt cannot be confirmed twice
+ok 40 - a refused quit command restores editing and a pending attempt cannot be confirmed twice
+  ---
+  duration_ms: 0.21825
+  type: 'test'
+  ...
+# Subtest: a refused quit cancellation stays visible without an unhandled rejection or a stale acknowledgement
+ok 41 - a refused quit cancellation stays visible without an unhandled rejection or a stale acknowledgement
+  ---
+  duration_ms: 0.229292
+  type: 'test'
+  ...
+# Subtest: a quit save handles the current snapshot without closing the buffer before the app exits
+ok 42 - a quit save handles the current snapshot without closing the buffer before the app exits
+  ---
+  duration_ms: 0.150875
+  type: 'test'
+  ...
+# Subtest: final quit waits for an earlier draft write without deleting it while quit can still be canceled
+ok 43 - final quit waits for an earlier draft write without deleting it while quit can still be canceled
+  ---
+  duration_ms: 1.359292
+  type: 'test'
+  ...
+# Subtest: a newer edit makes an in-flight quit save require another decision
+ok 44 - a newer edit makes an in-flight quit save require another decision
+  ---
+  duration_ms: 0.470792
+  type: 'test'
+  ...
+# Subtest: an explicit quit discard does not require writing the discarded content as a new draft
+ok 45 - an explicit quit discard does not require writing the discarded content as a new draft
+  ---
+  duration_ms: 0.266167
+  type: 'test'
+  ...
+# Subtest: quit buffer approvals expire on new content, model generations, attempts, and cancellation
+ok 46 - quit buffer approvals expire on new content, model generations, attempts, and cancellation
+  ---
+  duration_ms: 0.222875
+  type: 'test'
+  ...
+# Subtest: cancelled quit buffer work cannot approve a later attempt
+ok 47 - cancelled quit buffer work cannot approve a later attempt
+  ---
+  duration_ms: 1.618583
+  type: 'test'
+  ...
+# Subtest: the final quit buffer barrier refuses to proceed after an in-flight draft fails or the buffer changes
+ok 48 - the final quit buffer barrier refuses to proceed after an in-flight draft fails or the buffer changes
+  ---
+  duration_ms: 1.04775
+  type: 'test'
+  ...
+# Subtest: a draft already being written cannot return after the buffer has been saved
+ok 49 - a draft already being written cannot return after the buffer has been saved
+  ---
+  duration_ms: 0.434167
+  type: 'test'
+  ...
+# Subtest: an edit made while the close choice is saving remains open for another decision
+ok 50 - an edit made while the close choice is saving remains open for another decision
+  ---
+  duration_ms: 0.184625
+  type: 'test'
+  ...
+# Subtest: saving an older revision keeps the newer draft already committed during the save
+ok 51 - saving an older revision keeps the newer draft already committed during the save
+  ---
+  duration_ms: 0.148792
+  type: 'test'
+  ...
+# Subtest: a draft deletion failure keeps the buffer open for either explicit close choice
+ok 52 - a draft deletion failure keeps the buffer open for either explicit close choice
+  ---
+  duration_ms: 0.226083
+  type: 'test'
+  ...
+# Subtest: an edit made while a close discard waits for draft deletion needs another decision
+ok 53 - an edit made while a close discard waits for draft deletion needs another decision
+  ---
+  duration_ms: 1.82175
+  type: 'test'
+  ...
+# Subtest: an older close save cannot remove a different model created while it was waiting
+ok 54 - an older close save cannot remove a different model created while it was waiting
+  ---
+  duration_ms: 0.320416
+  type: 'test'
+  ...
+# Subtest: an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved
+ok 55 - an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved
+  ---
+  duration_ms: 0.176667
+  type: 'test'
+  ...
+# Subtest: undoing back to the saved text drops the draft; a clean tab never writes one
+ok 56 - undoing back to the saved text drops the draft; a clean tab never writes one
+  ---
+  duration_ms: 0.110208
+  type: 'test'
+  ...
+# Subtest: a draft that cannot be kept is reported: the buffer would not survive a forced exit
+ok 57 - a draft that cannot be kept is reported: the buffer would not survive a forced exit
+  ---
+  duration_ms: 0.152042
+  type: 'test'
+  ...
+# Subtest: a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material
+ok 58 - a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material
+  ---
+  duration_ms: 0.228291
+  type: 'test'
+  ...
+# Subtest: discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question
+ok 59 - discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question
+  ---
+  duration_ms: 0.135458
+  type: 'test'
+  ...
+# Subtest: after a forced exit, drafts come back as unsaved recovered tabs without writing the disk
+ok 60 - after a forced exit, drafts come back as unsaved recovered tabs without writing the disk
+  ---
+  duration_ms: 0.197583
+  type: 'test'
+  ...
+# Subtest: damaged or unreadable recovery material is shown, not silently skipped
+ok 61 - damaged or unreadable recovery material is shown, not silently skipped
+  ---
+  duration_ms: 0.184625
+  type: 'test'
+  ...
+# Subtest: without unsaved buffers a task is sent without asking
+ok 62 - without unsaved buffers a task is sent without asking
+  ---
+  duration_ms: 0.055417
+  type: 'test'
+  ...
+# Subtest: with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing
+ok 63 - with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing
+  ---
+  duration_ms: 0.123084
+  type: 'test'
+  ...
+# Subtest: using only the disk version sends, keeps the buffer and keeps saying the task did not include it
+ok 64 - using only the disk version sends, keeps the buffer and keeps saying the task did not include it
+  ---
+  duration_ms: 0.165792
+  type: 'test'
+  ...
+# Subtest: saving before sending saves every unsaved buffer under the recorded decision
+ok 65 - saving before sending saves every unsaved buffer under the recorded decision
+  ---
+  duration_ms: 0.168709
+  type: 'test'
+  ...
+# Subtest: a save that fails before sending does not send and keeps the gate open with the reason
+ok 66 - a save that fails before sending does not send and keeps the gate open with the reason
+  ---
+  duration_ms: 0.108625
+  type: 'test'
+  ...
+# Subtest: a decision that cannot be recorded sends nothing and saves nothing
+ok 67 - a decision that cannot be recorded sends nothing and saves nothing
+  ---
+  duration_ms: 0.085625
+  type: 'test'
+  ...
+# Subtest: sending in a Workspace gates only its own buffers and records no other Workspace files
+ok 68 - sending in a Workspace gates only its own buffers and records no other Workspace files
+  ---
+  duration_ms: 0.109125
+  type: 'test'
+  ...
+# Subtest: a send decision answered after changing Workspace neither saves old files nor sends into the new selection
+ok 69 - a send decision answered after changing Workspace neither saves old files nor sends into the new selection
+  ---
+  duration_ms: 0.106959
+  type: 'test'
+  ...
+# Subtest: a send choice cannot approve a newly reopened buffer while an earlier file is being saved
+ok 70 - a send choice cannot approve a newly reopened buffer while an earlier file is being saved
+  ---
+  duration_ms: 1.253208
+  type: 'test'
+  ...
+# Subtest: save-as from a send gate cannot record another Workspace buffer as a current-Workspace decision
+ok 71 - save-as from a send gate cannot record another Workspace buffer as a current-Workspace decision
+  ---
+  duration_ms: 0.115208
+  type: 'test'
+  ...
+# Subtest: a host write over an unsaved buffer waits for the user and never chooses on its own
+ok 72 - a host write over an unsaved buffer waits for the user and never chooses on its own
+  ---
+  duration_ms: 0.174875
+  type: 'test'
+  ...
+# Subtest: save and continue saves under the request before answering; a failed save does not answer
+ok 73 - save and continue saves under the request before answering; a failed save does not answer
+  ---
+  duration_ms: 0.312292
+  type: 'test'
+  ...
+# Subtest: discarding reloads the buffer from disk before answering; writing first keeps the buffer
+ok 74 - discarding reloads the buffer from disk before answering; writing first keeps the buffer
+  ---
+  duration_ms: 0.102
+  type: 'test'
+  ...
+# Subtest: a host gate for one Workspace cannot save or discard a buffer owned by another Workspace
+ok 75 - a host gate for one Workspace cannot save or discard a buffer owned by another Workspace
+  ---
+  duration_ms: 0.089209
+  type: 'test'
+  ...
+# Subtest: changing Workspace during a host-gate save stops before saving another buffer or answering the old request
+ok 76 - changing Workspace during a host-gate save stops before saving another buffer or answering the old request
+  ---
+  duration_ms: 0.140458
+  type: 'test'
+  ...
+# Subtest: a disk check from an old Workspace cannot reload a new owner buffer at the same path and base
+ok 77 - a disk check from an old Workspace cannot reload a new owner buffer at the same path and base
+  ---
+  duration_ms: 0.10125
+  type: 'test'
+  ...
+# Subtest: a withdrawn host write closes its question
+ok 78 - a withdrawn host write closes its question
+  ---
+  duration_ms: 0.061
+  type: 'test'
+  ...
+# Subtest: the watch state says when external changes are only found on save and resync
+ok 79 - the watch state says when external changes are only found on save and resync
+  ---
+  duration_ms: 0.127334
+  type: 'test'
+  ...
+# Subtest: a task waiting at the gate is sent only after a choice that allows it
+ok 80 - a task waiting at the gate is sent only after a choice that allows it
+  ---
+  duration_ms: 0.199792
+  type: 'test'
+  ...
+# Subtest: the gate decision that let a task through is handed to the send, and none without a gate
+ok 81 - the gate decision that let a task through is handed to the send, and none without a gate
+  ---
+  duration_ms: 0.140583
+  type: 'test'
+  ...
+# Subtest: a workspace change restores its drafts and then follows the watch state, or says the watch failed
+ok 82 - a workspace change restores its drafts and then follows the watch state, or says the watch failed
+  ---
+  duration_ms: 0.197417
+  type: 'test'
+  ...
+# Subtest: save as from the send gate is recorded as that choice for that file
+ok 83 - save as from the send gate is recorded as that choice for that file
+  ---
+  duration_ms: 0.110708
+  type: 'test'
+  ...
+# Subtest: every save-as outcome other than saved has its own message and keeps the buffer
+ok 84 - every save-as outcome other than saved has its own message and keeps the buffer
+  ---
+  duration_ms: 0.538792
+  type: 'test'
+  ...
+# Subtest: a path now leading elsewhere or a file that cannot be read is marked, and only save as is offered
+ok 85 - a path now leading elsewhere or a file that cannot be read is marked, and only save as is offered
+  ---
+  duration_ms: 0.206333
+  type: 'test'
+  ...
+# Subtest: compare and workspace keys give the components only what they render
+ok 86 - compare and workspace keys give the components only what they render
+  ---
+  duration_ms: 0.140709
+  type: 'test'
+  ...
+# Subtest: a recovered tab that is saved forgets its draft; duplicate and excess drafts do not add tabs
+ok 87 - a recovered tab that is saved forgets its draft; duplicate and excess drafts do not add tabs
+  ---
+  duration_ms: 0.337125
+  type: 'test'
+  ...
+# Subtest: an event naming the link a tab was opened through checks that tab
+ok 88 - an event naming the link a tab was opened through checks that tab
+  ---
+  duration_ms: 0.116875
+  type: 'test'
+  ...
+# Subtest: a check answer that arrives after the tab started saving or moved to a new base is not applied
+ok 89 - a check answer that arrives after the tab started saving or moved to a new base is not applied
+  ---
+  duration_ms: 0.215334
+  type: 'test'
+  ...
+# Subtest: drafts are only kept for editable tabs of the current workspace
+ok 90 - drafts are only kept for editable tabs of the current workspace
+  ---
+  duration_ms: 0.154666
+  type: 'test'
+  ...
+# Subtest: saving as the path of another open tab replaces that tab, and closes a comparison of the moved tab
+ok 91 - saving as the path of another open tab replaces that tab, and closes a comparison of the moved tab
+  ---
+  duration_ms: 0.177375
+  type: 'test'
+  ...
+# Subtest: navigating opens the file and moves the cursor to the position, again on each navigation
+ok 92 - navigating opens the file and moves the cursor to the position, again on each navigation
+  ---
+  duration_ms: 0.169708
+  type: 'test'
+  ...
+# Subtest: navigating to an open tab checks the disk again first
+ok 93 - navigating to an open tab checks the disk again first
+  ---
+  duration_ms: 0.094667
+  type: 'test'
+  ...
+# Subtest: opening from the tree without a position checks an open tab again and leaves the cursor where it was
+ok 94 - opening from the tree without a position checks an open tab again and leaves the cursor where it was
+  ---
+  duration_ms: 0.082625
+  type: 'test'
+  ...
+# Subtest: a search result whose file changed since the search says the position may be off
+ok 95 - a search result whose file changed since the search says the position may be off
+  ---
+  duration_ms: 0.13525
+  type: 'test'
+  ...
+# Subtest: a file that cannot be opened is explained and nothing is revealed
+ok 96 - a file that cannot be opened is explained and nothing is revealed
+  ---
+  duration_ms: 0.06425
+  type: 'test'
+  ...
+# Subtest: renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved
+ok 97 - renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved
+  ---
+  duration_ms: 0.379708
+  type: 'test'
+  ...
+# Subtest: a delayed rename redraft cannot persist an old snapshot into a new Workspace buffer at the destination
+ok 98 - a delayed rename redraft cannot persist an old snapshot into a new Workspace buffer at the destination
+  ---
+  duration_ms: 3.541833
+  type: 'test'
+  ...
+# Subtest: a rename elsewhere or of a sibling with a common prefix leaves tabs alone
+ok 99 - a rename elsewhere or of a sibling with a common prefix leaves tabs alone
+  ---
+  duration_ms: 0.172333
+  type: 'test'
+  ...
+# Subtest: deleting in the tree marks open tabs at or under it as deleted and keeps their content
+ok 100 - deleting in the tree marks open tabs at or under it as deleted and keeps their content
+  ---
+  duration_ms: 0.285375
+  type: 'test'
+  ...
+# Subtest: the tabs with unsaved changes at or under a path are named before deleting it
+ok 101 - the tabs with unsaved changes at or under a path are named before deleting it
+  ---
+  duration_ms: 0.179958
+  type: 'test'
+  ...
+# Subtest: the editor reveals a navigation once, and only while its tab is shown
+ok 102 - the editor reveals a navigation once, and only while its tab is shown
+  ---
+  duration_ms: 0.064125
+  type: 'test'
+  ...
+# Subtest: navigation opens as text only when asked, and reveals nothing when the tab limit refuses the file
+ok 103 - navigation opens as text only when asked, and reveals nothing when the tab limit refuses the file
+  ---
+  duration_ms: 0.547125
+  type: 'test'
+  ...
+# Subtest: a pending rename redraft stays before a later edit at its destination
+ok 104 - a pending rename redraft stays before a later edit at its destination
+  ---
+  duration_ms: 3.444958
+  type: 'test'
+  ...
+# Subtest: a pending rename redraft stays before a later discard at its destination
+not ok 105 - a pending rename redraft stays before a later discard at its destination
+  ---
+  duration_ms: 2.507375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/apps/desktop/src/bufferView.test.ts:2448:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+    +     revision: 2,
+          target: '/ws/new.ts',
+          workspaceId: 'w1'
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      workspaceId: 'w1'
+      target: '/ws/new.ts'
+  actual:
+    0:
+      workspaceId: 'w1'
+      target: '/ws/new.ts'
+      revision: 2
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/apps/desktop/src/bufferView.test.ts:2496:14)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an opened file becomes the active tab with the content the host read
+ok 106 - an opened file becomes the active tab with the content the host read
+  ---
+  duration_ms: 1.713625
+  type: 'test'
+  ...
+# Subtest: an open answered after leaving and returning to its Workspace does not replace the current selection
+ok 107 - an open answered after leaving and returning to its Workspace does not replace the current selection
+  ---
+  duration_ms: 0.397542
+  type: 'test'
+  ...
+# Subtest: opening the same file again, even through another path, switches to its tab and keeps the buffer
+ok 108 - opening the same file again, even through another path, switches to its tab and keeps the buffer
+  ---
+  duration_ms: 0.210792
+  type: 'test'
+  ...
+# Subtest: a refused open leaves the tabs as they were and says why
+ok 109 - a refused open leaves the tabs as they were and says why
+  ---
+  duration_ms: 0.3105
+  type: 'test'
+  ...
+# Subtest: an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again
+ok 110 - an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again
+  ---
+  duration_ms: 0.120459
+  type: 'test'
+  ...
+# Subtest: a save sends the buffer with the version it is based on and then shows the disk version it wrote
+ok 111 - a save sends the buffer with the version it is based on and then shows the disk version it wrote
+  ---
+  duration_ms: 1.41925
+  type: 'test'
+  ...
+# Subtest: a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading
+ok 112 - a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading
+  ---
+  duration_ms: 0.542958
+  type: 'test'
+  ...
+# Subtest: reloading replaces the buffer with what the disk holds now
+ok 113 - reloading replaces the buffer with what the disk holds now
+  ---
+  duration_ms: 0.233959
+  type: 'test'
+  ...
+# Subtest: write failures, refusals and host errors are never shown as saved
+ok 114 - write failures, refusals and host errors are never shown as saved
+  ---
+  duration_ms: 0.568292
+  type: 'test'
+  ...
+# Subtest: read-only and binary tabs are never sent to the host to save
+ok 115 - read-only and binary tabs are never sent to the host to save
+  ---
+  duration_ms: 0.110083
+  type: 'test'
+  ...
+# Subtest: closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved
+ok 116 - closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved
+  ---
+  duration_ms: 1.342333
+  type: 'test'
+  ...
+# Subtest: a binary tab can be reopened as read-only text in place
+ok 117 - a binary tab can be reopened as read-only text in place
+  ---
+  duration_ms: 0.149416
+  type: 'test'
+  ...
+# Subtest: no more than the tab limit are open; the next one is refused with a notice
+ok 118 - no more than the tab limit are open; the next one is refused with a notice
+  ---
+  duration_ms: 0.679584
+  type: 'test'
+  ...
+# Subtest: the language comes from the file name, and only local language features are claimed
+ok 119 - the language comes from the file name, and only local language features are claimed
+  ---
+  duration_ms: 0.215
+  type: 'test'
+  ...
+# Subtest: the status bar names the encoding, line ending, disk version and whether the buffer is saved
+ok 120 - the status bar names the encoding, line ending, disk version and whether the buffer is saved
+  ---
+  duration_ms: 0.147083
+  type: 'test'
+  ...
+# Subtest: problems are labelled as local editor diagnostics without project type checking
+ok 121 - problems are labelled as local editor diagnostics without project type checking
+  ---
+  duration_ms: 0.147208
+  type: 'test'
+  ...
+# Subtest: the tab strip names each file, marks the active and the unsaved ones and labels the close button
+ok 122 - the tab strip names each file, marks the active and the unsaved ones and labels the close button
+  ---
+  duration_ms: 0.143458
+  type: 'test'
+  ...
+# Subtest: the file header says where the file is, how it was reached, what can be done and what went wrong
+ok 123 - the file header says where the file is, how it was reached, what can be done and what went wrong
+  ---
+  duration_ms: 0.2315
+  type: 'test'
+  ...
+# Subtest: the card for an image previews it and the card for other binary files offers read-only text
+ok 124 - the card for an image previews it and the card for other binary files offers read-only text
+  ---
+  duration_ms: 0.094416
+  type: 'test'
+  ...
+# Subtest: models are made for each new text tab or new content and released for closed or non-text tabs
+ok 125 - models are made for each new text tab or new content and released for closed or non-text tabs
+  ---
+  duration_ms: 0.22575
+  type: 'test'
+  ...
+# Subtest: the editor shows the active text tab, read-only when the host said so, and hides for other tabs
+ok 126 - the editor shows the active text tab, read-only when the host said so, and hides for other tabs
+  ---
+  duration_ms: 0.145667
+  type: 'test'
+  ...
+# Subtest: every refusal, file problem and read-only reason has its own message
+ok 127 - every refusal, file problem and read-only reason has its own message
+  ---
+  duration_ms: 0.212916
+  type: 'test'
+  ...
+# Subtest: a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why
+ok 128 - a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why
+  ---
+  duration_ms: 0.1235
+  type: 'test'
+  ...
+# Subtest: the status bar says when a save is in flight and when binary content is shown as text
+ok 129 - the status bar says when a save is in flight and when binary content is shown as text
+  ---
+  duration_ms: 0.128375
+  type: 'test'
+  ...
+# Subtest: sizes switch units exactly at a kibibyte and a mebibyte
+ok 130 - sizes switch units exactly at a kibibyte and a mebibyte
+  ---
+  duration_ms: 0.052083
+  type: 'test'
+  ...
+# Subtest: only a permission failure suggests checking permissions in Finder
+ok 131 - only a permission failure suggests checking permissions in Finder
+  ---
+  duration_ms: 0.084333
+  type: 'test'
+  ...
+# Subtest: dotfiles and languages without a display name are still recognised
+ok 132 - dotfiles and languages without a display name are still recognised
+  ---
+  duration_ms: 0.047875
+  type: 'test'
+  ...
+# Subtest: before the model reports in, the status bar and header use the line ending the host read
+ok 133 - before the model reports in, the status bar and header use the line ending the host read
+  ---
+  duration_ms: 0.098291
+  type: 'test'
+  ...
+# Subtest: opening is never left in progress, whatever the outcome
+ok 134 - opening is never left in progress, whatever the outcome
+  ---
+  duration_ms: 0.139875
+  type: 'test'
+  ...
+# Subtest: a save that is not possible reports false, and a successful one says it was saved
+ok 135 - a save that is not possible reports false, and a successful one says it was saved
+  ---
+  duration_ms: 0.156542
+  type: 'test'
+  ...
+# Subtest: closing the active tab in the middle makes the next one active, closing another keeps the active one
+ok 136 - closing the active tab in the middle makes the next one active, closing another keeps the active one
+  ---
+  duration_ms: 0.10375
+  type: 'test'
+  ...
+# Subtest: overwriting is only possible after a conflict that named the disk version
+ok 137 - overwriting is only possible after a conflict that named the disk version
+  ---
+  duration_ms: 0.066875
+  type: 'test'
+  ...
+# Subtest: a delayed old model edit cannot initialize or dirty the same-path reopened buffer
+ok 138 - a delayed old model edit cannot initialize or dirty the same-path reopened buffer
+  ---
+  duration_ms: 3.255083
+  type: 'test'
+  ...
+# Subtest: a snapshot taken before model synchronization cannot save old bytes through the reopened tab
+ok 139 - a snapshot taken before model synchronization cannot save old bytes through the reopened tab
+  ---
+  duration_ms: 0.672459
+  type: 'test'
+  ...
+# Subtest: an old displayed model selection cannot be attached with the reopened file version
+ok 140 - an old displayed model selection cannot be attached with the reopened file version
+  ---
+  duration_ms: 0.354334
+  type: 'test'
+  ...
+# Subtest: an old model snapshot cannot discard a new dirty buffer through the close dialog
+ok 141 - an old model snapshot cannot discard a new dirty buffer through the close dialog
+  ---
+  duration_ms: 0.409625
+  type: 'test'
+  ...
+# Subtest: model replacement cancels the old draft timer and ignores edits from the disposed model
+ok 142 - model replacement cancels the old draft timer and ignores edits from the disposed model
+  ---
+  duration_ms: 3.144584
+  type: 'test'
+  ...
+# Subtest: an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer
+ok 143 - an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer
+  ---
+  duration_ms: 0.344458
+  type: 'test'
+  ...
+# Subtest: a tree move cannot carry text from an obsolete model into the fresh buffer
+ok 144 - a tree move cannot carry text from an obsolete model into the fresh buffer
+  ---
+  duration_ms: 0.3065
+  type: 'test'
+  ...
+# Subtest: quit decisions and the final barrier reject snapshots from a replaced Monaco model
+ok 145 - quit decisions and the final barrier reject snapshots from a replaced Monaco model
+  ---
+  duration_ms: 0.446708
+  type: 'test'
+  ...
+# Subtest: a rejected final command keeps the actual Monaco barrier while the Host remains committing
+ok 146 - a rejected final command keeps the actual Monaco barrier while the Host remains committing
+  ---
+  duration_ms: 0.818292
+  type: 'test'
+  ...
+# Subtest: canceling quit from review preserves the existing draft before another debounce can run
+ok 147 - canceling quit from review preserves the existing draft before another debounce can run
+  ---
+  duration_ms: 1.324917
+  type: 'test'
+  ...
+# Subtest: canceling quit from pending preserves the existing draft before another debounce can run
+ok 148 - canceling quit from pending preserves the existing draft before another debounce can run
+  ---
+  duration_ms: 0.624
+  type: 'test'
+  ...
+# Subtest: a host probe follows the dirty model owner across Workspace switches without waiting for a draft
+ok 149 - a host probe follows the dirty model owner across Workspace switches without waiting for a draft
+  ---
+  duration_ms: 0.4875
+  type: 'test'
+  ...
+1..149
+# tests 149
+# suites 0
+# pass 147
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 821.124167
+# start of coverage report
+# --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# file                         | line % | branch % | funcs % | uncovered lines
+# --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# apps                         |        |          |         | 
+#  desktop                     |        |          |         | 
+#   src                        |        |          |         | 
+#    approvalView.ts           |  35.71 |   100.00 |    0.00 | 40-63 65-78 80-82 85-94 97-108 112-113 117-125 127-138 142-144 148-156 163-167 171-185 189-191 195-203 206-210
+#    draftDelay.ts             | 100.00 |    92.31 |  100.00 | 
+#    editorView.ts             |  99.15 |    94.80 |   99.07 | 174 405-406 564 1360-1366 1401-1402
+#    fileTreeView.ts           |  38.14 |   100.00 |    0.00 | 85-123 127-133 135-148 150-155 157-161 169-173 176-180 182-185 187-197 199-205 214-220 223-240 246-247 250-251 254-266 269-276 282-294 297-306 309-311 315-316 319-327 332-349 351-361 363-372 379-381 385-389 408-413 415-445 447-451
+#    fixtures                  |        |          |         | 
+#     monaco.fixture.ts        |  97.83 |   100.00 |   90.00 | 25-26
+#     monacoBinding.fixture.ts | 100.00 |   100.00 |  100.00 | 
+#    font.ts                   | 100.00 |   100.00 |  100.00 | 
+#    monacoBinding.ts          |  85.61 |    92.59 |   82.22 | 34 63 110 137-159 214-220 240-245
+#    pauseView.ts              |  44.05 |   100.00 |    0.00 | 13-21 28-31 35-41 50-56 62-63 65-67 69-80 82-84
+#    quitController.ts         | 100.00 |    95.31 |  100.00 | 
+#    recoveryReleaseView.ts    |  26.00 |   100.00 |    0.00 | 4-6 10-18 21-31 34-35 39-50
+#    runView.ts                |  40.97 |   100.00 |    0.00 | 46-58 77-97 99-103 106-109 113-118 131-133 140-142 154-155 159-164 168-170 173-178 182-188 192-197 201-202 206-216 220-224 227-231 234-238 242-256 259-263 269-280 284-285 295-303 305-308 310-313 315-319 322-325 328-339 342-347 354-376 380-382 389-407 422-436 439-442 444-447 454-472 479-490 500-501 504-515
+#    turnContextView.ts        |  65.63 |    53.33 |   26.67 | 23-25 28-29 34-35 65-67 93-97 114-117 119-137 141-155 159-160
+#    workspaceView.ts          |  44.07 |    22.22 |   12.50 | 23 25 27 29 31 33 35 40-45 62-75 79-94 107-120 126-127 131-145 153-177
+# --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# all files                    |  73.04 |    93.56 |   70.09 | 
+# --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# end of coverage report
