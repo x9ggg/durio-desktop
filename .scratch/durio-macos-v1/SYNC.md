@@ -952,3 +952,7 @@ Spec 3–5、Standards 3 的修复从 `5d049b58` 普通快进至 `d0126703`，�
 ## 票 51／73 缓冲与退出草稿修复整合（2026-11-07）
 
 Spec 6 从来源 `6c3bd019`（产品 `51298c75`）本地整合至 `codex/p1-remaining`。复用正确平台组合的普通 hook、定向 LLVM 和窄变异。历史串用产物按原限制留档。51／73 保持 open，待 q2 隔离原生补验和受影响独立复审。GitHub 恢复后同步重开、修复与整合记录，保留历史验收和首次失败。见[整合报告](integrations/51-review-buffers-2026-11-07/README.md)。
+
+## 票 67／68 Verification 证据边界修复整合（2026-11-07）
+
+Spec 9、Standards 5–7 从来源 `f6508c1a`（产品 `3febaaad`）本地整合至 `codex/p1-remaining`。最终组合复用 85 项 LLVM 通过与普通完整 hook，实际 Desktop／Supervisor 平台库链接已绑定。历史 Node 定向回执及首次 LLVM 编译失败按原范围归档。67／68 保持 open，待受影响独立复审。恢复 GitHub 后同步重开、修复与整合记录，保留原关闭记录和首轮失败。见[整合报告](integrations/67-68-review-evidence-2026-11-07/README.md)。

@@ -9,7 +9,7 @@
 | tool-dispatch | 57, 61 | Spec 2：最终 ToolCall 派发重新核对批准对象 | 待修复 |
 | buffers | 51, 73 | Spec 6：未持久脏状态门控及退出承诺前保留持久草稿 | 已实现并[本地整合](../../../integrations/51-review-buffers-2026-11-07/README.md)。正确平台普通 hook、受影响 LLVM 和窄变异通过。q2 guard 已完成，打包前空间守卫拒绝。两票仍 open，待原生补验与受影响独立复审 |
 | model | 69, 70, 71 | Spec 7–8；Standards 4：凭证轮换与最终发送顺序、HTTP redirect 重发/采集 | repair70_review_send_boundary 实施；7个真实业务RED/1正控，308首fixture INVALID保留；M39预留在M38之后 |
-| verification | 67, 68 | Spec 9；Standards 5–7：工具链有效性、精确命令、Required skip 失效与输入边界 | repair67_review_verification 实施；Rust真实7RED/4正控、85项LLVM GREEN，Node17GREEN；后续结果率查询改动待定向及hook |
+| verification | 67, 68 | Spec 9；Standards 5–7：工具链有效性、精确命令、Required skip 失效与输入边界 | 已实现并[本地整合](../../../integrations/67-68-review-evidence-2026-11-07/README.md)。正确平台组合 85 项 LLVM 与普通完整 hook 通过。两票仍 open，待受影响独立复审 |
 | prices | 75 | Standards 8：发送后同毫秒修订不得重估 | 待修复 |
 | tier-a | 74 | Standards 9–10：完整资源清单和安全临时下载 | 已实现并[本地整合](../../../integrations/74-review-assets-2026-11-07/README.md)，待受影响复审；74 仍 open |
 

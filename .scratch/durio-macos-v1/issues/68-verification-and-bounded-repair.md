@@ -11,7 +11,7 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Sync: pending（追加固定候选评审、重开、修复及本地整合，保留既有交付历史）
 Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -126,3 +126,7 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 ## 评审修复验证（2026-11-07）
 
 产品提交 `3febaaadfcb3d71f1766295cd732d5d9be2c9945` 修复 Spec 9、Standards 5–7。真实入口取得 7 项业务 RED 与 85 项组合 GREEN，实际平台库链接身份已核对，普通 `pnpm check` 通过。旧检查记录保留，当前结论按精确命令、可核实的工具与输入、当前必需性重算。保持 open，待最终整合及独立复审。[交付与证据](../deliveries/67-68-review-evidence-2026-11-07/RESULT.md)。
+
+## 评审修复本地整合（2026-11-07）
+
+产品 `3febaaad` 与来源 `f6508c1a` 已进入 `codex/p1-remaining`。VerifyReport 与任务结果率重判当前工具链身份、精确命令和必需性。同路径替换或重新登记会使旧证据失效，含 skip 的历史补充证据升为必需后保留原历史但当前未验证。 本票保持 open，待受影响独立复审。组合检查、历史证据边界及同步待办见[整合报告](../integrations/67-68-review-evidence-2026-11-07/README.md)。

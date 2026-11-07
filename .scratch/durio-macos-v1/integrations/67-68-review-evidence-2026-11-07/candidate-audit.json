@@ -1,0 +1,104 @@
+{
+  "phase": "prepare",
+  "integrationBefore": {
+    "head": "0f0e1d95cf9ebe92d4ae667ee737dc145328c02c",
+    "tree": "3d6a2ab8d06968d58e404531e2d9e258a329d50a"
+  },
+  "source": {
+    "head": "f6508c1a70f96d5033809caaa3831599ea87978d",
+    "tree": "5ef1ae8d1485b8822387ff6100fee54aa8f1afbf"
+  },
+  "testedProduct": {
+    "head": "3febaaadfcb3d71f1766295cd732d5d9be2c9945",
+    "tree": "d424d26a4c988ca6fcbcd47e21d8a9c92d0def15",
+    "paths": 374,
+    "pathGitBlobAndSha256Manifest": "c7146a5570671fcc56bd26a5fa93cccc6bd3ed1affd943649e020cd8107e7d48",
+    "incomingPaths": 15
+  },
+  "verifiedArchive": {
+    "paths": 145,
+    "bytes": 1738296,
+    "sourcePermissions": {
+      "0o644": 92,
+      "0o600": 50,
+      "0o755": 3
+    },
+    "permissionsRestoredInThisPhase": 0,
+    "pathGitBlobPermissionLengthAndSha256Manifest": "e98924eaef66786d23bacc0cc6560ab1711d3e69fe7759105dd0f32f801ecc4e"
+  },
+  "scope": {
+    "preservedSpecificationPaths": [
+      ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md",
+      ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md",
+      "docs/acceptance/stages/p0.md",
+      "docs/acceptance/stages/p1.md",
+      "docs/acceptance/stages/p2.md",
+      "docs/acceptance/stages/p3.md",
+      "docs/acceptance/stages/p4.md"
+    ],
+    "eighteenRowMappingSha256": "72031fa2c4fd1c09a50f878f643abc0d53526d0a524b42c3e8d4d6f87687c4a2",
+    "otherExistingArchiveChanges": 0
+  },
+  "receiptAudit": {
+    "receipts": 12,
+    "rawPlanStdoutStderr": 36,
+    "verdictByDirectory": {
+      "coverage": "COMPILE_ERROR",
+      "coverage-2": "PASS",
+      "final-coverage": "PASS",
+      "mutant-base": "PASS",
+      "mutant-skip": "TEST_FAILED",
+      "node-green": "PASS",
+      "node-green-format": "PASS",
+      "node-mutant-trim": "TEST_FAILED",
+      "node-red": "TEST_FAILED",
+      "node-typecheck": "PASS",
+      "rust-pin-controls": "PASS",
+      "rust-red": "TEST_FAILED"
+    },
+    "finalCoverageInputs": 208,
+    "finalCoverageTests": 85,
+    "rustBusinessRed": 7,
+    "samePinControls": 4,
+    "nodeHistoricalInputDifferences": {
+      "node-green-format": [
+        "apps/desktop/src/EditorPanel.tsx",
+        "apps/desktop/src/QuitPanel.tsx",
+        "apps/desktop/src/bufferView.test.ts",
+        "apps/desktop/src/editorView.test.ts",
+        "apps/desktop/src/editorView.ts",
+        "apps/desktop/src/monacoBinding.test.ts",
+        "apps/desktop/src/monacoBinding.ts",
+        "apps/desktop/src/quitController.ts",
+        "packages/protocol/src/index.ts"
+      ],
+      "node-typecheck": [
+        "apps/desktop/src/EditorPanel.tsx",
+        "apps/desktop/src/QuitPanel.tsx",
+        "apps/desktop/src/bufferView.test.ts",
+        "apps/desktop/src/editorView.test.ts",
+        "apps/desktop/src/editorView.ts",
+        "apps/desktop/src/monacoBinding.test.ts",
+        "apps/desktop/src/monacoBinding.ts",
+        "apps/desktop/src/quitController.ts",
+        "packages/protocol/src/index.ts"
+      ]
+    }
+  },
+  "platformBinding": {
+    "final": {
+      "compilations": 6,
+      "desktopSha256": "428ddb4dd02e3388495b1269bbaf765b75703110d6f11d851c3dfe2621b3f0ae",
+      "supervisorSha256": "ec3201cace0c06c30ea34dce3fb5238c496e4b366d2723a701476e712f4f72ed"
+    },
+    "hook": {
+      "compilations": 10,
+      "desktopSha256": "9c9d5993f735439d8e3ada1d47522fa1fe13196414a3a5730ad51598d41ae5c7",
+      "supervisorSha256": "d6de3a3e325857a77fc8cd78ddbf4bf1d6a2de88a4ccd94c6fd567269a01b082"
+    }
+  },
+  "mutationsKilledBy": {
+    "node-mutant-trim": "an adjustment preserves exact command bytes, uses the version shown and needs a reason",
+    "mutant-skip": "run_manager::tests::verification::review_evidence::a_supplementary_skip_stays_historical_when_the_same_check_becomes_required"
+  }
+}
