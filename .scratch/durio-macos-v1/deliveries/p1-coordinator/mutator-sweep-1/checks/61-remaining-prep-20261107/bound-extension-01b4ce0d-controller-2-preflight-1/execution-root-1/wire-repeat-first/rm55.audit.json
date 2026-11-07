@@ -1,0 +1,720 @@
+{
+  "state": "RESOURCE_VALID",
+  "variant": "rm55",
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/rm55-1/receipt.json",
+  "receipt_sha256": "344da6c80cfef753cb6bbcae8e63bb3942d232daec95ee2ad04b5aafb7c94390",
+  "receipt_git": {
+    "head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+    "branch": "codex/p1-61-remaining-prep-20261107"
+  },
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "test_verdict": "TEST_FAILED",
+  "exact_fqn": "run_manager::tests::measurement_file_extension::a_duplicate_first_request_over_the_real_control_socket_does_not_restart_the_call",
+  "normal_command_complete": {
+    "measurement_61": "command_complete",
+    "fqn": "run_manager::tests::measurement_file_extension::a_duplicate_first_request_over_the_real_control_socket_does_not_restart_the_call",
+    "source_variant": "rm55",
+    "exit_code": 101,
+    "signals_sent": 0,
+    "authorization_sha256": "cf610b9854f4b275944ee882e53de1a69469f0bad35bdc74de2616e1d77ec6e9",
+    "authorization_unchanged": true,
+    "authorization_semantic_sha256": "5e261bfc82d577557e2761ded3ba03f61f8fdf9dbb8bd698a2c8ec17a2caba9b",
+    "semantic_scope_sha256": "ae28983f4f5af788cbc38d00f600184f9dfe03a1a50dc9058874fa565ae2549f",
+    "command_seconds": 30.131846750038676,
+    "elapsed_seconds": 31.615284917061217,
+    "captured_positive_pids": [
+      52550,
+      52823,
+      80343,
+      80376,
+      80809,
+      83259,
+      83332,
+      83333
+    ]
+  },
+  "resource_proof": {
+    "actual_execution_events": "[]",
+    "after_fx_shutdown": true,
+    "all_dispatched_file_commands_naturally_collected": true,
+    "all_runs_terminal": true,
+    "buffer_gates_released": true,
+    "case": "wire-repeat-first",
+    "expected_runs": 1,
+    "extra_pid_cleanup": false,
+    "file_process_identities_ended": [],
+    "gateway_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 83333,
+        "pid": 83333,
+        "started_micros": 1794022812532868
+      },
+      "role": "Gateway"
+    },
+    "natural_commands_ended_before_stop": true,
+    "natural_fixture_controls": {
+      "complete": true,
+      "fifo_releases": [],
+      "fifo_writers_closed": true,
+      "frame_lanes": {
+        "complete": true,
+        "enabled": true,
+        "state": {
+          "closed": false,
+          "lanes": [
+            {
+              "held": 0,
+              "injected": true,
+              "released": true,
+              "runId": "01a1b417-add1-775c-b37e-5c60eb57391e"
+            }
+          ]
+        }
+      },
+      "no_fixture_processes_created": true
+    },
+    "no_inflight_attempts": true,
+    "no_terminals": true,
+    "normal_release": {
+      "buffer_answers": [
+        {
+          "answer": "Err(\"这个写入请求已结束或不存在\")",
+          "id": "01a1b417-ae44-73b8-ba54-031bb1223ea4"
+        }
+      ],
+      "complete": true,
+      "normal_stop_requests": []
+    },
+    "owned_supervisor_identities_ended": [
+      {
+        "ended": true,
+        "initial": {
+          "group": 83332,
+          "pid": 83332,
+          "started_micros": 1794022812531529
+        },
+        "role": "Supervisor"
+      }
+    ],
+    "registered_fakes": {
+      "after_positive_pids": [],
+      "initial_identities": [],
+      "none_running": true
+    },
+    "resource_snapshot": {
+      "attempts": 1,
+      "runs": [
+        {
+          "id": "01a1b417-add1-775c-b37e-5c60eb57391e",
+          "status": {
+            "detail": "This operation was aborted",
+            "stage": "model",
+            "state": "failed"
+          }
+        }
+      ],
+      "tools_business_snapshot": [
+        {
+          "id": "01a1b417-ae43-72a4-bfe8-677233545c9f",
+          "state": {
+            "detail": "Provider 已请求停止，命令未执行",
+            "state": "notStarted"
+          },
+          "supervisor_pid": null
+        }
+      ]
+    },
+    "supervisor_tmp_empty": true,
+    "upstream_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 50803,
+        "pid": 83259,
+        "started_micros": 1794022812469703
+      },
+      "role": "FakeUpstream"
+    }
+  },
+  "business_snapshot": {
+    "case": "wire-repeat-first",
+    "details": [
+      {
+        "approvals": [],
+        "binding": {
+          "adapterVersion": "0.1.0",
+          "agentProvider": "pi-sdk",
+          "credentialSource": "环境变量 DURIO_FAKE_UPSTREAM_KEY",
+          "modelId": "fake-model",
+          "modelService": "fake-upstream (test)",
+          "modelSource": {
+            "kind": "environment"
+          },
+          "parameters": {
+            "limits": {
+              "contextWindow": 128000,
+              "maxOutputTokens": 16384,
+              "reasoning": false
+            },
+            "rulesVersion": null,
+            "source": "adapterDefault"
+          },
+          "protocol": "openai-responses",
+          "relayEndpoint": "http://127.0.0.1:58013/runs/01a1b417-add1-775c-b37e-5c60eb57391e/v1",
+          "sdkPackage": "@earendil-works/pi-coding-agent",
+          "sdkVersion": "1.4.0",
+          "serviceId": null,
+          "upstreamBaseUrl": "http://127.0.0.1:58010/v1"
+        },
+        "changeBatches": [],
+        "controls": [],
+        "modelRequests": [
+          {
+            "attempts": [
+              {
+                "attemptNo": 1,
+                "endedAt": 1794022813242,
+                "error": null,
+                "hasResponseRecord": true,
+                "httpStatus": 200,
+                "id": "01a1b417-ae2d-7669-b6cb-b3f000d5f18d",
+                "method": "POST",
+                "path": "/responses",
+                "recordedAt": 1794022813229,
+                "sentAt": 1794022813229,
+                "state": "completed",
+                "usage": {
+                  "finalReport": {
+                    "cachedInputTokens": 0,
+                    "inputTokens": 5,
+                    "outputTokens": 3,
+                    "raw": "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                    "reasoningTokens": 0,
+                    "source": "response.completed",
+                    "totalTokens": 8
+                  },
+                  "late": null,
+                  "snapshot": null
+                }
+              }
+            ],
+            "id": "01a1b417-ae2d-7669-b6cb-b3eff140c3e2",
+            "seq": 1,
+            "sourceToolCallIds": []
+          }
+        ],
+        "run": {
+          "acceptedAt": 1794022813137,
+          "endedAt": 1794022813284,
+          "id": "01a1b417-add1-775c-b37e-5c60eb57391e",
+          "input": "durio-fake:gated-write durio-measurement-mode=repeat-first",
+          "modelRequestCount": 1,
+          "output": null,
+          "pause": null,
+          "reconciledAt": null,
+          "sessionId": "01a1b417-add1-775c-b37e-5c61023ebde3",
+          "status": {
+            "detail": "This operation was aborted",
+            "stage": "model",
+            "state": "failed"
+          },
+          "stopRequest": null,
+          "taskId": "01a1b417-add1-775c-b37e-5c622cb6ae4d",
+          "traceGap": "文件动作登记失败：UNIQUE constraint failed: tool_step.tool_call_id, tool_step.step",
+          "turnId": "01a1b417-add1-775c-b37e-5c64646f94cf",
+          "turnSeq": 1,
+          "unsettledProcesses": 0,
+          "workspaceId": "01a1b417-ab33-7357-afc4-173554c15df6",
+          "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5"
+        },
+        "toolCalls": [
+          {
+            "access": [],
+            "collection": null,
+            "command": "write durio-marker.txt",
+            "endedAt": 1794022813280,
+            "executor": "executionSupervisor",
+            "grant": null,
+            "hostStop": null,
+            "id": "01a1b417-ae43-72a4-bfe8-677233545c9f",
+            "modelCallId": "call_synthetic_gated-write",
+            "outputBytes": null,
+            "processLeader": null,
+            "proposedBy": "01a1b417-ae2d-7669-b6cb-b3eff140c3e2",
+            "providerCallId": "call_synthetic_gated-write|fc_synthetic_1",
+            "requestedAt": 1794022813251,
+            "resultRequestId": null,
+            "seq": 1,
+            "state": {
+              "detail": "Provider 已请求停止，命令未执行",
+              "state": "notStarted"
+            },
+            "stopRequested": false,
+            "supervisorPid": null,
+            "tool": "write",
+            "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5"
+          }
+        ],
+        "turn": {
+          "context": [
+            {
+              "lines": null,
+              "ordinal": 1,
+              "path": "AGENTS.md",
+              "role": "instructionFile",
+              "state": {
+                "state": "absent"
+              },
+              "version": null
+            },
+            {
+              "lines": null,
+              "ordinal": 2,
+              "path": "CLAUDE.md",
+              "role": "instructionFile",
+              "state": {
+                "state": "absent"
+              },
+              "version": null
+            },
+            {
+              "lines": null,
+              "ordinal": 3,
+              "path": "package.json",
+              "role": "projectManifest",
+              "state": {
+                "state": "absent"
+              },
+              "version": null
+            },
+            {
+              "lines": null,
+              "ordinal": 4,
+              "path": null,
+              "role": "projectFacts",
+              "state": {
+                "bytes": 648,
+                "snapshot": "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f",
+                "state": "sent",
+                "truncated": false
+              },
+              "version": null
+            }
+          ],
+          "gateChoice": null,
+          "id": "01a1b417-add1-775c-b37e-5c64646f94cf"
+        }
+      }
+    ],
+    "facts": {
+      "actual_gate": {
+        "files": [
+          {
+            "base": "241349d53e17db38d72abe1413236ec85636015a1dd8e95c2c4b92da71dc6aba",
+            "target": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5/durio-marker.txt"
+          }
+        ],
+        "id": "01a1b417-ae44-73b8-ba54-031bb1223ea4",
+        "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+        "workspaceId": "01a1b417-ab33-7357-afc4-173554c15df6"
+      },
+      "disk_after": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")",
+      "disk_before": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")",
+      "normal_gate_answer": "Err(\"这个写入请求已结束或不存在\")",
+      "seen": "MeasurementReceive { key: (\"01a1b417-add1-775c-b37e-5c60eb57391e\", \"call_synthetic_gated-write|fc_synthetic_1\"), step: Some(0), accepted: Some(true) }",
+      "wire_scope": "explicit synthetic replay on actual control socket; not Pi-natural"
+    },
+    "file_request_frames": [
+      {
+        "event": {
+          "type": "started"
+        },
+        "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+        "seq": 1,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_gated-write|fc_synthetic_1",
+          "last": true,
+          "modelCallId": "call_synthetic_gated-write",
+          "op": {
+            "content": "WRITTEN_BY_DURIO\n",
+            "kind": "write",
+            "path": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5/durio-marker.txt"
+          },
+          "step": 0,
+          "tool": "write",
+          "type": "fileOpRequested"
+        },
+        "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+        "seq": 2,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_gated-write|fc_synthetic_1",
+          "last": true,
+          "modelCallId": "call_synthetic_gated-write",
+          "op": {
+            "content": "WRITTEN_BY_DURIO\n",
+            "kind": "write",
+            "path": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5/durio-marker.txt"
+          },
+          "step": 0,
+          "tool": "write",
+          "type": "fileOpRequested"
+        },
+        "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+        "seq": 3,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_gated-write|fc_synthetic_1",
+          "type": "toolExecCancelled"
+        },
+        "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+        "seq": 4,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "outcome": {
+            "detail": "This operation was aborted",
+            "kind": "failed",
+            "partialText": "",
+            "stage": "model"
+          },
+          "type": "finished"
+        },
+        "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+        "seq": 5,
+        "type": "runEvent"
+      }
+    ],
+    "run": {
+      "acceptedAt": 1794022813137,
+      "endedAt": 1794022813284,
+      "id": "01a1b417-add1-775c-b37e-5c60eb57391e",
+      "input": "durio-fake:gated-write durio-measurement-mode=repeat-first",
+      "modelRequestCount": 1,
+      "output": null,
+      "pause": null,
+      "reconciledAt": null,
+      "sessionId": "01a1b417-add1-775c-b37e-5c61023ebde3",
+      "status": {
+        "detail": "This operation was aborted",
+        "stage": "model",
+        "state": "failed"
+      },
+      "stopRequest": null,
+      "taskId": "01a1b417-add1-775c-b37e-5c622cb6ae4d",
+      "traceGap": "文件动作登记失败：UNIQUE constraint failed: tool_step.tool_call_id, tool_step.step",
+      "turnId": "01a1b417-add1-775c-b37e-5c64646f94cf",
+      "turnSeq": 1,
+      "unsettledProcesses": 0,
+      "workspaceId": "01a1b417-ab33-7357-afc4-173554c15df6",
+      "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5"
+    },
+    "runs": [
+      {
+        "acceptedAt": 1794022813137,
+        "endedAt": 1794022813284,
+        "id": "01a1b417-add1-775c-b37e-5c60eb57391e",
+        "input": "durio-fake:gated-write durio-measurement-mode=repeat-first",
+        "modelRequestCount": 1,
+        "output": null,
+        "pause": null,
+        "reconciledAt": null,
+        "sessionId": "01a1b417-add1-775c-b37e-5c61023ebde3",
+        "status": {
+          "detail": "This operation was aborted",
+          "stage": "model",
+          "state": "failed"
+        },
+        "stopRequest": null,
+        "taskId": "01a1b417-add1-775c-b37e-5c622cb6ae4d",
+        "traceGap": "文件动作登记失败：UNIQUE constraint failed: tool_step.tool_call_id, tool_step.step",
+        "turnId": "01a1b417-add1-775c-b37e-5c64646f94cf",
+        "turnSeq": 1,
+        "unsettledProcesses": 0,
+        "workspaceId": "01a1b417-ab33-7357-afc4-173554c15df6",
+        "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5"
+      }
+    ],
+    "wire_actor_journals": [
+      {
+        "first": {
+          "event": {
+            "callId": "call_synthetic_gated-write|fc_synthetic_1",
+            "last": true,
+            "modelCallId": "call_synthetic_gated-write",
+            "op": {
+              "content": "WRITTEN_BY_DURIO\n",
+              "kind": "write",
+              "path": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5/durio-marker.txt"
+            },
+            "step": 0,
+            "tool": "write",
+            "type": "fileOpRequested"
+          },
+          "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+          "seq": 2,
+          "type": "runEvent"
+        },
+        "held": [],
+        "holding": false,
+        "incoming": [
+          {
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 1,
+            "type": "runEventsAcked"
+          },
+          {
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 2,
+            "type": "runEventsAcked"
+          },
+          {
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 3,
+            "type": "runEventsAcked"
+          },
+          {
+            "reason": "Trace 无法继续可靠记录：文件动作登记失败：UNIQUE constraint failed: tool_step.tool_call_id, tool_step.step",
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "type": "abortRun"
+          },
+          {
+            "callId": "call_synthetic_gated-write|fc_synthetic_1",
+            "result": {
+              "detail": "文件动作登记失败：UNIQUE constraint failed: tool_step.tool_call_id, tool_step.step；记录不可靠，Run 已停止",
+              "kind": "failed"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "type": "toolExecFinished"
+          },
+          {
+            "callId": "call_synthetic_gated-write|fc_synthetic_1",
+            "result": {
+              "detail": "Provider 已请求停止，命令未执行",
+              "kind": "failed"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "type": "toolExecFinished"
+          },
+          {
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 4,
+            "type": "runEventsAcked"
+          },
+          {
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 5,
+            "type": "runEventsAcked"
+          }
+        ],
+        "injected": true,
+        "lastOriginal": 4,
+        "mappings": [
+          {
+            "original": 1,
+            "wire": 1
+          },
+          {
+            "original": 2,
+            "wire": 2
+          },
+          {
+            "original": 2,
+            "wire": 3
+          },
+          {
+            "original": 3,
+            "wire": 4
+          },
+          {
+            "original": 4,
+            "wire": 5
+          }
+        ],
+        "mode": "repeat-first",
+        "originals": [
+          {
+            "event": {
+              "type": "started"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 1,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_gated-write|fc_synthetic_1",
+              "last": true,
+              "modelCallId": "call_synthetic_gated-write",
+              "op": {
+                "content": "WRITTEN_BY_DURIO\n",
+                "kind": "write",
+                "path": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5/durio-marker.txt"
+              },
+              "step": 0,
+              "tool": "write",
+              "type": "fileOpRequested"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 2,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_gated-write|fc_synthetic_1",
+              "type": "toolExecCancelled"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 3,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "outcome": {
+                "detail": "This operation was aborted",
+                "kind": "failed",
+                "partialText": "",
+                "stage": "model"
+              },
+              "type": "finished"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 4,
+            "type": "runEvent"
+          }
+        ],
+        "released": false,
+        "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+        "sent": [
+          {
+            "event": {
+              "type": "started"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 1,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_gated-write|fc_synthetic_1",
+              "last": true,
+              "modelCallId": "call_synthetic_gated-write",
+              "op": {
+                "content": "WRITTEN_BY_DURIO\n",
+                "kind": "write",
+                "path": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5/durio-marker.txt"
+              },
+              "step": 0,
+              "tool": "write",
+              "type": "fileOpRequested"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 2,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_gated-write|fc_synthetic_1",
+              "last": true,
+              "modelCallId": "call_synthetic_gated-write",
+              "op": {
+                "content": "WRITTEN_BY_DURIO\n",
+                "kind": "write",
+                "path": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5/durio-marker.txt"
+              },
+              "step": 0,
+              "tool": "write",
+              "type": "fileOpRequested"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 3,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_gated-write|fc_synthetic_1",
+              "type": "toolExecCancelled"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 4,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "outcome": {
+                "detail": "This operation was aborted",
+                "kind": "failed",
+                "partialText": "",
+                "stage": "model"
+              },
+              "type": "finished"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 5,
+            "type": "runEvent"
+          }
+        ],
+        "shifted": 1,
+        "synthetic": [
+          {
+            "event": {
+              "callId": "call_synthetic_gated-write|fc_synthetic_1",
+              "last": true,
+              "modelCallId": "call_synthetic_gated-write",
+              "op": {
+                "content": "WRITTEN_BY_DURIO\n",
+                "kind": "write",
+                "path": "/private/tmp/d61n-_v0mb33y/.tmp4AYLB5/durio-marker.txt"
+              },
+              "step": 0,
+              "tool": "write",
+              "type": "fileOpRequested"
+            },
+            "runId": "01a1b417-add1-775c-b37e-5c60eb57391e",
+            "seq": 3,
+            "type": "runEvent"
+          }
+        ]
+      }
+    ]
+  },
+  "authorization": {
+    "state": "RAW_DYNAMIC_LEASE_AND_FIXED_SCOPE_VALIDATED",
+    "snapshot": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/rm55-1/root-authorization.json",
+      "sha256": "cf610b9854f4b275944ee882e53de1a69469f0bad35bdc74de2616e1d77ec6e9",
+      "bytes": 1087
+    },
+    "semantic_sha256": "5e261bfc82d577557e2761ded3ba03f61f8fdf9dbb8bd698a2c8ec17a2caba9b",
+    "fixed_scope_sha256": "ae28983f4f5af788cbc38d00f600184f9dfe03a1a50dc9058874fa565ae2549f",
+    "unchanged_through_normal_completion": true,
+    "only_ignored_semantic_fields": [
+      "window_id",
+      "issued_at_utc",
+      "expires_at_utc"
+    ]
+  },
+  "artifact": {
+    "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+    "sha256": "a977f5946c7dd77c1564581a89421c045712c31b65405ed0fb27576edf37ccea",
+    "fresh": false,
+    "device": 16777230,
+    "inode": 222401122,
+    "bytes": 73995184,
+    "mode": 493,
+    "owner_uid": 501,
+    "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+    "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+    "file_identity_unchanged_during_sha": true,
+    "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+  },
+  "limitation": "No K conclusion without project check:evidence compare and human failure-cause review; invalid, survived and failed originals remain."
+}

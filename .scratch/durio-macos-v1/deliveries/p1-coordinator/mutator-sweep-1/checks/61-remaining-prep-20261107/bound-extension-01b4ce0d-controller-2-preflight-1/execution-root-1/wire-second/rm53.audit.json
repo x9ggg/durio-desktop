@@ -1,0 +1,293 @@
+{
+  "state": "RESOURCE_VALID",
+  "variant": "rm53",
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/rm53-1/receipt.json",
+  "receipt_sha256": "532152a96b1efef1fa87061dcc4c2c69d057bd860990caf44db36b1bec9ed56c",
+  "receipt_git": {
+    "head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+    "branch": "codex/p1-61-remaining-prep-20261107"
+  },
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "test_verdict": "TEST_FAILED",
+  "exact_fqn": "run_manager::tests::measurement_file_remaining::the_real_pi_second_edit_step_is_consumed_before_stopping",
+  "normal_command_complete": {
+    "measurement_61": "command_complete",
+    "fqn": "run_manager::tests::measurement_file_remaining::the_real_pi_second_edit_step_is_consumed_before_stopping",
+    "source_variant": "rm53",
+    "exit_code": 101,
+    "signals_sent": 0,
+    "authorization_sha256": "a210ed91fa592d12ee36e38c7e8c62664a68b2c33004ac4fcc2a38a9b008585e",
+    "authorization_unchanged": true,
+    "authorization_semantic_sha256": "2a3415a00b50476f142691a986c34772c5df14cbe66fe7a6fdf8970621f66b69",
+    "semantic_scope_sha256": "6105da1bbc80d1f3508bb4ec244d8fdd42fab74532599489c19223cf09e5e579",
+    "command_seconds": 29.83200454094913,
+    "elapsed_seconds": 31.288039540988393,
+    "captured_positive_pids": [
+      54324,
+      54584,
+      82294,
+      82319,
+      82775,
+      83851,
+      83920,
+      83923,
+      84680
+    ]
+  },
+  "resource_proof": {
+    "actual_execution_events": "[MeasurementFileExecution { key: (\"01a1b413-6359-732b-97e3-724295ca4e0f\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), tool_call_id: \"01a1b413-63c3-71b9-ba70-e258bea70612\", step: Some((0, false)), command: \"exec /bin/cat -- '/private/tmp/d61n-_v0mb33y/.tmpanvlRa/durio-marker.txt'\", supervisor_pid: 84680, outcome: None }, MeasurementFileExecution { key: (\"01a1b413-6359-732b-97e3-724295ca4e0f\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), tool_call_id: \"01a1b413-63c3-71b9-ba70-e258bea70612\", step: Some((0, false)), command: \"exec /bin/cat -- '/private/tmp/d61n-_v0mb33y/.tmpanvlRa/durio-marker.txt'\", supervisor_pid: 84680, outcome: Some(Finished { exit: Some(Code { code: 0 }), output: \"DURIO_WORKSPACE_MARKER\\n\", collection: Collected { forced: false }, process: Some(ExecProcess { leader: 84681, started_micros: Some(1794022532043561) }) }) }]",
+    "after_fx_shutdown": true,
+    "all_dispatched_file_commands_naturally_collected": true,
+    "all_runs_terminal": true,
+    "buffer_gates_released": true,
+    "case": "wire-second",
+    "expected_runs": 1,
+    "extra_pid_cleanup": false,
+    "file_process_identities_ended": [
+      {
+        "ended": true,
+        "pid": 84681,
+        "started_micros": 1794022532043561
+      }
+    ],
+    "gateway_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 83923,
+        "pid": 83923,
+        "started_micros": 1794022531355443
+      },
+      "role": "Gateway"
+    },
+    "natural_commands_ended_before_stop": true,
+    "natural_fixture_controls": {
+      "complete": true,
+      "fifo_releases": [],
+      "fifo_writers_closed": true,
+      "frame_lanes": {
+        "complete": true,
+        "enabled": false
+      },
+      "no_fixture_processes_created": true
+    },
+    "no_inflight_attempts": true,
+    "no_terminals": true,
+    "normal_release": {
+      "buffer_answers": [],
+      "complete": true,
+      "normal_stop_requests": [
+        {
+          "answer": "Ok(Stopping { run: RunSummary { id: \"01a1b413-6359-732b-97e3-724295ca4e0f\", task_id: \"01a1b413-635a-74e8-a1b2-da77eb72be59\", session_id: \"01a1b413-635a-74e8-a1b2-da764ea12e51\", turn_id: \"01a1b413-635a-74e8-a1b2-da7910d9c06e\", turn_seq: 1, workspace_id: \"01a1b413-60d6-7027-83bb-a6253eba75ee\", workspace_root: \"/private/tmp/d61n-_v0mb33y/.tmpanvlRa\", input: \"durio-fake:edit-unmatched\", status: Running, output: None, trace_gap: None, accepted_at: 1794022531930, ended_at: None, model_request_count: 1, stop_request: Some(RunStopRequest { requested_at: 1794022532073, reason: \"用户请求停止\" }), unsettled_processes: 0, pause: None, reconciled_at: None } })",
+          "run_id": "01a1b413-6359-732b-97e3-724295ca4e0f"
+        }
+      ]
+    },
+    "owned_supervisor_identities_ended": [
+      {
+        "ended": true,
+        "initial": {
+          "group": 83920,
+          "pid": 83920,
+          "started_micros": 1794022531354069
+        },
+        "role": "Supervisor"
+      },
+      {
+        "ended": true,
+        "initial": {
+          "group": 84680,
+          "pid": 84680,
+          "started_micros": 1794022532036557
+        },
+        "role": "Supervisor"
+      }
+    ],
+    "registered_fakes": {
+      "after_positive_pids": [],
+      "initial_identities": [],
+      "none_running": true
+    },
+    "resource_snapshot": {
+      "attempts": 1,
+      "runs": [
+        {
+          "id": "01a1b413-6359-732b-97e3-724295ca4e0f",
+          "status": {
+            "detail": "Provider 未在 1 秒内确认停止，宿主已结束该 Run",
+            "state": "aborted"
+          }
+        }
+      ],
+      "tools_business_snapshot": [
+        {
+          "id": "01a1b413-63c3-71b9-ba70-e258bea70612",
+          "state": {
+            "detail": "Run 已结束，该 ToolCall 的后续步骤没有执行",
+            "state": "notStarted"
+          },
+          "supervisor_pid": 84680
+        }
+      ]
+    },
+    "supervisor_tmp_empty": true,
+    "upstream_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 52644,
+        "pid": 83851,
+        "started_micros": 1794022531288577
+      },
+      "role": "FakeUpstream"
+    }
+  },
+  "business_snapshot": {
+    "case": "wire-second",
+    "facts": {
+      "consumed": "MeasurementReceive { key: (\"01a1b413-6359-732b-97e3-724295ca4e0f\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), step: Some(1), accepted: Some(false) }",
+      "step0_records": "[Ok(ToolCallRecords { output: None, model_view: None })]"
+    },
+    "file_request_frames": [
+      {
+        "event": {
+          "type": "started"
+        },
+        "runId": "01a1b413-6359-732b-97e3-724295ca4e0f",
+        "seq": 1,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+          "last": false,
+          "modelCallId": "call_synthetic_edit-unmatched",
+          "op": {
+            "kind": "read",
+            "path": "/private/tmp/d61n-_v0mb33y/.tmpanvlRa/durio-marker.txt"
+          },
+          "step": 0,
+          "tool": "edit",
+          "type": "fileOpRequested"
+        },
+        "runId": "01a1b413-6359-732b-97e3-724295ca4e0f",
+        "seq": 2,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+          "last": true,
+          "modelCallId": "call_synthetic_edit-unmatched",
+          "op": {
+            "detail": "Could not find the exact text in durio-marker.txt. The old text must match exactly including all whitespace and newlines.",
+            "kind": "abandon"
+          },
+          "step": 1,
+          "tool": "edit",
+          "type": "fileOpRequested"
+        },
+        "runId": "01a1b413-6359-732b-97e3-724295ca4e0f",
+        "seq": 3,
+        "type": "runEvent"
+      }
+    ],
+    "run": {
+      "acceptedAt": 1794022531930,
+      "endedAt": null,
+      "id": "01a1b413-6359-732b-97e3-724295ca4e0f",
+      "input": "durio-fake:edit-unmatched",
+      "modelRequestCount": 1,
+      "output": null,
+      "pause": null,
+      "reconciledAt": null,
+      "sessionId": "01a1b413-635a-74e8-a1b2-da764ea12e51",
+      "status": {
+        "state": "running"
+      },
+      "stopRequest": null,
+      "taskId": "01a1b413-635a-74e8-a1b2-da77eb72be59",
+      "traceGap": null,
+      "turnId": "01a1b413-635a-74e8-a1b2-da7910d9c06e",
+      "turnSeq": 1,
+      "unsettledProcesses": 0,
+      "workspaceId": "01a1b413-60d6-7027-83bb-a6253eba75ee",
+      "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpanvlRa"
+    },
+    "tool_calls": [
+      {
+        "access": [],
+        "collection": null,
+        "command": "edit durio-marker.txt",
+        "endedAt": null,
+        "executor": "executionSupervisor",
+        "grant": {
+          "denied": [
+            "/private/tmp/d61n-_v0mb33y/.tmpe2zqNl",
+            "/private/tmp/d61n-_v0mb33y/.tmpe2zqNl/synthetic-account-home/Library/Keychains"
+          ],
+          "home": "/private/tmp/d61n-_v0mb33y/.tmpe2zqNl/synthetic-account-home",
+          "listen": [],
+          "machServices": [
+            "com.apple.trustd.agent",
+            "com.apple.FSEvents"
+          ],
+          "readOnly": [
+            "/private/tmp/d61n-_v0mb33y/.tmpsDAdPg/brew"
+          ],
+          "readWrite": [
+            "/private/tmp/d61n-_v0mb33y/.tmpanvlRa",
+            "/private/tmp/d61n-_v0mb33y/.tmpHZf3sR/home",
+            "/private/tmp/d61n-_v0mb33y/.tmpHZf3sR/tmp/01a1b413-6359-732b-97e3-724295ca4e0f"
+          ]
+        },
+        "hostStop": null,
+        "id": "01a1b413-63c3-71b9-ba70-e258bea70612",
+        "modelCallId": "call_synthetic_edit-unmatched",
+        "outputBytes": null,
+        "processLeader": 84681,
+        "proposedBy": "01a1b413-63b1-7077-a911-5129a2d3a7ab",
+        "providerCallId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+        "requestedAt": 1794022532035,
+        "resultRequestId": null,
+        "seq": 1,
+        "state": {
+          "state": "running"
+        },
+        "stopRequested": false,
+        "supervisorPid": 84680,
+        "tool": "edit",
+        "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpanvlRa"
+      }
+    ]
+  },
+  "authorization": {
+    "state": "RAW_DYNAMIC_LEASE_AND_FIXED_SCOPE_VALIDATED",
+    "snapshot": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/rm53-1/root-authorization.json",
+      "sha256": "a210ed91fa592d12ee36e38c7e8c62664a68b2c33004ac4fcc2a38a9b008585e",
+      "bytes": 1068
+    },
+    "semantic_sha256": "2a3415a00b50476f142691a986c34772c5df14cbe66fe7a6fdf8970621f66b69",
+    "fixed_scope_sha256": "6105da1bbc80d1f3508bb4ec244d8fdd42fab74532599489c19223cf09e5e579",
+    "unchanged_through_normal_completion": true,
+    "only_ignored_semantic_fields": [
+      "window_id",
+      "issued_at_utc",
+      "expires_at_utc"
+    ]
+  },
+  "artifact": {
+    "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+    "sha256": "053aa47379a6db7327e51ea60e30b63390aae94177bbc0242dcdfd30e8f5cdbb",
+    "fresh": false,
+    "device": 16777230,
+    "inode": 222399837,
+    "bytes": 73995184,
+    "mode": 493,
+    "owner_uid": 501,
+    "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+    "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+    "file_identity_unchanged_during_sha": true,
+    "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+  },
+  "limitation": "No K conclusion without project check:evidence compare and human failure-cause review; invalid, survived and failed originals remain."
+}

@@ -1,0 +1,7 @@
+{
+  "case": "wire-nonread-edit",
+  "runtime_authorized": false,
+  "sealed_false_binding_sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
+  "activated_binding_sha256": "7dec071838b7f6145c40bae6f5ff0476ef8c1d23d486adb6612e19eceff21812",
+  "raw_lease_unchanged_sha256": "eb91df11e51da819e4035a52f27ce7ae69b8fa0f51d73190f8ef69763759c394"
+}

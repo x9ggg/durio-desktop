@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/baseline-1/receipt.json",
+    "sha256": "c153bf0c26acfb8e3c207678c2e1aa57b93d6c27e5d7f4c388c23a571e4e49d2"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r41-1/receipt.json",
+    "sha256": "cfa4491a5f7554f9985d82d47ac66bb13f0eec31982d10d5f0a6bb0c3f622d19"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/pause.rs"
+  ],
+  "failureContains": [
+    "61 a recorded real FIFO read stays at its pause boundary before resume"
+  ],
+  "killedBy": [
+    "run_manager::tests::measurement_file_extension::a_real_fifo_read_result_waits_at_the_requested_pause_before_any_next_model_request"
+  ]
+}

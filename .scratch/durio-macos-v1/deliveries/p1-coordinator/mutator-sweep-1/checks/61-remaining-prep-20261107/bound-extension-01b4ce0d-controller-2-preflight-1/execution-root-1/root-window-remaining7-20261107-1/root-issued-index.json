@@ -1,0 +1,51 @@
+[
+  {
+    "case": "wire-output",
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/.measurement-61-v2-preflight-1/root-authorized-remaining7-20261107-1/wire-output.json",
+    "sha256": "85dd30fa9412abb13a553721a0e3d50a24c461972abcb301a4cb586e7c421ce3",
+    "scope_sha256": "2b95ef1b629ebc8a552c2277b594e63181e8bddecef1193c507b5a2f65fda93f",
+    "expires_at_utc": "2026-11-07T05:22:19.215041Z"
+  },
+  {
+    "case": "wire-overlap",
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/.measurement-61-v2-preflight-1/root-authorized-remaining7-20261107-1/wire-overlap.json",
+    "sha256": "2e1e327efc30572c2c633ce8c29f003a655a971507af10e14d003b14ca72cb12",
+    "scope_sha256": "3b76e71937128207e56d33305014376ab28f6ecf98f050e0782c1072ea302c88",
+    "expires_at_utc": "2026-11-07T05:22:19.215041Z"
+  },
+  {
+    "case": "F2-choice",
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/.measurement-61-v2-preflight-1/root-authorized-remaining7-20261107-1/F2-choice.json",
+    "sha256": "c0adb78fd85282a584a7256cf99337b19b9bb970d5647a3da232ff052a4cd9c9",
+    "scope_sha256": "c3915547c6792c8ddfbc8d088b5f460f0b56e4a55fd86a6b974d59cfe11dc521",
+    "expires_at_utc": "2026-11-07T05:22:19.215041Z"
+  },
+  {
+    "case": "wire-nonread-edit",
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/.measurement-61-v2-preflight-1/root-authorized-remaining7-20261107-1/wire-nonread-edit.json",
+    "sha256": "331af77d773b6a02487eb835e796457bd071676c80426c1d9b6b9cbad2988143",
+    "scope_sha256": "bbacf3f6e919fd23df472f40e1137bd8eb2c67acffb6d8dedf3b6d91e38e103e",
+    "expires_at_utc": "2026-11-07T05:22:19.215041Z"
+  },
+  {
+    "case": "F4-two-edit-runs",
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/.measurement-61-v2-preflight-1/root-authorized-remaining7-20261107-1/F4-two-edit-runs.json",
+    "sha256": "c19dbb9f00af4b79f846b52181802a87ef24ed8d30b2027c595757c0106db03c",
+    "scope_sha256": "11ae0514424df24f65ecda80b6088139f00c9e8748044fc0bf2440c02cb64850",
+    "expires_at_utc": "2026-11-07T05:22:19.215041Z"
+  },
+  {
+    "case": "F3-pause-result",
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/.measurement-61-v2-preflight-1/root-authorized-remaining7-20261107-1/F3-pause-result.json",
+    "sha256": "fe2b4b6048d9321e8401083f128cdc020cb440e4d6ae81d3816822f6d3b92843",
+    "scope_sha256": "2b34093658768fb63020aed9ceb16f9932ab07f1a819c4e47e4ea761401b8c56",
+    "expires_at_utc": "2026-11-07T05:22:19.215041Z"
+  },
+  {
+    "case": "F5-halted-edit-result",
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/.measurement-61-v2-preflight-1/root-authorized-remaining7-20261107-1/F5-halted-edit-result.json",
+    "sha256": "6357f87b8f9a1dc7195dfb73965aa7c077adae7ff3b398b86652b415dac95eb2",
+    "scope_sha256": "056e5a6f98011820a414efc546bb562fffd7e5961e3c1e103514437931d32b7d",
+    "expires_at_utc": "2026-11-07T05:22:19.215041Z"
+  }
+]

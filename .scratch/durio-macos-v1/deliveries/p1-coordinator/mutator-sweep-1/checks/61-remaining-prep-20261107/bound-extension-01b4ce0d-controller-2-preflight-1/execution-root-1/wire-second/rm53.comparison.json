@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/baseline-1/receipt.json",
+    "sha256": "ec978fc42742d1bb73e288db339ab536c2813a70be1c1f958f2c5b395f897232"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/rm53-1/receipt.json",
+    "sha256": "532152a96b1efef1fa87061dcc4c2c69d057bd860990caf44db36b1bec9ed56c"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "61 wire real second edit step is accepted after its first result"
+  ],
+  "killedBy": [
+    "run_manager::tests::measurement_file_remaining::the_real_pi_second_edit_step_is_consumed_before_stopping"
+  ]
+}

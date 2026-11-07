@@ -1,0 +1,10 @@
+{
+  "case": "F3-pause-result",
+  "runtime_authorized": true,
+  "worker_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+  "lease_sha256": "9c65b8fbe617e4416bf425fac023bffb4833f111e791a4e387595a968291ce58",
+  "semantic_sha256": "eada44999b7f3c5ca45a93d5cfafd98362039d1e6348a33ed022d32c20ee56d9",
+  "scope_sha256": "2b34093658768fb63020aed9ceb16f9932ab07f1a819c4e47e4ea761401b8c56",
+  "active_binding_sha256": "9882cb8dc12d1c01faf2d88f593e1865bf55746f694b942f2c92d0a4d7853c51",
+  "receipt_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0"
+}

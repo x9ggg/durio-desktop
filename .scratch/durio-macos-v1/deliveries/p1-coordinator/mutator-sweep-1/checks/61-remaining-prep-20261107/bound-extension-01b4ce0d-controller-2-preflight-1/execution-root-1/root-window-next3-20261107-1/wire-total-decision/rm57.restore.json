@@ -1,0 +1,14 @@
+{
+  "point": "rm57",
+  "case": "wire-total-decision",
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/run_manager.rs",
+  "mode": 420,
+  "before_sha256": "a09da56262d312499956f42cc37f7906041afba79e657a9c043ad635d902a07f",
+  "exact_baseline_bytes_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/window-evidence-1/run_manager.rs.baseline",
+  "state": "EXACT_BASELINE_BYTES_AND_MODES_RESTORED",
+  "source_files_verified": 339,
+  "baseline_pass_reference": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/baseline.audit.json",
+  "restored_test_reexecuted": false,
+  "after_sha256": "803ec403cea2e193a9f225ff273e0d3d73fce46eab77808bf5fcc71464664ac6",
+  "time_utc": "2026-11-07T03:44:20.932668+00:00"
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline-1/receipt.json",
+    "sha256": "15249a82716951e4a3d361eab57fcef19e848720ca6724ca5788aef0a190c360"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88-1/receipt.json",
+    "sha256": "626bb511b857186185da6558dc8ab60619781586b927a7671abbf17204fbbc74"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "61 wire Pi receives the recorded output of its actual read"
+  ],
+  "killedBy": [
+    "run_manager::tests::measurement_file_remaining::a_real_pi_read_fetches_its_recorded_output_over_the_gateway_socket"
+  ]
+}

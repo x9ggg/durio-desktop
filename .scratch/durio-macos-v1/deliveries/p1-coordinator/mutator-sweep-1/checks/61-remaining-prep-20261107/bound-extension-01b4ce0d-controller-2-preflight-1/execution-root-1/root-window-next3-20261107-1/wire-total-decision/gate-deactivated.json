@@ -1,0 +1,7 @@
+{
+  "case": "wire-total-decision",
+  "runtime_authorized": false,
+  "sealed_false_binding_sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
+  "activated_binding_sha256": "add99c8530a49cade27b2e5e4528eebf3bbde28e455a9598a06a3e41698546d6",
+  "raw_lease_unchanged_sha256": "ab8fb7be244a06c572700996c107c4ce7da5f4fb75e265e53f1eb6ab777cef4d"
+}

@@ -1,0 +1,19 @@
+{
+  "case": "F5-halted-edit-result",
+  "stage": "baseline",
+  "audit_state": "RESOURCE_VALID",
+  "test_verdict": "PASS",
+  "artifact_sha256": "e0048cfefb47216350dcc3853381607a68cdb4ba9555ee9200f5d3f9a8d60eac",
+  "business_facts": {
+    "real_nonlast_ending_callback_seen": true,
+    "records": "Ok(ToolCallRecords { output: None, model_view: None })",
+    "run_changed_after_stop": [
+      "01a1b438-5abd-706e-af71-d2cba96b7342",
+      "01a1b438-5abd-706e-af71-d2cba96b7342",
+      "01a1b438-5abd-706e-af71-d2cba96b7342",
+      "01a1b438-5abd-706e-af71-d2cba96b7342"
+    ]
+  },
+  "comparison_verdict": null,
+  "failure_diagnostic": null
+}

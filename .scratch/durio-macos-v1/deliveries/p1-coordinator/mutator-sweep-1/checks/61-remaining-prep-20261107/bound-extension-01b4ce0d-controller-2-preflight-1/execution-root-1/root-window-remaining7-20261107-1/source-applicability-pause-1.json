@@ -1,0 +1,768 @@
+{
+  "state": "FIRST_THREE_GROUPS_COMPLETE_WINDOW_RELEASED_AT_DISK_GATE",
+  "receipt_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+  "product_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "groups": {
+    "wire-output": {
+      "scope": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/scopes/wire-output.json",
+        "sha256": "2b95ef1b629ebc8a552c2277b594e63181e8bddecef1193c507b5a2f65fda93f",
+        "bytes": 860
+      },
+      "lease": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/root-authorization.raw.json",
+        "sha256": "85dd30fa9412abb13a553721a0e3d50a24c461972abcb301a4cb586e7c421ce3",
+        "bytes": 1084
+      },
+      "activation": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/gate-activated.json",
+        "sha256": "14f8131918c3aa5658545641899f8479a6f1bfea19dafd6fc591f0047ecf05aa",
+        "bytes": 537
+      },
+      "deactivation": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/gate-deactivated.json",
+        "sha256": "ac2e48bcd382740816f42256503030411d4911bb881c3e9ed365a260a0785731",
+        "bytes": 358
+      },
+      "false_binding": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/sealed-false-binding.json",
+        "sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
+        "bytes": 11658
+      },
+      "active_binding": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/activated-binding.json",
+        "sha256": "2d7a2877349f456aa5a75551d86489e5f02e9140ae97f83f20cf34f2832d3a30",
+        "bytes": 12062
+      },
+      "stages": {
+        "baseline": {
+          "receipt": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline-1/receipt.json",
+            "sha256": "15249a82716951e4a3d361eab57fcef19e848720ca6724ca5788aef0a190c360",
+            "bytes": 68033
+          },
+          "raw": {
+            "plan.json": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline-1/plan.json",
+              "sha256": "91fbdd07b014299f2ceb32ec71c7556795ac91f23131de5ec15a7187cf616f4f",
+              "bytes": 3275
+            },
+            "stdout.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline-1/stdout.txt",
+              "sha256": "72e51a539e39985460709c753cb2aa21114e659e7bbec55cb83eec6885c9d8f0",
+              "bytes": 379929
+            },
+            "stderr.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline-1/stderr.txt",
+              "sha256": "3d5e49cee602cf0a0e562783bdf3c0e6bfada18d13e019d36e0ffc7c546c6d7f",
+              "bytes": 428
+            }
+          },
+          "audit": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline.audit.json",
+            "sha256": "e0697494ef359cbb4155c6a5effa7977c68dcb2ef9b8b03d61386aff1a92b270",
+            "bytes": 11204
+          },
+          "lease_snapshot": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline-1/root-authorization.json",
+            "sha256": "85dd30fa9412abb13a553721a0e3d50a24c461972abcb301a4cb586e7c421ce3",
+            "bytes": 1084
+          },
+          "before_build_resource_observation": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/before-baseline.json",
+            "sha256": "112983f078fe5b036b23c830daed28a2a8793c0f15bea3de9ef75ad7852b7c3b",
+            "bytes": 901
+          },
+          "artifact": {
+            "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+            "sha256": "e0048cfefb47216350dcc3853381607a68cdb4ba9555ee9200f5d3f9a8d60eac",
+            "fresh": false,
+            "device": 16777230,
+            "inode": 222404212,
+            "bytes": 73995184,
+            "mode": 493,
+            "owner_uid": 501,
+            "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+            "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+            "file_identity_unchanged_during_sha": true,
+            "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+          },
+          "test_verdict": "PASS",
+          "business_facts": {
+            "actual_tool_records": "[Ok(ToolCallRecords { output: Some(\"DURIO_WORKSPACE_MARKER\\n\"), model_view: Some(ModelViewRecord { model_request_id: \"01a1b425-bd4a-7435-afa0-84bf621e2d1d\", attempt_id: \"01a1b425-bd4a-7435-afa0-84c02d5246bf\", output: \"DURIO_WORKSPACE_MARKER\\n\" }) })]",
+            "upstream_requests": 2
+          },
+          "trace_gap": null
+        },
+        "rm88": {
+          "receipt": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88-1/receipt.json",
+            "sha256": "626bb511b857186185da6558dc8ab60619781586b927a7671abbf17204fbbc74",
+            "bytes": 68043
+          },
+          "raw": {
+            "plan.json": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88-1/plan.json",
+              "sha256": "798acf9c65e888b8f937698bb2e9152e65011081373e69d10fe2d1282dee9d20",
+              "bytes": 3276
+            },
+            "stdout.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88-1/stdout.txt",
+              "sha256": "30ac5c4ed9b149431e13aca2c4ffa0b58835eb31e3a4460f35ee608201b4b256",
+              "bytes": 380532
+            },
+            "stderr.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88-1/stderr.txt",
+              "sha256": "d067b96b0cee86db7382c61cbd1327b6e903570e9f93922b69292485fe1fd815",
+              "bytes": 501
+            }
+          },
+          "audit": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88.audit.json",
+            "sha256": "7f989cb4d20876186e03d786f3fa99e867f7b4be1f76375de1f4a9682c8721bd",
+            "bytes": 11384
+          },
+          "lease_snapshot": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88-1/root-authorization.json",
+            "sha256": "85dd30fa9412abb13a553721a0e3d50a24c461972abcb301a4cb586e7c421ce3",
+            "bytes": 1084
+          },
+          "before_build_resource_observation": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/before-rm88.json",
+            "sha256": "3bd7280e39f4243935393de9f22678422840adff537e82a5f523032cfb26c06c",
+            "bytes": 896
+          },
+          "artifact": {
+            "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+            "sha256": "4af9e34727d50630251d54a8cf093ad1da20bb7bb28fb728bbc3a4b1a41be1b2",
+            "fresh": false,
+            "device": 16777230,
+            "inode": 222404509,
+            "bytes": 73995184,
+            "mode": 493,
+            "owner_uid": 501,
+            "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+            "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+            "file_identity_unchanged_during_sha": true,
+            "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+          },
+          "test_verdict": "TEST_FAILED",
+          "business_facts": {
+            "actual_tool_records": "[Ok(ToolCallRecords { output: Some(\"DURIO_WORKSPACE_MARKER\\n\"), model_view: None })]",
+            "upstream_requests": 1
+          },
+          "trace_gap": "工具结果没能完整交给 Provider（call_synthetic_read-path|fc_synthetic_1）：宿主拒绝读取：请求的 Blob 不是该 ToolCall 的输出",
+          "comparison": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88.comparison.json",
+            "sha256": "46f0c381afe239945ba229d5079ac7cb8c195b3c3d7f7cf36ddb708f4d78aad4",
+            "bytes": 1277
+          },
+          "apply": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/rm88.apply.json",
+            "sha256": "a741587141c3ef7ea8803b3f8cc1908ee1dda4d7889de22d1706feb10f194f26",
+            "bytes": 1155
+          },
+          "restore": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/rm88.restore.json",
+            "sha256": "15ab68899a464f7dfbd8609471ae34d3a265ea102ea84a1d1668d333af155ee2",
+            "bytes": 1223
+          }
+        },
+        "rm89": {
+          "receipt": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89-1/receipt.json",
+            "sha256": "0095744efddebea5161fa8bc805884830ae94dfdfa9540e5f0522926123b1517",
+            "bytes": 68043
+          },
+          "raw": {
+            "plan.json": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89-1/plan.json",
+              "sha256": "798acf9c65e888b8f937698bb2e9152e65011081373e69d10fe2d1282dee9d20",
+              "bytes": 3276
+            },
+            "stdout.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89-1/stdout.txt",
+              "sha256": "a4d0029c534cb795d7a5760d5d184363b0a13ea3f8a101732b8c749ba3e02e8c",
+              "bytes": 380531
+            },
+            "stderr.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89-1/stderr.txt",
+              "sha256": "6600a211bb0aacdf7e10b4be83bb06913f32bcf0f069fbfe1c14a26d3247d4e8",
+              "bytes": 501
+            }
+          },
+          "audit": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89.audit.json",
+            "sha256": "4cf3bf810ed5f971592a14c426f39cbccafaae396d50f1349ebf6fd7ce61121c",
+            "bytes": 11383
+          },
+          "lease_snapshot": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89-1/root-authorization.json",
+            "sha256": "85dd30fa9412abb13a553721a0e3d50a24c461972abcb301a4cb586e7c421ce3",
+            "bytes": 1084
+          },
+          "before_build_resource_observation": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/before-rm89.json",
+            "sha256": "4c47408f062f564c2e34236d61e25fe74d7e087ad14b5a116bcbdfe5c20e5815",
+            "bytes": 896
+          },
+          "artifact": {
+            "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+            "sha256": "d37f7ace807bb10a6f671e760e041d297d3babddf6630300f70d9c90efcd44b8",
+            "fresh": false,
+            "device": 16777230,
+            "inode": 222404723,
+            "bytes": 73995184,
+            "mode": 493,
+            "owner_uid": 501,
+            "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+            "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+            "file_identity_unchanged_during_sha": true,
+            "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+          },
+          "test_verdict": "TEST_FAILED",
+          "business_facts": {
+            "actual_tool_records": "[Ok(ToolCallRecords { output: Some(\"DURIO_WORKSPACE_MARKER\\n\"), model_view: None })]",
+            "upstream_requests": 1
+          },
+          "trace_gap": "工具结果没能完整交给 Provider（call_synthetic_read-path|fc_synthetic_1）：宿主拒绝读取：请求的 Blob 不是该 ToolCall 的输出",
+          "comparison": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89.comparison.json",
+            "sha256": "461aae4773229e62a2a5268b42c5f3514eaca84ce1ba21c24d330d7a5167b183",
+            "bytes": 1277
+          },
+          "apply": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/rm89.apply.json",
+            "sha256": "2a8c59fa87b7ea4cf06f24da3c1de1668733ee81b61d7037cc77e05d8371dae1",
+            "bytes": 1155
+          },
+          "restore": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-output/rm89.restore.json",
+            "sha256": "b9468ec02726d3a9ed228f095528085987423e3f8a61d50ddf058906d2bec216",
+            "bytes": 1223
+          }
+        }
+      }
+    },
+    "wire-overlap": {
+      "scope": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/scopes/wire-overlap.json",
+        "sha256": "3b76e71937128207e56d33305014376ab28f6ecf98f050e0782c1072ea302c88",
+        "bytes": 857
+      },
+      "lease": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-overlap/root-authorization.raw.json",
+        "sha256": "2e1e327efc30572c2c633ce8c29f003a655a971507af10e14d003b14ca72cb12",
+        "bytes": 1081
+      },
+      "activation": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-overlap/gate-activated.json",
+        "sha256": "8d64840e3a5656944e507287658981cf283a900dbe2412dbd70556e1e46d6740",
+        "bytes": 538
+      },
+      "deactivation": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-overlap/gate-deactivated.json",
+        "sha256": "89cf6e50c11c09ae473ad420b396d96d0a64fb654ae012943c87715e8f8f4662",
+        "bytes": 359
+      },
+      "false_binding": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-overlap/sealed-false-binding.json",
+        "sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
+        "bytes": 11658
+      },
+      "active_binding": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-overlap/activated-binding.json",
+        "sha256": "0d9d6dc31bd6fb077ad0e26f0280d8e2504b24f6876736e3041bc9638570620f",
+        "bytes": 12063
+      },
+      "stages": {
+        "baseline": {
+          "receipt": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/baseline-1/receipt.json",
+            "sha256": "6f1e6b541a7279639e487d0adee87c4e4f071f7e9a08679e246674786e503ca8",
+            "bytes": 68064
+          },
+          "raw": {
+            "plan.json": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/baseline-1/plan.json",
+              "sha256": "ee81ceb23bebf9d701a03690ef7971b786b361121d144392e321a433144ab0c5",
+              "bytes": 3295
+            },
+            "stdout.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/baseline-1/stdout.txt",
+              "sha256": "c756ad809b843c4f4222f83c3197a79def8f4ac9e4df0eb975be48cb2903a504",
+              "bytes": 390934
+            },
+            "stderr.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/baseline-1/stderr.txt",
+              "sha256": "f1628e81a08a5684fc29ba102b872140239885b6a87413e63cc3a63ce8a0951e",
+              "bytes": 428
+            }
+          },
+          "audit": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/baseline.audit.json",
+            "sha256": "70b25ee7f6ba67c3155044b0bedab9abe160431e2dde01c6fb99b06e71ade8e3",
+            "bytes": 30093
+          },
+          "lease_snapshot": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/baseline-1/root-authorization.json",
+            "sha256": "2e1e327efc30572c2c633ce8c29f003a655a971507af10e14d003b14ca72cb12",
+            "bytes": 1081
+          },
+          "before_build_resource_observation": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-overlap/before-baseline.json",
+            "sha256": "e00e37e05a77599825d3a5527f1e7e41d2be46823b9ca334664f8a8a1d8d4dff",
+            "bytes": 901
+          },
+          "artifact": {
+            "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+            "sha256": "e0048cfefb47216350dcc3853381607a68cdb4ba9555ee9200f5d3f9a8d60eac",
+            "fresh": false,
+            "device": 16777230,
+            "inode": 222404979,
+            "bytes": 73995184,
+            "mode": 493,
+            "owner_uid": 501,
+            "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+            "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+            "file_identity_unchanged_during_sha": true,
+            "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+          },
+          "test_verdict": "PASS",
+          "business_facts": {
+            "normal_resume": {
+              "outcome": {
+                "kind": "applied"
+              },
+              "run": {
+                "acceptedAt": 1794023979453,
+                "endedAt": null,
+                "id": "01a1b429-79bc-7746-8d54-83fa0326825f",
+                "input": "durio-fake:edit-unmatched durio-measurement-mode=overlap",
+                "modelRequestCount": 1,
+                "output": null,
+                "pause": null,
+                "reconciledAt": null,
+                "sessionId": "01a1b429-79bc-7746-8d54-83fb20dbe8d5",
+                "status": {
+                  "state": "running"
+                },
+                "stopRequest": null,
+                "taskId": "01a1b429-79bc-7746-8d54-83fc149cb8db",
+                "traceGap": null,
+                "turnId": "01a1b429-79bd-72ee-8e89-73f5c4baceff",
+                "turnSeq": 1,
+                "unsettledProcesses": 0,
+                "workspaceId": "01a1b429-7713-716a-9264-c0d8233b2508",
+                "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpXTI0Ry"
+              }
+            },
+            "seen": "MeasurementReceive { key: (\"01a1b429-79bc-7746-8d54-83fa0326825f\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), step: Some(1), accepted: Some(false) }",
+            "wire_scope": "explicit synthetic step1 before Pi's step0 reply; not Pi-natural"
+          },
+          "trace_gap": null
+        },
+        "r27": {
+          "receipt": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/receipt.json",
+            "sha256": "2a302950c8e9fb898357a0245d208517affb5c1fab2628553a8cd8107a9ca2f9",
+            "bytes": 68074
+          },
+          "raw": {
+            "plan.json": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/plan.json",
+              "sha256": "ef02f180ddd9557476dc374417d627eeeacd1f8fa094b2141cd504083e6b5b5e",
+              "bytes": 3296
+            },
+            "stdout.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/stdout.txt",
+              "sha256": "27e02f4e986a07c0e74f854af683efbe7b48a8b035db81c2cdab086ae66b51ad",
+              "bytes": 391048
+            },
+            "stderr.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/stderr.txt",
+              "sha256": "128a1862604ed623f538931dc698c4bc6433cf7bba22eff6ab2d1fffb319ea0d",
+              "bytes": 501
+            }
+          },
+          "audit": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27.audit.json",
+            "sha256": "bae3544f4beb2148ec74dec835f82dae80dd64111c38ec9b4d7b675f5102cb64",
+            "bytes": 29443
+          },
+          "lease_snapshot": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/root-authorization.json",
+            "sha256": "2e1e327efc30572c2c633ce8c29f003a655a971507af10e14d003b14ca72cb12",
+            "bytes": 1081
+          },
+          "before_build_resource_observation": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-overlap/before-r27.json",
+            "sha256": "f28b1fe90708f5b4abc8ff8c1c43a3de1872998aedc455968b1901e98c95494b",
+            "bytes": 895
+          },
+          "artifact": {
+            "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+            "sha256": "913fa1b4f125c1e04347f76e572c651c5ca9eef65798fb208843bbd18a4ea45a",
+            "fresh": false,
+            "device": 16777230,
+            "inode": 222405257,
+            "bytes": 73995184,
+            "mode": 493,
+            "owner_uid": 501,
+            "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+            "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+            "file_identity_unchanged_during_sha": true,
+            "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+          },
+          "test_verdict": "TEST_FAILED",
+          "business_facts": {
+            "normal_resume": {
+              "outcome": {
+                "kind": "applied"
+              },
+              "run": {
+                "acceptedAt": 1794024053751,
+                "endedAt": null,
+                "id": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+                "input": "durio-fake:edit-unmatched durio-measurement-mode=overlap",
+                "modelRequestCount": 1,
+                "output": null,
+                "pause": null,
+                "reconciledAt": null,
+                "sessionId": "01a1b42a-9bf7-706c-bd15-ac2afc806f74",
+                "status": {
+                  "state": "running"
+                },
+                "stopRequest": null,
+                "taskId": "01a1b42a-9bf7-706c-bd15-ac2b887107ad",
+                "traceGap": null,
+                "turnId": "01a1b42a-9bf7-706c-bd15-ac2dcf2f134f",
+                "turnSeq": 1,
+                "unsettledProcesses": 0,
+                "workspaceId": "01a1b42a-996c-700a-9e7e-f69bbe68c292",
+                "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv"
+              }
+            },
+            "seen": "MeasurementReceive { key: (\"01a1b42a-9bf7-706c-bd15-ac29a18b3929\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), step: Some(1), accepted: Some(true) }",
+            "wire_scope": "explicit synthetic step1 before Pi's step0 reply; not Pi-natural"
+          },
+          "trace_gap": "Provider 没有写入就结束了这次调用：measurement explicit overlapping control request；ToolCall 结果写入失败：Query returned no rows",
+          "comparison": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27.comparison.json",
+            "sha256": "338c8ef54407dd36a7485a6febecef0337ca62d402ad01dce7af97804756aaa9",
+            "bytes": 1317
+          },
+          "apply": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-overlap/r27.apply.json",
+            "sha256": "f81806228d18cfb9c36ab405ee830f69e429660032007cc415331e8e664c07b4",
+            "bytes": 1212
+          },
+          "restore": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/wire-overlap/r27.restore.json",
+            "sha256": "d7e08a4ea943b2c5e30a96251cdbcee9d195a99e3bd32441515bfe2e9ed177c0",
+            "bytes": 1282
+          }
+        }
+      }
+    },
+    "F2-choice": {
+      "scope": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/scopes/F2-choice.json",
+        "sha256": "c3915547c6792c8ddfbc8d088b5f460f0b56e4a55fd86a6b974d59cfe11dc521",
+        "bytes": 841
+      },
+      "lease": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/F2-choice/root-authorization.raw.json",
+        "sha256": "c0adb78fd85282a584a7256cf99337b19b9bb970d5647a3da232ff052a4cd9c9",
+        "bytes": 1065
+      },
+      "activation": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/F2-choice/gate-activated.json",
+        "sha256": "3c5d4ae30830262b63fcf66a2aca9bbddbe30018ebb5dc05932ccc82fdc74b78",
+        "bytes": 535
+      },
+      "deactivation": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/F2-choice/gate-deactivated.json",
+        "sha256": "f2ec282e921320568792d624e62f644edbdac4d64fabed5453a88ff2cdbe6716",
+        "bytes": 356
+      },
+      "false_binding": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/F2-choice/sealed-false-binding.json",
+        "sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
+        "bytes": 11658
+      },
+      "active_binding": {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/F2-choice/activated-binding.json",
+        "sha256": "acc4935201a3e12ae1775dac4d2be33b71dbcd5b97816b6e6a54000bd6bff72b",
+        "bytes": 12060
+      },
+      "stages": {
+        "baseline": {
+          "receipt": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/baseline-1/receipt.json",
+            "sha256": "6945b8eda94107b753ba023ff02023bb49cafcc7b4418896741e917dc6703ecb",
+            "bytes": 68013
+          },
+          "raw": {
+            "plan.json": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/baseline-1/plan.json",
+              "sha256": "1d9506d27a1c3dd46de8ad416f2eeb2ce665c2a688a5f5028ee0381e59483db1",
+              "bytes": 3263
+            },
+            "stdout.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/baseline-1/stdout.txt",
+              "sha256": "f1a4990695fca5fb099b5ad9c857c065d5e534c0a95ca18228b4d6aff6d4c7db",
+              "bytes": 380348
+            },
+            "stderr.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/baseline-1/stderr.txt",
+              "sha256": "cabcc0df18806f16becf2c551bc6faa81365c67fc163de218e934a107cbe97c5",
+              "bytes": 428
+            }
+          },
+          "audit": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/baseline.audit.json",
+            "sha256": "984e56c02f33298ee31b725b4dfc2289bb5830204f74d7bd00830714a359684a",
+            "bytes": 11840
+          },
+          "lease_snapshot": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/baseline-1/root-authorization.json",
+            "sha256": "c0adb78fd85282a584a7256cf99337b19b9bb970d5647a3da232ff052a4cd9c9",
+            "bytes": 1065
+          },
+          "before_build_resource_observation": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/F2-choice/before-baseline.json",
+            "sha256": "7be8ad06b0f4a5894a52650e00fce41a50c994c8444fc65292e5a65b6f856c97",
+            "bytes": 901
+          },
+          "artifact": {
+            "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+            "sha256": "e0048cfefb47216350dcc3853381607a68cdb4ba9555ee9200f5d3f9a8d60eac",
+            "fresh": false,
+            "device": 16777230,
+            "inode": 222405524,
+            "bytes": 73995184,
+            "mode": 493,
+            "owner_uid": 501,
+            "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+            "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+            "file_identity_unchanged_during_sha": true,
+            "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+          },
+          "test_verdict": "PASS",
+          "business_facts": {
+            "asked": {
+              "files": [
+                {
+                  "base": "241349d53e17db38d72abe1413236ec85636015a1dd8e95c2c4b92da71dc6aba",
+                  "target": "/private/tmp/d61n-_v0mb33y/.tmpd9ft2J/durio-marker.txt"
+                }
+              ],
+              "id": "01a1b42b-99a5-7756-954e-9f296efd9ce8",
+              "runId": "01a1b42b-9938-7083-94a1-76659cf210f9",
+              "workspaceId": "01a1b42b-96b7-72e1-8da7-8e5a539f86f9"
+            },
+            "busy": [
+              "durio-marker.txt"
+            ],
+            "disk_after": "Ok(\"WRITTEN_BY_DURIO\\n\")",
+            "disk_before_choice": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")"
+          },
+          "trace_gap": null
+        },
+        "r28": {
+          "receipt": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28-1/receipt.json",
+            "sha256": "aea0e4c6fdff574c441cb7308ed67e9cc2e507dad34c27bde206ec89319e9d2d",
+            "bytes": 68023
+          },
+          "raw": {
+            "plan.json": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28-1/plan.json",
+              "sha256": "47c2ba3c1c871cf0e6db333c9bbc068ec71f309bbe7f2cffe6311874d09012cc",
+              "bytes": 3264
+            },
+            "stdout.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28-1/stdout.txt",
+              "sha256": "03e0f79a291127a6f9cf0bbf8e4a17c150527e8c649802d007d3bbf78a55d8ab",
+              "bytes": 378906
+            },
+            "stderr.txt": {
+              "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28-1/stderr.txt",
+              "sha256": "e4472b73454a94bf13aa1be4644ae9e0fedf98f42f17695fc63a8f23ecd81612",
+              "bytes": 501
+            }
+          },
+          "audit": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28.audit.json",
+            "sha256": "f1440668bd937510d2afa7f65890275b227ec52e077e9d4e46243e8bf2761ce1",
+            "bytes": 9479
+          },
+          "lease_snapshot": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28-1/root-authorization.json",
+            "sha256": "c0adb78fd85282a584a7256cf99337b19b9bb970d5647a3da232ff052a4cd9c9",
+            "bytes": 1065
+          },
+          "before_build_resource_observation": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/F2-choice/before-r28.json",
+            "sha256": "ee3a5f647fe517d966725dd28ce8dc09f282c168c07da9b7bd287f6361867ac6",
+            "bytes": 895
+          },
+          "artifact": {
+            "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+            "sha256": "04bf2b933826cb88a60763477882590dcaeee4388fa48108f746db18522c9f22",
+            "fresh": false,
+            "device": 16777230,
+            "inode": 222405737,
+            "bytes": 73995184,
+            "mode": 493,
+            "owner_uid": 501,
+            "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+            "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+            "file_identity_unchanged_during_sha": true,
+            "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+          },
+          "test_verdict": "TEST_FAILED",
+          "business_facts": {
+            "asked": null,
+            "busy": [],
+            "disk_after": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")",
+            "disk_before_choice": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")"
+          },
+          "trace_gap": "没能登记宿主写入前的门控：FOREIGN KEY constraint failed，没有写入；本次命令未执行",
+          "comparison": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28.comparison.json",
+            "sha256": "b2767056b5a70d362770185f308efaf54b0e25e34f80ce3e9386cee2804cf4e0",
+            "bytes": 1281
+          },
+          "apply": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/F2-choice/r28.apply.json",
+            "sha256": "613d481e027efa0892d71cb3f003c155b620ffd1121424612d57dbe7e42b1727",
+            "bytes": 1209
+          },
+          "restore": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/F2-choice/r28.restore.json",
+            "sha256": "34ad4ab7678d8bff170a3ccc14584fb9358933e4cc50d67cb71e74c2bc3d1444",
+            "bytes": 1276
+          }
+        }
+      }
+    }
+  },
+  "new_original_sites_killed": [
+    "rm88",
+    "rm89",
+    "r27",
+    "r28"
+  ],
+  "remaining_unmeasured_groups": {
+    "wire-nonread-edit": [
+      "r31"
+    ],
+    "F4-two-edit-runs": [
+      "r36",
+      "r37",
+      "r38",
+      "r39"
+    ],
+    "F3-pause-result": [
+      "r40",
+      "r41"
+    ],
+    "F5-halted-edit-result": [
+      "r42"
+    ]
+  },
+  "next_original_scope": "wire-nonread-edit",
+  "root_issued_index": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/root-issued-index.json",
+    "sha256": "01a272953cc31b370c2d327cc172a948ddb65c30b6fca3a4bc58266a72954696",
+    "bytes": 3425
+  },
+  "space_inventory": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/space-inventory-after-F2.json",
+    "sha256": "fe5934be9b8de361179e440dbc0f885a171e070f3b6182712d3f6e8e28023b54",
+    "bytes": 6770
+  },
+  "threshold_trigger_free_bytes": 3836628992,
+  "release_free_bytes": 5092302848,
+  "rebuildable_object_sample": {
+    "files": [
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.02.rcgu.o",
+        "allocated_bytes": 20234240,
+        "apparent_bytes": 20234168,
+        "born_in_window": false
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.00.rcgu.o",
+        "allocated_bytes": 18264064,
+        "apparent_bytes": 18260792,
+        "born_in_window": false
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.08.rcgu.o",
+        "allocated_bytes": 15544320,
+        "apparent_bytes": 15540752,
+        "born_in_window": false
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.06.rcgu.o",
+        "allocated_bytes": 15278080,
+        "apparent_bytes": 15277336,
+        "born_in_window": false
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.13.rcgu.o",
+        "allocated_bytes": 13656064,
+        "apparent_bytes": 13652528,
+        "born_in_window": false
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.11.rcgu.o",
+        "allocated_bytes": 12992512,
+        "apparent_bytes": 12992376,
+        "born_in_window": false
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.04.rcgu.o",
+        "allocated_bytes": 11980800,
+        "apparent_bytes": 11978088,
+        "born_in_window": false
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.05.rcgu.o",
+        "allocated_bytes": 11669504,
+        "apparent_bytes": 11666016,
+        "born_in_window": false
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.10.rcgu.o",
+        "allocated_bytes": 11026432,
+        "apparent_bytes": 11024696,
+        "born_in_window": false
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.03.rcgu.o",
+        "allocated_bytes": 10809344,
+        "apparent_bytes": 10805288,
+        "born_in_window": false
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.14.rcgu.o",
+        "allocated_bytes": 10678272,
+        "apparent_bytes": 10676472,
+        "born_in_window": false
+      }
+    ],
+    "allocated_bytes": 152133632,
+    "selected_executable_paths_in_sample": false,
+    "purpose": "Objects for linking the selected Cargo test binary. They are regenerated by a new build. The receipt evidence keeps the linked binary digest, raw streams and plans."
+  },
+  "release": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/F2-choice/release.json",
+    "sha256": "78862b970b715ae4d4ddf1b827cc5115b3833c928720a4b4c066bab12b9410f6",
+    "bytes": 892
+  },
+  "root_independent_review_pending": true
+}

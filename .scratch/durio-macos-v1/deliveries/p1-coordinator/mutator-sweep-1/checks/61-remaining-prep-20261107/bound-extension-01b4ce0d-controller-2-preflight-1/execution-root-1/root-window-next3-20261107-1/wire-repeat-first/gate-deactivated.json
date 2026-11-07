@@ -1,0 +1,7 @@
+{
+  "case": "wire-repeat-first",
+  "runtime_authorized": false,
+  "sealed_false_binding_sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
+  "activated_binding_sha256": "b668f6a58d74bfdcd82b291975f96ea15def87ff2339469deb2571ab785df121",
+  "raw_lease_unchanged_sha256": "cf610b9854f4b275944ee882e53de1a69469f0bad35bdc74de2616e1d77ec6e9"
+}

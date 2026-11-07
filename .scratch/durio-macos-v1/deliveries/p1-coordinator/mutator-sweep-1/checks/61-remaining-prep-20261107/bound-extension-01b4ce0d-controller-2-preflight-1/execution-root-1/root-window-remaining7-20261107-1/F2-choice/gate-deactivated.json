@@ -1,0 +1,7 @@
+{
+  "case": "F2-choice",
+  "runtime_authorized": false,
+  "sealed_false_binding_sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
+  "activated_binding_sha256": "acc4935201a3e12ae1775dac4d2be33b71dbcd5b97816b6e6a54000bd6bff72b",
+  "raw_lease_unchanged_sha256": "c0adb78fd85282a584a7256cf99337b19b9bb970d5647a3da232ff052a4cd9c9"
+}

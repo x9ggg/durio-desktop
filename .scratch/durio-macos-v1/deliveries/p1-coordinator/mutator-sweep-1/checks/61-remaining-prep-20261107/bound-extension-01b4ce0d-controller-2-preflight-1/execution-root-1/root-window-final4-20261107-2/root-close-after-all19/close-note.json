@@ -1,0 +1,12 @@
+{
+  "state": "ROOT_INTENTIONAL_LEASE_CLOSE_AFTER_ALL_EXECUTIONS_AND_RELEASE",
+  "closed_at_utc": "2026-11-07T04:24:49.197959Z",
+  "execution_window_released_at_utc": "2026-11-07T04:16:37.690445+00:00",
+  "closed_raw_sha256": "57676a29c7ae2c5be0341148b32ed1e1abcfcd25c423269e82ea451d6e6db290",
+  "completed_original_sha256": "5b15ea454d52bb45717b4e1ea045a32d34ee08b99fba355b98c97f7a9511212d",
+  "completed_original_archived_equivalent": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-final4-20261107-2/F5-halted-edit-result/root-authorization.raw.json",
+  "completed_original_owner_copy": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/.measurement-61-v2-preflight-1/root-authorization.all19-completed-original.json",
+  "original_execution_snapshots_unchanged": true,
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "receipt_execution_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0"
+}

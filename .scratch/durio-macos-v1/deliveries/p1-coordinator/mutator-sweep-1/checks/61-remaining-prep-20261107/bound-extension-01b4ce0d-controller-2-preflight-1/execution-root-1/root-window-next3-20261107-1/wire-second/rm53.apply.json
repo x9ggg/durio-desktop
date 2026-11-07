@@ -1,0 +1,13 @@
+{
+  "point": "rm53",
+  "case": "wire-second",
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/run_manager.rs",
+  "mode": 420,
+  "before_sha256": "803ec403cea2e193a9f225ff273e0d3d73fce46eab77808bf5fcc71464664ac6",
+  "exact_baseline_bytes_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/window-evidence-1/run_manager.rs.baseline",
+  "state": "EXACT_SINGLE_POINT_APPLIED",
+  "patch": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-1/mutants/rm53.diff",
+  "patch_sha256": "a6dacb972c84901cae4241090d69e75a411f7907e2968b6f6d37463c4439eac1",
+  "after_sha256": "7d173e4d2dcab74d3440d5a8161c53ca3cdb4c7d8de50f774dacfa66d27f461c",
+  "time_utc": "2026-11-07T03:35:01.478868+00:00"
+}

@@ -1,0 +1,10 @@
+{
+  "case": "wire-overlap",
+  "runtime_authorized": true,
+  "worker_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+  "lease_sha256": "2e1e327efc30572c2c633ce8c29f003a655a971507af10e14d003b14ca72cb12",
+  "semantic_sha256": "e51bf36e341d53dda365474655101f8bfcb72739a6dab668a825eb62c9daea1f",
+  "scope_sha256": "3b76e71937128207e56d33305014376ab28f6ecf98f050e0782c1072ea302c88",
+  "active_binding_sha256": "0d9d6dc31bd6fb077ad0e26f0280d8e2504b24f6876736e3041bc9638570620f",
+  "receipt_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0"
+}

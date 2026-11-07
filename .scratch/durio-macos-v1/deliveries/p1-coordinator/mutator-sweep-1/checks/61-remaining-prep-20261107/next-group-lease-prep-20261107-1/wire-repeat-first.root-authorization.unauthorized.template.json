@@ -1,0 +1,22 @@
+{
+  "runtime_authorized": false,
+  "exclusive_target_window": false,
+  "synthetic_tls_scope_resolved": true,
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "source_manifest_sha256": "0d5f96fc9a35f0c877bba873252e8c0c1423afe3fc1fc1343e3fb90ff3b85efd",
+  "runtime_manifest_sha256": "20a5d3a9d318c09d31b5f816e14cc218a37dfd1479ae8c81253aa8c1092f15b3",
+  "tool_manifest_sha256": "462236d20cc4179d07cb272a09f55660d1c19ef34630689b6832e669f175c2e4",
+  "environment_sha256": "ede6c2619fcb11ef4f94343c4333357f32b016a6452649c4f1a004bad2080d57",
+  "semantic_scope_sha256": "ae28983f4f5af788cbc38d00f600184f9dfe03a1a50dc9058874fa565ae2549f",
+  "worker_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+  "authorized_fqns": [
+    "run_manager::tests::measurement_file_extension::a_duplicate_first_request_over_the_real_control_socket_does_not_restart_the_call"
+  ],
+  "authorized_variants": [
+    "baseline",
+    "rm55"
+  ],
+  "window_id": null,
+  "issued_at_utc": null,
+  "expires_at_utc": null
+}

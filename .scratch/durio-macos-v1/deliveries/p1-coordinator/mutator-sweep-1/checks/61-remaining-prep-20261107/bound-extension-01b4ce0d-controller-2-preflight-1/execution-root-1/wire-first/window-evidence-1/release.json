@@ -1,0 +1,27 @@
+{
+  "stage": "release",
+  "time_utc": "2026-11-07T02:52:10.899004+00:00",
+  "head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "lease_sha256": "dbea97e829625a46d829fe73ce64ccac8e4ea9f1953b0b59c4b17c334fe2d421",
+  "lease_remaining_seconds": 2065.183454,
+  "rust_processes": [],
+  "target_handles": [],
+  "ps_exit": 0,
+  "ps_stderr": "",
+  "lsof_exit": 0,
+  "lsof_stderr": "",
+  "short_tmp_identity_unchanged": true,
+  "short_tmp_entries": [],
+  "blocked_injection_variable_names": [],
+  "free_bytes": {
+    "target": 6047277056,
+    "worker": 6047277056,
+    "short_tmp": 6047277056
+  },
+  "minimum_free_bytes": 4294967296,
+  "resources_clear": true,
+  "build_allowed": true,
+  "runtime_authorized_at_observation": false
+}

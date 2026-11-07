@@ -1,0 +1,7 @@
+{
+  "case": "F3-pause-result",
+  "runtime_authorized": false,
+  "sealed_false_binding_sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
+  "activated_binding_sha256": "9882cb8dc12d1c01faf2d88f593e1865bf55746f694b942f2c92d0a4d7853c51",
+  "raw_lease_unchanged_sha256": "9c65b8fbe617e4416bf425fac023bffb4833f111e791a4e387595a968291ce58"
+}

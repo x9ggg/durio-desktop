@@ -1,0 +1,10 @@
+{
+  "case": "F5-halted-edit-result",
+  "runtime_authorized": true,
+  "worker_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+  "lease_sha256": "5b15ea454d52bb45717b4e1ea045a32d34ee08b99fba355b98c97f7a9511212d",
+  "semantic_sha256": "a45a30ea29abb8f06b3095651d6bf8977ccd148dd5c9662e6fb4b6673e1b6927",
+  "scope_sha256": "056e5a6f98011820a414efc546bb562fffd7e5961e3c1e103514437931d32b7d",
+  "active_binding_sha256": "9f53b78d87baade29f07ddcba6479cb898b7079dfc7913dccfbab0ed99fd1001",
+  "receipt_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0"
+}
