@@ -4,7 +4,7 @@ ID: 51
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Codex（fresh repair51_review_buffer_gates，gpt-6.1-sol max）
 Blocked by: 48, 50
 Parent: 47
 Stage: P1

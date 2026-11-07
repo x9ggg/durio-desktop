@@ -1,0 +1,37 @@
+{
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red/receipt.json",
+  "receiptSHA256": "811293b8ab4cdf9e282f8352f245b9ecb618c52e382adc33696299791b82dde3",
+  "stableInputs": 200,
+  "rawVerified": {
+    "plan.json": "2efce47ee57ed38bf9b3a8de4f475cc260b0871d05bd6ef9be11d7f4834ed2f9",
+    "stdout.txt": "1281883c98c1cfbaee0b6cad61b4443f678ab60a64cff6eaee95eac92e41faca",
+    "stderr.txt": "ae4ae532d4bea4ac2748861406d9d57693b5b5a287bc2321afe57c2c940a634b"
+  },
+  "redPatchSHA256": "f5cf9bcc6aaf6c96a3db9f75895c17b6827d41915b70cd5901f0b729c3680949",
+  "reconstructedPatchInputs": {
+    "apps/desktop/src-tauri/src/main.rs": "82f5a3adcee99d3b841a219025d8f5013a7c13646b0a16b86ec0b8456a96fe0c",
+    "apps/desktop/src-tauri/src/run_manager.rs": "1fdf3bfc84d68acab965f91e955bc56ab4310a0c644a6821570631af0ab6fec3",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": "765dc04d9086578359d49868d7846b86d11db7e8e6148f4a900a1824a15e55ec",
+    "apps/desktop/src-tauri/src/run_manager/tests/jobs.rs": "a98fe2091cf5764268c1b01a8a8fcf65e9316d3e40472280e46518996e95c8e1",
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": "27d81e916c0d18f0cb867f56ab2fd9e2b8b4de1e94281b9bad627a7df15bfa5c",
+    "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs": "5b9051ef373089ee6c73a11cae35c9d59fe1c1f4027f40968dd58b49ec244b5c",
+    "apps/desktop/src-tauri/src/terminal.rs": "e26213d6d17e0559b48dd62216621e2993171cd396287f97cd4bf5f67fbacbc7",
+    "apps/desktop/src-tauri/src/terminal/tests.rs": "d0108ed7f9ca9f2f40fdab07a3c8e1f06ada3baaaf6261adceadd550b729b7a3",
+    "apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs": "7071f539c45f0a10156f1016d79efcbafbbbb46cf1503edcd2d15ddffe6da18b",
+    "apps/desktop/src-tauri/src/terminal/tests/review_boundaries.rs": "e98760407c028b0c3259c8a3b183bf1ffe0c140cefeb666b5fff44f1214bea44"
+  },
+  "verdict": "10 business REDs plus the existing Stop-first positive control; natural test failure exit101, no timeout",
+  "reviewedProductionSeam": "The Tauri existing remove-rule followed by terminal scan was moved unchanged into RunManager so tests invoke the same sequence; no earlier serialization was added before RED.",
+  "diagnosticsReviewed": [
+    "old rule and revoked stdin produced actual outside bytes",
+    "new/start and restarted terminals ran in changed Workspace",
+    "two restarts created two live replacements",
+    "Keep-first Job was stopped by old Agent control",
+    "Pending/Lost/unreceived exit incorrectly produced exit0"
+  ],
+  "runnerNode": "v26.8.2",
+  "testedGatewayNode": "v26.13.0 from actual Connected events",
+  "scope": "Controlled native/process/protocol fixtures; does not claim new GUI or real provider acceptance.",
+  "reviewedAtUnix": 1794039730.1583092,
+  "remainingInputsMatchPin": 190
+}
