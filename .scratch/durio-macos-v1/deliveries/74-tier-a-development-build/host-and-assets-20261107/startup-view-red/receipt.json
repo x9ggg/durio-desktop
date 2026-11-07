@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop",
+  "git": {
+    "head": "7a2c356f1ef1382a201eff5e4537f530e116573c",
+    "branch": "codex/p1-74-host-and-assets"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-07T13:59:04.011Z",
+  "finishedAt": "2026-11-07T13:59:04.153Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=failed startup checks",
+      "apps/desktop/src/startupView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/startupView.ts",
+      "apps/desktop/src/startupView.test.ts",
+      "packages/protocol/src/index.ts",
+      "pnpm-lock.yaml"
+    ],
+    "expectedTests": [
+      "failed startup checks show a degraded workbench and the three actual causes in order"
+    ],
+    "timeoutMs": 10000,
+    "environment": "macOS arm64, pinned Node v26.13.0; generated protocol import uses workspace package; synthetic startup report"
+  },
+  "inputs": {
+    "apps/desktop/src/startupView.test.ts": "4a482592ac231b0d8e96fb29a0b4a3f2332f1322d6fb1f65dd5626a8d998161d",
+    "apps/desktop/src/startupView.ts": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+    "packages/protocol/src/index.ts": "693a8af6e63956999da555ccf9a4e1b6c80fd7ac31d53bad43d344d4872eca78",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/startupView.test.ts": "4a482592ac231b0d8e96fb29a0b4a3f2332f1322d6fb1f65dd5626a8d998161d",
+    "apps/desktop/src/startupView.ts": "c95e203e9ebe370ec6fa2170421e329b534b4650780ba9dcc0403f21586f591d",
+    "packages/protocol/src/index.ts": "693a8af6e63956999da555ccf9a4e1b6c80fd7ac31d53bad43d344d4872eca78",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "failed startup checks show a degraded workbench and the three actual causes in order": "failed"
+  },
+  "artifacts": {
+    "plan.json": "6ae61d4191382b4d100dda00ae446960a0b461e71e61e3c654262e62bf2d5456",
+    "stdout.txt": "af15e3cf36c4d9ee0ad8e8665b7a53354f9f4c7f5844f6bc49106beb6d4ae62f",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

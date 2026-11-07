@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-2",
+  "git": {
+    "head": "7a2c356f1ef1382a201eff5e4537f530e116573c",
+    "branch": "codex/p1-74-host-and-assets"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-07T13:54:22.907Z",
+  "finishedAt": "2026-11-07T13:54:57.287Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/tier-a/stage.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "mutant",
+    "inputs": [
+      "scripts/tier-a"
+    ],
+    "expectedTests": [
+      "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+      "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+      "resource verification rejects unknown schemas, escaped manifest paths and unlisted files",
+      "resource verification rejects a manifest with no staged resources",
+      "resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees",
+      "staging rejects a missing HTML entrypoint without publishing a partial candidate",
+      "resource verification rejects a missing HTML entrypoint even when the manifest agrees",
+      "resource verification rejects a replaced locked runtime even when the manifest agrees",
+      "frontend entry validation refuses missing styles and unusable module references",
+      "staging rejects a Gateway build that omits its declared ESM entrypoint",
+      "an output parent alias into source assets is rejected before creating staging work",
+      "missing frontend workers abort staging without leaving a partial candidate",
+      "tampered Gateway assets abort staging with the exact failed hash",
+      "a destination created at atomic publication is preserved and the losing staging directory is discarded",
+      "publication and cleanup permission failures retain the first rename failure and identify residual files"
+    ],
+    "timeoutMs": 90000,
+    "environment": "macOS arm64; private Node 26.13.0, lock-matched pnpm dependencies and verified runtime bytes; isolated worker changes only source under test; synthetic local fixtures"
+  },
+  "inputs": {
+    "scripts/tier-a/files.ts": "a173ed63eff9fd1f9e76f9161e72db6f3daba839dfe2f3f668624bb5448c42d1",
+    "scripts/tier-a/fixtures/asset-server.mjs": "36f7c82b5e38195061e437ed139f6a842bdfb75fa734981a5f42e9f1bc09abe0",
+    "scripts/tier-a/fixtures/assets.ts": "aa37af52de2d0c12b92d397d85de86304ea2c056fb8abd3f0071c9e3f0879c9d",
+    "scripts/tier-a/gatewayBundle.test.ts": "882180e00fb1f85800dc1d62840c4150476a6b447a67ee4a01a6dba10b1a75df",
+    "scripts/tier-a/gatewayBundle.ts": "b5eb894bc4acc3b8383d2290b0dd493fa87dd5d29c2fd08a0f0f581c5a991358",
+    "scripts/tier-a/licenses/data-uri-to-buffer-MIT.txt": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9",
+    "scripts/tier-a/licenses/pi-MIT.txt": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+    "scripts/tier-a/licenses/sources.json": "9115bb868d7dfb8faec7a6ac343dc654dd0a16105eefd72d19a57ad8fe813707",
+    "scripts/tier-a/licenses/standardwebhooks-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "432a5142198d3f85bacb171f0b905bc46d3e66ee08875a72c5f0c7321e838a62",
+    "scripts/tier-a/runtimeAssets.ts": "e9ae0047e84676acd4fc7fc8a54b13fa3d5256be04432f15c8bf0a0dffb24c32",
+    "scripts/tier-a/runtimeInstall.test.ts": "dfb7a8d94205e9008c65dc1d418ede271c423497a37a2bd10ad6bcfb1765a20d",
+    "scripts/tier-a/stage.test.ts": "194c04ef07f5fa0a139df49d2c84cc3d84edbedcf76cb28da9ada92696d31fbf",
+    "scripts/tier-a/stage.ts": "950df96ca1087d1bb4b07bdb318fde8ce8ef431959c9eb7a2d5a9984e94244bf",
+    "scripts/tier-a/tsconfig.json": "451f1242e6e4d8916ef5f2f1a6750ab2256a7dc81e11333bef05df74decb8fc9"
+  },
+  "inputsAfter": {
+    "scripts/tier-a/files.ts": "a173ed63eff9fd1f9e76f9161e72db6f3daba839dfe2f3f668624bb5448c42d1",
+    "scripts/tier-a/fixtures/asset-server.mjs": "36f7c82b5e38195061e437ed139f6a842bdfb75fa734981a5f42e9f1bc09abe0",
+    "scripts/tier-a/fixtures/assets.ts": "aa37af52de2d0c12b92d397d85de86304ea2c056fb8abd3f0071c9e3f0879c9d",
+    "scripts/tier-a/gatewayBundle.test.ts": "882180e00fb1f85800dc1d62840c4150476a6b447a67ee4a01a6dba10b1a75df",
+    "scripts/tier-a/gatewayBundle.ts": "b5eb894bc4acc3b8383d2290b0dd493fa87dd5d29c2fd08a0f0f581c5a991358",
+    "scripts/tier-a/licenses/data-uri-to-buffer-MIT.txt": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9",
+    "scripts/tier-a/licenses/pi-MIT.txt": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+    "scripts/tier-a/licenses/sources.json": "9115bb868d7dfb8faec7a6ac343dc654dd0a16105eefd72d19a57ad8fe813707",
+    "scripts/tier-a/licenses/standardwebhooks-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "432a5142198d3f85bacb171f0b905bc46d3e66ee08875a72c5f0c7321e838a62",
+    "scripts/tier-a/runtimeAssets.ts": "e9ae0047e84676acd4fc7fc8a54b13fa3d5256be04432f15c8bf0a0dffb24c32",
+    "scripts/tier-a/runtimeInstall.test.ts": "dfb7a8d94205e9008c65dc1d418ede271c423497a37a2bd10ad6bcfb1765a20d",
+    "scripts/tier-a/stage.test.ts": "194c04ef07f5fa0a139df49d2c84cc3d84edbedcf76cb28da9ada92696d31fbf",
+    "scripts/tier-a/stage.ts": "950df96ca1087d1bb4b07bdb318fde8ce8ef431959c9eb7a2d5a9984e94244bf",
+    "scripts/tier-a/tsconfig.json": "451f1242e6e4d8916ef5f2f1a6750ab2256a7dc81e11333bef05df74decb8fc9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files": "passed",
+    "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying": "passed",
+    "resource verification rejects unknown schemas, escaped manifest paths and unlisted files": "passed",
+    "resource verification rejects a manifest with no staged resources": "passed",
+    "resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees": "passed",
+    "staging rejects a missing HTML entrypoint without publishing a partial candidate": "passed",
+    "resource verification rejects a missing HTML entrypoint even when the manifest agrees": "failed",
+    "resource verification rejects a replaced locked runtime even when the manifest agrees": "failed",
+    "frontend entry validation refuses missing styles and unusable module references": "passed",
+    "staging rejects a Gateway build that omits its declared ESM entrypoint": "passed",
+    "an output parent alias into source assets is rejected before creating staging work": "passed",
+    "missing frontend workers abort staging without leaving a partial candidate": "passed",
+    "tampered Gateway assets abort staging with the exact failed hash": "passed",
+    "a destination created at atomic publication is preserved and the losing staging directory is discarded": "passed",
+    "publication and cleanup permission failures retain the first rename failure and identify residual files": "passed"
+  },
+  "artifacts": {
+    "plan.json": "25be39f94f9d5b449da2c9ca5cfd01769c7f8bea6b30ded5d75c9a9f8d870a6c",
+    "stdout.txt": "80aa148bc2a3897ee7455861fd1824ece49705a6db731765710d03ba3f50ebe0",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

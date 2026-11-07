@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/host-and-assets-20261107/raw/mutations/startup/green-chibZt/evidence/receipt.json",
+    "sha256": "f77e0a631a211ad18256e09f71ad2445fcf9071f90c0a9a8e36991fb56ae8f1e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/host-and-assets-20261107/raw/mutations/startup/mutant-2qK0qg/evidence/receipt.json",
+    "sha256": "0c9929b7f90f73f1f87f1c146decd07cf293152033b36c9322554ed9a093ea25"
+  },
+  "actualChanges": [
+    "apps/desktop/src/startupView.ts"
+  ],
+  "failureContains": [
+    "Cannot read properties of null (reading 'attempts')"
+  ],
+  "killedBy": [
+    "an upgrade shows where it went and the snapshot that protects the old store",
+    "a fresh data area and an up-to-date store need no snapshot",
+    "a newer store is refused, nothing after it ran, and the diagnosis says nothing was written",
+    "a failed migration says which step failed, that it rolled back, and where the snapshot is",
+    "a snapshot failure stops before migrating",
+    "damage found after an abnormal exit is shown with its findings, and an unreadable store before any check",
+    "a version that cannot be read after the check passed keeps the check and fails at the version step",
+    "after an abnormal exit the check is never explained as skipped for a clean exit",
+    "a new data area whose first migration fails had nothing to protect",
+    "a store that cannot be opened for writing keeps the check and snapshot already done and says what failed",
+    "a current store or a new data area that cannot be opened for writing had no snapshot to make"
+  ]
+}

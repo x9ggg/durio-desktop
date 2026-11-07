@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop",
+  "git": {
+    "head": "5dd165f25845ebce0b5655cfc04203e685e98bb6",
+    "branch": "codex/p1-74-host-and-assets"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-07T18:00:36.378Z",
+  "finishedAt": "2026-11-07T18:00:36.662Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=workbench startup receives",
+      "apps/desktop/src/workspaceView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/workspaceView.ts",
+      "apps/desktop/src/workspaceView.test.ts",
+      "apps/desktop/src/runView.ts",
+      "packages/protocol/src/index.ts"
+    ],
+    "expectedTests": [
+      "workbench startup receives a folder forwarded before its window started listening"
+    ],
+    "timeoutMs": 10000,
+    "environment": "macOS arm64, pinned Node v26.13.0; queued synthetic result through existing Workbench refresh boundary"
+  },
+  "inputs": {
+    "apps/desktop/src/runView.ts": "d46d29fa5758b842de53ca9b9abb9db82ac548c2a8772003e0d1432682ed5ef2",
+    "apps/desktop/src/workspaceView.test.ts": "807f397f5990acbdb7f46c7383ff6125c99f81b9768978ec407418ae24ed564f",
+    "apps/desktop/src/workspaceView.ts": "96a232bb1429d62fcc56d31645f69009c9a38716ca3da44d3ed5b3e44e996ce2",
+    "packages/protocol/src/index.ts": "75b8497f510443b88fbac51168b64d638069f700f7cc0709c82df7884b16efc4"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/runView.ts": "d46d29fa5758b842de53ca9b9abb9db82ac548c2a8772003e0d1432682ed5ef2",
+    "apps/desktop/src/workspaceView.test.ts": "807f397f5990acbdb7f46c7383ff6125c99f81b9768978ec407418ae24ed564f",
+    "apps/desktop/src/workspaceView.ts": "96a232bb1429d62fcc56d31645f69009c9a38716ca3da44d3ed5b3e44e996ce2",
+    "packages/protocol/src/index.ts": "75b8497f510443b88fbac51168b64d638069f700f7cc0709c82df7884b16efc4"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "workbench startup receives a folder forwarded before its window started listening": "passed"
+  },
+  "artifacts": {
+    "plan.json": "a1895bc1d28aa5bb74fb171f83428a3c1b3e061ec24725e5ca7bcb7c6fcb720f",
+    "stdout.txt": "9b99ed988fa1963cd89dcc9bd77f37dfb78207fcae20c02a00fdef15c68a9c6a",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

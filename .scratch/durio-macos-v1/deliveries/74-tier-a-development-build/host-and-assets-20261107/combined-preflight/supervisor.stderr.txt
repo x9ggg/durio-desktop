@@ -1,0 +1,4 @@
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/crates/protocol)
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/crates/platform)
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/crates/supervisor)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.80s

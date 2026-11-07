@@ -1,0 +1,76 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ node scripts/agent-checks/documents.mjs
+{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/74-tier-a-development-build.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/74-tier-a-development-build/host-and-assets-20261107/APP-BUNDLE.md",".scratch/durio-macos-v1/deliveries/74-tier-a-development-build/host-and-assets-20261107/LOG.md",".scratch/durio-macos-v1/deliveries/74-tier-a-development-build/host-and-assets-20261107/RESUME.md"]}
+$ pnpm -r typecheck && tsc -p scripts/tier-a
+packages/gateway typecheck$ tsc -p .
+apps/desktop typecheck$ tsc -p .
+apps/desktop typecheck: Done
+packages/gateway typecheck: Done
+$ cargo clippy --workspace --all-targets -- -D warnings
+   Compiling objc2-exception-helper v0.1.1
+    Checking durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/crates/platform)
+    Checking durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/crates/protocol)
+   Compiling objc2 v0.6.5
+    Checking objc2-core-foundation v0.3.2
+    Checking block2 v0.6.2
+    Checking objc2-foundation v0.3.2
+    Checking objc2-quartz-core v0.3.2
+    Checking objc2-app-kit v0.3.2
+    Checking dispatch2 v0.3.1
+    Checking durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/crates/supervisor)
+   Compiling libsqlite3-sys v0.35.0
+    Checking objc2-web-kit v0.3.2
+    Checking wry v0.57.1
+    Checking tauri-runtime v2.12.2
+    Checking tao v0.37.2
+   Compiling ring v0.17.14
+    Checking muda v0.20.0
+    Checking tauri-runtime-wry v2.12.3
+    Checking window-vibrancy v0.8.1
+    Checking objc2-core-services v0.3.2
+    Checking tauri v2.12.5
+    Checking rusqlite v0.37.0
+    Checking notify v8.2.1
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/apps/desktop/src-tauri)
+    Checking rfd v0.17.2
+    Checking rcgen v0.14.10
+error: large size difference between variants
+  --> apps/desktop/src-tauri/src/host.rs:40:1
+   |
+40 | / pub enum Launched {
+41 | |     Ready(Box<Host>),
+   | |     ---------------- the second-largest variant contains at least 8 bytes
+42 | |     Blocked(BlockedStartup),
+   | |     ----------------------- the largest variant contains at least 400 bytes
+43 | | }
+   | |_^ the entire enum is at least 400 bytes
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#large_enum_variant
+   = note: `-D clippy::large-enum-variant` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::large_enum_variant)]`
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+   |
+42 -     Blocked(BlockedStartup),
+42 +     Blocked(Box<BlockedStartup>),
+   |
+
+error: calling `push_str()` using a single-character string literal
+   --> apps/desktop/src-tauri/src/host.rs:351:21
+    |
+351 |                     detail.push_str("；");
+    |                     ^^^^^^^^^^^^^^^^^^^^^ help: consider using `push` with a character literal: `detail.push('；')`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#single_char_add_str
+    = note: `-D clippy::single-char-add-str` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::single_char_add_str)]`
+
+error: could not compile `durio-desktop` (bin "durio-desktop") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 2 previous errors
+[ELIFECYCLE] Command failed with exit code 101.
+[ELIFECYCLE] Command failed with exit code 101.
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":101}

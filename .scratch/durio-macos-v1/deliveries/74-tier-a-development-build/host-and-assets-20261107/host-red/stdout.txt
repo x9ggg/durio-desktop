@@ -1,0 +1,72 @@
+
+running 6 tests
+test gateway::tests::a_child_log_rolls_at_ten_megabytes_and_prunes_archives_older_than_a_week ... FAILED
+test gateway::tests::child_logs_remove_authorization_fields_before_writing_to_disk ... FAILED
+test gateway::tests::first_start_can_connect_on_the_fourth_attempt_after_three_separate_delays ... FAILED
+test gateway::tests::initial_failures_stop_after_four_attempts_without_a_runtime_crash_budget ... FAILED
+test host::tests::startup_reports_a_missing_registered_tool_without_discarding_history ... FAILED
+test host::tests::the_gateway_waits_until_the_isolation_check_finishes_even_when_it_fails ... FAILED
+
+failures:
+
+---- gateway::tests::a_child_log_rolls_at_ten_megabytes_and_prunes_archives_older_than_a_week stdout ----
+
+thread 'gateway::tests::a_child_log_rolls_at_ten_megabytes_and_prunes_archives_older_than_a_week' (751885469) panicked at apps/desktop/src-tauri/src/gateway.rs:1978:9:
+child log never rolled at its cap
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- gateway::tests::child_logs_remove_authorization_fields_before_writing_to_disk stdout ----
+[durio] gateway status: Failed { failure: ExitedBeforeHandshake { exit: "退出码 7" } }
+[durio] gateway 进程组 52919 收束：OnTerminate
+
+thread 'gateway::tests::child_logs_remove_authorization_fields_before_writing_to_disk' (751885470) panicked at apps/desktop/src-tauri/src/gateway.rs:2013:9:
+an Authorization value reached the persistent child log
+
+---- gateway::tests::first_start_can_connect_on_the_fourth_attempt_after_three_separate_delays stdout ----
+[durio] gateway status: Failed { failure: ExitedBeforeHandshake { exit: "退出码 7" } }
+[durio] gateway 进程组 52922 收束：OnTerminate
+
+thread 'gateway::tests::first_start_can_connect_on_the_fourth_attempt_after_three_separate_delays' (751885542) panicked at apps/desktop/src-tauri/src/gateway.rs:2881:9:
+assertion `left == right` failed: initial Gateway stopped before its three retries
+  left: 1
+ right: 4
+
+---- gateway::tests::initial_failures_stop_after_four_attempts_without_a_runtime_crash_budget stdout ----
+[durio] gateway status: Failed { failure: ExitedBeforeHandshake { exit: "退出码 7" } }
+[durio] gateway 进程组 52986 收束：OnTerminate
+
+thread 'gateway::tests::initial_failures_stop_after_four_attempts_without_a_runtime_crash_budget' (751885635) panicked at apps/desktop/src-tauri/src/gateway.rs:2909:9:
+assertion `left == right` failed: initial failures have a four-attempt budget
+  left: 1
+ right: 4
+
+---- host::tests::startup_reports_a_missing_registered_tool_without_discarding_history stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 53125 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 53124 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'host::tests::startup_reports_a_missing_registered_tool_without_discarding_history' (751885688) panicked at apps/desktop/src-tauri/src/host.rs:873:13:
+the fifth startup step did not check the registered toolchain
+
+---- host::tests::the_gateway_waits_until_the_isolation_check_finishes_even_when_it_fails stdout ----
+[durio] gateway status: Failed { failure: ExitedBeforeHandshake { exit: "退出码 0" } }
+[durio] gateway 进程组 53129 收束：OnTerminate
+[durio] 隔离自检：Failed { detail: "执行监督器在握手前退出（Ok(ExitStatus(unix_wait_status(4352)))）" }
+
+thread 'host::tests::the_gateway_waits_until_the_isolation_check_finishes_even_when_it_fails' (751885764) panicked at apps/desktop/src-tauri/src/host.rs:826:9:
+assertion `left == right` failed: Gateway spawned before isolation finished
+  left: "before"
+ right: "after"
+
+
+failures:
+    gateway::tests::a_child_log_rolls_at_ten_megabytes_and_prunes_archives_older_than_a_week
+    gateway::tests::child_logs_remove_authorization_fields_before_writing_to_disk
+    gateway::tests::first_start_can_connect_on_the_fourth_attempt_after_three_separate_delays
+    gateway::tests::initial_failures_stop_after_four_attempts_without_a_runtime_crash_budget
+    host::tests::startup_reports_a_missing_registered_tool_without_discarding_history
+    host::tests::the_gateway_waits_until_the_isolation_check_finishes_even_when_it_fails
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 931 filtered out; finished in 0.86s
+

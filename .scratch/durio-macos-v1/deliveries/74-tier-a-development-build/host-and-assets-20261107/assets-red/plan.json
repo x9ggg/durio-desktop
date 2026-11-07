@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=missing HTML entrypoint|replaced locked runtime",
+    "scripts/tier-a/stage.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "scripts/tier-a",
+    "pnpm-lock.yaml",
+    "apps/desktop/public/fonts",
+    "packages/gateway/src",
+    "apps/desktop/index.html"
+  ],
+  "expectedTests": [
+    "staging rejects a missing HTML entrypoint without publishing a partial candidate",
+    "resource verification rejects a missing HTML entrypoint even when the manifest agrees",
+    "resource verification rejects a replaced locked runtime even when the manifest agrees"
+  ],
+  "timeoutMs": 90000,
+  "environment": "macOS arm64, repository-locked Node v26.13.0 and Codex; private APFS-cloned pnpm tree and verified runtimes; real local Gateway ESM build and CLI, Vite-shaped frontend fixture"
+}

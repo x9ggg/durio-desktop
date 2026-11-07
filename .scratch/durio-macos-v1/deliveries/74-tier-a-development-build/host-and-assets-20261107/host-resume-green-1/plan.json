@@ -1,0 +1,47 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "--color",
+    "never",
+    "--test-threads=2",
+    "diagnostics::export::tests::the_export_redacts_legacy_records_and_includes_only_three_days",
+    "diagnostics::export::tests::the_export_size_includes_metadata_and_keeps_the_newest_complete_records",
+    "diagnostics::export::tests::a_nonregular_log_is_rejected_before_the_destination_exists",
+    "instance::tests::a_second_launch_notifies_the_first_and_delivers_its_path_without_opening_another_store",
+    "instance::tests::a_non_socket_at_the_activation_path_is_kept",
+    "gateway::tests::first_start_can_connect_on_the_fourth_attempt_after_three_separate_delays",
+    "gateway::tests::initial_failures_stop_after_four_attempts_without_a_runtime_crash_budget"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates/platform",
+    "crates/protocol",
+    "crates/supervisor",
+    "packages/gateway/src",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/Info.plist"
+  ],
+  "expectedTests": [
+    "diagnostics::export::tests::the_export_redacts_legacy_records_and_includes_only_three_days",
+    "diagnostics::export::tests::the_export_size_includes_metadata_and_keeps_the_newest_complete_records",
+    "diagnostics::export::tests::a_nonregular_log_is_rejected_before_the_destination_exists",
+    "instance::tests::a_second_launch_notifies_the_first_and_delivers_its_path_without_opening_another_store",
+    "instance::tests::a_non_socket_at_the_activation_path_is_kept",
+    "gateway::tests::first_start_can_connect_on_the_fourth_attempt_after_three_separate_delays",
+    "gateway::tests::initial_failures_stop_after_four_attempts_without_a_runtime_crash_budget"
+  ],
+  "timeoutMs": 360000,
+  "environment": "macOS arm64 27.3 observed by sw_vers; pinned Node; exclusive shared target with a unique workspace wrapper; synthetic local logs, Unix socket and Gateway children"
+}

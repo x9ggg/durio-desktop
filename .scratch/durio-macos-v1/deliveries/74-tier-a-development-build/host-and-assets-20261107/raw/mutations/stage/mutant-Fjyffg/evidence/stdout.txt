@@ -1,0 +1,120 @@
+TAP version 13
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+ok 1 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 5704.375
+  type: 'test'
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 2 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1829.439417
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 3 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 2.921416
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a manifest with no staged resources
+ok 4 - resource verification rejects a manifest with no staged resources
+  ---
+  duration_ms: 86.96125
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+ok 5 - resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+  ---
+  duration_ms: 3677.752458
+  type: 'test'
+  ...
+# Subtest: staging rejects a missing HTML entrypoint without publishing a partial candidate
+ok 6 - staging rejects a missing HTML entrypoint without publishing a partial candidate
+  ---
+  duration_ms: 497.462167
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a missing HTML entrypoint even when the manifest agrees
+ok 7 - resource verification rejects a missing HTML entrypoint even when the manifest agrees
+  ---
+  duration_ms: 3046.740375
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a replaced locked runtime even when the manifest agrees
+ok 8 - resource verification rejects a replaced locked runtime even when the manifest agrees
+  ---
+  duration_ms: 4951.903416
+  type: 'test'
+  ...
+# Subtest: frontend entry validation refuses missing styles and unusable module references
+not ok 9 - frontend entry validation refuses missing styles and unusable module references
+  ---
+  duration_ms: 3096.492583
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-1/scripts/tier-a/stage.test.ts:242:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /frontend: missing asset .*assets\/index-fixture\.css/. Input:
+    
+    "ENOSPC: no space left on device, copyfile '/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-1/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex' -> '/private/tmp/durio-stage-sZmySs/.tier-a-stage-wiSmw7/Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex'\n"
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ENOSPC: no space left on device, copyfile '/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-1/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex' -> '/private/tmp/durio-stage-sZmySs/.tier-a-stage-wiSmw7/Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex'
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-1/scripts/tier-a/stage.test.ts:249:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: staging rejects a Gateway build that omits its declared ESM entrypoint
+ok 10 - staging rejects a Gateway build that omits its declared ESM entrypoint
+  ---
+  duration_ms: 394.567625
+  type: 'test'
+  ...
+# Subtest: an output parent alias into source assets is rejected before creating staging work
+ok 11 - an output parent alias into source assets is rejected before creating staging work
+  ---
+  duration_ms: 1.336417
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 12 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 473.474375
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 13 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 877.993125
+  type: 'test'
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+ok 14 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 3075.906583
+  type: 'test'
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+ok 15 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 3726.634208
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 14
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33342.746041

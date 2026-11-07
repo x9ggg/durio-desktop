@@ -1,0 +1,20 @@
+{:entries [
+  {:name "frontendEntryAssets", :namespace "scripts.tier-a.stage", :complexity 9, :coverage 100.0, :crap 9.0}
+  {:name "frontendAssetPath", :namespace "scripts.tier-a.stage", :complexity 8, :coverage 100.0, :crap 8.0}
+  {:name "validateFrontend", :namespace "scripts.tier-a.stage", :complexity 7, :coverage 88.8889, :crap 7.0672}
+  {:name "verifyInventory", :namespace "scripts.tier-a.stage", :complexity 6, :coverage 100.0, :crap 6.0}
+  {:name "verifyStagedRuntimes", :namespace "scripts.tier-a.stage", :complexity 6, :coverage 100.0, :crap 6.0}
+  {:name "assertArm64Executable", :namespace "scripts.tier-a.stage", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "validateInputs", :namespace "scripts.tier-a.stage", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "htmlAttributes", :namespace "scripts.tier-a.stage", :complexity 4, :coverage 100.0, :crap 4.0}
+  {:name "validateOutputLocation", :namespace "scripts.tier-a.stage", :complexity 4, :coverage 100.0, :crap 4.0}
+  {:name "copyFrontendLicenses", :namespace "scripts.tier-a.stage", :complexity 3, :coverage 83.3333, :crap 3.0417}
+  {:name "safeFile", :namespace "scripts.tier-a.stage", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "stageResources", :namespace "scripts.tier-a.stage", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "stagedRuntimePath", :namespace "scripts.tier-a.stage", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "copyDirectory", :namespace "scripts.tier-a.stage", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "physicalLocation", :namespace "scripts.tier-a.stage", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "verifyFiles", :namespace "scripts.tier-a.stage", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "verifyStaged", :namespace "scripts.tier-a.stage", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "tauriConfig", :namespace "scripts.tier-a.stage", :complexity 1, :coverage 100.0, :crap 1.0}
+]}

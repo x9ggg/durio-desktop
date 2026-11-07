@@ -1,0 +1,17 @@
+
+running 12 tests
+test gateway::tests::a_child_log_rolls_at_ten_megabytes_and_prunes_archives_older_than_a_week ... ok
+test gateway::tests::a_gateway_that_never_connected_is_not_restarted ... ok
+test gateway::tests::a_gateway_that_crashes_after_connecting_is_restarted_after_the_backoff_as_a_new_instance ... ok
+test gateway::tests::bundled_gateway_uses_the_app_resources_and_reports_a_missing_entrypoint ... ok
+test gateway::tests::child_logs_remove_authorization_fields_before_writing_to_disk ... ok
+test gateway::tests::first_start_can_connect_on_the_fourth_attempt_after_three_separate_delays ... ok
+test gateway::tests::initial_failures_stop_after_four_attempts_without_a_runtime_crash_budget ... ok
+test host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why ... ok
+test gateway::tests::the_log_writer_ends_only_after_its_last_line_is_on_disk ... ok
+test host::tests::the_gateway_waits_until_the_isolation_check_finishes_even_when_it_fails ... ok
+test host::tests::startup_reports_a_missing_registered_tool_without_discarding_history ... ok
+test host::tests::the_host_checks_isolation_once_at_startup_through_its_supervisor ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 926 filtered out; finished in 10.47s
+

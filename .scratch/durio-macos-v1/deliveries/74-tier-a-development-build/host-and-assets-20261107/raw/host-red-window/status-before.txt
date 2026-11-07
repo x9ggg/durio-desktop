@@ -1,0 +1,14 @@
+## codex/p1-74-host-and-assets
+ M .scratch/durio-macos-v1/issues/74-tier-a-development-build.md
+ M apps/desktop/src-tauri/src/gateway.rs
+ M apps/desktop/src-tauri/src/host.rs
+ M apps/desktop/src/App.tsx
+ M apps/desktop/src/gatewayView.ts
+ M apps/desktop/src/startupView.test.ts
+ M apps/desktop/src/startupView.ts
+ M crates/protocol/src/app.rs
+ M crates/protocol/src/lib.rs
+ M packages/protocol/src/index.ts
+ M scripts/tier-a/stage.test.ts
+ M scripts/tier-a/stage.ts
+?? .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/host-and-assets-20261107/

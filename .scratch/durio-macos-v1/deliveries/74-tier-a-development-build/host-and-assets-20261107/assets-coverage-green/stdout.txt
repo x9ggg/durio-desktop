@@ -1,0 +1,198 @@
+TAP version 13
+# Subtest: a failed Gateway compilation reports the compiler error and discards the partial resource directory
+ok 1 - a failed Gateway compilation reports the compiler error and discards the partial resource directory
+  ---
+  duration_ms: 18.926959
+  type: 'test'
+  ...
+# Subtest: a relocated production Gateway reports the actual adapter and Pi SDK versions
+ok 2 - a relocated production Gateway reports the actual adapter and Pi SDK versions
+  ---
+  duration_ms: 1600.64525
+  type: 'test'
+  ...
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+ok 3 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 122.761292
+  type: 'test'
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+ok 4 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 3138.472958
+  type: 'test'
+  ...
+# Subtest: verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+ok 5 - verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+  ---
+  duration_ms: 357.512333
+  type: 'test'
+  ...
+# Subtest: HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+ok 6 - HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+  ---
+  duration_ms: 255.824083
+  type: 'test'
+  ...
+# Subtest: license download and rename failures preserve verified runtime bytes and remove the temporary license
+ok 7 - license download and rename failures preserve verified runtime bytes and remove the temporary license
+  ---
+  duration_ms: 222.729
+  type: 'test'
+  ...
+# Subtest: repairing a missing runtime notice preserves the file linked from the old temporary path
+ok 8 - repairing a missing runtime notice preserves the file linked from the old temporary path
+  ---
+  duration_ms: 139.943584
+  type: 'test'
+  ...
+# Subtest: updating cached runtime provenance replaces a symlink without modifying its target
+ok 9 - updating cached runtime provenance replaces a symlink without modifying its target
+  ---
+  duration_ms: 117.577
+  type: 'test'
+  ...
+# Subtest: an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+ok 10 - an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+  ---
+  duration_ms: 194.849709
+  type: 'test'
+  ...
+# Subtest: the production CLI rejects catalog overrides and its default curl refuses local HTTP
+ok 11 - the production CLI rejects catalog overrides and its default curl refuses local HTTP
+  ---
+  duration_ms: 191.326541
+  type: 'test'
+  ...
+# Subtest: a failed download preserves its first HTTP error when temporary cleanup also fails
+ok 12 - a failed download preserves its first HTTP error when temporary cleanup also fails
+  ---
+  duration_ms: 99.107667
+  type: 'test'
+  ...
+# Subtest: a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+ok 13 - a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+  ---
+  duration_ms: 107.125083
+  type: 'test'
+  ...
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+ok 14 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 4634.454375
+  type: 'test'
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 15 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1552.364667
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 16 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.165041
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a manifest with no staged resources
+ok 17 - resource verification rejects a manifest with no staged resources
+  ---
+  duration_ms: 99.190417
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+ok 18 - resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+  ---
+  duration_ms: 2142.776792
+  type: 'test'
+  ...
+# Subtest: staging rejects a missing HTML entrypoint without publishing a partial candidate
+ok 19 - staging rejects a missing HTML entrypoint without publishing a partial candidate
+  ---
+  duration_ms: 424.066667
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a missing HTML entrypoint even when the manifest agrees
+ok 20 - resource verification rejects a missing HTML entrypoint even when the manifest agrees
+  ---
+  duration_ms: 4103.087834
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a replaced locked runtime even when the manifest agrees
+ok 21 - resource verification rejects a replaced locked runtime even when the manifest agrees
+  ---
+  duration_ms: 3691.329417
+  type: 'test'
+  ...
+# Subtest: frontend entry validation refuses missing styles and unusable module references
+ok 22 - frontend entry validation refuses missing styles and unusable module references
+  ---
+  duration_ms: 3117.917792
+  type: 'test'
+  ...
+# Subtest: staging rejects a Gateway build that omits its declared ESM entrypoint
+ok 23 - staging rejects a Gateway build that omits its declared ESM entrypoint
+  ---
+  duration_ms: 403.613292
+  type: 'test'
+  ...
+# Subtest: an output parent alias into source assets is rejected before creating staging work
+ok 24 - an output parent alias into source assets is rejected before creating staging work
+  ---
+  duration_ms: 1.474542
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 25 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 422.739542
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 26 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 948.965291
+  type: 'test'
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+ok 27 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 2180.593334
+  type: 'test'
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+ok 28 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 1852.480791
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26533.996792
+# start of coverage report
+# --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# file                  | line % | branch % | funcs % | uncovered lines
+# --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# scripts               |        |          |         | 
+#  fake-upstream        |        |          |         | 
+#   fake-model.mjs      |  82.42 |    57.63 |   40.74 | 144-147 395-396 400-401 416-417 424-429 431-436 440-444 447-465 471-485 491-492 498-526 553-557 584-587 594-596 600-607 631-633
+#  fetch-sidecars.mjs   |  90.91 |    50.00 |  100.00 | 17-18
+#  tier-a               |        |          |         | 
+#   files.ts            | 100.00 |    90.00 |  100.00 | 
+#   fixtures            |        |          |         | 
+#    asset-server.mjs   | 100.00 |    71.43 |  100.00 | 
+#    assets.ts          | 100.00 |   100.00 |  100.00 | 
+#   gatewayBundle.ts    |  97.54 |    86.21 |  100.00 | 199-203
+#   runtimeAssets.ts    | 100.00 |    98.21 |  100.00 | 
+#   stage.ts            | 100.00 |    94.57 |  100.00 | 
+# --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# all files             |  92.51 |    85.76 |   73.63 | 
+# --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# end of coverage report
