@@ -1,0 +1,22 @@
+266841415c058cc659a884392944feb541ff4c0b
+42f0332d41c69553e0bbbd9ed82d8eaf3bcadc4b
+M  apps/desktop/src-tauri/src/buffers/tests.rs
+M  apps/desktop/src-tauri/src/editor.rs
+M  apps/desktop/src-tauri/src/editor/tests.rs
+M  apps/desktop/src-tauri/src/host.rs
+M  apps/desktop/src-tauri/src/project_files.rs
+M  apps/desktop/src-tauri/src/project_files/tests.rs
+M  apps/desktop/src-tauri/src/review/tests.rs
+M  apps/desktop/src-tauri/src/run_manager.rs
+M  apps/desktop/src-tauri/src/run_manager/files/write.rs
+M  apps/desktop/src-tauri/src/run_manager/tests/files.rs
+M  apps/desktop/src-tauri/src/workspace.rs
+M  apps/desktop/src-tauri/src/write_lease.rs
+8df9cd8c5d310b845fdd777d43aa31283d435315
+CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
+TMPDIR=/tmp/d53g.VjTlfE
+/dev/disk3s1   482797652 427403792  28133440    94% 27169696 281334400    9%   /System/Volumes/Data
+v26.13.0
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+12.16.1
+locked runtimes PASS

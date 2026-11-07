@@ -1,0 +1,13 @@
+Applied patch to 'apps/desktop/src-tauri/src/buffers/tests.rs' cleanly.
+Applied patch to 'apps/desktop/src-tauri/src/editor.rs' cleanly.
+Applied patch to 'apps/desktop/src-tauri/src/editor/tests.rs' cleanly.
+Applied patch to 'apps/desktop/src-tauri/src/host.rs' with conflicts.
+Applied patch to 'apps/desktop/src-tauri/src/project_files.rs' cleanly.
+Applied patch to 'apps/desktop/src-tauri/src/project_files/tests.rs' cleanly.
+Applied patch to 'apps/desktop/src-tauri/src/review/tests.rs' cleanly.
+Applied patch to 'apps/desktop/src-tauri/src/run_manager.rs' cleanly.
+Applied patch to 'apps/desktop/src-tauri/src/run_manager/files/write.rs' cleanly.
+Applied patch to 'apps/desktop/src-tauri/src/run_manager/tests/files.rs' cleanly.
+Applied patch to 'apps/desktop/src-tauri/src/workspace.rs' cleanly.
+Applied patch to 'apps/desktop/src-tauri/src/write_lease.rs' cleanly.
+U apps/desktop/src-tauri/src/host.rs
