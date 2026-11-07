@@ -135,3 +135,11 @@ INT `5206e138e32ebe7374cbe41f6d8dd7e7a9b103ec`（产品 `aca3edff`，M37／协�
 51 在自己树对平台源及相关测试仅更新 mtime，前后字节核对，重建后先核真实账户正控再走正常完整 hook；不清其他组 target。q2 测试壳将 Host、合成账户平台及依赖平台的测试壳库使用专属 Cargo 包身份，完整记录依赖别名、锁文件与 shell patch。实际邻接 Supervisor 仍绑定正确普通产品来源。最终验收前须核对实际链接产物，而非从 receipt 的源码摘要推定缓存正确。
 
 67 的首插桩日志确实打印从其自己的树编译 platform/protocol/supervisor，成功轮复用同一私有 workspace wrapper，只有 desktop 重编；这与普通 hook 缓存串用的情况不同。但没有保存直接 `--extern` 平台库绑定，执行者也无法完全排除。下一窗口将记录实际平台编译来源、桌面及 Supervisor 的 `--extern` 文件/SHA，再重取受影响 85 项 LLVM（包含最后结果率改动，若目标已在其中不另重复三项）。旧材料继续保留并单列适用性。70 原本就等待 M38/M39 的最终组合检查，也须核定普通平台来源；不为此抢窗口或机械重跑全部历史 RED。
+
+51 的 `rebind-platform/actual-binaries.json` 随后确认 hook-2 desktop 和窄 LLVM 的实际二进制都含 q1 账户字串，相关历史覆盖不作最终组合证明。重编后的账户路径正控通过；普通 hook-3 完整通过并提交产品 `51298c75e1afb4eb438a7e4a5754d8d4554f68b9`（tree `2c09455553cb1815cc11898178d300034728fb77`）：Rust 1026 passed／25 ignored。20 个实际测试目标及 Supervisor 均已记录 SHA、无 q1 字串。
+
+该正确产品的补证在 `late-write-boundary-1/rebound/`：59 passed／1 既有 ignored；实际桌面 SHA `b73f2e356fa72b29e9664dfe87344fe28e51a3391dcaf724cd2cfad22fbdbcf6` 无 q1 字串。41 个变化 runtime 函数 CRAP 最高约 8.011，独立实际 gen-ts 为 3.0；窄变异的两次实际 binary 均无 q1 字串，严格比较 KILLED，源字节恢复。q2 固定从 `51298c75` 物化并以三个专属 Cargo 包身份构建，尚未启动。原生补验和最终整合仍待完成。
+
+51 另回收本轮 hook-3 成功链接的 16 个单链接 `.rcgu.o`。首范围外断言失败，后只读核定为 APFS 父目录 `debug/deps` 的 nlink 4425→4409；按恰好 16 次 unlink 的差值重算，19173 条范围外元数据摘要恢复到冻结值，26 个保护 SHA 相同。`reclaim-hook-3/before.json`、`after-recheck.json` 及原 stderr 均保留，没有为重算追加删除；随后恢复原窗口。
+
+70 已在自树从原 WIP 原字节备份出发，普通快进到固定 51 产品并三方重放；仅解决 M38/M39 及升级夹具逆转冲突，M1–M38 与 `51298c75` 完全一致。其预组合 Node 73 项通过，仍待正确平台来源绑定及最终 Rust/质量/hook。最新 INT 此时只有协调档案变化，未将 51 产品提前记作已整合或已接受。
