@@ -6,7 +6,7 @@ Status: open
 GitHub: https://github.com/nineofoursyrup/durio-desktop/issues/1
 GitHub last known: open; historical-readback
 Sync: pending
-Updated: 2026-11-01
+Updated: 2026-11-07
 
 当前工作来源为本地 Markdown。[进度总览](README.md)列出全部子票；[同步清单](SYNC.md)区分已发布与待发布内容。
 
@@ -83,7 +83,6 @@ Updated: 2026-11-01
 
 - [durio 设计稿中的任务控制、改动接受与追踪查询能否形成一致交互？](issues/20-workbench-prototype.md#answer): 用户确认原型中的任务控制状态分层、暂停两态与停止链、过时审批、按批次逐文件审阅与来源标注、整批暂缓出口、子智能体整合行、追踪“未返回／已知小计／部分估算／历史不完整”等交互表达可理解并定稿；状态模型与九个场景作为规格与验收输入；未覆盖的编辑器审阅、无障碍、扩展、记忆、持久化、代码关系与 Evals 界面转入第二轮原型票。
 
-
 - [第二轮交互原型：编辑器审阅、无障碍流程、扩展准入、记忆、持久化对话框、代码关系与 Evals 能否沿用同一交互语言？](issues/28-workbench-prototype-round-2.md#answer): 用户确认七组场景（编辑器与审阅、键盘与焦点、扩展准入、项目记忆、备份与清除、评测与分母、启动与执行边界）的界面表达沿用票 20 交互语言且动作后果清楚，作为票 22／09／16／18／19／11／13／21／25／08 的规格与验收输入；「代码关系」随模块出范围删除；无障碍审核、VoiceOver 与真实渲染不由本票宣称。
 
 - [macOS 初版的进程部署、安装更新与平台适配契约如何确定？](issues/21-macos-deployment.md#answer): 仅 Apple silicon 与 macOS 27；随包固定版本 Node／Codex 与独立签名监督器；单一长驻 Gateway 与 Unix socket 控制通道；初版只有 Tier A 自签名开发构建，Developer ID／公证／updater 移出（票 40）；五步启动与降级模式、日志与诊断包、rusqlite／git2／登录钥匙串。
@@ -107,6 +106,8 @@ Updated: 2026-11-01
 - [随包 Node／Codex 的逐二进制签名流水线如何落地，登录钥匙串方案是否维持？](issues/32-bundled-binary-signing-pipeline.md#answer): Tier A 交付：Node／Codex 预签名经 `bundle.macOS.files` 放 `Contents/Helpers/`，Codex 保留 OpenAI 签名，Node 只带 `allow-jit`，`.node` 预签放 Frameworks，登录钥匙串只由宿主访问；公证与 updater 相关项归档。
 
 - [初版范围与验收收口（对照原始需求）](issues/40-scope-and-acceptance-consolidation.md#answer): 无障碍验收删除、预算缩为 5 个观察值、证据只分自动／手动、支持矩阵 3 维、只做 Tier A、Evals 无统计门槛、新增 P0 骨架、P1 定为 18 行、隔离收口为 Seatbelt 单层＋中继、LangGraph 恢复为 P3 编排层、修订层清理、交接文档、研究报告归位、新开票 41、基线 commit `8f35b97`。
+
+- [票 73：关窗继续与协调退出](issues/73-window-and-quit.md)已本地技术关闭：关窗保留活动，恢复同一视图，首次确认后未决须显式二次退出；74 的 Host 前置满足，P1 阶段验收待 76。
 
 ## Not yet specified
 

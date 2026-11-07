@@ -10,14 +10,14 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（74独立资源切片认领；整票仍等待73及具体候选授权）
-Updated: 2026-11-07（独立资源实施与Node核验，保留73前置）
+Sync: pending（独立资源切片已整合；73 已本地关闭，待推进 Host 与专项候选验收）
+Updated: 2026-11-07（73 前置满足；保留整票 partial/open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
 **What to build:** 打包运行时及界面资产，完成启动诊断、二次启动聚焦；验证稳定签名重建后的 Keychain／TCC 行为。
 
-**Blocked by:** [73：关窗继续与协调退出](73-window-and-quit.md)。
+**Blocked by:** [73：关窗继续与协调退出](73-window-and-quit.md)（已本地关闭，保留依赖记录）。
 
 ## Acceptance criteria
 
@@ -54,7 +54,7 @@ Updated: 2026-11-07（独立资源实施与Node核验，保留73前置）
 
 用户于2026-11-06明确选择74-A：首次失败后最多重试3次，间隔1、2、4s，共最多4次启动尝试；每次仍以既定5s为握手上限。这只用于首次应用启动，不改变模型请求重试或运行中崩溃的独立预算。实施直接沿用本裁定，无需再次询问。
 
-当前尚未实施该策略；74保持open，已认领与73无冲突的资源打包切片，整票前置仍为73。此前只读准备的待裁定文字保留其原始日期与源码绑定，本节为现行答案。
+该策略尚待 Host 切片实施。此前只读准备的待裁定文字保留原始日期与源码绑定，本节为现行答案。
 
 ## 独立资源实施（2026-11-06）
 
@@ -71,3 +71,7 @@ Node 当前18项行为通过；真实 Mutator 按相关scope复核为62有效K�
 - 2026-11-07：协调复核发现output父目录symlink alias可隐藏资源源树嵌套，有限RED→GREEN已修复；受影响stage8项/路径函数5个有效K通过，其余函数体SHA复用范围及300文件unsigned复验见implementation交付。normal hook仍等串行窗口，整票保持open。
 
 - 2026-11-07：独立资源切片codecommit `4ff3d206` 经唯一正常提交hook完整 `pnpm check` exit0；前端353/Gateway48/fixtures125、Rust desktop791+21ignored/platform89+4ignored/protocol5/supervisor38均0失败。通用outer收据因成功commit推进HEAD保留SOURCE_CHANGED，289输入字节稳定与产品commit绑定另存normal-hook-binding；Rust窗口已释放。本票仍partial/open，Host接线等73。
+
+## Host 切片接续（2026-11-07）
+
+[73 已在集成分支本地关闭](73-window-and-quit.md)，可以从最新 INT 推进剩余 Host 五步启动、74-A 首次 Gateway 重试预算、单实例聚焦和诊断。资源切片 `4ff3d206` 已整合；74 仍 partial/open，Tier A 实际包和稳定签名重建、真实 Keychain／TCC 验收需绑定具体候选及当次授权。既有 18 行阶段验收沿用 [76](76-p1-stage-acceptance.md)。

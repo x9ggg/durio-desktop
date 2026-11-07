@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "retainedAppBinaries": [
+    {
+      "run": "q2",
+      "observedBinary": "/private/tmp/d73q2/Durio73Green.app/Contents/MacOS/durio-desktop-native73",
+      "sha256": "b40d1f07fec9b8f804ae666a560baa6e4aa33e827521f1551c3270e250aab9c6",
+      "permissions": "0755"
+    },
+    {
+      "run": "q3",
+      "observedBinary": "/private/tmp/d73q3/Durio73Coverage.app/Contents/MacOS/durio-desktop-native73-cov",
+      "sha256": "ac7b4c2050839e3af325d09d94faa85f8de385d0f849c5176cd2b3c4d17fbd00",
+      "permissions": "0755"
+    }
+  ],
+  "normalHookNodeSuitesFromRaw": {
+    "desktopPassed": 402,
+    "gatewayPassed": 48,
+    "fixturesPassed": 125
+  }
+}

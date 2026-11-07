@@ -1,0 +1,177 @@
+{
+  "status": "PASS",
+  "startedAt": "2026-11-07T07:18:18.940826+00:00",
+  "endedAt": "2026-11-07T07:18:27.416520+00:00",
+  "integrationBefore": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "gitCommonDir": "/Users/nineofour/Durio-desktop/.git",
+    "head": "f7f7e4b47ab02a9586ac233d63ca255dc315b0e5",
+    "tree": "5d2e382eb36c359df9007a0ba1589a894109217b",
+    "branch": "codex/p1-remaining",
+    "statusPorcelain": ""
+  },
+  "source": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop",
+    "gitCommonDir": "/Users/nineofour/Durio-desktop/.git",
+    "head": "7dfd0a07cd7c141468e624babb418bc1c058b5ee",
+    "tree": "faeb9686915a6f4af004a1e02164dcfde173f040",
+    "branch": "codex/p1-73-window-quit",
+    "statusPorcelain": ""
+  },
+  "sourceMerge": "958839a2d942c583b11b0305797920ec05ddb487",
+  "productCommit": "28ef9f08f80ad2ad3bbdf7125cf1ffc779639841",
+  "productTree": "49373936517cbd0a1c4d5bd866dde47907cc1fea",
+  "fullIncomingCommits": [
+    "28ef9f08f80ad2ad3bbdf7125cf1ffc779639841",
+    "958839a2d942c583b11b0305797920ec05ddb487",
+    "7dfd0a07cd7c141468e624babb418bc1c058b5ee"
+  ],
+  "fullIncoming": {
+    "paths": 5193,
+    "productAndTestPaths": 63,
+    "statusCounts": {
+      "A": 5160,
+      "M": 33
+    },
+    "gitModes": {
+      "100644": 5189,
+      "100755": 4
+    },
+    "sourcePermissions": {
+      "0644": 3421,
+      "0600": 1768,
+      "0700": 4
+    },
+    "logicalBytes": 191344611,
+    "manifest": "incoming-manifest.json",
+    "manifestSha256": "285e512d28d31baa50c7c33d0e4a199b836ab15d171873eb84f061677568d556"
+  },
+  "sourceArchive": {
+    "paths": 5130,
+    "logicalBytes": 189651814
+  },
+  "sourceMergeOnlyArchivePaths": [
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-q3-libraries-20261107-1/manifest.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-q3-libraries-20261107-1/plan.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-q3-libraries-20261107-1/protected-after.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-q3-libraries-20261107-1/protected-before.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-q3-libraries-20261107-1/result.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md"
+  ],
+  "preservedSpecs": {
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md": "579dec2fc3cd993d7df305c0b357e9ca089d7176",
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": "388176ac6e5f279b2cebd0614301ebb983ccc002",
+    "docs/acceptance": "b0fa48be304a392352937ba846bf250fec71e2b6"
+  },
+  "sourceLocalEvidenceCount": 3663,
+  "sourceLocalEvidenceBytes": 3967967711,
+  "hooks": {
+    "archive": {
+      "status": "PASS",
+      "head": "7dfd0a07cd7c141468e624babb418bc1c058b5ee",
+      "tree": "faeb9686915a6f4af004a1e02164dcfde173f040",
+      "branch": "codex/p1-73-window-quit",
+      "clean": true,
+      "integrationTip": "f7f7e4b47ab02a9586ac233d63ca255dc315b0e5",
+      "productCommit": "28ef9f08f80ad2ad3bbdf7125cf1ffc779639841",
+      "productUnchangedAfterCommit": true,
+      "docsCommit": {
+        "hook": "documents only",
+        "status": "PASS",
+        "stagedFiles": 5130,
+        "stagedBytes": 189651814,
+        "blobModeAndIdVerified": true,
+        "archiveWhitespaceWarnings": 2913,
+        "stdoutSha256": "d8412369c246239b14e2ead20e1cf83a8757cd29e2f7ff62eb4fe9f097500be0",
+        "stderrSha256": "72b3df52ccbee4cf9a22f9437bf04edd8eab6afe1e0aa926cced75db10672638"
+      },
+      "normalHook": {
+        "desktop": 402,
+        "gateway": 48,
+        "fixtures": 125,
+        "rustPassed": 982,
+        "rustFailed": 0,
+        "rustIgnored": 25,
+        "receiptSha256": "58bc48c24b6ebb64566ef598edadebdd1f4f2767d6fe86607fce08b5ecd8568b"
+      },
+      "native": {
+        "q2AppSha256": "b40d1f07fec9b8f804ae666a560baa6e4aa33e827521f1551c3270e250aab9c6",
+        "q3AppSha256": "ac7b4c2050839e3af325d09d94faa85f8de385d0f849c5176cd2b3c4d17fbd00",
+        "q3ProfileSha256": "986a01ad898560481f74b3d5b1f80535071dabb061f578e1059b9b42cdd683f8",
+        "q3ProductInputCount": 364,
+        "q3FinalDifferencesOnlyTestLint": [
+          {
+            "path": "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs",
+            "q3ProductInputSha256": "3258bf1a885e54f7e33495b5749acf002dfaa3997d01382b8c91fd261f192de1",
+            "finalProductSha256": "58be646b6172304e34691967a1ed8da7d84e8374ff29b060b809a0088a038805"
+          },
+          {
+            "path": "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/full_stop.rs",
+            "q3ProductInputSha256": "0c60de3d227a3574facec13b1fe05ca5a9f54e5efd364c8297ed112534de4e86",
+            "finalProductSha256": "0f3e29fd968ad8d5bc2d444d74c5c7f394964fda75982943e91d2fd3fa815664"
+          }
+        ]
+      },
+      "resultSha256": "2d8fad6b303c5ddd116cca8b8ffa1fb4ab931d131b540ae2ca97b6fc8b8d6e89",
+      "qualitySha256": "693de48054c46a8adb1d30ab720eefdac177f4feee4fbd299b2351d4c679070e",
+      "localEvidenceIndexSha256": "aa85cc1244240eb1c99ee7b73dd3c30a823e48551702147e565904db0f535418",
+      "localEvidenceCount": 3663,
+      "releaseSha256": "399e172c5ae928b7d4aa403315558dfac8344f92d7e83bd4d2076b5243f28f6d",
+      "at": "2026-11-07T07:08:47.365412+00:00"
+    },
+    "originalDocsHook": {
+      "status": "PASS",
+      "checks": "documents only"
+    },
+    "archiveReceiptPath": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/durio73-docs-commit-1/result.json",
+    "archiveReceiptSha256": "589a47bff03a1a4a855a198fe2cfa130330f4a20ff092f920dfbee7c617d88f6",
+    "archivePostcheckInvalid": [
+      {
+        "scope": "Wrapper only, after successful docs commit",
+        "wrapperExitCode": 1,
+        "originalDiagnostic": "Traceback (most recent call last):\n  File \"<stdin>\", line 68, in <module>\nAssertionError\n",
+        "cause": "Wrapper searched git commit stdout for the pre-commit JSON; Git redirected it to stderr.",
+        "actualHookSource": "commit.stderr.txt",
+        "actualHookStatus": "PASS",
+        "preservedWithoutRetry": true
+      },
+      {
+        "scope": "Read-only delivery auditor",
+        "originalDiagnostic": "Traceback (most recent call last):\n  File \"<stdin>\", line 69, in <module>\nAssertionError\n",
+        "cause": "Auditor compared the q3 controller signals field to scalar 0; the preserved receipt represents zero signals as an empty array.",
+        "originalControllerSha256": "529e854deec0f10401df161044efd84c0ff668a35d99cf37fe3f6345b0f4712e",
+        "preservedWithoutAppRerun": true
+      }
+    ],
+    "productHookRuns": [
+      {
+        "status": 1,
+        "before": "0567b5018f3bd032e0a1a3edaa67dc0a059052da",
+        "after": "0567b5018f3bd032e0a1a3edaa67dc0a059052da",
+        "stagedSourceUnchanged": true,
+        "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderrSha256": "c1979372f44b005cc7a4ebc44261133e90c62b74522a6e12b618551d3cd8d8d8",
+        "finishedAt": "2026-11-07T06:56:45.319602+00:00",
+        "receiptSha256": "4ce3bef4cadbcc386f3eb3b649668e8682c7186ea98fda92f80579e1ae518252"
+      },
+      {
+        "status": 0,
+        "before": "0567b5018f3bd032e0a1a3edaa67dc0a059052da",
+        "after": "28ef9f08f80ad2ad3bbdf7125cf1ffc779639841",
+        "stagedSourceUnchanged": true,
+        "stdoutSha256": "f72607c7e46903e44361ae72eafc7bf7d2d3ccdf144663849bc37f6eb7fba350",
+        "stderrSha256": "17d232aa3cead99f8d21285e0eda9aa96636ddf26786d2a56261e4618cbb6093",
+        "finishedAt": "2026-11-07T07:01:49.252812+00:00",
+        "receiptSha256": "58bc48c24b6ebb64566ef598edadebdd1f4f2767d6fe86607fce08b5ecd8568b"
+      }
+    ],
+    "productStagedPathCountVerified": 63,
+    "rustTestSummaryFromRaw": [
+      982,
+      0,
+      25
+    ]
+  },
+  "productInputDiffAfterHook": 0,
+  "productAndMaintainedTicketWhitespaceCheck": "PASS"
+}

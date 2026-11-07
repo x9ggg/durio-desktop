@@ -1,0 +1,7 @@
+{
+  "scope": "Read-only delivery auditor",
+  "originalDiagnostic": "Traceback (most recent call last):\n  File \"<stdin>\", line 69, in <module>\nAssertionError\n",
+  "cause": "Auditor compared the q3 controller signals field to scalar 0; the preserved receipt represents zero signals as an empty array.",
+  "originalControllerSha256": "529e854deec0f10401df161044efd84c0ff668a35d99cf37fe3f6345b0f4712e",
+  "preservedWithoutAppRerun": true
+}

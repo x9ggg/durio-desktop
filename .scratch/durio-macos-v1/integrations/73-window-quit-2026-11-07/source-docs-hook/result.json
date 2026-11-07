@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "head": "7dfd0a07cd7c141468e624babb418bc1c058b5ee",
+  "tree": "faeb9686915a6f4af004a1e02164dcfde173f040",
+  "branch": "codex/p1-73-window-quit",
+  "clean": true,
+  "integrationTip": "f7f7e4b47ab02a9586ac233d63ca255dc315b0e5",
+  "productCommit": "28ef9f08f80ad2ad3bbdf7125cf1ffc779639841",
+  "productUnchangedAfterCommit": true,
+  "docsCommit": {
+    "hook": "documents only",
+    "status": "PASS",
+    "stagedFiles": 5130,
+    "stagedBytes": 189651814,
+    "blobModeAndIdVerified": true,
+    "archiveWhitespaceWarnings": 2913,
+    "stdoutSha256": "d8412369c246239b14e2ead20e1cf83a8757cd29e2f7ff62eb4fe9f097500be0",
+    "stderrSha256": "72b3df52ccbee4cf9a22f9437bf04edd8eab6afe1e0aa926cced75db10672638"
+  },
+  "normalHook": {
+    "desktop": 402,
+    "gateway": 48,
+    "fixtures": 125,
+    "rustPassed": 982,
+    "rustFailed": 0,
+    "rustIgnored": 25,
+    "receiptSha256": "58bc48c24b6ebb64566ef598edadebdd1f4f2767d6fe86607fce08b5ecd8568b"
+  },
+  "native": {
+    "q2AppSha256": "b40d1f07fec9b8f804ae666a560baa6e4aa33e827521f1551c3270e250aab9c6",
+    "q3AppSha256": "ac7b4c2050839e3af325d09d94faa85f8de385d0f849c5176cd2b3c4d17fbd00",
+    "q3ProfileSha256": "986a01ad898560481f74b3d5b1f80535071dabb061f578e1059b9b42cdd683f8",
+    "q3ProductInputCount": 364,
+    "q3FinalDifferencesOnlyTestLint": [
+      {
+        "path": "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs",
+        "q3ProductInputSha256": "3258bf1a885e54f7e33495b5749acf002dfaa3997d01382b8c91fd261f192de1",
+        "finalProductSha256": "58be646b6172304e34691967a1ed8da7d84e8374ff29b060b809a0088a038805"
+      },
+      {
+        "path": "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/full_stop.rs",
+        "q3ProductInputSha256": "0c60de3d227a3574facec13b1fe05ca5a9f54e5efd364c8297ed112534de4e86",
+        "finalProductSha256": "0f3e29fd968ad8d5bc2d444d74c5c7f394964fda75982943e91d2fd3fa815664"
+      }
+    ]
+  },
+  "resultSha256": "2d8fad6b303c5ddd116cca8b8ffa1fb4ab931d131b540ae2ca97b6fc8b8d6e89",
+  "qualitySha256": "693de48054c46a8adb1d30ab720eefdac177f4feee4fbd299b2351d4c679070e",
+  "localEvidenceIndexSha256": "aa85cc1244240eb1c99ee7b73dd3c30a823e48551702147e565904db0f535418",
+  "localEvidenceCount": 3663,
+  "releaseSha256": "399e172c5ae928b7d4aa403315558dfac8344f92d7e83bd4d2076b5243f28f6d",
+  "at": "2026-11-07T07:08:47.365412+00:00"
+}

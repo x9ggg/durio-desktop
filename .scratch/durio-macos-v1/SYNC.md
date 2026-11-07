@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–72 及 75 当前均保持本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 的修复产品 `01b4ce0d` 已由 fresh merger 整合至 `f9732820` 并经协调者核对再次关闭；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。55 两点实际测量、probe 构造与 61 静态准备均已整合；61 十九点最终档案现已[独立整合](integrations/61-final-measurements-2026-11-07/README.md)，新增 17 行为 K 与 2 实际 E0004 compile INVALID。原 62 点当前为 51 个原位点有效 K／4 retired／6 实际 compile INVALID／1 个 m11 历史 timeout／0 待测，共 62；同一共享 helper 为 1 site／3 scopes，另计且本轮 0 新 site。实测产品仍为 `01b4ce0d`、receipt HEAD `03e330fe`，不替换为归档或当前 INT 身份。73 实施中，74 独立资源切片已整合且整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
+当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–73 及 75 当前均保持本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 的修复产品 `01b4ce0d` 已由 fresh merger 整合至 `f9732820` 并经协调者核对再次关闭；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。55 两点实际测量、probe 构造与 61 静态准备均已整合；61 十九点最终档案现已[独立整合](integrations/61-final-measurements-2026-11-07/README.md)，新增 17 行为 K 与 2 实际 E0004 compile INVALID。原 62 点当前为 51 个原位点有效 K／4 retired／6 实际 compile INVALID／1 个 m11 历史 timeout／0 待测，共 62；同一共享 helper 为 1 site／3 scopes，另计且本轮 0 新 site。实测产品仍为 `01b4ce0d`、receipt HEAD `03e330fe`，不替换为归档或当前 INT 身份。73 已[本地技术关闭](integrations/73-window-quit-2026-11-07/README.md)并清除认领，74 资源切片已整合，可推进 Host，整票仍 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -388,7 +388,7 @@ README 增加 P1 入口、下一编号改为 48，并更正尾部遗留的票 46
 | [70：配置变更、重试与发送边界生效](issues/70-model-send-policy.md)               | 47   | [59](issues/59-revoke-and-stop-tree.md)、[69](issues/69-model-settings-keychain.md)                                     | 待创建／映射、正文与关系回读 |
 | [71：重开后查询历史与完整 Trace](issues/71-history-and-trace.md)                 | 47   | [60](issues/60-turn-context-snapshots.md)、[70](issues/70-model-send-policy.md)                                         | 待创建／映射、正文与关系回读 |
 | [72：崩溃后核对活动并明确恢复](issues/72-crash-reconciliation.md)                | 47   | [66](issues/66-background-job-handoff.md)、[71](issues/71-history-and-trace.md)                                         | 待创建／映射、正文与关系回读 |
-| [73：关窗继续与协调退出](issues/73-window-and-quit.md)                           | 47   | [72](issues/72-crash-reconciliation.md)                                                                                 | 待创建／映射、正文与关系回读 |
+| [73：关窗继续与协调退出](issues/73-window-and-quit.md)                           | 47   | [72](issues/72-crash-reconciliation.md)                                                                                 | 待创建／映射、同步及关闭回读 |
 | [74：交付可双击的 Tier A 开发构建](issues/74-tier-a-development-build.md)        | 47   | [73](issues/73-window-and-quit.md)                                                                                      | 待创建／映射、正文与关系回读 |
 | [75：展示有来源的费用与结果率](issues/75-usage-cost-and-results.md)              | 47   | [68](issues/68-verification-and-bounded-repair.md)、[71](issues/71-history-and-trace.md)                                | 待创建／映射、正文与关系回读 |
 | [76：完成 P1 固定样本与阶段验收](issues/76-p1-stage-acceptance.md)               | 47   | [74](issues/74-tier-a-development-build.md)、[75](issues/75-usage-cost-and-results.md)                                  | 待创建／映射、正文与关系回读 |
@@ -930,3 +930,9 @@ fresh merger 从 INT `99edfcf906edec5732c31428c414ce54d534ae72` 依次普通合�
 11 份精确 baseline PASS、17 份行为 K 和 rm56／rm57 两个实际 E0004 compile INVALID 已独立核对，涵盖 30 receipt／90 raw／30 leases／28 artifact audits／17 comparisons／19 精确恢复；编译控制测试未启动，计 0 K。每个恢复记录核对 339 份源的字节／大小／mode，引用仍适用 baseline，没有新跑 restored 测试。全部 receipt 实际 HEAD 是 `03e330fe`，产品 pin 是 `01b4ce0d`。当前相关三份产品源码不变，55 probe 构造的独立 BEFORE／AFTER／full 按原范围复用，不宣称整个新 INT 树已完整变异测量。
 
 原 62 点总账更新为 **51 个原位点有效 K／4 retired／6 实际 compile INVALID／m11 一份历史 timeout／0 待测**；同一共享 helper 为 **1 site／3 scopes**，另计且本轮 0 新 site。61 维持本地 closed／completed，本轮无新产品修复或重开；55 状态保留，73／74 partial/open，47／76 与原 18 行正文及用户接受权不变。普通归档 hook 为 SKIP／exit 0；本轮只做归档与维护文档检查，不运行 Cargo／full／fixtures／native、不进入执行 worker／私有 runtime／shared target 或 cache。首 root 授权因 false 占位 assert 的未执行准备错误及未独立归档的工具输出、组间 3.57 GiB 暂停／续跑、无法归因的自由空间波动和中间二进制保留限制均在整合说明中保留。未推送、合主线或写 GitHub；同步时发布本次限定测量补充，不重复关闭 61 或关闭父 47／76。
+
+## 2026-11-07：73 关窗继续与协调退出本地关闭
+
+从干净 INT `f7f7e4b4` 普通快进到 `7dfd0a07`；产品 `28ef9f08` 普通产品 hook 通过，合流后无产品输入差异。协调者按五条验收核对后，73 本地 closed／completed 并清除认领。恢复远端时同步实施、限制和 Closeout record，关闭后回读。[整合报告与原件](integrations/73-window-quit-2026-11-07/README.md)
+
+74 的 73 前置满足，余下 Host 切片可以推进，74 整票仍 partial/open；76 等待 Tier A 候选与当次真实动作授权。47／76 的接受和关闭由用户决定，既有 18 行不变。未写 GitHub。

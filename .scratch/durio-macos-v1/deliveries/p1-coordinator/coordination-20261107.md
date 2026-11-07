@@ -12,9 +12,9 @@
 
 ## 当前集成与票图
 
-INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分支 `codex/p1-remaining`。55 整合后的已验证 tip 为 `36ea3c89541c29478e8c5d9e31406d8fb9ab0daf`，产品 `a6f4986d0ef2a99fdceef753463e8956690bba13`。61 纯档案已由 `merge61_final_measurements` 普通合入 `d1a0d4d2648f52e0620ff954b8fc5d942e4bfdcf`，实际合并树 `54f79c2aa5ff0e2978d7d72c45e22288eb7fbcff`；该树精确保留旧 INT 产品与全部 587 份 incoming。这里记录已完成的归档合并，不预知本文维护提交自身的 HEAD。维护完成后的实际 HEAD/tree 回读另存[整合核对](../../integrations/61-final-measurements-2026-11-07/final-incoming-audit.json)，该回读文件还会由后续归档提交纳入；接续时以 `git -C /Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop rev-parse HEAD`、`git status --short` 及[整合记录](../../integrations/61-final-measurements-2026-11-07/README.md)的最新实际值为准，不把旧 tip 或测量 receipt HEAD 当当前 HEAD。
+INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分支 `codex/p1-remaining`。73 已从 `f7f7e4b4` 普通快进至来源 `7dfd0a07cd7c141468e624babb418bc1c058b5ee`，tree `faeb9686915a6f4af004a1e02164dcfde173f040`，产品 `28ef9f08`。票据与归档提交在其后；接续时以实际 Git HEAD、状态与[整合报告](../../integrations/73-window-quit-2026-11-07/README.md)为准。
 
-50–72 与 75 当前本地 closed/completed；73 正在实施；74 只有独立资源切片已整合，整票 partial/open；76 等具体 Tier A 候选及当次授权。顺序仍是 73 → 74 → 76。全部可执行工作结束后固定候选，用 code-review 做独立 Standards/Spec 评审，真实缺陷交 fresh implementer；不得把准备或单票结果当 18 行整体通过。
+50–73 与 75 当前本地 closed/completed。73 的技术关闭解除 74 的 Host 前置；74 已整合独立资源切片，整票仍 partial/open。76 等具体 Tier A 候选和当次授权。全部可执行工作结束后固定候选，用 code-review 做独立 Standards／Spec 评审，真实缺陷交 fresh implementer；18 行阶段验收按既有定义执行。
 
 ## 61 余量实测与纯档案整合已完成
 
@@ -28,9 +28,11 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 
 首 root 授权写入碰到已有 false 占位，在 write 前 assert 失败；没有 Rust/fixture 执行，原 false 字节另存。该工具级错误的原始输出未单独落盘成 process 回执，只能按协调记录说明此限制。组间空间一度低于 4 GiB，未启动下一组，正常恢复 false gate/释放；空间回升后新窗口继续，未清理缓存、未降低门槛。不能从一次盘点把卷可用空间波动归因于 target 净增长。
 
-61 已于 `04:16:37.690445 UTC` 释放窗口，进程/共享 target 句柄为零、短临时根为空；当前执行 gate=false，最后动态 lease 已由 root 显式关闭并保留旧原字节。此后只普通归档提交和离线整合，不重 seal、Rust、full、fixture 或 native。当前 INT 相比测量 pin 仅有 55 两个产品文件差异；该构造已用 BEFORE/AFTER 证明行为保持，精确相关函数可说明适用性，不能把旧测量冒称整个新产品树的实测。
+61 已于 `04:16:37.690445 UTC` 释放窗口，进程/共享 target 句柄为零、短临时根为空；当前执行 gate=false，最后动态 lease 已由 root 显式关闭并保留旧原字节。此后只普通归档提交和离线整合，不重 seal、Rust、full、fixture 或 native。61 归档整合当时的 INT 相比测量 pin 仅有 55 两个产品文件差异；该构造已用 BEFORE/AFTER 证明行为保持，精确相关函数可说明适用性，不能把旧测量冒称整个新产品树的实测。
 
-## 73 当前持续执行者与下一步
+## 73 实施窗口（历史）
+
+以下保留实施期间的窗口和接续原记录。当前结果见上方票图和[整合报告](../../integrations/73-window-quit-2026-11-07/README.md)。
 
 执行者 `/root/implement73_window_quit`，工作树 `/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop`，分支 `codex/p1-73-window-quit`。已静态合入最终 55 tip `36ea3c89`，大量 WIP/原件保留；不得重置或覆盖。D73 为该树 `.scratch/durio-macos-v1/deliveries/73-window-and-quit/`，入口 `CHECKPOINT-20261107.md`、`LOG.md`、各 `checks/*verification*.json`。
 
@@ -44,7 +46,7 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 
 原生按 D73/NATIVE-PLAN.md 及 72 事故后 guards：短自有 identifier、data/cache/account-home，Host::launch 前词法拒绝越界，实际 socket 字节预算；NoCredentials，活动 Run 仅固定本地假上游与 synthetic 映射。新 GREEN 重新绑定源码/壳差异/包；旧 RED 与 marker 原件保留。只对仍活的准确受管实例做 CUA；退出后由控制器 wait/PID/合成区回读，不让工具自动启动默认 bundle。debug/native73 证明不能冒称 74 稳定签名 Tier A。
 
-## 73 原生 q2 与质量窗口最新进展
+## 73 原生 q2／q3 与质量窗口（历史）
 
 2026-11-07，192 产品源通过 final 实际入口后，执行者在独立快照中完成 q2 的 no-sign 原生测试壳。第一套 `native-green-1` 经静态核对发现仍有旧 q1 identifier；其实际编译因 overlay 的未限定 `Launched` 报 E0433。没有启动 App，原件保留为 fixture/build INVALID，不把旧 ID 的预期启动拒绝写成已执行结果。第二套 `native-green-2` 已核对 config／guard／launcher 均为 `app.durio.t73q2`，App／Supervisor 构建、4 个 Rust guard 与 8 个 launcher 检查通过。构建和运行依赖由该目录的 `source-binding.json`、`runtime-binding.json`、`built-binding.json` 绑定；产品源码与壳 patch 分列，不能冒称 74 Tier A。
 
@@ -70,7 +72,7 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 
 ## 共享资源与后续收口
 
-共享构建缓存：`/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target`。只有已获窗口的 73 可编译/执行相关原生；其他 agent 不碰 target。新 build fresh ≥4 GiB；遇不足先正常释放报告，不删 protected/未知工件。夹具按正常控制结束；额外清理只对已核实本轮拥有的完整正身份逐 PID TERM，不做 pkill/group/KILL 或处理未知孤儿。原两组特殊 orphan 授权不扩展到别的对象。
+共享构建缓存：`/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target`。仅当前明确获窗口的执行者可运行相应构建或原生；73 产品和原生执行已经收尾，[release 22](../73-window-and-quit/checks/rust-release-20261107-22.json)记录无任务、仍有 1 条 target 句柄计数，下一窗口须按实际状态预检。新 build fresh ≥4 GiB；遇不足正常释放并报告，不删 protected／未知工件。夹具按正常控制结束；额外清理只对已核实本轮拥有的完整正身份逐 PID TERM，不做 pkill/group/KILL 或处理未知孤儿。原两组特殊 orphan 授权不扩展到别的对象。
 
 2026-11-07 05:07:55Z，73 的下一项检查在 Cargo 前因空间不足正常释放窗口。root 首次回收准备在删除前因 `currentProtected` 字段错误退出，原目录仍在、没有删除；错误归档为 `cache-reclamation-20261107-1/aborted-before-delete.json`。新窗口按准确 inode／时间／类型／所有者回收本轮 55 已完成检查留下的四个 incremental 目录（927 缓存文件），其余 16785 文件元数据与 814 受保护文件 SHA 均无差异；没有删除源码、binary 或验收原件。结果见 `cache-reclamation-20261107-2/result.json`。05:09:21Z 已明确把持续窗口回交 73，卷当时可用 5714436096B；不能将卷空间波动当作独占回收量，后续每次 build 仍须 fresh ≥4 GiB。
 
@@ -78,6 +80,6 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 
 55 产品 a6f4986d 的正常 full：Node367/48/125，Rust932/0/25ignored；首轮长 TMPDIR 导致 Gateway EINVAL、三个核实自有 worker 分别 TERM、Git exit1 原件保留。诊断有 force-exit，只作路径因果；普通重试同暂存树仅改短 TMPDIR，自然 PASS。9 scoped CRAP<10、dryer0.8零候选、实际 scan0位点；旧 bool retired/0K。55 来源 `ed8bf905` clean；自有 binary/旧目标状态副本仍留来源，不清理。
 
-74 资源切片产品 `4ff3d206`/来源 `cf40cb3e` 已整合；剩余 Host 五步启动、首次4尝试预算、单实例、诊断、Tier A 包与真实稳定签名/Keychain/TCC 验收，仍待73及具体候选授权。76 已有固定样本/18行方案，须绑定74候选并请求当次真实动作授权，不沿用旧真实模型许可。
+74 资源切片产品 `4ff3d206`／来源 `cf40cb3e` 已整合；剩余 Host 五步启动、首次四次尝试预算、单实例和诊断可在最新 INT 上推进。Tier A 稳定签名／Keychain／TCC 验收仍需绑定具体候选与当次授权。76 已有固定样本和 18 行方案，须绑定 74 候选并请求当次真实动作授权，旧真实模型许可不沿用。
 
 全部授权工作与必要评审完成后，最终交付分支/full HEAD/状态、各票与提交、检查/原生/独立评审、新跑与复用、首失败及限制、18行未满足项与所需授权。仅清理本轮创建且全部整合并保存证据的临时工作树；集成树、验收构建、未整合/归属不明工作和仍作来源的私有工件保留。

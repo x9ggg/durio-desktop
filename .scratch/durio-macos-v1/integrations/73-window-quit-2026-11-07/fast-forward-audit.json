@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "startedAt": "2026-11-07T07:19:19.344668+00:00",
+  "endedAt": "2026-11-07T07:19:22.502739+00:00",
+  "integrationAfterFastForward": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "gitCommonDir": "/Users/nineofour/Durio-desktop/.git",
+    "head": "7dfd0a07cd7c141468e624babb418bc1c058b5ee",
+    "tree": "faeb9686915a6f4af004a1e02164dcfde173f040",
+    "branch": "codex/p1-remaining",
+    "statusPorcelain": ""
+  },
+  "sourceAfterFastForward": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop",
+    "gitCommonDir": "/Users/nineofour/Durio-desktop/.git",
+    "head": "7dfd0a07cd7c141468e624babb418bc1c058b5ee",
+    "tree": "faeb9686915a6f4af004a1e02164dcfde173f040",
+    "branch": "codex/p1-73-window-quit",
+    "statusPorcelain": ""
+  },
+  "matchedGitAndWorktreePaths": 5193,
+  "allIncomingPermissionsMatchSource": true,
+  "checkoutPermissionsRestored": {
+    "0600->0644": 3421
+  },
+  "mergeCommand": [
+    "git",
+    "merge",
+    "--ff-only",
+    "--no-stat",
+    "7dfd0a07cd7c141468e624babb418bc1c058b5ee"
+  ],
+  "mergeUmask": "0077",
+  "stdoutSha256": "069eedb8f0232b7601346b50d2dbb06b4ac90ab0081b56d954dd1fa220cfc0ac",
+  "stderrSha256": "d1729128df642da2f508ba06302248f7e4333b73154fbc0fb823937076c7654c"
+}

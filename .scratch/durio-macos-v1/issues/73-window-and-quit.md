@@ -3,15 +3,16 @@
 ID: 73
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh implement73_window_quit，gpt-6.1-sol max）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 72
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（73-A 已实施并通过本地检查，待独立审阅与整合）
-Updated: 2026-11-07（实施交付，保持 open）
+Sync: pending（待创建／映射、同步实施与 Closeout record、关闭为 completed 并回读）
+Updated: 2026-11-07（集成本地技术关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -21,11 +22,11 @@ Updated: 2026-11-07（实施交付，保持 open）
 
 ## Acceptance criteria
 
-- [ ] 关闭窗口后应用继续维护活 Run、终端与 Background Job；重新打开只恢复视图，不重复启动活动或新建执行身份。
-- [ ] 退出前展示并处理未保存缓冲、活动执行和后台资源，用户取消退出时保留真实状态，不静默保存或丢弃内容。
-- [ ] 确认退出后协调收束并记录实际结果；仍未确定的资源明确保留未决，不把关窗、信号发送或控制连接结束当作已完全退出。
-- [ ] 强制退出留下异常与未决事实，下次启动交给恢复流程核对，不自动重放工具或作业。
-- [ ] 自动验证状态与控制路径，并在实际 macOS 窗口中确认关窗／重开／退出不同语义，覆盖有脏缓冲及后台服务的场景。
+- [x] 关闭窗口后应用继续维护活 Run、终端与 Background Job；重新打开只恢复视图，不重复启动活动或新建执行身份。
+- [x] 退出前展示并处理未保存缓冲、活动执行和后台资源，用户取消退出时保留真实状态，不静默保存或丢弃内容。
+- [x] 确认退出后协调收束并记录实际结果；仍未确定的资源明确保留未决，不把关窗、信号发送或控制连接结束当作已完全退出。
+- [x] 强制退出留下异常与未决事实，下次启动交给恢复流程核对，不自动重放工具或作业。
+- [x] 自动验证状态与控制路径，并在实际 macOS 窗口中确认关窗／重开／退出不同语义，覆盖有脏缓冲及后台服务的场景。
 
 ## Scope and verification
 
@@ -51,7 +52,7 @@ Updated: 2026-11-07（实施交付，保持 open）
 
 用户于2026-11-06明确选择73-A。首次确认退出后，若收束时限已到且仍有资源无法确认停止，应用保持打开并展示未决对象；用户再次选择“仍然退出”后才结束宿主。未决事实继续持久保留，交下次启动核对。该裁定针对宿主退出，具体资源的占用解除沿用72的独立确认流程。
 
-73-A裁定时本票曾等待72前置；72在本地关闭后，现已认领并在独立工作树实施（见下文Implementation claim），73仍保持open。取消或返回时保留已经发生的真实状态，实施据此核对。
+73-A 裁定时本票曾等待 72；72 在本地关闭后，本票在独立工作树实施，集成分支的状态见下方 Closeout record。取消或返回时保留已经发生的真实状态。
 
 ## 实施前准备（2026-11-06）
 
@@ -61,8 +62,16 @@ Updated: 2026-11-07（实施交付，保持 open）
 
 72／72-A在 `13692fdb` 完成独立整合与协调核对后本地关闭，73的直接前置已满足。本票由fresh `implement73_window_quit` 执行者在独立分支／工作树实施；从本次认领记录所在的已验证集成候选出发。73-A已明确，不重新询问：收束到期仍未决则保持应用打开，只有再次“仍然退出”才结束宿主，未知事实保留。72-A的逐对象解除不自动代办。
 
-[只读实施增量](../deliveries/73-window-and-quit/implementation-preparation-20261106/README.md)补齐异步终端启动受理屏障、全部Workspace资源、真实完成与日志链、最新Monaco快照和草稿put/drop竞态；其固定a54f准备记录不冒充实施或验收。当前73保持open；真实默认区禁止读取／修改，原生测试继续使用独立短identifier、实际data/cache/account-home守卫及socket长度核对，签名／真实凭证／模型／TCC仍按当次授权边界处理。
+[只读实施增量](../deliveries/73-window-and-quit/implementation-preparation-20261106/README.md)补齐异步终端启动受理屏障、全部Workspace资源、真实完成与日志链、最新Monaco快照和草稿put/drop竞态；其固定a54f准备记录不冒充实施或验收。认领时 73 保持 open；真实默认区禁止读取／修改，原生测试继续使用独立短 identifier、实际 data/cache/account-home 守卫及 socket 长度核对，签名／真实凭证／模型／TCC 仍按当次授权边界处理。
 
 ## Implementation delivery（2026-11-07）
 
-[交付与验收证据](../deliveries/73-window-and-quit/RESULT.md)记录代码 `28ef9f08f80ad2ad3bbdf7125cf1ffc779639841`、普通钩子、自动并发与持久记录回归、真实隔离 macOS 窗口动作、质量结果及证据边界。实际 Dock 重开与 Dock Quit 未观察到；原生验证使用真实 Finder 重开、Cmd-Q、应用菜单和普通关窗入口，详见交付映射。票与验收勾选保持原状态，由协调者完成独立审阅和整合。
+[交付与验收证据](../deliveries/73-window-and-quit/RESULT.md)记录代码 `28ef9f08f80ad2ad3bbdf7125cf1ffc779639841`、普通钩子、自动并发与持久记录回归、真实隔离 macOS 窗口动作、质量结果及证据边界。实际 Dock 重开与 Dock Quit 未观察到；原生验证使用真实 Finder 重开、Cmd-Q、应用菜单和普通关窗入口，详见交付映射。实施树交付时保留 open 与原验收勾选；下方是集成分支的关闭记录。
+
+## Closeout record（2026-11-07，本地技术关闭）
+
+协调者逐项核对五条验收、73-A、质量与普通产品 hook 后，独立 merger 将干净 INT 从 `f7f7e4b4` 快进至来源 `7dfd0a07cd7c141468e624babb418bc1c058b5ee`（产品 `28ef9f08`），逐项验证 5,193 个合入路径。按本轮授权，集成分支将 73 本地 closed／completed 并清除认领；[整合报告](../integrations/73-window-quit-2026-11-07/README.md)绑定 tree、普通 hook 原件、权限及来源保留证据。
+
+[实施交付的五项映射](../deliveries/73-window-and-quit/RESULT.md)覆盖真实缓冲审阅与取消、活对象关窗续存、按实际结果收束、未决二次确认与历史核对零重放。q2 的活动与历史重开属于不同轮次；q3 在未配置模型时核对实际关窗及 Finder 恢复同一宿主、Gateway 和 Monaco，并有 AX 与真实回调计数。实际 Dock 重开、Dock Quit 与图标表现未观察；[独立窄审](../deliveries/p1-coordinator/review-73-reopen-scope-20261107/REVIEW.md)未将物理 Dock 点按定为单独门槛。各轮按自身范围使用，Tier A、真实 Provider、签名、Keychain 与 TCC 不在本次证据内。
+
+解除 [74](74-tier-a-development-build.md) 的 Host 切片前置；74 整票仍 partial/open。P1 整体 Standards／Spec 评审及既有 18 行阶段验收仍待后续，47／76 的接受和关闭由用户决定。GitHub 尚未同步。

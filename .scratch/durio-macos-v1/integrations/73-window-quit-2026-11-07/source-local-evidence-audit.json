@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "startedAt": "2026-11-07T07:18:18.940826+00:00",
+  "endedAt": "2026-11-07T07:18:26.664518+00:00",
+  "deliveryRoot": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit",
+  "index": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/LOCAL-EVIDENCE.json",
+  "indexSha256": "aa85cc1244240eb1c99ee7b73dd3c30a823e48551702147e565904db0f535418",
+  "count": 3663,
+  "logicalBytes": 3967967711,
+  "regularFilesSha256Matched": 3660,
+  "symlinkTargetsMatchedAndResolved": 3,
+  "symlinkLiteralSha256": {
+    "metrics-ui-6/run-1/case-1/input/node_modules/typescript": "3ee8c1aa8be2ee8569dae75832fca319e45b012ab64705ffc16eed0e91f52153",
+    "metrics-ui-6/run-1/case-2/input/node_modules/typescript": "3ee8c1aa8be2ee8569dae75832fca319e45b012ab64705ffc16eed0e91f52153",
+    "metrics-ui-6/run-1/case-3/input/node_modules/typescript": "3ee8c1aa8be2ee8569dae75832fca319e45b012ab64705ffc16eed0e91f52153"
+  },
+  "reasons": {
+    "original binary retained in implementation worktree": 57,
+    "full historical product snapshot retained locally; plans/diffs/bindings/results transferred": 3585,
+    "original process profile retained locally; profile/LCOV and binding are separate": 18,
+    "local symlink, target is not transferred": 3
+  },
+  "permissions": {
+    "0755": 60,
+    "0644": 3603
+  },
+  "q3ProfileSha256": "986a01ad898560481f74b3d5b1f80535071dabb061f578e1059b9b42cdd683f8",
+  "copiedToIntegration": false
+}
