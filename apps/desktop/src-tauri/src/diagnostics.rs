@@ -14,7 +14,7 @@ use crate::redact::{KnownSecrets, REDACTED, Redactor};
 use crate::shared::{now_millis, unpoisoned};
 
 mod export;
-pub(crate) use export::{BundleContext, export_bundle};
+pub(crate) use export::{BundleContext, BundleSource, export_bundle};
 
 const MAX_LOG_BYTES: u64 = 10 * 1024 * 1024;
 const MAX_ARCHIVES: usize = 9;

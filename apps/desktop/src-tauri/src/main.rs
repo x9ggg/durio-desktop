@@ -40,7 +40,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use data_area::AppDataArea;
-use diagnostics::{BundleContext, export_bundle};
+use diagnostics::{BundleContext, BundleSource, export_bundle};
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
     BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff,
@@ -189,9 +189,18 @@ async fn export_diagnostics(app: AppHandle) -> Result<Option<String>, String> {
         version: app.package_info().version.to_string(),
         startup,
     };
-    let area = app.state::<Arc<AppDataArea>>().inner().clone();
+    let area = app
+        .try_state::<Arc<AppDataArea>>()
+        .map(|area| area.inner().clone());
+    let data_directory = app.path().app_data_dir().ok();
     off_main(move || {
-        export_bundle(area.logs(), context, &destination)
+        let source = match &area {
+            Some(area) => BundleSource::Owned(area.logs()),
+            None => BundleSource::WithoutDataArea {
+                directory: data_directory.as_deref(),
+            },
+        };
+        export_bundle(source, context, &destination)
             .map(|()| Some(destination.display().to_string()))
             .map_err(|error| format!("无法导出诊断包：{error}"))
     })
@@ -785,22 +794,15 @@ fn tool_call_records(
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let requests = app.state::<instance::OpenRequests>();
-    if !requests.push(requested_folders()?) {
-        return Err("启动时的打开请求无效或超出上限".into());
-    }
-    let data = app.path().app_data_dir()?;
-    let primary = match instance::claim(&data, &requests.pending()) {
-        Ok(instance::Instance::Primary(primary)) => primary,
+    let primary = match claim_instance(app) {
+        Ok(instance::Instance::Primary(primary)) => Ok(primary),
         Ok(instance::Instance::Forwarded) => std::process::exit(0),
-        Err(error) => {
-            eprintln!("[durio] {error}");
-            std::process::exit(1);
-        }
+        Err(detail) => Err(detail),
     };
-    let boot = app.state::<Boot>().inner().clone();
-    primary.area.logs().host.install_panic_hook();
-    app.manage(primary.area.clone());
+    if let Ok(primary) = &primary {
+        primary.area.logs().host.install_panic_hook();
+        app.manage(primary.area.clone());
+    }
     let config = app
         .config()
         .app
@@ -808,14 +810,40 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .iter()
         .find(|window| window.label == "main")
         .ok_or("缺少主窗口配置")?;
-    tauri::WebviewWindowBuilder::from_config(app, config)?.build()?;
+    let window = tauri::WebviewWindowBuilder::from_config(app, config)?;
+    // 被阻止的实例只显示诊断。使用非持久 WebView，避免与原实例共用网站数据。
+    let window = if primary.is_err() {
+        window.title("durio · 启动诊断").incognito(true)
+    } else {
+        window
+    };
+    window.build()?;
     #[cfg(target_os = "macos")]
     {
         let handle = app.handle().clone();
         native_quit::install(Box::new(move || request_native_quit(&handle)))?;
     }
-    start_application(app.handle().clone(), primary, boot);
+    match primary {
+        Ok(primary) => {
+            let boot = app.state::<Boot>().inner().clone();
+            start_application(app.handle().clone(), primary, boot);
+        }
+        Err(detail) => failed_startup(app.handle(), format!("单实例核对失败（{detail}）")),
+    }
     Ok(())
+}
+
+fn claim_instance(app: &tauri::App) -> Result<instance::Instance, String> {
+    let requests = app.state::<instance::OpenRequests>();
+    let paths = requested_folders().map_err(|error| format!("无法解析启动打开路径：{error}"))?;
+    if !requests.push(paths) {
+        return Err("启动时的打开请求无效或超出上限".into());
+    }
+    let data = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("无法确定应用数据区：{error}"))?;
+    instance::claim(&data, &requests.pending())
 }
 
 fn requested_folders() -> std::io::Result<Vec<PathBuf>> {
@@ -872,10 +900,12 @@ fn start_application(app: AppHandle, primary: instance::Primary, boot: Boot) {
 
 fn failed_startup(app: &AppHandle, detail: String) {
     eprintln!("[durio] 启动受阻：{detail}");
-    let _ = app.state::<Arc<AppDataArea>>().logs().host.append(
-        serde_json::json!({"at": shared::now_millis(), "event": "startup-failed", "detail": detail}),
-        true,
-    );
+    if let Some(area) = app.try_state::<Arc<AppDataArea>>() {
+        let _ = area.logs().host.append(
+            serde_json::json!({"at": shared::now_millis(), "event": "startup-failed", "detail": detail}),
+            true,
+        );
+    }
     register_quit_observer(app, Arc::default());
     app.state::<Boot>().fail(detail);
 }

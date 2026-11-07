@@ -230,6 +230,31 @@ mod tests {
         ));
     }
 
+    #[tokio::test]
+    async fn a_rejected_forward_leaves_the_lock_owner_and_its_files_unchanged() {
+        let data = tempfile::tempdir().unwrap();
+        let Instance::Primary(primary) = claim(data.path(), &[]).unwrap() else {
+            panic!("first owner");
+        };
+        let marker_path = data.path().join("exit.marker");
+        let marker = fs::read(&marker_path).unwrap();
+        let store = data.path().join("core.db");
+        fs::write(&store, b"owner's store").unwrap();
+        let listener = tokio::spawn(primary.serve(|_| false));
+        let area = data.path().to_path_buf();
+        let requested = area.join("a folder with spaces");
+        let result = tokio::task::spawn_blocking(move || claim(&area, &[requested]))
+            .await
+            .unwrap();
+
+        assert!(matches!(result, Err(ref detail) if detail.contains("原实例没有接收打开请求")));
+        assert!(AppDataArea::try_acquire(data.path()).unwrap().is_none());
+        assert_eq!(fs::read(marker_path).unwrap(), marker);
+        assert_eq!(fs::read(store).unwrap(), b"owner's store");
+        listener.abort();
+        let _ = listener.await;
+    }
+
     #[test]
     fn a_non_socket_at_the_activation_path_is_kept() {
         let data = tempfile::tempdir().unwrap();

@@ -5,7 +5,7 @@ use std::collections::BinaryHeap;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::os::unix::fs::OpenOptionsExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use durio_protocol::app::StartupProgress;
 use serde_json::{Value, json};
@@ -26,14 +26,25 @@ pub(crate) struct BundleContext {
     pub startup: StartupProgress,
 }
 
+pub(crate) enum BundleSource<'a> {
+    Owned(&'a Logs),
+    WithoutDataArea { directory: Option<&'a Path> },
+}
+
 pub(crate) fn export_bundle(
-    logs: &Logs,
+    source: BundleSource<'_>,
     context: BundleContext,
     destination: &Path,
 ) -> io::Result<()> {
+    let (logs, destination) = match source {
+        BundleSource::Owned(logs) => (Some(logs), destination.to_path_buf()),
+        BundleSource::WithoutDataArea { directory } => {
+            (None, outside_data_directory(destination, directory)?)
+        }
+    };
     let now = now_millis();
-    let redactor = logs.secrets.redactor();
-    let mut header = header(context, now);
+    let redactor = logs.map_or_else(Redactor::default, |logs| logs.secrets.redactor());
+    let mut header = header(context, now, logs.is_some());
     sanitize(&mut header, &redactor);
     let header = json_line(&header)?;
     // 为实际写出的统计记录预留上限，包括数字位数。
@@ -42,19 +53,43 @@ pub(crate) fn export_bundle(
         .checked_sub(header.len() + summary_bytes)
         .ok_or_else(|| io::Error::other("启动诊断超出导出容量"))?;
     let mut recent = Recent::new(budget, now);
-    for (source, log) in [
-        ("host", &logs.host),
-        ("gateway", &logs.gateway),
-        ("supervisor", &logs.supervisor),
-    ] {
-        for file in log.snapshot()? {
-            recent.read(source, file, &redactor)?;
-        }
+    if let Some(logs) = logs {
+        recent.read_logs(logs, &redactor)?;
     }
-    recent.save(destination, &header)
+    recent.save(&destination, &header)
 }
 
-fn header(context: BundleContext, now: i64) -> Value {
+fn outside_data_directory(destination: &Path, directory: Option<&Path>) -> io::Result<PathBuf> {
+    let Some(directory) = directory else {
+        return Ok(destination.to_path_buf());
+    };
+    let refused = || {
+        io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "请选择应用数据区以外的位置",
+        )
+    };
+    if destination.starts_with(directory) {
+        return Err(refused());
+    }
+    let parent = destination
+        .parent()
+        .ok_or_else(|| io::Error::other("诊断包没有目标目录"))?
+        .canonicalize()?;
+    // 只解析目录名以拒绝别名指向的目标，不打开其中的文件。
+    let actual_data = directory
+        .canonicalize()
+        .unwrap_or_else(|_| directory.to_path_buf());
+    if parent.starts_with(actual_data) {
+        return Err(refused());
+    }
+    let file = destination
+        .file_name()
+        .ok_or_else(|| io::Error::other("诊断包没有文件名"))?;
+    Ok(parent.join(file))
+}
+
+fn header(context: BundleContext, now: i64, logs_available: bool) -> Value {
     let version = durio_platform::macos_version();
     // 范围与已验证证据取自 docs/acceptance/support-matrix.md。
     let platform = match (std::env::consts::ARCH, version.as_deref()) {
@@ -74,6 +109,7 @@ fn header(context: BundleContext, now: i64) -> Value {
         "supportMatrix": { "platform": platform, "tierA": "待具体构建验收" },
         "gatewayProtocolVersion": durio_protocol::PROTOCOL_VERSION,
         "startup": context.startup,
+        "logsAvailable": logs_available,
     })
 }
 
@@ -127,6 +163,19 @@ impl Recent {
             truncated: false,
             invalid: 0,
         }
+    }
+
+    fn read_logs(&mut self, logs: &Logs, redactor: &Redactor) -> io::Result<()> {
+        for (source, log) in [
+            ("host", &logs.host),
+            ("gateway", &logs.gateway),
+            ("supervisor", &logs.supervisor),
+        ] {
+            for file in log.snapshot()? {
+                self.read(source, file, redactor)?;
+            }
+        }
+        Ok(())
     }
 
     fn read(
@@ -242,6 +291,63 @@ mod tests {
     }
 
     #[test]
+    fn the_failure_before_data_lock_exports_only_its_own_metadata() {
+        let work = tempfile::tempdir().unwrap();
+        let data = work.path().join("data-is-a-file");
+        std::fs::write(&data, b"existing object").unwrap();
+        let Err(detail) = crate::instance::claim(&data, &[]) else {
+            panic!("data path occupied by a file must refuse startup");
+        };
+        let startup = StartupProgress::Failed {
+            detail: detail.clone(),
+        };
+        let destination = work.path().join("startup-failure.jsonl");
+
+        export_bundle(
+            BundleSource::WithoutDataArea {
+                directory: Some(&data),
+            },
+            BundleContext {
+                startup,
+                ..context()
+            },
+            &destination,
+        )
+        .unwrap();
+
+        let saved = contents(&destination);
+        assert_eq!(saved.len(), 2);
+        assert_eq!(saved[0]["application"]["version"], "0.1.2");
+        assert_eq!(saved[0]["startup"]["state"], "failed");
+        assert_eq!(saved[0]["startup"]["detail"], detail);
+        assert_eq!(saved[0]["logsAvailable"], false);
+        assert_eq!(saved[1]["type"], "summary");
+        assert_eq!(std::fs::read(data).unwrap(), b"existing object");
+    }
+
+    #[test]
+    fn a_blocked_export_refuses_the_data_directory_even_through_an_alias() {
+        let work = tempfile::tempdir().unwrap();
+        let data = work.path().join("held-data");
+        let alias = work.path().join("alias");
+        std::fs::create_dir(&data).unwrap();
+        std::os::unix::fs::symlink(&data, &alias).unwrap();
+
+        for parent in [&data, &alias] {
+            let refused = export_bundle(
+                BundleSource::WithoutDataArea {
+                    directory: Some(&data),
+                },
+                context(),
+                &parent.join("not-created.jsonl"),
+            )
+            .unwrap_err();
+            assert_eq!(refused.kind(), io::ErrorKind::PermissionDenied);
+        }
+        assert!(std::fs::read_dir(&data).unwrap().next().is_none());
+    }
+
+    #[test]
     fn the_export_redacts_legacy_records_and_includes_only_three_days() {
         let data = tempfile::tempdir().unwrap();
         let destination = data.path().join("chosen.jsonl");
@@ -261,12 +367,13 @@ mod tests {
         let path = logs.gateway.archive(1);
         std::fs::write(&path, format!("{stale}\n{recent}\ninvalid log\n")).unwrap();
 
-        export_bundle(&logs, context(), &destination).unwrap();
+        export_bundle(BundleSource::Owned(&logs), context(), &destination).unwrap();
 
         let saved = contents(&destination);
         assert_eq!(saved.len(), 3);
         assert_eq!(saved[0]["application"]["version"], "0.1.2");
         assert_eq!(saved[0]["startup"]["detail"], "fixture startup");
+        assert_eq!(saved[0]["logsAvailable"], true);
         assert_eq!(saved[1]["source"], "gateway");
         let nested: Value =
             serde_json::from_str(saved[1]["record"]["line"].as_str().unwrap()).unwrap();
@@ -275,7 +382,7 @@ mod tests {
         assert_eq!(nested["text"], "prefix [REDACTED] suffix");
         assert_eq!(saved[2]["invalidLogRecords"], 1);
         assert_eq!(saved[2]["logsTruncated"], false);
-        assert!(export_bundle(&logs, context(), &destination).is_err());
+        assert!(export_bundle(BundleSource::Owned(&logs), context(), &destination).is_err());
         assert_eq!(
             contents(&destination),
             saved,
@@ -302,7 +409,7 @@ mod tests {
             .unwrap();
         }
 
-        export_bundle(&logs, context(), &destination).unwrap();
+        export_bundle(BundleSource::Owned(&logs), context(), &destination).unwrap();
 
         assert!(std::fs::metadata(&destination).unwrap().len() <= 20 * 1024 * 1024);
         let saved = contents(&destination);
@@ -320,7 +427,7 @@ mod tests {
         logs.host.prepare().unwrap();
         std::fs::create_dir(logs.host.archive(1)).unwrap();
 
-        assert!(export_bundle(&logs, context(), &destination).is_err());
+        assert!(export_bundle(BundleSource::Owned(&logs), context(), &destination).is_err());
         assert!(!destination.exists());
     }
 }

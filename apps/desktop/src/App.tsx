@@ -29,7 +29,7 @@ import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState 
 export function App() {
   const [startup, setStartup] = useState<StartupView>();
   const [phase, setPhase] = useState<StartupPhase>('data');
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string>();
   const [error, setError] = useState<string>();
 
   useEffect(() => {
@@ -39,10 +39,7 @@ export function App() {
       setPhase,
       (progress) => {
         if (progress.state === 'finished') setStartup(viewStartup(progress.report));
-        else {
-          setFailed(true);
-          setError(progress.detail);
-        }
+        else setFailure(progress.detail);
       },
     ).catch((error: unknown) => {
       if (active) setError(`无法读取启动结果：${String(error)}`);
@@ -57,19 +54,20 @@ export function App() {
       <DevelopmentBanner />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-8">
         <h1 className="text-2xl font-semibold text-primary">durio</h1>
-        {!startup && !error && (
+        {!startup && !error && !failure && (
           <p role="status" className="text-sm text-muted">
             {STARTUP_PHASE[phase]}
           </p>
         )}
         <p className="text-sm text-err empty:hidden">{error}</p>
         {startup && <Started view={startup} />}
-        {failed && (
+        {failure && (
           <Panel title="启动诊断">
+            <StatusLine tone="err" label="启动已阻止" detail={failure} />
             <DiagnosticsExport />
           </Panel>
         )}
-        {(startup?.blocked || failed) && <QuitPanel />}
+        {(startup?.blocked || failure) && <QuitPanel />}
       </main>
     </div>
   );
