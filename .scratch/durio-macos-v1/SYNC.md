@@ -916,3 +916,9 @@ fresh merger 从 INT `99edfcf906edec5732c31428c414ce54d534ae72` 依次普通合�
 61 的[当前 checkpoint](deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/CHECKPOINT-01b4ce0d-20261107.md)指向 controller-2：19 active／11 精确 FQN／49 plans，只是静态准备；runtime=false，Cargo／rustc 身份仍 null，无新 K／S／compile INVALID。固定 scope 与动态 lease 原字节／SHA 审计、worker_head 绑定及激活要求原样保留；后续独占执行由 root 调度，未把静态标签当作实测。
 
 原 62 点当前为 34 个原位点有效 K（原 32＋55 两点）、3 retired、19 Fx（61）、home/probe 1、4 旧 compile INVALID 与 m11 历史 timeout；同一 helper 仍是 1 site／3 scopes，不增加独立位点。61 保持本地 closed/completed，73／74 partial/open，47／76 与原 18 行定义和用户接受权不变。本轮没有 Cargo／full／native／fixture 或共享 target 操作；原源码检查只复用适用证据。前轮 pnpm 自动准备及 ignored metadata 的证明边界保留，未声称当前 ignored 依赖整体稳定。未推送、合主线或写 GitHub。
+
+## 2026-11-07：55 隔离自检构造独立整合
+
+从 INT `3fc708e9` fast-forward 至归档 `ed8bf905`。产品 `a6f4986d` 对应暂存树 `9cca90fe843410ee424da664dfa6f031b442273c`，仅改自检 listener 构造和对应测试。独立核对指定子树 230 份原件（5,844,673 字节）的 Git blob、实体 SHA 与 mode，以及精确用例、质量检查和正常提交钩子的原始输出。正常 `pnpm check` 退出 0，Desktop／Gateway／脚本夹具各通过 367／48／125 项，Rust 932 通过、0 失败、25 忽略。首轮 Gateway socket `EINVAL`、逐 PID TERM、诊断命令的强制退出选项和后续正常收束均保留。见[独立整合回执](integrations/55-probe-nonblocking-2026-11-07/README.md)。
+
+原 62 点台账更新为 34 个原位点有效 K、4 retired、19 Fx（61）、4 旧 compile INVALID 与 m11 历史 timeout。同一共享 helper 为 1 site／3 scopes。55 旧 probe 位点退休，真实 scan 为 0 位点，计 0 新 K。[票 55](issues/55-authorized-seatbelt-command.md#隔离自检构造补证2026-11-07本地整合)维持 closed／completed，补证待同步。73／74 保持 partial/open，47／76 及原 18 行验收口径沿用既有责任票。

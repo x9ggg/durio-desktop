@@ -1,0 +1,209 @@
+{
+  "argv": [
+    "git",
+    "merge",
+    "--ff-only",
+    "--no-gpg-sign",
+    "ed8bf905aefbcd343fbc18e237dee000fb8695b1"
+  ],
+  "started_at": 1794022261.759742,
+  "finished_at": 1794022261.9460201,
+  "exit_code": 0,
+  "pre_head": "3fc708e94a6f19516566f76c73602b1c5ac7b608",
+  "stdout_sha256": "d4387967c1e601ee999585ba06f202aebc50f55adcb2c2f56d803e09d8e64752",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "source_head": "ed8bf905aefbcd343fbc18e237dee000fb8695b1",
+  "post_head": "ed8bf905aefbcd343fbc18e237dee000fb8695b1",
+  "post_tree": "d984d1b864641b08bbffaa01fdd5c41e2d8707f5",
+  "hook": "FF moved the existing commits. There was no new merge commit/pre-commit invocation.",
+  "incoming_count": 230,
+  "incoming_bytes": 5844673,
+  "source_and_integration_clean": true,
+  "posix_modes": {
+    "0o644": 192,
+    "0o600": 36,
+    "0o755": 2
+  },
+  "checkout_permissions_adjusted": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/queued-positive/plan.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/queued-positive/receipt.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/queued-positive/stderr.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/queued-positive/stdout.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/seatbelt-negative/plan.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/seatbelt-negative/receipt.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/seatbelt-negative/stderr.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/seatbelt-negative/stdout.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/queued-positive/plan.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/queued-positive/receipt.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/queued-positive/stderr.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/queued-positive/stdout.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/seatbelt-negative/plan.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/seatbelt-negative/receipt.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/seatbelt-negative/stderr.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/seatbelt-negative/stdout.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper/plan.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper/receipt.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper/stderr.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper/stdout.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/queued-positive/plan.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/queued-positive/receipt.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/queued-positive/stderr.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/queued-positive/stdout.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/seatbelt-negative/plan.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/seatbelt-negative/receipt.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/seatbelt-negative/stderr.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/seatbelt-negative/stdout.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer/plan.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer/receipt.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer/stderr.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer/stdout.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan/plan.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan/receipt.json",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan/stderr.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan/stdout.txt",
+      "checkout": "0o644",
+      "source_and_INT": "0o600"
+    }
+  ]
+}

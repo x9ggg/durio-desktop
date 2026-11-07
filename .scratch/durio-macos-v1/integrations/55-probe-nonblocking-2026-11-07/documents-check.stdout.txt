@@ -1,0 +1,1 @@
+{"status":"PASS","checked":[".scratch/durio-macos-v1/README.md",".scratch/durio-macos-v1/SYNC.md",".scratch/durio-macos-v1/issues/55-authorized-seatbelt-command.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/integrations/55-probe-nonblocking-2026-11-07/README.md"]}

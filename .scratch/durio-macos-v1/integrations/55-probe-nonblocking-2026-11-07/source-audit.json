@@ -1,0 +1,1856 @@
+{
+  "scope": "Independent readback only. All runtime, Rust, native, fixture, and mutator evidence reused. No shared target or verification cache was opened.",
+  "integration_base": "3fc708e94a6f19516566f76c73602b1c5ac7b608",
+  "source_head": "ed8bf905aefbcd343fbc18e237dee000fb8695b1",
+  "archive_tree": "d984d1b864641b08bbffaa01fdd5c41e2d8707f5",
+  "product_commit": "a6f4986d0ef2a99fdceef753463e8956690bba13",
+  "product_tree": "9cca90fe843410ee424da664dfa6f031b442273c",
+  "product_sources": {
+    "apps/desktop/src-tauri/src/supervisor.rs": {
+      "git_mode": "100644",
+      "blob": "f9ef6b5bfacb2b2fda4b5f0852e4a193853d2da0",
+      "size": 63055,
+      "sha256": "674c475a9aabbefcf044fb0f7f594c0a7f85b1ed0c3a0804dff4a0a4f5692c51"
+    },
+    "apps/desktop/src-tauri/src/supervisor/tests/probe.rs": {
+      "git_mode": "100644",
+      "blob": "7b4fcd6a72b93022fefc50cadd0c7864321472dd",
+      "size": 5462,
+      "sha256": "e23c5ffad48250300b6ad23fcf9f702d35368e73b7681757ef187eec8909bd47"
+    }
+  },
+  "incoming_entries": {
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/.gitignore": {
+      "git_mode": "100644",
+      "blob": "95192f812906e444e3d77e5307d883a5bc6b941a",
+      "size": 469,
+      "sha256": "4ac6f9e8186b8e0b130c317a2097bb331c7b3f5cba8169850449601ba1aae8df",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/LOG.md": {
+      "git_mode": "100644",
+      "blob": "e933b4302301c9eb0664776a03defcabf8cd68ed",
+      "size": 15254,
+      "sha256": "a1a01de0114e05690de019e2a2d05aa337a63b26d255239b4674a5cfdc33cff9",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/README.md": {
+      "git_mode": "100644",
+      "blob": "b70ed2e1640190e3712fb90ca64a34d0a92afcfc",
+      "size": 3667,
+      "sha256": "9212513c30470042293a782ed4ff47de566bba10bfd270a369e658a9f54a3576",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/AFTER-RESULT.json": {
+      "git_mode": "100644",
+      "blob": "26582c0d0bec8979e1b6e2e43c0ba345b90e6519",
+      "size": 6058,
+      "sha256": "872803135af6cf5693da5d2e927544c60c3f86c53a9aaa9163d15fffb4f4c1b1",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/README.md": {
+      "git_mode": "100644",
+      "blob": "723309a6931cb505963ebe292ee147c5c00e77fa",
+      "size": 3516,
+      "sha256": "1dacbd52fad80bf77e595e370292632e4b8341e2184cfa5ed114dec6da0ee971",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/artifacts/desktop-tests.d": {
+      "git_mode": "100644",
+      "blob": "e17857d895534e7903a5bd22c5ed92750e87a60a",
+      "size": 18476,
+      "sha256": "6d587f37203cef5955475733b2dae7dc470887d53b50ebe6df3d4fe79d010487",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/before-root-review-pointer.json": {
+      "git_mode": "100644",
+      "blob": "aa93ff29abe69830516406e9410520c15668bbeb",
+      "size": 241,
+      "sha256": "e5fa826e09d81da52a609f16061197081c6c861001ce6e5ff9de4c3cb8d03415",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/binary-binding.json": {
+      "git_mode": "100644",
+      "blob": "1e46d533821dc74ea654ff71d9bc364c7be0894a",
+      "size": 23077,
+      "sha256": "1a8174e7ee94f240a2aaf8e6f8d718e4f0b112a49ca7a0a35151b4286a3f2034",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/build-desktop.process.json": {
+      "git_mode": "100644",
+      "blob": "cf4da7ab2c3bcac436cc1ea1b3486aab54b9f2cd",
+      "size": 639,
+      "sha256": "a2b349c01ae3087ead459efb9b2edfb2cbc91fabc5ada4ede266a43e9e6e9cff",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/build-desktop.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "f1969992e19ed287400e60ebfb15a1e4477643bd",
+      "size": 211,
+      "sha256": "ac2b0d4f2fe2fc89e7cacb1f463302071ba739bb637319e46721c82a38c0ac91",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/build-desktop.stdout.jsonl": {
+      "git_mode": "100644",
+      "blob": "1685a97dafd205a6dfb3e80489757bed30cf891b",
+      "size": 370085,
+      "sha256": "17855d6229e5c9ce548485439890d7eab208445bffe2e2d36245d4b55046ea1e",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/cache-before.json": {
+      "git_mode": "100644",
+      "blob": "e42d7cb2bafe7de0f90ec2dab9255086558fedc1",
+      "size": 2135,
+      "sha256": "9186dc0e546874511311f787138a95500ebf3d5ca88bdf3520dd402ea2cc51bf",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/cache-before/dep-test-bin-durio-desktop": {
+      "git_mode": "100644",
+      "blob": "7ad55aae7db2777e99aa5377bf88401f592b8ec0",
+      "size": 3760,
+      "sha256": "5d34fc866b5bd18efb1579215a4a2254144bca09739cce1562bb76eb776cc969",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/cache-before/invoked.timestamp": {
+      "git_mode": "100644",
+      "blob": "e00328da5aa8e7fba830f8cc8d04777646c36cff",
+      "size": 48,
+      "sha256": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/cache-before/test-bin-durio-desktop": {
+      "git_mode": "100644",
+      "blob": "b6d4cbbabd9c2105c636af8391085f0651805d77",
+      "size": 16,
+      "sha256": "dd91faf3ee32fe8fbb05373276c63af8af1331bef6b015cb39fddb1fcf875608",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/cache-before/test-bin-durio-desktop.json": {
+      "git_mode": "100644",
+      "blob": "fb738a33da146a76030503351b5c28c0dd4390cb",
+      "size": 2033,
+      "sha256": "991e3e4be052e8b9c440327a01046b5ea97ab3b5f3913febd2bc3484da2a97c3",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/desktop.compiler-artifact.json": {
+      "git_mode": "100644",
+      "blob": "1e2b370ebb4df4c7f5e7be225db94dcb30e010e5",
+      "size": 1145,
+      "sha256": "aa69ca6fb370026875f4452e32b55d3dd053549fa278b0bb6043f9fc48ff7851",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/plans/queued-positive.json": {
+      "git_mode": "100644",
+      "blob": "fe6f0364b679759029498ee11a6a28b30d8e3142",
+      "size": 1358,
+      "sha256": "5c7112eec82ae6defb92dc1348b7d338ff6e70249ba6516b2cea1cb71b88f9f6",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/plans/seatbelt-negative.json": {
+      "git_mode": "100644",
+      "blob": "5fe691042dc3334391282ad1b7e38ed11b783c8b",
+      "size": 1362,
+      "sha256": "687f076bfd619575b920b2c9c951b3e4c71652fb1e9323ddb0f9ffa45fe5afa7",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/preflight.json": {
+      "git_mode": "100644",
+      "blob": "d447a74a481cc20e899b57793f21f108c6dc9fe0",
+      "size": 722,
+      "sha256": "0963f06d1e4c75e57c8651dbb0f8b72034301daed729d53dbe944e335715a5ed",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/probe-test.prepatch.rs": {
+      "git_mode": "100644",
+      "blob": "7b4fcd6a72b93022fefc50cadd0c7864321472dd",
+      "size": 5462,
+      "sha256": "e23c5ffad48250300b6ad23fcf9f702d35368e73b7681757ef187eec8909bd47",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/product-only.diff": {
+      "git_mode": "100644",
+      "blob": "3e65998821d46cb744e1b74b9c29112054d43b07",
+      "size": 1362,
+      "sha256": "e8dd236bc9c7261ca2d6be39b7b3a60af8e1d7a83e343f4949d177f80894344c",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/queued-positive.guard.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/queued-positive.guard.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "50fb6e034670b61633cc77f6d218d6adbe13efd1",
+      "size": 231,
+      "sha256": "81a8869a8bac1f36f2b67cbd44164f455efff0c5c0e3e95468c2e56a797b1cbf",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/queued-positive.process.json": {
+      "git_mode": "100644",
+      "blob": "1c9d7006e1fdabb576cc8b1da7426393d7c48be2",
+      "size": 2561,
+      "sha256": "88d881fbb2c4115ec6af30648896cc43c8a44e104cc121528341337702d8632e",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/queued-positive/plan.json": {
+      "git_mode": "100644",
+      "blob": "fe6f0364b679759029498ee11a6a28b30d8e3142",
+      "size": 1358,
+      "sha256": "5c7112eec82ae6defb92dc1348b7d338ff6e70249ba6516b2cea1cb71b88f9f6",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/queued-positive/receipt.json": {
+      "git_mode": "100644",
+      "blob": "b2779fb901b58c6b98ca71e40d856ae232b414a0",
+      "size": 42233,
+      "sha256": "76988979b703e5da8372a7356c27caa36116cdea71caabe09d2152a556e03128",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/queued-positive/stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/queued-positive/stdout.txt": {
+      "git_mode": "100644",
+      "blob": "386b1acc0ddbc3308e2c8db597473a50a3030cca",
+      "size": 930,
+      "sha256": "cb0f50ea209e5c1c79f50c69e36a53c100625f6af9a591a17e9bac3dd19256cb",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/seatbelt-negative/plan.json": {
+      "git_mode": "100644",
+      "blob": "5fe691042dc3334391282ad1b7e38ed11b783c8b",
+      "size": 1362,
+      "sha256": "687f076bfd619575b920b2c9c951b3e4c71652fb1e9323ddb0f9ffa45fe5afa7",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/seatbelt-negative/receipt.json": {
+      "git_mode": "100644",
+      "blob": "a9931108ad500b6a877400cab1385675c01fc96d",
+      "size": 42239,
+      "sha256": "9b180921a3c7e15419eb2f4ac0b77635c774ee50583cc6219e5533906e59a132",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/seatbelt-negative/stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/receipts/seatbelt-negative/stdout.txt": {
+      "git_mode": "100644",
+      "blob": "e85a7fe2642f410848f49b223f49c7a2b720abe8",
+      "size": 996,
+      "sha256": "e4674749de243a83e23a80b95eeca3fdfe18394d7c4406ee0615a0a95a88d3ec",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/seatbelt-negative.guard.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/seatbelt-negative.guard.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "78449967d7d63e46a25c83134cfeef50fdc88456",
+      "size": 233,
+      "sha256": "ddc0089d86511f1b95a987d89c300d9da929c9a3b7a43d255c92c401f52c1078",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/seatbelt-negative.process.json": {
+      "git_mode": "100644",
+      "blob": "cda05b54a368f9a3f5753197d54af097a761637d",
+      "size": 2566,
+      "sha256": "b55d441418a530cf2827233a5628e6518bd35f3409b7713344bc3de464fe95a6",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/source-frozen.json": {
+      "git_mode": "100644",
+      "blob": "9316276b7a321464ff7ea463a5d943daee6b3335",
+      "size": 19827,
+      "sha256": "551cae4c2cab92b6adbfd1a7046c87ba1e3020c5be998986a2b30eeb23ac2262",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/after-1/supervisor.prepatch.rs": {
+      "git_mode": "100644",
+      "blob": "3aaec6e7a906a9a5d9d27ff94be8b986880f4d1e",
+      "size": 63040,
+      "sha256": "da88fff89ec60e96e3ac6741c1171c6c2eed457d19549b196cf7cf9906ab7789",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/BEFORE-RESULT.json": {
+      "git_mode": "100644",
+      "blob": "58ce0f4376ac9552c3cc49ff5916c01d349b463a",
+      "size": 5545,
+      "sha256": "b9a15aa82daa6f099fd16ccc79a56922d9195643dfb950f3dc1eef4832413f51",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/README.md": {
+      "git_mode": "100644",
+      "blob": "06924678f3474251f4588b79b80f0f44d1c084a2",
+      "size": 4321,
+      "sha256": "f1baf01e8046021d3bfb9832939ea80eb9cc2c25a69e6fe91e40719d8e6fa69b",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/artifacts/desktop-tests.d": {
+      "git_mode": "100644",
+      "blob": "e17857d895534e7903a5bd22c5ed92750e87a60a",
+      "size": 18476,
+      "sha256": "6d587f37203cef5955475733b2dae7dc470887d53b50ebe6df3d4fe79d010487",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/artifacts/durio-supervisor.d": {
+      "git_mode": "100644",
+      "blob": "78b2d6f210940a61d9a8cf8deb2d170f156adc28",
+      "size": 1753,
+      "sha256": "3100735a791063dd0b52472a70a5a74f651d6b55cd0b7ccfdd247e050a94df94",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/binary-binding.json": {
+      "git_mode": "100644",
+      "blob": "5522768873a13c0db65dbff936e25f150144f64a",
+      "size": 22896,
+      "sha256": "279e219ea557f2e37044cb9b40574a31a065bfd02d5d19d68a8dab5940201283",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/build-desktop.process.json": {
+      "git_mode": "100644",
+      "blob": "4eee2696fc1871a7c3191a4d74d96420f1b9d00e",
+      "size": 636,
+      "sha256": "4c4252d22bd907afdbb2864d9a9a428ecbb2761a0db0517f0455a47d6611cec3",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/build-desktop.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "a7ff6fb6f7549f1ee51f2fdcac213053b1fd93d4",
+      "size": 608,
+      "sha256": "4bee34be8a893c2db3c99e2e3297e214daa91bf0f5d82f3c0ff9f76f133001e5",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/build-desktop.stdout.jsonl": {
+      "git_mode": "100644",
+      "blob": "3a3a379fc8a27aaa8c88eff3d30fde989b2e073f",
+      "size": 370089,
+      "sha256": "54f5f98cb2601a8347e645a36b35cc0a4be511edf89ec643d86f244b4ac232a3",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/build-supervisor.process.json": {
+      "git_mode": "100644",
+      "blob": "dc5827be25a6685f5bfe510c33221c5fa66a86e7",
+      "size": 593,
+      "sha256": "f2b3b2d513d92399983821bc849ddd0e4d18e663b9897a76c536e4c7d7bfe158",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/build-supervisor.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "97963402e259f15244fba8ec8eb5dd88bd24de6b",
+      "size": 470,
+      "sha256": "b766eae38513ac875efdef838a59b4de51c7249f31c89a3cd37ea511536769c8",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/build-supervisor.stdout.jsonl": {
+      "git_mode": "100644",
+      "blob": "672a5188d3fc3edf45b37f3599d393208ee021c2",
+      "size": 41603,
+      "sha256": "b0ba387426a38e0b6d6630acaa012314167302a9fc271ebc73157874139cacec",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/cargo-config.json": {
+      "git_mode": "100644",
+      "blob": "a97170f14746e2d3ef041d5eb5eebd26a5784079",
+      "size": 826,
+      "sha256": "7f403ba722d48eb2db577f60b9a7bc926fe03ab4b2375340f914e5f6680120d7",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/desktop-only-invalidation.json": {
+      "git_mode": "100644",
+      "blob": "d84f2e5aaf1dd49b8d71257b0f1c22b865e2dd54",
+      "size": 343,
+      "sha256": "e66e976d5c77b861fc60035471c58c059180574304f6e82bfe0b7ca47e70a7b5",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/desktop.compiler-artifact.json": {
+      "git_mode": "100644",
+      "blob": "1e2b370ebb4df4c7f5e7be225db94dcb30e010e5",
+      "size": 1145,
+      "sha256": "aa69ca6fb370026875f4452e32b55d3dd053549fa278b0bb6043f9fc48ff7851",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/format.json": {
+      "git_mode": "100644",
+      "blob": "7d6b07e8a950f50ac6bbd1f6829d796b0719d8b5",
+      "size": 382,
+      "sha256": "bff7bc4b459ac8cbc93396120499e5810a90b44d4e2690a27033b50cc3318e3d",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/plans/queued-positive.json": {
+      "git_mode": "100644",
+      "blob": "8dea4340944e164b3fb801b3817b73f4eeb10906",
+      "size": 1360,
+      "sha256": "35e7307f13eef6265cbc64af62896e8d336bd771e71dfa9343fd100c9901985a",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/plans/seatbelt-negative.json": {
+      "git_mode": "100644",
+      "blob": "7d3dd870f60c779e6293a44ad8d901496fc98a5c",
+      "size": 1364,
+      "sha256": "1a763600ebb68d6bf50cf3f848bbe86877265af150641277c502793675184ef7",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/preflight.json": {
+      "git_mode": "100644",
+      "blob": "c23b622d869f2213cb6b576c016730f0ef4428da",
+      "size": 625,
+      "sha256": "e5feeeb4fbbae6043ac5f8281fd542e149233168658ff5a5864b96367466100d",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/protected-cov-before.json": {
+      "git_mode": "100644",
+      "blob": "69fc34f920bfd9b318330eebd8016f3240ad2a33",
+      "size": 4469,
+      "sha256": "3c18081ddde37d1d05583aba4167b6fd91e534101188a5c0d127290e2ab617f5",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/queued-positive.guard.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/queued-positive.guard.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "a6de7be86fde8c97307d1f9095756852aece7a15",
+      "size": 232,
+      "sha256": "aaccb44cc9ffbb6b7cffd714bb1e35b16e393518a9e9d71db145d0baff3c1d71",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/queued-positive.process.json": {
+      "git_mode": "100644",
+      "blob": "008a52985dbae1d33b141c4c46569d1526b83a84",
+      "size": 2564,
+      "sha256": "358eb62b133d8861e066bd818fc5c4cd012e4b86e42e1545a1ab9128295157e0",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/queued-positive/plan.json": {
+      "git_mode": "100644",
+      "blob": "8dea4340944e164b3fb801b3817b73f4eeb10906",
+      "size": 1360,
+      "sha256": "35e7307f13eef6265cbc64af62896e8d336bd771e71dfa9343fd100c9901985a",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/queued-positive/receipt.json": {
+      "git_mode": "100644",
+      "blob": "ea85915a2ae7cc6d189750ee2003a7e5d4c26783",
+      "size": 42235,
+      "sha256": "64ff162e2938ca9e843bbfb8675a58c8b69870d35fb6b8172bddeeff465052bd",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/queued-positive/stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/queued-positive/stdout.txt": {
+      "git_mode": "100644",
+      "blob": "60b4bae034ee0d29e400695cb15e4b0a031c1987",
+      "size": 927,
+      "sha256": "1ad7a1a11df26d16bd2f5ed364281497ad9000c37b67ea050fd6ff20e23243e4",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/seatbelt-negative/plan.json": {
+      "git_mode": "100644",
+      "blob": "7d3dd870f60c779e6293a44ad8d901496fc98a5c",
+      "size": 1364,
+      "sha256": "1a763600ebb68d6bf50cf3f848bbe86877265af150641277c502793675184ef7",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/seatbelt-negative/receipt.json": {
+      "git_mode": "100644",
+      "blob": "98369212d8a40cfce789b4512f641b5306ffa648",
+      "size": 42241,
+      "sha256": "4111e6a60125ba08107f694383de04e2ce6017961767663670c7d8f8546fe69d",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/seatbelt-negative/stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/receipts/seatbelt-negative/stdout.txt": {
+      "git_mode": "100644",
+      "blob": "872a5b6b9d017e0aff3b2a3754a9242a6437d0f3",
+      "size": 996,
+      "sha256": "e79bc996c3096ad20049e2b705aed33ed1659dba68dc8e2ca4920f2aca23cb99",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/restored-unused-3dc-marker.json": {
+      "git_mode": "100644",
+      "blob": "90ce2d3ea8f7f2bd3fd6a326a832679d0c22194d",
+      "size": 467,
+      "sha256": "ec3565bbc2e74136c738308d2e03ebb3462bf1cdea36e244f417566b120d9fd0",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/runtime-node.json": {
+      "git_mode": "100644",
+      "blob": "f3185f062894406a6be402eeaec343e38c648b6b",
+      "size": 1501,
+      "sha256": "a0205c42688304d761fd8867049f2dc017864f829710354c4c9385fe022eb871",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/seatbelt-negative.guard.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/seatbelt-negative.guard.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "16eb3ed8d5c4e4b40dd35caa9ea56768eec7a5cf",
+      "size": 234,
+      "sha256": "0ce48a4e3363a5477fad60f1594558383044af0544ab8bbd0de936fe0419a79b",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/seatbelt-negative.process.json": {
+      "git_mode": "100644",
+      "blob": "41ae804bcc29e92a044dbd6d5866e0da85d81e57",
+      "size": 2569,
+      "sha256": "397dde28986402bb963b34962914b9532717a793abb73ff646d47d8ca2527aa6",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/source-before-format/probe.rs": {
+      "git_mode": "100644",
+      "blob": "7b4fcd6a72b93022fefc50cadd0c7864321472dd",
+      "size": 5462,
+      "sha256": "e23c5ffad48250300b6ad23fcf9f702d35368e73b7681757ef187eec8909bd47",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/source-before-format/supervisor.rs": {
+      "git_mode": "100644",
+      "blob": "3aaec6e7a906a9a5d9d27ff94be8b986880f4d1e",
+      "size": 63040,
+      "sha256": "da88fff89ec60e96e3ac6741c1171c6c2eed457d19549b196cf7cf9906ab7789",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/source-frozen.json": {
+      "git_mode": "100644",
+      "blob": "a756a3da2d494e5dc2272d11b09d527b5ebcfd9b",
+      "size": 19705,
+      "sha256": "ab6b8c32782f8ef8d92c233d0ccaddd464b0308553a0ba9ff92ced87779906a8",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/supervisor.compiler-artifact.json": {
+      "git_mode": "100644",
+      "blob": "85ef6b4ede07b96e82764f237d4dde806f0e2be1",
+      "size": 1099,
+      "sha256": "ee42afc4b560c58ef7f6a29833aba56da4535064d0f034f6aac6de6a58ad26ea",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/target-before.json": {
+      "git_mode": "100644",
+      "blob": "a9b16c52a2e67653663d6c32a7439e6b5998bccd",
+      "size": 3917,
+      "sha256": "da0363b01d95e0669816920ee50ebc68e669983ff9600377e853407e21e4f37d",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-1/toolchain.json": {
+      "git_mode": "100644",
+      "blob": "e23a56f4e960bc1a174871aedd811b1871fcc6cb",
+      "size": 1018,
+      "sha256": "8f8c30537dd5fec8dfb7b85f89d39abe50d36579ab7b9362361833448d0f0226",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/before-candidate.supervisor.diff": {
+      "git_mode": "100644",
+      "blob": "1d29ddb7ef92d0e73143ba10e61be64e1e2b2b49",
+      "size": 2742,
+      "sha256": "c5435275092aa0a870faf370f15a564b027c45872d32e5e5afe02f3097a6babc",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/checkpoint.json": {
+      "git_mode": "100644",
+      "blob": "8afe6b71bb8e2921ecca68c2895c5291f7c71d68",
+      "size": 5439,
+      "sha256": "3c463a9646f29102bb909d2973d788f4807b4bc68fe528ff05fabe901f0f7726",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/RESULT.json": {
+      "git_mode": "100644",
+      "blob": "dff269df73d655e748be65d52a4e578ddcfbf3e0",
+      "size": 1938,
+      "sha256": "bc0d3e680274d198226ef064f8f8fdc3e11d9ee26afa19ab636900d851a15124",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/RUST-RELEASE.json": {
+      "git_mode": "100644",
+      "blob": "f07ee3c339e919e3ab3cbb25eb05d6bffabc45f2",
+      "size": 724,
+      "sha256": "964d4eaf90e9dcad4c7e8c8055e638e3ca4ab26c60d6de06a8f2f5c4b5d70f49",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/artifacts/desktop-tests.d": {
+      "git_mode": "100644",
+      "blob": "f7007a09555ea2ba92626558f00d9b419c783052",
+      "size": 18476,
+      "sha256": "d42095a510a0a70cb030143140fa044b5e5667288c9cb1d734bf37df091ea01d",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/binary-binding.json": {
+      "git_mode": "100644",
+      "blob": "91e38a4b96c6454c85aec4e8e247ed9bad65061e",
+      "size": 23167,
+      "sha256": "c3643c14460eb9e8428ff4f692f14c062e664a01082be37ee89188fe7523da26",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/build.process.json": {
+      "git_mode": "100644",
+      "blob": "98727d93689d7a9473578a2ee4520c904112d8d2",
+      "size": 1104,
+      "sha256": "a73ba0161d887e00421bf9c8b2da10abaee05ba83658540df8b5bb816ee537e1",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/build.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "d0d06d88b5b4252f241287c7fe135d9fd43d2d24",
+      "size": 608,
+      "sha256": "1eb42a0bfa81b9560209e4457b778337c8b8b282eebaf6e66136dd9d044dc45c",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/build.stdout.jsonl": {
+      "git_mode": "100644",
+      "blob": "c2e088381cfad5e2401962c7f7cecd6ee587b06c",
+      "size": 370089,
+      "sha256": "2ccdb24010664320980af08bab048bf8b8e736c0f1aee036e1b7771368a018fa",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/cargo.version.txt": {
+      "git_mode": "100644",
+      "blob": "2e36222ad3296ccdfc47bea0be0d1a159acf6b4f",
+      "size": 335,
+      "sha256": "668ad019a980767ad6d350253b1d47d0c7a548197be6515ef062ac5f4a8b8f42",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/coverage-config.json": {
+      "git_mode": "100644",
+      "blob": "e4daed94cbdbfefe8125d7ac7f647c5221c69974",
+      "size": 1229,
+      "sha256": "7b9added1f2277706655b605bf4e216af2170768061bac65c3363bd77ad9314d",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/coverage-export.json": {
+      "git_mode": "100644",
+      "blob": "260631f8e651374e13af6c11410c70e7a76501c1",
+      "size": 1397,
+      "sha256": "c3e872a508ee94d2f72d2ea9df486049ff875d2455cb24b1f9af2f48d8034d52",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crap.edn": {
+      "git_mode": "100644",
+      "blob": "f21b894718d8afc7d722265955e2ec0d9bc1ace3",
+      "size": 6642,
+      "sha256": "b3bd16b67d4efc19864c1a941c2767fc9da26df2a6b71b2b493962a45a11a1c5",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper.controller.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper.controller.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "8a6788da82d29f6e6689460cb031a9e2ab873bd5",
+      "size": 217,
+      "sha256": "9cc5b2fa13f4b3709d655521247d76745f35d16cab7f9c4c5a75cfabfb06b9c8",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper.plan.json": {
+      "git_mode": "100644",
+      "blob": "c32b65d65ba0f1031200fbcdaf588017097da912",
+      "size": 1003,
+      "sha256": "47360472c9bf89e8e926e97c4672184a90e18e6f277e7cf67e83d6bbcad56f65",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper.process.json": {
+      "git_mode": "100644",
+      "blob": "794589b2de4bedd31108b3f1af3964195c1274c7",
+      "size": 730,
+      "sha256": "0c0ca1784633910f2537bf3fcf291f412fcf6bb96bb49865c77c53f7f8165d6f",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper/plan.json": {
+      "git_mode": "100644",
+      "blob": "c32b65d65ba0f1031200fbcdaf588017097da912",
+      "size": 1003,
+      "sha256": "47360472c9bf89e8e926e97c4672184a90e18e6f277e7cf67e83d6bbcad56f65",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper/receipt.json": {
+      "git_mode": "100644",
+      "blob": "d0e0f9d0416ca4de2622b4c739a4a97be756a2ae",
+      "size": 3054,
+      "sha256": "335bbfc4104a4a4f37ae66c009e3d4b607e50e9377587957b4a5c29caaea9b5b",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper/stderr.txt": {
+      "git_mode": "100644",
+      "blob": "008539ed2d2b4d1f669ee1c87c199638e411a1d9",
+      "size": 102,
+      "sha256": "3a8c9eb8d2d48a1aa56959b6126fbe44f98910f4f41bd708469ad4cfef262919",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/crapper/stdout.txt": {
+      "git_mode": "100644",
+      "blob": "4b7831201ddaf310ee2d1db14de6e6246885085c",
+      "size": 6785,
+      "sha256": "1a3653a4b1d967d30bb38bf2e3aff5d4380d5cbaa1a77671250dd3459e51c26d",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/desktop.compiler-artifact.json": {
+      "git_mode": "100644",
+      "blob": "2440eff646181408815f706d7e323018af56becb",
+      "size": 1145,
+      "sha256": "506bbf4b96e59b4db9a4ba29cbd0176fac2a09726b1bcc149f7cddd6b8a17d29",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/export.process.json": {
+      "git_mode": "100644",
+      "blob": "51e0f9a9809cbf0834ed3443716cccbfbc6cdf41",
+      "size": 641,
+      "sha256": "c6751b62a5a9c3f021339de2480b4b9308a3f0cd7d43db5dc226a21ddadb4e3b",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/export.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/host.profdata": {
+      "git_mode": "100644",
+      "blob": "28d47609cbf52ac3fa2db4b38bd352a7e3184a87",
+      "size": 23432,
+      "sha256": "222124f7e1ab8face503ece4eaa701d02b30f1e098ae1d6df08ca9a35f4f7d28",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/lcov.info": {
+      "git_mode": "100644",
+      "blob": "4ca8aa3e651f325f7832da6c7ade0520de1a7868",
+      "size": 1883152,
+      "sha256": "96021336c2fc6892601b9c942d7d1e540db13dd3704e86e01daa21bbfcc8252c",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/merge.process.json": {
+      "git_mode": "100644",
+      "blob": "744621529f4f10f80611adb1a4b64d3936553e96",
+      "size": 886,
+      "sha256": "505789b0b61ee81adc34cd04f0b9979cb61a2af5909141176e2c28f635d7b5ba",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/merge.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/merge.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/normal259-before.json": {
+      "git_mode": "100644",
+      "blob": "1a4f1b1c5c1705db558445cacf9fdafd19a45ba1",
+      "size": 3251,
+      "sha256": "972b4aa7fe8324883eba69aa8ac67ac872b476508b6f203e4ec0cd8138f0f000",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/plans/queued-positive.json": {
+      "git_mode": "100644",
+      "blob": "d61499127c14bee25532ea9596795f66d629b429",
+      "size": 1541,
+      "sha256": "b6a164fb43af7ac2bdcafd4219156f6c09d462aeede23a06d0879db7b87b0b6f",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/plans/seatbelt-negative.json": {
+      "git_mode": "100644",
+      "blob": "bee0119fd20a8fd584352a529c0f1277c2f579fb",
+      "size": 1545,
+      "sha256": "2713ef9084adcaca7dea976bce26bbd37c8fc25ba468853df2070bc78c2d60b1",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/preflight.json": {
+      "git_mode": "100644",
+      "blob": "3d36af8b1ce128f5c3247f2f63f2dae7f4c78fb8",
+      "size": 681,
+      "sha256": "74301ef9c9305a08ae979fd455a1ead6ff9fafdfa306ae1c2e7c9ad621736bcc",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/profiles/6645-3817497154007240488_0.profraw": {
+      "git_mode": "100644",
+      "blob": "4afad61a52c87a87378640308536b3a8ddfa62c3",
+      "size": 681728,
+      "sha256": "51297aa4eef8d23732dcf0cd31f7b4dd14ed9971e40dbc74c4ac7901fa4906d9",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/profiles/8759-3817497154007240488_0.profraw": {
+      "git_mode": "100644",
+      "blob": "245c03c0a0efb68e908a5bcbb8c98ce9dda15892",
+      "size": 681728,
+      "sha256": "96035a97174a239c0e4e415abcbc524c295d467d7167d402b69dbe6c76649b43",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/protected-before.json": {
+      "git_mode": "100644",
+      "blob": "cf24d637c969712d2be3905cc3e20db0df0f0376",
+      "size": 14498,
+      "sha256": "cded7efc252c4d49278c93f342a7c9b31575ec23dfe274bcb0e67822277be240",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/queued-positive.controller.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/queued-positive.controller.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "20f84c50d91b8ab0d3961c98945c5a6e6927e74b",
+      "size": 234,
+      "sha256": "58b9fe284c202455601c09067c9dfaf5bb0f84926a297a7cab23d30afd829b58",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/queued-positive.process.json": {
+      "git_mode": "100644",
+      "blob": "97de953b0eea339dd72f9e329088d4f2272faa8a",
+      "size": 1348,
+      "sha256": "e24592ec75051cab90deb808643ce427e61a309cf15de9e26aec26b87ba1392b",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/queued-positive/plan.json": {
+      "git_mode": "100644",
+      "blob": "d61499127c14bee25532ea9596795f66d629b429",
+      "size": 1541,
+      "sha256": "b6a164fb43af7ac2bdcafd4219156f6c09d462aeede23a06d0879db7b87b0b6f",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/queued-positive/receipt.json": {
+      "git_mode": "100644",
+      "blob": "b3371ebabf532ed8b5d5c7e3d877bd2cbe27e8eb",
+      "size": 43230,
+      "sha256": "a9a5c4611e31c001aa5a88dd0a51e86dd780d2ba5467cf1e506b89ddf822f66c",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/queued-positive/stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/queued-positive/stdout.txt": {
+      "git_mode": "100644",
+      "blob": "4905ba4182cfe9347f216774ff6ac3bccad31a07",
+      "size": 927,
+      "sha256": "a0f7282c6bdeded65393dcf344b2b0682ad5350fc42355e280bad93edf55d04b",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/seatbelt-negative/plan.json": {
+      "git_mode": "100644",
+      "blob": "bee0119fd20a8fd584352a529c0f1277c2f579fb",
+      "size": 1545,
+      "sha256": "2713ef9084adcaca7dea976bce26bbd37c8fc25ba468853df2070bc78c2d60b1",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/seatbelt-negative/receipt.json": {
+      "git_mode": "100644",
+      "blob": "bbb8ec669b350a43f6d723e9d659168882265692",
+      "size": 43236,
+      "sha256": "0a348614c9add8210b36a4fd4cd5bbb00eef86db8a92039e8658f8a3653eda0a",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/seatbelt-negative/stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/receipts/seatbelt-negative/stdout.txt": {
+      "git_mode": "100644",
+      "blob": "9817d576a7373cf6396525665fe0d855fd0022d6",
+      "size": 990,
+      "sha256": "3e222025f3f12a790fd155710d7fbf997bd88a4d3cdead3b65df0bad95a750ba",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/rustc.version.txt": {
+      "git_mode": "100644",
+      "blob": "230c69660d17fbd2b9f534ed28a21c84291975ae",
+      "size": 192,
+      "sha256": "e003fd3d385fcd0de16bc6b049124efb20207831dd810fd4ab39ff079bbb12a5",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/scoped-crapper-gate.json": {
+      "git_mode": "100644",
+      "blob": "51012ca9657e496d64c02eb823fc2f5f2305c40a",
+      "size": 1806,
+      "sha256": "f526fc4ddfd31a6ba8894f576421e491a871122b19e85d739588d028e1e8fd58",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/seatbelt-negative.controller.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/seatbelt-negative.controller.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "a72b2acfc0d327a26da854020695876cb4e3b1a6",
+      "size": 236,
+      "sha256": "df3e969f339d258e717856f72adf915fea23177c68e68b90079a20f82877cf4c",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/seatbelt-negative.process.json": {
+      "git_mode": "100644",
+      "blob": "d0694a803fd07c61d93c8077ac9f07082a50e202",
+      "size": 1352,
+      "sha256": "ec9f76be30a0b066b7d414f8244cb11bf7389efc3c6d50dc4bff99d30da80a85",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/source-frozen.json": {
+      "git_mode": "100644",
+      "blob": "218d586fbd850182d953a72d57ba9c587c1c3bf0",
+      "size": 20505,
+      "sha256": "4f6521608b9aa0b83222614758f97fa637e92bf21f7c1526b8eb68a768a796c3",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/commit.FAILED.json": {
+      "git_mode": "100644",
+      "blob": "36838814468bdd88f681b7a643a88a3c1394902a",
+      "size": 1694,
+      "sha256": "01dabbf738b7615fba5643f4c6c03d865af5120eefd220d9109b41a244b6b68b",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/commit.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "ae636d3252bc7143255fbd4dbd6b2dba6e2ce6c1",
+      "size": 112584,
+      "sha256": "57d7aa2bcce5b32423bf9e83146117267676b222f1c290c7e1ca11a17d129c84",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/commit.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/ff.json": {
+      "git_mode": "100644",
+      "blob": "2059c8d2e7e04a0a6253d60c63692f7d9a2d025c",
+      "size": 228,
+      "sha256": "51778be3cd277f4eb38b4ec5fc789293d49ac05e5cbafebea415158e665fdf97",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/ff.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/ff.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/input-tree.json": {
+      "git_mode": "100644",
+      "blob": "a29cef4d7d47a8b8b76f1b6598ec2b3d82d85cd4",
+      "size": 4211,
+      "sha256": "5a8c3b6859d306b21b96a96dc3644082bf2a598262fe666f53fdd28a1a44b7d8",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/owned-wip-before-ff/probe.rs": {
+      "git_mode": "100644",
+      "blob": "7b4fcd6a72b93022fefc50cadd0c7864321472dd",
+      "size": 5462,
+      "sha256": "e23c5ffad48250300b6ad23fcf9f702d35368e73b7681757ef187eec8909bd47",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/owned-wip-before-ff/supervisor.rs": {
+      "git_mode": "100644",
+      "blob": "f9ef6b5bfacb2b2fda4b5f0852e4a193853d2da0",
+      "size": 63055,
+      "sha256": "674c475a9aabbefcf044fb0f7f594c0a7f85b1ed0c3a0804dff4a0a4f5692c51",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/owned-wip-before-ff/tracked.patch": {
+      "git_mode": "100644",
+      "blob": "76598d1a76c839e54c3f64e22733c8eb33822351",
+      "size": 3134,
+      "sha256": "3a1f553ff483f813862b0a55ce8c69873ebe80b1928b095f89359eff91fee4fc",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/preflight.json": {
+      "git_mode": "100644",
+      "blob": "7f8906fb7055742e39d7384ff8a4cd108b92f378",
+      "size": 7113,
+      "sha256": "f6b376741a25eeeb4166e1842674c37c47ed519fbeec94911f6e6eb98dbeea28",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/process.json": {
+      "git_mode": "100644",
+      "blob": "36838814468bdd88f681b7a643a88a3c1394902a",
+      "size": 1694,
+      "sha256": "01dabbf738b7615fba5643f4c6c03d865af5120eefd220d9109b41a244b6b68b",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/reviewed-worker-term.json": {
+      "git_mode": "100644",
+      "blob": "0c3b4ff96b9887a758c2f6e5743ea05e2ff6c984",
+      "size": 20021,
+      "sha256": "2ae1bb4316d401e7a5e4e14a7020a9d3081575ef6ae16ab54b1effc1bc352ab8",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/stalled-owned-workers.json": {
+      "git_mode": "100644",
+      "blob": "16a0450b0f82763891c6bb2af3523f09338dee64",
+      "size": 4527,
+      "sha256": "0092e7822e57b119fb2b66c2ffb98bbdcb9da7e090fec9a2f9a8cb51800313f6",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-1/started.json": {
+      "git_mode": "100644",
+      "blob": "5fdd50147b4a5e80c18f66fe89b9294b6dab930e",
+      "size": 502,
+      "sha256": "0069fda18c6cdb632f9b241ed61817c94fd5f2e7f128d4b57d1084828ef6f9fc",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-2/RESULT.json": {
+      "git_mode": "100644",
+      "blob": "9496d135d41462a3e55599f4ae675f3a3cab090e",
+      "size": 4328,
+      "sha256": "2e7a6aa08a109da4bd997d233247bc6fc80e87874a34e2353bcf1e7a587b5186",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-2/RUST-RELEASE.json": {
+      "git_mode": "100644",
+      "blob": "82aff22c44409d50fced008994cf31882ea1ae74",
+      "size": 1052,
+      "sha256": "756f1d1eb5ab21fa17bbfc7dc265be0aad218f2b16dfce4637d95299d904dbb9",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-2/commit.PASS.json": {
+      "git_mode": "100644",
+      "blob": "cee0e1723f940fa76c32ea457de6d065e8b2d79f",
+      "size": 10441,
+      "sha256": "c390705757d64474ecc623fafb7bc9b173968a6c9cf18277f9bce1e9a233942f",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-2/commit.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e0ca04669e4abf02de95850f550d7c7a46e52c95",
+      "size": 172788,
+      "sha256": "e46b49f9aca7db9a4eceb9d44b65446b8d22c97ec049c0487cbfeebf7be0e6c7",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-2/commit.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "df80ddbc6706cc88bece56084df6085c30656352",
+      "size": 233,
+      "sha256": "8edb60e543f2e68153cf71c6540503be5010fd3f2d1ffc6469b201f2f9a34cf6",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-2/preflight-guard-correction.json": {
+      "git_mode": "100644",
+      "blob": "a04efadfdc4c9fc85dd65e9a037ac4856cef4364",
+      "size": 296,
+      "sha256": "bb6625eb219aea0734d4c6d98050584ca79e1e9c1d3e8e2246af950a809a2ba3",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-2/preflight-guard.INVALID.json": {
+      "git_mode": "100644",
+      "blob": "f3518489955c7e0555c647f34b99275570d3bb35",
+      "size": 8447,
+      "sha256": "97e4b13a2939a300b3c3d43a39567e78cf1980eadacb9d73530c5e12f01a8954",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-2/preflight.json": {
+      "git_mode": "100644",
+      "blob": "0f8db82ea0d1f2964fd1e8c72346d69cd0675a74",
+      "size": 8442,
+      "sha256": "f7b37abaa9023348063773c2206f99be18809ab17df7e5133daa3930cd3793d5",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-2/process.json": {
+      "git_mode": "100644",
+      "blob": "cee0e1723f940fa76c32ea457de6d065e8b2d79f",
+      "size": 10441,
+      "sha256": "c390705757d64474ecc623fafb7bc9b173968a6c9cf18277f9bce1e9a233942f",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-hook-2/started.json": {
+      "git_mode": "100644",
+      "blob": "49d4cbe0434f0615f8d69874fec68857fba4d314",
+      "size": 806,
+      "sha256": "367dc8eb06396ef8b76c1aa8cdfdafcaa6d04bdb49e96dd2936ad02b17bb5e61",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-1/preflight.INVALID.json": {
+      "git_mode": "100644",
+      "blob": "90cab8d90e68b46bc697ba966d47b9d19c24d28c",
+      "size": 230,
+      "sha256": "3a92987e37519a936d0fddab9c95cf8bbc38a9adec0c1d093df22174c2dbfa4e",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-1/preflight.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "4556bd58faa7a8c0199e4b3c268b4460f127f30f",
+      "size": 100,
+      "sha256": "ae67aefb3453114b465667ed98e344966909ad1cc7c12a200840a412aa7de62b",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/bin/pnpm": {
+      "git_mode": "100755",
+      "blob": "44b9f62ebe8d4df3c7cda73c75463e7d636f8756",
+      "size": 231,
+      "sha256": "23f3dafbf65a0bed8e4530c2403fceba55911b84ea7e97a4061b7fa91b544ade",
+      "source_posix_mode": "0o755"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/dependencies-after.json": {
+      "git_mode": "100644",
+      "blob": "dc85cea0fd2e994cb41b3fb5c973bf4dbf06b730",
+      "size": 708,
+      "sha256": "dc171368651cd71d4d6e77327cfc5d41773db57472a542e8c7c3bb59e4a8e5d1",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/dependencies-before.json": {
+      "git_mode": "100644",
+      "blob": "dc85cea0fd2e994cb41b3fb5c973bf4dbf06b730",
+      "size": 708,
+      "sha256": "dc171368651cd71d4d6e77327cfc5d41773db57472a542e8c7c3bb59e4a8e5d1",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/empty.npmrc": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/install.INVALID.json": {
+      "git_mode": "100644",
+      "blob": "fc1cb40cde3b290583d7b7a811e392c31a5c5884",
+      "size": 961,
+      "sha256": "8ff19aac8d7754b8a7ed179894402e564ce5af2c1fe83b0c8113fbd5b2b12d44",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/install.process.json": {
+      "git_mode": "100644",
+      "blob": "fc1cb40cde3b290583d7b7a811e392c31a5c5884",
+      "size": 961,
+      "sha256": "8ff19aac8d7754b8a7ed179894402e564ce5af2c1fe83b0c8113fbd5b2b12d44",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/install.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "358a77a603069ff19bf3e60fa53e8a284ed8b1c7",
+      "size": 481,
+      "sha256": "eda1a20a54dd2d228f344cfe8da6e65b583fc2e4f2fdc28c401679e30a01d651",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/install.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "1822ddb9781ba9b7989507e3b5aee55d62f965df",
+      "size": 219,
+      "sha256": "d312ac842892647d8b7c2e8c0260dde5d6e7180f7e772596904e8b1ac2e7166a",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/runtime-binding.json": {
+      "git_mode": "100644",
+      "blob": "c65c3f0d14f55217926fa06a5f3cad86fd794438",
+      "size": 6954,
+      "sha256": "a7868f2b4999611fd41b8c453d20c36919c7958189f00fecc6bc251d537a84be",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/version.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-2/version.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "66df3b7ab2d11466aa49935b4011e1fe37364f4b",
+      "size": 8,
+      "sha256": "af24c4404052eb57d108af369192a87f56f1b93ef88bd1a4901c4e1aefef8c8e",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-3/clone-audit.json": {
+      "git_mode": "100644",
+      "blob": "2972f9fa064aab9f58e0de9c6142a03404927312",
+      "size": 2074,
+      "sha256": "44b180e4409e71acc74ef983c32f59a608064d9bf38a4b7a1ba92fadfaab5d57",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-3/install.INVALID.json": {
+      "git_mode": "100644",
+      "blob": "f8d0a528498bfe3ffbc2ce799c8d7a73e882b485",
+      "size": 1404,
+      "sha256": "262b80f6f4fb5bbaae9313c99f7d793620253cf570f21882c47048a7a2b9ab1a",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-3/install.process.json": {
+      "git_mode": "100644",
+      "blob": "f8d0a528498bfe3ffbc2ce799c8d7a73e882b485",
+      "size": 1404,
+      "sha256": "262b80f6f4fb5bbaae9313c99f7d793620253cf570f21882c47048a7a2b9ab1a",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-3/install.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "8d7a2bdf88de77b0c93f9df124955783d5798aab",
+      "size": 462,
+      "sha256": "618d7c43db2635b1be3c944f57b1f42a8015681631d05e3ecd69caded022a6da",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-3/install.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "6e734621a4153be3dade6d67532b7e2379c901dc",
+      "size": 168,
+      "sha256": "bb29d87a7652a654e522278308c0d257b238be59563253774df4aa91574e044a",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/.modules.yaml.after-install.raw": {
+      "git_mode": "100644",
+      "blob": "ebb65fcd029bbe39d24927fa9409fba671185c8e",
+      "size": 20004,
+      "sha256": "99baab0ce044e80afc72e239a18b5dd7ea1057644608af7a16e9913b6fa8d052",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/.pnpm-workspace-state-v1.json.after-install.raw": {
+      "git_mode": "100644",
+      "blob": "1dd5c4a0f20bdedf69c8461fd6d86b091426120b",
+      "size": 2536,
+      "sha256": "e4183a6dada611ff7679676c443859142054e3a611921121fbe176755c130b04",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/READY.json": {
+      "git_mode": "100644",
+      "blob": "f26f780b34681eb77a83cbef48937cdee550b20c",
+      "size": 2266,
+      "sha256": "a0fa51e44a190691c55597bb2d1717e11c5daa735ae71256bf45fa16c380d977",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/install.process.json": {
+      "git_mode": "100644",
+      "blob": "61b1a5ad5b6c38dc01b0b79f0d7d8543017603c1",
+      "size": 1388,
+      "sha256": "fcdf29f0cea7ba211596d7a48ba3fe3807e6d6211d0cd5bc283b4a420728d61a",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/install.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/install.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "cf3ab4521fe25c14f206daa409c99d307d031a20",
+      "size": 177,
+      "sha256": "0e703566467fd4eded550a02573aaff9ec7627754477f51fc9fc44ec14feeea8",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/lock.yaml.after-install.raw": {
+      "git_mode": "100644",
+      "blob": "4c6def0f7934d7aa9879732e0306b8d8ca3af604",
+      "size": 91945,
+      "sha256": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/readiness.json": {
+      "git_mode": "100644",
+      "blob": "ad77c85ce953481a65b8d4f727760dd2562e8801",
+      "size": 1071,
+      "sha256": "32ac30b4fc1b488f0852b6f17fe660c14ea82b7b55387cdeed073bc6dd83d8a6",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/readiness.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/readiness.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "82071175616b6bd802787770e9f0e6e548223cb9",
+      "size": 9,
+      "sha256": "d4b8a831ea4925f1c54be7746ec0b846cb04bbc35295b64ccdb2101bfcf5d70c",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/full-runtime-4/verified-lockfile-cache.json": {
+      "git_mode": "100644",
+      "blob": "f2a268ef3f12532f3c15e570941c1b0ef1d1be17",
+      "size": 528,
+      "sha256": "fa00f8a13e33fc18e39ec4213cd83e179180939ea9242b2ce862912e09ae0491",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/hook-tmpdir-diagnosis/comparison.json": {
+      "git_mode": "100644",
+      "blob": "0be7ab2788ab3429e8b1c9a13cd8e577ac6baa3f",
+      "size": 2509,
+      "sha256": "d6b8cc7133b6ef4286b3462e183f7a6a7b55c567119323c85623e9d00474c6f1",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/hook-tmpdir-diagnosis/long.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/hook-tmpdir-diagnosis/long.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "18da49b9739bcc598006e8dd4b6907e9021a7ef2",
+      "size": 1718,
+      "sha256": "ecace6d50614016c8f6a512eda8969734c1465ffc7824f8629b9382086fead98",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/hook-tmpdir-diagnosis/scope.json": {
+      "git_mode": "100644",
+      "blob": "2d231ea20cb00a0086342352e084d211d060cf75",
+      "size": 609,
+      "sha256": "60d13f18bf2b4739fc0bbfa11eba8b973ef42823f9b409ee1145e88621b6b01e",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/hook-tmpdir-diagnosis/short.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/hook-tmpdir-diagnosis/short.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "6f1ca99d520765399d4e7983c9bb37a38cc46fb7",
+      "size": 327,
+      "sha256": "fa480bbf32e5249a5962b961cc10b549df652ee3818f2de279637ffc4aa48438",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/next-execution-group.json": {
+      "git_mode": "100644",
+      "blob": "ca556689532a6f4ea24fc4afa8a3034d83267e62",
+      "size": 3343,
+      "sha256": "d927a908e5fa9e82b1f7e1f7fc8bebfb690da6229b829cdec6d928fdbf44f5cd",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/old-point-retirement.json": {
+      "git_mode": "100644",
+      "blob": "4d6d9a098a5588084087e7e36a275a852d62ac0d",
+      "size": 1002,
+      "sha256": "18581834d479a38a526e51752bd72de8aa49e2292f96b7ed91ac223a33d3f011",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/plans/queued-positive.template.json": {
+      "git_mode": "100644",
+      "blob": "e26b8d2c0e089fbe2a1406b9de63879c8cfc940d",
+      "size": 1061,
+      "sha256": "dc7d75267b7d312b45f9db0635c267844e606b07e62a7747eb4fc2b5b77cb7bc",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/plans/seatbelt-negative.template.json": {
+      "git_mode": "100644",
+      "blob": "1439c0021de9e5d592d305266705a240d66b865b",
+      "size": 1064,
+      "sha256": "15e8e37c4ccd8fb8ff9addf225793b210f8ec5dd53d882bd072aac609be9b1f3",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/product-construction.patch": {
+      "git_mode": "100644",
+      "blob": "c1a1bfaa2da3f285fb7764804422419f1fdc8c68",
+      "size": 824,
+      "sha256": "917a8f47f0c557440db747accef74308ffa377ca9528e4da230ef76ba1f942f0",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/PLAN.json": {
+      "git_mode": "100644",
+      "blob": "828c5a4566fef3d0fb425873d01b58cfea126de8",
+      "size": 11280,
+      "sha256": "c665230797737d9fc00d0703a127d827d60dc99be454459d0ad33b3d5224e87a",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/README.md": {
+      "git_mode": "100644",
+      "blob": "6704a7e3933ff9a89b247ca02a0c14153867bc33",
+      "size": 3765,
+      "sha256": "3d8943402471ae9575aaf4bddfaa3b4feede7601183503e53298635b0fec8c08",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/crapper.template.json": {
+      "git_mode": "100644",
+      "blob": "99b478342960db8b27df1a4f9aab3a3505a03d2c",
+      "size": 951,
+      "sha256": "fff83bb0a25d54c6ddd9aeacbc743c034e45dce1150ada9b7aaac6ad8e46851d",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/dryer.template.json": {
+      "git_mode": "100644",
+      "blob": "8f3d39b8459985ad8929db19b1118b67a3745314",
+      "size": 1237,
+      "sha256": "59f6b61479ac56fcbccc3a173cc8cbd86266d3a5ed224e92f108242ebb332f72",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/instrument-host-test.py": {
+      "git_mode": "100755",
+      "blob": "8bcc6431cab04dcd78d4b785f6f952aeb28ace56",
+      "size": 318,
+      "sha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+      "source_posix_mode": "0o755"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/mutator-scan.template.json": {
+      "git_mode": "100644",
+      "blob": "7aab299d8f4215b053218d9c1acb0fd7c2dae08b",
+      "size": 1095,
+      "sha256": "91721033f63039d2fdf81d0e0f5dfaa1dec3973392b6e537a611cd2ffd858707",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-prep/tool-sources.json": {
+      "git_mode": "100644",
+      "blob": "3d60c92d6c28f9da4c52a4542c0acfe2977c381b",
+      "size": 8521,
+      "sha256": "998f446dab97f7965b9bff3d32bc9de129136f474cf06ed19aa6074418f41e57",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/README.md": {
+      "git_mode": "100644",
+      "blob": "c481a8a9958024196998c25162a427583eca91f2",
+      "size": 2539,
+      "sha256": "fcd044798de30e13347a88f52c6413e70dd643ba734b714056f0e499dbfda054",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/RESULT.json": {
+      "git_mode": "100644",
+      "blob": "dd9a04f2db412fa0a1319776a89a28790606a1d3",
+      "size": 2331,
+      "sha256": "4072f9766ea069209628e1b4ebd68f5d6fef60dda337e03e46b2c27a72910747",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/coverage-cache-budget.json": {
+      "git_mode": "100644",
+      "blob": "6f3dd447720f84cb5d47307b6b147004dfd640af",
+      "size": 2509,
+      "sha256": "6b452f060fd6d65763ac75900c82e752f514aa12b2493ca7ee449e55cac18ec0",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/coverage-cache-inventory.json": {
+      "git_mode": "100644",
+      "blob": "247b9e7f8f0365f589519a6f9276a9fe8cc445e0",
+      "size": 5979,
+      "sha256": "4801fb780d9be426c5f7a9ccec2f97bdfbaa1831e7d293191bdbc925e656a672",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dry.edn": {
+      "git_mode": "100644",
+      "blob": "58344244de83983bf8a82cb57a047354cdd7b705",
+      "size": 17,
+      "sha256": "d4096cccbc2108ff3f8dca9d20dbc6ebf313423ad28abf5b50a196ce923a91d5",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer.controller.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer.controller.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "53562a64d9b4e001ccbba3e350afb23b2a2fd000",
+      "size": 221,
+      "sha256": "72b4cbfb6ffd1e453fd86e8723992c9e076f3a210c8a9c834dc155004e1211ac",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer.plan.json": {
+      "git_mode": "100644",
+      "blob": "22828a128f4efa05315e180e6a336276c79a7aaa",
+      "size": 1192,
+      "sha256": "6e89920ad9924c52833fed8445fd6e2eaefeeff676201dbdb7f5e66ba132be3d",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer.process.json": {
+      "git_mode": "100644",
+      "blob": "0dd140fe62cd7a3d8c5ca15fdd818829ba208e1c",
+      "size": 933,
+      "sha256": "0e137a666ee9984873202bc4276a053106f4cd6d94808b2c5bb8c92aa38dc54a",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer/plan.json": {
+      "git_mode": "100644",
+      "blob": "22828a128f4efa05315e180e6a336276c79a7aaa",
+      "size": 1192,
+      "sha256": "6e89920ad9924c52833fed8445fd6e2eaefeeff676201dbdb7f5e66ba132be3d",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer/receipt.json": {
+      "git_mode": "100644",
+      "blob": "b97f38f035002ec6970ca2552e082307b96e9698",
+      "size": 3607,
+      "sha256": "9a30ba92beb5f559aa2a682d80d728d36b17b7aa7ffe7a28fb7740ec369331e1",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer/stderr.txt": {
+      "git_mode": "100644",
+      "blob": "a06dda1d16724a1f6fefaa774d0007dd4056264d",
+      "size": 101,
+      "sha256": "6ab1cddb5e41c15959e644f0ebe11e1ea225a0c38385651e76d5472448e3f7c7",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/dryer/stdout.txt": {
+      "git_mode": "100644",
+      "blob": "d3ffeacb9d332e85d311a549a0aa66c37d741ad7",
+      "size": 31,
+      "sha256": "0b3c8989c7694f6c580fdff18178f5b9268b2d104d6a7b7e1e36be9f5d818740",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan.controller.stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan.controller.stdout.txt": {
+      "git_mode": "100644",
+      "blob": "565c59f53e892f2ec787e78d7e9a99c2999d06e6",
+      "size": 228,
+      "sha256": "4a318b96efb79197139bf1dd71593595dcb7d5eb349b1a3bafe72f730ff35208",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan.plan.json": {
+      "git_mode": "100644",
+      "blob": "2a7d144788ff6b3273fae6a3abdd3fb64fe7e400",
+      "size": 1050,
+      "sha256": "09f5052fdb885c39ac8f2f52770fd7dcb2376375d6beab354d6d995c76c684da",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan.process.json": {
+      "git_mode": "100644",
+      "blob": "4a195bdac2c6ab9c1caf3afb3bde35a0a8eedb4b",
+      "size": 947,
+      "sha256": "927c2e7cde902b30f1a71df3ba290a81278436589a4e94aac8159d66de120601",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan/plan.json": {
+      "git_mode": "100644",
+      "blob": "2a7d144788ff6b3273fae6a3abdd3fb64fe7e400",
+      "size": 1050,
+      "sha256": "09f5052fdb885c39ac8f2f52770fd7dcb2376375d6beab354d6d995c76c684da",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan/receipt.json": {
+      "git_mode": "100644",
+      "blob": "53b29b66d68a6f4d32dd3da660700ff25473c0c1",
+      "size": 2607,
+      "sha256": "384b36b4fa476a4655e4e09033251814a91a4ba54c5b9eb9c69cbf1e22e5e89b",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan/stderr.txt": {
+      "git_mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/mutator-scan/stdout.txt": {
+      "git_mode": "100644",
+      "blob": "a3ab612aa6632a53759e54f637108bfb1cc57ee4",
+      "size": 67,
+      "sha256": "49a0f905ae12e3354e646086bca8bea5b98881575c204a03759bc7a33526f6c7",
+      "source_posix_mode": "0o600"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/quality-static-1/preflight.json": {
+      "git_mode": "100644",
+      "blob": "e3b31fd08dc627257cef935bed6522d92b446611",
+      "size": 440,
+      "sha256": "c042be58074b1426e40fb4b74b7e1c27908627845154d74a126aeb926dff0d56",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/retained-artifacts.json": {
+      "git_mode": "100644",
+      "blob": "f79da8cfb2747a6e0a148fda42d8b5458be9a046",
+      "size": 8904,
+      "sha256": "13841201d48dd2fd0ccaebe52b96564bba2308ed4b8a0ac2a7965db67cbd90f8",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/run-bound-case.mjs": {
+      "git_mode": "100644",
+      "blob": "9140a6abb7db701e6c165e45ebc74ed0b4fcca1d",
+      "size": 4149,
+      "sha256": "46680f54a0e551e9788b2c3f093e9c9b0dedb9c26ad1286f76be36284be4ae87",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/source-prep.sha256": {
+      "git_mode": "100644",
+      "blob": "404287cc70c9597bd24e30b5d76529804eb07a03",
+      "size": 489,
+      "sha256": "e938a8f4b15a354761668d196356a40758ab3bb4725a901daa1031cf6aeb5da7",
+      "source_posix_mode": "0o644"
+    },
+    ".scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/source-static-50ce3a7a.json": {
+      "git_mode": "100644",
+      "blob": "70869c205de028d0a478d82deea1f05188e27bb2",
+      "size": 20709,
+      "sha256": "d1d6d25642f1989c68163b7c6856ebbc3dc3b3460d372add73bd0f9e863ccf86",
+      "source_posix_mode": "0o644"
+    }
+  },
+  "incoming_count": 230,
+  "incoming_bytes": 5844673,
+  "focused_receipt_head": "50ce3a7a82bf9bc20ee78633ac4b47346abaf9c8",
+  "source_inputs": {
+    "ordinary": 163,
+    "generated": 4,
+    "instrumented_plus": 2,
+    "changed_before_after": [
+      "apps/desktop/src-tauri/src/supervisor.rs"
+    ]
+  },
+  "generated_schema_readback": {
+    "apps/desktop/src-tauri/gen/schemas/acl-manifests.json": {
+      "expected": "bdc3ced2ae416f11b23bc9c9b62341a3a59aa7bb5322f04f197bb08cb610409f",
+      "observed": "bdc3ced2ae416f11b23bc9c9b62341a3a59aa7bb5322f04f197bb08cb610409f",
+      "match": true
+    },
+    "apps/desktop/src-tauri/gen/schemas/capabilities.json": {
+      "expected": "45c12e63a4297a6322dc3b0cf939b4acfb62493f441a02d576b62bf8d30ac97f",
+      "observed": "45c12e63a4297a6322dc3b0cf939b4acfb62493f441a02d576b62bf8d30ac97f",
+      "match": true
+    },
+    "apps/desktop/src-tauri/gen/schemas/desktop-schema.json": {
+      "expected": "4a946fe48fbb0c7c535ea53e6070bd8276f3f3d74f96efbaa6d85bd7b53b0f05",
+      "observed": "4a946fe48fbb0c7c535ea53e6070bd8276f3f3d74f96efbaa6d85bd7b53b0f05",
+      "match": true
+    },
+    "apps/desktop/src-tauri/gen/schemas/macOS-schema.json": {
+      "expected": "4a946fe48fbb0c7c535ea53e6070bd8276f3f3d74f96efbaa6d85bd7b53b0f05",
+      "observed": "4a946fe48fbb0c7c535ea53e6070bd8276f3f3d74f96efbaa6d85bd7b53b0f05",
+      "match": true
+    }
+  },
+  "focused_cases": {
+    "before-1": {
+      "queued-positive": {
+        "receipt_sha256": "64ff162e2938ca9e843bbfb8675a58c8b69870d35fb6b8172bddeeff465052bd",
+        "inputs": 167,
+        "owned": [
+          {
+            "pid": 6467,
+            "startedMicros": 1794015819848708
+          }
+        ]
+      },
+      "seatbelt-negative": {
+        "receipt_sha256": "4111e6a60125ba08107f694383de04e2ce6017961767663670c7d8f8546fe69d",
+        "inputs": 167,
+        "owned": [
+          {
+            "pid": 40859,
+            "startedMicros": 1794015852202172
+          },
+          {
+            "pid": 40933,
+            "startedMicros": 1794015852271309
+          }
+        ]
+      }
+    },
+    "after-1": {
+      "queued-positive": {
+        "receipt_sha256": "76988979b703e5da8372a7356c27caa36116cdea71caabe09d2152a556e03128",
+        "inputs": 167,
+        "owned": [
+          {
+            "pid": 17363,
+            "startedMicros": 1794016394220292
+          }
+        ]
+      },
+      "seatbelt-negative": {
+        "receipt_sha256": "9b180921a3c7e15419eb2f4ac0b77635c774ee50583cc6219e5533906e59a132",
+        "inputs": 167,
+        "owned": [
+          {
+            "pid": 17926,
+            "startedMicros": 1794016394690228
+          },
+          {
+            "pid": 18025,
+            "startedMicros": 1794016394773186
+          }
+        ]
+      }
+    },
+    "coverage-1": {
+      "queued-positive": {
+        "receipt_sha256": "a9a5c4611e31c001aa5a88dd0a51e86dd780d2ba5467cf1e506b89ddf822f66c",
+        "inputs": 169,
+        "owned": [
+          {
+            "pid": 8189,
+            "startedMicros": 1794018546107611
+          }
+        ]
+      },
+      "seatbelt-negative": {
+        "receipt_sha256": "0a348614c9add8210b36a4fd4cd5bbb00eef86db8a92039e8658f8a3653eda0a",
+        "inputs": 169,
+        "owned": [
+          {
+            "pid": 8787,
+            "startedMicros": 1794018546618058
+          },
+          {
+            "pid": 8864,
+            "startedMicros": 1794018546692162
+          }
+        ]
+      }
+    }
+  },
+  "private_binaries_checked": {
+    "before-1/artifacts/desktop-tests": "7439c633bcfc2adaee69d0024fb548303e86e0d7a71d6c97cdcf6ef2053c8362",
+    "before-1/artifacts/durio-supervisor": "808319956a1efc15d7f803c1b99bd8ec6562810d9b45223c90e6566209f2c55b",
+    "after-1/artifacts/desktop-tests": "8593d2a42e1d28e38b2752e321914a6576f1cbdab35df4a6b0f491830cfcd106",
+    "coverage-1/artifacts/desktop-tests": "0bda4af15a24d60cd370444e683eb790e6ed6694e3e345f60138698d41f95815"
+  },
+  "private_protected_copies_checked": 24,
+  "coverage_profiles_checked": {
+    "6645-3817497154007240488_0.profraw": "51297aa4eef8d23732dcf0cd31f7b4dd14ed9971e40dbc74c4ac7901fa4906d9",
+    "8759-3817497154007240488_0.profraw": "96035a97174a239c0e4e415abcbc524c295d467d7167d402b69dbe6c76649b43"
+  },
+  "quality": {
+    "crap_scoped_rows": 9,
+    "probe_crap": 9.0128,
+    "max_scoped_crap": 9.4261,
+    "dryer_candidates": 0,
+    "mutator_sites": 0,
+    "new_killed": 0,
+    "old_retired": 1,
+    "crapper_rendering": "The original stdout is a one-decimal table. The written EDN contains exact four-decimal values. Each scoped row agrees in both formats at its displayed precision."
+  },
+  "full_hook": {
+    "actual_hook_result": {
+      "status": "PASS",
+      "documents": {
+        "status": "SKIP",
+        "checked": [],
+        "failed": [],
+        "excluded": []
+      },
+      "checks": "pnpm check",
+      "exitCode": 0
+    },
+    "counts": {
+      "desktop": {
+        "tests": 367,
+        "pass": 367,
+        "fail": 0,
+        "skipped": 0
+      },
+      "gateway": {
+        "tests": 48,
+        "pass": 48,
+        "fail": 0,
+        "skipped": 0
+      },
+      "fixtures": {
+        "tests": 125,
+        "pass": 125,
+        "fail": 0,
+        "skipped": 0
+      },
+      "rustWorkspace": {
+        "passed": 932,
+        "failed": 0,
+        "ignored": 25
+      }
+    },
+    "exact_cases": [
+      "supervisor::tests::probe::a_queued_loopback_connection_fails_the_real_isolation_self_check",
+      "supervisor::tests::the_self_check_passes_through_the_real_boundary_and_leaves_nothing_behind"
+    ],
+    "raw": {
+      "1": {
+        "commit.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "commit.stderr.txt": "57d7aa2bcce5b32423bf9e83146117267676b222f1c290c7e1ca11a17d129c84"
+      },
+      "2": {
+        "commit.stdout.txt": "8edb60e543f2e68153cf71c6540503be5010fd3f2d1ffc6469b201f2f9a34cf6",
+        "commit.stderr.txt": "e46b49f9aca7db9a4eceb9d44b65446b8d22c97ec049c0487cbfeebf7be0e6c7"
+      }
+    },
+    "dependency_metadata_hashes": {
+      "node_modules/.modules.yaml": "99baab0ce044e80afc72e239a18b5dd7ea1057644608af7a16e9913b6fa8d052",
+      "node_modules/.pnpm-workspace-state-v1.json": "e4183a6dada611ff7679676c443859142054e3a611921121fbe176755c130b04",
+      "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+    },
+    "prior_failure": {
+      "git_exit": 1,
+      "term_pids": [
+        14948,
+        14951,
+        14972
+      ],
+      "tmpdir_bytes": 189,
+      "cause": "Gateway Unix socket bind EINVAL"
+    },
+    "normal_retry": {
+      "git_exit": 0,
+      "tmpdir_bytes": 26,
+      "external_signals": 0
+    },
+    "forced_exit_diagnostic_scope": "TMPDIR causality only",
+    "runtime": {
+      "node": "v26.13.0",
+      "pnpm": "12.16.1",
+      "install_flags": [
+        "--offline",
+        "--frozen-lockfile",
+        "--ignore-scripts"
+      ],
+      "invalid_attempts_retained": [
+        "full-runtime-1/preflight.INVALID.json",
+        "full-runtime-2/install.INVALID.json",
+        "full-runtime-3/install.INVALID.json"
+      ],
+      "guard_enum_corrected": true
+    }
+  }
+}

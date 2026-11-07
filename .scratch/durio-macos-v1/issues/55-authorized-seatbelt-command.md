@@ -11,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-03（整合与原生补证核对通过，本地 closed／completed，认领已清除）
+Sync: pending（补充本地隔离自检整合记录；恢复后按真实映射同步正文、父子及阻塞关系）
+Updated: 2026-11-07（隔离自检构造及补证已整合，维持本地 closed／completed）
 Implementation commits: 14e5c6ea, f05d322b；记录 71e721e7；合并 05e78313、合并树检查记录 1a4293df；原生补证 2dbeac93、fe45a00e（并入 37ff96cd）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -126,3 +126,9 @@ Implementation commits: 14e5c6ea, f05d322b；记录 71e721e7；合并 05e78313�
 - 2026-11-03：实施完成，代码提交 `14e5c6ea`、`f05d322b`，记录与证据见上 Delivery record；State 保持 open，待协调者整合核对（且票 53 关闭前本票不关闭）。未推送、未写 GitHub。
 - 2026-11-03：合入集成分支 `codex/p1-remaining`（含票 50、69），合并提交 `05e78313`。票 69 的模型设置迁移保持第 13 条原位原文；本票迁移移到其后，最终为 `MIGRATIONS` 第 14 条（升级后 `user_version` 为 14）。票 53 的升级用例 `store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline` 两票都改为按迁移注释定位，合并后保留 `-- 票 53：` 定位，并同时去掉票 69 的 `model_settings` 表、`run.credential_source` 列与本票的 `tool_call.execution_grant` 列，升级时依次重做第 12、13、14 条迁移；本票与票 69 自己的升级用例都不写死序号，不受影响。`host.rs` 中 `RunDeps` 同时保留本票 `toolchain` 与票 69 的 `selected.service`；本票启动自检用例改用 `ModelSources::unconfigured()`，以适配 `Host::start` 的新签名。`pnpm protocol:gen` 没有产生额外改动。合并 pre-commit `pnpm check` PASS（cargo desktop 306 通过／8 忽略，desktop 114、gateway 24、fixtures 36），见 [checks/merge-1](../deliveries/55-authorized-seatbelt-command/checks/merge-1/pre-commit.txt)。
 - 2026-11-03：协调者整合与补证核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+## 隔离自检构造补证（2026-11-07，本地整合）
+
+`SupervisorHub::probe` 通过 Tokio 创建 nonblocking listener，转为同一 fd 的 std listener，继续用原 `accept()` 判定并保留诊断。产品为 `a6f4986d`，来源归档 `ed8bf905`。在同一 fd 真实排队的连接触发拒绝诊断。真实 Supervisor／Seatbelt 下，合成账户用例通过并保持 Run 派发能力。两个精确用例在 BEFORE、AFTER 及插桩版本中均通过，记录自有 Supervisor 身份退出、临时目录清空及接收任务结束。73 合流时按其完成接口适配此夹具，通道与日志任务的完整收束由 73 验证。
+
+正常产品钩子 `pnpm check` 通过，9 个 scoped CRAP 值低于 10，dryer 0.8 无候选，实际 mutator scan 为 0。旧 bool 作为退役位点计 0 新 K。独立回读、环境失败与重试、原始收据及适用边界见[整合记录](../integrations/55-probe-nonblocking-2026-11-07/README.md)。本票维持本地 closed／completed，产品路径的 pnpm 安装验收仍见[票 76](76-p1-stage-acceptance.md)。
