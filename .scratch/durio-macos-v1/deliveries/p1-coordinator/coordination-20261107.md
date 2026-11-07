@@ -175,3 +175,14 @@ root 随后只在已完成且已整合的52／54旧工作树取消重复50归档
 ### 2026-11-07：第二轮复审与继续实施
 
 69／70／71由fresh merger无产品冲突合入INT `63573bb5`；实际375产品路径与产品 `5b54693f` 一致，1042 Rust/584 Node及91 LLVM等按整合报告复用。两名独立 reviewer 在固定 `ccf3f654` 上完成已修复组复审，原件见 `review-fixed-20261107/`。51／63、62、66、74存在具体残余；73退出修复无新发现，按授权再次技术关闭并恢复74 Host前置。57持唯一Rust窗口，从新INT保存重放自有五项测试WIP并准备真实RED；fresh repair51_final_editor_handoff独立树准备取消“瞬时快照约束后续模型”的前提，Rust待调度。其余待实施62、66、75及74。全程无远端、真实模型、Keychain、签名或TCC动作。
+
+
+### 2026-11-07 13:40–14:00 UTC：新 RED、证据复用与资源窗口
+
+57/61在63573固定产品原字节上取得5个真实业务RED；root核209输入稳定，仅3条测试/fixture路径不同于pin，3份原始产物SHA一致。51/63取得2个真实业务RED，root核271输入稳定，仅6条测试/fixture路径变化。协调审计分别在 `/private/tmp/durio-review-fixed-20261107/root-57-red-audit.json` 与 `root-51-final-handoff-red-audit.json`，交各实现者随delivery归档。没有把单纯编译错误、空间守卫或审计脚本失败记成RED。
+
+57修复GREEN 22/22实际通过，首次严格本树platform绑定脚本失败。随后核对51真实编译日志，平台/Supervisor输入8文件、4份manifest/lock、Cargo配置等价，无编译路径行为；实际两rlib及Supervisor SHA匹配，22结果复用，不无因重跑。改动函数LLVM CRAP最高9.0，dryer>=0.8无重复，变异及正常hook继续。
+
+74从7a2c356f在fresh `durio-p1-74-host-and-assets` 实施，3个资源业务RED→初始GREEN，实际Vite构建完成。其3并行Mutator stage fixture物化副本导致可用从4.65GB快速降至不足0.5GB；57在首个变异前被4GiB守卫拦住且源码finally恢复，51的153行为通过但覆盖写盘ENOSPC（runner error，不计覆盖通过）。74停止继续派发，等自有子进程正常finally清理后按精确PID结束自有协调器，exit143与21份部分run保留。空间回升约4.64GB，无旧材料删除。密集Node同样纳入root唯一窗口，stage改为逐例回收、单worker；未完成项不得计K。
+
+当前57重新持密集窗口做变异/full；51静态与轻量Node、Rust GREEN排后；74静态Host及部分变异归类，密集Node／Host Rust排51之后。62、66、75待fresh实施。INT当前纯文档7a2c356f，产品仍5b54693f。总任务继续，47/76用户接受边界不变。

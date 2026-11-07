@@ -2,6 +2,18 @@
 
 这是进行中任务的最新短入口，具体身份以实际Git和原件回读为准。总目标仍是 implement-spec＋ub-mode 完成P1 50–76；没有完成或暂停总任务。
 
+## 最新调度（14:00 UTC 附近）
+
+INT已纯档案提交至7a2c356f1ef1382a201eff5e4537f530e116573c；73正式再次closed/completed，74Host前置恢复。活动agents：
+
+1. repair57_review_dispatch：树review-fix57-dispatch，63573基础；5业务RED、22GREEN，CRAP最高9、dryer无高重复。GREEN真实链接51编的同字节/同配置platform，经实际rustc输入等价审计后复用，不重跑。当前持唯一密集窗口做剩余窄变异及正常hook。
+2. repair51_final_editor_handoff：树durio-p1-repair51-final-handoff，63573基础；2真实Host RED、Node reopen/owner RED。短期按目标编辑交接代码已写，153Node行为通过；一轮覆盖ENOSPC单列，不作覆盖PASS。准备Rust GREEN，等57释放。
+3. continue74_host_and_assets：树durio-p1-74-host-and-assets，7a2c基础；3资源RED→初步GREEN，真实Vite构建；Host静态推进。重型stage Mutator不得与其他检查并发。
+
+74三个并行stage夹具曾短时占满卷。所有当前stage子进程由finally清理，协调器精确结束exit143，21份部分run待分类；不能把未运行计K。恢复free约4.64GB，无旧材料删除。窗口现在统一覆盖Rust/full/native和大运行时Node staging/Mutator，单worker并fresh>=4GiB。顺序57→51→74，其他仅轻量Node/静态。root两份RED审计在/private/tmp/durio-review-fixed-20261107/，已交实现者并入delivery。未运行前守卫失败与实际业务失败分开。
+
+待fresh：62接受对象身份、66实际Keep批准来源、75同毫秒版本计价。下一有槽且任务完成时派fresh merger串行合INT，再分配待办。不删48/49或独有未整合材料，不碰真实数据/凭证/签名/TCC/Provider。
+
 ## 最新增量（本节优先于下方保留的详细记录）
 
 - 70已由fresh merger整合，INT `63573bb5cdbe75a13a2dc8fc537e2150d62fb75a`，tree `637fa3d663e346ff2c078cfd7617ee20efd8b087`，产品 `5b54693f`。来源归档 `0613960b`，源树clean保留。完整复用／输入审计见 `integrations/70-review-send-2026-11-07/`；1042Rust／584Node，91LLVM按最终test-only权限夹具差异及2/2定向适用。模型组仍open待受影响复审。
