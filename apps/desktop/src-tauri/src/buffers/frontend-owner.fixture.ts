@@ -10,19 +10,24 @@ const unexpected = async (): Promise<never> => {
 };
 const editor = followEditor(
   {
-    open: async (path) => ({ outcome: 'opened', file: input.files.find((f) => f.path === path)! }),
+    open: async (path) => ({
+      outcome: 'opened',
+      file: input.files.find((f) => f.path === path)!,
+    }),
     save: unexpected,
     saveAs: unexpected,
     check: async () => [],
     recover: async () => [],
     putDraft: async (draft) => {
       commands.push({ kind: 'put', draft });
+      return 1; // 这两个夹具只转交 put，真实持久化回执由各自的 Rust 测试核对。
     },
     dropDraft: async (workspaceId, target) => {
       commands.push({ kind: 'drop', workspaceId, target });
     },
     recordDecision: unexpected,
     answerGate: unexpected,
+    answerProbe: unexpected,
   },
   (next) => {
     state = next;

@@ -88,7 +88,7 @@ async fn observe(fx: &ResourcesFx, probe: &PumpProbe) -> Boundary {
         && live(gateway)
         && !std::fs::read(&marker_path).unwrap().is_empty();
     let before = fact(&fx.host, &run.id, &selected.attempt_id);
-    let mut force = Box::pin(fx.host.force_quit(&id));
+    let mut force = Box::pin(fx.host.final_quit(&id, true, &[]));
     let first = tokio::select! {
         biased;
         reply = &mut force => ForceFirst::Reply(reply),

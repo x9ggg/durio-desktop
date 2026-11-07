@@ -54,11 +54,12 @@ export function useEditor(workspace: WorkspaceView | null | undefined) {
           save: (request) => invoke<SaveOutcome>('save_file', { request }),
           check: (files) => invoke<DiskState[]>('check_files', { files }),
           saveAs: (request) => invoke<SaveAsOutcome>('save_file_as', { request }),
-          putDraft: (draft) => invoke<void>('put_draft', { draft }),
+          putDraft: (draft) => invoke<number>('put_draft', { draft }),
           dropDraft: (workspaceId, target) => invoke<void>('drop_draft', { workspaceId, target }),
           recover: (workspaceId) => invoke<RecoveredDraft[]>('recover_drafts', { workspaceId }),
           recordDecision: (decision) => invoke<string>('record_gate_decision', { decision }),
           answerGate: (id, choice) => invoke<void>('answer_buffer_gate', { id, choice }),
+          answerProbe: (id, workspaceId, answer) => invoke<void>('answer_buffer_probe', { id, workspaceId, answer }),
         },
         setState,
       ),
@@ -75,7 +76,7 @@ function useHostSignals(editor: Editor) {
   useEffect(() => {
     const subscriptions = [
       listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => void editor.fileEvent(payload)),
-      listen<BufferGateEvent>(EVENT_BUFFER_GATE, ({ payload }) => editor.gateEvent(payload)),
+      listen<BufferGateEvent>(EVENT_BUFFER_GATE, ({ payload }) => void editor.gateEvent(payload)),
     ];
     return () => subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
   }, [editor]);

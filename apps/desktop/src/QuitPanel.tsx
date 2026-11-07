@@ -28,6 +28,7 @@ const NO_BUFFERS: QuitBuffers = {
   cancel() {},
   choose: async () => false,
   protect: async () => true,
+  discards: () => [],
   resume() {},
 };
 
@@ -44,8 +45,8 @@ export function QuitPanel({
         {
           read: () => invoke<QuitView>('quit_view'),
           confirm: (id) => invoke<QuitView>('confirm_quit', { id }),
-          finish: (id) => invoke<QuitView>('finish_quit', { id }),
-          force: (id) => invoke<QuitView>('force_quit', { id }),
+          finish: (id, discards) => invoke<QuitView>('finish_quit', { id, discards }),
+          force: (id, discards) => invoke<QuitView>('force_quit', { id, discards }),
           cancel: (id) => invoke<QuitView>('cancel_quit', { id }),
         },
         editor
@@ -54,6 +55,7 @@ export function QuitPanel({
               cancel: editor.cancelQuit,
               choose: (id, key, choice) => editor.chooseQuit(id, key, choice, binding.snapshot(key)),
               protect: (id) => binding.protectQuit(id),
+              discards: (id) => binding.quitDiscards(id),
               resume: () => binding.resume(),
             }
           : NO_BUFFERS,

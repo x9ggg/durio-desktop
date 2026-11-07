@@ -1079,3 +1079,29 @@ fn after_an_abnormal_exit_a_store_that_cannot_be_opened_is_unreadable_before_any
     assert_eq!(user_version(&read_only(&db)), CURRENT, "nothing is written");
     assert_eq!(backups(data.path()), Vec::<String>::new());
 }
+
+#[test]
+fn a_prepared_quit_without_the_completed_schema_cannot_bypass_abnormal_startup() {
+    let data = tempfile::tempdir().unwrap();
+    let previous = (CURRENT - 1) as usize;
+    p0_store(data.path(), previous);
+    let id = uuid::Uuid::now_v7();
+    let marker = format!("prepared-quit:4242:{id}");
+    std::fs::write(data.path().join("exit.marker"), &marker).unwrap();
+    let opened = area(data.path());
+    assert_eq!(opened.previous_exit(), &PreviousExit::Abnormal { marker });
+    let (store, outcome) = CoreStore::open(opened).unwrap();
+    assert_eq!(user_version(&store.conn), CURRENT);
+    assert!(matches!(
+        outcome,
+        StoreStartup::Ready {
+            schema: SchemaChange::Upgraded { from, to, .. },
+            ..
+        } if from == previous as u32 && to == CURRENT
+    ));
+    assert_eq!(
+        store.row_count_for_test("quit_completion"),
+        0,
+        "migration does not invent a completion proof"
+    );
+}

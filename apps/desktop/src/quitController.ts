@@ -1,11 +1,11 @@
-import type { QuitView } from '@durio/protocol';
+import type { QuitDiscard, QuitView } from '@durio/protocol';
 
 export type QuitClientState = { view: QuitView; busy: boolean; problem?: string };
 export type QuitHost = {
   read: () => Promise<QuitView>;
   confirm: (id: string) => Promise<QuitView>;
-  finish: (id: string) => Promise<QuitView>;
-  force: (id: string) => Promise<QuitView>;
+  finish: (id: string, discards: QuitDiscard[]) => Promise<QuitView>;
+  force: (id: string, discards: QuitDiscard[]) => Promise<QuitView>;
   cancel: (id: string) => Promise<QuitView>;
 };
 export type QuitBuffers = {
@@ -13,6 +13,7 @@ export type QuitBuffers = {
   cancel: () => void;
   choose: (id: string, key: string, choice: 'save' | 'discard') => Promise<boolean>;
   protect: (id: string) => Promise<boolean>;
+  discards: (id: string) => QuitDiscard[] | undefined;
   resume: () => void;
 };
 
@@ -88,12 +89,13 @@ class QuitController {
 
   private async protect(id: string, current: Current) {
     const ready = await this.buffers.protect(id);
-    if (!current()) return false;
-    if (!ready) {
+    if (!current()) return undefined;
+    const discards = ready ? this.buffers.discards(id) : undefined;
+    if (!discards) {
       this.buffers.resume();
       this.state.problem = '缓冲内容已变化，或保存／草稿记录尚未完成。请处理后再确认退出。';
     }
-    return ready;
+    return discards;
   }
 
   choose(key: string, choice: 'save' | 'discard') {
@@ -119,17 +121,19 @@ class QuitController {
   }
 
   private async finishReady(id: string, current: Current) {
-    if (this.state.view.phase !== 'ready' || !(await this.protect(id, current))) return;
-    const view = await this.host.finish(id);
-    if (current()) this.show(view);
+    if (this.state.view.phase === 'ready') await this.finalCommand(id, current, this.host.finish);
   }
 
   force() {
-    return this.act(async (id, current) => {
-      if (this.state.view.phase !== 'pending' || !(await this.protect(id, current))) return;
-      const view = await this.host.force(id);
-      if (current()) this.show(view);
-    });
+    if (this.state.view.phase !== 'pending') return Promise.resolve();
+    return this.act((id, current) => this.finalCommand(id, current, this.host.force));
+  }
+
+  private async finalCommand(id: string, current: Current, submit: QuitHost['finish']) {
+    const discards = await this.protect(id, current);
+    if (!discards || !current()) return;
+    const view = await submit(id, discards);
+    if (current()) this.show(view);
   }
 
   cancel() {

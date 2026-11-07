@@ -176,7 +176,7 @@ impl Restore {
         }
     }
 
-    /// 恢复请求（见模块说明）。`Err` 只表示必要记录失败或门控没能登记：此时没有写入任何文件。
+    /// 恢复请求（见模块说明）。写入前的门控拒绝或必要记录失败返回 `Err`，不写入文件。
     pub async fn restore(&self, request: &RestoreChanges) -> Result<RestoreOutcome, String> {
         let Admitted {
             row,

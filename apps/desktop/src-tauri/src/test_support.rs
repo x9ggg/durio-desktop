@@ -6,6 +6,7 @@ use std::process::Stdio;
 use durio_platform::Platform;
 use tokio::io::{AsyncBufReadExt, BufReader};
 
+pub(crate) mod editor_bridge;
 mod exit_task_probe;
 pub(crate) use exit_task_probe::{ExitTaskProbe, ExitTaskState};
 

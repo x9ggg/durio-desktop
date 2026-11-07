@@ -132,7 +132,9 @@ function bench() {
       },
       putDraft: async (draft) => {
         calls.puts.push(draft);
+        const revision = calls.puts.length;
         await results.put();
+        return revision;
       },
       dropDraft: async (_workspace, target) => {
         calls.drops.push(target);
@@ -147,6 +149,7 @@ function bench() {
         calls.decisions.push(decision);
         return results.decision();
       },
+      answerProbe: async () => {},
       answerGate: async (id, choice) => {
         calls.answers.push([id, choice]);
       },
@@ -490,7 +493,10 @@ test('quit keeps the original Workspace recovery owner and preserves the actual 
   await b.load(file('/ws/a.ts'));
   b.edit('/ws/a.ts');
   await b.editor.attach('w2');
-  b.results.save = () => ({ outcome: 'readOnly', reason: { kind: 'outsideWorkspace' } });
+  b.results.save = () => ({
+    outcome: 'readOnly',
+    reason: { kind: 'outsideWorkspace' },
+  });
   b.editor.beginQuit('quit-1');
 
   assert.equal(await b.editor.chooseQuit('quit-1', '/ws/a.ts', 'save', b.snapshot('/ws/a.ts', 'mine\n')), false);
@@ -498,7 +504,10 @@ test('quit keeps the original Workspace recovery owner and preserves the actual 
   assert.equal(isDirty(b.tab('/ws/a.ts')), true);
   assert.match(b.tab('/ws/a.ts').problem!.text, /工作目录|Workspace/);
   b.editor.cancelQuit();
-  b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
+  b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, {
+    revision: 3,
+    eol: 'lf',
+  });
   await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'latest retained\n', 3));
   assert.equal(b.calls.puts.at(-1)?.workspaceId, 'w1');
   assert.equal(b.calls.puts.at(-1)?.text, 'latest retained\n');
@@ -508,7 +517,11 @@ test('quit keeps the original Workspace recovery owner and preserves the actual 
     true,
   );
   assert.equal(await b.editor.prepareQuit('quit-2', (key) => b.snapshot(key, 'latest retained\n', 3)), true);
-  assert.deepEqual(b.calls.dropOwners, ['w1']);
+  assert.deepEqual(b.calls.dropOwners, []);
+  assert.deepEqual(
+    b.editor.quitDiscards('quit-2', (key) => b.snapshot(key, 'latest retained\n', 3)),
+    [{ workspaceId: 'w1', target: '/ws/a.ts', revision: 1 }],
+  );
   assert.equal(b.tab('/ws/a.ts').workspaceId, 'w1');
   assert.equal(b.calls.saves.length, 1, 'no automatic Workspace selection or cross-Workspace save retry is introduced');
 });
@@ -828,7 +841,14 @@ test('quit confirmation protects real buffers before stopping and again before t
   await b.load(file('/ws/a.ts'));
   b.edit('/ws/a.ts');
   const calls: string[] = [];
-  const view = { revision: 1, id: 'quit-1', phase: 'review' as const, resources: [], problems: [] };
+  let submitted: import('@durio/protocol').QuitDiscard[] | undefined;
+  const view = {
+    revision: 1,
+    id: 'quit-1',
+    phase: 'review' as const,
+    resources: [],
+    problems: [],
+  };
   const client = followQuit(
     {
       read: async () => view,
@@ -836,8 +856,9 @@ test('quit confirmation protects real buffers before stopping and again before t
         calls.push('confirm');
         return { ...view, revision: 2, phase: 'ready' };
       },
-      finish: async () => {
+      finish: async (_id, discards) => {
         calls.push('finish');
+        submitted = discards;
         return { ...view, revision: 3, phase: 'exiting' };
       },
       force: async () => {
@@ -855,6 +876,7 @@ test('quit confirmation protects real buffers before stopping and again before t
         calls.push('protect');
         return b.editor.prepareQuit(id, (key) => b.snapshot(key, 'mine\n'));
       },
+      discards: (id) => b.editor.quitDiscards(id, (key) => b.snapshot(key, 'mine\n')),
       resume: () => {},
     },
     () => {},
@@ -869,6 +891,12 @@ test('quit confirmation protects real buffers before stopping and again before t
     ['protect', 'confirm', 'protect', 'finish'],
     'resource stop and host exit each follow a current completed buffer barrier',
   );
+  assert.deepEqual(
+    submitted,
+    [{ workspaceId: 'w1', target: '/ws/a.ts', revision: null }],
+    'Host receives the explicit discard',
+  );
+  assert.deepEqual(b.calls.drops, [], 'only the Host may apply this discard');
   assert.equal(b.last().tabs.length, 1);
 });
 
@@ -879,12 +907,35 @@ async function quitting() {
   let snapshot = b.snapshot('/ws/a.ts', 'mine\n');
   const calls: string[] = [];
   const states: Array<{ view: QuitView; busy: boolean; problem?: string }> = [];
-  const view: QuitView = { revision: 1, id: 'quit-1', phase: 'review', resources: [], problems: [] };
+  const view: QuitView = {
+    revision: 1,
+    id: 'quit-1',
+    phase: 'review',
+    resources: [],
+    problems: [],
+  };
   const results = {
-    confirm: async (): Promise<QuitView> => ({ ...view, revision: 2, phase: 'pending' }),
-    finish: async (): Promise<QuitView> => ({ ...view, revision: 3, phase: 'exiting' }),
-    force: async (): Promise<QuitView> => ({ ...view, revision: 4, phase: 'exiting' }),
-    cancel: async (): Promise<QuitView> => ({ ...view, revision: 5, id: null, phase: 'idle' }),
+    confirm: async (): Promise<QuitView> => ({
+      ...view,
+      revision: 2,
+      phase: 'pending',
+    }),
+    finish: async (): Promise<QuitView> => ({
+      ...view,
+      revision: 3,
+      phase: 'exiting',
+    }),
+    force: async (): Promise<QuitView> => ({
+      ...view,
+      revision: 4,
+      phase: 'exiting',
+    }),
+    cancel: async (): Promise<QuitView> => ({
+      ...view,
+      revision: 5,
+      id: null,
+      phase: 'idle',
+    }),
   };
   const client = followQuit(
     {
@@ -914,6 +965,7 @@ async function quitting() {
         calls.push('protect');
         return b.editor.prepareQuit(id, () => snapshot);
       },
+      discards: (id) => b.editor.quitDiscards(id, () => snapshot),
       resume: () => {
         calls.push('resume');
       },
@@ -930,7 +982,10 @@ async function quitting() {
     view,
     edit: () => {
       snapshot = b.snapshot('/ws/a.ts', 'latest\n', 3);
-      b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
+      b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, {
+        revision: 3,
+        eol: 'lf',
+      });
     },
     last: () => states.at(-1)!,
   };
@@ -1153,7 +1208,7 @@ test('a quit save handles the current snapshot without closing the buffer before
   assert.equal(isDirty(b.tab('/ws/a.ts')), false);
 });
 
-test('a quit discard waits for an earlier draft write and keeps the buffer available', async () => {
+test('final quit waits for an earlier draft write without deleting it while quit can still be canceled', async () => {
   const b = await attached();
   await b.load(file('/ws/a.ts'));
   b.edit('/ws/a.ts');
@@ -1162,9 +1217,10 @@ test('a quit discard waits for an earlier draft write and keeps the buffer avail
   const writing = b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
   await new Promise<void>((resolve) => setImmediate(resolve));
   b.editor.beginQuit('quit-1');
+  assert.equal(await b.editor.chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n')), true);
   let finished = false;
-  const discarding = b.editor
-    .chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n'))
+  const preparing = b.editor
+    .prepareQuit('quit-1', (key) => b.snapshot(key, 'mine\n'))
     .then((result) => {
       finished = true;
       return result;
@@ -1173,57 +1229,37 @@ test('a quit discard waits for an earlier draft write and keeps the buffer avail
   const returnedEarly = finished;
   pending.resolve();
   await writing;
-  const handled = await discarding;
 
-  assert.equal(returnedEarly, false, 'discard cannot finish while the earlier draft is still being written');
-  assert.equal(handled, true);
-  assert.deepEqual(b.calls.drops, ['/ws/a.ts']);
-  assert.equal(b.last().tabs.length, 1, 'the later quit can still be cancelled with the content present');
+  assert.equal(returnedEarly, false, 'final quit cannot proceed while the earlier write is still pending');
+  assert.equal(await preparing, true);
+  assert.deepEqual(b.calls.drops, [], 'the already durable draft is still available when a later quit can be canceled');
+  assert.equal(b.tab('/ws/a.ts').drafted !== undefined, true);
   assert.equal(isDirty(b.tab('/ws/a.ts')), true, 'discard is a quit choice, not a fabricated disk save');
-  assert.equal(b.last().quit?.choices['/ws/a.ts']?.revision, 2);
 });
 
-test('a newer edit makes either in-flight quit buffer choice require another decision', async () => {
-  for (const choice of ['save', 'discard'] as const) {
-    const b = await attached();
-    await b.load(file('/ws/a.ts'));
-    b.edit('/ws/a.ts');
-    await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'first\n'));
-    const pending = Promise.withResolvers<void>();
-    b.results.save = async () => {
-      await pending.promise;
-      return { outcome: 'saved', version: v('first') };
-    };
-    b.results.drop = () => pending.promise;
-    b.editor.beginQuit('quit-1');
-    const choosing = b.editor.chooseQuit('quit-1', '/ws/a.ts', choice, b.snapshot('/ws/a.ts', 'first\n'));
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
-    pending.resolve();
-
-    assert.equal(await choosing, false, 'the old choice does not handle the new content');
-    assert.equal(b.last().quit?.choices['/ws/a.ts'], undefined);
-    assert.equal(b.tab('/ws/a.ts').current?.revision, 3);
-    assert.equal(isDirty(b.tab('/ws/a.ts')), true);
-  }
-});
-
-test('the final quit buffer barrier removes a draft arriving after an explicit discard', async () => {
+test('a newer edit makes an in-flight quit save require another decision', async () => {
   const b = await attached();
   await b.load(file('/ws/a.ts'));
   b.edit('/ws/a.ts');
+  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'first\n'));
+  const pending = Promise.withResolvers<void>();
+  b.results.save = async () => {
+    await pending.promise;
+    return { outcome: 'saved', version: v('first') };
+  };
   b.editor.beginQuit('quit-1');
-  assert.equal(await b.editor.chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n')), true);
-  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
-  assert.equal(b.tab('/ws/a.ts').drafted, true, 'the old debounce did write a draft before final confirmation');
+  const choosing = b.editor.chooseQuit('quit-1', '/ws/a.ts', 'save', b.snapshot('/ws/a.ts', 'first\n'));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, {
+    revision: 3,
+    eol: 'lf',
+  });
+  pending.resolve();
 
-  const ready = await b.editor.prepareQuit('quit-1', (key) => b.snapshot(key, 'mine\n'));
-
-  assert.equal(ready, true, 'the handled buffer should be ready after the actual draft deletion');
-  assert.equal(b.tab('/ws/a.ts').drafted, false);
-  assert.deepEqual(b.calls.drops, ['/ws/a.ts']);
-  assert.equal(b.calls.saves.length, 0, 'not saving must not write the Workspace');
-  assert.equal(b.last().tabs.length, 1);
+  assert.equal(await choosing, false, 'the old choice does not handle the new content');
+  assert.equal(b.last().quit?.choices['/ws/a.ts'], undefined);
+  assert.equal(b.tab('/ws/a.ts').current?.revision, 3);
+  assert.equal(isDirty(b.tab('/ws/a.ts')), true);
 });
 
 test('an explicit quit discard does not require writing the discarded content as a new draft', async () => {
@@ -1284,48 +1320,59 @@ test('cancelled quit buffer work cannot approve a later attempt', async () => {
   const b = await attached();
   await b.load(file('/ws/a.ts'));
   b.edit('/ws/a.ts');
-  await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
   const pending = Promise.withResolvers<void>();
-  b.results.drop = () => pending.promise;
+  b.results.put = () => pending.promise;
+  const writing = b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
   b.editor.beginQuit('quit-1');
-  const choosing = b.editor.chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n'));
+  await b.editor.chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n'));
+  const preparing = b.editor.prepareQuit('quit-1', (key) => b.snapshot(key, 'mine\n'));
   await new Promise<void>((resolve) => setImmediate(resolve));
   b.editor.cancelQuit();
   b.editor.beginQuit('quit-2');
   pending.resolve();
+  await writing;
 
-  assert.equal(await choosing, false);
+  assert.equal(await preparing, false);
   assert.deepEqual(b.last().quit?.choices, {});
-  assert.equal(await b.editor.prepareQuit('quit-2', (key) => b.snapshot(key, 'mine\n')), false);
+  assert.equal(
+    b.editor.quitDiscards('quit-2', (key) => b.snapshot(key, 'mine\n')),
+    undefined,
+  );
   assert.equal(b.last().tabs.length, 1);
 });
 
-test('the final quit buffer barrier keeps content on deletion failure or a newer edit while waiting', async () => {
+test('the final quit buffer barrier refuses to proceed after an in-flight draft fails or the buffer changes', async () => {
   for (const change of ['failure', 'edit'] as const) {
     const b = await attached();
     await b.load(file('/ws/a.ts'));
     b.edit('/ws/a.ts');
+    await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'durable\n'));
     b.editor.beginQuit('quit-1');
     await b.editor.chooseQuit('quit-1', '/ws/a.ts', 'discard', b.snapshot('/ws/a.ts', 'mine\n'));
-    await b.editor.persist('/ws/a.ts', b.snapshot('/ws/a.ts', 'mine\n'));
     const pending = Promise.withResolvers<void>();
-    b.results.drop = async () => {
+    b.results.put = async () => {
       await pending.promise;
-      if (change === 'failure') throw new Error('synthetic final drop failure');
+      if (change === 'failure') throw new Error('synthetic pending draft failure');
     };
     let current = b.snapshot('/ws/a.ts', 'mine\n');
+    const writing = b.editor.persist('/ws/a.ts', current);
     const preparing = b.editor.prepareQuit('quit-1', () => current);
     await new Promise<void>((resolve) => setImmediate(resolve));
     if (change === 'edit') {
       current = b.snapshot('/ws/a.ts', 'newer\n', 3);
-      b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, { revision: 3, eol: 'lf' });
+      b.editor.edited('/ws/a.ts', b.tab('/ws/a.ts').generation, {
+        revision: 3,
+        eol: 'lf',
+      });
     }
     pending.resolve();
+    await writing;
 
     assert.equal(await preparing, false);
     assert.equal(b.last().tabs.length, 1);
     assert.equal(isDirty(b.tab('/ws/a.ts')), true);
-    if (change === 'failure') assert.equal(b.tab('/ws/a.ts').drafted, true);
+    assert.deepEqual(b.calls.drops, []);
+    if (change === 'failure') assert.equal(b.tab('/ws/a.ts').drafted !== undefined, true);
     else assert.equal(b.tab('/ws/a.ts').current?.revision, 3);
   }
 });
@@ -1344,7 +1391,7 @@ test('a draft already being written cannot return after the buffer has been save
   await Promise.all([writing, saving]);
 
   assert.deepEqual(b.calls.drops, ['/ws/a.ts'], 'the earlier draft must be deleted after its write completes');
-  assert.equal(b.tab('/ws/a.ts').drafted, false, 'saved content must not return as a recovered draft');
+  assert.equal(b.tab('/ws/a.ts').drafted, undefined, 'saved content must not return as a recovered draft');
 });
 
 test('an edit made while the close choice is saving remains open for another decision', async () => {
@@ -1377,7 +1424,7 @@ test('saving an older revision keeps the newer draft already committed during th
   await saving;
 
   assert.deepEqual(b.calls.drops, [], 'saving an earlier version must not delete the current draft');
-  assert.equal(b.tab('/ws/a.ts').drafted, true);
+  assert.equal(b.tab('/ws/a.ts').drafted !== undefined, true);
   assert.equal(isDirty(b.tab('/ws/a.ts')), true);
 });
 
@@ -1395,7 +1442,7 @@ test('a draft deletion failure keeps the buffer open for either explicit close c
     await b.editor.resolveClose(choice, b.snapshot('/ws/a.ts', 'mine\n'));
 
     assert.equal(b.last().tabs.length, 1, 'a failed deletion must keep the content available');
-    assert.equal(b.tab('/ws/a.ts').drafted, true, 'the draft has not actually been deleted');
+    assert.equal(b.tab('/ws/a.ts').drafted !== undefined, true, 'the draft has not actually been deleted');
     assert.match(b.last().notice!.text, /synthetic draft deletion failure/);
   }
 });
@@ -2446,11 +2493,17 @@ for (const choice of ['edit', 'discard'] as const) {
     assert.equal(await later, true, 'the later operation must finish through the real editor draft barrier');
     assert.equal(
       drafts.get(tab.key),
-      choice === 'edit' ? 'latest text\n' : undefined,
+      choice === 'edit' ? 'latest text\n' : 'old text\n',
       choice === 'edit'
         ? 'a delayed rename must not overwrite the newer recovery content'
-        : 'a delayed rename must not resurrect explicitly discarded content after prepareQuit succeeds',
+        : 'a delayed rename stays recoverable until Host applies the discard',
     );
+    if (choice === 'discard') {
+      assert.deepEqual(
+        b.editor.quitDiscards('quit-renamed', (key) => b.snapshot(key, 'old text\n', 1)),
+        [{ workspaceId: 'w1', target: tab.key, revision: 2 }],
+      );
+    }
     assert.equal(drafts.has('/ws/a.ts'), false);
   });
 }

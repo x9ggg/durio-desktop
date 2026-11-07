@@ -8,11 +8,14 @@ use durio_protocol::app::{
     BufferDraft, FileVersion, GateChoice, GateFile, LineEnding, TextEncoding,
 };
 
-use rusqlite::{OptionalExtension, params};
+use durio_protocol::lifecycle::QuitDiscard;
+use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use sha2::{Digest, Sha256};
+use std::path::Path;
+use std::sync::atomic::{AtomicI64, Ordering};
 
-use super::CoreStore;
 use super::runs::{enum_text, parse_enum};
+use super::{CoreStore, MIGRATIONS};
 use crate::blob_store::hex;
 use crate::shared::now_millis;
 
@@ -39,9 +42,63 @@ pub enum SaveKind {
     SaveAs,
 }
 
+fn draft_revision(
+    conn: &Connection,
+    workspace_id: &str,
+    target: &str,
+) -> rusqlite::Result<Option<i64>> {
+    conn.query_row(
+        "SELECT saved_at FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
+        params![workspace_id, target],
+        |row| row.get(0),
+    )
+    .optional()
+}
+
+/// `saved_at` 同时是已持久草稿的修订。时钟回拨、同毫秒写入、删后重新建立时不重用已见修订。
+static DRAFT_REVISION: AtomicI64 = AtomicI64::new(0);
+
+fn next_draft_revision(stored: Option<i64>) -> i64 {
+    let now = now_millis().max(stored.unwrap_or(0) + 1);
+    let previous = DRAFT_REVISION
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |last| {
+            Some(now.max(last + 1))
+        })
+        .expect("草稿修订总能推进");
+    now.max(previous + 1)
+}
+
+fn quit_discard_failure(error: rusqlite::Error) -> String {
+    format!("无法删除退出时已选择不保存的草稿：{error}")
+}
+
+fn discard_current_draft(conn: &Connection, key: &QuitDiscard) -> Result<(), String> {
+    let current =
+        draft_revision(conn, &key.workspace_id, &key.target).map_err(quit_discard_failure)?;
+    if current != key.revision {
+        return Err(format!(
+            "退出等待期间 {} 的草稿已变化，请重新核对。",
+            key.target
+        ));
+    }
+    if current.is_some() {
+        conn.execute(
+            "DELETE FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
+            params![key.workspace_id, key.target],
+        )
+        .map_err(quit_discard_failure)?;
+    }
+    Ok(())
+}
+
 impl CoreStore {
     /// 保存（替换）一份草稿。
-    pub fn put_draft(&mut self, draft: &BufferDraft) -> rusqlite::Result<()> {
+    pub fn put_draft(&mut self, draft: &BufferDraft) -> rusqlite::Result<i64> {
+        let saved_at = next_draft_revision(draft_revision(
+            &self.conn,
+            &draft.workspace_id,
+            &draft.target,
+        )?);
         self.conn.execute(
             "INSERT INTO buffer_draft (workspace_id, target, path, base_sha256, base_size, encoding,
                  eol, content, content_sha256, saved_at)
@@ -60,19 +117,62 @@ impl CoreStore {
                 enum_text(&draft.eol),
                 draft.text,
                 digest(draft.text.as_bytes()),
-                now_millis(),
+                saved_at,
             ],
         )?;
-        Ok(())
+        Ok(saved_at)
     }
 
     /// 删除一份草稿；原来没有时也成功。
     pub fn drop_draft(&mut self, workspace_id: &str, target: &str) -> rusqlite::Result<()> {
+        if let Some(previous) = draft_revision(&self.conn, workspace_id, target)? {
+            DRAFT_REVISION.fetch_max(previous, Ordering::Relaxed);
+        }
         self.conn.execute(
             "DELETE FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
             params![workspace_id, target],
         )?;
         Ok(())
+    }
+
+    /// 仅在持有 AppDataArea 独占权的启动路径使用；无法核实时仍视为异常退出。
+    pub fn proves_orderly_quit(database: &Path, id: &str) -> bool {
+        let matched = || -> rusqlite::Result<bool> {
+            let conn = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            let version: usize = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
+            if version != MIGRATIONS.len() {
+                return Ok(false);
+            }
+            conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM quit_completion WHERE singleton = 1 AND quit_id = ?1)",
+                [id],
+                |row| row.get(0),
+            )
+        };
+        matched().unwrap_or(false)
+    }
+
+    /// 完成标记也要成功才提交批量删除；任何一项过时或失败均保留全批草稿。
+    pub fn discard_quit_drafts(
+        &mut self,
+        discards: &[QuitDiscard],
+        orderly_quit: Option<&str>,
+        prepare_marker: impl FnOnce() -> Result<(), String>,
+    ) -> Result<(), String> {
+        let tx = self.conn.transaction().map_err(quit_discard_failure)?;
+        for key in discards {
+            discard_current_draft(&tx, key)?;
+        }
+        if let Some(id) = orderly_quit {
+            tx.execute(
+                "INSERT INTO quit_completion (singleton, quit_id) VALUES (1, ?1)
+                 ON CONFLICT (singleton) DO UPDATE SET quit_id = excluded.quit_id",
+                [id],
+            )
+            .map_err(quit_discard_failure)?;
+        }
+        prepare_marker()?;
+        tx.commit().map_err(quit_discard_failure)
     }
 
     /// 某个 Workspace 的全部草稿，按真实路径排序。内容按登记的摘要核对，不符或不可识别时为损坏。
@@ -98,7 +198,7 @@ impl CoreStore {
             .collect()
     }
 
-    /// 有草稿（即有未保存缓冲）的那些真实路径，及其依据版本。
+    /// 这些真实路径下已持久的恢复材料及其依据版本；实时编辑另由 WebView 核对。
     pub fn drafted(
         &self,
         workspace_id: &str,

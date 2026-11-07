@@ -49,6 +49,17 @@ pub struct QuitResource {
     pub detail: String,
 }
 
+/// 用户只在本轮退出确定结束时放弃的缓冲，由其 Workspace 与真实目标共同标识。
+/// `revision` 为编辑器最后确认已持久的修订；None 表示它没有这份草稿。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct QuitDiscard {
+    pub workspace_id: String,
+    pub target: String,
+    #[ts(type = "number | null")]
+    pub revision: Option<i64>,
+}
+
 /// id 只属于本次退出；所有确认与取消都必须匹配，旧请求不能作用于下一次退出。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

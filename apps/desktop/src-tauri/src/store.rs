@@ -1028,6 +1028,12 @@ const MIGRATIONS: &[&str] = &["
 ", "
     -- 票 63：恢复时验证检查点中的对象身份；旧检查点保持 NULL，不能用当前磁盘补造身份。
     ALTER TABLE checkpoint_entry ADD COLUMN object_identity TEXT;
+", "
+    -- 票 73：正常退出的草稿事务提交后，允许下次宿主核实同一 prepared-quit 标记。
+    CREATE TABLE quit_completion (
+        singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+        quit_id TEXT NOT NULL
+    ) STRICT;
 "];
 
 pub struct CoreStore {
@@ -1148,7 +1154,10 @@ impl CoreStore {
     /// 旧 schema 夹具撤掉后追加的用户确认表/视图；只能用于尚未生成任何恢复/用户裁定的合成库。
     #[cfg(test)]
     pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
-        self.inject_failure_for_test("ALTER TABLE checkpoint_entry DROP COLUMN object_identity;");
+        assert_eq!(self.row_count_for_test("quit_completion"), 0);
+        self.inject_failure_for_test(
+            "DROP TABLE quit_completion; ALTER TABLE checkpoint_entry DROP COLUMN object_identity;",
+        );
         let exists: bool = self.conn.query_row("SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'process_recovery')", [], |row| row.get(0)).unwrap();
         if exists {
             assert_eq!(self.row_count_for_test("process_recovery"), 0);

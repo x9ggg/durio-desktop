@@ -1,5 +1,5 @@
 //! 最终提交由 Host 拥有，调用者离开不影响实际收束、记录和发布。
-use durio_protocol::lifecycle::{QuitPhase, QuitView};
+use durio_protocol::lifecycle::{QuitDiscard, QuitPhase, QuitView};
 use futures_util::FutureExt;
 use futures_util::future::{BoxFuture, Shared};
 
@@ -11,25 +11,27 @@ pub(super) type Completion = Shared<BoxFuture<'static, ShutdownReport>>;
 struct Commit {
     view: QuitView,
     force: bool,
+    discards: Vec<QuitDiscard>,
 }
 
 impl Host {
-    pub(crate) async fn finish_quit(&self, id: &str) -> Result<QuitView, String> {
-        self.final_quit(id, false).await
-    }
-
-    pub(crate) async fn force_quit(&self, id: &str) -> Result<QuitView, String> {
-        self.final_quit(id, true).await
-    }
-
-    async fn final_quit(&self, id: &str, force: bool) -> Result<QuitView, String> {
+    pub(crate) async fn final_quit(
+        &self,
+        id: &str,
+        force: bool,
+        discards: &[QuitDiscard],
+    ) -> Result<QuitView, String> {
         #[cfg(test)]
         {
             let gate = unpoisoned(&self.quit_before_commit).take();
             pass_gate(gate).await;
         }
         let (view, started) = self.lifecycle.begin_final(id, force, |view| {
-            self.shutdown_task(Some(Commit { view, force }))
+            self.shutdown_task(Some(Commit {
+                view,
+                force,
+                discards: discards.to_vec(),
+            }))
         })?;
         let task = match started {
             Some(task) => Some(task),
@@ -78,6 +80,7 @@ impl Host {
         let runs = self.runs.clone();
         let terminals = self.terminals.clone();
         let area = self.area.clone();
+        let buffers = self.buffers.clone();
         let lifecycle = self.lifecycle.clone();
         let force = commit.as_ref().is_some_and(|commit| commit.force);
         #[cfg(test)]
@@ -100,7 +103,7 @@ impl Host {
                     pass_gate(after).await;
                     collect(gateway, &runs, &terminals, force).await
                 };
-                persist(&area, commit.as_ref(), &mut report);
+                persist_exit(&area, &buffers, commit.as_ref(), &mut report);
                 report
             };
             let report = std::panic::AssertUnwindSafe(work)
@@ -116,6 +119,11 @@ impl Host {
             }
             report
         })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn after_final_marker_for_test(&self, observe: impl FnOnce() + Send + 'static) {
+        self.area.after_final_marker_for_test(observe);
     }
 
     #[cfg(test)]
@@ -173,7 +181,7 @@ async fn abandon_remaining(runs: &RunManager, terminals: &Terminals, report: &mu
     report.problems.extend(runs.finish_background(true).await);
 }
 
-fn persist(area: &AppDataArea, commit: Option<&Commit>, report: &mut ShutdownReport) {
+fn record_shutdown(area: &AppDataArea, commit: Option<&Commit>, report: &mut ShutdownReport) {
     let force = commit.is_some_and(|commit| commit.force);
     if let Some(commit) = commit {
         for problem in &commit.view.problems {
@@ -194,12 +202,46 @@ fn persist(area: &AppDataArea, commit: Option<&Commit>, report: &mut ShutdownRep
     if let Err(problem) = append_host_log(area, &record) {
         report.problems.push(problem);
     }
-    if !force
-        && report.problems.is_empty()
-        && let Err(problem) = area.exit_cleanly()
+}
+
+fn persist_exit(
+    area: &AppDataArea,
+    buffers: &Buffers,
+    commit: Option<&Commit>,
+    report: &mut ShutdownReport,
+) {
+    if let Some(forced) = commit.filter(|commit| commit.force) {
+        // “仍然退出”仍结束，但不能把未成功丢弃的草稿写成已删除。
+        if !forced.discards.is_empty()
+            && let Err(problem) = buffers.discard_quit_drafts(&forced.discards, None, || Ok(()))
+        {
+            report
+                .problems
+                .push(format!("未成功丢弃退出草稿：{problem}"));
+        }
+        record_shutdown(area, commit, report);
+        return;
+    }
+    record_shutdown(area, commit, report);
+    if report.problems.is_empty()
+        && let Err(problem) = finish_orderly_exit(area, buffers, commit)
     {
         report.problems.push(problem);
     }
+}
+
+fn finish_orderly_exit(
+    area: &AppDataArea,
+    buffers: &Buffers,
+    commit: Option<&Commit>,
+) -> Result<(), String> {
+    let Some(commit) = commit.filter(|commit| !commit.discards.is_empty()) else {
+        return area.exit_cleanly();
+    };
+    let id = commit.view.id.as_deref().expect("提交已验证退出身份");
+    buffers.discard_quit_drafts(&commit.discards, Some(id), || area.prepare_quit_exit(id))?;
+    area.compact_proven_exit();
+    Ok(())
 }
 
 #[cfg(test)]

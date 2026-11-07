@@ -37,17 +37,17 @@ use std::path::PathBuf;
 
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
-    BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, FileDiff, FileOperation,
-    FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate, ListDirectory, ListFiles,
-    ModelServiceChange, ModelServiceChanged, ModelSettings, ModelSettingsView, NewExchangeRate,
-    NewPriceRule, OpenFile, OpenWorkspace, PriceBook, PriceBookAnswer, RecoveredDraft,
-    RegisterToolchain, RestoreChanges, RestoreOutcome, RunAcceptance, RunControlAnswer, RunDetail,
-    RunReadiness, RunSummary, SaveAs, SaveAsOutcome, SaveFile, SaveModelSettings, SaveOutcome,
-    SearchOutcome, SearchQuery, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate,
-    ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules,
-    WorkspaceView,
+    BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff,
+    FileOperation, FileOperationOutcome, GateChoice, GateDecision, GatewayStatusUpdate,
+    ListDirectory, ListFiles, ModelServiceChange, ModelServiceChanged, ModelSettings,
+    ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
+    PriceBookAnswer, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
+    RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
+    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport,
+    StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission,
+    WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
-use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitPhase, QuitView};
+use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
 use durio_protocol::recovery::{ConfirmProcessRelease, ProcessRecovery};
 use durio_protocol::supervisor::TermSize;
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
@@ -88,23 +88,34 @@ async fn confirm_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
 }
 
 #[tauri::command]
-async fn finish_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
+async fn finish_quit(
+    app: AppHandle,
+    id: String,
+    discards: Vec<QuitDiscard>,
+) -> Result<QuitView, String> {
     if let Some(host) = app.try_state::<Host>() {
-        return host.finish_quit(&id).await;
+        return host.final_quit(&id, false, &discards).await;
     }
-    let lifecycle = app.state::<std::sync::Arc<lifecycle::Lifecycle>>();
-    let (view, started) = lifecycle.begin_final(&id, false, |_| ())?;
+    finish_blocked_quit(&app.state::<std::sync::Arc<lifecycle::Lifecycle>>(), &id)
+}
+
+fn finish_blocked_quit(lifecycle: &lifecycle::Lifecycle, id: &str) -> Result<QuitView, String> {
+    let (view, started) = lifecycle.begin_final(id, false, |_| ())?;
     Ok(if started.is_some() {
-        lifecycle.complete_final(&id, false, Vec::new())
+        lifecycle.complete_final(id, false, Vec::new())
     } else {
         view
     })
 }
 
 #[tauri::command]
-async fn force_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
+async fn force_quit(
+    app: AppHandle,
+    id: String,
+    discards: Vec<QuitDiscard>,
+) -> Result<QuitView, String> {
     let host = app.try_state::<Host>().ok_or("当前没有可强退的宿主")?;
-    host.force_quit(&id).await
+    host.final_quit(&id, true, &discards).await
 }
 
 fn publish_quit(app: &AppHandle, view: &QuitView) {
@@ -252,7 +263,7 @@ async fn watch_workspace(host: State<'_, Host>) -> Result<WatchState, String> {
 
 /// 保存（替换）一个未保存缓冲的草稿（票 51）。
 #[tauri::command]
-fn put_draft(host: State<'_, Host>, draft: BufferDraft) -> Result<(), String> {
+fn put_draft(host: State<'_, Host>, draft: BufferDraft) -> Result<i64, String> {
     host.buffers.put_draft(&draft)
 }
 
@@ -278,6 +289,16 @@ fn record_gate_decision(host: State<'_, Host>, decision: GateDecision) -> Result
 }
 
 /// 用户对宿主写入门控的选择（票 51）。
+#[tauri::command]
+fn answer_buffer_probe(
+    host: State<'_, Host>,
+    id: String,
+    workspace_id: String,
+    answer: EditorProbeAnswer,
+) -> Result<(), String> {
+    host.buffers.answer_probe(&id, &workspace_id, answer)
+}
+
 #[tauri::command]
 fn answer_buffer_gate(host: State<'_, Host>, id: String, choice: GateChoice) -> Result<(), String> {
     host.buffers.answer(&id, choice)
@@ -581,7 +602,20 @@ async fn restore_changes(
     host: State<'_, Host>,
     request: RestoreChanges,
 ) -> Result<RestoreOutcome, String> {
-    host.restore.restore(&request).await
+    restore_while_open(&host.lifecycle, &host.restore, &request).await
+}
+
+async fn restore_while_open(
+    lifecycle: &std::sync::Arc<lifecycle::Lifecycle>,
+    restore: &restore::Restore,
+    request: &RestoreChanges,
+) -> Result<RestoreOutcome, String> {
+    let admission = lifecycle.enter()?;
+    tokio::select! {
+        biased;
+        () = admission.invalidated() => Err("退出已确认，取消等待中的恢复".into()),
+        result = restore.restore(request) => result,
+    }
 }
 
 /// 逐文件或整批接受展示中的版本；宿主先按此刻的磁盘核对。
@@ -704,6 +738,7 @@ impl Register for tauri::App {
     }
 
     fn host(&self, host: Box<Host>) {
+        host.buffers.bind_editor();
         let forwarder = tauri::async_runtime::handle().inner().spawn(forward_status(
             host.gateway_status.clone(),
             self.handle().clone(),
@@ -811,6 +846,7 @@ fn main() {
             recover_drafts,
             record_gate_decision,
             answer_buffer_gate,
+            answer_buffer_probe,
             busy_files,
             list_directory,
             perform_file_operation,
@@ -864,4 +900,24 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("durio 启动失败")
         .run(on_run_event);
+}
+
+#[cfg(test)]
+mod quit_commands {
+    use super::*;
+
+    #[test]
+    fn blocked_startup_can_complete_its_confirmed_quit_without_a_host() {
+        let lifecycle = lifecycle::Lifecycle::default();
+        let id = lifecycle.request(Vec::new()).id.unwrap();
+        assert!(
+            finish_blocked_quit(&lifecycle, &id).is_err(),
+            "the blocked screen still requires confirmation"
+        );
+        lifecycle.begin_stop(&id).unwrap();
+        lifecycle.complete_stop(&id, Vec::new(), Vec::new());
+        let finished = finish_blocked_quit(&lifecycle, &id).unwrap();
+        assert_eq!(finished.phase, QuitPhase::Exiting);
+        assert_eq!(finish_blocked_quit(&lifecycle, &id).unwrap(), finished);
+    }
 }

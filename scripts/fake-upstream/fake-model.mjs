@@ -47,6 +47,13 @@ const has =
   (output) =>
     parts.every((part) => output.includes(part));
 
+const GATED_WRITE = {
+  tool: 'write',
+  args: { path: 'durio-marker.txt', content: 'WRITTEN_BY_DURIO\n' },
+  accepts: () => true,
+  reply: 'SYNTHETIC_GATED_WRITE_DONE',
+};
+
 /**
  * 票 61：在 Workspace 里建立并修改一个小项目（write → edit → read → ls → grep → find → bash），每步核对 Pi 收到的
  * 实际结果；链尾回复 SYNTHETIC_PROJECT_DONE。edit 改写 write 写下的内容，read 必须读到改写后的文本。
@@ -96,12 +103,8 @@ const FILE_SCENARIOS = {
     reply: outsideReply,
   },
   // 覆盖写入一个文件（测试事先为它留下未保存的缓冲，宿主写入前门控）。
-  'gated-write': {
-    tool: 'write',
-    args: { path: 'durio-marker.txt', content: 'WRITTEN_BY_DURIO\n' },
-    accepts: () => true,
-    reply: 'SYNTHETIC_GATED_WRITE_DONE',
-  },
+  'gated-write': GATED_WRITE,
+  'held-gated-write': { ...GATED_WRITE, held: true },
   // 读取用户消息里 `durio-path=<路径>` 给出的路径（到引号或反斜杠为止，路径放在消息末尾）；任何结果都接受，最终回复原样带回
   // Pi 收到的结果，供比较不同磁盘状态下模型看到的是否相同。
   'read-path': {

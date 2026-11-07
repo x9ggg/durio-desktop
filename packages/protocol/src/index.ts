@@ -501,9 +501,13 @@ export type GateFile = { target: string, base: string, };
  */
 export type GateDecision = { workspaceId: string, choice: GateChoice, files: Array<GateFile>, };
 
-export type BufferGateEvent = { "kind": "asked", request: BufferGateRequest, } | { "kind": "withdrawn", id: string, };
+export type BufferGateEvent = { "kind": "probe", request: EditorBufferProbe, } | { "kind": "asked", request: BufferGateRequest, } | { "kind": "withdrawn", id: string, };
 
 export type BufferGateRequest = { id: string, workspaceId: string, runId: string | null, files: Array<GateFile>, };
+
+export type EditorBufferProbe = { id: string, workspaceId: string, targets: Array<string>, };
+
+export type EditorProbeAnswer = { "kind": "checked", files: Array<GateFile>, } | { "kind": "otherOwner", target: string, };
 
 /**
  * 某个 Workspace 里此刻正被受管写入的文件（相对根目录）：从写入步开始（含等待未保存缓冲的选择）到它有结局。
@@ -874,6 +878,12 @@ export type QuitResourceKind = "run" | "toolCall" | "modelAttempt" | "terminal" 
 export type QuitResourceState = "active" | "stopping" | "ended" | "unresolved";
 
 export type QuitResource = { kind: QuitResourceKind, id: string, label: string, workspaceRoot: string | null, state: QuitResourceState, detail: string, };
+
+/**
+ * 用户只在本轮退出确定结束时放弃的缓冲，由其 Workspace 与真实目标共同标识。
+ * `revision` 为编辑器最后确认已持久的修订；None 表示它没有这份草稿。
+ */
+export type QuitDiscard = { workspaceId: string, target: string, revision: number | null, };
 
 /**
  * id 只属于本次退出；所有确认与取消都必须匹配，旧请求不能作用于下一次退出。

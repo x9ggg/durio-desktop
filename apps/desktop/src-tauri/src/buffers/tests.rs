@@ -315,23 +315,98 @@ async fn forced_exit_child_process() {
     let area = AppDataArea::acquire(&base.join("data")).unwrap();
     let fx = host_on(base, None, area).await;
     let file = fx.opened("notes.md");
-    fx.buffers
-        .put_draft(&fx.draft(&file, "one\nunsaved line\n"))
-        .unwrap();
+    if std::env::var_os("DURIO_TEST_QUIT_DISCARD").is_some() {
+        cancel_quit_after_choosing_discard(&fx, &file).await;
+        use durio_platform::Platform;
+        let pid = std::process::id();
+        let running = durio_platform::current()
+            .running_process(pid)
+            .unwrap()
+            .unwrap();
+        eprintln!(
+            "test-owned child before SIGKILL: {:?}, exe={:?}, data={:?}",
+            running.identity,
+            std::env::current_exe().unwrap(),
+            fx.data
+        );
+    } else {
+        fx.buffers
+            .put_draft(&fx.draft(&file, "one\nunsaved line\n"))
+            .unwrap();
+    }
     unsafe {
         libc::kill(libc::getpid(), libc::SIGKILL);
     }
 }
 
+async fn cancel_quit_after_choosing_discard(fx: &Fx, file: &OpenedFile) {
+    use crate::lifecycle::Lifecycle;
+    use crate::test_support::editor_bridge::EditorBridge;
+    use serde_json::json;
+
+    let mut frontend = EditorBridge::start(&fx.workspace_id, file);
+    frontend.edit_without_a_draft("one\nunsaved line\n").await;
+    let persisted = frontend.invoke(json!({ "kind": "flushDrafts" })).await;
+    let commands: Vec<FrontendDraftCommand> =
+        serde_json::from_value(persisted["outgoing"].clone()).unwrap();
+    assert_eq!(
+        commands.len(),
+        1,
+        "fixture INVALID: the debounce must finish a real put"
+    );
+    for command in commands {
+        apply_frontend_draft(&fx.buffers, command);
+    }
+    assert_eq!(text_of(intact(&fx.recover()[0])), "one\nunsaved line\n");
+    let life = Lifecycle::default();
+    let id = life.request(Vec::new()).id.unwrap();
+    let choice = frontend
+        .invoke(json!({ "kind": "chooseQuitDiscard", "id": id }))
+        .await;
+    let commands: Vec<FrontendDraftCommand> =
+        serde_json::from_value(choice["outgoing"].clone()).unwrap();
+    for command in commands {
+        apply_frontend_draft(&fx.buffers, command);
+    }
+    assert_eq!(
+        life.cancel(&id).unwrap().phase,
+        durio_protocol::lifecycle::QuitPhase::Idle
+    );
+    let canceled = frontend.invoke(json!({ "kind": "cancelQuit" })).await;
+    assert_eq!(
+        canceled["text"], "one\nunsaved line\n",
+        "cancel kept the actual Monaco model"
+    );
+    assert_eq!(
+        canceled["outgoing"],
+        json!([]),
+        "the clock did not flush another draft"
+    );
+    frontend.close().await;
+}
+
 #[tokio::test]
 async fn an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version() {
+    recover_after_forced_exit(false).await;
+}
+
+#[tokio::test]
+async fn an_already_durable_draft_recovers_after_quit_discard_cancel_and_sigkill() {
+    recover_after_forced_exit(true).await;
+}
+
+async fn recover_after_forced_exit(after_cancel: bool) {
     let base = tempfile::tempdir().unwrap();
     let root = base.path().canonicalize().unwrap();
     std::fs::create_dir_all(root.join("home/Library/Keychains")).unwrap();
     std::fs::create_dir_all(root.join("projects/ws")).unwrap();
     std::fs::write(root.join("projects/ws/notes.md"), b"one\n").unwrap();
 
-    let child = std::process::Command::new(std::env::current_exe().unwrap())
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    if after_cancel {
+        command.env("DURIO_TEST_QUIT_DISCARD", "1");
+    }
+    let child = command
         .args([
             "--exact",
             "buffers::tests::forced_exit_child_process",
@@ -351,14 +426,27 @@ async fn an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_v
         String::from_utf8_lossy(&child.stderr)
     );
 
+    if after_cancel {
+        eprintln!(
+            "child wait confirmed {:?}; {}",
+            child.status,
+            String::from_utf8_lossy(&child.stderr)
+        );
+    }
     let area = AppDataArea::reacquire(&root.join("data")).unwrap();
     assert!(
         matches!(area.previous_exit(), PreviousExit::Abnormal { .. }),
         "the next start sees the forced exit"
     );
     let fx = host_on(root, Some(base), area).await;
+    if after_cancel {
+        eprintln!(
+            "reopened the same synthetic data area after SIGKILL: {:?}",
+            fx.data
+        );
+    }
     let [draft] = &fx.recover()[..] else {
-        panic!("the unsaved buffer is still there");
+        panic!("the already durable draft was lost after SIGKILL (cancel={after_cancel})");
     };
     let file = intact(draft);
     assert_eq!(text_of(file), "one\nunsaved line\n");
@@ -798,7 +886,9 @@ fn frontend_drafts(fx: &Fx, other_id: &str, files: &[OpenedFile]) -> Vec<Fronten
 
 fn apply_frontend_draft(buffers: &Buffers, command: FrontendDraftCommand) {
     match command {
-        FrontendDraftCommand::Put { draft } => buffers.put_draft(&draft).unwrap(),
+        FrontendDraftCommand::Put { draft } => {
+            buffers.put_draft(&draft).unwrap();
+        }
         FrontendDraftCommand::Drop {
             workspace_id,
             target,

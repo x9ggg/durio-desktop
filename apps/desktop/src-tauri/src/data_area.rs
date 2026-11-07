@@ -1,7 +1,7 @@
 //! 应用数据区（票 19 Q1、票 21 启动序列 ①）：宿主先取得独占权，才能打开核心库或操作控制 socket。
 //!
 //! 退出标记（票 21）：持有期间写着持有者的进程号，正常退出才清空。下一个持有者取得独占权时若读到
-//! 内容，说明上一个持有者没有正常退出（锁已释放，所以那个进程已不在）。
+//! 普通进程号说明上一个持有者没有正常退出。prepared-quit 只有与同一次已提交的核心库记录吻合，才证明正常退出。
 //!
 //! 标记与锁分成两个文件：锁文件只用于加锁，从不改写或替换，各实例始终锁同一个文件；标记每次整体
 //! 替换（写临时文件、落盘后改名），更新途中被强杀或写入失败时，原有内容保持不变。
@@ -14,12 +14,18 @@ use durio_protocol::app::PreviousExit;
 
 const LOCK_FILE: &str = "durio.lock";
 const EXIT_MARKER: &str = "exit.marker";
+const CORE_DATABASE: &str = "core.db";
+const PREPARED_QUIT: &str = "prepared-quit:";
+#[cfg(test)]
+type MarkerObserver = Box<dyn FnOnce() + Send>;
 
 /// 持有期间本进程独占应用数据区；进程退出（含崩溃）时由系统释放。
 pub struct AppDataArea {
     root: PathBuf,
     _lock: File,
     previous_exit: PreviousExit,
+    #[cfg(test)]
+    after_final_marker: std::sync::Mutex<Option<MarkerObserver>>,
 }
 
 impl AppDataArea {
@@ -41,11 +47,13 @@ impl AppDataArea {
             }
             Err(std::fs::TryLockError::Error(e)) => return Err(fail(e)),
         }
-        let previous_exit = read_previous_exit(&root.join(EXIT_MARKER)).map_err(fail)?;
+        let previous_exit = read_previous_exit(root).map_err(fail)?;
         let area = Self {
             root: root.to_path_buf(),
             _lock: lock,
             previous_exit,
+            #[cfg(test)]
+            after_final_marker: std::sync::Mutex::new(None),
         };
         area.write_marker(&std::process::id().to_string())
             .map_err(fail)?;
@@ -77,9 +85,39 @@ impl AppDataArea {
         &self.previous_exit
     }
 
-    /// 启动完成后的正常退出：清除退出标记。
+    /// 不需要与草稿事务协调的正常退出。
     pub fn exit_cleanly(&self) -> Result<(), String> {
-        self.write_marker("").map_err(|error| {
+        self.replace_final_marker("")
+    }
+
+    /// 先持久化一个非空标记；只有对应的 SQLite 事务已提交时，它才是正常退出。
+    pub fn prepare_quit_exit(&self, id: &str) -> Result<(), String> {
+        self.replace_final_marker(&format!("{PREPARED_QUIT}{}:{id}", std::process::id()))
+    }
+
+    /// 事务已证明正常退出时，可将已核实的标记缩为空。改写失败仍可凭原标记与提交证明核实。
+    pub fn compact_proven_exit(&self) {
+        if let Err(problem) = self.replace_marker("") {
+            eprintln!("[durio] 已提交退出，保留可核实的原退出标记：{problem}");
+        }
+    }
+
+    fn replace_final_marker(&self, marker: &str) -> Result<(), String> {
+        self.replace_marker(marker)?;
+        #[cfg(test)]
+        if let Some(observe) = crate::shared::unpoisoned(&self.after_final_marker).take() {
+            observe();
+        }
+        Ok(())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn after_final_marker_for_test(&self, observe: impl FnOnce() + Send + 'static) {
+        *crate::shared::unpoisoned(&self.after_final_marker) = Some(Box::new(observe));
+    }
+
+    fn replace_marker(&self, marker: &str) -> Result<(), String> {
+        self.write_marker(marker).map_err(|error| {
             format!(
                 "无法更新退出标记 {}：{error}",
                 self.root.join(EXIT_MARKER).display()
@@ -117,7 +155,7 @@ impl AppDataArea {
     }
 
     pub fn core_db(&self) -> PathBuf {
-        self.root.join("core.db")
+        self.root.join(CORE_DATABASE)
     }
 
     pub fn run_dir(&self) -> PathBuf {
@@ -153,25 +191,55 @@ impl AppDataArea {
     }
 }
 
-/// 上一个持有者留下的退出标记：没有标记文件或内容为空即正常退出（或从未有人持有）。
-fn read_previous_exit(path: &Path) -> std::io::Result<PreviousExit> {
-    let marker = match std::fs::read_to_string(path) {
+/// 只在已持有独占锁时读取。准备写退出与确实提交之间的任何中断都仍按异常恢复。
+fn read_previous_exit(root: &Path) -> std::io::Result<PreviousExit> {
+    let marker = match std::fs::read_to_string(root.join(EXIT_MARKER)) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(PreviousExit::Clean),
         read => read?,
     };
     let marker = marker.trim();
-    Ok(if marker.is_empty() {
-        PreviousExit::Clean
-    } else {
-        PreviousExit::Abnormal {
-            marker: marker.to_owned(),
-        }
-    })
+    Ok(
+        if marker.is_empty() || verified_prepared_exit(root, marker) {
+            PreviousExit::Clean
+        } else {
+            PreviousExit::Abnormal {
+                marker: marker.to_owned(),
+            }
+        },
+    )
+}
+
+fn verified_prepared_exit(root: &Path, marker: &str) -> bool {
+    let Some((pid, id)) = marker
+        .strip_prefix(PREPARED_QUIT)
+        .and_then(|body| body.split_once(':'))
+    else {
+        return false;
+    };
+    pid.parse::<u32>().is_ok()
+        && uuid::Uuid::parse_str(id).is_ok()
+        && crate::store::CoreStore::proves_orderly_quit(&root.join(CORE_DATABASE), id)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_prepared_marker_cannot_turn_an_unreadable_database_into_a_clean_exit() {
+        let dir = tempfile::tempdir().unwrap();
+        let marker = format!("{PREPARED_QUIT}4242:{}", uuid::Uuid::now_v7());
+        std::fs::write(dir.path().join(EXIT_MARKER), &marker).unwrap();
+        std::fs::create_dir(dir.path().join(CORE_DATABASE)).unwrap();
+        let area = AppDataArea::acquire(dir.path()).unwrap();
+        assert_eq!(area.previous_exit(), &PreviousExit::Abnormal { marker });
+        area.exit_blocked();
+        let old_marker = std::fs::read_to_string(dir.path().join(EXIT_MARKER)).unwrap();
+        assert!(
+            old_marker.starts_with(PREPARED_QUIT),
+            "a blocked startup preserves actual prior exit evidence"
+        );
+    }
 
     #[test]
     fn a_second_holder_in_the_same_process_is_refused() {

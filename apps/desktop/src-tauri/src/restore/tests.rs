@@ -1652,3 +1652,145 @@ async fn a_successful_rename_write_is_unknown_when_either_path_changes_before_re
         );
     }
 }
+
+#[tokio::test]
+async fn restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft() {
+    use crate::test_support::editor_bridge::EditorBridge;
+
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    fx.r.write("a.txt", "original\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "agent change\n");
+    fx.r.settle(&batch);
+    let OpenFile::Opened { file } = fx.r.editor.open("a.txt", false).unwrap() else {
+        panic!("fixture INVALID: the Restore target must open");
+    };
+    let mut frontend = EditorBridge::start(&fx.r.workspace_id, &file);
+    frontend.edit_without_a_draft("JUST_TYPED\n").await;
+    assert!(
+        fx.buffers
+            .recover(&fx.r.workspace_id, &fx.r.editor)
+            .unwrap()
+            .is_empty()
+    );
+    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
+    let mut running = Box::pin(fx.restore.restore(&req));
+    let (gate, before_choice, outcome) = tokio::select! {
+        gate = frontend.drive_gate(&fx.buffers, || fx.gate_requests()) => {
+            let before_choice = fx.bytes("a.txt");
+            fx.buffers.answer(&gate.id, GateChoice::WriteFirst).unwrap();
+            (Some(gate), before_choice, running.await.unwrap())
+        },
+        result = &mut running => (None, fx.bytes("a.txt"), result.unwrap()),
+    };
+    frontend.close().await;
+
+    assert!(
+        matches!(outcome, RestoreOutcome::Done { restore } if restore.state == RestoreState::Restored),
+        "the real Restore completed"
+    );
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"original\n"[..]));
+    let gate = gate.unwrap_or_else(|| {
+        panic!("Restore overwrote an unsaved live buffer without asking: {before_choice:?}")
+    });
+    assert_eq!(
+        gate.files,
+        [durio_protocol::app::GateFile {
+            target: file.target,
+            base: file.version.sha256
+        }]
+    );
+    assert_eq!(before_choice.as_deref(), Some(&b"agent change\n"[..]));
+}
+
+#[tokio::test]
+async fn restore_does_not_overwrite_an_unsaved_model_owned_by_a_nested_workspace() {
+    use crate::test_support::editor_bridge::EditorBridge;
+    use crate::workspace::{ProtectedDirs, Workbench};
+    use durio_protocol::app::OpenWorkspace;
+
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    fx.r.write("nested/a.txt", "original\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("nested/a.txt", "agent change\n");
+    fx.r.settle(&batch);
+    let root = fx.r.ws.parent().unwrap().parent().unwrap();
+    let workbench = Workbench::new(
+        fx.r.store.clone(),
+        ProtectedDirs::new(&root.join("home"), &root.join("apps/durio-data")),
+    );
+    let OpenWorkspace::Opened { view, .. } = workbench
+        .open(async { Ok(Some(fx.r.ws.join("nested"))) })
+        .await
+    else {
+        panic!("fixture INVALID: nested Workspace must open");
+    };
+    assert_ne!(view.workspace.id, fx.r.workspace_id);
+    let OpenFile::Opened { file } = fx.r.editor.open("a.txt", false).unwrap() else {
+        panic!("fixture INVALID: the same target must open in the nested Workspace");
+    };
+    assert_eq!(file.target, fx.r.ws.join("nested/a.txt").to_str().unwrap());
+    let mut frontend = EditorBridge::start(&view.workspace.id, &file);
+    frontend.edit_without_a_draft("NESTED_OWNER_EDIT\n").await;
+    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
+    let outcome = tokio::select! {
+        result = fx.restore.restore(&req) => result,
+        asked = frontend.drive_gate(&fx.buffers, || fx.gate_requests()) =>
+            panic!("a foreign-owner buffer is not authorized by this Workspace's choice: {asked:?}"),
+    };
+    frontend.close().await;
+
+    assert_eq!(
+        fx.bytes("nested/a.txt").as_deref(),
+        Some(&b"agent change\n"[..]),
+        "Restore must refuse to overwrite a dirty buffer owned by a different Workspace at the same real target: {outcome:?}",
+    );
+    assert!(outcome.is_err_and(|e| e.contains("其他工作目录")));
+}
+
+#[tokio::test]
+async fn confirming_quit_cancels_a_restore_waiting_for_the_actual_editor_probe() {
+    use durio_protocol::app::EditorProbeAnswer;
+
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    fx.r.write("a.txt", "original\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "agent change\n");
+    fx.r.settle(&batch);
+    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
+    let life = Arc::new(crate::lifecycle::Lifecycle::default());
+    let mut restoring = Box::pin(crate::restore_while_open(&life, &fx.restore, &req));
+    let probe = tokio::select! {
+        result = &mut restoring => panic!("fixture INVALID: the Restore did not wait for the probe: {result:?}"),
+        event = async {
+            loop {
+                if let Some(BufferGateEvent::Probe { request }) = fx.gate_requests().into_iter().next() {
+                    break request;
+                }
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        } => event,
+    };
+
+    let id = life.request(Vec::new()).id.unwrap();
+    life.begin_stop(&id).unwrap();
+    let result = restoring.await;
+    life.cancel(&id).unwrap();
+    fx.buffers
+        .answer_probe(
+            &probe.id,
+            &probe.workspace_id,
+            EditorProbeAnswer::Checked { files: vec![] },
+        )
+        .unwrap();
+
+    assert!(result.is_err_and(|why| why.contains("退出已确认")));
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"agent change\n"[..]));
+    assert!(
+        fx.records().is_empty(),
+        "the canceled Restore cannot return or record an invented result"
+    );
+}

@@ -1,40 +1,12 @@
 import { strict as assert } from 'node:assert';
-import { registerHooks } from 'node:module';
 import { test } from 'node:test';
-import ts from 'typescript';
-import type { BufferDraft, OpenedFile, QuitView, SaveAs, SaveFile } from '@durio/protocol';
+import type { BufferDraft, EditorProbeAnswer, OpenedFile, QuitView, SaveAs, SaveFile } from '@durio/protocol';
 import { followEditor, type EditorState } from './editorView.ts';
 import { pickSelection } from './turnContextView.ts';
 import { made, readOnlyChanges } from './fixtures/monaco.fixture.ts';
 import { followQuit } from './quitController.ts';
 
-// 只替换浏览器 Monaco 外部依赖，执行产品 Binding 的真实 follow/回调/snapshot/selection。
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === './monaco.ts' && context.parentURL?.endsWith('/monacoBinding.ts')) {
-      return { url: new URL('./fixtures/monaco.fixture.ts', import.meta.url).href, shortCircuit: true };
-    }
-    return next(specifier, context);
-  },
-  load(url, context, next) {
-    const loaded = next(url, context);
-    if (!url.endsWith('/monacoBinding.ts')) return loaded;
-    return {
-      ...loaded,
-      format: 'module',
-      source: ts.transpileModule(String(loaded.source), {
-        fileName: url,
-        compilerOptions: {
-          target: ts.ScriptTarget.ESNext,
-          module: ts.ModuleKind.ESNext,
-          inlineSourceMap: true,
-          inlineSources: true,
-        },
-      }).outputText,
-    };
-  },
-});
-const { MonacoBinding } = await import('./monacoBinding.ts');
+import { MonacoBinding } from './fixtures/monacoBinding.fixture.ts';
 
 const file = (text: string): OpenedFile => ({
   path: '/shared/a.ts',
@@ -49,6 +21,8 @@ async function bound() {
   let opened = file('OLD_MODEL_TEXT\n');
   const saves: SaveFile[] = [];
   const puts: BufferDraft[] = [];
+  const persisted = new Map<string, string>();
+  const probes: Array<{ id: string; workspaceId: string; answer: EditorProbeAnswer }> = [];
   const saveAs: SaveAs[] = [];
   const editor = followEditor(
     {
@@ -64,10 +38,17 @@ async function bound() {
       check: async () => [],
       putDraft: async (draft) => {
         puts.push(draft);
+        persisted.set(draft.target, draft.text);
+        return puts.length;
       },
-      dropDraft: async () => {},
+      dropDraft: async (_owner, target) => {
+        persisted.delete(target);
+      },
       recover: async () => [],
       recordDecision: async () => 'd1',
+      answerProbe: async (id, workspaceId, answer) => {
+        probes.push({ id, workspaceId, answer });
+      },
       answerGate: async () => {},
     },
     (next) => {
@@ -77,7 +58,9 @@ async function bound() {
   const binding = new MonacoBinding(editor);
   // font.ts 的浏览器边界；本测试不声称真实 DOM/WebView 行为。
   Reflect.set(globalThis, 'document', { documentElement: {} });
-  Reflect.set(globalThis, 'getComputedStyle', () => ({ getPropertyValue: () => 'monospace' }));
+  Reflect.set(globalThis, 'getComputedStyle', () => ({
+    getPropertyValue: () => 'monospace',
+  }));
   const unmount = binding.mount({} as HTMLElement, () => {});
   await editor.attach('w1');
   await editor.open('/shared/a.ts');
@@ -89,7 +72,19 @@ async function bound() {
     await editor.open('/shared/a.ts');
   };
   const now = () => state;
-  return { editor, binding, old, reopen, now, saves, saveAs, puts, unmount };
+  return {
+    editor,
+    binding,
+    old,
+    reopen,
+    now,
+    saves,
+    saveAs,
+    puts,
+    persisted,
+    probes,
+    unmount,
+  };
 }
 
 test('a delayed old model edit cannot initialize or dirty the same-path reopened buffer', async (t) => {
@@ -255,6 +250,7 @@ test('a rejected final command keeps the actual Monaco barrier while the Host re
       cancel: b.editor.cancelQuit,
       choose: (id, key, choice) => b.editor.chooseQuit(id, key, choice, b.binding.snapshot(key)),
       protect: (id) => b.binding.protectQuit(id),
+      discards: (id) => b.binding.quitDiscards(id),
       resume: () => b.binding.resume(),
     },
     () => {},
@@ -275,4 +271,92 @@ test('a rejected final command keeps the actual Monaco barrier while the Host re
   assert.equal(b.old.getValue(), 'LATEST_UNSAVED_CONTENT\n');
   client.show({ ...view, revision: 4, phase: 'pending', problems: ['actual late failure'] });
   assert.equal(readOnlyChanges.at(-1), false, 'actual Pending returns editing with the same content');
+});
+
+for (const phase of ['review', 'pending'] as const) {
+  test(`canceling quit from ${phase} preserves the existing draft before another debounce can run`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const b = await bound();
+    t.after(b.unmount);
+    const target = '/shared/a.ts';
+    b.old.edit('ALREADY_PERSISTED\n');
+    t.mock.timers.tick(401);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(b.persisted.get(target), 'ALREADY_PERSISTED\n', 'fixture has a completed draft');
+    b.old.edit('MORE_RECENT_EDIT\n', 3);
+    const view: QuitView = {
+      revision: 1,
+      id: 'cancelable-quit',
+      phase: 'review',
+      resources: [],
+      problems: [],
+    };
+    const client = followQuit(
+      {
+        read: async () => view,
+        confirm: async () => ({ ...view, revision: 2, phase: 'pending' }),
+        finish: async () => assert.fail('pending quit did not settle'),
+        force: async () => assert.fail('force was not chosen'),
+        cancel: async () => ({ ...view, revision: 3, id: null, phase: 'idle' }),
+      },
+      {
+        begin: b.editor.beginQuit,
+        cancel: b.editor.cancelQuit,
+        choose: (id, key, choice) => b.editor.chooseQuit(id, key, choice, b.binding.snapshot(key)),
+        protect: (id) => b.binding.protectQuit(id),
+        discards: (id) => b.binding.quitDiscards(id),
+        resume: () => b.binding.resume(),
+      },
+      () => {},
+    );
+    client.show(view);
+    await client.choose(target, 'discard');
+    if (phase === 'pending') await client.confirm();
+    await client.cancel();
+
+    assert.equal(b.old.getValue(), 'MORE_RECENT_EDIT\n', 'the current model is still editable');
+    assert.equal(
+      b.persisted.get(target),
+      'ALREADY_PERSISTED\n',
+      'canceling quit must preserve the already durable draft even if the app is killed before another debounce',
+    );
+  });
+}
+
+test('a host probe follows the dirty model owner across Workspace switches without waiting for a draft', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const b = await bound();
+  t.after(b.unmount);
+  const target = '/shared/a.ts';
+  b.old.edit('LIVE ONLY\n');
+  await b.editor.attach('w2');
+
+  await b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'check-original-owner', workspaceId: 'w1', targets: [target] },
+  });
+  await b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'check-nested-owner', workspaceId: 'w2', targets: [target] },
+  });
+  assert.deepEqual(b.probes, [
+    {
+      id: 'check-original-owner',
+      workspaceId: 'w1',
+      answer: { kind: 'checked', files: [{ target, base: 'OLD_MODEL_TEXT\n' }] },
+    },
+    { id: 'check-nested-owner', workspaceId: 'w2', answer: { kind: 'otherOwner', target } },
+  ]);
+  assert.equal(b.puts.length, 0, 'the check must work before any debounce write');
+
+  const request = {
+    id: 'ask-original-owner',
+    workspaceId: 'w1',
+    runId: 'in-flight',
+    files: [{ target, base: 'OLD_MODEL_TEXT\n' }],
+  };
+  b.editor.gateEvent({ kind: 'asked', request });
+  assert.equal(b.now().hostGate, undefined, 'the other Workspace cannot act on this choice');
+  await b.editor.attach('w1');
+  assert.deepEqual(b.now().hostGate?.request, request, 'the original Workspace can answer the same request');
 });

@@ -616,3 +616,153 @@ async fn whether_something_exists_outside_the_workspace_never_shows_in_what_pi_i
     );
     fx.shutdown().await;
 }
+
+/// 假上游提出真正的 Pi 文件写入，宿主登记后由 Pause 扣在写入前。编辑发生在同一写入真正恢复之前。
+#[tokio::test]
+async fn an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft() {
+    use crate::test_support::editor_bridge::EditorBridge;
+    use durio_protocol::app::OpenFile;
+
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    let editor = crate::editor::Editor::new(Arc::new(crate::workspace::Workbench::new(
+        fx.store.clone(),
+        crate::workspace::ProtectedDirs::new(&fx.data.join("synthetic-account-home"), &fx.data),
+    )));
+    let OpenFile::Opened { file } = editor.open("durio-marker.txt", false).unwrap() else {
+        panic!("fixture INVALID: the workspace marker must open");
+    };
+    let mut frontend = EditorBridge::start(&fx.workspace_id, &file);
+    let run = fx.start("durio-fake:held-gated-write");
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while fx.upstream.captured().await.is_empty() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("fixture INVALID: actual first request did not reach the upstream");
+    let pause = pausing(fx.pause(&run.id));
+    assert_eq!(
+        fx.upstream.release().await,
+        1,
+        "fixture INVALID: an actual model stream was held"
+    );
+    fx.until_paused(&run.id).await;
+    let held = fx.only_tool(&run.id);
+    assert_eq!(
+        (&*held.tool, held.supervisor_pid),
+        ("write", None),
+        "fixture INVALID: a real write was registered but not dispatched"
+    );
+    frontend.edit_without_a_draft("JUST_TYPED\n").await;
+    assert!(
+        fx.buffers
+            .recover(&fx.workspace_id, &editor)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        fx.resume(&run.id, &pause).outcome,
+        durio_protocol::app::RunControlOutcome::Applied
+    );
+
+    let observed = || {
+        fx.events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|event| match event {
+                UiEvent::BufferGate(event) => Some(event.clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    let asked = tokio::select! {
+        gate = frontend.drive_gate(&fx.buffers, observed) => Some(gate),
+        finished = fx.finished(&run.id) => {
+            assert_eq!(finished.run.output.as_deref(), Some("SYNTHETIC_GATED_WRITE_DONE"), "fixture INVALID: Pi did not receive the file result");
+            None
+        }
+    };
+    let before_choice = std::fs::read_to_string(&file.target).unwrap();
+    if let Some(request) = &asked {
+        fx.buffers
+            .answer(&request.id, GateChoice::WriteFirst)
+            .unwrap();
+        fx.finished(&run.id).await;
+    }
+    let after_choice = std::fs::read_to_string(&file.target).unwrap();
+    frontend.close().await;
+    fx.shutdown().await;
+
+    assert_eq!(after_choice, "WRITTEN_BY_DURIO\n", "the real Pi tool wrote");
+    let asked = asked.unwrap_or_else(|| {
+        panic!("Pi wrote over an unsaved live buffer without asking: {before_choice:?}")
+    });
+    assert_eq!(asked.run_id.as_deref(), Some(run.id.as_str()));
+    assert_eq!(
+        asked.files,
+        [durio_protocol::app::GateFile {
+            target: file.target,
+            base: file.version.sha256
+        }]
+    );
+    assert_eq!(
+        before_choice, "DURIO_WORKSPACE_MARKER\n",
+        "the disk stayed intact before the user chose"
+    );
+}
+
+#[tokio::test]
+async fn a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer() {
+    use durio_protocol::app::EditorProbeAnswer;
+
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    let run = fx.start("durio-fake:gated-write");
+    let request = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let found = fx
+                .events
+                .lock()
+                .unwrap()
+                .iter()
+                .find_map(|event| match event {
+                    UiEvent::BufferGate(BufferGateEvent::Probe { request }) => {
+                        Some(request.clone())
+                    }
+                    _ => None,
+                });
+            if let Some(request) = found {
+                return request;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("fixture INVALID: the real Pi write never reached the probe");
+    let answer = EditorProbeAnswer::Checked { files: vec![] };
+    assert!(
+        fx.buffers
+            .answer_probe(&request.id, "other-workspace", answer.clone())
+            .is_err(),
+        "a wrong-owner reply cannot release the real writer"
+    );
+    fx.manager.stop_run(&run.id).unwrap();
+    let detail = fx.finished(&run.id).await;
+    fx.buffers
+        .answer_probe(&request.id, &request.workspace_id, answer)
+        .unwrap();
+    let contents = std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap();
+    fx.shutdown().await;
+
+    assert_eq!(contents, "DURIO_WORKSPACE_MARKER\n");
+    assert!(
+        detail.change_batches.is_empty(),
+        "a late probe answer may not start write ownership"
+    );
+    assert!(matches!(
+        detail.tool_calls[0].state,
+        ToolCallState::NotStarted { .. }
+    ));
+}

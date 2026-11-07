@@ -881,10 +881,31 @@ pub struct BusyFiles {
     rename_all_fields = "camelCase"
 )]
 pub enum BufferGateEvent {
+    /// 写入前读取当前编辑器缓冲；只核对是否脏，不请求用户选择。
+    Probe { request: EditorBufferProbe },
     /// 宿主要写入这些有未保存缓冲的文件，等待用户选择；不会超时。
     Asked { request: BufferGateRequest },
     /// 请求已撤回（写入方不再等待）。
     Withdrawn { id: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EditorBufferProbe {
+    pub id: String,
+    pub workspace_id: String,
+    pub targets: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum EditorProbeAnswer {
+    Checked { files: Vec<GateFile> },
+    OtherOwner { target: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

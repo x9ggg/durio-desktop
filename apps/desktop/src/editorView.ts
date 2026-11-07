@@ -6,11 +6,14 @@ import type {
   BufferGateRequest,
   CheckFile,
   DiskState,
+  EditorBufferProbe,
+  EditorProbeAnswer,
   FileContent,
   FileWatchEvent,
   GateChoice,
   GateDecision,
   RecoveredDraft,
+  QuitDiscard,
   SaveAs,
   SaveAsOutcome,
   WatchState,
@@ -66,8 +69,8 @@ export type Tab = {
   recovered?: boolean;
   /** 发送任务时选择了「只用磁盘版」：任务没有包含这个缓冲。 */
   diskOnly?: boolean;
-  /** 已为这个缓冲保存过草稿。 */
-  drafted?: boolean;
+  /** Host 已确认持久的草稿修订。 */
+  drafted?: number;
   /** 票 52：文件在文件树中改名或移动，未保存的缓冲随标签带到新位置（模型重建）：直到保存或放弃前都是未保存。 */
   carried?: boolean;
 };
@@ -112,11 +115,12 @@ export type EditorHost = {
   save: (request: SaveFile) => Promise<SaveOutcome>;
   check: (files: CheckFile[]) => Promise<DiskState[]>;
   saveAs: (request: SaveAs) => Promise<SaveAsOutcome>;
-  putDraft: (draft: BufferDraft) => Promise<void>;
+  putDraft: (draft: BufferDraft) => Promise<number>;
   dropDraft: (workspaceId: string, target: string) => Promise<void>;
   recover: (workspaceId: string) => Promise<RecoveredDraft[]>;
   recordDecision: (decision: GateDecision) => Promise<string>;
   answerGate: (id: string, choice: GateChoice) => Promise<void>;
+  answerProbe: (id: string, workspaceId: string, answer: EditorProbeAnswer) => Promise<void>;
 };
 
 export function isDirty(tab: Tab): boolean {
@@ -345,6 +349,7 @@ type Session = {
   /** 同一文件的草稿写入与删除按受理顺序完成。 */
   drafts: Map<string, Promise<boolean>>;
   failedDrafts: Map<string, DraftOperation>;
+  hostGates: Map<string, BufferGateRequest>;
   /** 门控打开时等着发送的任务。 */
   pendingSend?: Send;
 };
@@ -577,6 +582,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     generation: 0,
     drafts: new Map(),
     failedDrafts: new Map(),
+    hostGates: new Map(),
   };
   const save = async (key: string, snapshot: Snapshot, base?: string) => !!(await saveTab(s, key, snapshot, base));
   return {
@@ -620,6 +626,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     chooseQuit: (id: string, key: string, choice: QuitBufferChoice, snapshot: Snapshot) =>
       chooseQuit(s, id, key, choice, snapshot),
     prepareQuit: (id: string, snapshot: (key: string) => Snapshot) => prepareQuit(s, id, snapshot),
+    quitDiscards: (id: string, snapshot: (key: string) => Snapshot) => quitDiscards(s, id, snapshot),
     discardDraft: (target: string) => discardDraft(s, target),
     /** 发送任务前：没有未保存缓冲时返回 true；否则打开门控等用户选择。 */
     askSend: () => askSend(s),
@@ -629,7 +636,7 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     /** 门控里对某个文件选择另存为：先记下决定，再打开另存为。 */
     gateSaveAs: (key: string) => gateSaveAs(s, key),
     gateEvent: (event: BufferGateEvent) => gateEvent(s, event),
-    resolveHostGate: (choice: 'save' | 'discard' | 'writeFirst', snapshot: (key: string) => Snapshot) =>
+    resolveHostGate: (choice: HostWriteChoice, snapshot: (key: string) => Snapshot) =>
       resolveHostGate(s, choice, snapshot),
     /** 票 52：从文件树、快速打开或搜索结果打开文件，有位置时定位；已打开的标签先重新核对磁盘。 */
     navigate: (path: string, at?: Position) => navigate(s, path, at),
@@ -652,9 +659,10 @@ async function chooseQuit(
   if (!activeQuit(s, id) || !tab) return false;
   const approval = { ...bufferVersion(tab, snapshot), choice };
   if (!sameBufferVersion(tab, approval)) return false;
-  const handled = choice === 'save' ? await saveTab(s, key, snapshot) : await forget(s, key);
+  // 不保存只是本轮退出的选择；还能取消时保留已经持久化的草稿。
+  if (choice === 'save' && !(await saveTab(s, key, snapshot))) return false;
   const quit = s.state.quit;
-  if (!handled || quit?.id !== id) return false;
+  if (quit?.id !== id) return false;
   if (!sameBufferVersion(find(s, key), approval)) return false;
   update(s, { quit: { id, choices: { ...quit.choices, [key]: approval } } });
   return true;
@@ -686,7 +694,6 @@ function bufferVersion(tab: Tab, snapshot: Snapshot): BufferVersion {
 async function prepareQuit(s: Session, id: string, snapshot: (key: string) => Snapshot): Promise<boolean> {
   if (!quitBuffersCurrent(s, id, snapshot)) return false;
   if (!(await persistQuitDrafts(s, snapshot))) return false;
-  if (!(await discardQuitDrafts(s))) return false;
   return (await settleDrafts(s)) && quitBuffersCurrent(s, id, snapshot);
 }
 
@@ -698,12 +705,14 @@ async function persistQuitDrafts(s: Session, snapshot: (key: string) => Snapshot
   return true;
 }
 
-async function discardQuitDrafts(s: Session): Promise<boolean> {
-  const discard = s.state.tabs.filter((tab) => quitChoice(s.state, tab) === 'discard');
-  for (const tab of discard) {
-    if (!(await forget(s, tab.key))) return false;
-  }
-  return true;
+/** 最终命令送出时再次核对模型；只有 Host 能在本轮确实退出时删除这些草稿。 */
+function quitDiscards(s: Session, id: string, snapshot: (key: string) => Snapshot): QuitDiscard[] | undefined {
+  if (!quitBuffersCurrent(s, id, snapshot)) return undefined;
+  return s.state.tabs.flatMap((tab) =>
+    tab.workspaceId && quitChoice(s.state, tab) === 'discard'
+      ? [{ workspaceId: tab.workspaceId, target: tab.key, revision: tab.drafted ?? null }]
+      : [],
+  );
 }
 
 function quitBuffersCurrent(s: Session, id: string, snapshot: (key: string) => Snapshot): boolean {
@@ -804,7 +813,7 @@ function carry(s: Session, tab: Tab, key: string, move: Move, buffer: Snapshot):
     saved: undefined,
     current: undefined,
     carried: dirty || undefined,
-    drafted: false,
+    drafted: undefined,
   };
 }
 
@@ -986,7 +995,14 @@ async function attach(s: Session, workspaceId: string | undefined) {
   s.workspaceEpoch += 1;
   const epoch = s.workspaceEpoch;
   s.pendingSend = undefined;
-  update(s, { workspaceId, recovery: undefined, opening: false, sendGate: undefined, savingAs: undefined });
+  update(s, {
+    workspaceId,
+    recovery: undefined,
+    opening: false,
+    sendGate: undefined,
+    savingAs: undefined,
+    hostGate: gateFor(s, workspaceId),
+  });
   if (!workspaceId) return;
   let drafts: RecoveredDraft[];
   try {
@@ -999,19 +1015,19 @@ async function attach(s: Session, workspaceId: string | undefined) {
   const damaged: Array<{ target: string; detail: string }> = [];
   for (const draft of drafts) {
     if (draft.content.state === 'damaged') damaged.push({ target: draft.target, detail: draft.content.detail });
-    else restore(s, workspaceId, draft.content.file, draft.disk);
+    else restore(s, workspaceId, draft.content.file, draft.disk, draft.savedAt);
   }
   update(s, { recovery: { damaged } });
 }
 
 /** 恢复的缓冲：依据草稿登记的磁盘版本，内容是草稿；此刻的磁盘不同时立即标出，不写盘。 */
-function restore(s: Session, workspaceId: string, file: OpenedFile, disk: DiskState) {
+function restore(s: Session, workspaceId: string, file: OpenedFile, disk: DiskState, savedAt: number) {
   if (find(s, file.target) || s.state.tabs.length >= MAX_TABS) return;
   const tab: Tab = {
     key: file.target,
     ...fresh(s, file, workspaceId),
     recovered: true,
-    drafted: true,
+    drafted: savedAt,
     external: externalOf(disk, file.version),
   };
   update(s, { tabs: [...s.state.tabs, tab], active: s.state.active ?? file.target });
@@ -1129,7 +1145,7 @@ async function forgetNow(s: Session, tab: Tab, needed: boolean) {
   if (!needed || !workspaceId) return true;
   try {
     await s.host.dropDraft(workspaceId, key);
-    if (currentTab(s, tab)) patch(s, key, { drafted: false });
+    if (currentTab(s, tab)) patch(s, key, { drafted: undefined });
     return true;
   } catch (error) {
     update(s, { notice: { tone: 'err', text: `没能删除 ${baseName(key)} 的草稿（${String(error)}）。` } });
@@ -1151,7 +1167,7 @@ async function persistNow(s: Session, tab: Tab, snapshot: Snapshot, needed: bool
   if (!isDirty(tab)) return forgetNow(s, tab, needed);
   const content = tab.file.content as Extract<FileContent, { kind: 'text' }>;
   try {
-    await s.host.putDraft({
+    const drafted = await s.host.putDraft({
       workspaceId,
       path: tab.file.path,
       target: tab.file.target,
@@ -1160,7 +1176,7 @@ async function persistNow(s: Session, tab: Tab, snapshot: Snapshot, needed: bool
       eol: snapshot.eol,
       text: snapshot.text,
     });
-    if (currentTab(s, tab)) patch(s, key, { drafted: true });
+    if (currentTab(s, tab)) patch(s, key, { drafted });
     return true;
   } catch (error) {
     const text = `${baseName(key)} 的未保存内容没能保存为草稿（${String(error)}）；强制退出后无法恢复。`;
@@ -1319,19 +1335,52 @@ async function gateSaveAs(s: Session, key: string) {
 }
 
 function gateEvent(s: Session, event: BufferGateEvent) {
-  if (event.kind === 'withdrawn') {
-    closeHostGate(s, event.id);
-    return;
+  switch (event.kind) {
+    case 'probe':
+      return reportDirtyBuffers(s, event.request);
+    case 'withdrawn':
+      return closeHostGate(s, event.id);
+    case 'asked':
+      s.hostGates.set(event.request.id, event.request);
+      return showHostGate(s);
   }
-  if (event.request.workspaceId === s.state.workspaceId) update(s, { hostGate: { request: event.request } });
 }
 
+/** Monaco 变化同步更新当前模型；未交出的去抖和未选中的 Workspace 不影响此次核对。 */
+async function reportDirtyBuffers(s: Session, { id, workspaceId, targets }: EditorBufferProbe) {
+  const requested = new Set(targets);
+  const dirty = unsavedTabs(s.state).filter((tab) => requested.has(tab.key));
+  const foreign = dirty.find((tab) => tab.workspaceId !== workspaceId);
+  const answer: EditorProbeAnswer = foreign
+    ? { kind: 'otherOwner', target: foreign.key }
+    : { kind: 'checked', files: dirty.map((tab) => ({ target: tab.key, base: tab.base.sha256 })) };
+  try {
+    await s.host.answerProbe(id, workspaceId, answer);
+  } catch (error) {
+    update(s, {
+      notice: {
+        tone: 'err',
+        text: `没能核对宿主写入前的未保存内容（${String(error)}）。`,
+      },
+    });
+  }
+}
+
+function gateFor(s: Session, workspaceId: string | undefined): EditorState['hostGate'] {
+  for (const request of s.hostGates.values()) {
+    if (request.workspaceId === workspaceId) return { request };
+  }
+}
+
+function showHostGate(s: Session) {
+  const next = gateFor(s, s.state.workspaceId);
+  if (s.state.hostGate?.request.id !== next?.request.id) update(s, { hostGate: next });
+}
+
+type HostWriteChoice = 'save' | 'discard' | 'writeFirst';
+
 /** 宿主写入门控的选择：保存成功后才交回「保存并继续」；放弃先重新读取磁盘；先写则缓冲保留。 */
-async function resolveHostGate(
-  s: Session,
-  choice: 'save' | 'discard' | 'writeFirst',
-  snapshot: (key: string) => Snapshot,
-) {
+async function resolveHostGate(s: Session, choice: HostWriteChoice, snapshot: (key: string) => Snapshot) {
   const request = s.state.hostGate?.request;
   if (!request) return;
   const epoch = s.workspaceEpoch;
@@ -1343,18 +1392,24 @@ async function resolveHostGate(
     return problem('有文件没有保存，durio 仍在等你选择。原因见各文件。');
   }
   if (epoch !== s.workspaceEpoch) return problem('工作目录已变化，durio 仍在等你选择。');
+  const failed = await answerHostGate(s, request.id, choice);
+  if (failed) problem(failed);
+}
+
+async function answerHostGate(s: Session, id: string, choice: HostWriteChoice): Promise<string | undefined> {
+  if (s.state.hostGate?.request.id !== id) return;
   try {
-    await s.host.answerGate(request.id, choice);
+    await s.host.answerGate(id, choice);
+    closeHostGate(s, id);
   } catch (error) {
-    return problem(`没能交回你的选择（${String(error)}），durio 仍在等待。`);
+    return `没能交回你的选择（${String(error)}），durio 仍在等待。`;
   }
-  closeHostGate(s, request.id);
 }
 
 /** 交回选择前要做的：保存（全部成功才算）或放弃缓冲重新读取；先写则什么都不做。 */
 async function prepareHostWrite(
   s: Session,
-  choice: 'save' | 'discard' | 'writeFirst',
+  choice: HostWriteChoice,
   request: BufferGateRequest,
   snapshot: (key: string) => Snapshot,
 ): Promise<boolean> {
@@ -1371,7 +1426,8 @@ async function prepareHostWrite(
 }
 
 function closeHostGate(s: Session, id: string) {
-  if (s.state.hostGate?.request.id === id) update(s, { hostGate: undefined });
+  s.hostGates.delete(id);
+  showHostGate(s);
 }
 
 export type Editor = ReturnType<typeof followEditor>;

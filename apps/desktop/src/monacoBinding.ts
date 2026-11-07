@@ -115,6 +115,10 @@ export class MonacoBinding {
     return ready;
   }
 
+  quitDiscards(id: string) {
+    return this.editor.quitDiscards(id, (key) => this.snapshot(key));
+  }
+
   /** 返回应用时沿用模型和内容；只恢复接收新编辑，不重启任何执行活动。 */
   resume() {
     this.frozen = false;

@@ -276,8 +276,10 @@ impl RunManager {
         let targets = [target];
         tokio::select! {
             chosen = self.buffers.before_overwrite(&scope.workspace_id, Some(&key.0), &targets) => {
-                chosen.map(drop).map_err(|e| {
-                    self.not_started_for_gap(key, tool_call_id, redactor, &format!("{e}，没有写入"))
+                use crate::buffers::OverwriteFailure;
+                chosen.map(drop).map_err(|error| match error {
+                    OverwriteFailure::Refused(why) => self.not_started(key, tool_call_id, redactor, format!("{why}，没有写入")),
+                    OverwriteFailure::Unrecorded(why) => self.not_started_for_gap(key, tool_call_id, redactor, &format!("{why}，没有写入")),
                 })
             }
             why = self.until_halted(key) => Err(self.not_started(key, tool_call_id, redactor, why)),

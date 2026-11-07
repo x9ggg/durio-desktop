@@ -6,14 +6,15 @@
 //!   通知 UI 并等待用户三选，不超时；写入方放弃等待时记为撤回。发送任务时的门控由 UI 呈现，决定在这里登记。
 //!   决定只说明用户选了什么，是否落盘以编辑器的保存记录为准。
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use durio_protocol::app::{
-    BufferDraft, BufferGateEvent, BufferGateRequest, CheckFile, DraftContent, FileContent,
-    GateChoice, GateDecision, OpenedFile, RecoveredDraft,
+    BufferDraft, BufferGateEvent, BufferGateRequest, CheckFile, DraftContent, EditorProbeAnswer,
+    FileContent, GateChoice, GateDecision, GateFile, OpenedFile, RecoveredDraft,
 };
+use durio_protocol::lifecycle::QuitDiscard;
 use tokio::sync::oneshot;
 
 use crate::editor::Editor;
@@ -21,11 +22,29 @@ use crate::run_manager::UiEvent;
 use crate::shared::unpoisoned;
 use crate::store::{CoreStore, Occasion, StoredDraft};
 
+mod live;
+use live::EditorProbes;
+
 pub type Notify = Arc<dyn Fn(UiEvent) + Send + Sync>;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum OverwriteFailure {
+    Refused(String),
+    Unrecorded(String),
+}
+
+impl From<OverwriteFailure> for String {
+    fn from(error: OverwriteFailure) -> String {
+        match error {
+            OverwriteFailure::Refused(detail) | OverwriteFailure::Unrecorded(detail) => detail,
+        }
+    }
+}
 
 pub struct Buffers {
     store: Arc<Mutex<CoreStore>>,
     notify: Notify,
+    editor: OnceLock<EditorProbes>,
     /// 等待用户选择的宿主写入门控：决定身份 → 交回选择的通道。
     pending: Mutex<HashMap<String, oneshot::Sender<GateChoice>>>,
 }
@@ -35,12 +54,39 @@ impl Buffers {
         Arc::new(Self {
             store,
             notify,
+            editor: OnceLock::new(),
             pending: Mutex::default(),
         })
     }
 
+    /// WebView 宿主在交给界面使用前启用；无 UI 的独立夹具才只有落库草稿可核对。
+    pub fn bind_editor(&self) {
+        self.editor.get_or_init(EditorProbes::default);
+    }
+
+    pub fn answer_probe(
+        &self,
+        id: &str,
+        workspace_id: &str,
+        answer: EditorProbeAnswer,
+    ) -> Result<(), String> {
+        self.editor
+            .get()
+            .ok_or("编辑器核对尚未启用")?
+            .answer(id, workspace_id, answer)
+    }
+
+    pub fn discard_quit_drafts(
+        &self,
+        discards: &[QuitDiscard],
+        orderly_quit: Option<&str>,
+        prepare_marker: impl FnOnce() -> Result<(), String>,
+    ) -> Result<(), String> {
+        CoreStore::lock(&self.store)?.discard_quit_drafts(discards, orderly_quit, prepare_marker)
+    }
+
     /// 保存（替换）一份草稿。
-    pub fn put_draft(&self, draft: &BufferDraft) -> Result<(), String> {
+    pub fn put_draft(&self, draft: &BufferDraft) -> Result<i64, String> {
         CoreStore::lock(&self.store)?
             .put_draft(draft)
             .map_err(|e| format!("没能保存未保存内容的草稿：{e}"))
@@ -87,17 +133,30 @@ impl Buffers {
 
     /// 宿主要覆盖写入 `targets`（真实路径）前调用：其中有未保存缓冲时登记并通知 UI，等用户选择，
     /// 不超时；没有未保存缓冲时为 `Ok(None)`，不登记。返回的 future 被丢弃时记为撤回并通知 UI。
-    /// `Err` 表示必要记录失败，写入方不应继续。
+    /// 核对拒绝或必要记录失败时写入方不应继续。
     pub async fn before_overwrite(
         self: &Arc<Self>,
         workspace_id: &str,
         run_id: Option<&str>,
         targets: &[String],
-    ) -> Result<Option<GateChoice>, String> {
-        let failed = |e: rusqlite::Error| format!("没能登记宿主写入前的门控：{e}");
+    ) -> Result<Option<GateChoice>, OverwriteFailure> {
+        if targets.is_empty() {
+            return Ok(None);
+        }
+        let live = match self.editor.get() {
+            Some(editor) => editor
+                .ask(&self.notify, workspace_id, targets)
+                .await
+                .map_err(OverwriteFailure::Refused)?,
+            None => Vec::new(),
+        };
+        let failed = |e: rusqlite::Error| {
+            OverwriteFailure::Unrecorded(format!("没能登记宿主写入前的门控：{e}"))
+        };
         let (id, files) = {
-            let mut store = CoreStore::lock(&self.store)?;
-            let files = store.drafted(workspace_id, targets).map_err(failed)?;
+            let mut store = CoreStore::lock(&self.store).map_err(OverwriteFailure::Unrecorded)?;
+            let drafts = store.drafted(workspace_id, targets).map_err(failed)?;
+            let files = dirty_files(drafts, live);
             if files.is_empty() {
                 return Ok(None);
             }
@@ -120,7 +179,9 @@ impl Buffers {
                 files,
             },
         }));
-        let choice = chosen.await.map_err(|_| "门控已关闭".to_owned());
+        let choice = chosen
+            .await
+            .map_err(|_| OverwriteFailure::Refused("门控已关闭".to_owned()));
         // 已答复的请求不在等待表中，丢弃 `waiting` 不会撤回它。
         drop(waiting);
         choice.map(Some)
@@ -163,6 +224,17 @@ impl Buffers {
             id: id.to_owned(),
         }));
     }
+}
+
+/// 恢复材料可以独立存在；若有实时缓冲，则用它当前所依据的磁盘版本。
+fn dirty_files(drafts: Vec<GateFile>, live: Vec<GateFile>) -> Vec<GateFile> {
+    drafts
+        .into_iter()
+        .chain(live)
+        .map(|file| (file.target.clone(), file))
+        .collect::<BTreeMap<_, _>>()
+        .into_values()
+        .collect()
 }
 
 /// 等待中的宿主写入门控；写入方丢弃等待时撤回。
