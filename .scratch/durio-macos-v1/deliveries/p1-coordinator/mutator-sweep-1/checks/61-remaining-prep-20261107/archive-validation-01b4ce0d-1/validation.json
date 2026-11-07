@@ -1,0 +1,61 @@
+{
+  "state": "ARCHIVE_CHECKS_WITH_EXPLICIT_RAW_PATCH_WHITESPACE_LIMITATION",
+  "time_utc": "2026-11-07T01:40:49.970850+00:00",
+  "archive_commit": "c6ecbf1d5f9626396491c4aed7dae755bb22e8ef",
+  "archive_files": 247,
+  "all_changes_in_own_archive": true,
+  "normal_hook_exit_code": 0,
+  "hook_status_observed": "SKIP/no maintained content; no product check or Rust launched",
+  "default_whitespace_check_passed": false,
+  "checks": {
+    "default": {
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "HEAD^",
+        "HEAD"
+      ],
+      "exit_code": 2,
+      "stdout_sha256": "3a0799166861ffc24f1c2500d744f179c1d2d968340d18723ce0ef23fa9e5413",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "non_raw_patch_default": {
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "HEAD^",
+        "HEAD",
+        "--",
+        ".",
+        ":!*.diff"
+      ],
+      "exit_code": 2,
+      "stdout_sha256": "b763d37b1b85686b19309e722aeab4dbd172270806d01c8f6ab4967eb132875d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "archive_source_ignore_blank_eof": {
+      "argv": [
+        "git",
+        "-c",
+        "core.whitespace=-blank-at-eof",
+        "diff",
+        "--check",
+        "HEAD^",
+        "HEAD",
+        "--",
+        ".",
+        ":!*.diff"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "explanation": "Raw unified-diff context blank lines are literal space prefixes required by patch format. The only non-.diff diagnostic is one harmless final blank line in the preserved initial prepare.py template. Both originals are kept unchanged; the bounded source check explicitly ignores blank-at-eof and excludes raw patch artifacts. No product-source whitespace issue is hidden.",
+  "driver_note": "The first staged check returned2, but the surrounding sequential tool driver still called the separate normal commit. This did not bypass the hook; original failure is not represented as PASS. Subsequent commit steps require their prerequisite result explicitly.",
+  "runtime_authorized": false,
+  "rust_fixture_guard_ps_target_run": false,
+  "new_measurement_result": false
+}
