@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "git",
+    "commit",
+    "-m",
+    "Merge 55 a66 and a79 actual measurement archive"
+  ],
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "exit_code": 0,
+  "stdout_sha256": "747d33a443663172202b92800b9edb86aaf2e84bc31ddf98984c2c161dfa3234",
+  "stderr_sha256": "49dd478fc663d64e26200031e39fe0f37f389bf9a35aaf3a8d069394abb0166c"
+}

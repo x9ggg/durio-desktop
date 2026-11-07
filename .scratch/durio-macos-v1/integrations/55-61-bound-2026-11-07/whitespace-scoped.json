@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check",
+    "--",
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/README.md"
+  ],
+  "exit_code": 0,
+  "scope": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/README.md"
+  ],
+  "raw_diff_and_historical_archives_excluded": true,
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

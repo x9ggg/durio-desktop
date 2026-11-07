@@ -1,0 +1,28 @@
+{
+  "head": "fa48e11ca101ab6e69629c8dd312fbbc9935c96f",
+  "tree": "1bbf64da4d4cdfcf226c866892e752a33a23216b",
+  "parents": [
+    "50ce3a7a82bf9bc20ee78633ac4b47346abaf9c8",
+    "93ac6d4f1759ef224a35f06fdc9260ee0c443a18"
+  ],
+  "hook": {
+    "stream": "stderr",
+    "result": {
+      "status": "SKIP",
+      "documents": {
+        "status": "SKIP",
+        "checked": [],
+        "failed": [],
+        "excluded": [
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/actual-measurement-20261107/61-narrow-binding-context/README.md",
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/actual-measurement-20261107/LOG.md",
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/actual-measurement-20261107/README.md"
+        ]
+      },
+      "checks": "no maintained content to check"
+    }
+  },
+  "incoming_count": 172,
+  "index_matches_prediction": true,
+  "helper_note": "The post-commit parser initially assumed hook JSON was on stdout. Git captured it on stderr. Commit exit 0 and original outputs retained; verification reads both streams without repeating commit or hook."
+}

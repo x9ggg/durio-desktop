@@ -1,0 +1,31 @@
+{
+  "before_maintenance_commit": "65a0e442ef594fe7a3aa66854acbb7277332b2c2",
+  "tree": "5fde3774a035c98085faf27bcd026665fd8e2b00",
+  "product_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "non_archive_diff": [],
+  "merged_incoming_count": 427,
+  "base_to_merged_exact_union": true,
+  "protected_issue_map_count": 76,
+  "protected_issue_map_unchanged": true,
+  "README_SYNC_history_proof": "history-protection.json",
+  "posix_permission_note": "incoming-posix-permissions.json",
+  "sources": [
+    {
+      "id": "55",
+      "HEAD": "93ac6d4f1759ef224a35f06fdc9260ee0c443a18",
+      "status": "clean",
+      "incoming_verified": 172,
+      "git_blob_mode_matches": true,
+      "file_sha256_and_mode_matches": true
+    },
+    {
+      "id": "61",
+      "HEAD": "f8eeb577abde43994b8e2d42521a35025f3aabd7",
+      "status": "clean",
+      "incoming_verified": 255,
+      "git_blob_mode_matches": true,
+      "file_sha256_and_mode_matches": true
+    }
+  ],
+  "no_shared_target_or_runtime_read": true
+}

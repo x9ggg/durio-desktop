@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "git",
+    "commit",
+    "-m",
+    "Merge 61 remaining source binding and static controller archive"
+  ],
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "exit_code": 0,
+  "stdout_sha256": "ac6c66317fd0a06160f026b094ec5aa0c6fb9338e45bf8331e89ee6883014bd3",
+  "stderr_sha256": "540447e424d8031aa34442b151c6209ad19c0ddbb652be78ef3423544d15e431"
+}

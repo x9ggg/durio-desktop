@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–72 及 75 当前均保持本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 的修复产品 `01b4ce0d` 已由 fresh merger 整合至 `f9732820` 并经协调者核对再次关闭；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。73 实施中，74 独立资源切片已整合且整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
+当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–72 及 75 当前均保持本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 的修复产品 `01b4ce0d` 已由 fresh merger 整合至 `f9732820` 并经协调者核对再次关闭；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。55 两点实际测量与 61 新静态 controller 已[串行归档整合](integrations/55-61-bound-2026-11-07/README.md)；原 62 点当前为 34 K／3 retired／19 Fx／probe 1，4 旧 compile INVALID 与 m11 历史 timeout 保留，同一共享 helper 为 1 site／3 scopes。61 十九点仍未执行；73 实施中，74 独立资源切片已整合且整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -906,3 +906,13 @@ fresh merger 从 INT `99edfcf906edec5732c31428c414ce54d534ae72` 依次普通合�
 同步 [61 关闭记录](issues/61-pi-coding-tools.md#buffer-gate-closeout2026-11-07本地核对与再次关闭)：产品 `01b4ce0d`／来源 `2ab91774` 已独立整合，协调者按源候选完整 hook、真实回归与变异/恢复证据再次本地 closed/completed 并清除认领；旧接受、重开及失败原件保留。55 controller v2 与61余量 pending-map 也已整合，均不冒称已实际测量。整合来源、普通归档 hook、一次依赖准备及 ignored metadata 证明边界见[整合记录](integrations/61-55-controller-2026-11-07/README.md)。
 
 当前原62点为32 K、3 retired、21 Fx、probe1、4旧compile INVALID、m11历史timeout；同一共享helper为1 site/3 scopes，不增加独立site。73/74仍partial/open，47/76与18行原定义不变；真实动作继续按具体候选另行授权，不以技术关票代替P1用户接受。未推送、合并主线或写GitHub。
+
+## 2026-11-07：55 两点实际测量与 61 新绑定静态归档
+
+从 INT `50ce3a7a` 依次普通合入 55 来源 `93ac6d4f`（合并 `fa48e11c`）和 61 来源 `f8eeb577`（合并 `65a0e442`）。172／255 份新增归档的 Git blob、实体 SHA／mode 与来源逐项一致；实际合并树均与无冲突预测一致，既有原件未改。普通归档 hook 均为 SKIP／exit 0，产品仍与 `01b4ce0d` 相同；见[本轮整合记录](integrations/55-61-bound-2026-11-07/README.md)。
+
+55 的 [a66／a79 实测](deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/actual-measurement-20261107/README.md)各为 PASS→精确业务断言失败→PASS，六个 exact、两个有效 K、正常资源收束与 signals 0。产品 scope 仍绑定 `7511556b`，actual receipt HEAD 仍为 `1927b9d4`；协调者已核对最终 `01b4ce0d` 的有限适用性，不能改称整个新产品树的测量。bound4 缺 SendSeam import 的 COMPILE_ERROR／INVALID 与最初 artifact 名称假设失败保留；bound5 只补 fixture import。私有 ignored artifact 留在来源工作树，不清理。
+
+61 的[当前 checkpoint](deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/CHECKPOINT-01b4ce0d-20261107.md)指向 controller-2：19 active／11 精确 FQN／49 plans，只是静态准备；runtime=false，Cargo／rustc 身份仍 null，无新 K／S／compile INVALID。固定 scope 与动态 lease 原字节／SHA 审计、worker_head 绑定及激活要求原样保留；后续独占执行由 root 调度，未把静态标签当作实测。
+
+原 62 点当前为 34 个原位点有效 K（原 32＋55 两点）、3 retired、19 Fx（61）、home/probe 1、4 旧 compile INVALID 与 m11 历史 timeout；同一 helper 仍是 1 site／3 scopes，不增加独立位点。61 保持本地 closed/completed，73／74 partial/open，47／76 与原 18 行定义和用户接受权不变。本轮没有 Cargo／full／native／fixture 或共享 target 操作；原源码检查只复用适用证据。前轮 pnpm 自动准备及 ignored metadata 的证明边界保留，未声称当前 ignored 依赖整体稳定。未推送、合主线或写 GitHub。

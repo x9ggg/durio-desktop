@@ -1,0 +1,73 @@
+{
+  "at": "2026-11-07T01:37:50.722175+00:00",
+  "result": "PASS",
+  "archiveSource": "93ac6d4f1759ef224a35f06fdc9260ee0c443a18",
+  "resultSha256": "c4f90dcf0576f4b993bee330f8ad0f770b26763a1053090a232f6afaae63a236",
+  "sourcePin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "receiptHead": "1927b9d409334eea1315411401b172ce4e8f8b16",
+  "scopes": [
+    {
+      "case": "approved-run",
+      "stage": "baseline",
+      "verdict": "PASS",
+      "receipt_sha256": "eb519c919ac783374cc934b8790cabed5cb7c8207aa048d4a13d806d759c1cac",
+      "bin_sha256": "fea091d040910e22154dcbee9c2e912ff8c05a4054b8c5920f92c5eae686df60",
+      "dispatches": 1
+    },
+    {
+      "case": "approved-run",
+      "stage": "a66",
+      "verdict": "TEST_FAILED",
+      "receipt_sha256": "a8f249c8a6af26af90646abffeac929e11d9ebd6815e786c69c83307d77f4b95",
+      "bin_sha256": "b62407df6697c27e559c2acb1d94be0b2bff37196641e38a57b2c430d227cd56",
+      "dispatches": 0
+    },
+    {
+      "case": "approved-run",
+      "stage": "restored-a66",
+      "verdict": "PASS",
+      "receipt_sha256": "098eb0dea6c6c8f4d982decd803f6aa08ee68052029f526d84f3999b3f709553",
+      "bin_sha256": "fea091d040910e22154dcbee9c2e912ff8c05a4054b8c5920f92c5eae686df60",
+      "dispatches": 1
+    },
+    {
+      "case": "missing-node",
+      "stage": "baseline",
+      "verdict": "PASS",
+      "receipt_sha256": "61c008bd9684b209b0b3c244bd9147b74e13145e73693a4c2544dbba9f56e578",
+      "bin_sha256": "fea091d040910e22154dcbee9c2e912ff8c05a4054b8c5920f92c5eae686df60",
+      "dispatches": 0
+    },
+    {
+      "case": "missing-node",
+      "stage": "a79",
+      "verdict": "TEST_FAILED",
+      "receipt_sha256": "ea5f4b8a45d6dbcc9160eb8c42b72ae7eb963e4a6226d71a76d70c2ce3acb5da",
+      "bin_sha256": "93c204f6505e6c4c52ce926f9d9c3c1519238b7869517fe5bf650dc27a85ad6f",
+      "dispatches": 0
+    },
+    {
+      "case": "missing-node",
+      "stage": "restored-a79",
+      "verdict": "PASS",
+      "receipt_sha256": "66420060012ee5cbe62ae45bbf34d4df1fc5cb2792599ec6706339d82edab17f",
+      "bin_sha256": "fea091d040910e22154dcbee9c2e912ff8c05a4054b8c5920f92c5eae686df60",
+      "dispatches": 0
+    }
+  ],
+  "rawHashes": 18,
+  "preservedArtifactsVerified": 36,
+  "comparisons": 2,
+  "scopeLimits": "Narrow751 a66/a79 source binding only, retained by root-reviewed final61diff context; not whole01b4 tree measurement or full/native acceptance. Dependencies include explicitly recorded reused shared cache, not independent fresh build claim. No extra cleanup or compiler/timeout invalidity counted K.",
+  "originalsPreserved": {
+    "bound4": "bound-7511556b-4/runs/approved-run/baseline-1",
+    "verdict": "COMPILE_ERROR/E0433 SendSeam not imported",
+    "audit": "INVALID",
+    "tests_started": false,
+    "not_red_not_k": true
+  },
+  "privateBinaryRetention": "Actual frozen executables/.d/fingerprints remain in source55 .metrics; do not remove source WT before preserving them",
+  "originalSiteCountIncrement": 2,
+  "nextOriginalLedgerKilled": 34,
+  "probeStillUnmeasured": true
+}

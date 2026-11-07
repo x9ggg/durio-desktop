@@ -1,0 +1,32 @@
+{
+  "head": "65a0e442ef594fe7a3aa66854acbb7277332b2c2",
+  "tree": "5fde3774a035c98085faf27bcd026665fd8e2b00",
+  "parents": [
+    "fa48e11ca101ab6e69629c8dd312fbbc9935c96f",
+    "f8eeb577abde43994b8e2d42521a35025f3aabd7"
+  ],
+  "hook": {
+    "stream": "stderr",
+    "result": {
+      "status": "SKIP",
+      "documents": {
+        "status": "SKIP",
+        "checked": [],
+        "failed": [],
+        "excluded": [
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/CHECKPOINT-01b4ce0d-20261107.md",
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/archive-validation-01b4ce0d-1/README.md",
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-1/README.md",
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2/README.md",
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/rebind-01b4ce0d-controller-2/LOG.md",
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/rebind-01b4ce0d-controller-2/README.md",
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/rebind-01b4ce0d-templates/LOG.md",
+          ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/rebind-01b4ce0d-templates/README.md"
+        ]
+      },
+      "checks": "no maintained content to check"
+    }
+  },
+  "incoming_count": 255,
+  "index_matches_prediction": true
+}

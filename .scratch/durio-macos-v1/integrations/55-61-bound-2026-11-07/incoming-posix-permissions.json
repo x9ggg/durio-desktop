@@ -1,0 +1,216 @@
+{
+  "note": "Git tracks executable mode only; ordinary merge created these non-executable files as 0644. Copied source POSIX 0600 on the INT archive copies only. No bytes, Git modes, source files, runtime, or shared target changed. Full POSIX permissions are not encoded by Git history. Initial strict physical-mode assertion stopped before recording a successful final verification; corrected by this scoped copy.",
+  "copied_count": 30,
+  "entries": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4/runs/approved-run/baseline-1/plan.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "d5fd7d20018148440862d066f38800b7ad648f1b29f390af80eff85beaa367b0"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4/runs/approved-run/baseline-1/receipt.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "4372e6e4757e82a21edfa3c4bb47582d6369f169daf037985e78e50c62ac6bab"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4/runs/approved-run/baseline-1/stderr.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "c4dda225bd69eefb3455c890b8720f09d4bb9c751da9ab0d336df1ec5e40c530"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4/runs/approved-run/baseline-1/stdout.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "fc81db08a3ce184a67edd940602e4efab548887bad5915f35494be1933663543"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66-1/plan.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "7b132acb3bc6d688b607fcf976df3220079e91c74a59e90ced97d52433582b5a"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66-1/receipt.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "a8f249c8a6af26af90646abffeac929e11d9ebd6815e786c69c83307d77f4b95"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66-1/stderr.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "df4bce0b9c0edf4b6816284d01b0c63bb88e3f0dbfcdc7efe0b15e3ac6fe5db5"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66-1/stdout.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "7b49959c36109af4cf7b7c8ca4ec5ce450d32832634777bc468edff139ef9785"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66.comparison.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "6fde209a5423fe1e8b07b5b2a6a0888bf04169542404cf4785ba39c1b2c7d608"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/baseline-1/plan.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "d5fd7d20018148440862d066f38800b7ad648f1b29f390af80eff85beaa367b0"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/baseline-1/receipt.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "eb519c919ac783374cc934b8790cabed5cb7c8207aa048d4a13d806d759c1cac"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/baseline-1/stderr.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "4d7f684b4923f4107b4461a35a349e51cdb5038974ee2b1bff0b1a4d7cbd51e7"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/baseline-1/stdout.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "9d718ea7e3bda37e351f49e5ab9c09313cc2d459d812881c9675adb6e80863a5"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/restored-a66-1/plan.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "d5fd7d20018148440862d066f38800b7ad648f1b29f390af80eff85beaa367b0"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/restored-a66-1/receipt.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "098eb0dea6c6c8f4d982decd803f6aa08ee68052029f526d84f3999b3f709553"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/restored-a66-1/stderr.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "4e1a8aae2ee285876cf0ecfa9e75cbb8a42c9a5327ad14016e456c73268fdc98"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/restored-a66-1/stdout.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "ab49c506178a941104556afd5d60a2753a7ea328e2fbf51d697cb9de8c8db584"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79-1/plan.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "d8d8e7aed7a76ac3609ac228281e56b2f2b16f804402eb7e5a930feb4402804b"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79-1/receipt.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "ea5f4b8a45d6dbcc9160eb8c42b72ae7eb963e4a6226d71a76d70c2ce3acb5da"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79-1/stderr.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "df4bce0b9c0edf4b6816284d01b0c63bb88e3f0dbfcdc7efe0b15e3ac6fe5db5"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79-1/stdout.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "dcfa1df1314ee46ec4180325456ddc859b147b7984723dbe8e3da948f4048297"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79.comparison.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "712b88c06b71288894b1232678798cb70f9e62fa4038a2a2c0d27aead53543ed"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/baseline-1/plan.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "657235b9c5735c8d84a601b1a4aaa3d0a8b7d8aa0bf3f8289dd7326945be0035"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/baseline-1/receipt.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "61c008bd9684b209b0b3c244bd9147b74e13145e73693a4c2544dbba9f56e578"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/baseline-1/stderr.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "61ae239ef3ce0003952b1c011ec09d4e01d6a6857c84d356a93454643bf8e983"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/baseline-1/stdout.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "a5391e94511b0f5293989bdc8161d4896291880889870cabd01f30d0415f105a"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/restored-a79-1/plan.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "657235b9c5735c8d84a601b1a4aaa3d0a8b7d8aa0bf3f8289dd7326945be0035"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/restored-a79-1/receipt.json",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "66420060012ee5cbe62ae45bbf34d4df1fc5cb2792599ec6706339d82edab17f"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/restored-a79-1/stderr.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "4e1a8aae2ee285876cf0ecfa9e75cbb8a42c9a5327ad14016e456c73268fdc98"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/restored-a79-1/stdout.txt",
+      "git_mode": "100644",
+      "checkout_posix_mode": "0o644",
+      "source_and_INT_posix_mode": "0o600",
+      "sha256": "59cffc1f2c2cf6211df49b60a2cc79b8fe24a7d56b6e9194cb9294ebca408a97"
+    }
+  ]
+}

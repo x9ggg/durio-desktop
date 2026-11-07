@@ -1,0 +1,91 @@
+{
+  "55": {
+    "state": "TWO_FINITE_POINTS_KILLED_WITH_RESTORATION_AND_NORMAL_RESOURCE_PROOF",
+    "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+    "actual_receipt_head": "1927b9d409334eea1315411401b172ce4e8f8b16",
+    "first_invalid_preserved": {
+      "bound4": "bound-7511556b-4/runs/approved-run/baseline-1",
+      "verdict": "COMPILE_ERROR/E0433 SendSeam not imported",
+      "audit": "INVALID",
+      "tests_started": false,
+      "not_red_not_k": true
+    },
+    "default_deny_after_release": {
+      "runtime_authorized": false,
+      "exclusive_target_window": false,
+      "authorized_fqns": [],
+      "authorized_variants": [],
+      "refusal_exit": 125
+    },
+    "third_point": {
+      "id": "p01",
+      "legacy_ordinal": 1,
+      "state": "NOT_VALIDLY_MEASURED_NOT_RUN_NOT_K",
+      "direction": "future separate Tokio bind→into_std structural review; no product change in this tree"
+    },
+    "evidence_limit": "Narrow751 a66/a79 source binding only, retained by root-reviewed final61diff context; not whole01b4 tree measurement or full/native acceptance. Dependencies include explicitly recorded reused shared cache, not independent fresh build claim. No extra cleanup or compiler/timeout invalidity counted K."
+  },
+  "55_six_stages": [
+    {
+      "case": "approved-run",
+      "stage": "baseline",
+      "verdict": "PASS",
+      "signals_sent": 0,
+      "normal_release": true
+    },
+    {
+      "case": "approved-run",
+      "stage": "a66",
+      "verdict": "TEST_FAILED",
+      "signals_sent": 0,
+      "normal_release": true
+    },
+    {
+      "case": "approved-run",
+      "stage": "restored-a66",
+      "verdict": "PASS",
+      "signals_sent": 0,
+      "normal_release": true
+    },
+    {
+      "case": "missing-node",
+      "stage": "baseline",
+      "verdict": "PASS",
+      "signals_sent": 0,
+      "normal_release": true
+    },
+    {
+      "case": "missing-node",
+      "stage": "a79",
+      "verdict": "TEST_FAILED",
+      "signals_sent": 0,
+      "normal_release": true
+    },
+    {
+      "case": "missing-node",
+      "stage": "restored-a79",
+      "verdict": "PASS",
+      "signals_sent": 0,
+      "normal_release": true
+    }
+  ],
+  "61_checkpoint": {
+    "product_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+    "active_points": 19,
+    "exact_fqns": 11,
+    "plans": 49,
+    "compiler_identity": null,
+    "runtime_authorized": false,
+    "tests_executed": 0,
+    "new_K_S_compile_INVALID": 0
+  },
+  "61_pre_commit_worker_head": null,
+  "61_pre_commit_remaining": [
+    "normal archive commit and source-only seal",
+    "root exact-group sole lease",
+    "fresh source/runtime/tools/env/no-injection validation",
+    ">=4GiB new build resource gate",
+    "actual compiler artifact and normal finite resource audit"
+  ],
+  "note": "Read only archived JSON. Did not execute a controller, fixture, runtime audit, Rust, or shared target operation; pre-commit null worker_head and activation constraints are preserved."
+}
