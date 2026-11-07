@@ -336,13 +336,15 @@ impl Host {
             Err(error) => return Err(fail_run_startup(&supervisors, gateway, error).await),
         };
         crate::diagnostics::maintain_retention(&area);
+        let writes = runs.writes();
         Ok(Launched::Ready(Box::new(Self {
             lifecycle,
             startup,
             area,
-            editor: Arc::new(Editor::new(workbench.clone())),
+            editor: Arc::new(Editor::new(workbench.clone(), writes.clone())),
             project: Arc::new(ProjectFiles::new(
                 workbench.clone(),
+                writes.clone(),
                 Box::new(|path| durio_platform::current().move_to_trash(path)),
             )),
             buffers,
@@ -357,7 +359,7 @@ impl Host {
                 restore_parts.0,
                 restore_parts.1,
                 restore_parts.2,
-                runs.writes(),
+                writes,
             )),
             runs,
             terminals,

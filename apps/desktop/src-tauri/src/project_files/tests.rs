@@ -68,7 +68,7 @@ fn bare() -> Fx {
         ws,
         trash,
         trash_fails,
-        files: ProjectFiles::new(workbench.clone(), move_to_trash),
+        files: ProjectFiles::new(workbench.clone(), WriteCoordinator::new(), move_to_trash),
         workbench,
     }
 }

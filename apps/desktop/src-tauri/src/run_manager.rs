@@ -83,7 +83,7 @@ use crate::toolchain::Toolchain;
 use crate::turn_context;
 use crate::verification;
 use crate::workspace_files::RegisteredRoot;
-use crate::write_lease::{WriteCoordinator, WriteLease, WriteScope};
+use crate::write_lease::{DiskPhaseLease, WriteCoordinator, WriteLease, WriteScope};
 
 /// 等待中继记下提出该工具调用的响应的上限。
 const PROPOSAL_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
@@ -2575,13 +2575,17 @@ impl RunManager {
             let _ = self.not_started(key, tool_call_id, redactor, format!("{detail}，命令未执行"));
             self.refuse_for_gap(run_id, &detail)
         };
+        let scan = self
+            .wait_for_baseline_scan(key, scope)
+            .await
+            .map_err(|why| self.not_started(key, tool_call_id, redactor, why))?;
         let batch = self
             .store()
             .and_then(|mut s| s.begin_change_batch(run_id).map_err(|e| e.to_string()))
             .map_err(|e| unrecorded(format!("Change Batch 登记失败：{e}")))?;
         self.changed(run_id);
         let captured = self
-            .capture_baseline(scope, redactor)
+            .capture_baseline(scope, redactor, scan)
             .await
             .map_err(|e| unrecorded(format!("写入前基线内容保存失败：{e}")))?;
         self.store()
@@ -2602,10 +2606,24 @@ impl RunManager {
         Err(self.not_started(key, tool_call_id, redactor, detail))
     }
 
+    async fn wait_for_baseline_scan(
+        &self,
+        key: &ToolKey,
+        scope: &WriteScope,
+    ) -> Result<DiskPhaseLease, String> {
+        let _parked = Parked::new(self, key);
+        tokio::select! {
+            biased;
+            why = self.until_halted(key) => Err(why),
+            scan = self.writes.protect_baseline(scope) => Ok(scan),
+        }
+    }
+
     async fn capture_baseline(
         &self,
         scope: &WriteScope,
         redactor: &Redactor,
+        scan: DiskPhaseLease,
     ) -> std::io::Result<baseline::Capture> {
         let (root, secrets, blobs) = (
             scope.registered_root(),
@@ -2615,6 +2633,8 @@ impl RunManager {
         #[cfg(test)]
         let after_read = self.baseline_after_read.get().cloned();
         self.blocking_work("写入前基线捕获", move || {
+            // 即使异步等待者退出，磁盘扫描仍由阻塞任务持有此阶段，直到最后一次核对结束。
+            let _scan = scan;
             baseline::capture_workspace(&root, &secrets, &blobs, &|_path| {
                 #[cfg(test)]
                 if let Some(after_read) = &after_read {

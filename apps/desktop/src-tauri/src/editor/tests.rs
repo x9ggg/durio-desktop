@@ -67,7 +67,7 @@ fn bare() -> Fx {
         area,
         outside,
         ws,
-        editor: Editor::new(workbench.clone()),
+        editor: Editor::new(workbench.clone(), WriteCoordinator::new()),
         workbench,
         buffers,
     }

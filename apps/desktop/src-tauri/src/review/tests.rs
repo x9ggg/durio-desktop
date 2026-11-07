@@ -146,7 +146,7 @@ pub(crate) async fn fx() -> Fx {
         _base: base,
         ws,
         outside,
-        editor: Editor::new(workbench),
+        editor: Editor::new(workbench, crate::write_lease::WriteCoordinator::new()),
         review: Review::new(store.clone(), blobs.clone()),
         store,
         blobs,

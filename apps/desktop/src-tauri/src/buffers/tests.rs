@@ -56,7 +56,10 @@ async fn host_on(root: PathBuf, base: Option<tempfile::TempDir>, area: AppDataAr
         _base: base,
         ws,
         workspace_id: view.workspace.id,
-        editor: Editor::new(workbench.clone()),
+        editor: Editor::new(
+            workbench.clone(),
+            crate::write_lease::WriteCoordinator::new(),
+        ),
         workbench,
         buffers,
         events,

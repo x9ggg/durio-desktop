@@ -24,6 +24,7 @@ use ignore::{DirEntry, WalkBuilder};
 use crate::editor::unreadable;
 use crate::store::CoreStore;
 use crate::workspace::{Workbench, access_problem};
+use crate::write_lease::WriteCoordinator;
 
 mod search;
 
@@ -55,12 +56,17 @@ const DEFAULT_EXCLUDED: &str = "node_modules";
 
 pub struct ProjectFiles {
     workbench: Arc<Workbench>,
+    writes: Arc<WriteCoordinator>,
     trash: Trash,
 }
 
 impl ProjectFiles {
-    pub fn new(workbench: Arc<Workbench>, trash: Trash) -> Self {
-        Self { workbench, trash }
+    pub fn new(workbench: Arc<Workbench>, writes: Arc<WriteCoordinator>, trash: Trash) -> Self {
+        Self {
+            workbench,
+            writes,
+            trash,
+        }
     }
 
     /// 列出目录 `path`（相对根目录，空串为根目录）的一层。`Err` 只表示核心库读取失败。
@@ -113,8 +119,8 @@ impl ProjectFiles {
 
     /// 执行一次用户文件操作。只有返回 `Done` 时磁盘有变化。`Err` 只表示核心库读取失败。
     pub fn perform(&self, operation: &FileOperation) -> Result<FileOperationOutcome, String> {
-        let workspace = match self.workbench.usable()? {
-            Ok(workspace) => workspace,
+        let (workspace, _publication) = match self.workbench.begin_publication(&self.writes)? {
+            Ok(writable) => writable,
             Err(reason) => return Ok(FileOperationOutcome::Refused { reason }),
         };
         let root = PathBuf::from(&workspace.root_path);

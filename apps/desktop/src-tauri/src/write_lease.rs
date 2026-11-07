@@ -1,12 +1,11 @@
 //! Workspace 写入归属（票 09、票 10、票 53）：实际写入范围重叠的受管写入串行，按申请顺序（FIFO）取得。
 //!
-//! 归属以租约表示：持有 [`WriteLease`] 即持有该范围的写入归属，丢弃即释放并唤醒排队者；等待中的申请被丢弃
-//! （例如 Run 已停止）时退出队列，不占位。只协调 durio 受管的写入者（Agent 的工具与命令，以及之后的恢复等
-//! 宿主写入）；用户与外部程序的并发写入不受它约束，它也不是 OS 文件锁。
+//! [`WriteLease`] 协调 Agent 与 Restore 的写入归属。编辑器和文件树的用户磁盘操作只与首次基线扫描互斥，
+//! 可以在其余 Run 期间正常进行。各阶段丢弃即退出并唤醒等待者。外部程序的写入不受此协调约束。
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 
 use durio_platform::DirectoryIdentity;
 
@@ -53,6 +52,9 @@ struct Queue {
     held: BTreeMap<u64, WriteScope>,
     /// 等待中的申请，按申请序号（即申请顺序）。
     waiting: BTreeMap<u64, WriteScope>,
+    publishing: BTreeMap<u64, WriteScope>,
+    /// 等待已有用户写入的扫描也在这里，新的重叠发布等扫描退出。
+    capturing: BTreeMap<u64, WriteScope>,
 }
 
 impl Queue {
@@ -62,13 +64,38 @@ impl Queue {
         let clear = |other: &WriteScope| !scope.overlaps(other);
         self.held.values().all(clear) && self.waiting.range(..id).map(|(_, s)| s).all(clear)
     }
+
+    fn next_id(&mut self) -> u64 {
+        let id = self.next;
+        self.next += 1;
+        id
+    }
+}
+
+#[derive(Clone, Copy)]
+enum DiskPhase {
+    Publication,
+    Capture,
+}
+
+impl DiskPhase {
+    fn scopes(self, queue: &mut Queue) -> &mut BTreeMap<u64, WriteScope> {
+        match self {
+            Self::Publication => &mut queue.publishing,
+            Self::Capture => &mut queue.capturing,
+        }
+    }
 }
 
 /// 写入归属的唯一协调者。宿主内所有受管写入者共用一个实例。
 pub struct WriteCoordinator {
     queue: Mutex<Queue>,
-    /// 有归属释放或申请退出时变化；等待者据此重新核对。
+    /// 归属释放、申请退出或用户写入结束时，异步等待者重新核对。
     changed: watch::Sender<()>,
+    /// 在阻塞线程执行的用户磁盘操作等待重叠的扫描退出。
+    publication_ready: Condvar,
+    #[cfg(test)]
+    pub(crate) capture_waiting_for_publication: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>>,
 }
 
 impl WriteCoordinator {
@@ -76,6 +103,9 @@ impl WriteCoordinator {
         Arc::new(Self {
             queue: Mutex::default(),
             changed: watch::channel(()).0,
+            publication_ready: Condvar::new(),
+            #[cfg(test)]
+            capture_waiting_for_publication: Default::default(),
         })
     }
 
@@ -99,10 +129,61 @@ impl WriteCoordinator {
         }
     }
 
+    /// 用户磁盘操作在阻塞线程取得。与其他用户操作并行，仅等待已申请的重叠基线扫描。
+    pub(crate) fn publish(self: &Arc<Self>, scope: WriteScope) -> DiskPhaseLease {
+        let mut queue = unpoisoned(&self.queue);
+        while queue.capturing.values().any(|other| scope.overlaps(other)) {
+            queue = self
+                .publication_ready
+                .wait(queue)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+        }
+        self.enter_disk_phase(&mut queue, scope, DiskPhase::Publication)
+    }
+
+    /// 已有 Run 写入归属时取得扫描阶段。先阻止后来的发布，再等在途用户写入完成。
+    pub(crate) async fn protect_baseline(self: &Arc<Self>, scope: &WriteScope) -> DiskPhaseLease {
+        let mut changed = self.changed.subscribe();
+        let lease = self.enter_disk_phase(
+            &mut unpoisoned(&self.queue),
+            scope.clone(),
+            DiskPhase::Capture,
+        );
+        while self.has_publication(scope) {
+            #[cfg(test)]
+            if let Some(waiting) = self.capture_waiting_for_publication.get() {
+                waiting();
+            }
+            let _ = changed.changed().await;
+        }
+        lease
+    }
+
+    fn has_publication(&self, scope: &WriteScope) -> bool {
+        unpoisoned(&self.queue)
+            .publishing
+            .values()
+            .any(|other| scope.overlaps(other))
+    }
+
+    fn enter_disk_phase(
+        self: &Arc<Self>,
+        queue: &mut Queue,
+        scope: WriteScope,
+        phase: DiskPhase,
+    ) -> DiskPhaseLease {
+        let id = queue.next_id();
+        phase.scopes(queue).insert(id, scope);
+        DiskPhaseLease {
+            coordinator: self.clone(),
+            id,
+            phase,
+        }
+    }
+
     fn enqueue(self: &Arc<Self>, scope: WriteScope) -> Ticket {
         let mut queue = unpoisoned(&self.queue);
-        let id = queue.next;
-        queue.next += 1;
+        let id = queue.next_id();
         queue.waiting.insert(id, scope);
         Ticket {
             coordinator: self.clone(),
@@ -169,6 +250,26 @@ impl std::fmt::Debug for WriteLease {
 impl Drop for WriteLease {
     fn drop(&mut self) {
         self.coordinator.leave(self.id, true);
+    }
+}
+
+/// 只在用户操作或实际捕获进行时持有。取消等待也会移出扫描阶段。
+pub(crate) struct DiskPhaseLease {
+    coordinator: Arc<WriteCoordinator>,
+    id: u64,
+    phase: DiskPhase,
+}
+
+impl Drop for DiskPhaseLease {
+    fn drop(&mut self) {
+        let coordinator = &self.coordinator;
+        self.phase
+            .scopes(&mut unpoisoned(&coordinator.queue))
+            .remove(&self.id);
+        match self.phase {
+            DiskPhase::Publication => coordinator.changed.send_replace(()),
+            DiskPhase::Capture => coordinator.publication_ready.notify_all(),
+        }
     }
 }
 

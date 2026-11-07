@@ -625,10 +625,7 @@ async fn an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft() {
 
     let fx = fx().await;
     fx.buffers.bind_editor();
-    let editor = crate::editor::Editor::new(Arc::new(crate::workspace::Workbench::new(
-        fx.store.clone(),
-        crate::workspace::ProtectedDirs::new(&fx.data.join("synthetic-account-home"), &fx.data),
-    )));
+    let editor = fx.file_editor();
     let OpenFile::Opened { file } = editor.open("durio-marker.txt", false).unwrap() else {
         panic!("fixture INVALID: the workspace marker must open");
     };
@@ -1014,13 +1011,16 @@ async fn a_clean_editor_handoff_orders_typing_after_the_pi_write() {
 
 impl Fx {
     fn file_editor(&self) -> crate::editor::Editor {
-        crate::editor::Editor::new(Arc::new(crate::workspace::Workbench::new(
-            self.store.clone(),
-            crate::workspace::ProtectedDirs::new(
-                &self.data.join("synthetic-account-home"),
-                &self.data,
-            ),
-        )))
+        crate::editor::Editor::new(
+            Arc::new(crate::workspace::Workbench::new(
+                self.store.clone(),
+                crate::workspace::ProtectedDirs::new(
+                    &self.data.join("synthetic-account-home"),
+                    &self.data,
+                ),
+            )),
+            self.manager.writes(),
+        )
     }
 }
 
@@ -1030,16 +1030,28 @@ async fn save_as_from_editor(
     frontend: &mut crate::test_support::editor_bridge::EditorBridge,
     path: &str,
 ) -> serde_json::Value {
-    use serde_json::json;
-
-    let outgoing = frontend
-        .invoke(json!({ "kind": "startSaveAs", "path": path }))
-        .await;
-    let request: durio_protocol::app::SaveAs =
-        serde_json::from_value(outgoing["outgoing"][0]["request"].clone()).unwrap();
+    let request = start_save_as(frontend, path).await;
     let result = editor.save_as(&request, &fx.buffers).unwrap();
+    finish_save_as(fx, frontend, result).await
+}
+
+async fn start_save_as(
+    frontend: &mut crate::test_support::editor_bridge::EditorBridge,
+    path: &str,
+) -> durio_protocol::app::SaveAs {
+    let outgoing = frontend
+        .invoke(serde_json::json!({ "kind": "startSaveAs", "path": path }))
+        .await;
+    serde_json::from_value(outgoing["outgoing"][0]["request"].clone()).unwrap()
+}
+
+async fn finish_save_as(
+    fx: &Fx,
+    frontend: &mut crate::test_support::editor_bridge::EditorBridge,
+    result: durio_protocol::app::SaveAsOutcome,
+) -> serde_json::Value {
     let returned = frontend
-        .invoke(json!({ "kind": "finishSaveAs", "result": result }))
+        .invoke(serde_json::json!({ "kind": "finishSaveAs", "result": result }))
         .await;
     if let Some(drop) = returned["outgoing"].as_array().unwrap().first() {
         assert_eq!(drop["kind"], "drop");
@@ -1051,6 +1063,196 @@ async fn save_as_from_editor(
             .unwrap();
     }
     returned
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_save_as_in_an_overlapping_workspace_is_complete_in_the_first_pi_baseline_and_survives_restore()
+ {
+    use crate::test_support::editor_bridge::EditorBridge;
+    use durio_protocol::app::{
+        AcceptScope, CheckFile, ConflictChoice, EditorProbeAnswer, OpenFile, RestoreChanges,
+        RestoreOutcome, RestoreState, SaveAsOutcome,
+    };
+    use serde_json::json;
+
+    const USER_TEXT: &str = "USER_SAVED_IN_NESTED_WORKSPACE\n";
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    let nested = fx.workspace.join("notes");
+    std::fs::create_dir(&nested).unwrap();
+    std::fs::write(nested.join("source.txt"), "ON_DISK\n").unwrap();
+    let nested_id = fx
+        .store
+        .lock()
+        .unwrap()
+        .register_workspace(nested.to_str().unwrap())
+        .unwrap()
+        .id;
+    assert_ne!(nested_id, fx.workspace_id);
+
+    let editor = Arc::new(fx.file_editor());
+    let OpenFile::Opened { file } = editor.open("source.txt", false).unwrap() else {
+        panic!("fixture INVALID: source must open in the nested Workspace");
+    };
+    let mut frontend = EditorBridge::start(&nested_id, &file);
+    frontend.edit_without_a_draft(USER_TEXT).await;
+    let flush = frontend.invoke(json!({ "kind": "flushDrafts" })).await;
+    let draft: BufferDraft = serde_json::from_value(flush["outgoing"][0]["draft"].clone()).unwrap();
+    fx.buffers.put_draft(&draft).unwrap();
+    std::fs::write(&file.target, "EXTERNAL_EDIT\n").unwrap();
+    let disk = editor.check(&CheckFile {
+        path: file.path.clone(),
+        target: file.target.clone(),
+    });
+    frontend
+        .invoke(json!({ "kind": "diskChanged", "disk": disk }))
+        .await;
+
+    let (created, at_create) = tokio::sync::oneshot::channel();
+    let (publish, publish_allowed) = std::sync::mpsc::channel();
+    let save_gate = Mutex::new(Some((created, publish_allowed)));
+    assert!(
+        editor
+            .save_as_created
+            .set(Box::new(move |path| {
+                let (created, allowed) = save_gate.lock().unwrap().take().unwrap();
+                created
+                    .send(std::fs::metadata(path).unwrap().len())
+                    .unwrap();
+                allowed
+                    .recv_timeout(Duration::from_secs(20))
+                    .expect("fixture INVALID: Save As was not released");
+            }))
+            .is_ok()
+    );
+    let (captured, mut at_capture) = tokio::sync::oneshot::channel();
+    let (handoff, handoff_allowed) = std::sync::mpsc::channel();
+    let capture_gate = Mutex::new(Some((captured, handoff_allowed)));
+    assert!(
+        fx.manager
+            .file_baseline_captured
+            .set(Box::new(move |_| {
+                let (captured, allowed) = capture_gate.lock().unwrap().take().unwrap();
+                captured.send(()).unwrap();
+                tokio::task::block_in_place(|| allowed.recv_timeout(Duration::from_secs(20)))
+                    .expect("fixture INVALID: the actual capture was not released");
+            }))
+            .is_ok()
+    );
+    let (waiting, at_wait) = tokio::sync::oneshot::channel();
+    let waiting = Mutex::new(Some(waiting));
+    assert!(
+        fx.manager
+            .writes()
+            .capture_waiting_for_publication
+            .set(Box::new(move || {
+                if let Some(waiting) = waiting.lock().unwrap().take() {
+                    waiting.send(()).unwrap();
+                }
+            }))
+            .is_ok()
+    );
+
+    let request = start_save_as(&mut frontend, "saved.txt").await;
+    let (saving_editor, buffers) = (editor.clone(), fx.buffers.clone());
+    let save = tokio::task::spawn_blocking(move || saving_editor.save_as(&request, &buffers));
+    assert_eq!(
+        tokio::time::timeout(Duration::from_secs(5), at_create)
+            .await
+            .expect("fixture INVALID: Save As did not create the real file")
+            .unwrap(),
+        0,
+        "fixture INVALID: Save As must stop before writing the user bytes"
+    );
+    let held = fx.buffers.recover(&nested_id, &editor).unwrap();
+    assert_eq!(held[0].target, file.target);
+
+    let run = fx.start("durio-fake:gated-write");
+    for index in 0..2 {
+        assert_eq!(
+            frontend
+                .answer_probe(&fx.buffers, &actual_probe(&fx, index).await)
+                .await,
+            EditorProbeAnswer::Checked { files: vec![] }
+        );
+    }
+    // 旧产品到达实际捕获，新产品先确认正等待已有发布。超时只判夹具无效。
+    let already_captured = tokio::time::timeout(Duration::from_secs(5), async {
+        tokio::select! {
+            captured = &mut at_capture => { captured.unwrap(); true },
+            waiting = at_wait => { waiting.unwrap(); false },
+        }
+    })
+    .await
+    .expect("fixture INVALID: Pi neither captured nor waited for Save As");
+
+    publish.send(()).unwrap();
+    let result = save.await.unwrap().unwrap();
+    assert!(matches!(result, SaveAsOutcome::Saved { .. }), "{result:?}");
+    let saved = finish_save_as(&fx, &mut frontend, result).await;
+    assert_eq!(saved["dirty"], false);
+    assert!(fx.buffers.recover(&nested_id, &editor).unwrap().is_empty());
+    let user_file = nested.join("saved.txt");
+    assert_eq!(std::fs::read_to_string(&user_file).unwrap(), USER_TEXT);
+
+    if !already_captured {
+        tokio::time::timeout(Duration::from_secs(5), at_capture)
+            .await
+            .expect("the actual Pi capture should proceed after Save As")
+            .unwrap();
+    }
+    handoff.send(()).unwrap();
+    let detail = fx.finished(&run.id).await;
+    let [batch] = detail.change_batches.as_slice() else {
+        panic!("fixture INVALID: one actual Pi batch: {detail:?}");
+    };
+    let baseline = fx.baseline_file(batch, "notes/saved.txt");
+    let agent_file = fx.workspace.join("durio-marker.txt");
+    assert_eq!(
+        std::fs::read_to_string(&agent_file).unwrap(),
+        "WRITTEN_BY_DURIO\n"
+    );
+
+    let writes = fx.manager.writes();
+    let settled = writes.acquire(crate::write_lease::WriteScope::new(&fx.workspace, None));
+    drop(
+        tokio::time::timeout(Duration::from_secs(5), settled)
+            .await
+            .expect("fixture INVALID: the actual batch result must settle before Restore"),
+    );
+    let restore = crate::restore::Restore::new(
+        fx.store.clone(),
+        fx.manager.blobs.clone(),
+        fx.buffers.clone(),
+        writes,
+    );
+    let request = RestoreChanges {
+        batch_id: batch.id.clone(),
+        scope: AcceptScope::Batch,
+        paths: vec![],
+        on_conflict: ConflictChoice::HoldBatch,
+    };
+    let restored = tokio::select! {
+        result = restore.restore(&request) => result.unwrap(),
+        gate = frontend.drive_gate(&fx.buffers, || real_gate_events(&fx)) => {
+            panic!("fixture INVALID: restored targets were already saved: {gate:?}")
+        },
+    };
+    let agent_after = std::fs::read_to_string(&agent_file).unwrap();
+    let user_after = std::fs::read(&user_file).unwrap();
+    frontend.close().await;
+    fx.shutdown().await;
+
+    assert!(
+        matches!(restored, RestoreOutcome::Done { ref restore } if restore.state == RestoreState::Restored),
+        "{restored:?}"
+    );
+    assert_eq!(agent_after, "DURIO_WORKSPACE_MARKER\n");
+    assert_eq!(
+        (baseline.as_deref(), user_after.as_slice()),
+        (Some(USER_TEXT.as_bytes()), USER_TEXT.as_bytes()),
+        "an unrelated Save As was adopted before Pi wrote, so its complete user bytes must be in the baseline and survive whole-batch Restore"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1412,10 +1614,7 @@ async fn stopping_a_rechecked_second_write_preserves_the_existing_batch_and_firs
 
     let fx = fx().await;
     fx.buffers.bind_editor();
-    let editor = crate::editor::Editor::new(Arc::new(crate::workspace::Workbench::new(
-        fx.store.clone(),
-        crate::workspace::ProtectedDirs::new(&fx.data.join("synthetic-account-home"), &fx.data),
-    )));
+    let editor = fx.file_editor();
     let OpenFile::Opened { file } = editor.open("durio-marker.txt", false).unwrap() else {
         panic!("fixture INVALID: the workspace marker must open");
     };

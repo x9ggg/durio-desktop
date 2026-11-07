@@ -208,7 +208,7 @@ impl RunManager {
         let Some(editor) = self.check_file_buffer(call, write).await? else {
             return Ok(None);
         };
-        // 交接会等待已开始的保存。持有同一目标直到写入结束，首次基线才能包含交接前的用户保存。
+        // 先完成目标交接，再等待重叠 Workspace 中已开始的用户磁盘发布。
         let capture = match &owner.capturing {
             Some(pending) => Some(
                 self.capture_file_baseline(call, &owner.scope, pending)
@@ -293,8 +293,12 @@ impl RunManager {
         scope: &WriteScope,
         pending: &Unsealed,
     ) -> Result<Capture, ToolExecResult> {
+        let scan = self
+            .wait_for_baseline_scan(call.key, scope)
+            .await
+            .map_err(|why| call.refused(self, why))?;
         let capture = self
-            .capture_baseline(scope, call.redactor)
+            .capture_baseline(scope, call.redactor, scan)
             .await
             .map_err(|e| call.unrecorded(self, &format!("写入前基线内容保存失败：{e}")))?;
         if capture.complete() {

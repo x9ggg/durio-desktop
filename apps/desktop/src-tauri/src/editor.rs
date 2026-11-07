@@ -23,6 +23,7 @@ use crate::buffers::{Buffers, EditorSaveAs};
 use crate::store::{CoreStore, SaveKind};
 use crate::workspace::{Workbench, access_problem as problem};
 use crate::workspace_files::require_version;
+use crate::write_lease::WriteCoordinator;
 
 /// 超过即只读纯文本（票 23 默认值）。
 pub(crate) const EDIT_BYTES: u64 = 20 * 1024 * 1024;
@@ -37,11 +38,22 @@ const UTF16_BE_BOM: &[u8] = b"\xFE\xFF";
 
 pub struct Editor {
     workbench: Arc<Workbench>,
+    writes: Arc<WriteCoordinator>,
+    #[cfg(test)]
+    pub(crate) save_as_created: std::sync::OnceLock<SaveAsCreated>,
 }
 
+#[cfg(test)]
+type SaveAsCreated = Box<dyn Fn(&Path) + Send + Sync>;
+
 impl Editor {
-    pub fn new(workbench: Arc<Workbench>) -> Self {
-        Self { workbench }
+    pub fn new(workbench: Arc<Workbench>, writes: Arc<WriteCoordinator>) -> Self {
+        Self {
+            workbench,
+            writes,
+            #[cfg(test)]
+            save_as_created: Default::default(),
+        }
     }
 
     /// 打开 `path`：相对路径从当前 Workspace 根目录算起，绝对路径可以在 Workspace 之外（只读）。
@@ -108,10 +120,11 @@ impl Editor {
     /// 保存一个编辑缓冲（见模块说明）。只有返回 `Saved` 时写入了内容。写入前登记意图、之后记录实际结果
     /// （票 51）；登记失败时不写入。`Err` 只表示核心库读取失败。
     pub fn save(&self, request: &SaveFile) -> Result<SaveOutcome, String> {
-        let root = match self.workbench.root()? {
-            Ok(root) => root,
+        let (workspace, _publication) = match self.workbench.begin_publication(&self.writes)? {
+            Ok(writable) => writable,
             Err(reason) => return Ok(SaveOutcome::Refused { reason }),
         };
+        let root = Path::new(&workspace.root_path);
         let attempt = Attempt {
             kind: SaveKind::Save,
             path: &request.path,
@@ -120,7 +133,7 @@ impl Editor {
         };
         Ok(self
             .recorded(attempt, || {
-                let outcome = self.save_in(&root, request);
+                let outcome = self.save_in(root, request);
                 let written = match &outcome {
                     SaveOutcome::Saved { version } => Some(version.sha256.clone()),
                     _ => None,
@@ -244,12 +257,13 @@ impl Editor {
     /// 另存为（票 51）：在当前 Workspace 内新建 `request.path` 并写入缓冲，不覆盖已有文件。
     /// 写入前登记意图、写入后记录结果；登记失败时不写入。`Err` 只表示核心库读取失败。
     pub fn save_as(&self, request: &SaveAs, buffers: &Buffers) -> Result<SaveAsOutcome, String> {
-        let root = match self.workbench.root()? {
-            Ok(root) => root,
+        let (workspace, _publication) = match self.workbench.begin_publication(&self.writes)? {
+            Ok(writable) => writable,
             Err(reason) => return Ok(SaveAsOutcome::Refused { reason }),
         };
+        let root = Path::new(&workspace.root_path);
         let joined = root.join(&request.path);
-        let target = self.new_target(&root, &joined, request);
+        let target = self.new_target(root, &joined, request);
         let reservation = target
             .as_ref()
             .ok()
@@ -263,9 +277,7 @@ impl Editor {
         Ok(self
             .recorded(attempt, || {
                 let outcome = match (target, &reservation) {
-                    (Ok(real), Some(reservation)) => {
-                        self.create(&root, &real, request, reservation)
-                    }
+                    (Ok(real), Some(reservation)) => self.create(root, &real, request, reservation),
                     (Ok(real), None) => SaveAsOutcome::Busy {
                         path: real.display().to_string(),
                     },
@@ -295,6 +307,8 @@ impl Editor {
             real,
             &encode(&request.text, request.encoding, request.eol),
             reservation,
+            #[cfg(test)]
+            self.save_as_created.get(),
         ) {
             Ok(NewFile::Written) => {}
             Ok(NewFile::Busy) => return SaveAsOutcome::Busy { path: shown },
@@ -420,11 +434,20 @@ fn write_in_place(real: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 /// 新建文件并写入全部内容后落盘；目标已存在时失败（`AlreadyExists`），不覆盖。
-fn write_new(real: &Path, bytes: &[u8], reservation: &EditorSaveAs<'_>) -> io::Result<NewFile> {
+fn write_new(
+    real: &Path,
+    bytes: &[u8],
+    reservation: &EditorSaveAs<'_>,
+    #[cfg(test)] created: Option<&SaveAsCreated>,
+) -> io::Result<NewFile> {
     let mut file = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(real)?;
+    #[cfg(test)]
+    if let Some(created) = created {
+        created(real);
+    }
     let opened = rustix::fs::fstat(&file)?;
     // 缺失的叶名可能是同一目标的别名。以刚创建的对象确认，冲突时只清理仍完好的空占位。
     if reservation.conflicts_after_create(&opened) {

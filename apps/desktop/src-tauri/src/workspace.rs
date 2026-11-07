@@ -14,6 +14,7 @@ use durio_protocol::app::{
 };
 
 use crate::store::CoreStore;
+use crate::write_lease::{DiskPhaseLease, WriteCoordinator, WriteScope};
 
 /// 不能作为 Workspace 根目录、也不能被 Workspace 包含的位置：用户主目录与宿主控制数据。
 /// 都按解析链接后的真实路径保存，才能与被核对的真实路径比较。
@@ -313,35 +314,59 @@ impl Workbench {
             .map_err(|e| format!("读取已登记的 Workspace 失败：{e}"))
     }
 
-    /// 当前 Workspace，其目录此刻可用时；没有当前 Workspace 或目录不可用时为拒绝原因。编辑器与文件树
-    /// 都按它决定能否读写（票 50、票 52）。
-    pub fn usable(&self) -> Result<Result<Workspace, FileRefusal>, String> {
-        Ok(match self.current()? {
-            None => Err(FileRefusal::NoWorkspace),
-            Some(WorkspaceView {
-                directory: DirectoryState::Unavailable { problem },
-                ..
-            }) => Err(FileRefusal::WorkspaceUnavailable { problem }),
-            Some(view) => Ok(view.workspace),
-        })
+    /// 将一次用户磁盘操作绑定到当前登记。等已有的基线扫描结束，再核对仍是登记的目录。
+    pub(crate) fn begin_publication(
+        &self,
+        writes: &Arc<WriteCoordinator>,
+    ) -> Result<Result<(Workspace, DiskPhaseLease), FileRefusal>, String> {
+        let Some((workspace, recorded)) = self.current_registration()? else {
+            return Ok(Err(FileRefusal::NoWorkspace));
+        };
+        let publication = writes.publish(WriteScope::new(&workspace.root_path, recorded));
+        Ok(
+            available(workspace_view(workspace, recorded))
+                .map(|workspace| (workspace, publication)),
+        )
     }
 
     /// 当前 Workspace 的根目录；没有当前 Workspace 或其目录此刻不可用时为拒绝原因。
     pub fn root(&self) -> Result<Result<PathBuf, FileRefusal>, String> {
         Ok(self
-            .usable()?
+            .current()?
+            .ok_or(FileRefusal::NoWorkspace)
+            .and_then(available)
             .map(|workspace| PathBuf::from(workspace.root_path)))
     }
 
     /// 当前 Workspace，以及这次实际读取其目录的结果。
     pub fn current(&self) -> Result<Option<WorkspaceView>, String> {
-        let current = CoreStore::lock(&self.store)?
+        Ok(self
+            .current_registration()?
+            .map(|(workspace, recorded)| workspace_view(workspace, recorded)))
+    }
+
+    fn current_registration(
+        &self,
+    ) -> Result<Option<(Workspace, Option<DirectoryIdentity>)>, String> {
+        CoreStore::lock(&self.store)?
             .current_workspace()
-            .map_err(|e| format!("读取当前 Workspace 失败：{e}"))?;
-        Ok(current.map(|(workspace, recorded)| WorkspaceView {
-            directory: directory_state(&workspace.root_path, recorded),
-            workspace,
-        }))
+            .map_err(|e| format!("读取当前 Workspace 失败：{e}"))
+    }
+}
+
+fn workspace_view(workspace: Workspace, recorded: Option<DirectoryIdentity>) -> WorkspaceView {
+    WorkspaceView {
+        directory: directory_state(&workspace.root_path, recorded),
+        workspace,
+    }
+}
+
+fn available(view: WorkspaceView) -> Result<Workspace, FileRefusal> {
+    match view.directory {
+        DirectoryState::Available { .. } => Ok(view.workspace),
+        DirectoryState::Unavailable { problem } => {
+            Err(FileRefusal::WorkspaceUnavailable { problem })
+        }
     }
 }
 
