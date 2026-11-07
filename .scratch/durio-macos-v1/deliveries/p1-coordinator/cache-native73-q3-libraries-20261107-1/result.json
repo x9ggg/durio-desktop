@@ -1,0 +1,19 @@
+{
+  "finishedAt": "2026-11-07T06:52:22.063794+00:00",
+  "removedFiles": 52,
+  "logicalBytes": 270367034,
+  "outsideBefore": {
+    "entries": 7482,
+    "sha256": "0d316d6cea81aa050ca894bb3bf477884cc1e392f7ba588ea0d798974b77c931"
+  },
+  "outsideAfter": {
+    "entries": 7482,
+    "sha256": "0d316d6cea81aa050ca894bb3bf477884cc1e392f7ba588ea0d798974b77c931"
+  },
+  "outsideEqual": true,
+  "protectedShaFiles": 96,
+  "protectedShaMismatches": [],
+  "freeBefore": 4062355456,
+  "freeAfter": 4332752896,
+  "spaceQualification": "Volume free-space delta includes other activity and APFS sharing; no exclusive physical-reclamation claim."
+}
