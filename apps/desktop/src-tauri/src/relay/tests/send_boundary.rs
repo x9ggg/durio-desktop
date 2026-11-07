@@ -114,6 +114,152 @@ async fn a_saved_rotation_after_the_first_read_changes_the_credential_sent() {
 }
 
 #[tokio::test]
+async fn a_saved_credential_for_a_second_endpoint_cannot_be_sent_to_the_frozen_endpoint() {
+    let mut fx = fx_upstream(FakeUpstream::https_base_url).await;
+    let destination = FakeUpstream::start().await;
+    let (token, previous) = fx.configured_run();
+    assert_eq!(
+        fx.ask(RUN, &token, "admitted at the first endpoint")
+            .await
+            .0,
+        200
+    );
+    let admitted = fx.settled(RUN).await;
+    let config = fx.model.clone();
+    let replacement = ModelSettings {
+        base_url: destination.https_base_url(),
+        ..previous.settings
+    };
+    let first_service = previous.service_id;
+    fx.relay.set_send_seam(
+        SendSeam::AfterCredentialRead,
+        Box::new(move |_| {
+            let saved = save(&config, replacement.clone(), SYNTHETIC_ROTATED_KEY);
+            assert_eq!(saved.service_id, first_service);
+        }),
+    );
+
+    let (blocked, reason) = fx.ask(RUN, &token, "keep the frozen destination").await;
+    let old_posts = fx.upstream.captured().await;
+    let replacement_bearer = format!("Bearer {SYNTHETIC_ROTATED_KEY}");
+    assert!(
+        !old_posts
+            .iter()
+            .any(|post| post["headers"]["authorization"] == replacement_bearer),
+        "the first HTTPS endpoint received the second endpoint's Bearer credential (reply {blocked})",
+    );
+    assert_eq!(
+        old_posts.len(),
+        1,
+        "another request reached the first endpoint after the configured purpose changed",
+    );
+    assert_auth(&old_posts, &[SYNTHETIC_UPSTREAM_KEY], "admitted request");
+    assert_eq!(blocked, 503, "{reason}");
+    assert_eq!(
+        fx.attempts(RUN),
+        admitted,
+        "the refused send has no Attempt"
+    );
+    assert!(
+        destination.captured().await.is_empty(),
+        "the old Run was retargeted"
+    );
+
+    let sources = &fx.relay.shared.deps.sources;
+    let current = fx.store.lock().unwrap().model_settings().unwrap();
+    let model = crate::model_service::select(sources, Ok(current))
+        .service
+        .unwrap()
+        .unwrap();
+    let new_run = "run-after-endpoint-change";
+    fx.run_record(new_run);
+    let new_token = fx.relay.open_run(new_run, model.upstream().clone());
+    assert_eq!(
+        fx.ask(new_run, &new_token, "explicitly saved destination")
+            .await
+            .0,
+        200
+    );
+    assert_auth(
+        &destination.captured().await,
+        &[SYNTHETIC_ROTATED_KEY],
+        "the next Run sends to its newly admitted endpoint",
+    );
+}
+
+#[tokio::test]
+async fn a_credential_written_for_another_endpoint_cannot_pair_with_settings_reopened_after_failure()
+ {
+    let fx = fx_upstream(FakeUpstream::https_base_url).await;
+    let destination = FakeUpstream::start().await;
+    let (token, previous) = fx.configured_run();
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TEMP TRIGGER no_settings BEFORE INSERT ON model_settings
+         BEGIN SELECT RAISE(ABORT, 'synthetic settings write failure'); END;",
+    );
+    let replacement = ModelSettings {
+        base_url: destination.https_base_url(),
+        ..previous.settings.clone()
+    };
+    let save_failed = fx
+        .model
+        .save(replacement.clone(), Some(SYNTHETIC_ROTATED_KEY.into()));
+    assert!(matches!(
+        save_failed,
+        SaveModelSettings::NotSaved {
+            reason: NotSavedReason::Store {
+                credential_written: true,
+                ..
+            }
+        }
+    ));
+    let (blocked, _) = fx.ask(RUN, &token, "settings write failed").await;
+    let sent = fx.upstream.captured().await.len();
+    assert!(fx.relay.close(false).await.is_empty());
+    let (data, credentials) = {
+        let Fx {
+            _data,
+            credentials,
+            store,
+            blobs,
+            relay,
+            model,
+            ..
+        } = fx;
+        drop((store, blobs, relay, model));
+        (_data, credentials)
+    };
+    let area = Arc::new(AppDataArea::reacquire(data.path()).unwrap());
+    let store = Arc::new(Mutex::new(CoreStore::open(area).unwrap().0));
+    let sources = Arc::new(ModelSources::new(
+        Box::new(|_| None),
+        credentials,
+        KEYCHAIN_SERVICE.into(),
+    ));
+    let config = ModelConfig::new(store, sources);
+    let reopened = config.view().unwrap();
+    assert_eq!(reopened.saved, Some(previous));
+    assert!(
+        matches!(
+            reopened.active,
+            durio_protocol::app::ActiveModel::Unusable { .. }
+        ),
+        "reopening made the old endpoint ready with the replacement credential; the old Run got {blocked} and the first endpoint received {sent} requests"
+    );
+    assert_eq!(
+        (blocked, sent),
+        (503, 0),
+        "the open Run also refused the mismatched credential"
+    );
+    assert!(destination.captured().await.is_empty());
+    let recovered = config.save(replacement, None);
+    assert!(
+        matches!(recovered, SaveModelSettings::Saved { view } if matches!(view.active, durio_protocol::app::ActiveModel::Ready { .. })),
+        "an explicit save of the matching endpoint can complete the prior partial save"
+    );
+}
+
+#[tokio::test]
 async fn a_saved_rotation_after_the_retry_read_changes_only_the_retry_credential() {
     let port = closed_port();
     let mut fx = fx_upstream(|_| format!("http://127.0.0.1:{port}/v1")).await;

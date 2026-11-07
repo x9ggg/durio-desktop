@@ -65,7 +65,7 @@ use crate::gateway::{GatewayLink, ToolOutputRead, answer_tool_read, mint_token};
 use crate::model_service::{
     ADAPTER_LIMITS, ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService, ModelSources,
 };
-use crate::redact::{KnownSecrets, Redactor};
+use crate::redact::Redactor;
 use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
 use crate::restore;
 use crate::review;
@@ -239,8 +239,6 @@ pub struct RunManager {
     relay: Relay,
     drive: Mutex<Option<tokio::task::JoinHandle<()>>>,
     gateway: GatewayLink,
-    /// 宿主已知的上游凭证（与中继共用，票 70：轮换后读到的新值也在其中）。
-    secrets: KnownSecrets,
     live: Mutex<HashMap<String, LiveRun>>,
     /// 派发资格（与中继共用）。
     gate: Arc<DispatchGate>,
@@ -701,13 +699,11 @@ impl RunManager {
         let left = recovery::last_records(&deps.store)?;
         let (relay_tx, relay_events) = mpsc::unbounded_channel();
         let gate = Arc::new(DispatchGate::default());
-        let secrets = deps.supervisors.known_secrets();
         let relay = Relay::start(RelayDeps {
             lifecycle: deps.supervisors.lifecycle.clone(),
             store: deps.store.clone(),
             blobs: deps.blobs.clone(),
             sources: deps.model.clone(),
-            secrets: secrets.clone(),
             events: relay_tx,
             halt: {
                 let gate = gate.clone();
@@ -725,7 +721,6 @@ impl RunManager {
             relay,
             drive: Mutex::new(None),
             gateway: deps.gateway,
-            secrets,
             live: Mutex::new(HashMap::new()),
             gate,
             supervisors: deps.supervisors,
@@ -893,11 +888,7 @@ impl RunManager {
         let saved = self
             .store()
             .and_then(|s| s.model_settings().map_err(|e| e.to_string()));
-        let service = crate::model_service::select(&self.sources, saved).service;
-        if let Ok(Some(service)) = &service {
-            self.secrets.learn(service.credential());
-        }
-        service
+        crate::model_service::select(&self.sources, saved).service
     }
 
     /// 用户变更模型服务的使用状态（票 70）。状态先记入核心库：中继的最终发送判定在同一把核心库锁内读它，所以
@@ -3299,7 +3290,7 @@ impl RunManager {
 
     /// 宿主此刻已知全部上游凭证的脱敏器。
     pub(crate) fn redactor(&self) -> Redactor {
-        self.secrets.redactor()
+        self.sources.known_secrets().redactor()
     }
 
     fn write(&self, run_id: &str, op: impl FnOnce(&mut CoreStore) -> rusqlite::Result<()>) {

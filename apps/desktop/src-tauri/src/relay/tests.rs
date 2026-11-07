@@ -97,7 +97,6 @@ async fn fx_retrying(
         store: store.clone(),
         blobs: blobs.clone(),
         sources,
-        secrets: KnownSecrets::default(),
         events: tx,
         halt: Box::new(|_, _| {}),
         retry,

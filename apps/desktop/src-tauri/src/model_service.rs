@@ -8,7 +8,7 @@
 //! 凭证、账号或服务。
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_platform::{CredentialFailure, CredentialStore};
 use durio_protocol::app::{
@@ -17,7 +17,7 @@ use durio_protocol::app::{
 };
 use durio_protocol::control::ModelLimits;
 
-use crate::redact::Redactor;
+use crate::redact::{KnownSecrets, Redactor};
 use crate::shared::unpoisoned;
 
 pub const ENV_BASE_URL: &str = "DURIO_MODEL_BASE_URL";
@@ -26,6 +26,22 @@ pub const ENV_MODEL_ID: &str = "DURIO_MODEL_ID";
 pub const ENV_CREDENTIAL_VAR: &str = "DURIO_MODEL_CREDENTIAL_ENV";
 pub const ENV_LABEL: &str = "DURIO_MODEL_SERVICE";
 const PROTOCOL: &str = "openai-responses";
+/// 带换行的格式标记与旧版单个 Bearer token 区分开，旧版也无法把整个记录作合法 HTTP 认证头发送。
+const CREDENTIAL_RECORD: &str = "durio-model-credential-v1\n";
+pub(crate) const CREDENTIAL_PURPOSE_CHANGED: &str =
+    "凭证的认证用途与所选模型服务不一致；请保存适用的凭证";
+
+/// 认证用途包含协议、认证方式和地址（含路径）。对齐中继拼接请求前去掉末尾斜杠的规则。
+pub(crate) fn credential_purpose(base_url: &str) -> Option<String> {
+    reqwest::Url::parse(base_url.trim_end_matches('/'))
+        .ok()
+        .map(|url| format!("{PROTOCOL} bearer {url}"))
+}
+
+pub(crate) fn same_credential_purpose(first: &str, second: &str) -> bool {
+    credential_purpose(first)
+        .is_some_and(|purpose| credential_purpose(second).as_deref() == Some(purpose.as_str()))
+}
 
 /// Pi adapter 描述所选模型用的固定默认值（票 70）：没有针对任何模型验证过，记入 Binding 时如实标为 adapter 默认。
 pub const ADAPTER_LIMITS: ModelLimits = ModelLimits {
@@ -45,6 +61,7 @@ pub struct ModelSources {
     /// 命名凭证在钥匙串中的 service 名（由应用 identifier 派生）。
     pub keychain_service: String,
     slots: Mutex<HashMap<CredentialRef, CredentialSlot>>,
+    secrets: KnownSecrets,
 }
 
 type CredentialSlot = Arc<Mutex<CredentialObservation>>;
@@ -60,7 +77,17 @@ impl ModelSources {
             credentials,
             keychain_service,
             slots: Mutex::default(),
+            secrets: KnownSecrets::default(),
         }
+    }
+
+    pub(crate) fn with_known_secrets(mut self, secrets: KnownSecrets) -> Self {
+        self.secrets = secrets;
+        self
+    }
+
+    pub(crate) fn known_secrets(&self) -> &KnownSecrets {
+        &self.secrets
     }
 
     /// 没有开发接缝、凭证库为空的来源。
@@ -80,58 +107,113 @@ impl ModelSources {
             .clone()
     }
 
-    fn keychain_read(&self, name: &str) -> Result<String, CredentialFailure> {
-        self.credentials.read(&self.keychain_service, name)
+    fn keychain_read(&self, name: &str) -> Result<CredentialValue, CredentialFailure> {
+        let stored = self.credentials.read(&self.keychain_service, name)?;
+        let credential = CredentialValue::decode(stored)?;
+        self.secrets.learn(&credential.secret);
+        Ok(credential)
     }
 
-    pub(crate) fn read_named(&self, name: &str) -> Result<String, CredentialFailure> {
-        let slot = self.slot(&CredentialRef::Keychain(name.to_owned()));
-        unpoisoned(&slot)
-            .record(self.keychain_read(name))
-            .map(|observed| observed.secret.clone())
-    }
-
-    /// 从凭证写入开始到设置提交结束，都与同一引用的发送判定有序。写入失败也使之前准备的读取需要重新核对。
-    pub(crate) fn write_named<T>(
+    /// 对同名凭证，设置校验和提交、凭证写入、发送登记使用同一把锁。
+    pub(crate) fn with_named<T>(
         &self,
         name: &str,
-        secret: &str,
-        commit: impl FnOnce() -> T,
-    ) -> Result<T, CredentialFailure> {
+        action: impl FnOnce(&mut NamedCredential<'_>) -> T,
+    ) -> T {
         let slot = self.slot(&CredentialRef::Keychain(name.to_owned()));
-        let mut observation = unpoisoned(&slot);
-        observation.current = false;
-        self.credentials
-            .write(&self.keychain_service, name, secret)?;
-        let saved = commit();
-        drop(observation);
-        Ok(saved)
+        action(&mut NamedCredential {
+            sources: self,
+            name,
+            observation: unpoisoned(&slot),
+        })
     }
 
     /// 读取这个引用的实际材料。准备结果跨过无锁窗口后，须经 `with_current` 核对才可派发。
     pub(crate) fn prepare_credential<'a>(
         &'a self,
-        reference: &'a CredentialRef,
+        upstream: &'a Upstream,
     ) -> Result<PreparedCredential<'a>, String> {
-        let slot = self.slot(reference);
-        let observed = unpoisoned(&slot).record(self.load_credential(reference))?;
+        let slot = self.slot(&upstream.credential);
+        let observed = unpoisoned(&slot).record(self.load_credential(&upstream.credential))?;
+        observed.check_purpose(&upstream.base_url)?;
         Ok(PreparedCredential {
             sources: self,
-            reference,
+            upstream,
             slot,
             observed,
         })
     }
 
-    fn load_credential(&self, reference: &CredentialRef) -> Result<String, String> {
+    fn load_credential(&self, reference: &CredentialRef) -> Result<CredentialValue, String> {
         match reference {
             CredentialRef::Keychain(name) => self
                 .keychain_read(name)
                 .map_err(|failure| unreadable(failure, name, &self.keychain_service)),
-            CredentialRef::Environment(var) => (self.environment)(var)
-                .filter(|value| !value.is_empty())
-                .ok_or_else(|| format!("凭证环境变量 {var} 未设置或为空")),
+            CredentialRef::Environment(var) => self.environment_credential(var),
         }
+    }
+
+    fn environment_credential(&self, var: &str) -> Result<CredentialValue, String> {
+        let secret = (self.environment)(var)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| format!("凭证环境变量 {var} 未设置或为空"))?;
+        self.secrets.learn(&secret);
+        let purpose = (self.environment)(ENV_BASE_URL)
+            .and_then(|address| credential_purpose(&address))
+            .ok_or_else(|| "凭证的开发来源没有有效的模型服务地址".to_owned())?;
+        Ok(CredentialValue {
+            secret,
+            purpose: Some(purpose),
+        })
+    }
+}
+
+/// 持有同名凭证的锁，直到设置校验和提交完成。
+pub(crate) struct NamedCredential<'a> {
+    sources: &'a ModelSources,
+    name: &'a str,
+    observation: MutexGuard<'a, CredentialObservation>,
+}
+
+impl NamedCredential<'_> {
+    pub(crate) fn read(&mut self) -> Result<Arc<ObservedCredential>, CredentialFailure> {
+        self.observation
+            .record(self.sources.keychain_read(self.name))
+    }
+
+    pub(crate) fn write(&mut self, purpose: &str, secret: &str) -> Result<(), CredentialFailure> {
+        // 用途与秘密在同一钥匙串项中原子更新。SQLite 仍保留旧修订时也无法把新秘密配给旧地址。
+        self.observation.current = false;
+        let value = format!("{CREDENTIAL_RECORD}{purpose}\n{secret}");
+        self.sources
+            .credentials
+            .write(&self.sources.keychain_service, self.name, &value)
+    }
+}
+
+#[derive(PartialEq, Eq)]
+struct CredentialValue {
+    secret: String,
+    purpose: Option<String>,
+}
+
+impl CredentialValue {
+    fn decode(stored: String) -> Result<Self, CredentialFailure> {
+        let (purpose, secret) = match stored.strip_prefix(CREDENTIAL_RECORD) {
+            Some(payload) => {
+                let (purpose, secret) =
+                    payload.split_once('\n').ok_or(CredentialFailure::NotText)?;
+                (Some(purpose.to_owned()), secret)
+            }
+            None => (None, stored.as_str()),
+        };
+        if secret.is_empty() || secret.chars().any(|c| c.is_whitespace() || c.is_control()) {
+            return Err(CredentialFailure::NotText);
+        }
+        Ok(Self {
+            secret: secret.to_owned(),
+            purpose,
+        })
     }
 }
 
@@ -142,17 +224,20 @@ struct CredentialObservation {
 }
 
 impl CredentialObservation {
-    fn record<E>(&mut self, read: Result<String, E>) -> Result<Arc<ObservedCredential>, E> {
+    fn record<E>(
+        &mut self,
+        read: Result<CredentialValue, E>,
+    ) -> Result<Arc<ObservedCredential>, E> {
         self.current = read.is_ok();
-        let secret = read?;
+        let value = read?;
         let observed = self
             .last
             .as_ref()
-            .filter(|last| last.secret == secret)
+            .filter(|last| last.value == value)
             .cloned()
             .unwrap_or_else(|| {
                 Arc::new(ObservedCredential {
-                    secret,
+                    value,
                     version: uuid::Uuid::now_v7().to_string(),
                 })
             });
@@ -163,32 +248,57 @@ impl CredentialObservation {
 
 /// 宿主本进程的凭证观察版本。同一引用重复读到同一份材料复用标识，标识独立生成。
 pub(crate) struct ObservedCredential {
-    pub(crate) secret: String,
+    value: CredentialValue,
     pub(crate) version: String,
+}
+
+impl ObservedCredential {
+    pub(crate) fn secret(&self) -> &str {
+        &self.value.secret
+    }
+
+    pub(crate) fn purpose(&self) -> Option<&str> {
+        self.value.purpose.as_deref()
+    }
+
+    fn check_purpose(&self, address: &str) -> Result<(), String> {
+        if let Some(purpose) = self.purpose()
+            && credential_purpose(address).as_deref() != Some(purpose)
+        {
+            return Err(CREDENTIAL_PURPOSE_CHANGED.to_owned());
+        }
+        Ok(())
+    }
 }
 
 pub(crate) struct PreparedCredential<'a> {
     sources: &'a ModelSources,
-    reference: &'a CredentialRef,
+    upstream: &'a Upstream,
     slot: CredentialSlot,
     observed: Arc<ObservedCredential>,
 }
 
 impl PreparedCredential<'_> {
     pub(crate) fn secret(&self) -> &str {
-        &self.observed.secret
+        self.observed.secret()
     }
 
-    /// 与写入互斥直至本地发送登记。期间观察已失效时重新读取，锁在网络交换之前释放。
+    /// 与命名凭证写入互斥直至本地发送登记，失效时重新读取。开发接缝每次按当前来源核对。
     pub(crate) fn with_current<T>(
         self,
         use_credential: impl FnOnce(Arc<ObservedCredential>) -> T,
     ) -> Result<T, String> {
         let mut observation = unpoisoned(&self.slot);
-        let credential = match &observation.last {
-            Some(last) if observation.current && Arc::ptr_eq(last, &self.observed) => self.observed,
-            _ => observation.record(self.sources.load_credential(self.reference))?,
+        let reference = &self.upstream.credential;
+        let credential = match (reference, &observation.last) {
+            (CredentialRef::Keychain(_), Some(last))
+                if observation.current && Arc::ptr_eq(last, &self.observed) =>
+            {
+                self.observed
+            }
+            _ => observation.record(self.sources.load_credential(reference))?,
         };
+        credential.check_purpose(&self.upstream.base_url)?;
         let result = use_credential(credential);
         drop(observation);
         Ok(result)
@@ -226,7 +336,10 @@ pub fn select(
     saved: Result<Option<SavedModelSettings>, String>,
 ) -> Selected {
     match ModelService::from_env(&sources.environment) {
-        Ok(Some(service)) => return chosen(ModelSource::Environment, Ok(service)),
+        Ok(Some(service)) => {
+            sources.secrets.learn(service.credential());
+            return chosen(ModelSource::Environment, Ok(service));
+        }
         Err(reason) => return chosen(ModelSource::Environment, Err(reason)),
         Ok(None) => {}
     }
@@ -291,7 +404,10 @@ fn chosen(source: ModelSource, service: Result<ModelService, String>) -> Selecte
 }
 
 /// 设置里哪一项含有凭证值（非秘密设置不能带凭证）。
-pub fn carrying(settings: &ModelSettings, credential: &str) -> Option<ModelSettingsField> {
+pub fn carrying(
+    settings: &ModelSettings,
+    contains_credential: impl Fn(&str) -> bool,
+) -> Option<ModelSettingsField> {
     [
         (ModelSettingsField::Label, &settings.label),
         (ModelSettingsField::BaseUrl, &settings.base_url),
@@ -302,7 +418,7 @@ pub fn carrying(settings: &ModelSettings, credential: &str) -> Option<ModelSetti
         ),
     ]
     .into_iter()
-    .find(|(_, value)| value.contains(credential))
+    .find(|(_, value)| contains_credential(value))
     .map(|(field, _)| field)
 }
 
@@ -361,12 +477,12 @@ pub struct ModelService {
 impl ModelService {
     /// 模型 ID 会随 Run 交给 Gateway，含凭证值时拒绝（脱敏后的 ID 不能用来发送）。
     /// `credential_source` 是凭证来源的描述（不含值），例如「环境变量 MY_KEY」。
-    pub fn new(
+    fn new(
         label: &str,
-        base_url: &str,
         model_id: &str,
         credential_source: &str,
-        (reference, credential): (CredentialRef, String),
+        upstream: Upstream,
+        credential: String,
     ) -> Result<Self, String> {
         let redactor = Redactor::new([credential.clone()]);
         if model_id.contains(&credential) {
@@ -379,16 +495,12 @@ impl ModelService {
                 label: redactor.redact(label),
                 model_id: model_id.to_owned(),
                 protocol: PROTOCOL.to_owned(),
-                base_url: redactor.redact(base_url),
+                base_url: redactor.redact(&upstream.base_url),
                 credential_source: redactor.redact(credential_source),
             },
             source: ModelSource::Environment,
             model_id: model_id.to_owned(),
-            upstream: Upstream {
-                base_url: base_url.to_owned(),
-                credential: reference,
-                service_id: None,
-            },
+            upstream,
             credential,
         })
     }
@@ -411,9 +523,13 @@ impl ModelService {
     /// 非秘密设置以明文存在核心库里，不能成为凭证的旁路。
     fn from_settings(saved: &SavedModelSettings, sources: &ModelSources) -> Result<Self, String> {
         let settings = &saved.settings;
-        let reference = CredentialRef::Keychain(settings.credential_name.clone());
-        let credential = sources.prepare_credential(&reference)?.secret().to_owned();
-        if let Some(field) = carrying(settings, &credential) {
+        let upstream = Upstream {
+            base_url: settings.base_url.clone(),
+            credential: CredentialRef::Keychain(settings.credential_name.clone()),
+            service_id: Some(saved.service_id),
+        };
+        let credential = sources.prepare_credential(&upstream)?.secret().to_owned();
+        if let Some(field) = carrying(settings, |value| value.contains(&credential)) {
             return Err(format!(
                 "设置修订 {} 的{}含有凭证值，已拒绝；凭证只能经命名引用保存在钥匙串中",
                 saved.revision,
@@ -422,18 +538,17 @@ impl ModelService {
         }
         let mut service = Self::new(
             &settings.label,
-            &settings.base_url,
             &settings.model_id,
             &format!(
                 "登录钥匙串 {}（设置修订 {}）",
                 settings.credential_name, saved.revision
             ),
-            (reference, credential),
+            upstream,
+            credential,
         )?;
         service.source = ModelSource::Settings {
             revision: Some(saved.revision),
         };
-        service.upstream.service_id = Some(saved.service_id);
         Ok(service)
     }
 
@@ -463,13 +578,14 @@ impl ModelService {
         let label = get(ENV_LABEL).unwrap_or_else(|| base_url.clone());
         Self::new(
             &label,
-            &base_url,
             &model_id,
             &format!("环境变量 {credential_var}"),
-            (
-                CredentialRef::Environment(credential_var.clone()),
-                credential,
-            ),
+            Upstream {
+                base_url,
+                credential: CredentialRef::Environment(credential_var),
+                service_id: None,
+            },
+            credential,
         )
         .map(Some)
     }

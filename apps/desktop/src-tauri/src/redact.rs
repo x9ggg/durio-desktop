@@ -33,6 +33,10 @@ impl Redactor {
         String::from_utf8(self.redact_bytes(text.as_bytes())).expect("替换不切断 UTF-8 字符")
     }
 
+    pub(crate) fn contains_secret(&self, text: &str) -> bool {
+        self.secrets.iter().any(|secret| text.contains(secret))
+    }
+
     pub fn redact_bytes(&self, bytes: &[u8]) -> Vec<u8> {
         self.secrets.iter().fold(bytes.to_vec(), |acc, secret| {
             replace(&acc, secret.as_bytes())
@@ -88,7 +92,12 @@ impl KnownSecrets {
 
     /// 此刻已知全部凭证的脱敏器。
     pub fn redactor(&self) -> Redactor {
-        crate::shared::unpoisoned(&self.0).clone()
+        self.with_redactor(Clone::clone)
+    }
+
+    /// 保持已知值核对与设置的最终提交有序。调用方不得在闭包内读取或写入钥匙串。
+    pub(crate) fn with_redactor<T>(&self, use_redactor: impl FnOnce(&Redactor) -> T) -> T {
+        use_redactor(&crate::shared::unpoisoned(&self.0))
     }
 }
 

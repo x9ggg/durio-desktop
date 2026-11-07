@@ -3,9 +3,11 @@
 
 use durio_protocol::app::{
     ModelParameters, ModelServiceChange, ModelSettings, ModelSource, ParameterSource,
+    SaveModelSettings,
 };
 
 use super::*;
+use crate::model_settings::ModelConfig;
 use crate::test_support::SYNTHETIC_ROTATED_KEY;
 
 impl Fx {
@@ -188,16 +190,20 @@ async fn a_revision_saved_while_a_run_is_in_flight_is_used_by_later_runs_and_not
     let first = fx.start("durio-fake:model-held");
     fx.upstream_has(1).await;
     let alt = format!("http://127.0.0.1:{}/alt/v1", fx.upstream.port);
-    fx.store
-        .lock()
-        .unwrap()
-        .save_model_settings(&ModelSettings {
+    let config = ModelConfig::new(fx.store.clone(), fx.manager.sources.clone());
+    let saved = config.save(
+        ModelSettings {
             label: "OpenDesign (edited)".into(),
             base_url: alt.clone(),
             model_id: "fake-model-2".into(),
-            credential_name: "fake-upstream".into(),
-        })
-        .unwrap();
+            credential_name: "another-upstream".into(),
+        },
+        Some(SYNTHETIC_ROTATED_KEY.into()),
+    );
+    assert!(
+        matches!(saved, SaveModelSettings::Saved { .. }),
+        "{saved:?}"
+    );
 
     assert_eq!(fx.upstream.release().await, 1);
     let held = fx.finished(&first.id).await;
@@ -216,8 +222,12 @@ async fn a_revision_saved_while_a_run_is_in_flight_is_used_by_later_runs_and_not
         fx.sent().await,
         [
             ("/v1/responses".into(), "fake-model".into(), key.clone()),
-            ("/v1/responses".into(), "fake-model".into(), key.clone()),
-            ("/alt/v1/responses".into(), "fake-model-2".into(), key),
+            ("/v1/responses".into(), "fake-model".into(), key),
+            (
+                "/alt/v1/responses".into(),
+                "fake-model-2".into(),
+                bearer(SYNTHETIC_ROTATED_KEY)
+            ),
         ],
         "the in-flight run keeps its revision; the next run takes the new one"
     );

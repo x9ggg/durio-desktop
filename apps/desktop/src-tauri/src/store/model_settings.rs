@@ -57,6 +57,18 @@ impl CoreStore {
         latest(&self.conn)
     }
 
+    /// 旧格式命名凭证没有用途字段，只沿该引用最近保存的地址使用。包含已删除服务的设置历史。
+    pub(crate) fn named_credential_address(&self, name: &str) -> rusqlite::Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT base_url FROM model_settings WHERE credential_name = ?1
+                 ORDER BY revision DESC LIMIT 1",
+                [name],
+                |row| row.get(0),
+            )
+            .optional()
+    }
+
     /// 对当前服务（最新修订所属的服务）记下一次使用状态变更，返回变更后的最新修订。与此刻状态相同的变更不再记一次。
     pub fn change_model_service(
         &mut self,

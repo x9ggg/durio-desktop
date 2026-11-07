@@ -253,7 +253,7 @@ impl Host {
                 area,
             })));
         };
-        let model = Arc::new(model);
+        let model = Arc::new(model.with_known_secrets(area.logs().secrets.clone()));
         let store = Arc::new(Mutex::new(store));
         let model_config = Arc::new(ModelConfig::new(store.clone(), model.clone()));
         // 禁区按账户记录中的主目录与本数据区核对（票 49），不受 HOME 环境变量影响。

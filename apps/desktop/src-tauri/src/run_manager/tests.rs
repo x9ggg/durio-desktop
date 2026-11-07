@@ -175,11 +175,14 @@ async fn fx_supervised_in_home(
         }
         Model::Unconfigured => Box::new(|_| None),
     };
-    let model = Arc::new(crate::model_service::ModelSources::new(
-        environment,
-        credentials.clone(),
-        KEYCHAIN_SERVICE.into(),
-    ));
+    let model = Arc::new(
+        crate::model_service::ModelSources::new(
+            environment,
+            credentials.clone(),
+            KEYCHAIN_SERVICE.into(),
+        )
+        .with_known_secrets(area.logs().secrets.clone()),
+    );
     let frames = Arc::new(Mutex::new(Vec::new()));
     let (frames_tx, frames_rx) = mpsc::unbounded_channel();
     let mut from_gateway = gateway.take_frames().unwrap();

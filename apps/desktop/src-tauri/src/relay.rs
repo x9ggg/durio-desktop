@@ -17,7 +17,7 @@
 //! 登记 ModelRequest／Attempt 为发送中；宿主停止 Run 时在这把锁内关闭端点。所以停止之前判定发出的请求照常发往
 //! 上游并记录真实结果，停止之后的请求不登记、不发出（入口的 token 核对之后、正文读完之前停止的也一样）。
 //! 发送边界（票 70）：每个 Run 按受理时冻结的上游（地址、凭证引用、服务身份）发送；每次实际发送前按引用重读凭证
-//! 并在最终判定内确认它仍然有效，登记所用的非秘密观察版本。凭证写入在该判定前完成时，改用新读取并重建脱敏记录；
+//! 并在最终判定内确认它仍适用于冻结地址，登记所用的非秘密观察版本。同用途凭证写入在判定前完成时，采用新读取；
 //! 派发在前的 Attempt 照常收尾。最终判定同时核对服务状态（停用、撤权、删除之后不再发出）。上游 HTTP 不跟随跳转；
 //! 重试只在连接从未建立时进行，是同一 ModelRequest 的新 Attempt，次数与总时限共用（[`RetryPolicy`]）。
 //!
@@ -44,8 +44,11 @@ use tokio::sync::mpsc;
 use tokio::task::{JoinError, JoinHandle};
 
 use crate::blob_store::{BlobRef, BlobStore};
-use crate::model_service::{ModelSources, ObservedCredential, PreparedCredential, Upstream};
-use crate::redact::{KnownSecrets, REDACTED, Redactor};
+use crate::model_service::{
+    CREDENTIAL_PURPOSE_CHANGED, CredentialRef, ModelSources, ObservedCredential,
+    PreparedCredential, Upstream, same_credential_purpose,
+};
+use crate::redact::{REDACTED, Redactor};
 use crate::shared::{constant_time_eq, now_millis, unpoisoned};
 use crate::store::{AttemptEnd, AttemptIds, BeginError, CoreStore};
 
@@ -85,8 +88,6 @@ pub struct RelayDeps {
     pub blobs: Arc<BlobStore>,
     /// 凭证按 Run 冻结的引用从这里读取（票 70）。
     pub sources: Arc<ModelSources>,
-    /// 宿主已知的上游凭证（与 Run 编排共用）；中继读到的凭证加入其中。
-    pub secrets: KnownSecrets,
     pub events: mpsc::UnboundedSender<RelayEvent>,
     pub halt: Halt,
     /// 单路径重试策略（票 70）。
@@ -508,7 +509,7 @@ impl Shared {
 
     /// 只含宿主已知上游凭证的脱敏器：用于流向 Gateway 的内容（Gateway 本就持有本 Run token）。
     fn redactor(&self) -> Redactor {
-        self.deps.secrets.redactor()
+        self.deps.sources.known_secrets().redactor()
     }
 
     async fn handle(self: Arc<Self>, req: Request<Incoming>) -> Response<Body> {
@@ -590,9 +591,9 @@ impl Shared {
         self.seam(SendSeam::AfterCredentialRead, run_id);
         prepared
             .with_current(|credential| {
-                let (redactor, provider) = self.redactors(&permit.token, &credential);
+                let (redactor, provider) = self.redactors(&permit.token);
                 let record = outgoing.record(&redactor);
-                let ids = self.begin(permit, run_id, &record, &credential.version)?;
+                let ids = self.begin(permit, run_id, &record, &credential)?;
                 let attempt = Attempt {
                     run_id: run_id.to_owned(),
                     id: ids.attempt_id,
@@ -640,19 +641,15 @@ impl Shared {
         })
     }
 
-    /// 按 Run 冻结的引用读取此刻的凭证并记为已知秘密；读不到时为原因。
+    /// 按 Run 冻结的引用读取此刻的凭证；读不到或用途不匹配时拒发。
     fn credential<'a>(&'a self, upstream: &'a Upstream) -> Result<PreparedCredential<'a>, Unsent> {
-        let prepared = self
-            .deps
+        self.deps
             .sources
-            .prepare_credential(&upstream.credential)
-            .map_err(Unsent::Credential)?;
-        self.deps.secrets.learn(prepared.secret());
-        Ok(prepared)
+            .prepare_credential(upstream)
+            .map_err(Unsent::Credential)
     }
 
-    fn redactors(&self, token: &str, credential: &ObservedCredential) -> (Redactor, Redactor) {
-        self.deps.secrets.learn(&credential.secret);
+    fn redactors(&self, token: &str) -> (Redactor, Redactor) {
         let outgoing = self.redactor();
         (outgoing.with(token), outgoing)
     }
@@ -727,14 +724,14 @@ impl Shared {
         self.seam(SendSeam::AfterRetryCredentialRead, run_id);
         prepared
             .with_current(|credential| {
-                let (redactor, outgoing) = self.redactors(&call.token, &credential);
+                let (redactor, outgoing) = self.redactors(&call.token);
                 let record = request.record(&redactor);
                 let blob = self.record_request(&record)?;
                 let ids = self.decide(
                     &call.admission,
                     run_id,
-                    call.upstream.service_id,
-                    &credential.version,
+                    &call.upstream,
+                    &credential,
                     |store| store.retry_attempt(&call.model_request_id, &record.path, &blob),
                 )?;
                 Ok(Attempt {
@@ -787,7 +784,7 @@ impl Shared {
         permit: &AdmittedRequest,
         run_id: &str,
         record: &RequestRecord,
-        credential_version: &str,
+        credential: &ObservedCredential,
     ) -> Result<AttemptIds, Unsent> {
         let blob = self.record_request(record)?;
         let carried: Vec<String> = tool_results(&record.body)
@@ -797,8 +794,8 @@ impl Shared {
         self.decide(
             &permit.admission,
             run_id,
-            permit.upstream.service_id,
-            credential_version,
+            &permit.upstream,
+            credential,
             |store| store.begin_attempt(run_id, &record.method, &record.path, &blob, &carried),
         )
     }
@@ -818,8 +815,8 @@ impl Shared {
         &self,
         admission: &crate::lifecycle::Admission,
         run_id: &str,
-        service_id: Option<i64>,
-        credential_version: &str,
+        upstream: &Upstream,
+        credential: &ObservedCredential,
         register: impl FnOnce(&mut CoreStore) -> Result<AttemptIds, BeginError>,
     ) -> Result<AttemptIds, Unsent> {
         admission
@@ -829,12 +826,10 @@ impl Shared {
                     return Err(Unsent::Closed);
                 }
                 let mut store = self.store().map_err(Unsent::Unrecorded)?;
-                if let Some(service_id) = service_id {
-                    usable(&store, service_id)?;
-                }
+                usable(&store, upstream, credential)?;
                 let ids = register(&mut store).map_err(unrecorded_begin)?;
                 store
-                    .mark_attempt_sent(&ids.attempt_id, credential_version)
+                    .mark_attempt_sent(&ids.attempt_id, &credential.version)
                     .map_err(|e| Unsent::Unrecorded(format!("模型调用发送状态写入失败：{e}")))?;
                 drop((store, open));
                 self.notify(RelayEvent::Recorded {
@@ -856,7 +851,7 @@ impl Shared {
         let mut request = self
             .client
             .post(url)
-            .bearer_auth(&attempt.credential.secret);
+            .bearer_auth(attempt.credential.secret());
         for (name, value) in &outgoing.headers {
             if !is_credential(name.as_str()) && !HOP_HEADERS.contains(&name.as_str()) {
                 request = request.header(name, value);
@@ -1029,15 +1024,32 @@ impl Shared {
     }
 }
 
-/// 服务此刻仍可发送（启用中）；否则是不发送的原因。
-fn usable(store: &CoreStore, service_id: i64) -> Result<(), Unsent> {
+/// 已保存的服务须仍启用；旧格式命名凭证还须匹配该引用最近保存的地址。
+fn usable(
+    store: &CoreStore,
+    upstream: &Upstream,
+    credential: &ObservedCredential,
+) -> Result<(), Unsent> {
+    let Some(service_id) = upstream.service_id else {
+        return Ok(());
+    };
     let state = store
         .model_service_state(service_id)
         .map_err(|e| Unsent::Unrecorded(format!("模型服务状态读取失败：{e}")))?;
-    match crate::model_service::unusable_state(state) {
-        Some(reason) => Err(Unsent::Refused(reason)),
-        None => Ok(()),
+    if let Some(reason) = crate::model_service::unusable_state(state) {
+        return Err(Unsent::Refused(reason));
     }
+    if credential.purpose().is_none()
+        && let CredentialRef::Keychain(name) = &upstream.credential
+    {
+        let address = store
+            .named_credential_address(name)
+            .map_err(|error| Unsent::Unrecorded(format!("命名凭证地址读取失败：{error}")))?;
+        if !address.is_some_and(|address| same_credential_purpose(&address, &upstream.base_url)) {
+            return Err(Unsent::Credential(CREDENTIAL_PURPOSE_CHANGED.to_owned()));
+        }
+    }
+    Ok(())
 }
 
 /// 进行中的一次 Attempt。

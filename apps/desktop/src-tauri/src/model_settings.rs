@@ -7,23 +7,33 @@
 
 use std::sync::{Arc, Mutex};
 
-use durio_platform::CredentialFailure;
 use durio_protocol::app::{
     CredentialState, ModelSettings, ModelSettingsField, ModelSettingsView, NotSavedReason,
     SaveModelSettings, SavedModelSettings,
 };
 
-use crate::model_service::{ModelSources, carrying, credential_problem, field_name, select};
+use crate::model_service::{
+    CREDENTIAL_PURPOSE_CHANGED, ModelSources, NamedCredential, ObservedCredential, carrying,
+    credential_problem, credential_purpose, field_name, same_credential_purpose, select,
+};
+use crate::redact::Redactor;
 use crate::store::CoreStore;
 
 pub struct ModelConfig {
     store: Arc<Mutex<CoreStore>>,
     sources: Arc<ModelSources>,
+    #[cfg(test)]
+    before_persist: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl ModelConfig {
     pub fn new(store: Arc<Mutex<CoreStore>>, sources: Arc<ModelSources>) -> Self {
-        Self { store, sources }
+        Self {
+            store,
+            sources,
+            #[cfg(test)]
+            before_persist: Mutex::default(),
+        }
     }
 
     /// 最新的设置修订、其命名凭证此刻的状态与新 Run 此刻会选用的服务。
@@ -37,7 +47,10 @@ impl ModelConfig {
     fn view_of(&self, saved: Option<SavedModelSettings>) -> ModelSettingsView {
         let credential = match &saved {
             None => CredentialState::NotConfigured,
-            Some(saved) => match self.read(&saved.settings.credential_name) {
+            Some(saved) => match self
+                .sources
+                .with_named(&saved.settings.credential_name, |named| named.read())
+            {
                 Ok(_) => CredentialState::Available,
                 Err(failure) => CredentialState::Problem {
                     problem: credential_problem(failure),
@@ -53,12 +66,8 @@ impl ModelConfig {
         }
     }
 
-    fn read(&self, name: &str) -> Result<String, CredentialFailure> {
-        self.sources.read_named(name)
-    }
-
-    /// 保存一个设置修订；`credential` 非空时先写入钥匙串（引用名为设置里的命名凭证）。
-    /// 核对全部通过之前什么都不写；钥匙串写入失败时核心库不变。
+    /// 保存设置修订。提交新凭证时先核对非秘密字段，再把凭证与用途写入命名钥匙串项。
+    /// 钥匙串写入失败时核心库不变。最终提交会再次核对宿主已知的秘密。
     pub fn save(&self, settings: ModelSettings, credential: Option<String>) -> SaveModelSettings {
         match self.write(settings, credential) {
             Ok(saved) => SaveModelSettings::Saved {
@@ -76,33 +85,97 @@ impl ModelConfig {
         let settings = validate(settings)?;
         if let Some(secret) = &credential {
             check_token(ModelSettingsField::Credential, secret)?;
+            self.sources.known_secrets().learn(secret);
         }
-        // 新提交的凭证，或没有提交时钥匙串里此引用名下已有的凭证，都不能出现在非秘密设置里。
-        let secret = credential
-            .clone()
-            .or_else(|| self.read(&settings.credential_name).ok());
-        if let Some(field) = secret.and_then(|secret| carrying(&settings, &secret)) {
-            return Err(NotSavedReason::CarriesCredential { field });
-        }
-        let store_failed = |detail: String| NotSavedReason::Store {
-            detail,
-            credential_written: credential.is_some(),
-        };
-        let commit = || {
-            CoreStore::lock(&self.store)
-                .map_err(store_failed)?
-                .save_model_settings(&settings)
-                .map_err(|e| store_failed(e.to_string()))
-        };
-        match &credential {
-            Some(secret) => self
-                .sources
-                .write_named(&settings.credential_name, secret, commit)
+        #[cfg(test)]
+        self.before_persist();
+        self.sources.with_named(&settings.credential_name, |named| {
+            self.persist(&settings, credential.as_deref(), named)
+        })
+    }
+
+    fn persist(
+        &self,
+        settings: &ModelSettings,
+        new_secret: Option<&str>,
+        named: &mut NamedCredential<'_>,
+    ) -> Result<SavedModelSettings, NotSavedReason> {
+        // 覆盖前仍需识别旧秘密。缺失或拒绝读取时仍可保存设置，让凭证可用性按实际读回报告。
+        let current = named.read().ok();
+        let known = self.sources.known_secrets();
+        if let Some(secret) = new_secret {
+            known.with_redactor(|known| reject_sensitive(settings, known, false))?;
+            let purpose = credential_purpose(&settings.base_url).expect("已核对设置地址");
+            named
+                .write(&purpose, secret)
                 .map_err(|failure| NotSavedReason::Keychain {
                     problem: credential_problem(failure),
-                })?,
-            None => commit(),
+                })?;
         }
+        let credential_written = new_secret.is_some();
+        let mut store = CoreStore::lock(&self.store)
+            .map_err(|detail| store_failed(detail, credential_written))?;
+        known.with_redactor(|known| {
+            reject_sensitive(settings, known, credential_written)?;
+            if !credential_written {
+                check_reused_credential(&store, settings, current.as_deref())?;
+            }
+            store
+                .save_model_settings(settings)
+                .map_err(|error| store_failed(error.to_string(), credential_written))
+        })
+    }
+
+    #[cfg(test)]
+    fn before_persist(&self) {
+        let hook = self.before_persist.lock().unwrap().take();
+        if let Some(hook) = hook {
+            hook();
+        }
+    }
+}
+
+fn check_reused_credential(
+    store: &CoreStore,
+    settings: &ModelSettings,
+    current: Option<&ObservedCredential>,
+) -> Result<(), NotSavedReason> {
+    let permitted = match current.and_then(ObservedCredential::purpose) {
+        Some(purpose) => credential_purpose(&settings.base_url).as_deref() == Some(purpose),
+        None => store
+            .named_credential_address(&settings.credential_name)
+            .map_err(|error| store_failed(error.to_string(), false))?
+            .is_none_or(|previous| same_credential_purpose(&previous, &settings.base_url)),
+    };
+    if permitted {
+        Ok(())
+    } else {
+        Err(invalid(
+            ModelSettingsField::Credential,
+            CREDENTIAL_PURPOSE_CHANGED,
+        ))
+    }
+}
+
+fn reject_sensitive(
+    settings: &ModelSettings,
+    known: &Redactor,
+    credential_written: bool,
+) -> Result<(), NotSavedReason> {
+    match carrying(settings, |value| known.contains_secret(value)) {
+        None => Ok(()),
+        Some(field) if credential_written => Err(store_failed(
+            format!("{}含有宿主已知的凭证值", field_name(field)),
+            true,
+        )),
+        Some(field) => Err(NotSavedReason::CarriesCredential { field }),
+    }
+}
+
+fn store_failed(detail: String, credential_written: bool) -> NotSavedReason {
+    NotSavedReason::Store {
+        detail,
+        credential_written,
     }
 }
 
@@ -291,10 +364,12 @@ mod tests {
 
         let view = saved_view(fx.config.save(input(), Some(SECRET.into())));
 
-        assert_eq!(
-            fx.credentials.stored(SERVICE, "opendesign").as_deref(),
-            Some(SECRET)
-        );
+        let stored = fx
+            .config
+            .sources
+            .with_named("opendesign", |named| named.read())
+            .unwrap();
+        assert_eq!(stored.secret(), SECRET);
         let saved = view.saved.clone().unwrap();
         assert_eq!(saved.settings, trimmed());
         assert_eq!(view.credential, CredentialState::Available);
@@ -325,6 +400,114 @@ mod tests {
             fx.credentials.stored(SERVICE, "opendesign").as_deref(),
             Some(SECRET)
         );
+
+        let same_purpose = ModelSettings {
+            base_url: "https://API.example.test:443/v1/".into(),
+            ..trimmed()
+        };
+        let saved = saved_view(fx.config.save(same_purpose, None));
+        let another_endpoint = ModelSettings {
+            base_url: "https://other.example.test/v1".into(),
+            ..trimmed()
+        };
+        let result = fx.config.save(another_endpoint, None);
+        assert!(
+            matches!(
+                result,
+                SaveModelSettings::NotSaved {
+                    reason: NotSavedReason::Invalid {
+                        field: ModelSettingsField::Credential,
+                        ..
+                    }
+                }
+            ),
+            "a legacy key reference was transferred to another authentication purpose without an explicit credential"
+        );
+        assert_eq!(fx.config.view().unwrap(), saved);
+    }
+
+    const ROTATED: &str = "sk-synthetic-replacement-secret";
+
+    #[test]
+    fn a_save_without_a_new_key_cannot_commit_settings_containing_a_concurrently_saved_key() {
+        let fx = fx();
+        let config = Arc::new(fx.config);
+        saved_view(config.save(input(), Some(SECRET.into())));
+        let competing = config.clone();
+        *config.before_persist.lock().unwrap() = Some(Box::new(move || {
+            saved_view(competing.save(input(), Some(ROTATED.into())));
+        }));
+
+        let result = config.save(
+            ModelSettings {
+                label: format!("Service {ROTATED}"),
+                ..trimmed()
+            },
+            None,
+        );
+
+        assert!(
+            matches!(
+                result,
+                SaveModelSettings::NotSaved {
+                    reason: NotSavedReason::CarriesCredential {
+                        field: ModelSettingsField::Label
+                    }
+                }
+            ),
+            "a metadata save validated against a superseded key and published its replacement"
+        );
+        let stored = config.view().unwrap();
+        assert_eq!(stored.saved.unwrap().settings, trimmed());
+        for (path, bytes) in all_file_bytes(fx.data.path()) {
+            assert!(
+                !contains(&bytes, ROTATED),
+                "credential in {}",
+                path.display()
+            );
+        }
+    }
+
+    #[test]
+    fn rotating_a_reference_refuses_non_secret_settings_containing_a_previously_observed_key() {
+        let fx = fx();
+        let first = saved_view(fx.config.save(input(), Some(SECRET.into())));
+        let stored = fx.credentials.stored(SERVICE, "opendesign");
+        let edited = ModelSettings {
+            label: format!("Service {SECRET}"),
+            ..trimmed()
+        };
+
+        let result = fx.config.save(edited.clone(), Some(ROTATED.into()));
+
+        assert!(
+            matches!(
+                result,
+                SaveModelSettings::NotSaved {
+                    reason: NotSavedReason::CarriesCredential {
+                        field: ModelSettingsField::Label
+                    }
+                }
+            ),
+            "validating the replacement alone allowed the existing key into a non-secret field"
+        );
+        assert_eq!(fx.config.view().unwrap(), first);
+        assert_eq!(fx.credentials.stored(SERVICE, "opendesign"), stored);
+
+        let rotated = saved_view(fx.config.save(input(), Some(ROTATED.into())));
+        let retry = fx.config.save(edited, None);
+        assert!(
+            matches!(
+                retry,
+                SaveModelSettings::NotSaved {
+                    reason: NotSavedReason::CarriesCredential {
+                        field: ModelSettingsField::Label
+                    }
+                }
+            ),
+            "rotation discarded an already known secret from the settings boundary"
+        );
+        assert_eq!(fx.config.view().unwrap(), rotated);
     }
 
     #[test]

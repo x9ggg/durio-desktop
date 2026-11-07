@@ -361,10 +361,6 @@ impl SupervisorHub {
         unpoisoned(&self.isolation).clone()
     }
 
-    pub(crate) fn known_secrets(&self) -> crate::redact::KnownSecrets {
-        self.area.logs().secrets.clone()
-    }
-
     /// 启动时的一次隔离自检（票 25）：经真实的执行监督器与 Seatbelt profile 做阳性／阴性对照，结果决定本次
     /// 启动能否拉起 Run 的执行监督器。不论结果，对照用的目录与 canary 都在返回前删除。
     pub async fn self_check(&self) -> IsolationCheck {
