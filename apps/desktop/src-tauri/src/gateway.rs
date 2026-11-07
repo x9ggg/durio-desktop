@@ -107,7 +107,41 @@ pub struct Gateway {
     frames: std::sync::Mutex<Option<mpsc::UnboundedReceiver<GatewayFrame>>>,
     tool_reads: std::sync::Mutex<Option<mpsc::UnboundedReceiver<ToolOutputRead>>>,
     shutdown: oneshot::Sender<()>,
-    task: JoinHandle<()>,
+    task: JoinHandle<GatewayShutdown>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct GatewayShutdown {
+    pub outcomes: Vec<GatewayExit>,
+    pub problems: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct GatewayExit {
+    pub pid: u32,
+    pub collection: Collected,
+    pub log: Result<(), String>,
+}
+
+impl GatewayShutdown {
+    pub fn problems(&self) -> Vec<String> {
+        let mut problems = self.problems.clone();
+        for outcome in &self.outcomes {
+            if !matches!(
+                outcome.collection,
+                Collected::OnTerminate | Collected::AfterKill
+            ) {
+                problems.push(format!(
+                    "Gateway 进程组 {} 收束未确认：{:?}",
+                    outcome.pid, outcome.collection
+                ));
+            }
+            if let Err(error) = &outcome.log {
+                problems.push(error.clone());
+            }
+        }
+        problems
+    }
 }
 
 /// 向已连接的 Gateway 发帧的句柄。
@@ -183,9 +217,12 @@ impl Gateway {
 
     /// 收束本次拉起的 Gateway 进程组；返回时进程组已收束（或已强制终止）。确认整组消失时
     /// stdio 日志也已写完；否则最多再等 1s。
-    pub async fn shutdown(self) {
+    pub async fn shutdown(self) -> GatewayShutdown {
         let _ = self.shutdown.send(());
-        let _ = self.task.await;
+        self.task.await.unwrap_or_else(|error| GatewayShutdown {
+            outcomes: Vec::new(),
+            problems: vec![format!("Gateway 收束任务没有完成：{error}")],
+        })
     }
 }
 
@@ -211,7 +248,7 @@ async fn supervise(
     status: watch::Sender<GatewayStatusUpdate>,
     mut shutdown: oneshot::Receiver<()>,
     mut channel: Channel,
-) {
+) -> GatewayShutdown {
     let publish = |next: GatewayStatus| {
         eprintln!("[durio] gateway status: {next:?}");
         status.send_modify(|update| {
@@ -219,12 +256,26 @@ async fn supervise(
             update.status = next;
         });
     };
+    let stopped = |report| {
+        publish(GatewayStatus::Disconnected {
+            detail: "应用已关闭 Gateway 控制面".into(),
+        });
+        report
+    };
     let mut connected_once = false;
     let mut crashes = std::collections::VecDeque::new();
+    let mut report = GatewayShutdown::default();
     loop {
-        let ended = launch_once(&launch, &publish, &mut shutdown, &mut channel).await;
+        let ended = launch_once(
+            &launch,
+            &publish,
+            &mut shutdown,
+            &mut channel,
+            &mut report.outcomes,
+        )
+        .await;
         let detail = match ended {
-            Ended::Shutdown => return,
+            Ended::Shutdown => return stopped(report),
             Ended::Disconnected(detail) => {
                 connected_once = true;
                 detail
@@ -233,17 +284,18 @@ async fn supervise(
         };
         // 只重启曾经连上的 Gateway；首次启动没能连上属于启动诊断（票 21 启动序列 ④，票 74）。
         let Some(policy) = launch.restart.as_ref().filter(|_| connected_once) else {
-            return;
+            return report;
         };
         let Some((attempt, delay)) = policy.after_crash(&mut crashes, std::time::Instant::now())
         else {
-            return publish(GatewayStatus::Failed {
+            publish(GatewayStatus::Failed {
                 failure: GatewayFailure::RestartsExhausted {
                     crashes: policy.limit as u32,
                     window_minutes: (policy.window.as_secs() / 60) as u32,
                     last: detail,
                 },
             });
+            return report;
         };
         publish(GatewayStatus::Restarting {
             detail,
@@ -252,7 +304,7 @@ async fn supervise(
         });
         tokio::select! {
             () = tokio::time::sleep(delay) => {}
-            _ = &mut shutdown => return,
+            _ = &mut shutdown => return stopped(report),
         }
         // 发给上一个实例而没写出去的帧不交给新实例：新实例不认识它们（原执行已随上一个实例结束）。
         while channel.outgoing.try_recv().is_ok() {}
@@ -261,7 +313,8 @@ async fn supervise(
 }
 
 /// 拉起的进程组：子进程、它的 pid（即组号）与 stdio 日志写入者。
-type Spawned = (Child, u32, JoinHandle<()>);
+type LogWriter = JoinHandle<Result<(), String>>;
+type Spawned = (Child, u32, LogWriter);
 
 /// 一次拉起的准备：确认运行时存在、建控制 socket、铸造本实例的身份、拉起进程组。
 fn prepare(
@@ -323,6 +376,7 @@ async fn launch_once(
     publish: &impl Fn(GatewayStatus),
     shutdown: &mut oneshot::Receiver<()>,
     channel: &mut Channel,
+    outcomes: &mut Vec<GatewayExit>,
 ) -> Ended {
     let failed = |failure: GatewayFailure| {
         let detail = format!("{failure:?}");
@@ -401,7 +455,7 @@ async fn launch_once(
     // 控制连接已结束（或从未建立）：不再接受任何连接，移除 socket 文件。
     drop(socket);
 
-    finish_collection(&platform, &mut child, pid, log, collected).await;
+    outcomes.push(finish_collection(&platform, &mut child, pid, log, collected).await);
     ended
 }
 
@@ -409,9 +463,9 @@ async fn finish_collection(
     platform: &impl Platform,
     child: &mut Child,
     pid: u32,
-    log: JoinHandle<()>,
+    log: LogWriter,
     collected: Option<Collected>,
-) {
+) -> GatewayExit {
     let collected = match collected {
         Some(collection) => collection,
         None => terminate(platform, child, pid).await,
@@ -419,11 +473,23 @@ async fn finish_collection(
     eprintln!("[durio] gateway 进程组 {pid} 收束：{collected:?}");
     // 整组已消失时没有成员占着 stdio 管道，日志写入者写完余下的行就会结束，等它写完（耗时只取决于
     // 余下的数据量与负载）；组里可能还有成员时，管道可能一直不关，只等有限时间。
-    if matches!(collected, Collected::OnTerminate | Collected::AfterKill) {
-        let _ = log.await;
-    } else {
-        let _ = tokio::time::timeout(Duration::from_secs(1), log).await;
+    let log = drain_log(collected, log).await;
+    GatewayExit {
+        pid,
+        collection: collected,
+        log,
     }
+}
+
+async fn drain_log(collected: Collected, log: LogWriter) -> Result<(), String> {
+    let joined = if matches!(collected, Collected::OnTerminate | Collected::AfterKill) {
+        log.await
+    } else {
+        tokio::time::timeout(Duration::from_secs(1), log)
+            .await
+            .map_err(|_| "子进程组尚未确认，日志在宽限期内未写完".to_owned())?
+    };
+    joined.map_err(|error| format!("子进程日志写入任务没有完成：{error}"))?
 }
 
 /// 拉起 Gateway 进程组，并接上它的 stdio 日志写入者。
@@ -853,40 +919,55 @@ pub(crate) fn write_log(
     pid: u32,
     path: PathBuf,
     token: String,
-) -> JoinHandle<()> {
-    tokio::spawn(async move {
-        let mut file = match open_log(&path).await {
-            Ok(file) => file,
-            Err(e) => return eprintln!("[durio] 无法打开子进程日志 {}：{e}", path.display()),
+) -> LogWriter {
+    tokio::spawn(drain_pipes(stdout, stderr, pid, path, token))
+}
+
+async fn drain_pipes(
+    stdout: ChildStdout,
+    stderr: ChildStderr,
+    pid: u32,
+    path: PathBuf,
+    token: String,
+) -> Result<(), String> {
+    let mut file = open_log(&path).await.map_err(|error| {
+        let error = format!("无法打开子进程日志 {}：{error}", path.display());
+        eprintln!("[durio] {error}");
+        error
+    })?;
+    let mut out = BufReader::new(stdout).lines();
+    let mut err = BufReader::new(stderr).lines();
+    let (mut out_open, mut err_open) = (true, true);
+    while out_open || err_open {
+        // next_line 可安全取消：未选中的一路不丢数据。
+        let (stream, line) = tokio::select! {
+            line = out.next_line(), if out_open => ("stdout", line),
+            line = err.next_line(), if err_open => ("stderr", line),
         };
-        let mut out = BufReader::new(stdout).lines();
-        let mut err = BufReader::new(stderr).lines();
-        let (mut out_open, mut err_open) = (true, true);
-        while out_open || err_open {
-            // `next_line` 可安全取消：未选中的一路不丢数据。
-            let (stream, line) = tokio::select! {
-                line = out.next_line(), if out_open => ("stdout", line),
-                line = err.next_line(), if err_open => ("stderr", line),
-            };
-            let Ok(Some(line)) = line else {
-                match stream {
-                    "stdout" => out_open = false,
-                    _ => err_open = false,
-                }
-                continue;
-            };
-            let record = serde_json::json!({
-                "ts": now_millis(),
-                "pid": pid,
-                "stream": stream,
-                "line": line.replace(&token, "[REDACTED]"),
-            });
-            let _ = file.write_all(format!("{record}\n").as_bytes()).await;
-        }
-        // tokio 的文件写入在阻塞线程池里完成，`write_all` 返回时最后一次写入可能还没落盘；
-        // 等它完成后才算结束，句柄完成即日志完整。
-        let _ = file.flush().await;
-    })
+        let line =
+            line.map_err(|error| format!("子进程 {pid} 的 {stream} 日志读取失败：{error}"))?;
+        let Some(line) = line else {
+            if stream == "stdout" {
+                out_open = false;
+            } else {
+                err_open = false;
+            }
+            continue;
+        };
+        let record = serde_json::json!({
+            "ts": now_millis(),
+            "pid": pid,
+            "stream": stream,
+            "line": line.replace(&token, "[REDACTED]"),
+        });
+        file.write_all(format!("{record}\n").as_bytes())
+            .await
+            .map_err(|error| format!("子进程日志 {} 写入失败：{error}", path.display()))?;
+    }
+    // 等最后一次 Tokio 文件写入完成；日志任务完成才算两路已经结束。
+    file.flush()
+        .await
+        .map_err(|error| format!("子进程日志 {} 最后写入未完成：{error}", path.display()))
 }
 
 async fn open_log(path: &Path) -> std::io::Result<tokio::fs::File> {
@@ -1850,6 +1931,7 @@ mod tests {
         tokio::time::timeout(Duration::from_secs(2), writer)
             .await
             .expect("log writer should end after both streams close")
+            .unwrap()
             .unwrap();
         let log = fx.log();
         assert!(
@@ -1897,12 +1979,12 @@ mod tests {
             // 否则它一直等着，放开阻塞线程后再看它结束时的文件。
             let log = match tokio::time::timeout(Duration::from_millis(500), &mut writer).await {
                 Ok(ended) => {
-                    ended.unwrap();
+                    ended.unwrap().unwrap();
                     fx.log()
                 }
                 Err(_) => {
                     drop(release);
-                    writer.await.unwrap();
+                    writer.await.unwrap().unwrap();
                     fx.log()
                 }
             };
@@ -1952,10 +2034,14 @@ mod tests {
             // 否则它一直等着，放开阻塞线程后再看它返回时的文件。
             let mut shutdown = std::pin::pin!(gateway.shutdown());
             let log = match tokio::time::timeout(Duration::from_secs(3), &mut shutdown).await {
-                Ok(()) => fx.log(),
+                Ok(report) => {
+                    assert!(report.problems().is_empty(), "{report:?}");
+                    fx.log()
+                }
                 Err(_) => {
                     drop(release);
-                    shutdown.await;
+                    let report = shutdown.await;
+                    assert!(report.problems().is_empty(), "{report:?}");
                     fx.log()
                 }
             };
@@ -2178,6 +2264,7 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(25)).await;
             std::fs::write(output, "last line").unwrap();
             let _ = finished.send(());
+            Ok(())
         });
         finish_collection(
             &durio_platform::current(),

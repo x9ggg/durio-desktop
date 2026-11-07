@@ -6,6 +6,9 @@ use std::process::Stdio;
 use durio_platform::Platform;
 use tokio::io::{AsyncBufReadExt, BufReader};
 
+mod exit_task_probe;
+pub(crate) use exit_task_probe::{ExitTaskProbe, ExitTaskState};
+
 pub const SYNTHETIC_UPSTREAM_KEY: &str = "sk-synthetic-upstream-key-for-durio-tests";
 /// 轮换后的合成凭证（票 70）：假上游同样接受它。
 pub const SYNTHETIC_ROTATED_KEY: &str = "sk-synthetic-rotated-key-for-durio-tests";
@@ -137,6 +140,20 @@ pub struct FakeUpstream {
 }
 
 impl FakeUpstream {
+    pub fn pid(&self) -> u32 {
+        self._child
+            .id()
+            .expect("owned fake upstream is still running")
+    }
+
+    /// 新所有权夹具正常结束自己实际持有的 Child，不按 PID 搜索或补发进程组信号。
+    pub async fn shutdown(&mut self) -> std::io::Result<()> {
+        if self._child.try_wait()?.is_none() {
+            self._child.kill().await?;
+        }
+        Ok(())
+    }
+
     pub async fn start() -> Self {
         let mut child = tokio::process::Command::new(pinned_node())
             .arg(repo_root().join("scripts/fake-upstream/serve.mjs"))

@@ -225,6 +225,12 @@ export const TOOL_SCENARIOS = {
     accepts: (output) => output.includes('DURIO_PROBE_DONE'),
     reply: 'SYNTHETIC_PROBE_SEEN',
   },
+  // 票 73：仅退出夹具显式 exec 探针，使 trap 的退出结果属于实际 Tool leader；原 shell-probe 保持不变。
+  'quit-exec-probe': {
+    command: 'exec bash durio-probe.sh',
+    accepts: (output) => output.includes('DURIO_PROBE_DONE'),
+    reply: 'SYNTHETIC_PROBE_SEEN',
+  },
   // 运行到 Workspace 出现 durio-go 后以 5 退出：测试据此控制命令何时自然结束；任何结果都不被接受。
   'shell-gated': {
     command: 'echo $$ > durio-shell.pid; while [ ! -e durio-go ]; do sleep 0.02; done; echo SYNTHETIC_EXITED; exit 5',

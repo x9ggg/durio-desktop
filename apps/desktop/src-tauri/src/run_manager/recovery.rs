@@ -127,12 +127,14 @@ impl RunManager {
             self.redactor(),
             self.notify.clone(),
         );
-        self.runtime.spawn(async move {
+        let completion = self.completion.clone();
+        let filling_task = self.runtime.spawn(async move {
             let lease = lease.await;
             let (store, blobs, secrets, notify) = settle;
             let ready = notify.clone();
             let run_id = batch.run_id.clone();
             *filling.lock().await = Some(HeldBatch(Some(Settle {
+                completion,
                 lease,
                 store,
                 blobs,
@@ -144,6 +146,7 @@ impl RunManager {
             })));
             ready(UiEvent::RunChanged(RunChanged { run_id }));
         });
+        self.keep_work("恢复写入归属准备", filling_task, false);
         slot
     }
 
@@ -157,7 +160,7 @@ impl RunManager {
             return;
         };
         let (store, notify) = (self.store.clone(), self.notify.clone());
-        self.runtime.spawn(async move {
+        let observe = self.runtime.spawn(async move {
             let process = ExecProcess {
                 leader,
                 started_micros: Some(started_micros),
@@ -190,6 +193,7 @@ impl RunManager {
             drop(holds);
             notify_left(&*notify, &left);
         });
+        self.keep_work("遗留进程收束核对", observe, true);
     }
 }
 

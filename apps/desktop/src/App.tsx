@@ -13,6 +13,7 @@ import {
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
 import { viewGateway, type GatewayView } from './gatewayView.ts';
 import { EditorPanel, useEditor } from './EditorPanel.tsx';
+import { QuitPanel } from './QuitPanel.tsx';
 import { FilesPanel, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { ReviewPanel } from './ReviewPanel.tsx';
@@ -42,9 +43,14 @@ export function App() {
         <h1 className="text-2xl font-semibold text-primary">durio</h1>
         <p className="text-sm text-err empty:hidden">{error}</p>
         {startup && <Started view={startup} />}
+        <StartupQuitPanel startup={startup} />
       </main>
     </div>
   );
+}
+
+function StartupQuitPanel({ startup = { blocked: true } }: { startup?: Pick<StartupView, 'blocked'> }) {
+  return startup.blocked ? <QuitPanel /> : null;
 }
 
 function DevelopmentBanner() {
@@ -215,6 +221,7 @@ function Workbench() {
       </Panel>
       <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
       <EditorPanel workspace={state.current} {...editor} />
+      <QuitPanel {...editor} />
       <RunsPanel workspace={state.current} buffers={editor} next={next} onRefused={() => void bench.refresh()} />
       <TerminalPanel workspace={state.current} />
       <ReviewPanel workspace={state.current} />

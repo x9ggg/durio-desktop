@@ -10,6 +10,7 @@ export const EVENT_RUN_OUTPUT = "run-output";
 export const EVENT_FILE_WATCH = "file-watch";
 export const EVENT_BUFFER_GATE = "buffer-gate";
 export const EVENT_FILES_BUSY = "files-busy";
+export const EVENT_QUIT_CHANGED = "quit-changed";
 export const PI_SDK_PROVIDER = "pi-sdk";
 export const EVENT_TERMINAL_CHANGED = "terminal-changed";
 export const EVENT_TERMINAL_OUTPUT = "terminal-output";
@@ -865,6 +866,19 @@ export type ProcessRecovery = { id: string, runId: string, target: RecoveryTarge
  * 必须针对展示过的具体恢复身份、Run 与原实例，并明确确认停止和填写说明。
  */
 export type ConfirmProcessRelease = { recoveryId: string, runId: string, target: RecoveryTarget, processesStopped: boolean, note: string, };
+
+export type QuitPhase = "idle" | "review" | "stopping" | "pending" | "ready" | "committing" | "exiting";
+
+export type QuitResourceKind = "run" | "toolCall" | "modelAttempt" | "terminal" | "backgroundJob" | "gateway" | "supervisor" | "recording";
+
+export type QuitResourceState = "active" | "stopping" | "ended" | "unresolved";
+
+export type QuitResource = { kind: QuitResourceKind, id: string, label: string, workspaceRoot: string | null, state: QuitResourceState, detail: string, };
+
+/**
+ * id 只属于本次退出；所有确认与取消都必须匹配，旧请求不能作用于下一次退出。
+ */
+export type QuitView = { revision: number, id: string | null, phase: QuitPhase, resources: Array<QuitResource>, problems: Array<string>, };
 
 /**
  * 一个 Turn 的来源与上下文（票 60、票 11「用户输入与准备」）。

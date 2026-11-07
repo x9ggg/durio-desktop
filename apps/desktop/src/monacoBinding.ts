@@ -16,6 +16,7 @@ import {
 import { monaco } from './monaco.ts';
 import { codeFont } from './font.ts';
 import { selectionFrom, type Selection } from './turnContextView.ts';
+import { delayDrafts } from './draftDelay.ts';
 
 type Model = { generation: number; model: monaco.editor.ITextModel; listener: monaco.IDisposable };
 
@@ -47,7 +48,10 @@ const NONE = { model: null };
 export class MonacoBinding {
   private readonly models = new Map<string, Model>();
   private readonly views = new Map<string, monaco.editor.ICodeEditorViewState | null>();
-  private readonly drafts = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly drafts;
+  private frozen = false;
+  private readOnly = false;
+  private readonly comparisons = new Set<monaco.editor.IStandaloneDiffEditor>();
   private instance?: monaco.editor.IStandaloneCodeEditor;
   /** 当前显示的标签；没有为空串。 */
   private active = '';
@@ -55,7 +59,17 @@ export class MonacoBinding {
   /** 最近一次执行的导航（票 52）。 */
   private revealed = 0;
 
-  constructor(private readonly editor: Editor) {}
+  constructor(private readonly editor: Editor) {
+    this.drafts = delayDrafts(
+      (key) => {
+        void editor.persist(key, this.snapshot(key));
+      },
+      (work) => {
+        const timer = setTimeout(work, DRAFT_DELAY);
+        return () => clearTimeout(timer);
+      },
+    );
+  }
 
   /** 在 `container` 中建编辑器；⌘S 保存当前标签；诊断变化时交回当前模型的诊断。返回清理函数。 */
   mount(container: HTMLElement, onMarkers: (markers: Marker[]) => void): () => void {
@@ -91,6 +105,33 @@ export class MonacoBinding {
     return entry ? snapshotOf(entry) : EMPTY;
   }
 
+  /** 同步封住编辑入口与未交出的去抖，再等待真实保存／草稿队列。 */
+  async protectQuit(id: string): Promise<boolean> {
+    this.frozen = true;
+    this.drafts.pause();
+    this.setReadOnly();
+    const ready = await this.editor.prepareQuit(id, (key) => this.snapshot(key));
+    if (!ready) this.resume();
+    return ready;
+  }
+
+  /** 返回应用时沿用模型和内容；只恢复接收新编辑，不重启任何执行活动。 */
+  resume() {
+    this.frozen = false;
+    this.setReadOnly();
+    this.drafts.resume([]);
+    for (const [key, entry] of this.models) this.scheduleDraft(key, entry.generation);
+  }
+
+  private setReadOnly() {
+    this.instance?.updateOptions({ readOnly: this.editorReadOnly() });
+    this.comparisons.forEach((diff) => diff.updateOptions({ readOnly: this.frozen }));
+  }
+
+  private editorReadOnly() {
+    return this.frozen || this.readOnly;
+  }
+
   /** 当前标签的选区（票 60：加入下一 Turn）；没有显示文本或选区为空时为 undefined。 */
   selection(): Selection | undefined {
     const ed = this.instance!;
@@ -115,7 +156,7 @@ export class MonacoBinding {
     const original = monaco.editor.createModel(diskText, entry.model.getLanguageId());
     const diff = monaco.editor.createDiffEditor(container, {
       automaticLayout: true,
-      readOnly: false,
+      readOnly: this.frozen,
       originalEditable: false,
       renderSideBySide: true,
       // 窄窗口下也保持左右并排，与「左：磁盘／右：缓冲」的说明一致。
@@ -125,7 +166,9 @@ export class MonacoBinding {
       fontFamily: codeFont(),
     });
     diff.setModel({ original, modified: entry.model });
+    this.comparisons.add(diff);
     return () => {
+      this.comparisons.delete(diff);
       diff.dispose();
       original.dispose();
     };
@@ -155,33 +198,25 @@ export class MonacoBinding {
 
   /** 编辑停下 DRAFT_DELAY 毫秒后把缓冲交给草稿（票 51）；之间的强制退出会丢掉这段时间的编辑。 */
   private scheduleDraft(key: string, generation: number) {
-    clearTimeout(this.drafts.get(key));
-    this.drafts.set(
-      key,
-      setTimeout(() => {
-        this.drafts.delete(key);
-        const snapshot = this.snapshot(key);
-        if (snapshot.generation === generation) void this.editor.persist(key, snapshot);
-      }, DRAFT_DELAY),
-    );
+    this.drafts.queue(key, () => this.models.get(key)?.generation === generation);
   }
 
   /** 释放 `modelPlan` 列出的模型；它们都在这里登记过。 */
   private release(key: string) {
     const entry = this.models.get(key)!;
-    clearTimeout(this.drafts.get(key));
-    this.drafts.delete(key);
     entry.listener.dispose();
     entry.model.dispose();
     this.models.delete(key);
     this.views.delete(key);
+    this.drafts.remove(key);
   }
 
   private show(view: ReturnType<typeof activeView>) {
     const ed = this.instance!;
     const model = this.modelOf(view.key);
     if (ed.getModel() !== model) this.swap(ed, view.key, model);
-    ed.updateOptions({ readOnly: view.readOnly, ariaLabel: view.ariaLabel });
+    this.readOnly = view.readOnly;
+    ed.updateOptions({ readOnly: this.editorReadOnly(), ariaLabel: view.ariaLabel });
   }
 
   /** 把光标移到导航的位置（票 52）；每次导航只执行一次，且只在它的标签显示时。 */

@@ -27,6 +27,7 @@ use durio_protocol::supervisor::{
     OutputStream, ProcessCollection, SupervisorCommand, SupervisorFrame, TermSize,
 };
 use durio_protocol::{PROTOCOL_VERSION, frame_line};
+use futures_util::FutureExt;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{mpsc, oneshot};
@@ -36,6 +37,8 @@ use crate::gateway::{
     Collected, collect_exited_child, mint_token, observe_child_exit, terminate, write_log,
 };
 use crate::shared::{constant_time_eq, unpoisoned};
+
+mod launch;
 
 /// P0 项目命令的 PATH：只有系统路径（工具链资源登记是 P1／P2 的事，票 21、票 25）。
 pub const EXEC_PATH: &str = "/usr/bin:/bin:/usr/sbin:/sbin";
@@ -125,20 +128,157 @@ pub struct Authorized {
 #[cfg(test)]
 pub(crate) type TestProcesses = Arc<Mutex<Vec<Result<durio_platform::RunningProcess, String>>>>;
 
+#[cfg(test)]
+type HandshakeExit = Arc<Mutex<Option<Arc<crate::test_support::ExitTaskState>>>>;
+
 pub struct SupervisorHub {
     #[cfg(test)]
     test_processes: TestProcesses,
+    #[cfg(test)]
+    handshake_exit: HandshakeExit,
+    pub(crate) lifecycle: Arc<crate::lifecycle::Lifecycle>,
     area: Arc<AppDataArea>,
     launch: SupervisorLaunch,
     socket_path: PathBuf,
     pending: Arc<Mutex<HashMap<String, Pending>>>,
-    accept: tokio::task::JoinHandle<()>,
+    accept: Mutex<Option<tokio::task::JoinHandle<()>>>,
+    completion: Arc<Mutex<Completion>>,
+    closing: tokio::sync::watch::Sender<bool>,
     /// 账户记录中的主目录：授权之外不可见。
     home: PathBuf,
     /// 本次启动的隔离自检结果；通过之前不拉起任何 Run 的执行监督器。
     isolation: Mutex<IsolationCheck>,
     #[cfg(test)]
     test_queued_loopback: Option<fn(&std::net::TcpListener) -> std::net::TcpStream>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SupervisorReport {
+    pub exits: Vec<SupervisorExit>,
+    pub logs: Vec<SupervisorLog>,
+    pub pending: Vec<String>,
+    pub problems: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct SupervisorExit {
+    pub pid: u32,
+    pub collection: Collected,
+    pub cleanup: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct SupervisorLog {
+    pub pid: u32,
+    pub result: Result<(), String>,
+}
+
+impl SupervisorReport {
+    pub fn problems(&self) -> Vec<String> {
+        let mut problems = self.problems.clone();
+        for exit in &self.exits {
+            match exit.collection {
+                Collected::OnTerminate | Collected::AfterKill => {}
+                other => problems.push(format!("执行监督器 {} 收束未确认：{other:?}", exit.pid)),
+            }
+            problems.extend(exit.cleanup.iter().cloned());
+        }
+        problems.extend(self.logs.iter().filter_map(|log| {
+            log.result
+                .as_ref()
+                .err()
+                .map(|error| format!("监督器 {} 日志：{error}", log.pid))
+        }));
+        problems.extend(self.pending.iter().map(|label| format!("仍在等待 {label}")));
+        problems
+    }
+}
+
+#[derive(Default)]
+struct Completion {
+    waiting: Vec<OwnedTask>,
+    report: SupervisorReport,
+}
+enum OwnedTask {
+    Launch(String, tokio::task::JoinHandle<()>),
+    Log(u32, tokio::task::JoinHandle<Result<(), String>>),
+    Channel(u32, tokio::task::JoinHandle<SupervisorExit>),
+    Accept(tokio::task::JoinHandle<()>),
+    Handshake {
+        task: tokio::task::JoinHandle<()>,
+        #[cfg(test)]
+        probe: Option<Arc<crate::test_support::ExitTaskState>>,
+    },
+}
+
+enum Completed {
+    Log(SupervisorLog),
+    Channel(Result<SupervisorExit, String>),
+    Accept(Result<(), String>),
+    Launch(Result<(), String>),
+}
+
+impl OwnedTask {
+    /// 同步 poll 完成的 JoinHandle，未完成者仍归 hub；等待调用被取消也不会丢掉所有权。
+    fn completed(&mut self) -> Option<Completed> {
+        match self {
+            Self::Launch(id, task) => {
+                poll_join(task, || format!("监督器 {id} 启动收束任务失败")).map(Completed::Launch)
+            }
+            Self::Log(pid, task) => {
+                poll_join(task, || "监督器日志任务失败".to_owned()).map(|result| {
+                    Completed::Log(SupervisorLog {
+                        pid: *pid,
+                        result: result.and_then(std::convert::identity),
+                    })
+                })
+            }
+            Self::Channel(pid, task) => {
+                poll_join(task, || format!("监督器 {pid} 通道任务失败")).map(Completed::Channel)
+            }
+            Self::Accept(task) => accept_completion(task).map(Completed::Accept),
+            Self::Handshake {
+                task,
+                #[cfg(test)]
+                probe,
+            } => {
+                #[cfg(test)]
+                if let Some(probe) = probe {
+                    return probe
+                        .wait_borrowed(task)
+                        .now_or_never()
+                        .map(Completed::Accept);
+                }
+                poll_join(task, || "监督器握手任务没有完成".to_owned()).map(Completed::Accept)
+            }
+        }
+    }
+
+    fn label(&self) -> String {
+        match self {
+            Self::Launch(id, _) => format!("监督器 {id} 启动或取消后的实际收束"),
+            Self::Log(pid, _) => format!("监督器 {pid} 日志完成"),
+            Self::Channel(pid, _) => format!("监督器 {pid} 实际收束"),
+            Self::Accept(_) => "监督器接收通道结束".into(),
+            Self::Handshake { .. } => "监督器握手连接结束".into(),
+        }
+    }
+}
+
+fn poll_join<T>(
+    task: &mut tokio::task::JoinHandle<T>,
+    label: impl FnOnce() -> String,
+) -> Option<Result<T, String>> {
+    task.now_or_never()
+        .map(|result| result.map_err(|error| format!("{}：{error}", label())))
+}
+
+fn accept_completion(task: &mut tokio::task::JoinHandle<()>) -> Option<Result<(), String>> {
+    task.now_or_never().map(|result| match result {
+        Ok(()) => Ok(()),
+        Err(error) if error.is_cancelled() => Ok(()),
+        Err(error) => Err(format!("监督器接收任务失败：{error}")),
+    })
 }
 
 impl Drop for SupervisorHub {
@@ -151,6 +291,24 @@ impl SupervisorHub {
     /// 在应用数据区 `run/` 下监听监督器的控制 socket。
     pub fn start(area: Arc<AppDataArea>, launch: SupervisorLaunch) -> std::io::Result<Self> {
         let platform = durio_platform::current();
+        Self::start_in_home(area, launch, platform.user_home()?)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn start_with_home(
+        area: Arc<AppDataArea>,
+        launch: SupervisorLaunch,
+        home: PathBuf,
+    ) -> std::io::Result<Self> {
+        Self::start_in_home(area, launch, home)
+    }
+
+    fn start_in_home(
+        area: Arc<AppDataArea>,
+        launch: SupervisorLaunch,
+        home: PathBuf,
+    ) -> std::io::Result<Self> {
+        let platform = durio_platform::current();
         let run_dir = area.run_dir();
         platform.create_private_dir(&run_dir)?;
         let socket_path = run_dir.join("supervisor.sock");
@@ -158,20 +316,35 @@ impl SupervisorHub {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
             _ => {}
         }
-        let home = platform.user_home()?;
         let listener = UnixListener::bind(&socket_path)?;
         let pending: Arc<Mutex<HashMap<String, Pending>>> = Arc::default();
-        let accept = tokio::spawn(accept_loop(listener, pending.clone()));
+        let completion: Arc<Mutex<Completion>> = Arc::default();
+        let (closing, closed) = tokio::sync::watch::channel(false);
+        #[cfg(test)]
+        let handshake_exit: HandshakeExit = Arc::default();
+        let accept = tokio::spawn(accept_loop(
+            listener,
+            pending.clone(),
+            completion.clone(),
+            closed,
+            #[cfg(test)]
+            handshake_exit.clone(),
+        ));
         Ok(Self {
+            lifecycle: Arc::default(),
             area,
             launch,
             socket_path,
             pending,
-            accept,
+            accept: Mutex::new(Some(accept)),
+            completion,
+            closing,
             home,
             isolation: Mutex::new(IsolationCheck::Pending),
             #[cfg(test)]
             test_processes: Default::default(),
+            #[cfg(test)]
+            handshake_exit,
             #[cfg(test)]
             test_queued_loopback: None,
         })
@@ -299,14 +472,73 @@ impl SupervisorHub {
 
     /// 不再接受监督器连接并移除 socket 文件（应用退出时；已连接的监督器不受影响）。
     pub fn close(&self) {
-        self.accept.abort();
-        let _ = std::fs::remove_file(&self.socket_path);
+        self.closing.send_replace(true);
+        if let Some(accept) = unpoisoned(&self.accept).take() {
+            accept.abort();
+            unpoisoned(&self.completion)
+                .waiting
+                .push(OwnedTask::Accept(accept));
+        }
+        if let Err(error) = std::fs::remove_file(&self.socket_path)
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            unpoisoned(&self.completion).report.problems.push(format!(
+                "无法移除监督器 socket {}：{error}",
+                self.socket_path.display()
+            ));
+        }
+    }
+
+    pub(crate) fn completion(&self) -> SupervisorReport {
+        let mut state = unpoisoned(&self.completion);
+        let waiting = std::mem::take(&mut state.waiting);
+        for mut task in waiting {
+            match task.completed() {
+                Some(Completed::Log(log)) => state.report.logs.push(log),
+                Some(Completed::Channel(Ok(exit))) => state.report.exits.push(exit),
+                Some(
+                    Completed::Channel(Err(problem))
+                    | Completed::Accept(Err(problem))
+                    | Completed::Launch(Err(problem)),
+                ) => state.report.problems.push(problem),
+                Some(Completed::Accept(Ok(())) | Completed::Launch(Ok(()))) => {}
+                None => state.waiting.push(task),
+            }
+        }
+        let mut report = state.report.clone();
+        report.pending = state.waiting.iter().map(OwnedTask::label).collect();
+        report
+    }
+
+    pub(crate) async fn wait_completion(&self) -> SupervisorReport {
+        let deadline = tokio::time::Instant::now()
+            + SELF_EXIT_GRACE
+            + STOP_GRACE
+            + KILL_WAIT
+            + Duration::from_secs(1);
+        loop {
+            let report = self.completion();
+            if report.pending.is_empty() || tokio::time::Instant::now() >= deadline {
+                return report;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
     }
 
     /// 为 Run 拉起执行监督器并等它完成握手。隔离自检尚未通过时不拉起；失败时返回原因（监督器不可用）。
     pub async fn spawn(&self, run_id: &str) -> Result<Supervisor, String> {
+        let admission = self.lifecycle.enter()?;
+        self.spawn_admitted(run_id, &admission).await
+    }
+
+    /// Terminal 的 ticket 取自用户入口第一次 await 前；重启等旧实例之后也不能换成新一轮受理。
+    pub(crate) async fn spawn_admitted(
+        &self,
+        run_id: &str,
+        admission: &crate::lifecycle::Admission,
+    ) -> Result<Supervisor, String> {
         match self.isolation() {
-            IsolationCheck::Passed => self.launch_supervisor(run_id).await,
+            IsolationCheck::Passed => launch::start(self, run_id, admission.clone()).await,
             IsolationCheck::Pending => Err("隔离自检尚未完成，不执行命令".into()),
             IsolationCheck::Failed { detail } => {
                 Err(format!("隔离自检未通过，不执行命令：{detail}"))
@@ -315,85 +547,15 @@ impl SupervisorHub {
     }
 
     async fn launch_supervisor(&self, run_id: &str) -> Result<Supervisor, String> {
-        let program = &self.launch.program;
-        let token = mint_token();
-        let (tx, rx) = oneshot::channel();
-        unpoisoned(&self.pending).insert(
-            run_id.to_owned(),
-            Pending {
-                token: token.clone(),
-                connection: tx,
-            },
-        );
-        let platform = durio_platform::current();
-        // 监督器不继承宿主环境：宿主环境里可能有模型凭证（票 25 凭证流向）。
-        let mut command = tokio::process::Command::new(program);
-        command
-            .env_clear()
-            .env(ENV_SUPERVISOR_SOCKET, &self.socket_path)
-            .env(ENV_SUPERVISOR_TOKEN, &token)
-            .env(ENV_SUPERVISOR_RUN, run_id)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            // 握手期间被放弃（Run 已停止）时，丢弃即终止还没连上的监督器。
-            .kill_on_drop(true);
-        platform.own_process_group(&mut command);
-        let spawned = command.spawn();
-        let mut child = match spawned {
-            Ok(child) => child,
-            Err(e) => {
-                unpoisoned(&self.pending).remove(run_id);
-                return Err(format!("无法启动执行监督器 {}：{e}", program.display()));
-            }
-        };
-        let pid = child.id().expect("刚拉起的子进程有 pid");
-        #[cfg(test)]
-        unpoisoned(&self.test_processes).push(
-            platform
-                .running_process(pid)
-                .map_err(|error| error.to_string())
-                .and_then(|process| {
-                    process.ok_or_else(|| format!("owned Supervisor {pid} missing"))
-                }),
-        );
-        write_log(
-            child.stdout.take().expect("stdout 已设为 piped"),
-            child.stderr.take().expect("stderr 已设为 piped"),
-            pid,
-            self.area.supervisor_log(),
-            token,
-        );
-        let handshake = tokio::time::timeout(HANDSHAKE_TIMEOUT, rx);
-        let connection = tokio::select! {
-            result = handshake => match result {
-                Ok(Ok(connection)) => Ok(connection),
-                Ok(Err(_)) => Err("执行监督器握手被拒绝".to_owned()),
-                Err(_) => Err(format!("执行监督器 {}s 内未完成握手", HANDSHAKE_TIMEOUT.as_secs())),
-            },
-            exit = observe_child_exit(&platform, pid) => {
-                let (_, exit) = collect_exited_child(&platform, &mut child, pid, exit).await;
-                Err(format!("执行监督器在握手前退出（{exit:?}）"))
-            },
-        };
-        unpoisoned(&self.pending).remove(run_id);
-        // 监督器连上之后才建本 Run 的临时目录：启动失败不留下目录。
-        let ready = connection.and_then(|connection| {
-            prepare_run_dirs(&self.launch.exec_area, run_id)
-                .map(|()| connection)
-                .map_err(|e| format!("无法准备执行侧数据区：{e}"))
-        });
-        match ready {
-            Ok(connection) => {
-                let tmp = run_tmp(&self.launch.exec_area, run_id);
-                Ok(Supervisor::serve(connection, child, pid, tmp))
-            }
-            Err(detail) => {
-                terminate(&platform, &mut child, pid).await;
-                Err(detail)
-            }
-        }
+        launch::start(self, run_id, self.lifecycle.enter()?).await
     }
+}
+
+fn cleanup_tmp(tmp: &Path) -> Option<String> {
+    std::fs::remove_dir_all(tmp)
+        .err()
+        .filter(|error| error.kind() != std::io::ErrorKind::NotFound)
+        .map(|error| format!("无法删除 Run 临时目录 {}：{error}", tmp.display()))
 }
 
 /// 本 Run 的临时目录（执行侧数据区 `tmp/<run>`）；Run 结束、监督器收束后删除。
@@ -485,22 +647,55 @@ fn prepare_run_dirs(exec_area: &Path, run_id: &str) -> std::io::Result<()> {
     platform.create_private_dir(&run_tmp(exec_area, run_id))
 }
 
-async fn accept_loop(listener: UnixListener, pending: Arc<Mutex<HashMap<String, Pending>>>) {
+async fn accept_loop(
+    listener: UnixListener,
+    pending: Arc<Mutex<HashMap<String, Pending>>>,
+    completion: Arc<Mutex<Completion>>,
+    closing: tokio::sync::watch::Receiver<bool>,
+    #[cfg(test)] handshake_exit: HandshakeExit,
+) {
     while let Ok((stream, _)) = listener.accept().await {
-        tokio::spawn(handshake(stream, pending.clone()));
+        let pending = pending.clone();
+        let closing = closing.clone();
+        #[cfg(test)]
+        let probe = unpoisoned(&handshake_exit).take();
+        #[cfg(test)]
+        let task_probe = probe.clone();
+        let task = tokio::spawn(async move {
+            handshake(stream, pending, closing).await;
+            #[cfg(test)]
+            if let Some(probe) = task_probe {
+                probe.before_return().await;
+            }
+        });
+        #[cfg(test)]
+        if let Some(probe) = &probe {
+            probe.register(&task);
+        }
+        unpoisoned(&completion).waiting.push(OwnedTask::Handshake {
+            task,
+            #[cfg(test)]
+            probe,
+        });
     }
 }
 
 /// 读首帧，核对协议版本、Run 身份与一次性 token；通过则回 Welcome 并把连接交给等待中的拉起者。
-async fn handshake(stream: UnixStream, pending: Arc<Mutex<HashMap<String, Pending>>>) {
+async fn handshake(
+    stream: UnixStream,
+    pending: Arc<Mutex<HashMap<String, Pending>>>,
+    mut closing: tokio::sync::watch::Receiver<bool>,
+) {
     let mut reader = BufReader::new(stream);
     let mut line = String::new();
-    if (&mut reader)
-        .take(MAX_HELLO_BYTES)
-        .read_line(&mut line)
-        .await
-        .is_err()
-    {
+    let read = {
+        let mut hello = (&mut reader).take(MAX_HELLO_BYTES);
+        tokio::select! {
+            result = hello.read_line(&mut line) => result,
+            _ = closing.wait_for(|closed| *closed) => return,
+        }
+    };
+    if read.is_err() {
         return;
     }
     let mut stream = reader.into_inner();
@@ -670,7 +865,12 @@ pub struct Supervisor {
 }
 
 impl Supervisor {
-    fn serve(connection: UnixStream, child: tokio::process::Child, pid: u32, tmp: PathBuf) -> Self {
+    fn serve(
+        connection: UnixStream,
+        child: tokio::process::Child,
+        pid: u32,
+        tmp: PathBuf,
+    ) -> (Self, tokio::task::JoinHandle<SupervisorExit>) {
         let (ops, rx) = mpsc::unbounded_channel();
         let (close, closed) = oneshot::channel();
         let channel = Channel {
@@ -679,13 +879,16 @@ impl Supervisor {
             pid,
             tmp,
         };
-        tokio::spawn(run_channel(channel, rx, closed));
-        Self {
-            pid,
-            next_exec: AtomicU64::new(1),
-            ops,
-            close: Mutex::new(Some(close)),
-        }
+        let task = tokio::spawn(run_channel(channel, rx, closed));
+        (
+            Self {
+                pid,
+                next_exec: AtomicU64::new(1),
+                ops,
+                close: Mutex::new(Some(close)),
+            },
+            task,
+        )
     }
 
     pub fn pid(&self) -> u32 {
@@ -823,7 +1026,7 @@ async fn run_channel(
     channel: Channel,
     mut ops: mpsc::UnboundedReceiver<Op>,
     mut closed: oneshot::Receiver<String>,
-) {
+) -> SupervisorExit {
     let Channel {
         connection,
         mut child,
@@ -879,8 +1082,11 @@ async fn run_channel(
     for (exec_id, events) in waiting.streams.drain() {
         let _ = events.send(Interactive::Ended(lost(exec_id).await));
     }
-    if let Err(e) = std::fs::remove_dir_all(&tmp) {
-        eprintln!("[durio] 无法删除 Run 临时目录 {}：{e}", tmp.display());
+    let cleanup = cleanup_tmp(&tmp);
+    SupervisorExit {
+        pid,
+        collection: collected,
+        cleanup,
     }
 }
 
@@ -1031,6 +1237,14 @@ fn unidentified() -> ProcessCollection {
 /// 测试参数接缝：在自检、授权之前指定夹具自己的账户目录；生产仍由 Platform 提供。
 #[cfg(test)]
 impl SupervisorHub {
+    pub(crate) fn hold_next_handshake_return_for_test(&self) -> crate::test_support::ExitTaskProbe {
+        crate::test_support::ExitTaskState::arm_next(&self.handshake_exit)
+    }
+
+    pub(crate) fn control_socket_for_test(&self) -> &Path {
+        &self.socket_path
+    }
+
     /// 只观察正常 owned Child 的启动身份，不控制启动、收束或派发。
     pub(crate) fn test_processes(&self) -> TestProcesses {
         self.test_processes.clone()
@@ -1047,6 +1261,7 @@ mod tests {
     use crate::test_support::{nested_supervisor, supervisor_program};
 
     mod probe;
+    mod quit;
 
     /// 应用数据区、执行侧数据区与 Workspace 各一个临时目录。
     struct Dirs {

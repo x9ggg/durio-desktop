@@ -483,6 +483,16 @@ pub struct Toolchain {
 }
 
 impl Toolchain {
+    /// 夹具只提供自己创建的确切命令路径；仍由实际消费者的位置分类／核对，再走正常 register。
+    #[cfg(test)]
+    pub(crate) fn candidate_for_test(
+        &self,
+        kind: ToolKind,
+        command: &Path,
+    ) -> Result<ToolCandidate, ToolProblem> {
+        inspect(kind, command, &self.locations).map(|tool| tool.candidate())
+    }
+
     pub fn new(store: Arc<Mutex<CoreStore>>, locations: Locations) -> Self {
         Self {
             store,

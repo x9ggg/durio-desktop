@@ -78,8 +78,13 @@ impl AppDataArea {
     }
 
     /// 启动完成后的正常退出：清除退出标记。
-    pub fn exit_cleanly(&self) {
-        self.leave_marker("");
+    pub fn exit_cleanly(&self) -> Result<(), String> {
+        self.write_marker("").map_err(|error| {
+            format!(
+                "无法更新退出标记 {}：{error}",
+                self.root.join(EXIT_MARKER).display()
+            )
+        })
     }
 
     /// 启动被阻止后的退出：退出标记恢复为本实例取得独占权前的原样，原先的异常退出依据交给下次启动。
@@ -263,7 +268,7 @@ mod tests {
             holder.previous_exit(),
             &PreviousExit::Abnormal { marker: crashed }
         );
-        holder.exit_cleanly();
+        holder.exit_cleanly().unwrap();
         drop(holder);
 
         assert_eq!(

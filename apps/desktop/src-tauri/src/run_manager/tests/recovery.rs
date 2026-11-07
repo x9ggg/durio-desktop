@@ -3,6 +3,7 @@
 
 use crate::gateway::RestartPolicy;
 
+mod quit;
 mod user_release;
 
 use super::*;

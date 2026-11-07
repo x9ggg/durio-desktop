@@ -71,6 +71,15 @@ pub struct Leftovers {
 }
 
 impl CoreStore {
+    /// 全部 Workspace 的实际执行资源仍在运行或收束未决；适用的逐对象用户解除单列保留，不冒充 OS 收束。
+    pub fn has_unsettled_processes(&self) -> rusqlite::Result<bool> {
+        self.conn.query_row(
+            &format!("SELECT EXISTS (SELECT 1 FROM ({UNSETTLED_WRITERS}))"),
+            [],
+            |row| row.get(0),
+        )
+    }
+
     /// 批次的 Run（或来源于它的作业）仍有未收束的写入者：不能把退出／析构当成最终结果捕获的依据。
     pub fn batch_has_unsettled_writers(&self, batch_id: &str) -> rusqlite::Result<bool> {
         self.conn.query_row(

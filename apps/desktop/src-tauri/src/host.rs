@@ -15,7 +15,7 @@ use crate::buffers::{Buffers, Notify};
 use crate::data_area::AppDataArea;
 use crate::editor::Editor;
 use crate::file_watch::FileWatch;
-use crate::gateway::{Gateway, GatewayLaunch};
+use crate::gateway::{Gateway, GatewayLaunch, GatewayShutdown};
 use crate::model_service::ModelSources;
 use crate::model_settings::ModelConfig;
 use crate::prices::Prices;
@@ -29,6 +29,9 @@ use crate::terminal::{TerminalDeps, Terminals};
 use crate::toolchain::{Locations, Toolchain};
 use crate::verification::Verification;
 use crate::workspace::{ProtectedDirs, Workbench};
+
+mod quit;
+mod shutdown;
 
 /// 启动结果：核心库就绪才有宿主；否则只有启动诊断，Gateway 与执行都未开始。
 pub enum Launched {
@@ -74,6 +77,7 @@ impl Launched {
 }
 
 pub struct Host {
+    pub(crate) lifecycle: Arc<crate::lifecycle::Lifecycle>,
     /// 本次启动对数据区与核心库做了什么。
     pub startup: StartupReport,
     area: Arc<AppDataArea>,
@@ -104,7 +108,32 @@ pub struct Host {
     pub prices: Arc<Prices>,
     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
     /// 本实例拉起的 Gateway；退出时取出并收束。
-    pub gateway: Mutex<Option<Gateway>>,
+    pub gateway: Arc<Mutex<Option<Gateway>>>,
+    /// 最终关闭幂等：并发或重复退出共享同一批真实结果，不能在 Gateway 已取走后误报干净。
+    shutdown_result: Mutex<Option<shutdown::Completion>>,
+    #[cfg(test)]
+    shutdown_after_take: Mutex<
+        Option<(
+            tokio::sync::oneshot::Sender<()>,
+            tokio::sync::oneshot::Receiver<()>,
+        )>,
+    >,
+    #[cfg(test)]
+    shutdown_before_take: Mutex<Option<shutdown::TestGate>>,
+    #[cfg(test)]
+    quit_before_commit: Mutex<Option<shutdown::TestGate>>,
+    #[cfg(test)]
+    quit_after_stop: Mutex<Option<shutdown::TestGate>>,
+    #[cfg(test)]
+    quit_after_refresh:
+        Mutex<Option<shutdown::TestGate<Vec<durio_protocol::lifecycle::QuitResource>>>>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ShutdownReport {
+    pub gateway: GatewayShutdown,
+    pub supervisors: crate::supervisor::SupervisorReport,
+    pub problems: Vec<String>,
 }
 
 impl Host {
@@ -157,6 +186,29 @@ impl Host {
         model: ModelSources,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Launched, String> {
+        Self::start_in_account(area, launch, supervisor, model, notify, None).await
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn start_with_home(
+        area: Arc<AppDataArea>,
+        launch: fn(Arc<AppDataArea>) -> GatewayLaunch,
+        supervisor: SupervisorLaunch,
+        model: ModelSources,
+        notify: Box<dyn Fn(UiEvent) + Send + Sync>,
+        home: PathBuf,
+    ) -> Result<Launched, String> {
+        Self::start_in_account(area, launch, supervisor, model, notify, Some(home)).await
+    }
+
+    async fn start_in_account(
+        area: Arc<AppDataArea>,
+        launch: fn(Arc<AppDataArea>) -> GatewayLaunch,
+        supervisor: SupervisorLaunch,
+        model: ModelSources,
+        notify: Box<dyn Fn(UiEvent) + Send + Sync>,
+        test_home: Option<PathBuf>,
+    ) -> Result<Launched, String> {
         let opened = CoreStore::open(area.clone());
         let startup = StartupReport {
             data_area: area.root().display().to_string(),
@@ -178,9 +230,11 @@ impl Host {
         let store = Arc::new(Mutex::new(store));
         let model_config = Arc::new(ModelConfig::new(store.clone(), model.clone()));
         // 禁区按账户记录中的主目录与本数据区核对（票 49），不受 HOME 环境变量影响。
-        let home = durio_platform::current()
-            .user_home()
-            .map_err(|e| format!("无法确定用户主目录：{e}"))?;
+        let home = test_home.clone().map(Ok).unwrap_or_else(|| {
+            durio_platform::current()
+                .user_home()
+                .map_err(|e| format!("无法确定用户主目录：{e}"))
+        })?;
         let protected = ProtectedDirs::new(&home, area.root());
         let workbench = Arc::new(Workbench::new(store.clone(), protected));
         let gateway_launch = launch(area.clone());
@@ -203,9 +257,14 @@ impl Host {
         let notify: Notify = Arc::from(notify);
         let buffers = Buffers::new(store.clone(), notify.clone());
         let files = Arc::new(FileWatch::new(notify.clone()));
-        let supervisors = SupervisorHub::start(area.clone(), supervisor)
-            .map(Arc::new)
-            .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
+        let supervisors = match test_home {
+            #[cfg(test)]
+            Some(home) => SupervisorHub::start_with_home(area.clone(), supervisor, home),
+            _ => SupervisorHub::start(area.clone(), supervisor),
+        }
+        .map(Arc::new)
+        .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
+        let lifecycle = supervisors.lifecycle.clone();
         // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
         supervisors.self_check().await;
         let blobs = Arc::new(BlobStore::new(area.clone()));
@@ -240,6 +299,7 @@ impl Host {
         .await
         .map_err(|e| format!("无法启动执行管理：{e}"))?;
         Ok(Launched::Ready(Box::new(Self {
+            lifecycle,
             startup,
             area,
             editor: Arc::new(Editor::new(workbench.clone())),
@@ -264,7 +324,18 @@ impl Host {
             runs,
             terminals,
             gateway_status: gateway.status(),
-            gateway: Mutex::new(Some(gateway)),
+            gateway: Arc::new(Mutex::new(Some(gateway))),
+            shutdown_result: Mutex::new(None),
+            #[cfg(test)]
+            shutdown_after_take: Mutex::new(None),
+            #[cfg(test)]
+            shutdown_before_take: Mutex::new(None),
+            #[cfg(test)]
+            quit_before_commit: Mutex::new(None),
+            #[cfg(test)]
+            quit_after_stop: Mutex::new(None),
+            #[cfg(test)]
+            quit_after_refresh: Mutex::new(None),
         })))
     }
 }
@@ -272,39 +343,153 @@ impl Host {
 /// 每次启动的结果追加一行到宿主日志（票 21：JSON Lines），不改写之前的记录。
 /// 日志写不了不影响启动：同样内容已在启动诊断里，这里只报告。
 fn log_startup(area: &AppDataArea, startup: &StartupReport) {
-    let path = area.host_log();
-    let mut line = serde_json::json!({
+    let record = serde_json::json!({
         "at": crate::shared::now_millis(),
         "event": "startup",
         "startup": startup,
-    })
-    .to_string();
-    line.push('\n');
+    });
+    if let Err(problem) = append_host_log(area, &record) {
+        eprintln!("[durio] {problem}");
+    }
+}
+
+fn append_host_log(area: &AppDataArea, record: &serde_json::Value) -> Result<(), String> {
+    use std::io::Write;
+    let path = area.host_log();
     let dir = path.parent().expect("宿主日志在数据区的 logs/ 下");
-    let appended = std::fs::create_dir_all(dir).and_then(|()| {
-        use std::io::Write;
+    let appended = || -> std::io::Result<()> {
+        std::fs::create_dir_all(dir)?;
         let mut file = std::fs::File::options()
             .create(true)
             .append(true)
             .open(&path)?;
-        file.write_all(line.as_bytes())?;
-        file.sync_all()
-    });
-    if let Err(e) = appended {
-        eprintln!("[durio] 无法写入宿主日志 {}：{e}", path.display());
-    }
+        writeln!(file, "{record}")?;
+        file.sync_all()?;
+        std::fs::File::open(dir)?.sync_all()
+    };
+    appended().map_err(|error| format!("无法写入宿主日志 {}：{error}", path.display()))
 }
 
 impl Host {
-    /// 应用退出：收束 Gateway，关闭执行监督器的控制 socket。
-    pub async fn shutdown(&self) {
-        let gateway = self.gateway.lock().ok().and_then(|mut g| g.take());
-        if let Some(gateway) = gateway {
-            gateway.shutdown().await;
+    pub(crate) fn request_quit(&self) -> Result<durio_protocol::lifecycle::QuitView, String> {
+        Ok(self.lifecycle.request(self.quit_resources()?))
+    }
+
+    /// 第一次确认先受理原有活动的停止；Gateway 与其余控制面继续呈现真实状态。
+    pub(crate) async fn confirm_quit(
+        &self,
+        id: &str,
+    ) -> Result<durio_protocol::lifecycle::QuitView, String> {
+        let (view, targets) = self
+            .lifecycle
+            .begin_stop_with(id, || self.request_quit_stops())?;
+        let Some(targets) = targets else {
+            return Ok(view);
+        };
+        #[cfg(test)]
+        {
+            let seam = crate::shared::unpoisoned(&self.quit_after_stop).take();
+            if let Some((entered, release)) = seam {
+                let _ = entered.send(());
+                let _ = release.await;
+            }
         }
-        self.runs.close_supervisors();
-        self.terminals.close().await;
-        self.area.exit_cleanly();
+        self.wait_quit_resources(id, targets).await
+    }
+
+    fn request_quit_stops(&self) -> Result<quit::Targets, String> {
+        let mut targets = self.quit_targets()?;
+        let mut problems = Vec::new();
+        // 捕获所用Store guard已经释放；沿现有派发锁停止Run，不反向重取Lifecycle。
+        for run_id in targets.run_ids() {
+            if let Err(problem) = self.runs.stop_run(run_id) {
+                problems.push(problem);
+            }
+        }
+        for terminal in &targets.terminals {
+            if let Err(problem) = self.terminals.request_quit_stop(&terminal.instance_id) {
+                problems.push(problem);
+            }
+        }
+        targets.problems.extend(problems);
+        Ok(targets)
+    }
+
+    async fn wait_quit_resources(
+        &self,
+        id: &str,
+        mut targets: quit::Targets,
+    ) -> Result<durio_protocol::lifecycle::QuitView, String> {
+        use durio_protocol::lifecycle::QuitPhase;
+        use std::time::Duration;
+        let deadline = tokio::time::Instant::now()
+            + crate::supervisor::STOP_GRACE
+            + crate::supervisor::KILL_WAIT
+            + Duration::from_secs(1);
+        loop {
+            let current = self.lifecycle.view();
+            if current.id.as_deref() != Some(id) || current.phase != QuitPhase::Stopping {
+                return Ok(current);
+            }
+            if let Err(problem) = self.refresh_quit_targets(&mut targets) {
+                targets.problems.push(problem);
+                break;
+            }
+            #[cfg(test)]
+            self.observe_quit_refresh_for_test(&targets).await;
+            if targets.all_ended() || tokio::time::Instant::now() >= deadline {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let problems = std::mem::take(&mut targets.problems);
+        Ok(self
+            .lifecycle
+            .complete_stop(id, targets.into_resources(), problems))
+    }
+
+    fn refresh_quit_targets(&self, targets: &mut quit::Targets) -> Result<(), String> {
+        let store = CoreStore::lock(self.workbench.store())?;
+        quit::refresh_work(&store, targets)?;
+        quit::refresh_terminals(&store, targets)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hold_quit_after_stop_for_test(&self) -> shutdown::TestGateControl {
+        shutdown::hold_gate(&self.quit_after_stop)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hold_quit_after_refresh_for_test(
+        &self,
+    ) -> shutdown::TestGateControl<Vec<durio_protocol::lifecycle::QuitResource>> {
+        shutdown::hold_gate(&self.quit_after_refresh)
+    }
+
+    #[cfg(test)]
+    async fn observe_quit_refresh_for_test(&self, targets: &quit::Targets) {
+        let seam = crate::shared::unpoisoned(&self.quit_after_refresh).take();
+        if let Some((entered, release)) = seam {
+            let actual = targets.resources().cloned().collect();
+            let _ = entered.send(actual);
+            let _ = release.await;
+        }
+    }
+
+    pub(crate) fn cancel_quit(
+        &self,
+        id: &str,
+    ) -> Result<durio_protocol::lifecycle::QuitView, String> {
+        self.lifecycle.cancel(id)
+    }
+
+    fn quit_resources(&self) -> Result<Vec<durio_protocol::lifecycle::QuitResource>, String> {
+        Ok(self.quit_targets()?.into_resources())
+    }
+
+    fn quit_targets(&self) -> Result<quit::Targets, String> {
+        let store = CoreStore::lock(self.workbench.store())?;
+        quit::targets(&store)
     }
 }
 
@@ -617,7 +802,7 @@ mod tests {
                 })
                 .unwrap();
             drop(store);
-            area.exit_cleanly();
+            area.exit_cleanly().unwrap();
         }
         let credentials = Arc::new(crate::test_support::FakeCredentials::default());
         credentials.set(KEYCHAIN_SERVICE, "opendesign", credential);
@@ -785,7 +970,7 @@ mod tests {
                 })
                 .unwrap();
             drop(store);
-            area.exit_cleanly();
+            area.exit_cleanly().unwrap();
             approval
         };
 
@@ -859,7 +1044,7 @@ mod tests {
                 .unwrap();
             store.mark_attempt_sent(&ids.attempt_id).unwrap();
             drop(store);
-            area.exit_cleanly();
+            area.exit_cleanly().unwrap();
         }
 
         let Launched::Ready(host) = Host::start(
@@ -924,7 +1109,7 @@ mod tests {
             let pause = store.begin_pause("r", &receipt).unwrap();
             store.mark_paused(&pause).unwrap();
             drop(store);
-            area.exit_cleanly();
+            area.exit_cleanly().unwrap();
             pause
         };
 

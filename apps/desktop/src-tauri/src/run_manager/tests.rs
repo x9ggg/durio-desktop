@@ -19,6 +19,8 @@ use crate::test_support::{
 };
 
 struct Fx {
+    /// 旧测试保留原 backstop；新所有权夹具显式关闭，只使用实际 Child／Supervisor 收束。
+    extra_cleanup: bool,
     _data: tempfile::TempDir,
     /// 执行侧数据区（与应用数据区、Workspace 分离）。
     exec_area: tempfile::TempDir,
@@ -44,8 +46,6 @@ struct Fx {
     terminals: Arc<crate::terminal::Terminals>,
     /// 凭证库替身：`Model::Keychain` 的命名凭证 `fake-upstream`（票 70 轮换时改写它）。
     credentials: Arc<crate::test_support::FakeCredentials>,
-    /// 有限记录失败夹具仅用正常 OwnedChild 收束，禁用额外的裸 PID 清理。
-    extra_cleanup: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -68,6 +68,15 @@ async fn fx_supervised(
     model: Model,
     launch: impl FnOnce(Arc<AppDataArea>) -> GatewayLaunch,
     supervisor: PathBuf,
+) -> Fx {
+    fx_supervised_in_home(model, launch, supervisor, None).await
+}
+
+async fn fx_supervised_in_home(
+    model: Model,
+    launch: impl FnOnce(Arc<AppDataArea>) -> GatewayLaunch,
+    supervisor: PathBuf,
+    account_home: Option<PathBuf>,
 ) -> Fx {
     let data = tempfile::tempdir().unwrap();
     let exec_area = tempfile::tempdir().unwrap();
@@ -177,17 +186,17 @@ async fn fx_supervised(
             }
         }
     });
-    let mut supervisors = SupervisorHub::start(
+    let home = account_home.unwrap_or_else(|| data.path().join("synthetic-account-home"));
+    std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
+    let supervisors = SupervisorHub::start_with_home(
         area.clone(),
         SupervisorLaunch {
             program: supervisor,
             exec_area: exec_area.path().to_path_buf(),
         },
+        home.clone(),
     )
     .unwrap();
-    let account_home = data.path().join("synthetic-account-home");
-    std::fs::create_dir_all(account_home.join("Library/Keychains")).unwrap();
-    supervisors.test_account_home(account_home.clone());
     supervisors.self_check().await;
     let tools = tempfile::tempdir().unwrap();
     let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;
@@ -197,7 +206,6 @@ async fn fx_supervised(
         Arc::new(move |event| gate_sink.lock().unwrap().push(event)),
     );
     let supervisors = Arc::new(supervisors);
-    let home = account_home;
     let workbench = Arc::new(crate::workspace::Workbench::new(
         store.clone(),
         crate::workspace::ProtectedDirs::new(&home, area.root()),
@@ -236,6 +244,7 @@ async fn fx_supervised(
     .expect("gateway settles")
     .unwrap();
     Fx {
+        extra_cleanup: true,
         data: data.path().to_path_buf(),
         workspace: project.path().canonicalize().unwrap(),
         _data: data,
@@ -253,7 +262,6 @@ async fn fx_supervised(
         buffers,
         terminals,
         credentials,
-        extra_cleanup: true,
     }
 }
 
@@ -1708,17 +1716,17 @@ impl Fx {
 }
 
 /// 测试接缝：在打开闸门之前不启动真实执行监督器的程序，用来控制「等待监督器握手」这一步的时机。
-struct GatedSupervisor {
+pub(crate) struct GatedSupervisor {
     dir: tempfile::TempDir,
 }
 
 impl GatedSupervisor {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self::with_script_after_open(&format!("exec '{}'", supervisor_program().display()))
     }
 
     /// 闸门打开后不握手、直接退出：「握手前退出」这一启动失败。
-    fn exiting() -> Self {
+    pub(crate) fn exiting() -> Self {
         Self::with_script_after_open("exit 3")
     }
 
@@ -1743,16 +1751,16 @@ impl GatedSupervisor {
         Self { dir }
     }
 
-    fn program(&self) -> PathBuf {
+    pub(crate) fn program(&self) -> PathBuf {
         self.dir.path().join("gated-supervisor")
     }
 
-    fn open(&self) {
+    pub(crate) fn open(&self) {
         std::fs::write(self.dir.path().join("open"), "").unwrap();
     }
 
     /// 等宿主为某个 Run 拉起它（此时宿主正在等它握手），返回它的 pid。
-    async fn started(&self) -> u32 {
+    pub(crate) async fn started(&self) -> u32 {
         pid_in(self.dir.path(), "started").await
     }
 }
@@ -3725,6 +3733,7 @@ mod history;
 mod jobs;
 mod model_policy;
 mod pause;
+mod quit;
 mod recovery;
 mod replay;
 mod services;

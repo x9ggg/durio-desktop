@@ -8,8 +8,11 @@ mod file_tools;
 mod file_watch;
 mod gateway;
 mod host;
+mod lifecycle;
 mod model_service;
 mod model_settings;
+#[cfg(target_os = "macos")]
+mod native_quit;
 mod prices;
 mod project_files;
 mod redact;
@@ -43,6 +46,7 @@ use durio_protocol::app::{
     ToolchainDiscovery, ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules,
     WorkspaceView,
 };
+use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitPhase, QuitView};
 use durio_protocol::recovery::{ConfirmProcessRelease, ProcessRecovery};
 use durio_protocol::supervisor::TermSize;
 use durio_protocol::terminal::{StartTerminal, TerminalAnswer, TerminalOutput, TerminalView};
@@ -55,6 +59,93 @@ use model_service::ModelSources;
 use run_manager::UiEvent;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
 use tokio::sync::{oneshot, watch};
+
+/// 启动被阻止时也保留同一个可取消退出入口；就绪后使用 Host 与所有执行入口共享的状态。
+#[tauri::command]
+fn quit_view(app: AppHandle) -> QuitView {
+    app.state::<std::sync::Arc<lifecycle::Lifecycle>>().view()
+}
+
+#[tauri::command]
+fn cancel_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
+    match app.try_state::<Host>() {
+        Some(host) => host.cancel_quit(&id),
+        None => app
+            .state::<std::sync::Arc<lifecycle::Lifecycle>>()
+            .cancel(&id),
+    }
+}
+
+#[tauri::command]
+async fn confirm_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
+    if let Some(host) = app.try_state::<Host>() {
+        return host.confirm_quit(&id).await;
+    }
+    let lifecycle = app.state::<std::sync::Arc<lifecycle::Lifecycle>>();
+    lifecycle.begin_stop(&id)?;
+    Ok(lifecycle.complete_stop(&id, Vec::new(), Vec::new()))
+}
+
+#[tauri::command]
+async fn finish_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
+    if let Some(host) = app.try_state::<Host>() {
+        return host.finish_quit(&id).await;
+    }
+    let lifecycle = app.state::<std::sync::Arc<lifecycle::Lifecycle>>();
+    let (view, started) = lifecycle.begin_final(&id, false, |_| ())?;
+    Ok(if started.is_some() {
+        lifecycle.complete_final(&id, false, Vec::new())
+    } else {
+        view
+    })
+}
+
+#[tauri::command]
+async fn force_quit(app: AppHandle, id: String) -> Result<QuitView, String> {
+    let host = app.try_state::<Host>().ok_or("当前没有可强退的宿主")?;
+    host.force_quit(&id).await
+}
+
+fn publish_quit(app: &AppHandle, view: &QuitView) {
+    if let Err(error) = app.emit(EVENT_QUIT_CHANGED, view) {
+        eprintln!("[durio] 无法发送退出状态：{error}");
+    }
+    if view.phase == QuitPhase::Exiting {
+        let exiting = app.clone();
+        if let Err(error) = app.run_on_main_thread(move || exiting.exit(0)) {
+            eprintln!("[durio] 无法结束应用事件循环：{error}");
+        }
+    }
+}
+
+fn request_native_quit(app: &AppHandle) {
+    let app = app.clone();
+    // AppKit 的同步判定立即返回 Cancel；核心库读取不占用原生退出回调的主线程。
+    tauri::async_runtime::spawn_blocking(move || show_quit_request(&app));
+}
+
+fn show_quit_request(app: &AppHandle) {
+    let view = match app.try_state::<Host>() {
+        Some(host) => host.request_quit(),
+        None => Ok(app
+            .state::<std::sync::Arc<lifecycle::Lifecycle>>()
+            .request(Vec::new())),
+    };
+    if let Err(error) = view {
+        eprintln!("[durio] 无法读取退出对象，应用保持打开：{error}");
+    }
+    show_main_window(app);
+}
+
+fn show_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        for result in [window.unminimize(), window.show(), window.set_focus()] {
+            if let Err(error) = result {
+                eprintln!("[durio] 无法显示原窗口：{error}");
+            }
+        }
+    }
+}
 
 /// 本次启动的数据区与核心库结果；启动被阻止时这是 UI 唯一可读的状态。
 #[tauri::command]
@@ -599,6 +690,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         Box::new(move |event| emit_ui(&handle, event)),
     ))?;
     launched.register(app);
+    #[cfg(target_os = "macos")]
+    {
+        let handle = app.handle().clone();
+        native_quit::install(Box::new(move || request_native_quit(&handle)))?;
+    }
     Ok(())
 }
 
@@ -609,10 +705,12 @@ impl Register for tauri::App {
     }
 
     fn host(&self, host: Box<Host>) {
-        tauri::async_runtime::spawn(forward_status(
+        let forwarder = tauri::async_runtime::handle().inner().spawn(forward_status(
             host.gateway_status.clone(),
             self.handle().clone(),
         ));
+        host.runs.own_gateway_status_forwarder(forwarder);
+        register_quit_observer(self, host.lifecycle.clone());
         self.manage(*host);
     }
 
@@ -621,8 +719,15 @@ impl Register for tauri::App {
             "[durio] 核心库未就绪，启动已阻止：{:?}",
             blocked.report.store
         );
+        register_quit_observer(self, std::sync::Arc::default());
         self.manage(blocked);
     }
+}
+
+fn register_quit_observer(app: &tauri::App, lifecycle: std::sync::Arc<lifecycle::Lifecycle>) {
+    let handle = app.handle().clone();
+    lifecycle.observe(Box::new(move |view| publish_quit(&handle, view)));
+    app.manage(lifecycle);
 }
 
 fn emit_ui(app: &AppHandle, event: UiEvent) {
@@ -640,11 +745,41 @@ async fn forward_status(mut status: watch::Receiver<GatewayStatusUpdate>, app: A
     }
 }
 
-/// 正常退出时收束本实例拉起的 Gateway，并按启动结果处理退出标记。
+/// 普通关窗只隐藏原 WebView；所有应用退出入口都经过同一个可取消状态。
 fn on_run_event(app: &AppHandle, event: RunEvent) {
-    if !matches!(event, RunEvent::Exit) {
-        return;
+    match event {
+        RunEvent::WindowEvent {
+            label,
+            event: tauri::WindowEvent::CloseRequested { api, .. },
+            ..
+        } => {
+            api.prevent_close();
+            hide_window(app, &label);
+        }
+        #[cfg(target_os = "macos")]
+        RunEvent::Reopen { .. } => show_main_window(app),
+        RunEvent::ExitRequested { api, .. } => defer_native_exit(app, || api.prevent_exit()),
+        RunEvent::Exit => close_exiting_runtime(app),
+        _ => {}
     }
+}
+
+fn hide_window(app: &AppHandle, label: &str) {
+    if let Some(window) = app.get_webview_window(label)
+        && let Err(error) = window.hide()
+    {
+        eprintln!("[durio] 无法隐藏原窗口：{error}");
+    }
+}
+
+fn defer_native_exit(app: &AppHandle, prevent_exit: impl FnOnce()) {
+    if quit_view(app.clone()).phase != QuitPhase::Exiting {
+        prevent_exit();
+        request_native_quit(app);
+    }
+}
+
+fn close_exiting_runtime(app: &AppHandle) {
     if let Some(host) = app.try_state::<Host>() {
         tauri::async_runtime::block_on(host.shutdown());
     } else if let Some(blocked) = app.try_state::<BlockedStartup>() {
@@ -656,6 +791,11 @@ fn main() {
     tauri::Builder::default()
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
+            quit_view,
+            cancel_quit,
+            confirm_quit,
+            finish_quit,
+            force_quit,
             startup_report,
             gateway_status,
             open_workspace,

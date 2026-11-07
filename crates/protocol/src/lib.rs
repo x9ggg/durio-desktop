@@ -9,6 +9,7 @@
 
 pub mod app;
 pub mod control;
+pub mod lifecycle;
 pub mod recovery;
 pub mod supervisor;
 pub mod terminal;
@@ -48,6 +49,10 @@ pub fn typescript() -> String {
         ("EVENT_FILE_WATCH", format!("{:?}", app::EVENT_FILE_WATCH)),
         ("EVENT_BUFFER_GATE", format!("{:?}", app::EVENT_BUFFER_GATE)),
         ("EVENT_FILES_BUSY", format!("{:?}", app::EVENT_FILES_BUSY)),
+        (
+            "EVENT_QUIT_CHANGED",
+            format!("{:?}", lifecycle::EVENT_QUIT_CHANGED),
+        ),
         ("PI_SDK_PROVIDER", format!("{:?}", control::PI_SDK_PROVIDER)),
         (
             "EVENT_TERMINAL_CHANGED",
@@ -180,6 +185,11 @@ pub fn typescript() -> String {
         decl::<recovery::UserProcessRelease>(&cfg),
         decl::<recovery::ProcessRecovery>(&cfg),
         decl::<recovery::ConfirmProcessRelease>(&cfg),
+        decl::<lifecycle::QuitPhase>(&cfg),
+        decl::<lifecycle::QuitResourceKind>(&cfg),
+        decl::<lifecycle::QuitResourceState>(&cfg),
+        decl::<lifecycle::QuitResource>(&cfg),
+        decl::<lifecycle::QuitView>(&cfg),
         decl::<app::TurnView>(&cfg),
         decl::<app::ContextItem>(&cfg),
         decl::<app::ContextRole>(&cfg),

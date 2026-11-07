@@ -32,7 +32,7 @@ use bytes::Bytes;
 use durio_protocol::app::{
     AttemptState, AttemptUsage, ReportedUsage, RequestRecord, ResponseRecord, StreamEvent,
 };
-use futures_util::StreamExt;
+use futures_util::{FutureExt, StreamExt};
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Full, Limited, StreamBody};
 use hyper::body::{Frame, Incoming};
@@ -41,13 +41,18 @@ use hyper::{Request, Response, StatusCode};
 use hyper_util::rt::TokioIo;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
-use tokio::task::JoinHandle;
+use tokio::task::{JoinError, JoinHandle};
 
 use crate::blob_store::BlobStore;
 use crate::model_service::{ModelSources, Upstream};
 use crate::redact::{KnownSecrets, REDACTED, Redactor};
 use crate::shared::{constant_time_eq, now_millis, unpoisoned};
 use crate::store::{AttemptEnd, AttemptIds, BeginError, CoreStore};
+
+#[cfg(test)]
+mod pump_probe;
+#[cfg(test)]
+pub(crate) use pump_probe::{PumpJoinObservation, PumpProbe};
 
 /// 单个请求正文上限（票 11 默认值：单 Turn ≤ 100 MB 附件；这里只有文本请求）。
 const MAX_REQUEST_BYTES: usize = 32 * 1024 * 1024;
@@ -75,6 +80,7 @@ const HOP_HEADERS: [&str; 10] = [
 ];
 
 pub struct RelayDeps {
+    pub(crate) lifecycle: Arc<crate::lifecycle::Lifecycle>,
     pub store: Arc<Mutex<CoreStore>>,
     pub blobs: Arc<BlobStore>,
     /// 凭证按 Run 冻结的引用从这里读取（票 70）。
@@ -135,7 +141,111 @@ pub enum RelayEvent {
 pub struct Relay {
     port: u16,
     pub(crate) shared: Arc<Shared>,
-    accept: JoinHandle<()>,
+    accept: Mutex<Option<JoinHandle<Vec<String>>>>,
+    closing: tokio::sync::watch::Sender<bool>,
+}
+
+#[derive(Default)]
+struct Tasks {
+    forcing: bool,
+    waiting: Vec<RelayTask>,
+    problems: Vec<String>,
+}
+
+impl Tasks {
+    fn reap(&mut self) {
+        let problems = &mut self.problems;
+        self.waiting.retain_mut(|task| {
+            let Some(result) = task.completed() else {
+                return true;
+            };
+            problems.extend(result.err().map(|error| task.problem(error)));
+            false
+        });
+    }
+}
+
+struct RelayTask {
+    label: &'static str,
+    handle: JoinHandle<()>,
+    #[cfg(test)]
+    probe: Option<TaskProbe>,
+}
+
+#[cfg(test)]
+enum TaskProbe {
+    Pump(Arc<pump_probe::ProbeState>),
+    Exchange(Arc<crate::test_support::ExitTaskState>),
+}
+
+impl RelayTask {
+    fn completed(&mut self) -> Option<Result<(), String>> {
+        if !self.handle.is_finished() {
+            return None;
+        }
+        #[cfg(test)]
+        if let Some(TaskProbe::Exchange(probe)) = &self.probe {
+            return probe.wait_borrowed(&mut self.handle).now_or_never();
+        }
+        #[cfg(test)]
+        let id = self.handle.id();
+        let result = (&mut self.handle).now_or_never()?;
+        #[cfg(test)]
+        if let Some(TaskProbe::Pump(probe)) = &self.probe {
+            probe.record_completion(probe.identity(id), &result);
+        }
+        Some(result.map_err(|error| error.to_string()))
+    }
+
+    async fn join(self) -> Result<(), String> {
+        #[cfg(test)]
+        if let Some(probe) = self.probe {
+            return match probe {
+                TaskProbe::Pump(probe) => probe
+                    .wait_actual(self.handle)
+                    .await
+                    .map_err(|error| error.to_string()),
+                TaskProbe::Exchange(probe) => probe.wait_actual(self.handle).await,
+            };
+        }
+        self.handle.await.map_err(|error| error.to_string())
+    }
+
+    fn problem(&self, error: String) -> String {
+        format!("{}任务没有完成：{error}", self.label)
+    }
+}
+
+impl Tasks {
+    async fn wait(self) -> Vec<String> {
+        let Self {
+            waiting,
+            mut problems,
+            ..
+        } = self;
+        for task in waiting {
+            let label = task.label;
+            problems.extend(
+                task.join()
+                    .await
+                    .err()
+                    .map(|error| format!("{label}任务没有完成：{error}")),
+            );
+        }
+        problems
+    }
+
+    /// 强退只核对已结束的任务，未结束者仍由中继拥有，取消并保留未决。
+    fn abandon(&mut self) -> Vec<String> {
+        self.forcing = true;
+        self.reap();
+        let mut problems = self.problems.clone();
+        for task in &self.waiting {
+            task.handle.abort();
+            problems.push(format!("{}任务退出前结果未确认，已请求取消", task.label));
+        }
+        problems
+    }
 }
 
 /// 测试接缝的位置：最终发送判定之前（请求正文已读完）或之后（已决定发出、尚未交给上游）。
@@ -155,10 +265,17 @@ pub(crate) struct Shared {
     /// 测试接缝：在 [`SendSeam`] 处以 Run 身份调用一次（不持有任何锁）。
     #[cfg(test)]
     send_seam: Mutex<Option<(SendSeam, SendHook)>>,
+    /// 单个真实响应任务的记录后扣点与 Join 观察。
+    #[cfg(test)]
+    pump_probe: Mutex<Option<Arc<pump_probe::ProbeState>>>,
+    #[cfg(test)]
+    exchange_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
     deps: RelayDeps,
     /// 仍开放的 Run：token 与它冻结的上游。
     grants: Mutex<HashMap<String, Grant>>,
     client: reqwest::Client,
+    pumps: Mutex<Tasks>,
+    exchanges: Mutex<Tasks>,
 }
 
 /// 一个开放的 Run：token 与受理时冻结的上游（票 70）。
@@ -186,15 +303,23 @@ impl Relay {
         let shared = Arc::new(Shared {
             #[cfg(test)]
             send_seam: Mutex::new(None),
+            #[cfg(test)]
+            pump_probe: Mutex::new(None),
+            #[cfg(test)]
+            exchange_exit: Mutex::new(None),
             deps,
             grants: Mutex::new(HashMap::new()),
             client: upstream_client(),
+            pumps: Mutex::default(),
+            exchanges: Mutex::default(),
         });
-        let accept = tokio::spawn(accept_loop(listener, Arc::downgrade(&shared)));
+        let (closing, closed) = tokio::sync::watch::channel(false);
+        let accept = tokio::spawn(accept_loop(listener, Arc::downgrade(&shared), closed));
         Ok(Self {
             port,
             shared,
-            accept,
+            accept: Mutex::new(Some(accept)),
+            closing,
         })
     }
 
@@ -219,6 +344,51 @@ impl Relay {
     /// 关闭 Run 的端点；之后的请求一律拒绝，不发往上游。
     pub fn close_run(&self, run_id: &str) {
         self.shared.grants().remove(run_id);
+    }
+
+    /// 将已登记的响应任务移交给宿主的收束任务，释放登记锁后再等实际结果。
+    pub(crate) async fn wait_pumps(&self) -> Vec<String> {
+        let tasks = std::mem::take(&mut *unpoisoned(&self.shared.pumps));
+        tasks.wait().await
+    }
+
+    /// 先关闭所有派生者，实际连接任务已结束后才移交交换任务；交换结束后不再派生响应任务。
+    pub(crate) async fn close(&self, force: bool) -> Vec<String> {
+        self.shared.grants().clear();
+        self.closing.send_replace(true);
+        let accept = unpoisoned(&self.accept).take();
+        let mut problems = Vec::new();
+        if let Some(accept) = accept {
+            problems.extend(
+                accept
+                    .await
+                    .unwrap_or_else(|error| vec![format!("中继连接受理任务没有完成：{error}")]),
+            );
+        }
+        if force {
+            problems.extend(self.abandon_pending());
+        } else {
+            let exchanges = std::mem::take(&mut *unpoisoned(&self.shared.exchanges));
+            problems.extend(exchanges.wait().await);
+            problems.extend(self.wait_pumps().await);
+        }
+        problems
+    }
+
+    pub(crate) fn abandon_pending(&self) -> Vec<String> {
+        let mut problems = unpoisoned(&self.shared.exchanges).abandon();
+        problems.extend(unpoisoned(&self.shared.pumps).abandon());
+        problems
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hold_next_exchange_after_response_for_test(
+        &self,
+    ) -> crate::test_support::ExitTaskProbe {
+        let state = Arc::new(crate::test_support::ExitTaskState::default());
+        let probe = state.arm();
+        *unpoisoned(&self.shared.exchange_exit) = Some(state);
+        probe
     }
 
     /// 测试接缝：在 `seam` 处调用一次 `hook`（之后清除）。
@@ -251,17 +421,39 @@ fn upstream_client() -> reqwest::Client {
 
 impl Drop for Relay {
     fn drop(&mut self) {
-        self.accept.abort();
+        self.closing.send_replace(true);
+        if let Some(accept) = unpoisoned(&self.accept).take() {
+            accept.abort();
+        }
     }
 }
 
 /// 接受连接。只持有弱引用：中继随宿主释放时，核心库等依赖随之释放，不等这个任务被取消。
-async fn accept_loop(listener: TcpListener, shared: std::sync::Weak<Shared>) {
-    while let Ok((stream, _)) = listener.accept().await {
-        let Some(shared) = shared.upgrade() else {
-            return;
+async fn accept_loop(
+    listener: TcpListener,
+    shared: std::sync::Weak<Shared>,
+    mut closing: tokio::sync::watch::Receiver<bool>,
+) -> Vec<String> {
+    let mut connections = tokio::task::JoinSet::new();
+    let mut problems = Vec::new();
+    loop {
+        let accepted = tokio::select! {
+            biased;
+            _ = closing.wait_for(|closed| *closed) => break,
+            accepted = listener.accept() => accepted,
+            Some(result) = connections.join_next() => {
+                collect_connection(result, &mut problems);
+                continue;
+            }
         };
-        tokio::spawn(async move {
+        let Ok((stream, _)) = accepted else {
+            problems.push("中继监听连接失败，已停止受理".into());
+            break;
+        };
+        let Some(shared) = shared.upgrade() else {
+            break;
+        };
+        connections.spawn(async move {
             let service = hyper::service::service_fn(move |req| {
                 let shared = shared.clone();
                 async move { Ok::<_, Infallible>(shared.handle(req).await) }
@@ -271,6 +463,35 @@ async fn accept_loop(listener: TcpListener, shared: std::sync::Weak<Shared>) {
                 .await;
         });
     }
+    drop(listener);
+    connections.abort_all();
+    while let Some(result) = connections.join_next().await {
+        collect_connection(result, &mut problems);
+    }
+    problems
+}
+
+fn collect_connection(result: Result<(), JoinError>, problems: &mut Vec<String>) {
+    if let Err(error) = result
+        && !error.is_cancelled()
+    {
+        problems.push(format!("中继连接任务没有完成：{error}"));
+    }
+}
+
+fn unrecorded_begin(error: BeginError) -> Unsent {
+    Unsent::Unrecorded(match error {
+        BeginError::UnrecordedToolResult(call_id) => {
+            format!("请求携带的工具结果 {call_id} 没有已记录的 ToolCall 结果")
+        }
+        BeginError::Store(error) => format!("模型调用登记失败：{error}"),
+    })
+}
+
+struct AdmittedRequest {
+    token: String,
+    upstream: Upstream,
+    admission: crate::lifecycle::Admission,
 }
 
 impl Shared {
@@ -295,6 +516,11 @@ impl Shared {
                 return error_response(StatusCode::UNAUTHORIZED, "durio relay: Run token 无效");
             }
         };
+        // 原请求在第一次异步读取前取得身份；退出后取消只开放新请求，不替旧请求换 ticket。
+        let admission = match self.deps.lifecycle.enter() {
+            Ok(admission) => admission,
+            Err(_) => return self.unsent(&run_id, Unsent::Refused("应用正在退出")),
+        };
         let (parts, body) = req.into_parts();
         let body = match Limited::new(body, MAX_REQUEST_BYTES).collect().await {
             Ok(collected) => collected.to_bytes(),
@@ -305,6 +531,31 @@ impl Shared {
                 );
             }
         };
+        let permit = AdmittedRequest {
+            token,
+            upstream,
+            admission,
+        };
+        let outgoing = Outgoing {
+            headers: parts.headers,
+            path,
+            body,
+        };
+        self.dispatch(run_id, parts.method, permit, outgoing).await
+    }
+
+    async fn dispatch(
+        self: Arc<Self>,
+        run_id: String,
+        method: hyper::Method,
+        permit: AdmittedRequest,
+        outgoing: Outgoing,
+    ) -> Response<Body> {
+        let AdmittedRequest {
+            token,
+            upstream,
+            admission,
+        } = permit;
         #[cfg(test)]
         self.seam(SendSeam::BeforeDecision, &run_id);
         // 每次发送前按 Run 冻结的引用重读凭证（票 70）：轮换后的下一次发送就用新值；读不到时不发送、不改用别的。
@@ -319,12 +570,12 @@ impl Shared {
         };
         let redactor = self.redactor().with(&token);
         let record = RequestRecord {
-            method: parts.method.to_string(),
-            path: redactor.redact(&path),
-            headers: recorded_headers(&parts.headers, &redactor),
-            body: redactor.redact(&String::from_utf8_lossy(&body)),
+            method: method.to_string(),
+            path: redactor.redact(&outgoing.path),
+            headers: recorded_headers(&outgoing.headers, &redactor),
+            body: redactor.redact(&String::from_utf8_lossy(&outgoing.body)),
         };
-        let ids = match self.begin(&run_id, &record, upstream.service_id) {
+        let ids = match self.begin(&admission, &run_id, &record, upstream.service_id) {
             Ok(ids) => ids,
             Err(unsent) => return self.unsent(&run_id, unsent),
         };
@@ -337,21 +588,51 @@ impl Shared {
             outgoing: self.redactor(),
         };
         let call = Call {
+            admission,
             run_id,
             redactor,
             model_request_id: ids.model_request_id,
             upstream,
             started: std::time::Instant::now(),
+            #[cfg(test)]
+            exit_probe: unpoisoned(&self.exchange_exit).take(),
         };
-        let outgoing = Outgoing {
-            headers: parts.headers,
-            path,
-            body,
-        };
+        self.start_exchange(call, attempt, credential, outgoing)
+            .await
+    }
+
+    async fn start_exchange(
+        self: Arc<Self>,
+        call: Call,
+        attempt: Attempt,
+        credential: String,
+        outgoing: Outgoing,
+    ) -> Response<Body> {
         // 已判定发出：与上游的交换和记录放在独立任务里。Provider 中途断开（例如停止后中止）时这里的 future 随连接
         // 被丢弃，已发出的请求仍记下它的真实结果（票 59）。
-        let exchange = tokio::spawn(self.exchange(call, attempt, credential, outgoing));
-        exchange.await.unwrap_or_else(|_| {
+        #[cfg(test)]
+        let probe = call.exit_probe.clone();
+        let (answer, waiting) = tokio::sync::oneshot::channel();
+        let shared = self.clone();
+        {
+            let mut exchanges = unpoisoned(&self.exchanges);
+            exchanges.reap();
+            let exchange = tokio::spawn(async move {
+                let response = shared.exchange(call, attempt, credential, outgoing).await;
+                let _ = answer.send(response);
+            });
+            #[cfg(test)]
+            if let Some(probe) = &probe {
+                probe.register(&exchange);
+            }
+            exchanges.waiting.push(RelayTask {
+                label: "中继上游交换",
+                handle: exchange,
+                #[cfg(test)]
+                probe: probe.map(TaskProbe::Exchange),
+            });
+        }
+        waiting.await.unwrap_or_else(|_| {
             error_response(StatusCode::BAD_GATEWAY, "durio relay: 转发任务异常结束")
         })
     }
@@ -395,7 +676,7 @@ impl Shared {
         outgoing: Outgoing,
     ) -> Response<Body> {
         let mut retries = 0;
-        loop {
+        let response = loop {
             let (response, connected) = self
                 .clone()
                 .forward(attempt, &call.upstream.base_url, &credential, &outgoing)
@@ -404,17 +685,22 @@ impl Shared {
                 .then(|| self.deps.retry.next_wait(retries, call.started.elapsed()))
                 .flatten()
             else {
-                return response;
+                break response;
             };
             tokio::time::sleep(wait).await;
             #[cfg(test)]
             self.seam(SendSeam::BeforeRetry, &call.run_id);
             match self.retry(&call) {
                 Some((next, now)) => (attempt, credential) = (next, now),
-                None => return response,
+                None => break response,
             }
             retries += 1;
+        };
+        #[cfg(test)]
+        if let Some(probe) = call.exit_probe {
+            probe.before_return().await;
         }
+        response
     }
 
     /// 同一 ModelRequest 的下一个 Attempt：重读凭证，再经最终发送判定登记。不能发出时为 None。
@@ -422,7 +708,7 @@ impl Shared {
         let run_id = &call.run_id;
         let credential = self.credential(&call.upstream).ok()?;
         let ids = self
-            .decide(run_id, call.upstream.service_id, |store| {
+            .decide(&call.admission, run_id, call.upstream.service_id, |store| {
                 store.retry_attempt(&call.model_request_id)
             })
             .map_err(|unsent| self.unsent(run_id, unsent))
@@ -470,6 +756,7 @@ impl Shared {
     /// 不得发往上游。
     fn begin(
         &self,
+        admission: &crate::lifecycle::Admission,
         run_id: &str,
         record: &RequestRecord,
         service_id: Option<i64>,
@@ -484,7 +771,7 @@ impl Shared {
             .into_iter()
             .map(|(call_id, _)| call_id)
             .collect();
-        self.decide(run_id, service_id, |store| {
+        self.decide(admission, run_id, service_id, |store| {
             store.begin_attempt(run_id, &record.method, &record.path, &blob, &carried)
         })
     }
@@ -494,34 +781,32 @@ impl Shared {
     /// 收尾并如实记录（票 59、票 70）。首次发送与重试共用这一判定。
     fn decide(
         &self,
+        admission: &crate::lifecycle::Admission,
         run_id: &str,
         service_id: Option<i64>,
         register: impl FnOnce(&mut CoreStore) -> Result<AttemptIds, BeginError>,
     ) -> Result<AttemptIds, Unsent> {
-        let open = self.grants();
-        if !open.contains_key(run_id) {
-            return Err(Unsent::Closed);
-        }
-        let mut store = self.store().map_err(Unsent::Unrecorded)?;
-        if let Some(service_id) = service_id {
-            usable(&store, service_id)?;
-        }
-        let ids = register(&mut store).map_err(|e| {
-            Unsent::Unrecorded(match e {
-                BeginError::UnrecordedToolResult(call_id) => {
-                    format!("请求携带的工具结果 {call_id} 没有已记录的 ToolCall 结果")
+        admission
+            .decide(|| {
+                let open = self.grants();
+                if !open.contains_key(run_id) {
+                    return Err(Unsent::Closed);
                 }
-                BeginError::Store(e) => format!("模型调用登记失败：{e}"),
+                let mut store = self.store().map_err(Unsent::Unrecorded)?;
+                if let Some(service_id) = service_id {
+                    usable(&store, service_id)?;
+                }
+                let ids = register(&mut store).map_err(unrecorded_begin)?;
+                store
+                    .mark_attempt_sent(&ids.attempt_id)
+                    .map_err(|e| Unsent::Unrecorded(format!("模型调用发送状态写入失败：{e}")))?;
+                drop((store, open));
+                self.notify(RelayEvent::Recorded {
+                    run_id: run_id.to_owned(),
+                });
+                Ok(ids)
             })
-        })?;
-        store
-            .mark_attempt_sent(&ids.attempt_id)
-            .map_err(|e| Unsent::Unrecorded(format!("模型调用发送状态写入失败：{e}")))?;
-        drop((store, open));
-        self.notify(RelayEvent::Recorded {
-            run_id: run_id.to_owned(),
-        });
-        Ok(ids)
+            .map_err(|_| Unsent::Refused("应用正在退出"))?
     }
 
     /// 一次实际发送。返回给 Provider 的答复，以及连接是否建立过（没有建立时请求没有离开本机，可以重试）。
@@ -575,7 +860,23 @@ impl Shared {
             }
         }
         let (tx, rx) = mpsc::channel::<Result<Frame<Bytes>, std::io::Error>>(64);
-        tokio::spawn(self.pump(attempt, upstream, tx));
+        let mut pumps = unpoisoned(&self.pumps);
+        if pumps.forcing {
+            return error_response(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "宿主正在强退，响应尚未确认",
+            );
+        }
+        pumps.reap();
+        #[cfg(test)]
+        let probe = self.next_pump_probe(&attempt);
+        pumps.waiting.push(RelayTask {
+            label: "中继响应",
+            handle: tokio::spawn(self.clone().pump(attempt, upstream, tx)),
+            #[cfg(test)]
+            probe: probe.map(TaskProbe::Pump),
+        });
+        drop(pumps);
         let frames = futures_util::stream::unfold(rx, |mut rx| async move {
             rx.recv().await.map(|item| (item, rx))
         });
@@ -626,6 +927,8 @@ impl Shared {
         drop(tx);
         let record = recorder.finish(status, headers, transport_error);
         self.finish(&attempt, record, sse);
+        #[cfg(test)]
+        self.after_pump_record_for_test(&attempt).await;
     }
 
     /// 先存响应记录，再写 Attempt 的结束事实。任一步失败都记为 Trace 缺口。`sse`：上游以事件流应答。
@@ -709,11 +1012,14 @@ struct Attempt {
 /// 一次逻辑调用（ModelRequest）：所属 Run、记录用的脱敏器（含本 Run token）、Run 冻结的上游与第一次登记的时刻
 /// （总时限由此算起）。
 struct Call {
+    admission: crate::lifecycle::Admission,
     run_id: String,
     redactor: Redactor,
     model_request_id: String,
     upstream: Upstream,
     started: std::time::Instant,
+    #[cfg(test)]
+    exit_probe: Option<Arc<crate::test_support::ExitTaskState>>,
 }
 
 /// 发往上游的请求：Provider 发来的头、路径与正文（每次 Attempt 相同）。

@@ -229,12 +229,14 @@ pub struct RunDeps {
 }
 
 pub struct RunManager {
+    completion: Arc<completion::Completion>,
     store: Arc<Mutex<CoreStore>>,
     blobs: Arc<BlobStore>,
     /// 模型服务的来源（票 70）：每次受理按此刻的来源与最新设置修订选用，不在启动时固定。
     sources: Arc<ModelSources>,
     /// 宿主中继：每个 Run 一个端点，按受理时冻结的上游发送。
     relay: Relay,
+    drive: Mutex<Option<tokio::task::JoinHandle<()>>>,
     gateway: GatewayLink,
     /// 宿主已知的上游凭证（与中继共用，票 70：轮换后读到的新值也在其中）。
     secrets: KnownSecrets,
@@ -280,6 +282,10 @@ pub struct RunManager {
     /// 测试接缝：写前基线读取文件后、复核版本前调用，复用 capture 的 after_read 窗口。
     #[cfg(test)]
     baseline_after_read: std::sync::OnceLock<BaselineAfterRead>,
+    #[cfg(test)]
+    drive_exit: Arc<crate::test_support::ExitTaskState>,
+    #[cfg(test)]
+    answer_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
 }
 
 #[cfg(test)]
@@ -417,6 +423,7 @@ type Notify = Arc<dyn Fn(UiEvent) + Send + Sync>;
 struct HeldBatch(Option<Settle>);
 
 struct Settle {
+    completion: Arc<completion::Completion>,
     lease: WriteLease,
     store: Arc<Mutex<CoreStore>>,
     blobs: Arc<BlobStore>,
@@ -437,7 +444,9 @@ impl Settle {
             &self.secrets,
         );
         if let Err(e) = recorded {
-            eprintln!("[durio] Change Batch {} 的结果没有记下：{e}", self.batch_id);
+            let problem = format!("Change Batch {} 的结果没有记下：{e}", self.batch_id);
+            eprintln!("[durio] {problem}");
+            self.completion.record_problem(problem);
         }
         drop(self.lease);
         (self.notify)(UiEvent::RunChanged(RunChanged {
@@ -453,7 +462,14 @@ impl Drop for HeldBatch {
             return;
         };
         match tokio::runtime::Handle::try_current() {
-            Ok(runtime) => drop(runtime.spawn_blocking(move || settle.record())),
+            Ok(runtime) => {
+                let completion = settle.completion.clone();
+                completion.keep(
+                    "Change Batch 结果记录",
+                    runtime.spawn_blocking(move || settle.record()),
+                    false,
+                );
+            }
             Err(_) => settle.record(),
         }
     }
@@ -658,6 +674,7 @@ impl RunManager {
         let gate = Arc::new(DispatchGate::default());
         let secrets = KnownSecrets::default();
         let relay = Relay::start(RelayDeps {
+            lifecycle: deps.supervisors.lifecycle.clone(),
             store: deps.store.clone(),
             blobs: deps.blobs.clone(),
             sources: deps.model.clone(),
@@ -672,10 +689,12 @@ impl RunManager {
         .await?;
         let status = deps.gateway.status();
         let manager = Arc::new(Self {
+            completion: Arc::default(),
             store: deps.store,
             blobs: deps.blobs,
             sources: deps.model,
             relay,
+            drive: Mutex::new(None),
             gateway: deps.gateway,
             secrets,
             live: Mutex::new(HashMap::new()),
@@ -705,19 +724,124 @@ impl RunManager {
             approval_ttl: Mutex::new(std::time::Duration::from_secs(30)),
             #[cfg(test)]
             baseline_after_read: Default::default(),
+            #[cfg(test)]
+            drive_exit: Arc::default(),
+            #[cfg(test)]
+            answer_exit: Mutex::new(None),
         });
         manager.recover(left);
-        tokio::spawn(
-            manager
-                .clone()
-                .drive(deps.frames, deps.tool_reads, relay_events, status),
-        );
+        let drive = tokio::spawn(manager.clone().drive(
+            deps.frames,
+            deps.tool_reads,
+            relay_events,
+            status,
+        ));
+        #[cfg(test)]
+        manager.drive_exit.register(&drive);
+        *unpoisoned(&manager.drive) = Some(drive);
         Ok(manager)
     }
 
     /// 应用退出：不再拉起执行监督器，移除其控制 socket。
     pub fn close_supervisors(&self) {
         self.supervisors.close();
+    }
+
+    pub(crate) async fn supervisor_completion(&self) -> crate::supervisor::SupervisorReport {
+        self.supervisors.wait_completion().await
+    }
+
+    pub(crate) async fn relay_completion(&self, force: bool) -> Vec<String> {
+        self.relay.close(force).await
+    }
+
+    pub(crate) async fn wait_drive(&self, force: bool) -> Vec<String> {
+        let task = unpoisoned(&self.drive).take();
+        let Some(task) = task else {
+            return Vec::new();
+        };
+        if force && !task.is_finished() {
+            task.abort();
+            *unpoisoned(&self.drive) = Some(task);
+            return vec!["Gateway 事件处理退出前结果未确认，已请求取消".into()];
+        }
+        #[cfg(test)]
+        let result = self.drive_exit.wait_actual(task).await;
+        #[cfg(not(test))]
+        let result = task.await.map_err(|error| error.to_string());
+        result
+            .err()
+            .map(|error| format!("Gateway 事件处理任务没有完成：{error}"))
+            .into_iter()
+            .collect()
+    }
+
+    pub(crate) async fn finish_background(&self, force: bool) -> Vec<String> {
+        if force {
+            return self.completion.abandon_pending();
+        }
+        self.completion.close().await
+    }
+
+    pub(crate) fn abandon_relay(&self) -> Vec<String> {
+        self.relay.abandon_pending()
+    }
+
+    pub(crate) fn own_gateway_status_forwarder(&self, task: tokio::task::JoinHandle<()>) {
+        self.keep_work("Gateway 状态转发", task, false);
+    }
+
+    fn keep_work(
+        &self,
+        label: &'static str,
+        task: tokio::task::JoinHandle<()>,
+        observation: bool,
+    ) -> tokio::task::AbortHandle {
+        self.completion.keep(label, task, observation)
+    }
+
+    fn blocking_work<T: Send + 'static>(
+        &self,
+        label: &'static str,
+        work: impl FnOnce() -> T + Send + 'static,
+    ) -> tokio::sync::oneshot::Receiver<T> {
+        let (answer, result) = tokio::sync::oneshot::channel();
+        let task = self.runtime.spawn_blocking(move || {
+            let _ = answer.send(work());
+        });
+        self.keep_work(label, task, false);
+        result
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hold_drive_on_status_close_for_test(&self) -> crate::test_support::ExitTaskProbe {
+        self.drive_exit.arm()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hold_next_tool_result_for_test(&self) -> crate::test_support::ExitTaskProbe {
+        crate::test_support::ExitTaskState::arm_next(&self.answer_exit)
+    }
+
+    pub(crate) fn exit_record_problems(&self) -> Vec<String> {
+        let store = match self.store() {
+            Ok(store) => store,
+            Err(error) => return vec![error],
+        };
+        [
+            (store.has_unsettled_processes(), "仍有执行资源收束未确认"),
+            (
+                store.has_unknown_model_attempts(),
+                "仍有模型尝试的实际结果未确认",
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(result, pending)| match result {
+            Ok(false) => None,
+            Ok(true) => Some(pending.to_owned()),
+            Err(error) => Some(format!("无法核对退出资源：{error}")),
+        })
+        .collect()
     }
 
     pub fn readiness(&self) -> RunReadiness {
@@ -824,6 +948,7 @@ impl RunManager {
         input: &str,
         receipt: &CommandReceipt<'_>,
     ) -> Result<RunAcceptance, String> {
+        let admission = self.supervisors.lifecycle.enter()?;
         let workspace_id = submission.workspace_id.as_str();
         let status = self.gateway.status().borrow().status.clone();
         let selected = self.model_now();
@@ -873,61 +998,63 @@ impl RunManager {
             context: &prepared.records,
             gate_decision: submission.gate_decision.as_deref(),
         };
-        let Some(accepted) = self.accept_once(new, &turn, receipt)? else {
-            // 同一键的另一次提交刚刚先受理：按它的回执答复。
-            return self
-                .receipted(receipt)?
-                .ok_or_else(|| "幂等键已被占用，但读不到原提交".to_owned());
-        };
-        verification::save(&self.store, &accepted.task_id, &accepted.turn_id, &plan);
-        let token = relay.open_run(&run_id, model.upstream().clone());
-        let tool_output_token = mint_token();
-        unpoisoned(&self.live).insert(
-            run_id.clone(),
-            LiveRun {
-                output: String::new(),
-                redactor: self.redactor().with(&token).with(&tool_output_token),
-                workspace_id: workspace_id.to_owned(),
-                workspace_root: accepted.workspace_root.clone(),
-                write_scope: WriteScope::new(&accepted.workspace_root, identity),
-                write: WriteSlot::default(),
-                supervisor: SupervisorSlot::default(),
-                tool_output_token: tool_output_token.clone(),
-                reads: Vec::new(),
-                events: EventStream::new(),
-                service_id: model.upstream().service_id,
-            },
-        );
-        let frame = HostFrame::StartRun {
-            run_id: run_id.clone(),
-            provider: PI_SDK_PROVIDER.into(),
-            workspace_root: accepted.workspace_root.clone(),
-            input: prepared.prompt_text,
-            context: RunContext {
-                instructions: prepared.instructions,
-                project_facts: prepared.project_facts,
-                history,
-            },
-            model: Box::new(RunModel {
-                id: model.model_id().to_owned(),
-                api: model.view.protocol.clone(),
-                base_url: endpoint,
-                relay_token: self.token_for_gateway(token),
-                limits: ADAPTER_LIMITS,
-            }),
-            tool_output_token,
-        };
-        if let Err(reason) = self.gateway.send(frame) {
-            let failed = RunStatus::Failed {
-                stage: RunFailureStage::Dispatch,
-                detail: reason,
+        admission.commit(|| {
+            let Some(accepted) = self.accept_once(new, &turn, receipt)? else {
+                // 同一键的另一次提交刚刚先受理：按它的回执答复。
+                return self
+                    .receipted(receipt)?
+                    .ok_or_else(|| "幂等键已被占用，但读不到原提交".to_owned());
             };
-            self.end_run(&run_id, &failed, None);
-        }
-        self.changed(&run_id);
-        Ok(RunAcceptance::Accepted {
-            run: self.summary(&run_id)?,
-            replayed: false,
+            verification::save(&self.store, &accepted.task_id, &accepted.turn_id, &plan);
+            let token = relay.open_run(&run_id, model.upstream().clone());
+            let tool_output_token = mint_token();
+            unpoisoned(&self.live).insert(
+                run_id.clone(),
+                LiveRun {
+                    output: String::new(),
+                    redactor: self.redactor().with(&token).with(&tool_output_token),
+                    workspace_id: workspace_id.to_owned(),
+                    workspace_root: accepted.workspace_root.clone(),
+                    write_scope: WriteScope::new(&accepted.workspace_root, identity),
+                    write: WriteSlot::default(),
+                    supervisor: SupervisorSlot::default(),
+                    tool_output_token: tool_output_token.clone(),
+                    reads: Vec::new(),
+                    events: EventStream::new(),
+                    service_id: model.upstream().service_id,
+                },
+            );
+            let frame = HostFrame::StartRun {
+                run_id: run_id.clone(),
+                provider: PI_SDK_PROVIDER.into(),
+                workspace_root: accepted.workspace_root.clone(),
+                input: prepared.prompt_text,
+                context: RunContext {
+                    instructions: prepared.instructions,
+                    project_facts: prepared.project_facts,
+                    history,
+                },
+                model: Box::new(RunModel {
+                    id: model.model_id().to_owned(),
+                    api: model.view.protocol.clone(),
+                    base_url: endpoint,
+                    relay_token: self.token_for_gateway(token),
+                    limits: ADAPTER_LIMITS,
+                }),
+                tool_output_token,
+            };
+            if let Err(reason) = self.gateway.send(frame) {
+                let failed = RunStatus::Failed {
+                    stage: RunFailureStage::Dispatch,
+                    detail: reason,
+                };
+                self.end_run(&run_id, &failed, None);
+            }
+            self.changed(&run_id);
+            Ok(RunAcceptance::Accepted {
+                run: self.summary(&run_id)?,
+                replayed: false,
+            })
         })
     }
 
@@ -1169,10 +1296,11 @@ impl RunManager {
             eprintln!("[durio] 无法请 Gateway 停止 Run {run_id}：{e}");
         }
         let (manager, id) = (self.clone(), run_id.to_owned());
-        self.runtime.spawn(async move {
+        let timer = self.runtime.spawn(async move {
             tokio::time::sleep(PROVIDER_STOP_GRACE).await;
             manager.end_unconfirmed_stop(&id);
         });
+        self.keep_work("Provider 停止确认计时", timer, true);
         self.changed(run_id);
         if let Err(e) = recorded {
             let detail = format!("停止请求没能写入核心库：{e}");
@@ -1265,10 +1393,12 @@ impl RunManager {
     /// （它的临时授权尚未到期）再接管。Run 结束先在同一把锁内移出执行中的 Run，两者互斥：接管在前则 Run 结束不再收束
     /// 它，结束在前则不再接管、服务按原 Run 收束。
     pub fn keep_service(&self, instance_id: &str) -> Result<TerminalView, String> {
-        self.gate.locked(|| {
-            self.terminals
-                .hand_over(instance_id, |run_id| self.still_running(run_id), None)
-        })
+        self.supervisors.lifecycle.decide(|| {
+            self.gate.locked(|| {
+                self.terminals
+                    .hand_over(instance_id, |run_id| self.still_running(run_id), None)
+            })
+        })?
     }
 
     /// 该 Run 仍在执行，没有停止请求或缺口。
@@ -1453,6 +1583,8 @@ impl RunManager {
                 }
                 changed = status.changed() => {
                     if changed.is_err() {
+                        #[cfg(test)]
+                        self.drive_exit.before_return().await;
                         return;
                     }
                     let current = status.borrow_and_update().status.clone();
@@ -1525,10 +1657,11 @@ impl RunManager {
     /// 缺失的序号在 [`REORDER_WAIT`] 内没有到达就放弃等待。
     fn wait_for_missing(self: &Arc<Self>, run_id: &str, missing: u64) {
         let (manager, run_id) = (self.clone(), run_id.to_owned());
-        tokio::spawn(async move {
+        let timer = tokio::spawn(async move {
             tokio::time::sleep(REORDER_WAIT).await;
             manager.give_up_waiting(&run_id, missing);
         });
+        self.keep_work("Gateway 事件次序核对", timer, true);
     }
 
     /// 仍缺 `missing` 起的序号：把缺的一段写成显式缺口（不按快照补造），按缺口停止 Run，再让其后已到的事件
@@ -1698,10 +1831,25 @@ impl RunManager {
         };
         drop(tools);
         match accepted {
-            Some(true) => drop(tokio::spawn(self.clone().answer_tool(request))),
+            Some(true) => self.spawn_tool_answer(request),
             Some(false) => eprintln!("[durio] 忽略仍在处理中的同一 ToolCall 的重复请求"),
             None => self.reply_tool(request, failed("该 ToolCall 已结束，这一步没有执行")),
         }
+    }
+
+    fn spawn_tool_answer(self: &Arc<Self>, request: ToolRequest) {
+        #[cfg(test)]
+        let probe = unpoisoned(&self.answer_exit).take();
+        let task = tokio::spawn(self.clone().answer_tool(
+            request,
+            #[cfg(test)]
+            probe.clone(),
+        ));
+        #[cfg(test)]
+        self.completion
+            .keep_probed("ToolCall 结果处理", task, probe);
+        #[cfg(not(test))]
+        self.keep_work("ToolCall 结果处理", task, false);
     }
 
     /// Provider 没能取得完整结果：它已中止，宿主按缺口停止该 Run，不继续依赖它的动作。
@@ -1851,12 +1999,13 @@ impl RunManager {
                 supervisor.close();
             } else {
                 let held = Arc::downgrade(supervisor);
-                self.runtime.spawn(async move {
+                let timer = self.runtime.spawn(async move {
                     tokio::time::sleep(STOP_GRACE + KILL_WAIT + SELF_EXIT_MARGIN).await;
                     if let Some(supervisor) = held.upgrade() {
                         supervisor.close();
                     }
                 });
+                self.keep_work("监督器退出宽限核对", timer, true);
             }
         }
         // 暂停随 Run 结束（票 58）：之后的继续答复需要重建。
@@ -1873,8 +2022,16 @@ impl RunManager {
     }
 
     /// 执行一次 ToolCall 并以唯一一帧回复 Gateway。
-    async fn answer_tool(self: Arc<Self>, request: ToolRequest) {
+    async fn answer_tool(
+        self: Arc<Self>,
+        request: ToolRequest,
+        #[cfg(test)] probe: Option<Arc<crate::test_support::ExitTaskState>>,
+    ) {
         let result = self.execute_tool(&request).await;
+        #[cfg(test)]
+        if let Some(probe) = probe {
+            probe.before_return().await;
+        }
         // 暂停期间结果已记下但不交还（交还即开启下一次模型调用，票 58）；交还前撤掉该 ToolCall。
         let key = (request.run_id.clone(), request.call_id.clone());
         self.until_result_may_go(&key).await;
@@ -2407,17 +2564,18 @@ impl RunManager {
         );
         #[cfg(test)]
         let after_read = self.baseline_after_read.get().cloned();
-        let captured = tokio::task::spawn_blocking(move || {
-            baseline::capture(&root, &secrets, &blobs, &|_path| {
-                #[cfg(test)]
-                if let Some(after_read) = &after_read {
-                    after_read(_path);
-                }
+        let captured = self
+            .blocking_work("写入前基线捕获", move || {
+                baseline::capture(&root, &secrets, &blobs, &|_path| {
+                    #[cfg(test)]
+                    if let Some(after_read) = &after_read {
+                        after_read(_path);
+                    }
+                })
             })
-        })
-        .await
-        .expect("捕获基线的任务不会 panic")
-        .map_err(|e| unrecorded(format!("写入前基线内容保存失败：{e}")))?;
+            .await
+            .expect("捕获基线的任务不会 panic")
+            .map_err(|e| unrecorded(format!("写入前基线内容保存失败：{e}")))?;
         let root = scope.root().to_string_lossy();
         self.store()
             .and_then(|mut s| {
@@ -2428,6 +2586,7 @@ impl RunManager {
         self.changed(run_id);
         if captured.complete() {
             return Ok(HeldBatch(Some(Settle {
+                completion: self.completion.clone(),
                 lease,
                 store: self.store.clone(),
                 blobs: self.blobs.clone(),
@@ -2607,7 +2766,7 @@ impl RunManager {
         process: tokio::sync::oneshot::Receiver<crate::supervisor::ExecProcess>,
     ) {
         let (store, tool_call_id) = (self.store.clone(), tool_call_id.to_owned());
-        self.runtime.spawn(async move {
+        let record = self.runtime.spawn(async move {
             let Ok(process) = process.await else {
                 return;
             };
@@ -2619,6 +2778,7 @@ impl RunManager {
                 eprintln!("[durio] ToolCall {tool_call_id} 的进程身份没能记下：{e}");
             }
         });
+        self.keep_work("工具进程身份记录", record, false);
     }
 
     /// 派发点的核对：在派发锁内确认该 ToolCall 仍可继续、Run 没有暂停，再执行 `act`（同在锁内）。
@@ -2627,20 +2787,25 @@ impl RunManager {
         key: &ToolKey,
         act: impl FnOnce(&mut ToolLife) -> T,
     ) -> Result<T, Undispatched> {
-        let mut tools = unpoisoned(&self.gate.tools);
-        if let Some(why) = self.halted(&tools, key) {
-            return Err(Undispatched::Halted(why));
-        }
-        if self.pause_holds(&key.0) {
-            return Err(Undispatched::Paused);
-        }
-        #[cfg(test)]
-        if let Some(checked) = self.dispatch_checked.get() {
-            checked(key);
-        }
-        Ok(act(tools
-            .get_mut(key)
-            .expect("halted 已核对该 ToolCall 仍在")))
+        self.supervisors
+            .lifecycle
+            .decide(|| {
+                let mut tools = unpoisoned(&self.gate.tools);
+                if let Some(why) = self.halted(&tools, key) {
+                    return Err(Undispatched::Halted(why));
+                }
+                if self.pause_holds(&key.0) {
+                    return Err(Undispatched::Paused);
+                }
+                #[cfg(test)]
+                if let Some(checked) = self.dispatch_checked.get() {
+                    checked(key);
+                }
+                Ok(act(tools
+                    .get_mut(key)
+                    .expect("halted 已核对该 ToolCall 仍在")))
+            })
+            .map_err(Undispatched::Halted)?
     }
 
     fn register_tool(
@@ -2844,7 +3009,7 @@ impl RunManager {
             return unpoisoned(&self.unsettled).push(write);
         };
         let (store, notify) = (self.store.clone(), self.notify.clone());
-        self.runtime.spawn(async move {
+        let observe = self.runtime.spawn(async move {
             let platform = durio_platform::current();
             while !durio_platform::running_members(&platform, group).is_ok_and(|r| r.is_empty()) {
                 tokio::time::sleep(SETTLE_PROBE).await;
@@ -2867,6 +3032,7 @@ impl RunManager {
                 run_id: pending.run_id,
             }));
         });
+        self.keep_work("工具进程组收束核对", observe, true);
     }
 
     /// 记下 ToolCall 的结束事实：完整输出先存 Blob，再写核心库；返回已保存的输出。失败按 Trace 缺口
@@ -2981,7 +3147,7 @@ impl RunManager {
                 let run = live
                     .get_mut(&run_id)
                     .expect("读取资格已核对该 Run 仍在执行");
-                return run.reads.push(reply.abort_handle());
+                return run.reads.push(self.keep_work("工具输出交付", reply, true));
             }
             Err(ReadRefusal::Denied(detail)) => detail,
             Err(ReadRefusal::Undeliverable(detail)) => {
@@ -2990,14 +3156,16 @@ impl RunManager {
                 detail
             }
         };
-        tokio::spawn(answer_tool_read(stream, Err(refusal)));
+        let answer = tokio::spawn(answer_tool_read(stream, Err(refusal)));
+        self.keep_work("工具输出拒绝答复", answer, true);
     }
 
     /// 交付已核对的输出：在阻塞线程上读出 Blob 并核对内容与标识（票 71），再写给 Gateway。读不出来或内容不符时结果
     /// 无法交付：先回复拒绝原因，再按缺口停止该 Run（停止会收束本任务，所以先回复）。
     async fn deliver_output(self: Arc<Self>, run_id: String, blob_id: String, stream: UnixStream) {
         let (blobs, id) = (self.blobs.clone(), blob_id.clone());
-        let read = tokio::task::spawn_blocking(move || blobs.get_verified(&id))
+        let read = self
+            .blocking_work("工具输出 Blob 读取", move || blobs.get_verified(&id))
             .await
             .expect("读取 Blob 的阻塞任务不会 panic");
         match read {
@@ -3345,6 +3513,7 @@ fn redact_status(status: &RunStatus, redactor: &Redactor) -> RunStatus {
     }
 }
 
+mod completion;
 mod files;
 mod pause;
 mod recovery;
@@ -3353,3 +3522,5 @@ use pause::Parked;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub(crate) use tests::GatedSupervisor;

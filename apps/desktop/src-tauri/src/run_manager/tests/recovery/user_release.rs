@@ -60,7 +60,7 @@ async fn seed_a_synthetic_user_release_record_for_native_inspection() {
             workbench.open(async move { Ok(Some(folder)) }).await,
             durio_protocol::app::OpenWorkspace::Opened { .. }
         ));
-        area.exit_cleanly();
+        area.exit_cleanly().unwrap();
     }
     left_running(&data, &workspace, None);
     let area = StdArc::new(AppDataArea::reacquire(&data).unwrap());
@@ -71,7 +71,7 @@ async fn seed_a_synthetic_user_release_record_for_native_inspection() {
         "Synthetic 72-A change; no process was started.\n",
     )
     .unwrap();
-    area.exit_cleanly();
+    area.exit_cleanly().unwrap();
     println!("SEEDED native72a synthetic Run r; no process/model was started");
 }
 

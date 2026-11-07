@@ -1139,7 +1139,7 @@ async fn seed_a_settled_batch_for_a_desktop_check() {
     crate::review::record_result(&store, &blobs, &batch, &ws, &redactor).unwrap();
     println!("SEEDED batch {batch} run {run}");
     drop(store);
-    area.exit_cleanly();
+    area.exit_cleanly().unwrap();
 }
 
 /// 写回的顺序：重命名的原路径在一个同批被删除的目录里时，先重建目录再写回原路径（按实际写入的路径排序，而不是

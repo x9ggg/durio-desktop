@@ -114,6 +114,8 @@ pub(super) struct Watch {
     /// 实例的组长；它开的会话就是实例的全部进程。
     pub leader: u32,
     pub ended: watch::Receiver<bool>,
+    #[cfg(test)]
+    pub exit_probe: Option<Arc<crate::test_support::ExitTaskState>>,
 }
 
 impl Watch {
@@ -135,6 +137,10 @@ impl Watch {
             if tokio::time::timeout(PROBE_INTERVAL, ended).await.is_ok() {
                 break;
             }
+        }
+        #[cfg(test)]
+        if let Some(probe) = self.exit_probe {
+            probe.before_return().await;
         }
         unpoisoned(&self.checks).remove(&self.instance_id);
     }

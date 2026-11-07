@@ -22,6 +22,8 @@ use crate::workspace::{ProtectedDirs, Workbench};
 
 const SIZE: TermSize = TermSize { rows: 24, cols: 80 };
 
+mod quit;
+
 struct Fx {
     /// 只有原有长寿命夹具需要兜底清理；有限命令变异 scope 不发清理信号。
     cleanup_on_drop: bool,
@@ -51,6 +53,14 @@ async fn fx_checked(self_check: bool) -> Fx {
 }
 
 async fn fx_with_program(self_check: bool, program: std::path::PathBuf) -> Fx {
+    fx_in_home(self_check, program, None).await
+}
+
+async fn fx_in_home(
+    self_check: bool,
+    program: std::path::PathBuf,
+    home: Option<std::path::PathBuf>,
+) -> Fx {
     let data = tempfile::tempdir().unwrap();
     let exec_area = tempfile::tempdir().unwrap();
     let tools = tempfile::tempdir().unwrap();
@@ -68,11 +78,17 @@ async fn fx_with_program(self_check: bool, program: std::path::PathBuf) -> Fx {
         program,
         exec_area: exec_area.path().to_path_buf(),
     };
-    let hub = Arc::new(SupervisorHub::start(area.clone(), launch).unwrap());
+    let hub = Arc::new(
+        match home.as_ref() {
+            Some(home) => SupervisorHub::start_with_home(area.clone(), launch, home.clone()),
+            None => SupervisorHub::start(area.clone(), launch),
+        }
+        .unwrap(),
+    );
     if self_check {
         assert_eq!(hub.self_check().await, IsolationCheck::Passed);
     }
-    let home = durio_platform::current().user_home().unwrap();
+    let home = home.unwrap_or_else(|| durio_platform::current().user_home().unwrap());
     let workbench = Arc::new(Workbench::new(
         store.clone(),
         ProtectedDirs::new(&home, area.root()),
@@ -340,6 +356,8 @@ async fn finite_session_members_keep_collection_pending_until_the_last_job_exits
         service: None,
         hold: Mutex::default(),
         kept: Arc::default(),
+        watch_exit: None,
+        completion: Arc::default(),
     };
     follow.end(ExecOutcome::Finished {
         exit: Some(ExecExit::Code { code: 0 }),
@@ -918,6 +936,8 @@ async fn an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is
         service: None,
         hold: Mutex::default(),
         kept: Arc::default(),
+        watch_exit: None,
+        completion: Arc::default(),
     };
     follow.end(ExecOutcome::Finished {
         exit: Some(ExecExit::Code { code: 0 }),
@@ -1074,6 +1094,8 @@ async fn a_collection_reported_while_its_session_still_runs_is_recorded_as_uncon
         service: None,
         hold: Mutex::default(),
         kept: Arc::default(),
+        watch_exit: None,
+        completion: Arc::default(),
     };
     follow.end(ExecOutcome::Finished {
         exit: Some(ExecExit::Code { code: 0 }),
@@ -1144,6 +1166,8 @@ async fn an_instance_that_never_started_does_not_occupy_its_session() {
         service: None,
         hold: Mutex::default(),
         kept: Arc::default(),
+        watch_exit: None,
+        completion: Arc::default(),
     };
     follow.end(ExecOutcome::StartFailed(
         "无法进入执行边界，命令未运行".into(),
@@ -1727,6 +1751,8 @@ async fn what_a_run_instance_holds_is_kept_until_its_collection_is_confirmed() {
         service: None,
         hold: Mutex::new(Some(Box::new(held.clone()))),
         kept: Arc::default(),
+        watch_exit: None,
+        completion: Arc::default(),
     };
     let finished = |leader| ExecOutcome::Finished {
         exit: Some(ExecExit::Code { code: 0 }),

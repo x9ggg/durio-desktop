@@ -94,7 +94,8 @@ impl RunManager {
                 let watch = self
                     .clone()
                     .watch_pause(run_id.to_owned(), pause_id.clone());
-                self.runtime.spawn(watch);
+                let task = self.runtime.spawn(watch);
+                self.keep_work("Run 暂停边界核对", task, true);
             }
             _ => self.log_control(run_id, RunControlKind::Pause, pause_id.as_deref(), &outcome),
         }

@@ -1325,5 +1325,5 @@ async fn seed_a_current_workspace_for_a_desktop_check() {
         opened,
         durio_protocol::app::OpenWorkspace::Opened { .. }
     ));
-    area.exit_cleanly();
+    area.exit_cleanly().unwrap();
 }

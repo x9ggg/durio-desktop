@@ -327,6 +327,15 @@ impl CoreStore {
         Ok(ids)
     }
 
+    /// 放弃时间只改变未完成尝试的读取投影，仍属实际结果未知。
+    pub fn has_unknown_model_attempts(&self) -> rusqlite::Result<bool> {
+        self.conn.query_row(
+            "SELECT EXISTS (SELECT 1 FROM attempt WHERE state = 'inFlight')",
+            [],
+            |row| row.get(0),
+        )
+    }
+
     /// 全部 Run，最近接受的在前。
     pub fn runs(&self) -> rusqlite::Result<Vec<RunSummary>> {
         self.conn

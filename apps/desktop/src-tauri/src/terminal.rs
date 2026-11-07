@@ -29,6 +29,7 @@ use durio_protocol::terminal::{
     InstanceOwner, ServiceState, ServiceView, StartTerminal, TerminalAnswer, TerminalChanged,
     TerminalChunk, TerminalInstanceView, TerminalMode, TerminalOutput, TerminalState, TerminalView,
 };
+use futures_util::FutureExt;
 use tokio::sync::{mpsc, watch};
 
 use crate::approvals;
@@ -100,6 +101,11 @@ pub struct Terminals {
     outputs: Outputs,
     /// 收束未确认、又没有可核对进程组（身份不明）的实例持有的东西：一直保持。
     kept: Kept,
+    completion: Arc<Mutex<Completion>>,
+    #[cfg(test)]
+    next_follow_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
+    #[cfg(test)]
+    next_watch_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
 }
 
 /// 一个仍在运行的实例：它的执行监督器与命令标识、所属会话、所属 Run（Agent 启动的开发服务器）、授权依赖的规则与
@@ -113,6 +119,72 @@ struct Live {
     rules: Vec<i64>,
     approvals: Vec<String>,
     ended: watch::Receiver<bool>,
+}
+
+#[derive(Default)]
+struct Completion {
+    forcing: bool,
+    waiting: Vec<TerminalTask>,
+    problems: Vec<String>,
+}
+
+struct TerminalTask {
+    label: &'static str,
+    instance_id: String,
+    handle: tokio::task::JoinHandle<()>,
+    #[cfg(test)]
+    probe: Option<Arc<crate::test_support::ExitTaskState>>,
+}
+
+impl TerminalTask {
+    fn completed(&mut self) -> Option<Result<(), String>> {
+        #[cfg(test)]
+        if let Some(probe) = &self.probe {
+            return probe.wait_borrowed(&mut self.handle).now_or_never();
+        }
+        (&mut self.handle)
+            .now_or_never()
+            .map(|result| result.map_err(|error| error.to_string()))
+    }
+}
+
+impl Completion {
+    fn keep(&mut self, task: TerminalTask) {
+        self.reap();
+        if self.forcing {
+            task.handle.abort();
+        }
+        self.waiting.push(task);
+    }
+
+    fn reap(&mut self) {
+        let problems = &mut self.problems;
+        self.waiting.retain_mut(|task| {
+            let Some(result) = task.completed() else {
+                return true;
+            };
+            problems.extend(result.err().map(|error| {
+                format!(
+                    "终端实例 {} 的{}任务没有完成：{error}",
+                    task.instance_id, task.label
+                )
+            }));
+            false
+        });
+    }
+
+    fn problems(&mut self) -> Vec<String> {
+        self.reap();
+        self.problems
+            .iter()
+            .cloned()
+            .chain(
+                self.waiting
+                    .iter()
+                    .map(|task| format!("仍在等待终端实例 {} 的{}", task.instance_id, task.label)),
+            )
+            .collect()
+    }
 }
 
 /// 一个实例保留的输出。
@@ -188,11 +260,17 @@ impl Terminals {
             outputs: Arc::default(),
             checks: Arc::default(),
             kept: Arc::default(),
+            completion: Arc::default(),
+            #[cfg(test)]
+            next_follow_exit: Mutex::new(None),
+            #[cfg(test)]
+            next_watch_exit: Mutex::new(None),
         })
     }
 
     /// 在当前 Workspace 根目录启动一个新的终端会话。不能启动时返回原因，不留下记录。
     pub async fn start(&self, request: &StartTerminal) -> Result<TerminalView, String> {
+        let admission = self.supervisors.lifecycle.enter()?;
         let session_id = uuid::Uuid::now_v7().to_string();
         let service_port = request.service_port.map(std::num::NonZeroU16::get);
         let size = match request.mode {
@@ -205,7 +283,7 @@ impl Terminals {
             size,
             service_port,
         };
-        self.begin(launch, |store, prepared, instance| {
+        self.begin(&admission, launch, |store, prepared, instance| {
             let session = NewSession {
                 id: &session_id,
                 workspace_id: &prepared.workspace_id,
@@ -225,6 +303,7 @@ impl Terminals {
         session_id: &str,
         size: Option<TermSize>,
     ) -> Result<TerminalView, String> {
+        let admission = self.supervisors.lifecycle.enter()?;
         user_owned(&self.record(session_id)?.view.instance.owner)?;
         let previous = self.settled(session_id).await?;
         let launch = Launch {
@@ -233,7 +312,7 @@ impl Terminals {
             size: previous.view.pty.then(|| size.unwrap_or(DEFAULT_SIZE)),
             service_port: previous.service.map(|s| s.port),
         };
-        self.begin(launch, |store, _, instance| {
+        self.begin(&admission, launch, |store, _, instance| {
             store.add_terminal_instance(instance)
         })
         .await
@@ -261,6 +340,7 @@ impl Terminals {
     /// 任何一步失败都不启动，也不留下实例记录。
     async fn begin(
         &self,
+        admission: &crate::lifecycle::Admission,
         launch: Launch<'_>,
         record: impl FnOnce(&mut CoreStore, &Prepared, &NewInstance<'_>) -> rusqlite::Result<()>,
     ) -> Result<TerminalView, String> {
@@ -271,21 +351,26 @@ impl Terminals {
             return Err(service::occupied(port));
         }
         // 先拉起执行监督器：它建好本实例的临时目录之后，授权里的路径才是实际路径（之后核对待重启时一致）。
-        let supervisor = self.supervisors.spawn(&instance_id).await?;
+        let supervisor = self
+            .supervisors
+            .spawn_admitted(&instance_id, admission)
+            .await?;
         let mut prepared = self.prepare(&instance_id)?;
         prepared.authorized.grant.listen = launch.service_port.into_iter().collect();
-        let instance = new_instance(&instance_id, launch.session_id, &prepared, None);
-        record(&mut *self.store()?, &prepared, &instance)
-            .map_err(|e| format!("终端记录没能写下，未启动：{e}"))?;
-        let session_id = launch.session_id.to_owned();
-        self.launch(
-            &instance_id,
-            launch,
-            prepared,
-            Arc::new(supervisor),
-            Starter::User,
-        );
-        self.view(&session_id)
+        admission.commit(|| {
+            let instance = new_instance(&instance_id, launch.session_id, &prepared, None);
+            record(&mut *self.store()?, &prepared, &instance)
+                .map_err(|e| format!("终端记录没能写下，未启动：{e}"))?;
+            let session_id = launch.session_id.to_owned();
+            self.launch(
+                &instance_id,
+                launch,
+                prepared,
+                Arc::new(supervisor),
+                Starter::User,
+            );
+            self.view(&session_id)
+        })
     }
 
     /// 开发服务器的端口此刻能否使用：已有进程在 loopback 上接受连接时为原因（不终止或接管那个进程）。
@@ -525,6 +610,16 @@ impl Terminals {
         }
     }
 
+    /// 首次确认退出只停止这个已捕获的实例；控制 Hub 保留，取消之后仍能接受新的实例。
+    pub(crate) fn request_quit_stop(&self, instance_id: &str) -> Result<(), String> {
+        self.stop_live(
+            instance_id,
+            "用户确认退出，请求停止实例",
+            Unrecorded::Refuse,
+        )
+        .map(|_| ())
+    }
+
     /// 在外部浏览器打开开发服务器实例的实际地址：只对仍在运行、此刻核对为就绪的实例。
     pub fn open_service(&self, instance_id: &str) -> TerminalAnswer {
         let live = unpoisoned(&self.live).contains_key(instance_id);
@@ -577,16 +672,37 @@ impl Terminals {
     /// 应用退出：关闭全部实例的执行监督器（它们终止仍在运行的命令后退出），仍在运行的实例以此为由记为丢失。
     /// 等各实例记下结局（监督器终止命令、宿主核对进程组）再返回：应用随即退出、运行时丢弃，未完成的收束会被
     /// 打断——监督器随句柄被强制结束，来不及收束的交互会话成为孤儿（票 65 诊断）。最多等一次停止的宽限与余量。
-    pub async fn close(&self) {
-        let ended: Vec<watch::Receiver<bool>> = {
-            let mut live = unpoisoned(&self.live);
-            live.values().for_each(|l| l.supervisor.close_for(APP_QUIT));
-            live.drain().map(|(_, l)| l.ended).collect()
-        };
-        let all = futures_util::future::join_all(ended.into_iter().map(|mut ended| async move {
-            let _ = ended.wait_for(|e| *e).await;
-        }));
-        let _ = tokio::time::timeout(STOP_GRACE + KILL_WAIT + RESTART_MARGIN, all).await;
+    pub async fn close(&self) -> Vec<String> {
+        let deadline = tokio::time::Instant::now() + STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
+        self.close_live();
+        loop {
+            let (problems, pending) = {
+                let mut completion = unpoisoned(&self.completion);
+                (completion.problems(), !completion.waiting.is_empty())
+            };
+            if !pending || tokio::time::Instant::now() >= deadline {
+                return problems;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+
+    fn close_live(&self) {
+        let mut live = unpoisoned(&self.live);
+        live.values()
+            .for_each(|live| live.supervisor.close_for(APP_QUIT));
+        live.clear();
+    }
+
+    pub(crate) fn force_close(&self) -> Vec<String> {
+        self.close_live();
+        let mut completion = unpoisoned(&self.completion);
+        completion.forcing = true;
+        let problems = completion.problems();
+        for task in &completion.waiting {
+            task.handle.abort();
+        }
+        problems
     }
 
     #[cfg(test)]
@@ -594,6 +710,18 @@ impl Terminals {
         unpoisoned(&self.live)
             .get(instance_id)
             .map(|live| live.supervisor.pid())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hold_next_follow_after_end_for_test(&self) -> crate::test_support::ExitTaskProbe {
+        crate::test_support::ExitTaskState::arm_next(&self.next_follow_exit)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hold_next_service_watch_end_for_test(
+        &self,
+    ) -> crate::test_support::ExitTaskProbe {
+        crate::test_support::ExitTaskState::arm_next(&self.next_watch_exit)
     }
 
     /// 此刻的有效授权（与 Run 的命令相同的默认范围＋重验通过的 Workspace 规则）。当前 Workspace 不可用或
@@ -701,15 +829,38 @@ impl Terminals {
                 .map(|port| (port, self.checks.clone(), ended.clone())),
             hold: Mutex::new(hold),
             kept: self.kept.clone(),
+            completion: self.completion.clone(),
+            #[cfg(test)]
+            watch_exit: unpoisoned(&self.next_watch_exit).take(),
         };
         let table = self.live.clone();
-        tokio::spawn(async move {
+        let followed_instance = follow.instance_id.clone();
+        #[cfg(test)]
+        let probe = unpoisoned(&self.next_follow_exit).take();
+        #[cfg(test)]
+        let task_probe = probe.clone();
+        let follow_task = tokio::spawn(async move {
             let outcome = follow.events(events).await;
             // 先不再接受输入（丢弃即关闭它的执行监督器），再记下结局。
             unpoisoned(&table).remove(&follow.instance_id);
             follow.end(outcome);
             let _ = ended_tx.send(true);
+            #[cfg(test)]
+            if let Some(probe) = task_probe {
+                probe.before_return().await;
+            }
             follow.changed();
+        });
+        #[cfg(test)]
+        if let Some(probe) = &probe {
+            probe.register(&follow_task);
+        }
+        unpoisoned(&self.completion).keep(TerminalTask {
+            label: "实际结果处理",
+            instance_id: followed_instance,
+            handle: follow_task,
+            #[cfg(test)]
+            probe,
         });
     }
 
@@ -934,6 +1085,9 @@ struct Follow {
     /// 收束确认之前一直持有的东西（Run 的写入归属）；收束未确认又没有可核对进程组时交给 `kept`。
     hold: Mutex<Option<Hold>>,
     kept: Kept,
+    completion: Arc<Mutex<Completion>>,
+    #[cfg(test)]
+    watch_exit: Option<Arc<crate::test_support::ExitTaskState>>,
 }
 
 impl Follow {
@@ -979,8 +1133,21 @@ impl Follow {
             port,
             leader,
             ended,
+            #[cfg(test)]
+            exit_probe: self.watch_exit.clone(),
         };
-        tokio::spawn(watch.run());
+        let task = tokio::spawn(watch.run());
+        #[cfg(test)]
+        if let Some(probe) = &self.watch_exit {
+            probe.register(&task);
+        }
+        unpoisoned(&self.completion).keep(TerminalTask {
+            label: "服务就绪核对",
+            instance_id: self.instance_id.clone(),
+            handle: task,
+            #[cfg(test)]
+            probe: self.watch_exit.clone(),
+        });
     }
 
     fn end(&self, outcome: ExecOutcome) {
@@ -1017,7 +1184,7 @@ impl Follow {
     fn settle(&self, group: u32, forced: bool, hold: Option<Hold>) {
         let (store, notify) = (self.store.clone(), self.notify.clone());
         let (instance_id, session_id) = (self.instance_id.clone(), self.session_id.clone());
-        tokio::spawn(async move {
+        let task = tokio::spawn(async move {
             let platform = durio_platform::current();
             while !settled(&platform, group) {
                 tokio::time::sleep(SETTLE_PROBE).await;
@@ -1032,6 +1199,13 @@ impl Follow {
             }
             drop(hold);
             notify(UiEvent::TerminalChanged(TerminalChanged { session_id }));
+        });
+        unpoisoned(&self.completion).keep(TerminalTask {
+            label: "进程收束核对",
+            instance_id: self.instance_id.clone(),
+            handle: task,
+            #[cfg(test)]
+            probe: None,
         });
     }
 

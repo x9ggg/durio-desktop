@@ -88,6 +88,7 @@ async fn fx_retrying(
     });
     let base_url = upstream_base_url(&upstream);
     let relay = Relay::start(RelayDeps {
+        lifecycle: Arc::default(),
         store: store.clone(),
         blobs: blobs.clone(),
         sources,

@@ -2,10 +2,11 @@ import { strict as assert } from 'node:assert';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import ts from 'typescript';
-import type { BufferDraft, OpenedFile, SaveAs, SaveFile } from '@durio/protocol';
+import type { BufferDraft, OpenedFile, QuitView, SaveAs, SaveFile } from '@durio/protocol';
 import { followEditor, type EditorState } from './editorView.ts';
 import { pickSelection } from './turnContextView.ts';
-import { made } from './fixtures/monaco.fixture.ts';
+import { made, readOnlyChanges } from './fixtures/monaco.fixture.ts';
+import { followQuit } from './quitController.ts';
 
 // 只替换浏览器 Monaco 外部依赖，执行产品 Binding 的真实 follow/回调/snapshot/selection。
 registerHooks({
@@ -133,6 +134,7 @@ test('an old model snapshot cannot discard a new dirty buffer through the close 
   await b.editor.resolveClose('discard', b.binding.snapshot(tab.key));
   assert.equal(b.now().tabs.length, 1, 'an old snapshot cannot authorize discarding the reopened buffer');
   b.binding.follow(b.now());
+  made.at(-1)!.edit('FRESH_EDITED\n', 2);
   await b.editor.resolveClose('discard', b.binding.snapshot(tab.key));
   assert.equal(b.now().tabs.length, 0, 'a snapshot from the current model can authorize the choice');
 });
@@ -152,6 +154,7 @@ test('model replacement cancels the old draft timer and ignores edits from the d
   b.binding.switchEol('/shared/a.ts', 'crlf');
   b.old.edit('LATE_DISPOSED_EDIT\n', 10);
   t.mock.timers.tick(401);
+  await new Promise<void>((resolve) => setImmediate(resolve));
   assert.deepEqual(
     b.puts.map(({ text, eol, workspaceId }) => ({ text, eol, workspaceId })),
     [{ text: 'fresh edited\r\n', eol: 'crlf', workspaceId: 'w1' }],
@@ -196,4 +199,80 @@ test('a tree move cannot carry text from an obsolete model into the fresh buffer
     'a rename must keep the fresh buffer when its model snapshot is obsolete',
   );
   assert.equal(b.puts.length, 0);
+});
+
+test('quit decisions and the final barrier reject snapshots from a replaced Monaco model', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const b = await bound();
+  t.after(b.unmount);
+  await b.reopen();
+  const tab = b.now().tabs[0]!;
+  b.editor.loaded(tab.key, tab.generation, { revision: 1, eol: 'lf' });
+  b.editor.edited(tab.key, tab.generation, { revision: 2, eol: 'lf' });
+  b.old.edit('LATE_OLD_TEXT\n', 2);
+  const stale = b.binding.snapshot(tab.key);
+  b.editor.beginQuit('quit-current-model');
+  assert.equal(
+    await b.editor.chooseQuit('quit-current-model', tab.key, 'discard', stale),
+    false,
+    'an obsolete Monaco model must not authorize discarding the current buffer during quit',
+  );
+  b.binding.follow(b.now());
+  made.at(-1)!.edit('FRESH_EDITED\n', 2);
+  assert.equal(await b.editor.chooseQuit('quit-current-model', tab.key, 'discard', b.binding.snapshot(tab.key)), true);
+  assert.equal(
+    await b.editor.prepareQuit('quit-current-model', () => stale),
+    false,
+    'the final quit barrier must validate the actual model identity even when revision and EOL match',
+  );
+  assert.equal(await b.binding.protectQuit('quit-current-model'), true);
+  assert.equal(b.now().tabs.length, 1, 'a discard decision leaves the same real buffer available until host exit');
+});
+
+test('a rejected final command keeps the actual Monaco barrier while the Host remains committing', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const b = await bound();
+  t.after(b.unmount);
+  b.old.edit('LATEST_UNSAVED_CONTENT\n', 2);
+  const view: QuitView = { revision: 1, id: 'quit-owned-commit', phase: 'review', resources: [], problems: [] };
+  const entered = Promise.withResolvers<void>();
+  const finishing = Promise.withResolvers<QuitView>();
+  const client = followQuit(
+    {
+      read: async () => view,
+      confirm: async () => ({ ...view, revision: 2, phase: 'ready' }),
+      finish: () => {
+        entered.resolve();
+        return finishing.promise;
+      },
+      force: async () => {
+        throw new Error('force was not chosen');
+      },
+      cancel: async () => ({ ...view, revision: 5, id: null, phase: 'idle' }),
+    },
+    {
+      begin: b.editor.beginQuit,
+      cancel: b.editor.cancelQuit,
+      choose: (id, key, choice) => b.editor.chooseQuit(id, key, choice, b.binding.snapshot(key)),
+      protect: (id) => b.binding.protectQuit(id),
+      resume: () => b.binding.resume(),
+    },
+    () => {},
+  );
+  client.show(view);
+  await client.choose('/shared/a.ts', 'discard');
+  const confirmed = client.confirm();
+  await entered.promise;
+  assert.equal(readOnlyChanges.at(-1), true, 'the real Binding has protected the current model');
+  client.show({ ...view, revision: 3, phase: 'committing' });
+  finishing.reject(new Error('synthetic command response disconnected after commit'));
+  await confirmed;
+  assert.equal(
+    readOnlyChanges.at(-1),
+    true,
+    'a failed response cannot reopen Monaco while the actual Host still owns irreversible commit',
+  );
+  assert.equal(b.old.getValue(), 'LATEST_UNSAVED_CONTENT\n');
+  client.show({ ...view, revision: 4, phase: 'pending', problems: ['actual late failure'] });
+  assert.equal(readOnlyChanges.at(-1), false, 'actual Pending returns editing with the same content');
 });

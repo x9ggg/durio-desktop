@@ -50,9 +50,12 @@ export class TextModel {
 }
 
 export const made: TextModel[] = [];
+export const readOnlyChanges: boolean[] = [];
 let shown: TextModel | null = null;
 const instance = {
-  updateOptions() {},
+  updateOptions(options: { readOnly?: boolean }) {
+    if (options.readOnly !== undefined) readOnlyChanges.push(options.readOnly);
+  },
   addCommand() {},
   saveViewState() {
     return null;
