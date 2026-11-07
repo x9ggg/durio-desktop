@@ -10,9 +10,9 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
-Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
-Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3
+Sync: pending（固定候选评审、重开、恢复边界修复与本地整合，保留既有交付历史）
+Updated: 2026-11-07（恢复边界修复已整合，待受影响独立复审；open）
+Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3；2026-11-07 恢复边界修复产品 `bf9a9d4f`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -113,4 +113,10 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 
 ## 独立评审后续（2026-11-07，候选 7dfd0a07）
 
-本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
+固定候选发现 Spec 1、Standards 1–2 的 Workspace 根及同名对象身份与 CleanOnly 父路径失效，本票据此重开。原验收、关闭记录及检查证据按历史保留。发现见[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。
+
+## 恢复边界修复整合（2026-11-07，保持 open）
+
+历史 Diff 继续从受保护检查点读取。登记的 Workspace 根不可确认时，当前磁盘侧显示不可读，旧根上的接受请求不生效。原有版本审阅协议不变。
+
+[整合记录与证据](../integrations/63-review-boundaries-2026-11-07/README.md)记录最终产品 `bf9a9d4f` 及快进来源 `7188f154`。实现已整合，待受影响独立复审；原关闭记录、失败原件和验收边界保留。

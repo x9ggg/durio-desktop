@@ -1,0 +1,2621 @@
+{
+  "integrationBefore": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "branch": "codex/p1-remaining",
+    "head": "5c343662173764afa81ce62dc9aa769fd93773da",
+    "tree": "e336618e4ab08b835fd044a3e8a299bd3a08d046",
+    "statusPorcelain": ""
+  },
+  "source": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix63/Durio-desktop",
+    "branch": "codex/p1-review-fix63",
+    "head": "7188f15470de692ba7a0cd9d90e3c868f84f1908",
+    "tree": "c96eb8efdf6ed1c8025b40abd53253e35ed8eff4",
+    "statusPorcelain": ""
+  },
+  "sourceMerge": {
+    "head": "fb07196e55e15f369a3a57e33be5cc58cc12b686",
+    "parents": [
+      "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+      "5c343662173764afa81ce62dc9aa769fd93773da"
+    ]
+  },
+  "fixedRedPin": "9be731f64c6a071ef3530f75191894a29190d11c",
+  "firstProduct": {
+    "head": "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+    "tree": "73a2776c1edb58f5b85ef9b6d6a32052d8734e60"
+  },
+  "finalProduct": {
+    "head": "bf9a9d4fa3c63142a3b52c4f64c4aa0216d06a99",
+    "tree": "aa8d732cdc9355b6273f81a0ed7cc961b9a14034"
+  },
+  "nonArchiveTreeEntries": 366,
+  "productChangedPaths": [
+    "Cargo.lock",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/src/baseline.rs",
+    "apps/desktop/src-tauri/src/baseline/tests.rs",
+    "apps/desktop/src-tauri/src/main.rs",
+    "apps/desktop/src-tauri/src/restore.rs",
+    "apps/desktop/src-tauri/src/restore/tests.rs",
+    "apps/desktop/src-tauri/src/review.rs",
+    "apps/desktop/src-tauri/src/review/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/verification.rs",
+    "apps/desktop/src-tauri/src/store.rs",
+    "apps/desktop/src-tauri/src/store/batches.rs",
+    "apps/desktop/src-tauri/src/store/process_release.rs",
+    "apps/desktop/src-tauri/src/store/review.rs",
+    "apps/desktop/src-tauri/src/workspace.rs",
+    "apps/desktop/src-tauri/src/workspace_files.rs",
+    "apps/desktop/src-tauri/src/write_lease.rs"
+  ],
+  "productDiffFromFinalProductToSourceTip": [],
+  "oldCoordinatorRedAudit": {
+    "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/root-63-red-audit.json",
+    "sha256": "ed601d40c060d2a920f84e7ad89f1d6eb9a943768b040643f943c71ce2b4b488"
+  },
+  "migration": {
+    "before": 36,
+    "after": 37,
+    "earlierSqlIdentical": true,
+    "newSql": "-- 票 63：恢复时验证检查点中的对象身份；旧检查点保持 NULL，不能用当前磁盘补造身份。\n    ALTER TABLE checkpoint_entry ADD COLUMN object_identity TEXT;",
+    "protocolVersionUnchanged": 11
+  },
+  "receipts": {
+    "controls": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/controls/receipt.json",
+      "receiptSha256": "024d2319a3bee914fb8d2883d2204255cc4337420fa22e42eafb6a02b5a93305",
+      "head": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "5fad59ad0536a47cf80248d09636f36b1ee9ba3304a56616856ecc495032c3ce",
+        "stdout.txt": "38ef101e519a61be1e5c32aa89fed3502610fd02ed31da42b5bd0e71d5e631d0",
+        "stderr.txt": "80dca718fa957fc4200561bf8849f4cd0e7b1484c04d1084471c6fca82afacab"
+      },
+      "tests": [
+        {
+          "verdict": "ok",
+          "passed": 114,
+          "failed": 0,
+          "ignored": 6
+        }
+      ],
+      "failedTests": []
+    },
+    "coverage": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage/receipt.json",
+      "receiptSha256": "2a2016f7dd46323cbc11bb2f46dbb17e21c692961b3e9161964a2597c9191b38",
+      "head": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "760880d61b6a0010ba858391e6880f9164e067952d9fc9d66f04e521bdd484fc",
+        "stdout.txt": "228ff6b9c1afca462bcffd39c8a3273a72022e0a69285f99ba229bf252c6476d",
+        "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "tests": [
+        {
+          "verdict": "ok",
+          "passed": 116,
+          "failed": 0,
+          "ignored": 6
+        }
+      ],
+      "failedTests": [],
+      "sourceBinding": {
+        "ref": "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+        "matchingInputs": 193
+      }
+    },
+    "coverage-build": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build/receipt.json",
+      "receiptSha256": "0c163f4cd909b88790badc44fd31e3ce419734e3774d17cd477cf472e577b121",
+      "head": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "93695af5c9f89d7fad1685e0d7ff127fe7420b395248d8bb7273469a06d6a2c8",
+        "stdout.txt": "0b07aa9f56f53a61a15abcfc4127cd72334e2dcdba008b2e3bf3d49fc19ff8c2",
+        "stderr.txt": "fda3e5d69b504f2a4bb71be75752f9dedc167b88e0ea2dedcf3906f42e2a56ca"
+      },
+      "tests": [],
+      "failedTests": []
+    },
+    "coverage-build-2": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build-2/receipt.json",
+      "receiptSha256": "f7d48ba1e2ddb9c122ce5c9c34a9bbaa7b4ca6b07a0160d9daca11743a179f47",
+      "head": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "93695af5c9f89d7fad1685e0d7ff127fe7420b395248d8bb7273469a06d6a2c8",
+        "stdout.txt": "d51fcd10975ba3edc6df0193e431850b64920267598fc029beb953847b7cad98",
+        "stderr.txt": "a2384b462a20599d860c49b0571ee46c577a9410892e57ac05e98190e64ff537"
+      },
+      "tests": [],
+      "failedTests": []
+    },
+    "dependency-red": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dependency-red/receipt.json",
+      "receiptSha256": "ffba074bc15c16e16d5cec9b3964775ecd73e9499a4548a5a4126286a7a59603",
+      "head": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "996247439dfaf18e1a0d892e16e9b9e2d4f694f42da76e1c4b832eee031704b0",
+        "stdout.txt": "14dd5f4ab9c2681d6707f48db77547b29c3b7aca1c78563ce70dcb1f407743c9",
+        "stderr.txt": "4500d16a5fdf79c16a4bdd4fd8b96d93e8d795d6a95bf6a6457133cb44477573"
+      },
+      "tests": [
+        {
+          "verdict": "FAILED",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0
+        }
+      ],
+      "failedTests": [
+        "restore::tests::clean_only_does_not_use_a_replacement_for_a_parent_in_conflict_at_preflight"
+      ],
+      "rawDiagnostic": "thread 'restore::tests::clean_only_does_not_use_a_replacement_for_a_parent_in_conflict_at_preflight' (703436770) panicked at apps/desktop/src-tauri/src/restore/tests.rs:891:5:\nthe child cannot be written into a later directory when its selected parent conflicted",
+      "comparisonToFirstProduct": {
+        "reference": "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+        "differentInputs": [
+          "apps/desktop/src-tauri/src/restore.rs"
+        ],
+        "note": "Incremental WIP RED prior to dependency fix; no exact pre-fix WIP source reconstructed here"
+      }
+    },
+    "green": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green/receipt.json",
+      "receiptSha256": "3b37536be43a9b7ae58061643ed5d766655005ec212ffa67bd1d18d23bcf7fdc",
+      "head": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "f029f071e10446faadba2262f03a9e1baf5ee1162fc18420ec1d0344f86167ac",
+        "stdout.txt": "ea97c5abd8c028da71e92c97d2eed70de89f417e49884bed0e82ae7f5a850d0e",
+        "stderr.txt": "3fe82eabfdcb3e7f6185408a6b1a9e4e3fcacaff3f4cb2627d62357e02901c04"
+      },
+      "tests": [
+        {
+          "verdict": "FAILED",
+          "passed": 9,
+          "failed": 1,
+          "ignored": 0
+        }
+      ],
+      "failedTests": [
+        "run_manager::tests::workspace_boundary_baseline_does_not_capture_a_replacement_after_run_admission"
+      ],
+      "note": "retained fixture TMPDIR collision in one test; no product claim from this run"
+    },
+    "green-2": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green-2/receipt.json",
+      "receiptSha256": "a65712fc29abceb38ea7ef3abbf67eea1c8176baa93fef62c57ee2f74acde277",
+      "head": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "f029f071e10446faadba2262f03a9e1baf5ee1162fc18420ec1d0344f86167ac",
+        "stdout.txt": "ff1ddbbe234ff617fedb101493916189dccefd482357d8eaf9674f8de64f2dd0",
+        "stderr.txt": "d0e9211d3a8c9f6b24f79bdc8203114b76d2a2048c82e8cbf2350d97d752f0c0"
+      },
+      "tests": [
+        {
+          "verdict": "ok",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "failedTests": []
+    },
+    "mutation-base": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-base/receipt.json",
+      "receiptSha256": "8b0bb37643ce6f8811b14b006be53895654f3bc2eca1aba762f6bd05e359109d",
+      "head": "fe807a395901c44abf5b24fb1e3ae25c4b49eef1",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "5b2e41670b7ce9b803b21f4baea8e0984ef816a74e62bc431858134252d363d0",
+        "stdout.txt": "7811743bed743e93cf20ae2253183bfee0aa9cb800fa08eec5914715f1058aba",
+        "stderr.txt": "235d959c8554e18e521f591dc396f0ef8dfbcbf1d11d78cca37cf82f4959e56f"
+      },
+      "tests": [
+        {
+          "verdict": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "failedTests": [],
+      "sourceBinding": {
+        "ref": "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+        "matchingInputs": 193
+      }
+    },
+    "mutation-identity": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity/receipt.json",
+      "receiptSha256": "5cf548bea741673fd3bbde6ebfdaab3ab8a576e79e6e68e1c27979ab6ec13837",
+      "head": "fe807a395901c44abf5b24fb1e3ae25c4b49eef1",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "692157c509ff46b61aa09ea3bdd95f354df6d85231d610a6cbacef07d69349b5",
+        "stdout.txt": "069758d0026e54debdfbc90e9d7cb82683b3367705414653044871dfc2770a55",
+        "stderr.txt": "12c8807bd75a379810eac1b3768845b5e01558afa0998e3468067bd4a3b64073"
+      },
+      "tests": [
+        {
+          "verdict": "FAILED",
+          "passed": 1,
+          "failed": 1,
+          "ignored": 0
+        }
+      ],
+      "failedTests": [
+        "restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects"
+      ],
+      "sourceBinding": {
+        "base": "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+        "patch": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity.patch",
+        "sha256": "38af0b03699b032bf760a2d32d2aabdf6d68d72a942bc40f4cd8c17aa5282bb9",
+        "reconstructedInputs": {
+          "apps/desktop/src-tauri/src/restore.rs": "62a4eb8eefc4307b80958e7b0412e119119584a8a0a31ecadad31d93e8ad8ae5"
+        }
+      }
+    },
+    "mutation-parent": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent/receipt.json",
+      "receiptSha256": "7e3352643c6f590d7e3ca2b94e23ee57476bae4efaa5a0acba0fd1c316341404",
+      "head": "fe807a395901c44abf5b24fb1e3ae25c4b49eef1",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "692157c509ff46b61aa09ea3bdd95f354df6d85231d610a6cbacef07d69349b5",
+        "stdout.txt": "adac92338921552b9059ed9ad213e3ade449a4dd1bcf60dcec18a2b8579ad81e",
+        "stderr.txt": "3ce685b23ccf3bf5f2dacede0182f60b3fc733b5f4d7644b2149991ccb318608"
+      },
+      "tests": [
+        {
+          "verdict": "FAILED",
+          "passed": 0,
+          "failed": 2,
+          "ignored": 0
+        }
+      ],
+      "failedTests": [
+        "restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects",
+        "restore::tests::workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path"
+      ],
+      "sourceBinding": {
+        "base": "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+        "patch": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent.patch",
+        "sha256": "c7337f9c1d5ecb634b331f1af3b0d5a18a74e9c876764edb5e1e1321490903c8",
+        "reconstructedInputs": {
+          "apps/desktop/src-tauri/src/restore.rs": "621eabb1497770aae7de3ad6e172dd5ea7b6c4e507a559ec4efe04bb0ec7595a"
+        }
+      }
+    },
+    "red": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red/receipt.json",
+      "receiptSha256": "f44985b9f785d812452069139b31af346fe54eb1b91ee9d1085bd2d8dbedc03f",
+      "head": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "verdict": "COMPILE_ERROR",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 192,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "3e2ce6b7063cd79505d44ac8ff6d234e6cd2c81acddea702a1cd75072b01138c",
+        "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr.txt": "449f73b61b34a3ad0181066eca219271843364c165e758412462adf71d340b7d"
+      },
+      "tests": [],
+      "failedTests": [],
+      "note": "borrow of partially moved value E0382; no business test ran"
+    },
+    "red-2": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-2/receipt.json",
+      "receiptSha256": "aaee64ed80525667a9683f47a9e1a392bc42951d4b54e23148541b062e027da1",
+      "head": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 192,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "3e2ce6b7063cd79505d44ac8ff6d234e6cd2c81acddea702a1cd75072b01138c",
+        "stdout.txt": "10ab83359a26d7563acd552f075a5356435cf4143d038c59ef1bd1d441f02143",
+        "stderr.txt": "f672ed93284c48a16ad6a894b6604ae6f456aeb146acb04308d8bbf0248de5d1"
+      },
+      "tests": [
+        {
+          "verdict": "FAILED",
+          "passed": 0,
+          "failed": 10,
+          "ignored": 0
+        }
+      ],
+      "failedTests": [
+        "restore::tests::workspace_boundary_clean_only_rechecks_a_parent_changed_after_preflight",
+        "restore::tests::workspace_boundary_clean_only_skips_children_of_an_unwritable_link",
+        "restore::tests::workspace_boundary_restore_checks_the_root_again_after_preflight",
+        "restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects",
+        "restore::tests::workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path",
+        "restore::tests::workspace_boundary_restore_leaves_a_replacement_root_intact",
+        "restore::tests::workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary",
+        "review::tests::workspace_boundary_result_does_not_capture_another_root",
+        "review::tests::workspace_boundary_review_keeps_history_but_rejects_a_replaced_root",
+        "run_manager::tests::workspace_boundary_baseline_does_not_capture_a_replacement_after_run_admission"
+      ],
+      "sourceBinding": {
+        "base": "9be731f64c6a071ef3530f75191894a29190d11c",
+        "patch": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-2/source-tests.patch",
+        "sha256": "b842bf0476732400bf0f08d9b5a0a7f7f54d8a2117fd60c455ad5f844323c23a",
+        "reconstructedInputs": {
+          "apps/desktop/src-tauri/src/restore/tests.rs": "3ca2f7e9ba01cb2e98cf3a494477b922d7fadd8a7a5b0cb09bd7854e2e17cbba",
+          "apps/desktop/src-tauri/src/review/tests.rs": "2926086916a4fdeeea73c31c216ea3a7ff557a9721e4a525adf4dbe75cd80a19",
+          "apps/desktop/src-tauri/src/run_manager/tests.rs": "fa751c5f984e05d5e16ee33dbcd28e84e206238897791d5f8ebcb85e4240632f"
+        }
+      },
+      "rawDiagnostics": {
+        "restore::tests::workspace_boundary_clean_only_rechecks_a_parent_changed_after_preflight": "thread 'restore::tests::workspace_boundary_clean_only_rechecks_a_parent_changed_after_preflight' (700404898) panicked at apps/desktop/src-tauri/src/restore/tests.rs:772:5:\nassertion `left == right` failed: a previously restored parent cannot authorize writes through a later symlink\n  left: \"historical child\\n\"\n right: \"outside guard\\n\"",
+        "restore::tests::workspace_boundary_clean_only_skips_children_of_an_unwritable_link": "thread 'restore::tests::workspace_boundary_clean_only_skips_children_of_an_unwritable_link' (700405096) panicked at apps/desktop/src-tauri/src/restore/tests.rs:727:5:\nassertion `left == right` failed: CleanOnly must never write through the unrecovered parent's symlink\n  left: \"historical child\\n\"\n right: \"outside guard\\n\"",
+        "restore::tests::workspace_boundary_restore_checks_the_root_again_after_preflight": "thread 'restore::tests::workspace_boundary_restore_checks_the_root_again_after_preflight' (700405228) panicked at apps/desktop/src-tauri/src/restore/tests.rs:621:5:\nassertion `left == right` failed: a Workspace root switched after preflight cannot be the target of a delete\n  left: None\n right: Some([115, 97, 109, 101, 32, 98, 121, 116, 101, 115, 10])",
+        "restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects": "thread 'restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects' (700405363) panicked at apps/desktop/src-tauri/src/restore/tests.rs:658:5:\nequal content and type cannot authorize deletion of a different object: RestoreRecord { id: \"01a1b507-7f5b-7565-b05a-a45c1241c9d5\", batch_id: \"01a1b507-7f4d-7785-bbea-09192c573b88\", scope: Batch, on_conflict: CleanOnly, basis_checkpoint: \"01a1b507-7f58-7447-a7ab-cee9a9b76587\", requested_at: 1794038529883, ended_at: Some(1794038529886), state: Restored, items: [RestoreItem { path: \"link\", change: Created, target: Absent, before: Read { version: Symlink { target: \"clean.txt\" } }, outcome: Some(Restored) }, RestoreItem { path: \"equal.txt\", change: Created, target: Absent, before: Read { version: File { sha256: \"abb7f0ae43ba52cc56233a5ecb4dfa11765f26b1282a18346d811b6a85af19c1\", size: 11 } }, outcome: Some(Restored) }, RestoreItem { path: \"empty\", change: Created, target: Absent, before: Read { version: Directory }, outcome: Some(Restored) }, RestoreItem { path: \"clean.txt\", change: Created, target: Absent, before: Read { version: File { sha256: \"af3987f95e11d82e9841905f9fae7695595dac5a8bfcd5bf3786182e469c8b02\", size: 21 } }, outcome: Some(Restored) }] }",
+        "restore::tests::workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path": "thread 'restore::tests::workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path' (700405550) panicked at apps/desktop/src-tauri/src/restore/tests.rs:803:5:\nan absent result does not authorize writing into a replacement parent",
+        "restore::tests::workspace_boundary_restore_leaves_a_replacement_root_intact": "thread 'restore::tests::workspace_boundary_restore_leaves_a_replacement_root_intact' (700405682) panicked at apps/desktop/src-tauri/src/restore/tests.rs:590:9:\nassertion `left == right` failed: a rejection against the old batch must leave the replacement Workspace root intact\n  left: None\n right: Some([115, 97, 109, 101, 32, 98, 121, 116, 101, 115, 10])",
+        "restore::tests::workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary": "thread 'restore::tests::workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary' (700405864) panicked at apps/desktop/src-tauri/src/restore/tests.rs:698:5:\nassertion `left == right` failed: a same-content replacement after preflight must survive\n  left: None\n right: Some([115, 97, 109, 101, 32, 98, 121, 116, 101, 115, 10])",
+        "review::tests::workspace_boundary_result_does_not_capture_another_root": "thread 'review::tests::workspace_boundary_result_does_not_capture_another_root' (700405999) panicked at apps/desktop/src-tauri/src/review/tests.rs:85:5:\nsettling a batch must never retain a Blob from a replacement Workspace root",
+        "review::tests::workspace_boundary_review_keeps_history_but_rejects_a_replaced_root": "thread 'review::tests::workspace_boundary_review_keeps_history_but_rejects_a_replaced_root' (700406191) panicked at apps/desktop/src-tauri/src/review/tests.rs:42:9:\na replacement Workspace root cannot supply current Diff content: FileDiff { batch_id: \"01a1b507-80cf-74d1-891d-ee5cd79687a9\", path: \"edit.txt\", baseline: Text { version: File { sha256: \"61813e406ae5fb71d39a0f58e129cffb21deea8fdaa94eb3942bb294178a62b9\", size: 16 }, text: \"checkpoint text\\n\" }, current: Text { version: File { sha256: \"6463c04d50dfeb7a1510715b8067e384a5a087f8fc51953304041324fd3d2682\", size: 18 }, text: \"foreign diff text\\n\" } }",
+        "run_manager::tests::workspace_boundary_baseline_does_not_capture_a_replacement_after_run_admission": "[durio] 隔离自检：Passed\n[durio] 执行监督器进程组 77113 收束（Run 已结束，执行监督器已收束）：OnTerminate\n[durio] gateway status: Connected { gateway_instance_id: \"01a1b507-b18c-7136-9af0-e920ede8b365\", pid: 77112, protocol_version: 11, node_version: \"v26.13.0\", capabilities: Capabilities { agent_providers: [AgentProvider { id: \"pi-sdk\", sdk_package: \"@earendil-works/pi-coding-agent\", sdk_version: \"1.4.0\", adapter_version: \"0.1.0\" }] } }\n[durio] 执行监督器进程组 78508 收束（Run 已结束，执行监督器已收束）：OnTerminate\n[durio] gateway 进程组 77112 收束：OnTerminate\n[durio] gateway status: Disconnected { detail: \"应用已关闭 Gateway 控制面\" }\n\nthread 'run_manager::tests::workspace_boundary_baseline_does_not_capture_a_replacement_after_run_admission' (700406384) panicked at apps/desktop/src-tauri/src/run_manager/tests.rs:3216:5:\na root replaced while waiting for write ownership cannot supply baseline content\n\n\nfailures:\n    restore::tests::workspace_boundary_clean_only_rechecks_a_parent_changed_after_preflight\n    restore::tests::workspace_boundary_clean_only_skips_children_of_an_unwritable_link\n    restore::tests::workspace_boundary_restore_checks_the_root_again_after_preflight\n    restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects\n    restore::tests::workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path\n    restore::tests::workspace_boundary_restore_leaves_a_replacement_root_intact\n    restore::tests::workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary\n    review::tests::workspace_boundary_result_does_not_capture_another_root\n    review::tests::workspace_boundary_review_keeps_history_but_rejects_a_replaced_root\n    run_manager::tests::workspace_boundary_baseline_does_not_capture_a_replacement_after_run_admission\n\ntest result: FAILED. 0 passed; 10 failed; 0 ignored; 0 measured; 871 filtered out; finished in 14.55s"
+      }
+    },
+    "search-coverage": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage/receipt.json",
+      "receiptSha256": "647e4059654f6fb813f42e611d197003ba6c48374f00567d79ccf0bf4e1284ee",
+      "head": "fb07196e55e15f369a3a57e33be5cc58cc12b686",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "d369471eb08a56716c36ef3093a561634cebe8fe6b56c0c48b36377115ea5130",
+        "stdout.txt": "56fc18b0b93056865acddd4fac6ac3dbfc62e3e24ebc26df790cc3893546c451",
+        "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "tests": [
+        {
+          "verdict": "ok",
+          "passed": 117,
+          "failed": 0,
+          "ignored": 6
+        }
+      ],
+      "failedTests": [],
+      "sourceBinding": {
+        "ref": "bf9a9d4fa3c63142a3b52c4f64c4aa0216d06a99",
+        "matchingInputs": 193
+      }
+    },
+    "search-coverage-build": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage-build/receipt.json",
+      "receiptSha256": "99f1fb28e18c46504ff37061d688407d4e1278e82f95e9ee4ea3420278b8c232",
+      "head": "fb07196e55e15f369a3a57e33be5cc58cc12b686",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "93695af5c9f89d7fad1685e0d7ff127fe7420b395248d8bb7273469a06d6a2c8",
+        "stdout.txt": "fd1c28e4b0d340867791e92d732d300af85eede39a8ec7b7dcfd9d0c744770f4",
+        "stderr.txt": "d91add513698b0e26990d670938892e21c34f932c4c67369733daa87b8d2daf1"
+      },
+      "tests": [],
+      "failedTests": [],
+      "sourceBinding": {
+        "ref": "bf9a9d4fa3c63142a3b52c4f64c4aa0216d06a99",
+        "matchingInputs": 193
+      }
+    },
+    "search-green": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-green/receipt.json",
+      "receiptSha256": "6997af0a213cd69f614a5f5bc5f34e275e9b07874b1547c6fe82ca5d3d82e7d9",
+      "head": "fb07196e55e15f369a3a57e33be5cc58cc12b686",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "31a78b7e1ba159ef908ab62a021bbd2dee97d6e772077bc1e3333942e1d158ff",
+        "stdout.txt": "4a66575742c196b2e9d4bc6a631238dfb89562caf9fae357e71d23f00fa6854a",
+        "stderr.txt": "52348e1c4200b18a400370ba8cd5546ed8e85e498d9db385cd558afc6f03c3e4"
+      },
+      "tests": [
+        {
+          "verdict": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "failedTests": [],
+      "sourceBinding": {
+        "ref": "bf9a9d4fa3c63142a3b52c4f64c4aa0216d06a99",
+        "matchingInputs": 193
+      }
+    },
+    "search-red": {
+      "receipt": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-red/receipt.json",
+      "receiptSha256": "73f685b0af35333f59fe938f9a48656605953cbb8c319c8117915000313c5dfe",
+      "head": "fb07196e55e15f369a3a57e33be5cc58cc12b686",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputs": 193,
+      "inputStability": "byte-identical before/after",
+      "raw": {
+        "plan.json": "fa623af5c41ca6f07c29f0c047fcf109292a12bfa47447b3be873f9a501efca0",
+        "stdout.txt": "a1c288d379831a0faee45d9be10205eb09df958bf074430b553219a014a29791",
+        "stderr.txt": "d7660ac3541dc2024372cf152abcb19f648e3394baef724feed692fd93fdb47c"
+      },
+      "tests": [
+        {
+          "verdict": "FAILED",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0
+        }
+      ],
+      "failedTests": [
+        "restore::tests::workspace_boundary_keeps_reachable_paths_with_search_only_ancestors"
+      ],
+      "rawDiagnostic": "thread 'restore::tests::workspace_boundary_keeps_reachable_paths_with_search_only_ancestors' (705864048) panicked at apps/desktop/src-tauri/src/restore/tests.rs:940:5:\nassertion `left == right` failed: result capture must work through search-only Workspace ancestors\n  left: None\n right: Some(File { sha256: \"38b2cf64ce6a83ee847273c70d35c3fb22a87d5efeeb25e8bce0b1441afda5a0\", size: 11 })",
+      "sourceBinding": {
+        "base": "fb07196e55e15f369a3a57e33be5cc58cc12b686",
+        "patch": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-test.patch",
+        "sha256": "68bab91328c2b7ca0ab89183ca11bc6e46f7bc8ecbff2b93ec67cb518311a8de",
+        "reconstructedInputs": {
+          "apps/desktop/src-tauri/src/restore/tests.rs": "a7011f3da1825e59ed4e31ed37ecdd8e6ef3bcb52400a4c30b2209cb311c8d8a"
+        }
+      }
+    }
+  },
+  "receiptArtifactCount": 48,
+  "hooks": {
+    "normal-hook-1": {
+      "testedHead": "60db17958cb9b65e3e9a4490fd3212e85e35c84e",
+      "stagedTree": "73a2776c1edb58f5b85ef9b6d6a32052d8734e60",
+      "staged": [
+        "Cargo.lock",
+        "apps/desktop/src-tauri/Cargo.toml",
+        "apps/desktop/src-tauri/src/baseline.rs",
+        "apps/desktop/src-tauri/src/baseline/tests.rs",
+        "apps/desktop/src-tauri/src/main.rs",
+        "apps/desktop/src-tauri/src/restore.rs",
+        "apps/desktop/src-tauri/src/restore/tests.rs",
+        "apps/desktop/src-tauri/src/review.rs",
+        "apps/desktop/src-tauri/src/review/tests.rs",
+        "apps/desktop/src-tauri/src/run_manager.rs",
+        "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/verification.rs",
+        "apps/desktop/src-tauri/src/store.rs",
+        "apps/desktop/src-tauri/src/store/batches.rs",
+        "apps/desktop/src-tauri/src/store/process_release.rs",
+        "apps/desktop/src-tauri/src/store/review.rs",
+        "apps/desktop/src-tauri/src/workspace.rs",
+        "apps/desktop/src-tauri/src/workspace_files.rs",
+        "apps/desktop/src-tauri/src/write_lease.rs"
+      ],
+      "exitCode": 1,
+      "observedPostCommitIdentity": [
+        "60db17958cb9b65e3e9a4490fd3212e85e35c84e",
+        "25371447fd008a6265d551c9fafad5a545b2d8b5"
+      ],
+      "inputEnvironment": {
+        "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+        "jobs": "2",
+        "incremental": "0",
+        "testThreads": "4",
+        "tmpDir": "/tmp/dr63.KPANjA",
+        "node": "v26.13.0",
+        "pnpm": "12.16.1",
+        "fixtureOrCredentialOverride": false
+      },
+      "nodeResults": {
+        "desktop": {
+          "tests": 402,
+          "pass": 402,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "gateway": {
+          "tests": 48,
+          "pass": 48,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "scripts": {
+          "tests": 130,
+          "pass": 121,
+          "fail": 9,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "rustSuites": [],
+      "raw": {
+        "commit.plan.json": "c0959b8cbd6fc7d9594daf8e73a2054980259d23e3b44970f22d1bf3e1d73f0a",
+        "exit.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "ff-int.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ff-int.stdout.txt": "677a832e46b1e886a4e69a01e3590ef01d12c2a26609620a2b377ecd91f33a34",
+        "identity-after.txt": "a75e0eada578f51e4e460131f9fa10d3913c23c9e3a4facea313fddf659fdd3b",
+        "message.txt": "aec83571adb4c7e29f2d385c5d92cdfd2c977ab43532fdb9bd1cec4b5d94b11c",
+        "space-before.txt": "abc5791536f050738656275d49b428f8e29c0e143b1aa03507f74a5b57f264c5",
+        "stderr.txt": "6145ed9b64eea8b9fe39c908e611d9fc08db945b28ce255f840483c2c9ec18dc",
+        "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "upstream-paths.txt": "c3be89de53c343c50226cd3bac0aa5fdc0545adef28ac1890bd6eb8b63f2d584"
+      }
+    },
+    "normal-hook-2": {
+      "testedHead": "60db17958cb9b65e3e9a4490fd3212e85e35c84e",
+      "stagedTree": "73a2776c1edb58f5b85ef9b6d6a32052d8734e60",
+      "staged": [
+        "Cargo.lock",
+        "apps/desktop/src-tauri/Cargo.toml",
+        "apps/desktop/src-tauri/src/baseline.rs",
+        "apps/desktop/src-tauri/src/baseline/tests.rs",
+        "apps/desktop/src-tauri/src/main.rs",
+        "apps/desktop/src-tauri/src/restore.rs",
+        "apps/desktop/src-tauri/src/restore/tests.rs",
+        "apps/desktop/src-tauri/src/review.rs",
+        "apps/desktop/src-tauri/src/review/tests.rs",
+        "apps/desktop/src-tauri/src/run_manager.rs",
+        "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/verification.rs",
+        "apps/desktop/src-tauri/src/store.rs",
+        "apps/desktop/src-tauri/src/store/batches.rs",
+        "apps/desktop/src-tauri/src/store/process_release.rs",
+        "apps/desktop/src-tauri/src/store/review.rs",
+        "apps/desktop/src-tauri/src/workspace.rs",
+        "apps/desktop/src-tauri/src/workspace_files.rs",
+        "apps/desktop/src-tauri/src/write_lease.rs"
+      ],
+      "exitCode": 0,
+      "observedPostCommitIdentity": [
+        "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+        "73a2776c1edb58f5b85ef9b6d6a32052d8734e60"
+      ],
+      "inputEnvironment": {
+        "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+        "jobs": "2",
+        "incremental": "0",
+        "testThreads": "4",
+        "tmpDir": "/tmp/dr63.KPANjA",
+        "node": "v26.13.0",
+        "pnpm": "12.16.1",
+        "fixtureOrCredentialOverride": false
+      },
+      "nodeResults": {
+        "desktop": {
+          "tests": 402,
+          "pass": 402,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "gateway": {
+          "tests": 48,
+          "pass": 48,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "scripts": {
+          "tests": 130,
+          "pass": 130,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "rustSuites": [
+        {
+          "verdict": "ok",
+          "passed": 864,
+          "failed": 0,
+          "ignored": 21
+        },
+        {
+          "verdict": "ok",
+          "passed": 36,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "verdict": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "verdict": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "verdict": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "verdict": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 30,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "raw": {
+        "binaries.sha256": "a1b2a5a16bbd06423aceda3568e4b37f0b31766a1a6014e4aee16842e762bdca",
+        "commit.plan.json": "4b672dc286c91adfdada57df2bf117bba372b9fa4f721c4af39cb694a9525c66",
+        "exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "identity-after.txt": "2606c56356e736582616663179d776431380b2ecd173e19a65ec3a5be20ba38c",
+        "message.txt": "aec83571adb4c7e29f2d385c5d92cdfd2c977ab43532fdb9bd1cec4b5d94b11c",
+        "result.json": "62328a7e8dda9eb2038f2293c90dec291cee2f14852081013b37ec641d4c2259",
+        "runtime-lock-verification.json": "13fb42deb14d55f94df7cc1bd1273d3aa16bbab37373ed59a0a85e28d33f0409",
+        "space-before.txt": "b20cff54b4ebad0da483745748fad65864e03cc95d9bffabad87ef4d49476d31",
+        "stderr.txt": "a118970f821f6ce22dca19a4287dc01e809780d797490b3d78a12bf34b3bc0ed",
+        "stdout.txt": "25ebde3a28a67671aefe74f747b0c1845cbbe304a9c9e9b9802a84a03e1ee099"
+      }
+    },
+    "normal-hook-search": {
+      "testedHead": "fb07196e55e15f369a3a57e33be5cc58cc12b686",
+      "stagedTree": "aa8d732cdc9355b6273f81a0ed7cc961b9a14034",
+      "staged": [
+        "apps/desktop/src-tauri/Cargo.toml",
+        "apps/desktop/src-tauri/src/restore/tests.rs",
+        "apps/desktop/src-tauri/src/workspace_files.rs"
+      ],
+      "exitCode": 0,
+      "observedPostCommitIdentity": [
+        "bf9a9d4fa3c63142a3b52c4f64c4aa0216d06a99",
+        "aa8d732cdc9355b6273f81a0ed7cc961b9a14034"
+      ],
+      "inputEnvironment": {
+        "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+        "jobs": "2",
+        "incremental": "0",
+        "testThreads": "4",
+        "tmpDir": "/tmp/dr63.KPANjA",
+        "node": "v26.13.0",
+        "pnpm": "12.16.1",
+        "fixtureOrCredentialOverride": false
+      },
+      "nodeResults": {
+        "desktop": {
+          "tests": 402,
+          "pass": 402,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "gateway": {
+          "tests": 48,
+          "pass": 48,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        },
+        "scripts": {
+          "tests": 130,
+          "pass": 130,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "rustSuites": [
+        {
+          "verdict": "ok",
+          "passed": 865,
+          "failed": 0,
+          "ignored": 21
+        },
+        {
+          "verdict": "ok",
+          "passed": 36,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "verdict": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "verdict": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "verdict": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "verdict": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 30,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "verdict": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "raw": {
+        "binaries.sha256": "a63d96c1f25dbeee3a5c4b0fafa4082d4a64c829bebc200714d9451f2ebcd9bf",
+        "commit.plan.json": "c922d92aff27343ead27737f972e6082f041deeb919876cc12acd300b5191a27",
+        "exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "identity-after.txt": "ca0dd1af178bfd9df5d2e1c66fb09081da548cca4a56e3ffa1be848f9a24b369",
+        "message.txt": "5659992ad365bd4543680108e1bb99d9b57384e52755e1910441788a12adf3b4",
+        "result.json": "2b29e728fba5c309ac02698b4e167872e5f860edca8a6a1b7eeb44efb41e45be",
+        "space-before.txt": "8cc68ac211d3fa81dc0908e1615da14f21377a42e518eb2b88e3ea38a0848376",
+        "stderr.txt": "5b0a2e0ba851948f7c82efd8b2316405768ad51497273ba373bf7d56a45e55b6",
+        "stdout.txt": "6d455bd76bf463701ffd6263f1f1ecfdfac7fba74e2263e0e8bae7fab4bb3333",
+        "window-release.txt": "901d7d202415b6cf9405ffd0e59a6b30f6c04c588559e03996be29ad8ded793a"
+      }
+    }
+  },
+  "mutationComparisons": {
+    "mutation-parent": {
+      "result": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent-result.json",
+      "resultSha256": "288f1c29ee98aaf50f01286622bc13b095b7a669a8b9839e1f8b3163003fabed",
+      "verdict": "KILLED",
+      "observedBaselineSource": "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+      "appliedAt": {
+        "file": "apps/desktop/src-tauri/src/restore.rs",
+        "function": "bind_parent",
+        "byteRange": [
+          24465,
+          24467
+        ],
+        "before": "!=",
+        "after": "=="
+      },
+      "actualInputChanges": [
+        "apps/desktop/src-tauri/src/restore.rs"
+      ],
+      "rawTest": "restore::tests::workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path",
+      "rawDiagnostic": "thread 'restore::tests::workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path' (704052340) panicked at apps/desktop/src-tauri/src/restore/tests.rs:840:5:\nan absent result does not authorize writing into a replacement parent\n\n\nfailures:\n    restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects\n    restore::tests::workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 883 filtered out; finished in 0.17s",
+      "differentInputsInFinalProduct": [
+        "apps/desktop/src-tauri/Cargo.toml",
+        "apps/desktop/src-tauri/src/restore/tests.rs",
+        "apps/desktop/src-tauri/src/workspace_files.rs"
+      ]
+    },
+    "mutation-identity": {
+      "result": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity-result.json",
+      "resultSha256": "9af3cd28e5da6bdc4c804a9a583786b9db5888d436407aaad9166a8ad10be7d1",
+      "verdict": "KILLED",
+      "observedBaselineSource": "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+      "appliedAt": {
+        "file": "apps/desktop/src-tauri/src/restore.rs",
+        "function": "confirmed_version",
+        "byteRange": [
+          19739,
+          19741
+        ],
+        "before": "&&",
+        "after": "||"
+      },
+      "actualInputChanges": [
+        "apps/desktop/src-tauri/src/restore.rs"
+      ],
+      "rawTest": "restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects",
+      "rawDiagnostic": "thread 'restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects' (704126223) panicked at apps/desktop/src-tauri/src/restore/tests.rs:658:5:\nequal content and type cannot authorize deletion of a different object: RestoreRecord { id: \"01a1b521-4f94-7636-9094-b3bcb7482ff4\", batch_id: \"01a1b521-4f7c-777a-a7b0-6f65e341049c\", scope: Batch, on_conflict: CleanOnly, basis_checkpoint: \"01a1b521-4f8f-727a-920b-72ce59048ab8\", requested_at: 1794040221588, ended_at: Some(1794040221591), state: Restored, items: [RestoreItem { path: \"link\", change: Created, target: Absent, before: Read { version: Symlink { target: \"clean.txt\" } }, outcome: Some(Restored) }, RestoreItem { path: \"equal.txt\", change: Created, target: Absent, before: Read { version: File { sha256: \"abb7f0ae43ba52cc56233a5ecb4dfa11765f26b1282a18346d811b6a85af19c1\", size: 11 } }, outcome: Some(Restored) }, RestoreItem { path: \"empty\", change: Created, target: Absent, before: Read { version: Directory }, outcome: Some(Restored) }, RestoreItem { path: \"clean.txt\", change: Created, target: Absent, before: Read { version: File { sha256: \"af3987f95e11d82e9841905f9fae7695595dac5a8bfcd5bf3786182e469c8b02\", size: 21 } }, outcome: Some(Restored) }] }",
+      "differentInputsInFinalProduct": [
+        "apps/desktop/src-tauri/Cargo.toml",
+        "apps/desktop/src-tauri/src/restore/tests.rs",
+        "apps/desktop/src-tauri/src/workspace_files.rs"
+      ]
+    }
+  },
+  "quality": {
+    "crapperChangedFunctions": 56,
+    "maximum": {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 812,
+      "namespace": "durio_desktop::restore",
+      "function": "publish",
+      "complexity": 9,
+      "coverage": 85.7143,
+      "crap": 9.2362
+    },
+    "crapperSourceRowsChecked": true,
+    "crapperReportSha256": "272d43a0c2beabf7a3a3a37c942c7de4d6dea8f19c6e2dc0a71b07bd8d405962",
+    "crapperSelectedSha256": "568a1f4ad20e721fb2953238de930ac0c92bb41cbbe37dba8335d31ee7213ced",
+    "dryerDuplicateIsUnchanged": true,
+    "dryerReportSha256": "e9a6a0901d48259eefba9a464f606302a403b477ab4df75eae9dc27b645959b6"
+  },
+  "incomingPaths": {
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/LOG.md": {
+      "mode": "100644",
+      "oid": "3f0d55c4a61d20a32a7be807c5e4edbf2f30fcbe",
+      "bytes": 4508,
+      "sha256": "3c2f34897968c7fe2f2b1006bf8e22706c77b55a0ad47b78b9d61f6e5f639a84",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/QUALITY.md": {
+      "mode": "100644",
+      "oid": "e40504955328dcd6e1dfe28e12bb79813f1c0b87",
+      "bytes": 2453,
+      "sha256": "05512b85e0678a3ba0f81c828003cfb5fc5233fe02c111bc9e7704162fe68d1f",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/RESULT.md": {
+      "mode": "100644",
+      "oid": "96fecfb912014411bb625455714200cce03120fc",
+      "bytes": 3997,
+      "sha256": "807e373c204bf4d059c37835fdf4ad8a6f3bdd8b2b1fdbfc14f6c823492ecd01",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/compat-int-merge.stderr.txt": {
+      "mode": "100644",
+      "oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/compat-int-merge.stdout.txt": {
+      "mode": "100644",
+      "oid": "9a949305456f2dc4d45063d7924ef1284bc3cace",
+      "bytes": 520,
+      "sha256": "80bac5ea39542154abbe5e17f58d6862d8cee42890382b54a6d5a0c330b6727f",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/compat-int-paths.txt": {
+      "mode": "100644",
+      "oid": "92bad4fb6caafe037b0cf233da8e54803e479282",
+      "bytes": 368,
+      "sha256": "ad31ea6ec3c36831ce5e617bbc4f17f822af6f9b6a7c403150b6e49e92acb590",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/controls-plan.json": {
+      "mode": "100644",
+      "oid": "a1b32aa562cab4b2c030766a077016af03811d5a",
+      "bytes": 2971,
+      "sha256": "5fad59ad0536a47cf80248d09636f36b1ee9ba3304a56616856ecc495032c3ce",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/controls/binaries.sha256": {
+      "mode": "100644",
+      "oid": "430a2194ae1a83830e0c367862a95b2bcd8ebe24",
+      "bytes": 485,
+      "sha256": "4a08450d1bb0683bdea4e1dba31f57878f9324b0117e561e296f0d26e714fa12",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/controls/plan.json": {
+      "mode": "100644",
+      "oid": "a1b32aa562cab4b2c030766a077016af03811d5a",
+      "bytes": 2971,
+      "sha256": "5fad59ad0536a47cf80248d09636f36b1ee9ba3304a56616856ecc495032c3ce",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/controls/receipt.json": {
+      "mode": "100644",
+      "oid": "d3d66ffb8a9060f87fe1c18a3f1c518b09b4730b",
+      "bytes": 63732,
+      "sha256": "024d2319a3bee914fb8d2883d2204255cc4337420fa22e42eafb6a02b5a93305",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/controls/stderr.txt": {
+      "mode": "100644",
+      "oid": "ff19c7c289516637ead52c950464d21842bcc54c",
+      "bytes": 245,
+      "sha256": "80dca718fa957fc4200561bf8849f4cd0e7b1484c04d1084471c6fca82afacab",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/controls/stdout.txt": {
+      "mode": "100644",
+      "oid": "0ab40f441615ded48a584517b832fdec552243e6",
+      "bytes": 12999,
+      "sha256": "38ef101e519a61be1e5c32aa89fed3502610fd02ed31da42b5bd0e71d5e631d0",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build-2/binary.sha256": {
+      "mode": "100644",
+      "oid": "9f304b9e86ab609455000df4207fb93b26e56aed",
+      "bytes": 201,
+      "sha256": "f434f12971cf8e63825b580c3e6efb2d3f7fd32fbcb034fc501e4374c715c576",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build-2/plan.json": {
+      "mode": "100644",
+      "oid": "41bf5c290cde9c61ec707a00907f97b88ef0b904",
+      "bytes": 667,
+      "sha256": "93695af5c9f89d7fad1685e0d7ff127fe7420b395248d8bb7273469a06d6a2c8",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build-2/receipt.json": {
+      "mode": "100644",
+      "oid": "d457cb4c931916e5c56e747b09e8ec69b5416209",
+      "bytes": 48477,
+      "sha256": "f7d48ba1e2ddb9c122ce5c9c34a9bbaa7b4ca6b07a0160d9daca11743a179f47",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build-2/stderr.txt": {
+      "mode": "100644",
+      "oid": "81b0ae887146fde73558544a5a57888c9feab27e",
+      "bytes": 203,
+      "sha256": "a2384b462a20599d860c49b0571ee46c577a9410892e57ac05e98190e64ff537",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build-2/stdout.txt": {
+      "mode": "100644",
+      "oid": "cadb6e6d83e61dd1442088cdeb904dac55274e00",
+      "bytes": 369957,
+      "sha256": "d51fcd10975ba3edc6df0193e431850b64920267598fc029beb953847b7cad98",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build-plan.json": {
+      "mode": "100644",
+      "oid": "41bf5c290cde9c61ec707a00907f97b88ef0b904",
+      "bytes": 667,
+      "sha256": "93695af5c9f89d7fad1685e0d7ff127fe7420b395248d8bb7273469a06d6a2c8",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build/binary.sha256": {
+      "mode": "100644",
+      "oid": "32921da794e9a8e5da8c08828289a0a015f1a5ed",
+      "bytes": 201,
+      "sha256": "5b711435fdce7d1fedfa48db2b45946de2557bd23e6c976ac73d03df9b7e39d4",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build/plan.json": {
+      "mode": "100644",
+      "oid": "41bf5c290cde9c61ec707a00907f97b88ef0b904",
+      "bytes": 667,
+      "sha256": "93695af5c9f89d7fad1685e0d7ff127fe7420b395248d8bb7273469a06d6a2c8",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build/receipt.json": {
+      "mode": "100644",
+      "oid": "83cae1a332a128cff134664a28dc7b457dc3ec9f",
+      "bytes": 48477,
+      "sha256": "0c163f4cd909b88790badc44fd31e3ce419734e3774d17cd477cf472e577b121",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build/stderr.txt": {
+      "mode": "100644",
+      "oid": "e8f23fcedafdfbde0bcad11826a350cbc27ecf86",
+      "bytes": 203,
+      "sha256": "fda3e5d69b504f2a4bb71be75752f9dedc167b88e0ea2dedcf3906f42e2a56ca",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build/stdout.txt": {
+      "mode": "100644",
+      "oid": "d698009b913ea6336d655b19240b06317fc50045",
+      "bytes": 369957,
+      "sha256": "0b07aa9f56f53a61a15abcfc4127cd72334e2dcdba008b2e3bf3d49fc19ff8c2",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-plan.json": {
+      "mode": "100644",
+      "oid": "ded4083f503746059cc2f02fdf846c317726a62a",
+      "bytes": 3247,
+      "sha256": "760880d61b6a0010ba858391e6880f9164e067952d9fc9d66f04e521bdd484fc",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage/plan.json": {
+      "mode": "100644",
+      "oid": "ded4083f503746059cc2f02fdf846c317726a62a",
+      "bytes": 3247,
+      "sha256": "760880d61b6a0010ba858391e6880f9164e067952d9fc9d66f04e521bdd484fc",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage/profiles.sha256": {
+      "mode": "100644",
+      "oid": "ed380377fa23855bcefd14b06333679d42a4da57",
+      "bytes": 543,
+      "sha256": "73172b9d1178bed4167221f852618d3b3ff079ff9d41928ca20e15019ff08ef1",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage/receipt.json": {
+      "mode": "100644",
+      "oid": "0e34df1fd23687448fff78447537558c894dfc4e",
+      "bytes": 64231,
+      "sha256": "2a2016f7dd46323cbc11bb2f46dbb17e21c692961b3e9161964a2597c9191b38",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage/stderr.txt": {
+      "mode": "100644",
+      "oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage/stdout.txt": {
+      "mode": "100644",
+      "oid": "71fcf1fc1d59f638990037187e5189bcfe6b3ed6",
+      "bytes": 13214,
+      "sha256": "228ff6b9c1afca462bcffd39c8a3273a72022e0a69285f99ba229bf252c6476d",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/crapper-changed.json": {
+      "mode": "100644",
+      "oid": "d74230fc4d9d10b040c2fab346f32b4edb2bcdad",
+      "bytes": 13521,
+      "sha256": "0bd253ca6b61f6a2dbc7302f7624023a271f02c3d171616c632083e1c02975f1",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/crapper-final.txt": {
+      "mode": "100644",
+      "oid": "00ebade91dd4fc47d7521cfd38913a1e7564044d",
+      "bytes": 44733,
+      "sha256": "688beb72b6b2c54fb4e72ed2749c931f213c0ca823b56c128e976003ab65f913",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/crapper-search-changed.json": {
+      "mode": "100644",
+      "oid": "4b2bb1abed53ad931d69dcd6c58738ec6bddcb1e",
+      "bytes": 13526,
+      "sha256": "568a1f4ad20e721fb2953238de930ac0c92bb41cbbe37dba8335d31ee7213ced",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/crapper-search-final.txt": {
+      "mode": "100644",
+      "oid": "59546df823f2f7170b42cf24517ac746f45b999f",
+      "bytes": 44733,
+      "sha256": "272d43a0c2beabf7a3a3a37c942c7de4d6dea8f19c6e2dc0a71b07bd8d405962",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/crapper-static.txt": {
+      "mode": "100644",
+      "oid": "02a04c4a6ff3f6edbe70fc7dee0d571aa5d24265",
+      "bytes": 44624,
+      "sha256": "d5a33143b79bad94b9c999c3f6857ab2dc883d80337e9c61acebaa846ac1d947",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dependency-red-plan.json": {
+      "mode": "100644",
+      "oid": "d1a174cc4b8773059486bf6b9bc3a19c809b63a3",
+      "bytes": 847,
+      "sha256": "996247439dfaf18e1a0d892e16e9b9e2d4f694f42da76e1c4b832eee031704b0",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dependency-red/binary.sha256": {
+      "mode": "100644",
+      "oid": "98ea1e7be5652302730bb2512d79bd75e6f0ed93",
+      "bytes": 201,
+      "sha256": "85d9ffcbf6467c12ea4975b7fab5cbcdc4f7a5a04fa3695df81fe170cf6f39e5",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dependency-red/plan.json": {
+      "mode": "100644",
+      "oid": "d1a174cc4b8773059486bf6b9bc3a19c809b63a3",
+      "bytes": 847,
+      "sha256": "996247439dfaf18e1a0d892e16e9b9e2d4f694f42da76e1c4b832eee031704b0",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dependency-red/receipt.json": {
+      "mode": "100644",
+      "oid": "60a65414a558daed63781038ee92d8fd47efc75d",
+      "bytes": 48777,
+      "sha256": "ffba074bc15c16e16d5cec9b3964775ecd73e9499a4548a5a4126286a7a59603",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dependency-red/stderr.txt": {
+      "mode": "100644",
+      "oid": "aab0023923b08d86ccf0d32a2a56b009064429e9",
+      "bytes": 448,
+      "sha256": "4500d16a5fdf79c16a4bdd4fd8b96d93e8d795d6a95bf6a6457133cb44477573",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dependency-red/stdout.txt": {
+      "mode": "100644",
+      "oid": "b735912fadf541b0f6e36f0152d4b591db5544c1",
+      "bytes": 797,
+      "sha256": "14dd5f4ab9c2681d6707f48db77547b29c3b7aca1c78563ce70dcb1f407743c9",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dryer-final.txt": {
+      "mode": "100644",
+      "oid": "994ed2e31d1f4efe343a54c15b66d2bd9b2fb8ae",
+      "bytes": 132,
+      "sha256": "e9a6a0901d48259eefba9a464f606302a403b477ab4df75eae9dc27b645959b6",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dryer-initial.txt": {
+      "mode": "100644",
+      "oid": "994ed2e31d1f4efe343a54c15b66d2bd9b2fb8ae",
+      "bytes": 132,
+      "sha256": "e9a6a0901d48259eefba9a464f606302a403b477ab4df75eae9dc27b645959b6",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dryer-search-final.txt": {
+      "mode": "100644",
+      "oid": "994ed2e31d1f4efe343a54c15b66d2bd9b2fb8ae",
+      "bytes": 132,
+      "sha256": "e9a6a0901d48259eefba9a464f606302a403b477ab4df75eae9dc27b645959b6",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/ff-int.stderr.txt": {
+      "mode": "100644",
+      "oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/ff-int.stdout.txt": {
+      "mode": "100644",
+      "oid": "b5bc85bc5fd400edb21412d002c4e6af4fca18e6",
+      "bytes": 56220,
+      "sha256": "00fe2e59bb786e1acb5b86f9ca93a8670be881ced74e5f8cf6abf7dc2b8f0124",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green-2/binaries.sha256": {
+      "mode": "100644",
+      "oid": "430a2194ae1a83830e0c367862a95b2bcd8ebe24",
+      "bytes": 485,
+      "sha256": "4a08450d1bb0683bdea4e1dba31f57878f9324b0117e561e296f0d26e714fa12",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green-2/plan.json": {
+      "mode": "100644",
+      "oid": "5daf4784ae9d00f9c2b675bbe6774ecfe8015649",
+      "bytes": 1603,
+      "sha256": "f029f071e10446faadba2262f03a9e1baf5ee1162fc18420ec1d0344f86167ac",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green-2/receipt.json": {
+      "mode": "100644",
+      "oid": "f1eecce8a34da7a86e736d4f8f0307c4adfd9b13",
+      "bytes": 50444,
+      "sha256": "a65712fc29abceb38ea7ef3abbf67eea1c8176baa93fef62c57ee2f74acde277",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green-2/stderr.txt": {
+      "mode": "100644",
+      "oid": "0779732f44fac62551e319c8908a4c6968632ace",
+      "bytes": 375,
+      "sha256": "d0e9211d3a8c9f6b24f79bdc8203114b76d2a2048c82e8cbf2350d97d752f0c0",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green-2/stdout.txt": {
+      "mode": "100644",
+      "oid": "306cc85df00d8bd90c735b8ace2b2e298ded89f5",
+      "bytes": 1076,
+      "sha256": "ff1ddbbe234ff617fedb101493916189dccefd482357d8eaf9674f8de64f2dd0",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green-plan.json": {
+      "mode": "100644",
+      "oid": "5daf4784ae9d00f9c2b675bbe6774ecfe8015649",
+      "bytes": 1603,
+      "sha256": "f029f071e10446faadba2262f03a9e1baf5ee1162fc18420ec1d0344f86167ac",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green/binary.sha256": {
+      "mode": "100644",
+      "oid": "401fa0ec1c67af6a282b62e8b7b4611fe3253877",
+      "bytes": 201,
+      "sha256": "94981b6658441add5882a20064f730f41c13aaa467265e0697d29f56e68713b5",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green/plan.json": {
+      "mode": "100644",
+      "oid": "5daf4784ae9d00f9c2b675bbe6774ecfe8015649",
+      "bytes": 1603,
+      "sha256": "f029f071e10446faadba2262f03a9e1baf5ee1162fc18420ec1d0344f86167ac",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green/receipt.json": {
+      "mode": "100644",
+      "oid": "3e9be6119bc82e9fce73ea5667557b612ce4567a",
+      "bytes": 50453,
+      "sha256": "3b37536be43a9b7ae58061643ed5d766655005ec212ffa67bd1d18d23bcf7fdc",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green/stderr.txt": {
+      "mode": "100644",
+      "oid": "bb00039cab7e4e74ac8173083c61517025578d1e",
+      "bytes": 448,
+      "sha256": "3fe82eabfdcb3e7f6185408a6b1a9e4e3fcacaff3f4cb2627d62357e02901c04",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green/stdout.txt": {
+      "mode": "100644",
+      "oid": "dfebd70f1842ceb98587415c6635a0b1eca1c156",
+      "bytes": 2184,
+      "sha256": "ea97c5abd8c028da71e92c97d2eed70de89f417e49884bed0e82ae7f5a850d0e",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-base-plan.json": {
+      "mode": "100644",
+      "oid": "92ef46c6fb7bed7922120a756f1048b646247e02",
+      "bytes": 961,
+      "sha256": "5b2e41670b7ce9b803b21f4baea8e0984ef816a74e62bc431858134252d363d0",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-base/binary.sha256": {
+      "mode": "100644",
+      "oid": "7a1527a90268acabaade759d16658dd4fabbe29f",
+      "bytes": 201,
+      "sha256": "71b22e245f8348dbc05ecf4e02b7875cc9371daf882a132a795d0700e5861929",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-base/plan.json": {
+      "mode": "100644",
+      "oid": "92ef46c6fb7bed7922120a756f1048b646247e02",
+      "bytes": 961,
+      "sha256": "5b2e41670b7ce9b803b21f4baea8e0984ef816a74e62bc431858134252d363d0",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-base/receipt.json": {
+      "mode": "100644",
+      "oid": "f03d16c02e063ce242429dcbdbb28f8db10e0efa",
+      "bytes": 48983,
+      "sha256": "8b0bb37643ce6f8811b14b006be53895654f3bc2eca1aba762f6bd05e359109d",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-base/stderr.txt": {
+      "mode": "100644",
+      "oid": "a372a5d035ea7ef0a23be9cac101c648aa27ef17",
+      "bytes": 375,
+      "sha256": "235d959c8554e18e521f591dc396f0ef8dfbcbf1d11d78cca37cf82f4959e56f",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-base/stdout.txt": {
+      "mode": "100644",
+      "oid": "b1ba65e10b4911d6a5449e857c57efa485f51ce5",
+      "bytes": 309,
+      "sha256": "7811743bed743e93cf20ae2253183bfee0aa9cb800fa08eec5914715f1058aba",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity-comparison.json": {
+      "mode": "100644",
+      "oid": "3935a8d8c56f97a61a78989318d0ba2c0da731de",
+      "bytes": 442,
+      "sha256": "043918d6669fb2b9a373e4a691c95a010d0c35bda579909e30cb11a5463137c4",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity-plan.json": {
+      "mode": "100644",
+      "oid": "d4daa030400e1e368962d0db889d91d7a291efee",
+      "bytes": 962,
+      "sha256": "692157c509ff46b61aa09ea3bdd95f354df6d85231d610a6cbacef07d69349b5",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity-result.json": {
+      "mode": "100644",
+      "oid": "ae9085078c5610f9ffc5f8ccdfd0e35ce8c8e783",
+      "bytes": 1075,
+      "sha256": "9af3cd28e5da6bdc4c804a9a583786b9db5888d436407aaad9166a8ad10be7d1",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity-site.json": {
+      "mode": "100644",
+      "oid": "cede2d38fedf88594d31854381aedbd3de3ff9b9",
+      "bytes": 445,
+      "sha256": "6ea89299a292891edd8c8f9a47054f398d44bd83148892bf987a37784efb9234",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity.patch": {
+      "mode": "100644",
+      "oid": "7e3ce1538d7545087393ada85d6c75982450e467",
+      "bytes": 393,
+      "sha256": "38af0b03699b032bf760a2d32d2aabdf6d68d72a942bc40f4cd8c17aa5282bb9",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity/binary.sha256": {
+      "mode": "100644",
+      "oid": "8b5ba4673c034e2fabddeb407ff0edaf22012bc2",
+      "bytes": 201,
+      "sha256": "0a4b1fec81cf355ee8ff9912319942f41d30456a8723301d0254c21308b2b958",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity/plan.json": {
+      "mode": "100644",
+      "oid": "d4daa030400e1e368962d0db889d91d7a291efee",
+      "bytes": 962,
+      "sha256": "692157c509ff46b61aa09ea3bdd95f354df6d85231d610a6cbacef07d69349b5",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity/receipt.json": {
+      "mode": "100644",
+      "oid": "dc70cbec9cd1100cabb79b1da0218a723995d9bc",
+      "bytes": 48993,
+      "sha256": "5cf548bea741673fd3bbde6ebfdaab3ab8a576e79e6e68e1c27979ab6ec13837",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity/stderr.txt": {
+      "mode": "100644",
+      "oid": "459d46db139aa9999f8cfc58b959f350da5a0d23",
+      "bytes": 448,
+      "sha256": "12c8807bd75a379810eac1b3768845b5e01558afa0998e3468067bd4a3b64073",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity/stdout.txt": {
+      "mode": "100644",
+      "oid": "4b46609765714f4d0775f2f31ad155819c91acf0",
+      "bytes": 1846,
+      "sha256": "069758d0026e54debdfbc90e9d7cb82683b3367705414653044871dfc2770a55",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent-comparison.json": {
+      "mode": "100644",
+      "oid": "59bb07f669ae04cd0ecc7eae6a7df3e23a82ec53",
+      "bytes": 439,
+      "sha256": "b0cd2b77024a03d0bfef62d8be6931418559b5ce1e5053cd9017834ef9a24ecc",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent-plan.json": {
+      "mode": "100644",
+      "oid": "d4daa030400e1e368962d0db889d91d7a291efee",
+      "bytes": 962,
+      "sha256": "692157c509ff46b61aa09ea3bdd95f354df6d85231d610a6cbacef07d69349b5",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent-result.json": {
+      "mode": "100644",
+      "oid": "a5378a8053740d4c7210819562b2198cfd348d1f",
+      "bytes": 1072,
+      "sha256": "288f1c29ee98aaf50f01286622bc13b095b7a669a8b9839e1f8b3163003fabed",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent-site.json": {
+      "mode": "100644",
+      "oid": "2e22c101080619055d350193de6e8d1bfbe492e2",
+      "bytes": 428,
+      "sha256": "5358c8e2e2bf3cbcdbbe402b4f7f2412fea75cf7a0d0eac2e794ab663731ba48",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent.patch": {
+      "mode": "100644",
+      "oid": "c969572976e3f71a8f9fbc2970911ad767c0d2e0",
+      "bytes": 458,
+      "sha256": "c7337f9c1d5ecb634b331f1af3b0d5a18a74e9c876764edb5e1e1321490903c8",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent/binary.sha256": {
+      "mode": "100644",
+      "oid": "2922a0ebed41700b4b041b9e6435ff1e858f1c30",
+      "bytes": 201,
+      "sha256": "e65b7c6900abeb72ddea28357a4a99a79d24531e65eddc05f5969ab3a8597f78",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent/plan.json": {
+      "mode": "100644",
+      "oid": "d4daa030400e1e368962d0db889d91d7a291efee",
+      "bytes": 962,
+      "sha256": "692157c509ff46b61aa09ea3bdd95f354df6d85231d610a6cbacef07d69349b5",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent/receipt.json": {
+      "mode": "100644",
+      "oid": "bfc8cd115f6eab6957c5abe0f0f6337079fdc620",
+      "bytes": 48993,
+      "sha256": "7e3352643c6f590d7e3ca2b94e23ee57476bae4efaa5a0acba0fd1c316341404",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent/stderr.txt": {
+      "mode": "100644",
+      "oid": "1b2e483fd49f54244a9c9d09c3cd8befbf66a5fc",
+      "bytes": 448,
+      "sha256": "3ce685b23ccf3bf5f2dacede0182f60b3fc733b5f4d7644b2149991ccb318608",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent/stdout.txt": {
+      "mode": "100644",
+      "oid": "291d3dd1015cd0c93ddb7c5a652ff0bda2f56e94",
+      "bytes": 1258,
+      "sha256": "adac92338921552b9059ed9ad213e3ade449a4dd1bcf60dcec18a2b8579ad81e",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutator-scan.txt": {
+      "mode": "100644",
+      "oid": "07efaf158a6d16259d33185937e3af1d2fa84c8b",
+      "bytes": 7912,
+      "sha256": "715212423a9d553560d48d3cd1da5c5189c938345004b449d839c3514e0fdfd5",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutator-search-scan.txt": {
+      "mode": "100644",
+      "oid": "91752257a9a1a9534facd05a2b166dde0925d7fb",
+      "bytes": 851,
+      "sha256": "97c6295aaa5fed322a15aa36ded634ba037b0e96f70ea7a36322a07f5b1c894e",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/new-file-before-int.sha256": {
+      "mode": "100644",
+      "oid": "998edf8604eaef670b0c74c41ec0f8f478b79992",
+      "bytes": 112,
+      "sha256": "38f3dae3ca605d0c4ae10a2e3be212bff7d4a9dd39e74287bd52538dd6a108a8",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1/commit.plan.json": {
+      "mode": "100644",
+      "oid": "635deb9a1e52c035e8d808198a967bdbe8e9f27a",
+      "bytes": 1806,
+      "sha256": "c0959b8cbd6fc7d9594daf8e73a2054980259d23e3b44970f22d1bf3e1d73f0a",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1/exit.txt": {
+      "mode": "100644",
+      "oid": "d00491fd7e5bb6fa28c517a0bb32b8b506539d4d",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1/ff-int.stderr.txt": {
+      "mode": "100644",
+      "oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1/ff-int.stdout.txt": {
+      "mode": "100644",
+      "oid": "dd4d0f37b0856b1723b3d414c5e8037a8155ed24",
+      "bytes": 1708,
+      "sha256": "677a832e46b1e886a4e69a01e3590ef01d12c2a26609620a2b377ecd91f33a34",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1/identity-after.txt": {
+      "mode": "100644",
+      "oid": "fe9d57f264d256cd0b685de73dd550800d7501fe",
+      "bytes": 82,
+      "sha256": "a75e0eada578f51e4e460131f9fa10d3913c23c9e3a4facea313fddf659fdd3b",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1/message.txt": {
+      "mode": "100644",
+      "oid": "438b7c735e375b6d965d432b94aafeb3f33ae95f",
+      "bytes": 421,
+      "sha256": "aec83571adb4c7e29f2d385c5d92cdfd2c977ab43532fdb9bd1cec4b5d94b11c",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1/space-before.txt": {
+      "mode": "100644",
+      "oid": "c391cadd7cee5aced2abebb9c0ca6b872560eb9f",
+      "bytes": 188,
+      "sha256": "abc5791536f050738656275d49b428f8e29c0e143b1aa03507f74a5b57f264c5",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1/stderr.txt": {
+      "mode": "100644",
+      "oid": "0135a5b58e797dabcabd05bd9912e41f7e7dc6ca",
+      "bytes": 82540,
+      "sha256": "6145ed9b64eea8b9fe39c908e611d9fc08db945b28ce255f840483c2c9ec18dc",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1/stdout.txt": {
+      "mode": "100644",
+      "oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1/upstream-paths.txt": {
+      "mode": "100644",
+      "oid": "aa57757eb549445c521d366a01d5eca661a18ee8",
+      "bytes": 909,
+      "sha256": "c3be89de53c343c50226cd3bac0aa5fdc0545adef28ac1890bd6eb8b63f2d584",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2/binaries.sha256": {
+      "mode": "100644",
+      "oid": "6793ebccddbcba81af39d124bbdb86340bf631ca",
+      "bytes": 485,
+      "sha256": "a1b2a5a16bbd06423aceda3568e4b37f0b31766a1a6014e4aee16842e762bdca",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2/commit.plan.json": {
+      "mode": "100644",
+      "oid": "3afda2d7bbee38d7cf3ef70379fc07ca9fdf2415",
+      "bytes": 1937,
+      "sha256": "4b672dc286c91adfdada57df2bf117bba372b9fa4f721c4af39cb694a9525c66",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2/exit.txt": {
+      "mode": "100644",
+      "oid": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2/identity-after.txt": {
+      "mode": "100644",
+      "oid": "cb483127cd0ef36ac600358f0bb1958a0f0727b7",
+      "bytes": 82,
+      "sha256": "2606c56356e736582616663179d776431380b2ecd173e19a65ec3a5be20ba38c",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2/message.txt": {
+      "mode": "100644",
+      "oid": "438b7c735e375b6d965d432b94aafeb3f33ae95f",
+      "bytes": 421,
+      "sha256": "aec83571adb4c7e29f2d385c5d92cdfd2c977ab43532fdb9bd1cec4b5d94b11c",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2/result.json": {
+      "mode": "100644",
+      "oid": "287f4819ceb271e37593ba8ff8904fce51826aba",
+      "bytes": 1493,
+      "sha256": "62328a7e8dda9eb2038f2293c90dec291cee2f14852081013b37ec641d4c2259",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2/runtime-lock-verification.json": {
+      "mode": "100644",
+      "oid": "bfef7c8b63d471865b1a9ea1ce6953da3ce46e63",
+      "bytes": 2861,
+      "sha256": "13fb42deb14d55f94df7cc1bd1273d3aa16bbab37373ed59a0a85e28d33f0409",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2/space-before.txt": {
+      "mode": "100644",
+      "oid": "315782de34e782ccc5a45f30146b523ae9544ea3",
+      "bytes": 188,
+      "sha256": "b20cff54b4ebad0da483745748fad65864e03cc95d9bffabad87ef4d49476d31",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2/stderr.txt": {
+      "mode": "100644",
+      "oid": "dea5e1ece214c027dfd9bf1e2c9ea0c1c5b058c2",
+      "bytes": 184559,
+      "sha256": "a118970f821f6ce22dca19a4287dc01e809780d797490b3d78a12bf34b3bc0ed",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2/stdout.txt": {
+      "mode": "100644",
+      "oid": "4ca4539f2ff4471d24fc554183676240ce0c7210",
+      "bytes": 220,
+      "sha256": "25ebde3a28a67671aefe74f747b0c1845cbbe304a9c9e9b9802a84a03e1ee099",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search/binaries.sha256": {
+      "mode": "100644",
+      "oid": "f32df0221e692a5113e386d2409a63b4d9fb9180",
+      "bytes": 485,
+      "sha256": "a63d96c1f25dbeee3a5c4b0fafa4082d4a64c829bebc200714d9451f2ebcd9bf",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search/commit.plan.json": {
+      "mode": "100644",
+      "oid": "4bd86611f48fd8d7e65ec110e0f8943a6ea2961f",
+      "bytes": 778,
+      "sha256": "c922d92aff27343ead27737f972e6082f041deeb919876cc12acd300b5191a27",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search/exit.txt": {
+      "mode": "100644",
+      "oid": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search/identity-after.txt": {
+      "mode": "100644",
+      "oid": "d7342ff9d4dd41960ac8aaa4bcb89372f219e2d0",
+      "bytes": 82,
+      "sha256": "ca0dd1af178bfd9df5d2e1c66fb09081da548cca4a56e3ffa1be848f9a24b369",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search/message.txt": {
+      "mode": "100644",
+      "oid": "278b48cd7ad895ee75dd94a5f78dbee9e0a4b6d2",
+      "bytes": 336,
+      "sha256": "5659992ad365bd4543680108e1bb99d9b57384e52755e1910441788a12adf3b4",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search/result.json": {
+      "mode": "100644",
+      "oid": "e777c4249d59edb4c1a434a9189ba5d32208569b",
+      "bytes": 1493,
+      "sha256": "2b29e728fba5c309ac02698b4e167872e5f860edca8a6a1b7eeb44efb41e45be",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search/space-before.txt": {
+      "mode": "100644",
+      "oid": "4193ecd949256c7350804c0d4846b566631c172e",
+      "bytes": 188,
+      "sha256": "8cc68ac211d3fa81dc0908e1615da14f21377a42e518eb2b88e3ea38a0848376",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search/stderr.txt": {
+      "mode": "100644",
+      "oid": "1969f27befd03eaa466ff36b7e359ef45ad7f775",
+      "bytes": 185524,
+      "sha256": "5b0a2e0ba851948f7c82efd8b2316405768ad51497273ba373bf7d56a45e55b6",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search/stdout.txt": {
+      "mode": "100644",
+      "oid": "ddb69c78a700e09715685923424fbbe8ea57fbde",
+      "bytes": 144,
+      "sha256": "6d455bd76bf463701ffd6263f1f1ecfdfac7fba74e2263e0e8bae7fab4bb3333",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search/window-release.txt": {
+      "mode": "100644",
+      "oid": "61b88c47410a35c77e71798f451d9ec4a5f1dc21",
+      "bytes": 276,
+      "sha256": "901d7d202415b6cf9405ffd0e59a6b30f6c04c588559e03996be29ad8ded793a",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-2/binaries.sha256": {
+      "mode": "100644",
+      "oid": "d8a661ecf894d0f27cc0193128c7432129fd4f21",
+      "bytes": 485,
+      "sha256": "f475f3e2f4d3300e0d654826df6ad29488f79834af485a8bb6bfd0c5cd8cbdfb",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-2/plan.json": {
+      "mode": "100644",
+      "oid": "02af65cd69066345c1c524978be98fb907ff038b",
+      "bytes": 1601,
+      "sha256": "3e2ce6b7063cd79505d44ac8ff6d234e6cd2c81acddea702a1cd75072b01138c",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-2/receipt.json": {
+      "mode": "100644",
+      "oid": "08b7065f034cdd48388031fb85004561c457f223",
+      "bytes": 50209,
+      "sha256": "aaee64ed80525667a9683f47a9e1a392bc42951d4b54e23148541b062e027da1",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-2/source-tests.patch": {
+      "mode": "100644",
+      "oid": "acd61844dc0900088ba67963037afda0b9394f65",
+      "bytes": 14775,
+      "sha256": "b842bf0476732400bf0f08d9b5a0a7f7f54d8a2117fd60c455ad5f844323c23a",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-2/stderr.txt": {
+      "mode": "100644",
+      "oid": "88b04368b7f92775743539bf349eeaab87185c22",
+      "bytes": 448,
+      "sha256": "f672ed93284c48a16ad6a894b6604ae6f456aeb146acb04308d8bbf0248de5d1",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-2/stdout.txt": {
+      "mode": "100644",
+      "oid": "075ec8f7e3770c906f32a41a2a2d13f6a63e30f1",
+      "bytes": 8141,
+      "sha256": "10ab83359a26d7563acd552f075a5356435cf4143d038c59ef1bd1d441f02143",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-plan.json": {
+      "mode": "100644",
+      "oid": "54eda3b0c2abc529e0c4647a774cf547e9b2a760",
+      "bytes": 1557,
+      "sha256": "67da177011c7d53dd07ac5040a40226ee02efe186c8c128b06f2f505e942a600",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red/plan.json": {
+      "mode": "100644",
+      "oid": "02af65cd69066345c1c524978be98fb907ff038b",
+      "bytes": 1601,
+      "sha256": "3e2ce6b7063cd79505d44ac8ff6d234e6cd2c81acddea702a1cd75072b01138c",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red/receipt.json": {
+      "mode": "100644",
+      "oid": "cbaabd0f59031eeda1d5f10e67d20c5be64cb040",
+      "bytes": 49200,
+      "sha256": "f44985b9f785d812452069139b31af346fe54eb1b91ee9d1085bd2d8dbedc03f",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red/stderr.txt": {
+      "mode": "100644",
+      "oid": "ae1b5e3e50692b7333df88b4b0012424a30eaf02",
+      "bytes": 1639,
+      "sha256": "449f73b61b34a3ad0181066eca219271843364c165e758412462adf71d340b7d",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red/stdout.txt": {
+      "mode": "100644",
+      "oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage-build/binary.sha256": {
+      "mode": "100644",
+      "oid": "88675134935e4d38a225c8d9a89f6a3212a7d6c4",
+      "bytes": 201,
+      "sha256": "bdd6b465b65fd2ae7a3abc49e38a544750f7778946b63a1c5f7c624d7452efd5",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage-build/plan.json": {
+      "mode": "100644",
+      "oid": "41bf5c290cde9c61ec707a00907f97b88ef0b904",
+      "bytes": 667,
+      "sha256": "93695af5c9f89d7fad1685e0d7ff127fe7420b395248d8bb7273469a06d6a2c8",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage-build/receipt.json": {
+      "mode": "100644",
+      "oid": "7c7f622aa9e23f3b857da525ff1061b6e63125df",
+      "bytes": 48477,
+      "sha256": "99f1fb28e18c46504ff37061d688407d4e1278e82f95e9ee4ea3420278b8c232",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage-build/stderr.txt": {
+      "mode": "100644",
+      "oid": "0c1291061b8b11093bf7536c551663b28c24e8b1",
+      "bytes": 203,
+      "sha256": "d91add513698b0e26990d670938892e21c34f932c4c67369733daa87b8d2daf1",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage-build/stdout.txt": {
+      "mode": "100644",
+      "oid": "b82e9537fb021d46a5cabf1b70f1436733bcb31d",
+      "bytes": 369957,
+      "sha256": "fd1c28e4b0d340867791e92d732d300af85eede39a8ec7b7dcfd9d0c744770f4",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage-plan.json": {
+      "mode": "100644",
+      "oid": "4819f49f17b10da7babf3b53bcd7bf6afe10f17e",
+      "bytes": 3338,
+      "sha256": "d369471eb08a56716c36ef3093a561634cebe8fe6b56c0c48b36377115ea5130",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage/plan.json": {
+      "mode": "100644",
+      "oid": "4819f49f17b10da7babf3b53bcd7bf6afe10f17e",
+      "bytes": 3338,
+      "sha256": "d369471eb08a56716c36ef3093a561634cebe8fe6b56c0c48b36377115ea5130",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage/profiles.sha256": {
+      "mode": "100644",
+      "oid": "7fc0769dd731ef704d1aaaa781d9e0e66641e8eb",
+      "bytes": 561,
+      "sha256": "0aa9332e8cfd9b064dfb53bfa1d4628b3e69b9f3d7e519c84eee719b526d00ac",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage/receipt.json": {
+      "mode": "100644",
+      "oid": "9a532299912b19cc57736a02eeff942334eac607",
+      "bytes": 64425,
+      "sha256": "647e4059654f6fb813f42e611d197003ba6c48374f00567d79ccf0bf4e1284ee",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage/stderr.txt": {
+      "mode": "100644",
+      "oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage/stdout.txt": {
+      "mode": "100644",
+      "oid": "a533020d0af23fb9f4d935b28876dd897adcf85b",
+      "bytes": 13310,
+      "sha256": "56fc18b0b93056865acddd4fac6ac3dbfc62e3e24ebc26df790cc3893546c451",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-green-plan.json": {
+      "mode": "100644",
+      "oid": "e7869aee8c2ca363bc6a8e97d00d143c389f3328",
+      "bytes": 1694,
+      "sha256": "31a78b7e1ba159ef908ab62a021bbd2dee97d6e772077bc1e3333942e1d158ff",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-green/binaries.sha256": {
+      "mode": "100644",
+      "oid": "01d03cc5d8bcb7a6f8bc500204d7370d128d917e",
+      "bytes": 485,
+      "sha256": "b17d350f4279afc0446b66c1019bd568da29d4bf32962a0f40260d2d40dcc85c",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-green/plan.json": {
+      "mode": "100644",
+      "oid": "e7869aee8c2ca363bc6a8e97d00d143c389f3328",
+      "bytes": 1694,
+      "sha256": "31a78b7e1ba159ef908ab62a021bbd2dee97d6e772077bc1e3333942e1d158ff",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-green/receipt.json": {
+      "mode": "100644",
+      "oid": "acfa1df2398eb8b3becdb4c5d5b827ba7146046d",
+      "bytes": 50638,
+      "sha256": "6997af0a213cd69f614a5f5bc5f34e275e9b07874b1547c6fe82ca5d3d82e7d9",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-green/stderr.txt": {
+      "mode": "100644",
+      "oid": "fab076da6f5259e1767e963f853bd449ee207b44",
+      "bytes": 375,
+      "sha256": "52348e1c4200b18a400370ba8cd5546ed8e85e498d9db385cd558afc6f03c3e4",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-green/stdout.txt": {
+      "mode": "100644",
+      "oid": "dc44381f5abf6aa98c6e52388dd6ae8ea68094fa",
+      "bytes": 1172,
+      "sha256": "4a66575742c196b2e9d4bc6a631238dfb89562caf9fae357e71d23f00fa6854a",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-red-plan.json": {
+      "mode": "100644",
+      "oid": "855b70fa93d64b93e05a72680b360bd289949afd",
+      "bytes": 831,
+      "sha256": "fa623af5c41ca6f07c29f0c047fcf109292a12bfa47447b3be873f9a501efca0",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-red/binary.sha256": {
+      "mode": "100644",
+      "oid": "8d8437cfffdd377f5eef29eecb4af61bb3609398",
+      "bytes": 201,
+      "sha256": "eabec8fe2198eee4711dd8d1f6e0dd3e3a11e2f765153679e18a73a584d559af",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-red/plan.json": {
+      "mode": "100644",
+      "oid": "855b70fa93d64b93e05a72680b360bd289949afd",
+      "bytes": 831,
+      "sha256": "fa623af5c41ca6f07c29f0c047fcf109292a12bfa47447b3be873f9a501efca0",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-red/receipt.json": {
+      "mode": "100644",
+      "oid": "949777854a6f78068cd9b21cdaeb97b49642e416",
+      "bytes": 48753,
+      "sha256": "73f685b0af35333f59fe938f9a48656605953cbb8c319c8117915000313c5dfe",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-red/stderr.txt": {
+      "mode": "100644",
+      "oid": "bd59b803192f37b00b17e67a53f76597fc6822bf",
+      "bytes": 448,
+      "sha256": "d7660ac3541dc2024372cf152abcb19f648e3394baef724feed692fd93fdb47c",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-red/stdout.txt": {
+      "mode": "100644",
+      "oid": "0b51e9882bcd92c98d594590cf1a2c3437275a28",
+      "bytes": 898,
+      "sha256": "a1c288d379831a0faee45d9be10205eb09df958bf074430b553219a014a29791",
+      "sourceMode": "0600",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-test.patch": {
+      "mode": "100644",
+      "oid": "67d7ee6bc35eede2809376922c79569ed825f4b6",
+      "bytes": 2296,
+      "sha256": "68bab91328c2b7ca0ab89183ca11bc6e46f7bc8ecbff2b93ec67cb518311a8de",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/source-binding-3e3bddc0.json": {
+      "mode": "100644",
+      "oid": "67b6ef926ca9247fbf27c996435881e0aa908e85",
+      "bytes": 811,
+      "sha256": "5081de495745109ac87648b8de29ce5ac56e594681b79a1c45735e05be6b8221",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/source-binding-final.json": {
+      "mode": "100644",
+      "oid": "c4735e9a2ff2d2463a390ed25b169664c0878f3f",
+      "bytes": 652,
+      "sha256": "a826d9817f29bf954f8a557179fb130170f32c2fd8b9fb9837afba2626a0e317",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/tmpdir-location.txt": {
+      "mode": "100644",
+      "oid": "f1616da9e0b41ea01a703115e33db9ddeb24ad89",
+      "bytes": 17,
+      "sha256": "b7ec03f875934da7004644cab0b6a29ab38376b55ab4133ba95be626cd43188b",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/work-before-int.patch": {
+      "mode": "100644",
+      "oid": "c0865647ba74fb09cc23ae57acd3ab01c20d3461",
+      "bytes": 108173,
+      "sha256": "68c083f750b3d13fe2a9d098bdbf3d529c1d546de8660d979e15304c5daaa6c1",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    ".scratch/durio-macos-v1/issues/63-checkpoint-restore.md": {
+      "mode": "100644",
+      "oid": "d78bb5e8698fc7a132308de1e6f207d92653e5f0",
+      "bytes": 25326,
+      "sha256": "15594bfd88eebe9abd4c2adec8e196b39ce4a710a24eb8e51ddd5d6cf4aa3ee7",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "Cargo.lock": {
+      "mode": "100644",
+      "oid": "13d958d79dcb43e3183314550c0c0f7708654099",
+      "bytes": 124158,
+      "sha256": "9a88620cd06186399ad3306a6cdacbc2a450e067edb657a18cba2bd402397174",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/Cargo.toml": {
+      "mode": "100644",
+      "oid": "c2732933ba0794d8937d29031c564affd22b77f4",
+      "bytes": 2395,
+      "sha256": "131f96f74807b825c10be3862218dc969a664a97981ff0f95a70dd8db161cc2e",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/baseline.rs": {
+      "mode": "100644",
+      "oid": "4a83fc7287bc8feb7c2e012362262afe6f71ec1c",
+      "bytes": 13259,
+      "sha256": "2f454e3d4d7a5ec2494d7b1a774c0fa98bccfc33e884628f666f6db69381053c",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/baseline/tests.rs": {
+      "mode": "100644",
+      "oid": "f88bfa2f7d1f1b792bf552105e71fed317fc4b98",
+      "bytes": 12130,
+      "sha256": "887a938472465d96b60cc8b2c25ed6f6c3c5f470a6327c1c1b152d141f47526e",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/main.rs": {
+      "mode": "100644",
+      "oid": "09f7d4327f6091aa738d8f9b27beff836012e07c",
+      "bytes": 30313,
+      "sha256": "ab036dd127bbb32e239eab7c231b2c0d94ae10c739dd1d2d87c3f24aee903c61",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/restore.rs": {
+      "mode": "100644",
+      "oid": "0efe74adb6894a550ff8da3717ce33b973d1c9bf",
+      "bytes": 32954,
+      "sha256": "9a8ebf41e7ca309c0f037ce0fe70eff4088a243cf451f3f6b31fbd1f30864e4d",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/restore/tests.rs": {
+      "mode": "100644",
+      "oid": "e2433e53ab0222d69e3590dd58da668f53c46fc8",
+      "bytes": 57075,
+      "sha256": "a7011f3da1825e59ed4e31ed37ecdd8e6ef3bcb52400a4c30b2209cb311c8d8a",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/review.rs": {
+      "mode": "100644",
+      "oid": "f45a37f3540d765152cdca092b2f1965e15df988",
+      "bytes": 27742,
+      "sha256": "5681c6370b80fe92d8830c41cdb50ac0c7dc6898451cb19b14de256a6ad63e61",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/review/tests.rs": {
+      "mode": "100644",
+      "oid": "ed4adff0810a430acdfbcdd1e41057a0b7da69e0",
+      "bytes": 31504,
+      "sha256": "34ea379bde3ed2e43acd58bdf8045c011818821a302073155963c8bb4f880dca",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/run_manager.rs": {
+      "mode": "100644",
+      "oid": "bff72f5cc987348854a2ff45406a76d18e6fcadf",
+      "bytes": 150254,
+      "sha256": "bcd4db06703bf2bab6da34bd2c90e28ef9929e9dd48db80cc9e774f4ddfa124d",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/run_manager/recovery.rs": {
+      "mode": "100644",
+      "oid": "20f404d1a49790f3aa90a56bcb7c2e07d25235be",
+      "bytes": 10997,
+      "sha256": "5fca41baeaa9897452d8d9a5911931c370a39c30086f0fb7da3fa66b6fd456ab",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": {
+      "mode": "100644",
+      "oid": "4a9beb978be89d575bdf83940df875dfffe00472",
+      "bytes": 137199,
+      "sha256": "2e08b0496496fd4a89c919a55bc919afbd28694a08e83f7df703cb0cdb96797c",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs": {
+      "mode": "100644",
+      "oid": "0646064271fca0db53f1dea4c9f73fa5f0bd0439",
+      "bytes": 49534,
+      "sha256": "3cbca489bd81930aa622cd2f50f315a8b3182f30c8bcf240462c638e0bc7e285",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs": {
+      "mode": "100644",
+      "oid": "3dc7bb83b35e13a963034ccfcf6fbe621701fbf0",
+      "bytes": 41932,
+      "sha256": "6641c8f7d67911f2a1d38709dd70f9368d0207a8f332fd8739fae2c3702b1547",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/turns.rs": {
+      "mode": "100644",
+      "oid": "3da78fef54eb2d81715f87bdc6f6859484737bf9",
+      "bytes": 15550,
+      "sha256": "2f68ade2b6d54bfbf34d7be11058d67a1c853f33db4bd329a2cedde171cd5814",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/verification.rs": {
+      "mode": "100644",
+      "oid": "7648e24e86380c3d65e1bcdac8413ab0f3b68ef1",
+      "bytes": 29729,
+      "sha256": "57278181a177d5754567a1f70fc78db8ea9caf347af298a6d9df391e6b9b3b34",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/store.rs": {
+      "mode": "100644",
+      "oid": "c22f698ccd85d95808f26b65738c0c1c503a0f97",
+      "bytes": 99478,
+      "sha256": "102569ffd8536bce9104df01d66c9b3c04ea4a2079da40415b7cda68bdc87541",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/store/batches.rs": {
+      "mode": "100644",
+      "oid": "cf9023fa23106cc94729b1238c0bc42d7521ddc0",
+      "bytes": 11894,
+      "sha256": "042f7781b2ce67148c5eda7f69e96d777c77ec3578e1522f1fbc20662cd97f79",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/store/process_release.rs": {
+      "mode": "100644",
+      "oid": "36a854d4923ab33ae5130722b9cde048859e2daf",
+      "bytes": 8675,
+      "sha256": "a10acea1b99ac24b36adc0402c5ab731c0f39ba0243864e358daeb54ccecba7f",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/store/review.rs": {
+      "mode": "100644",
+      "oid": "2c33a44856f1dd8d72b2a0cc12886e0d8160a904",
+      "bytes": 7969,
+      "sha256": "f23dc385222e3fae9685f9e6e8f1ed915533e7159ee74c96ae71ff7fb94a8163",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/workspace.rs": {
+      "mode": "100644",
+      "oid": "f05bb2a3709199f1ea2f1fee4f7b26932e25cced",
+      "bytes": 14255,
+      "sha256": "11f97d6b8169d873daefa7a72f4dd77e5e6d354bcf69e3dde24215f4b522b739",
+      "sourceMode": "0644",
+      "change": "M"
+    },
+    "apps/desktop/src-tauri/src/workspace_files.rs": {
+      "mode": "100644",
+      "oid": "c53fb35e65db4990b70ef2b667890df9de75b917",
+      "bytes": 6542,
+      "sha256": "efbe5ae023cc09f4969b69b04fa5db529f73663653a16510618942c90faa1b67",
+      "sourceMode": "0644",
+      "change": "A"
+    },
+    "apps/desktop/src-tauri/src/write_lease.rs": {
+      "mode": "100644",
+      "oid": "794dfeb5404749c2a401444d93684cf4725293b7",
+      "bytes": 5804,
+      "sha256": "85f7d9993d5ea9a0c80990004427d143162359bca245fbf3e8e91aa88568108b",
+      "sourceMode": "0644",
+      "change": "M"
+    }
+  },
+  "sourceEvidenceDirectories": {
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107": "0755",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks": "0755",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/controls": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/coverage-build-2": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/dependency-red": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/green-2": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-base": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-1": "0755",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-2": "0755",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/normal-hook-search": "0755",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-2": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-coverage-build": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-green": "0700",
+    ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/search-red": "0700"
+  }
+}

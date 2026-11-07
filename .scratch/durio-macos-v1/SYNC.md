@@ -4,7 +4,7 @@
 
 当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。在本轮独立评审前，P1 50–73 及 75 曾本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 的修复产品 `01b4ce0d` 已由 fresh merger 整合至 `f9732820` 并经协调者核对再次关闭；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。55 两点实际测量、probe 构造与 61 静态准备均已整合；61 十九点最终档案现已[独立整合](integrations/61-final-measurements-2026-11-07/README.md)，新增 17 行为 K 与 2 实际 E0004 compile INVALID。原 62 点当前为 51 个原位点有效 K／4 retired／6 实际 compile INVALID／1 个 m11 历史 timeout／0 待测，共 62；同一共享 helper 为 1 site／3 scopes，另计且本轮 0 新 site。实测产品仍为 `01b4ce0d`、receipt HEAD `03e330fe`，不替换为归档或当前 INT 身份。73 曾[本地技术关闭](integrations/73-window-quit-2026-11-07/README.md)并清除认领，74 资源切片已整合，当前先修缺陷，Host 仍待完成，整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
 
-当前更正（2026-11-07）：固定候选独立双轴评审后，51、53、57、59、61–71、73、75 已重开，74 保持 open；实际逐票元数据为准。待同步[评审原件及修复索引](deliveries/p1-coordinator/review-7dfd-20261107/README.md)，原关闭与适用证据保留为历史。票 74 的 Standards 9–10 资源修复已从 `fe807a39` [本地整合](integrations/74-review-assets-2026-11-07/README.md)，待同步修复与整合记录，受影响复审及 Host／实际候选验收仍待完成。73 保持重开，74 保持 open；47／76 的接受和关闭交用户。
+当前更正（2026-11-07）：固定候选独立双轴评审后，51、53、57、59、61–71、73、75 已重开，74 保持 open；实际逐票元数据为准。待同步[评审原件及修复索引](deliveries/p1-coordinator/review-7dfd-20261107/README.md)，原关闭与适用证据保留为历史。票 74 的 Standards 9–10 资源修复已从 `fe807a39` [本地整合](integrations/74-review-assets-2026-11-07/README.md)，待同步修复与整合记录，受影响复审及 Host／实际候选验收仍待完成。53／62／63 的 Workspace 恢复边界修复已[本地整合](integrations/63-review-boundaries-2026-11-07/README.md)，三票保持 open，待受影响独立复审。73 保持重开，74 保持 open；47／76 的接受和关闭交用户。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -938,3 +938,7 @@ fresh merger 从 INT `99edfcf906edec5732c31428c414ce54d534ae72` 依次普通合�
 从干净 INT `f7f7e4b4` 普通快进到 `7dfd0a07`；产品 `28ef9f08` 普通产品 hook 通过，合流后无产品输入差异。协调者按五条验收核对后，73 本地 closed／completed 并清除认领。恢复远端时同步实施、限制和 Closeout record，关闭后回读。[整合报告与原件](integrations/73-window-quit-2026-11-07/README.md)
 
 74 的 73 前置满足，余下 Host 切片可以推进，74 整票仍 partial/open；76 等待 Tier A 候选与当次真实动作授权。47／76 的接受和关闭由用户决定，既有 18 行不变。未写 GitHub。
+
+## 票 53／62／63 Workspace 恢复边界修复整合（2026-11-07）
+
+Spec 1、Standards 1–2 的修复由来源 `codex/p1-review-fix63`（`7188f154`，产品 `bf9a9d4f`）正常快进进入 `codex/p1-remaining`。受影响行为及 178 个路径、16 份回执、48 份原件和复用的普通 hook 见[整合记录](integrations/63-review-boundaries-2026-11-07/README.md)。迁移只追加第 37 条，旧身份 NULL 保留；协议仍为 v11。53／62／63 实现已整合、待受影响独立复审，维持 open。GitHub 恢复后同步重开、修复与整合记录，保留既有关闭和首失败档案；目前无远端状态变动。

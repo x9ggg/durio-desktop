@@ -10,9 +10,9 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审、重开事实及本轮恢复边界修复，保留既有交付历史）
-Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
-Implementation commits: fa5887a9（宿主＋界面）、9b826429（原实施补测）、48e10572（独立版本／恢复记录补测与测试接缝）；记录见各轮交付
+Sync: pending（固定候选评审、重开、恢复边界修复与本地整合，保留既有交付历史）
+Updated: 2026-11-07（恢复边界修复已整合，待受影响独立复审；open）
+Implementation commits: fa5887a9（宿主＋界面）、9b826429（原实施补测）、48e10572（独立版本／恢复记录补测与测试接缝）；记录见各轮交付；2026-11-07 恢复边界修复产品 `bf9a9d4f`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -125,10 +125,16 @@ fresh merger 在本票树 `07414f612696400e2de56d7e529c9144fa6d4a7f` 吸收集�
 
 ## 独立评审后续（2026-11-07，候选 7dfd0a07）
 
-本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
+固定候选发现 Spec 1、Standards 1–2 的 Workspace 根及同名对象身份与 CleanOnly 父路径失效，本票据此重开。原验收、关闭记录及检查证据按历史保留。发现见[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。
 
 ## 恢复边界修复交付（2026-11-07，保持 open）
 
 Spec 1 和 Standards 1–2 的修复已在独立分支 `codex/p1-review-fix63` 本地提交。最终产品 `bf9a9d4fa3c63142a3b52c4f64c4aa0216d06a99`，tree `aa8d732cdc9355b6273f81a0ed7cc961b9a14034`。捕获、审阅和恢复绑定登记的 Workspace 根，检查点记录对象身份，CleanOnly 子项只在依赖的父项实际成功后写入。旧检查点仍可读，只查找权限的可达路径也继续工作。
 
-最终普通 hook 通过，Desktop／Gateway／脚本为 402／48／130，Rust 997 通过、25 ignored。11 项边界 GREEN、117 项插桩控制、独立定点变异与首轮失败原件均保留。此交付交协调者整合和受影响独立复审。[结果与原始证据](../deliveries/63-checkpoint-restore/review-repair-20261107/RESULT.md)
+最终普通 hook 通过，Desktop／Gateway／脚本为 402／48／130，Rust 997 通过、25 ignored。11 项边界 GREEN、117 项插桩控制、独立定点变异与首轮失败原件均保留。此交付已由 fresh merger 整合，待受影响独立复审。[结果与原始证据](../deliveries/63-checkpoint-restore/review-repair-20261107/RESULT.md)
+
+## 恢复边界修复整合（2026-11-07，保持 open）
+
+第 37 条迁移追加可空对象身份，历史 NULL 保留。自动恢复核对对象身份和内容版本，CleanOnly 子项须绑定父项实际恢复出的目录。保留只查找权限兼容，以及票 09 所述同父目录最后一次叶对象核验到写入之间的外部竞争。
+
+[整合记录与证据](../integrations/63-review-boundaries-2026-11-07/README.md)记录最终产品 `bf9a9d4f` 及快进来源 `7188f154`。实现已整合，待受影响独立复审；原关闭记录、失败原件和验收边界保留。

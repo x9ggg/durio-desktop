@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "git",
+    "merge",
+    "--ff-only",
+    "--no-stat",
+    "7188f15470de692ba7a0cd9d90e3c868f84f1908"
+  ],
+  "exitCode": 0,
+  "intBefore": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "branch": "codex/p1-remaining",
+    "head": "5c343662173764afa81ce62dc9aa769fd93773da",
+    "tree": "e336618e4ab08b835fd044a3e8a299bd3a08d046",
+    "statusPorcelain": ""
+  },
+  "intAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "branch": "codex/p1-remaining",
+    "head": "7188f15470de692ba7a0cd9d90e3c868f84f1908",
+    "tree": "c96eb8efdf6ed1c8025b40abd53253e35ed8eff4",
+    "statusPorcelain": ""
+  },
+  "sourceAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix63/Durio-desktop",
+    "branch": "codex/p1-review-fix63",
+    "head": "7188f15470de692ba7a0cd9d90e3c868f84f1908",
+    "tree": "c96eb8efdf6ed1c8025b40abd53253e35ed8eff4",
+    "statusPorcelain": ""
+  },
+  "matchedIndexAndFileBytesAndModes": 178,
+  "matchedEvidenceDirectoryModes": 21,
+  "productDiffFromTestedTree": [],
+  "stdoutSha256": "9eaf0a00563463fa7fb5dc4b97c6833a41515c7c41d80eff496a3c80e2309139",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
