@@ -956,3 +956,7 @@ Spec 6 从来源 `6c3bd019`（产品 `51298c75`）本地整合至 `codex/p1-rema
 ## 票 67／68 Verification 证据边界修复整合（2026-11-07）
 
 Spec 9、Standards 5–7 从来源 `f6508c1a`（产品 `3febaaad`）本地整合至 `codex/p1-remaining`。最终组合复用 85 项 LLVM 通过与普通完整 hook，实际 Desktop／Supervisor 平台库链接已绑定。历史 Node 定向回执及首次 LLVM 编译失败按原范围归档。67／68 保持 open，待受影响独立复审。恢复 GitHub 后同步重开、修复与整合记录，保留原关闭记录和首轮失败。见[整合报告](integrations/67-68-review-evidence-2026-11-07/README.md)。
+
+## 票 57／61 最终派发对象修复认领（2026-11-07）
+
+fresh `repair57_review_dispatch` 从最新 INT 独立认领 Spec 2，先准备批准对象在最终 ToolCall 派发前被替换的真实回归，按共享窗口执行 Rust。两票仍 open，已有关闭、测量和失败记录保留；GitHub 恢复后合并同步认领、重开及后续实际修复结果，不提前关闭。51／73 原生补验、其他修复组及 47／76 接受边界不变。

@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | restore | 53, 62, 63 | Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败 | 已实现并[本地整合](../../../integrations/63-review-boundaries-2026-11-07/README.md)，待受影响独立复审；三票仍 open |
 | terminal | 59, 64, 65, 66 | Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果 | 已实现并[本地整合](../../../integrations/64-review-lifecycle-2026-11-07/README.md)，待受影响独立复审。四票仍 open |
-| tool-dispatch | 57, 61 | Spec 2：最终 ToolCall 派发重新核对批准对象 | 待修复 |
+| tool-dispatch | 57, 61 | Spec 2：最终 ToolCall 派发重新核对批准对象 | fresh repair57_review_dispatch 已认领；基于 51/73 与 67/68 整合准备真实回归，Rust 待窗口 |
 | buffers | 51, 73 | Spec 6：未持久脏状态门控及退出承诺前保留持久草稿 | 已实现并[本地整合](../../../integrations/51-review-buffers-2026-11-07/README.md)。正确平台普通 hook、受影响 LLVM 和窄变异通过。q2 guard 已完成，打包前空间守卫拒绝。两票仍 open，待原生补验与受影响独立复审 |
 | model | 69, 70, 71 | Spec 7–8；Standards 4：凭证轮换与最终发送顺序、HTTP redirect 重发/采集 | repair70_review_send_boundary 实施；7个真实业务RED/1正控，308首fixture INVALID保留；M39预留在M38之后 |
 | verification | 67, 68 | Spec 9；Standards 5–7：工具链有效性、精确命令、Required skip 失效与输入边界 | 已实现并[本地整合](../../../integrations/67-68-review-evidence-2026-11-07/README.md)。正确平台组合 85 项 LLVM 与普通完整 hook 通过。两票仍 open，待受影响独立复审 |

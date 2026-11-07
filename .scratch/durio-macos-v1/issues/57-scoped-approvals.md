@@ -4,14 +4,14 @@ ID: 57
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Codex（fresh repair57_review_dispatch，gpt-6.1-sol max）
 Blocked by: 56
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
-Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
+Sync: pending（追加固定候选评审、重开与最终派发修复认领，保留既有交付历史）
+Updated: 2026-11-07（最终派发对象修复认领，保留 open）
 Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 0257d8e6、记录 3bbf1082（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -115,3 +115,5 @@ Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 
 ## 独立评审后续（2026-11-07，候选 7dfd0a07）
 
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 2：最终 ToolCall 派发重新核对批准对象。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
+
+2026-11-07：fresh `repair57_review_dispatch` 从已整合 51／73 与 67／68 的最新 INT 独立认领本票及 61 的 Spec 2 修复。先准备真实批准对象替换的回归，Rust 检查按共享窗口调度；保留已有最终脏缓冲、基线提交和 Verification 身份契约。此认领不改变已接受的外部 hardlink 残余或路径型 Workspace 规则，不表示修复、原生或复审已通过。
