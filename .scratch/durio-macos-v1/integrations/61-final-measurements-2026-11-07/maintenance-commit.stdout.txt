@@ -1,0 +1,28 @@
+[codex/p1-remaining 50ac96d] Record ticket 61 final measurements and integration scope
+ 29 files changed, 29742 insertions(+), 16 deletions(-)
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/README.md
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/after-merge-incoming-audit.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/audit.py
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/before-incoming-audit.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/business-check.py
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/business-review.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/coordination-copy.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-check.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-check.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-check.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-format.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-format.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-format.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/function-applicability.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/function-check.py
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/measurements-audit.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-archive.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-archive.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-archive.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-commit.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-commit.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-commit.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/staged-diff-check.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/staged-diff-check.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/staged-diff-check.stdout.txt

@@ -1,0 +1,75 @@
+{
+  "state": "PASS",
+  "scope": "Actual clean post-maintenance HEAD/tree readback before archiving this result. The following archive commit will advance HEAD; current Git remains authoritative.",
+  "time_utc": "2026-11-07T04:47:40.154384+00:00",
+  "observed_integration_HEAD": "50ac96d225b4d2da277dbb56e9d19ee4f6d1f67e",
+  "observed_integration_tree": "26b34805aba1d6255d9a14d5e6c69efc77269724",
+  "integration_clean": true,
+  "source_head": "1bb1ac27296fdddb26f6e23f18d294706138245c",
+  "source_tree": "ea6ce010cd3395d268b96b4028946a94a908b428",
+  "source_clean": true,
+  "incoming_files_preserved": 587,
+  "incoming_bytes": 16822716,
+  "incoming_preflight_files": 106,
+  "incoming_final_measurement_files": 481,
+  "physical_source_and_INT_SHA_mode_check_reused": {
+    "path": ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/after-merge-incoming-audit.json",
+    "sha256": "aba36176d703d56734c050c09bdbb4a4cc2cf604955436d5c5dce933a9acdec1",
+    "reason": "No incoming archive path was changed after the passed checkout audit; the maintenance commit has only three modified documentation paths plus separately added integration/coordination records. Do not repeat frozen source/worker/runtime checks."
+  },
+  "old_INT_modified_paths": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md"
+  ],
+  "product_entries_preserved": true,
+  "other_old_INT_entries_preserved": 29544,
+  "protected_issue_bytes": [
+    {
+      "path": ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md",
+      "sha256": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+      "unchanged_since_INT_start": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md",
+      "sha256": "8137c7cdd27330cf794c66bbb7d31e9f8dac81f6a4b643870a60b939cdf47aa5",
+      "unchanged_since_INT_start": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/issues/55-authorized-seatbelt-command.md",
+      "sha256": "c32aa5e4378abc505b8c6fb3df45033087535b6e45137952c722dd636a73f5c1",
+      "unchanged_since_INT_start": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/issues/73-window-and-quit.md",
+      "sha256": "91214a815475083b0c8a93eb2fef563bacf01e7e025f12df805ef367f8a224ac",
+      "unchanged_since_INT_start": true
+    },
+    {
+      "path": ".scratch/durio-macos-v1/issues/74-tier-a-development-build.md",
+      "sha256": "f363c3f3081837cf77bf7461f6ce045430359dc85e5cdbd3673abf1540bd0301",
+      "unchanged_since_INT_start": true
+    }
+  ],
+  "root_coordination_file_separate_from_incoming": ".scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md",
+  "ordinary_maintenance_hook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md",
+        ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/README.md"
+      ]
+    },
+    "checks": "documents only"
+  },
+  "INT_ignored_metadata_before_after_equal": true,
+  "no_Cargo_full_fixture_native_execution": true,
+  "no_worker_runtime_target_cache_access": true
+}

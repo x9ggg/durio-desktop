@@ -1,0 +1,81 @@
+{
+  "argv": [
+    "git",
+    "commit",
+    "--no-gpg-sign",
+    "--file",
+    "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-merge61-final-20261107-vo4idklb/maintenance-message.txt"
+  ],
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "exit_code": 0,
+  "started_at": 1794026782.571733,
+  "finished_at": 1794026783.5908391,
+  "stdout_sha256": "aa9443231a66c50942f9be6b4b0f895a46b11f3638dd3c17b58c3b1fd67f590f",
+  "stderr_sha256": "4faf820413bb8c7a3e198d354b1bbdb413a027f459f155ef15a89cb48dce9161",
+  "pre_head": "d1a0d4d2648f52e0620ff954b8fc5d942e4bfdcf",
+  "post_head": "50ac96d225b4d2da277dbb56e9d19ee4f6d1f67e",
+  "staged_tree": "26b34805aba1d6255d9a14d5e6c69efc77269724",
+  "actual_tree": "26b34805aba1d6255d9a14d5e6c69efc77269724",
+  "staged_paths": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/README.md",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/after-merge-incoming-audit.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/audit.py",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/before-incoming-audit.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/business-check.py",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/business-review.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/coordination-copy.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-check.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-check.stderr.txt",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-check.stdout.txt",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-format.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-format.stderr.txt",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/documents-format.stdout.txt",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/function-applicability.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/function-check.py",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/measurements-audit.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-archive.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-archive.stderr.txt",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-archive.stdout.txt",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-commit.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-commit.stderr.txt",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/merge-commit.stdout.txt",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/staged-diff-check.json",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/staged-diff-check.stderr.txt",
+    ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/staged-diff-check.stdout.txt",
+    ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md"
+  ],
+  "metadata_before": {
+    "node_modules/.modules.yaml": "70ba6d7b71ed46908d313f8e83a1dddefaf7017d91d739d54aa9c8191c32a06b",
+    "node_modules/.pnpm-workspace-state-v1.json": "a5d845bf0edaeb93fee06e6c95a207c8b3adbd3e3360a113695f42777cb38664",
+    "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+  },
+  "metadata_after": {
+    "node_modules/.modules.yaml": "70ba6d7b71ed46908d313f8e83a1dddefaf7017d91d739d54aa9c8191c32a06b",
+    "node_modules/.pnpm-workspace-state-v1.json": "a5d845bf0edaeb93fee06e6c95a207c8b3adbd3e3360a113695f42777cb38664",
+    "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+  },
+  "source_head": "1bb1ac27296fdddb26f6e23f18d294706138245c",
+  "source_clean": true,
+  "active_hook_result": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md",
+        ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/README.md"
+      ]
+    },
+    "checks": "documents only"
+  }
+}

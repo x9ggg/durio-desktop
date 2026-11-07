@@ -57,3 +57,5 @@
 本轮不运行 Cargo／full／fixtures／native；复用适用的来源检查。INT 三份 ignored 依赖 metadata 仅作提交前后读回，不能替代完整依赖闭包证明。未复制 runtime、改依赖、访问共享 target/cache、清理来源、push、合 main、写 GitHub，也未执行真实 Provider／Keychain／签名／TCC／默认数据操作。
 
 另按 root 提供的协调状态新增[项目内接续入口](../../deliveries/p1-coordinator/coordination-20261107.md)，单列为协调维护文件，不改变来源 587 incoming 计数。它记录授权、分支和资源归属，不是验收结果；184 为 73 上一轮 GREEN，当前为 185 输入正在修 Tool 结果消费者／Job watcher，仍由 73 持续独占 Rust/native。归档合并身份已改为实际 `d1a0d4d2`，后续维护 HEAD 通过实际回读取得，不在文档中预知自身提交。[复制来源及修改范围](coordination-copy.json)
+
+维护提交实际为 `50ac96d225b4d2da277dbb56e9d19ee4f6d1f67e`，tree `26b34805aba1d6255d9a14d5e6c69efc77269724`，正常 hook **PASS／exit 0，仅检查三个受维护 Markdown**，INT 三份 ignored 依赖 metadata 前后相同。提交后工作区及来源均 clean；该实际回读在归档自身回执之前取得，不预知后续归档提交 HEAD。[维护提交回执](maintenance-commit.json) · [hook stdout](maintenance-commit.stdout.txt) · [hook stderr](maintenance-commit.stderr.txt) · [实际回读与原件保留](final-incoming-audit.json)
