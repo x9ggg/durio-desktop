@@ -1,0 +1,12 @@
+{
+  "removedObjects": 16,
+  "selectedAllocatedBytes": 206880768,
+  "binarySha256After": "8c96aa330bbc6192eedca0d05bfbf6a903885e7e09adac0e4c5bd861c077daf1",
+  "parentEntriesObservedAfter": 4588,
+  "parentNlinkObservedAfter": 4590,
+  "parentEntriesInferredBefore": 4604,
+  "parentNlinkInferredBefore": 4606,
+  "parentNlinkDeltaInferred": -16,
+  "originalRangeAndProtectionChecks": "release-linked-temp.py succeeded before the outer nlink assertion. Its return requires all outside-scope metadata and protected SHA256 values to match; stdout was captured but not saved by the outer wrapper after its failed equality assumption.",
+  "outerWrapperError": "AssertionError from expecting no APFS directory link-count change; before nlink observation was not persisted. The reported before value is inferred from direct entries plus the exact removed paths."
+}

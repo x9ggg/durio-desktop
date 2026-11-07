@@ -1,0 +1,3 @@
+DUPLICATE score=0.90
+  apps/desktop/src-tauri/src/store/batches.rs:102-110
+  apps/desktop/src-tauri/src/store/batches.rs:113-121

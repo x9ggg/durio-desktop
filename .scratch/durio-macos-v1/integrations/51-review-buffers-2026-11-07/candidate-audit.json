@@ -1,0 +1,184 @@
+{
+  "phase": "candidate",
+  "integrationParent": "2216ed4d2fea3c5681a7ead480e4d647a6c40def",
+  "integrationParentTree": "e852eec4e077715a5b97a902a7fe581a8f4e567c",
+  "sourceParent": "6c3bd019522f6b64e64889137ddebb6c0aa8d4ce",
+  "sourceParentTree": "c143719a9364cd2d1d34d30a270bc286b7c164e1",
+  "commonBase": "5206e138e32ebe7374cbe41f6d8dd7e7a9b103ec",
+  "productHead": "51298c75e1afb4eb438a7e4a5754d8d4554f68b9",
+  "productTree": "2c09455553cb1815cc11898178d300034728fb77",
+  "initialProduct": "12face33b36b69d2ce7449d6bd435d62522ba4f2",
+  "initialArchive": "a6ade961e1d3cef0eaae6804ae6efd0e25c5750b",
+  "integrationParentChangedPaths": 27,
+  "sourceChangedPaths": 900,
+  "sourceProductChangedPaths": 37,
+  "wholeProductEntriesVerifiedInWorktree": 373,
+  "productPathsAndSHAs256": "2d7047b9b5c6a46560038549942c6c3d03171d29894b07c204a1d5614550da60",
+  "archive": {
+    "filesChecked": 861,
+    "fileModes": {
+      "0644": 719,
+      "0600": 141,
+      "0700": 1
+    },
+    "fileModesRestored": 0,
+    "directoriesChecked": 116,
+    "directoryModes": {
+      "0755": 82,
+      "0700": 34
+    },
+    "directoryModesRestored": 0
+  },
+  "protectedAcceptancePaths": [
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md",
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md",
+    "docs/acceptance/stages/p1.md"
+  ],
+  "acceptanceTableIdenticalToIntegrationParent": true,
+  "maintainedTicketStates": {
+    "51": "open",
+    "73": "open"
+  },
+  "mergeOnlyChangedPaths": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/README.md",
+    ".scratch/durio-macos-v1/issues/51-buffer-and-external-changes.md",
+    ".scratch/durio-macos-v1/issues/73-window-and-quit.md"
+  ],
+  "normalHook3": {
+    "bindingSHA256": "843d54e50d5100b9341ccabd6123424fa9aff4be49a257ca094c9e1dfc301467",
+    "rawArtifacts": {
+      "stdout.txt": "e7011823db2d7ec78b54d1aa883ab31f5720fe1e16d8cda7181135cdd67e78d2",
+      "stderr.txt": "5e5a56e213a81ce0c7676af7cbc1c03e3f2a350e20fa96b0b9e7a36bd4fa92ee"
+    },
+    "rustSuitesSummed": 23,
+    "statusAfterProductCommit": [
+      "## codex/p1-review-fix51-buffers",
+      "?? .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/",
+      "?? .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/"
+    ],
+    "firstStaticAuditAttempt": "The initial check assumed a completely clean post-product status. Recorded status has only two untracked evidence directories, later committed by the source archive. This is a static audit assumption corrected on recheck.",
+    "actualArtifactsRecordedWithoutQ1AccountLiteral": 21,
+    "rust": {
+      "passed": 1026,
+      "failed": 0,
+      "ignored": 25
+    },
+    "desktop": 404,
+    "gateway": 48,
+    "fixtures": 130
+  },
+  "receiptChecks": {
+    "red-1": {
+      "verdict": "TEST_FAILED",
+      "exitCode": 101,
+      "recordedTestStates": {
+        "failed": 1
+      },
+      "rawArtifacts": 3,
+      "inputCount": 270,
+      "inputsComparedToFinalProduct": 0
+    },
+    "green-1": {
+      "verdict": "COMPILE_ERROR",
+      "exitCode": 101,
+      "recordedTestStates": {},
+      "rawArtifacts": 3,
+      "inputCount": 271,
+      "inputsComparedToFinalProduct": 0
+    },
+    "green-2": {
+      "verdict": "PASS",
+      "exitCode": 0,
+      "recordedTestStates": {
+        "passed": 11
+      },
+      "rawArtifacts": 3,
+      "inputCount": 271,
+      "inputsComparedToFinalProduct": 0
+    },
+    "rebound/coverage-run-1": {
+      "verdict": "PASS",
+      "exitCode": 0,
+      "recordedTestStates": {
+        "passed": 59,
+        "skipped": 1
+      },
+      "rawArtifacts": 3,
+      "inputCount": 271,
+      "inputsComparedToFinalProduct": 270
+    },
+    "rebound/mutation-green-1": {
+      "verdict": "PASS",
+      "exitCode": 0,
+      "recordedTestStates": {
+        "passed": 1
+      },
+      "rawArtifacts": 3,
+      "inputCount": 271,
+      "inputsComparedToFinalProduct": 270
+    },
+    "rebound/mutation-mutant-1": {
+      "verdict": "TEST_FAILED",
+      "exitCode": 101,
+      "recordedTestStates": {
+        "failed": 1
+      },
+      "rawArtifacts": 3,
+      "inputCount": 271,
+      "inputsComparedToFinalProduct": 0
+    },
+    "protocol-coverage-1": {
+      "verdict": "PASS",
+      "exitCode": 0,
+      "recordedTestStates": {},
+      "rawArtifacts": 3,
+      "inputCount": 14,
+      "inputsComparedToFinalProduct": 14
+    }
+  },
+  "coverageBinding": {
+    "desktopTestSHA256": "b73f2e356fa72b29e9664dfe87344fe28e51a3391dcaf724cd2cfad22fbdbcf6",
+    "q1AccountLiteral": false,
+    "runtimeFunctions": {
+      "changedFunctions": 41,
+      "maxCRAP": 8.011,
+      "atOrAboveTen": []
+    }
+  },
+  "mutationBinding": {
+    "verdict": "KILLED",
+    "killedBy": [
+      "run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured"
+    ],
+    "binarySHAs256RecordedWithoutQ1AccountLiteral": {
+      "mutation-green-1": "1461e91e8c987683229b1010540bff18e76b62ddb8fde9d88d7fa8fbb704aba0",
+      "mutation-mutant-1": "c4e5ed281efa71dfab6e17d8c621b5ea6aed091c8d014ea5fd2339e096fbcc0e"
+    }
+  },
+  "q2": {
+    "productBoundByPriorReadOnlyAudit": "51298c75e1afb4eb438a7e4a5754d8d4554f68b9",
+    "guardFreeBytes": 4100235264,
+    "bundleStarted": false,
+    "markerEnabled": false,
+    "rawArchiveOnlyRechecked": true
+  },
+  "docsRuntime": {
+    "method": "clonefile(2), no fallback, isolated paths",
+    "nodeSHA256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+    "prettierVersion": "3.9.10",
+    "prettierFiles": 57,
+    "prettierEntriesSHA256": "0d1d6fa67a2fff1615d8facaa727f9d0c03a5c757bd4a86995e6a2b24ffc0756"
+  },
+  "supersededStaticAuditAttempts": [
+    {
+      "correction": "The ordinary product commit was followed by two untracked evidence directories. The source archive committed both later. Product and source identities are checked separately.",
+      "stderr": "Traceback (most recent call last):\n  File \"/private/tmp/d51merge.Lx5HIz/audit.py\", line 212, in <module>\n    assert (hook / 'status-after.txt').read_text().strip() == ''\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+    },
+    {
+      "correction": "The receipt parser normalizes Rust ignored to skipped. The original Cargo summary records one ignored and the archive preserves both representations.",
+      "stderr": "Traceback (most recent call last):\n  File \"/private/tmp/d51merge.Lx5HIz/audit.py\", line 248, in <module>\n    assert audit['receiptChecks']['rebound/coverage-run-1']['recordedTestStates'] == {'passed': 59, 'ignored': 1}\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+    }
+  ]
+}

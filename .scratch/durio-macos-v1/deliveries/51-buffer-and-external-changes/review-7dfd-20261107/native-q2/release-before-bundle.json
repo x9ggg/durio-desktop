@@ -1,0 +1,39 @@
+{
+  "freeBytes": 4099342336,
+  "paths": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+    "/private/tmp/d51n.v80mgfyy",
+    "/private/tmp/d51q2"
+  ],
+  "handles": [],
+  "processes": [],
+  "bundleStarted": false,
+  "markerEnabled": false,
+  "bundleGuardRefused": {
+    "compilerProcesses": [],
+    "freeBytes": 4100235264,
+    "lsofStderr": "",
+    "targetHandles": []
+  },
+  "inventoryReadOnly": {
+    "q2-guard": {
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop_native51q2-fe6f5cd4a7eff5e3",
+      "count": 16,
+      "allocatedBytes": 212209664,
+      "nlinks": [
+        1
+      ]
+    },
+    "rebound-mutant": {
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-b959a74dbc7cfee6",
+      "count": 16,
+      "allocatedBytes": 205987840,
+      "nlinks": [
+        1
+      ]
+    }
+  },
+  "sourceBindingSha256": "82a369b0212d3ac3c638798c09bd09f5d605fd6f62f263e973c6b60b63f810ae",
+  "guardBindingSha256": "27c8ea822ecdf6c4290a81fe66c647edb9a19b20074a13816bf945cfcac483b5",
+  "runtimeBindingSha256": "a0c88774b1c472dad79a22b05aa60f48f8e1852674c0d82cf10fab37b2aa303a"
+}

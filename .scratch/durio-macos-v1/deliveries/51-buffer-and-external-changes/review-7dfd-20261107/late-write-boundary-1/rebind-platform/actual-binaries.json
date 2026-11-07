@@ -1,0 +1,22 @@
+{
+  "hook2Desktop": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-b959a74dbc7cfee6",
+    "sha256": "2fa82ab1cecc3761864d2f5906ba9ba9f40dab31a081db0f826e8cb13efb9bb3",
+    "containsExactQ1AccountLiteral": true
+  },
+  "reboundWorkspaceRoots": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/workspace_roots-ae4ee13d4d581e66",
+    "sha256": "7ffa6353f236a294d7dd825b5fbdd5085bb8e6dd62ad7c0a8fe21ce8799a1dcf",
+    "containsExactQ1AccountLiteral": false
+  },
+  "narrowCoverageDesktop": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-549367a5615023d4",
+    "sha256": "8953a092b09a6eb1716dc22b875e4ffa479d30d52269e7921fd82c2ecd7f500e",
+    "containsExactQ1AccountLiteral": true
+  },
+  "q1GuardReference": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop_native51-f9c29b556f770999",
+    "sha256": "6dca12f3bbd8b3687f70161d9b96e6545d9536834cd913221906b0e40798aeb3",
+    "containsExactQ1AccountLiteral": true
+  }
+}

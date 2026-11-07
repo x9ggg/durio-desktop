@@ -103,3 +103,53 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 74 资源修复由 fresh merger 整合至 `60db17958cb9b65e3e9a4490fd3212e85e35c84e`，见[整合报告](../../integrations/74-review-assets-2026-11-07/README.md)。全产品检查为 402／48／130／Rust982 pass、25 ignored；该结果按产品身份复用，不算 74 Host 或 Tier A 通过。
 
 63 的 10 项新回归与受影响控制已转绿，质量测量后进入普通 hook；首轮因私有树缺 Codex sidecar 在 fixtures 121/130 失败，补齐固定缓存后重试，原失败保留。新发现搜索权限祖先 0111 的兼容回归另行补真实测试与最小修复，不能因前次GREEN/普通hook通过而遗漏。64 的 10 RED/1正控已核对，静态修复GREEN待窗口；51/73已开始独立Node与真实入口准备。Rust窗口仍唯一且按实际释放调度。
+
+## 当前推进更正：三个修复组已整合，三个正在实施
+
+INT `5206e138e32ebe7374cbe41f6d8dd7e7a9b103ec`（产品 `aca3edff`，M37／协议11）已串行整合74资源、53/62/63恢复、59/64/65/66终端服务，均保留open待受影响复审。首批完整检查已至Rust1008 pass/25ignored，其他层402/48/130。当前51/73处理实时缓冲和M38最终退出proof，70处理凭证／redirect及M39，67/68处理Verification；尚待57/61最终对象派发与75时间相同的计价。74 Host、76真实候选授权仍未完成。
+
+51/73首次完整修复已提交但发现更晚的真实live编辑窗口：首probe clean，lease/基线await期间新脏，旧产品仍写出。已取得实际业务RED，继续最小收口；q1未启动，不作为GUI通过。先保留早期Save & Continue在基线前，并覆盖耗时授权及后续暂停等真实等待；不能将用户保存误归属为Agent改动。
+
+新的空间回收仅针对已整合73私有缓存：`cache-native73-incremental-20261107-1`的246个无外部硬链接缓存（1126668728逻辑字节，12481范围外元数据/1290保护SHA不变）；`cache-native73-final-objects-20261107-1`的1427个单链接.rcgu.o（1384142608逻辑字节，11054范围外元数据/1290保护SHA不变）。shared target、全部binary、原生包、profile、原件与外部硬链接保持。卷free变化不当作净回收量。
+
+67实际短Rust窗口已自然完成并释放（7RED/4正控），51/73当前持唯一Rust窗口补late-write；70/67静态实现。没有GUI运行实例或签名/真实Provider/Keychain/TCC动作。
+
+## 后续定向结果与待整合项
+
+51/73 的 late-write `green-2` 已有 11 项实际入口通过，涵盖首答 clean 后基线等待中的新编辑、Save 后基线重新捕获、晚 Pause/Stop、既有批次与先前副作用保留，以及真实 deferred-FK COMMIT 失败不封存也不交出。[root 核对](review-7dfd-20261107/root-51-late-green-audit.json)确认三份回执、九份原始产物及各次输入稳定，绿色 271 输入与核对时源码一致。首次 GREEN 是协议符号编译错误，协议输入与后次相同，但 `run_manager/files.rs` 有不同字节；不能把两次全源说成相同。核对脚本首次误作全源相等断言、在写文件前停止，已在新核对中如实说明。该核对不是新的测试运行或最终独立评审。
+
+51/73 继续持唯一 Rust 窗口完成受影响质量与普通 hook，再冻结 q2 新产品。q1 没有启动；q2 方案固定 `/private/tmp/d51q2`、`app.durio.t51q2`，待新 source/runtime/built binding 及 guard 核对后执行原生补验，不能用旧包证明晚写入修复。
+
+67/68 来源 `codex/p1-review-fix67-verification`（HEAD `5206e138`）已保存 7 条真实 RED、4 项同 pin 正控和 85 项实际 LLVM GREEN；随后仅两个结果率查询文件改变，最终三项定向与动态 CRAP、Rust 单点变异、普通 hook 仍待窗口。入口是其树中 `deliveries/67-68-review-evidence-2026-11-07/RESULT.md`（相对 `.scratch/durio-macos-v1/`），不能以已有 85 项替代后来受影响的检查。
+
+70 来源 `codex/p1-review-fix70-send`（HEAD `5d049b58`）保留最初业务 RED、编译失败和首次 GREEN 的事务约束失败；执行者已得到七项通过及事务修复后的一项重试通过。Node 73 项、前端 CRAP 至多 7，Node 变异一项 K 与一项等价存活；后续须在 M38 固定来源上接入 M39、生成协议、完成受影响 Rust/LLVM/变异及普通 hook。它与 67 当前均不使用 Rust/shared target；最终结果以来源 `deliveries/70-model-send-policy/review-7dfd-20261107/LOG.md` 为入口。
+
+67 的 [root 核对](review-7dfd-20261107/root-67-green-audit.json)已独立验证 5 份回执/15 份原始产物，各次输入稳定。用私有临时 index 从固定 pin 加保存的 fixture patch 重建 200 项 RED 输入全部一致，RED 与四项正控输入相同；85 项绿色到当前仅上述两个结果率文件不同。未重跑检查，未修改实际 index 或产品工作树。57/61 与 75 的待分配依赖入口整理在 [NEXT-REPAIRS](review-7dfd-20261107/NEXT-REPAIRS.md)，仍未开工。
+
+51 在当前窗口回收自己的 q1 已完成链接产物对应的 32 个专属 `.rcgu.o`；逐项 uid、nlink=1、构建时间窗及路径前缀已核。其 `late-write-boundary-1/reclaim-q1/{before,after}.json` 记录范围外 19156 条元数据摘要和 435 个保护 SHA 不变，App/guard/binary/Node/源码/资源保留。卷可用观测由 4303060992 到 4661096448 字节，不将差值当成净回收量；后续构建仍须 fresh 守卫。
+
+## q1 平台产物串用与检查适用性
+
+51 late-write 的普通 hook-1 在新测试 Clippy 写法失败，等价调整后 hook-2 的 desktop 894 项通过，但 platform `the_account_home_is_used_even_when_home_points_elsewhere` 实际读到 `/private/tmp/d51q1/account-home`，应为系统账户路径。当前产品 `crates/platform/src/macos.rs` 没有该壳覆盖、Git 零差异；共享 target 沿用了旧 q1 同包名的平台产物。该 hook 为失败，不把前面的 894 当成最终普通产品组合通过。
+
+51 在自己树对平台源及相关测试仅更新 mtime，前后字节核对，重建后先核真实账户正控再走正常完整 hook；不清其他组 target。q2 测试壳将 Host、合成账户平台及依赖平台的测试壳库使用专属 Cargo 包身份，完整记录依赖别名、锁文件与 shell patch。实际邻接 Supervisor 仍绑定正确普通产品来源。最终验收前须核对实际链接产物，而非从 receipt 的源码摘要推定缓存正确。
+
+67 的首插桩日志确实打印从其自己的树编译 platform/protocol/supervisor，成功轮复用同一私有 workspace wrapper，只有 desktop 重编；这与普通 hook 缓存串用的情况不同。但没有保存直接 `--extern` 平台库绑定，执行者也无法完全排除。下一窗口将记录实际平台编译来源、桌面及 Supervisor 的 `--extern` 文件/SHA，再重取受影响 85 项 LLVM（包含最后结果率改动，若目标已在其中不另重复三项）。旧材料继续保留并单列适用性。70 原本就等待 M38/M39 的最终组合检查，也须核定普通平台来源；不为此抢窗口或机械重跑全部历史 RED。
+
+51 的 `rebind-platform/actual-binaries.json` 随后确认 hook-2 desktop 和窄 LLVM 的实际二进制都含 q1 账户字串，相关历史覆盖不作最终组合证明。重编后的账户路径正控通过；普通 hook-3 完整通过并提交产品 `51298c75e1afb4eb438a7e4a5754d8d4554f68b9`（tree `2c09455553cb1815cc11898178d300034728fb77`）：Rust 1026 passed／25 ignored。20 个实际测试目标及 Supervisor 均已记录 SHA、无 q1 字串。
+
+该正确产品的补证在 `late-write-boundary-1/rebound/`：59 passed／1 既有 ignored；实际桌面 SHA `b73f2e356fa72b29e9664dfe87344fe28e51a3391dcaf724cd2cfad22fbdbcf6` 无 q1 字串。41 个变化 runtime 函数 CRAP 最高约 8.011，独立实际 gen-ts 为 3.0；窄变异的两次实际 binary 均无 q1 字串，严格比较 KILLED，源字节恢复。q2 固定从 `51298c75` 物化并以三个专属 Cargo 包身份构建，尚未启动。原生补验和最终整合仍待完成。
+
+51 另回收本轮 hook-3 成功链接的 16 个单链接 `.rcgu.o`。首范围外断言失败，后只读核定为 APFS 父目录 `debug/deps` 的 nlink 4425→4409；按恰好 16 次 unlink 的差值重算，19173 条范围外元数据摘要恢复到冻结值，26 个保护 SHA 相同。`reclaim-hook-3/before.json`、`after-recheck.json` 及原 stderr 均保留，没有为重算追加删除；随后恢复原窗口。
+
+70 已在自树从原 WIP 原字节备份出发，普通快进到固定 51 产品并三方重放；仅解决 M38/M39 及升级夹具逆转冲突，M1–M38 与 `51298c75` 完全一致。其预组合 Node 73 项通过，仍待正确平台来源绑定及最终 Rust/质量/hook。最新 INT 此时只有协调档案变化，未将 51 产品提前记作已整合或已接受。
+
+## q2 打包前停点与 67 最终窗口
+
+51 已提交干净阶段来源 `6c3bd019522f6b64e64889137ddebb6c0aa8d4ce`，tree `c143719a9364cd2d1d34d30a270bc286b7c164e1`，产品为 `51298c75`。q2 的实际 Rust guard 4/4、launcher 假文件 3/3、类型/Vite 检查通过；root [打包前核对](review-7dfd-20261107/root-51-q2-prebundle-audit.json)验证 328 原始 Git 源、9 处壳差异、17 raw、98 前端资产、实际 guard 二进制、Node 与 Pi 两包共 2131 文件摘要。包尚未产生，marker disabled，没有 GUI 启动；这不算原生验收或 Tier A。
+
+q2 打包前的 fresh 空间 4100235264 字节小于 4 GiB，守卫在生成 `bundle.plan` 之前拒绝；只需未来在新窗口运行 `native-q2/build.py bundle 2` 接续打包，不重跑已完成 guard。原拒绝和 release 在来源 `native-q2/release-before-bundle.json`。维护阶段只回收本轮 q2 guard 与正确平台 mutant 各 16 个已链接、自有单链接临时对象；19227 条范围外摘要、439 个保护 SHA 均不变，父目录 nlink 明确按 32 次 unlink 记录。维护后正式释放，未运行 Rust/bundle/native。
+
+11:28:26 UTC，root fresh 核 free 4519825408 字节、无相应进程和 shared/q1/q2 句柄后，将[唯一持续 Rust 窗口](review-7dfd-20261107/rust-window-67-final-20261107.json)交给 67：最终组合的覆盖、窄变异和普通 hook。本轮 67 已静态快进到 `51298c75` 后重放自己的 15 产品路径，无冲突，组合 tree `d424d26a4c988ca6fcbcd47e21d8a9c92d0def15`；51 M38／协议／写入模块字节保持。51 现只保留 q2 静态接续，70 亦不使用 Rust；67 释放后优先续 q2 打包。
+
+已验证的 51 产品可由 fresh merger 先作本地代码整合，但 51／73 保持 open；原生补验、受影响独立复审与技术关闭不能提前记成完成。

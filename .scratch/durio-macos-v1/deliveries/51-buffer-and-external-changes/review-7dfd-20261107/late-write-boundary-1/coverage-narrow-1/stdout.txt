@@ -1,0 +1,9 @@
+
+running 4 tests
+test run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed ... ok
+test run_manager::tests::controls::a_stop_before_dispatch_keeps_every_tool_from_being_handed_over ... ok
+test run_manager::tests::files::a_late_save_and_continue_is_in_the_first_batch_baseline ... ok
+test run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 911 filtered out; finished in 7.56s
+

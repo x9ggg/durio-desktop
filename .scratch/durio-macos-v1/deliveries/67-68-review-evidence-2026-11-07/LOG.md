@@ -26,3 +26,5 @@
 - 组合后运行 3 项实际窄变异基线，将 `counts.skipped > 0` 改为 `> 1` 后重新实际编译。Required 提升回归给出目标断言，[比较 KILLED](raw/mutant-skip-compare.json)，恢复产品源并逐字节核对暂存 tree。位点仅为该 Rust 运算符，Node 变异原件另列。
 - 普通本地产品提交的 hook PASS，创建 `3febaaadfcb3d71f1766295cd732d5d9be2c9945`，产品 tree 与先前暂存身份一致。[原始 gate 汇总](raw/product-hook-result.json) 含 Desktop 404、Gateway 48、脚本 130、Rust 1033 通过和 25 ignored。平台 Workspace 根测试 11 通过、1 ignored，[实际普通构建绑定](raw/hook-platform-binding.json) 核对桌面与监督器。普通提交后的 zsh 保留变量和首个 Python 读回错误均单列；按原环境读回产物与 gate，无需重跑。
 - 依次仅释放本轮已链接且单链接的 32、16、54 个 Mach-O 临时对象；每轮核对 inode／uid／时间窗／空句柄、范围外元数据及保护 SHA。普通 hook 初次候选扫描误用提交时间作为结束上界，筛出 0 个对象且未动任何文件；以原始 hook 产物 mtime 重核后才操作。保留实际二进制、平台库、profile 和原始回执。[资源释放原件](raw/final-rust-window-release.txt)。
+- 协调者另授只维护窗口。只释放独立插桩 `coverage-2` 的 16 个确证已链接、单链接 Mach-O 临时对象（206,880,768 B）；实际旧二进制 SHA 仍一致。底层清理脚本通过范围外元数据和保护 SHA 核对。外层误要求父目录 nlink 恒等，输出回执未落盘；实测清理后 4588 项、nlink 4590，根据精确移除项数推导前值 4606，差 −16。以 [维护回读](raw/old-coverage-temp-object-release.json) 单列此证据缺口。共享维护窗释放，无 Rust 运行。
+- 合入固定 INT 档案 `0f0e1d95cf9ebe92d4ae667ee737dc145328c02c`。本地合入保持产品文件与 `3febaaad` 逐字节相同；维护票据和归档走普通文档 hook。后续由 fresh merger 整合、复审，票 67／68 继续 open。

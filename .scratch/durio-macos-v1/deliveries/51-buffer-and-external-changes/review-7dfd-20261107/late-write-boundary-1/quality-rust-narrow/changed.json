@@ -1,0 +1,506 @@
+[
+  {
+    "name": "typescript",
+    "namespace": "durio_protocol",
+    "complexity": 3,
+    "coverage": 0.0,
+    "crap": 12.0,
+    "path": "crates/protocol/src/lib.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "c552591ef2af357f5e72d6171ac8e20bf1516c5dadaf10377c14492285268d0a"
+    ]
+  },
+  {
+    "name": "drafted",
+    "namespace": "durio_desktop::store::buffers::CoreStore",
+    "complexity": 7,
+    "coverage": 57.6923,
+    "crap": 10.7107,
+    "path": "apps/desktop/src-tauri/src/store/buffers.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "4bb9fdfd33b3e636ab20de9665cd1ccd6907f349527510c7722d7ae176dddbdf"
+    ]
+  },
+  {
+    "name": "run_tool",
+    "namespace": "durio_desktop::run_manager::RunManager",
+    "complexity": 8,
+    "coverage": 88.8889,
+    "crap": 8.0878,
+    "path": "apps/desktop/src-tauri/src/run_manager.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "38eacced2bd912d9e119aff031da316aa3375703c57659278cb7e7ce184790c3"
+    ]
+  },
+  {
+    "name": "plan_file_handoff",
+    "namespace": "durio_desktop::run_manager::files::write::RunManager",
+    "complexity": 8,
+    "coverage": 95.2381,
+    "crap": 8.0069,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "789c45a57d93696d67d4a2e3675a178fa7a961a5c79175cfeaf08fa498e68982"
+    ]
+  },
+  {
+    "name": "prepare_tool",
+    "namespace": "durio_desktop::run_manager::RunManager",
+    "complexity": 8,
+    "coverage": 100.0,
+    "crap": 8.0,
+    "path": "apps/desktop/src-tauri/src/run_manager.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "26ab21e4f093a92582a83a0bf315e335e14b4cdc43c0fd8077db59abdb6169ff"
+    ]
+  },
+  {
+    "name": "capture_file_baseline",
+    "namespace": "durio_desktop::run_manager::files::write::RunManager",
+    "complexity": 4,
+    "coverage": 40.625,
+    "crap": 7.3491,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "ee31e2fea27930af6136a87aacef9bde717ec358fc0b1227ad1a784faa1251fb"
+    ]
+  },
+  {
+    "name": "seal_baseline",
+    "namespace": "durio_desktop::store::batches::CoreStore",
+    "complexity": 7,
+    "coverage": 94.1176,
+    "crap": 7.01,
+    "path": "apps/desktop/src-tauri/src/store/batches.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "3e1e7c742c62f24eaa15acaf6730bee92aaad2922353b49bff590dd8ab9acacb"
+    ]
+  },
+  {
+    "name": "recheck_overwrite",
+    "namespace": "durio_desktop::buffers::Buffers",
+    "complexity": 7,
+    "coverage": 96.6667,
+    "crap": 7.0018,
+    "path": "apps/desktop/src-tauri/src/buffers.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "2b957fe6977e6bcd4ebc975bd29f87b88c12ab92ee89871e2edf712e5b006d78"
+    ]
+  },
+  {
+    "name": "write_slot",
+    "namespace": "durio_desktop::run_manager::RunManager",
+    "complexity": 6,
+    "coverage": 93.75,
+    "crap": 6.0088,
+    "path": "apps/desktop/src-tauri/src/run_manager.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "65790f33ca79c48313161aa2a162c83cc455ba9b2e71482b4563ee4104382dc6"
+    ]
+  },
+  {
+    "name": "try_file_write",
+    "namespace": "durio_desktop::run_manager::files::write::RunManager",
+    "complexity": 6,
+    "coverage": 100.0,
+    "crap": 6.0,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "4f77b983df369589931bac05f737b1393da2edeba5774cdce60be22ae2ef8acb"
+    ]
+  },
+  {
+    "name": "open_batch",
+    "namespace": "durio_desktop::run_manager::RunManager",
+    "complexity": 5,
+    "coverage": 79.4872,
+    "crap": 5.2158,
+    "path": "apps/desktop/src-tauri/src/run_manager.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "8675871115e89446fa88c691143c7f3a0b5edfd23b91d7911e576bbbc8eb1940"
+    ]
+  },
+  {
+    "name": "dispatch_file",
+    "namespace": "durio_desktop::run_manager::files::write::RunManager",
+    "complexity": 5,
+    "coverage": 87.5,
+    "crap": 5.0488,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "01bfaf70b9a34ff673c920dca44e4370261d4704dc03968c6d96b1e8a961f504"
+    ]
+  },
+  {
+    "name": "matches",
+    "namespace": "durio_desktop::buffers::live::PendingProbe",
+    "complexity": 5,
+    "coverage": 90.9091,
+    "crap": 5.0188,
+    "path": "apps/desktop/src-tauri/src/buffers/live.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "8b38220125ca62e5ee559080c27af3f96cab60772ee32c3729deda64f5f24d55"
+    ]
+  },
+  {
+    "name": "ask",
+    "namespace": "durio_desktop::buffers::live::EditorProbes",
+    "complexity": 5,
+    "coverage": 91.4286,
+    "crap": 5.0157,
+    "path": "apps/desktop/src-tauri/src/buffers/live.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "4e069028fa25cb9cb8e3ea2e75d16d49c877dcfd2486d825f96d04526fa93224"
+    ]
+  },
+  {
+    "name": "file_ownership",
+    "namespace": "durio_desktop::run_manager::files::write::RunManager",
+    "complexity": 5,
+    "coverage": 95.8333,
+    "crap": 5.0018,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "3bbed84c15c55896c05d0d7d3f5a9197bb1f019096a810c4d64a590a2a1bc130"
+    ]
+  },
+  {
+    "name": "record_file_handoff",
+    "namespace": "durio_desktop::run_manager::files::write::RunManager",
+    "complexity": 4,
+    "coverage": 82.6087,
+    "crap": 4.0842,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "04e8fa96cc8dd3065b5da55ad034aad51cfeb6640ee9bad6f9c3ddf8cc343303"
+    ]
+  },
+  {
+    "name": "dispatch_after_record",
+    "namespace": "durio_desktop::run_manager::RunManager",
+    "complexity": 4,
+    "coverage": 100.0,
+    "crap": 4.0,
+    "path": "apps/desktop/src-tauri/src/run_manager.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "8409aad34b3cc71ab6b2d0231aa488d2555259e7ada11c6869f530ecd873f9da"
+    ]
+  },
+  {
+    "name": "dirty_files",
+    "namespace": "durio_desktop::buffers::Buffers",
+    "complexity": 3,
+    "coverage": 75.0,
+    "crap": 3.1406,
+    "path": "apps/desktop/src-tauri/src/buffers.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "3c0c65ef7ce802650d4a870ac8ea29556e096e6538e24367fa277c9e163f1c03"
+    ]
+  },
+  {
+    "name": "dispatch",
+    "namespace": "durio_desktop::run_manager::RunManager",
+    "complexity": 3,
+    "coverage": 91.3043,
+    "crap": 3.0059,
+    "path": "apps/desktop/src-tauri/src/run_manager.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "c262ecba15402c6e540e719094e61eee2c388dce217560977bb0932a5d2166dd"
+    ]
+  },
+  {
+    "name": "wait_for_choice",
+    "namespace": "durio_desktop::buffers::Buffers",
+    "complexity": 3,
+    "coverage": 100.0,
+    "crap": 3.0,
+    "path": "apps/desktop/src-tauri/src/buffers.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "856ec6970435791011d2f843c8b5985c5136d2ca28fef8b847555f22d9832192"
+    ]
+  },
+  {
+    "name": "prepare_file_write",
+    "namespace": "durio_desktop::run_manager::files::write::RunManager",
+    "complexity": 3,
+    "coverage": 100.0,
+    "crap": 3.0,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "ce94575d50c259da5ad3c1a7e48687fcf774ce31d62dc2e21790c5e24a804f35"
+    ]
+  },
+  {
+    "name": "drop",
+    "namespace": "durio_desktop::run_manager::files::write::Unsealed",
+    "complexity": 2,
+    "coverage": 72.7273,
+    "crap": 2.0811,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "8fdbe5e436c6ca9a973906526c492dcdbd8fd1bd247c5fd710e6904495534f6a"
+    ]
+  },
+  {
+    "name": "verify_target",
+    "namespace": "durio_desktop::run_manager::files::write::FileWrite",
+    "complexity": 2,
+    "coverage": 77.7778,
+    "crap": 2.0439,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "d9162463a8baa262aedb7a60849c4c52be6bae4c8a481c7416b0f44e4a820ff0"
+    ]
+  },
+  {
+    "name": "check_file_buffer",
+    "namespace": "durio_desktop::run_manager::files::write::RunManager",
+    "complexity": 2,
+    "coverage": 83.3333,
+    "crap": 2.0185,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "499d2f7f96b1eeedcf25a67c0f08b1aa721381ca7b8c1c1657f5f5fe32007193"
+    ]
+  },
+  {
+    "name": "gate_record_failed",
+    "namespace": "durio_desktop::buffers",
+    "complexity": 1,
+    "coverage": 0.0,
+    "crap": 2.0,
+    "path": "apps/desktop/src-tauri/src/buffers.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "93c175fd82971fb812d6ee9de342f71aa63eb5a1df52fff576ce88ac22e3697d"
+    ]
+  },
+  {
+    "name": "before_overwrite",
+    "namespace": "durio_desktop::buffers::Buffers",
+    "complexity": 1,
+    "coverage": 0.0,
+    "crap": 2.0,
+    "path": "apps/desktop/src-tauri/src/buffers.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "b1879e7fd82ed8fc2d178e0737f9a89aa0cf0512f2ec6a6e35f68bad861de3d3"
+    ]
+  },
+  {
+    "name": "capture_baseline",
+    "namespace": "durio_desktop::run_manager::RunManager",
+    "complexity": 2,
+    "coverage": 100.0,
+    "crap": 2.0,
+    "path": "apps/desktop/src-tauri/src/run_manager.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "1a9ff1555e1d52043612550a185ce57a6c263c7c25abd3ab6832721c702869e7"
+    ]
+  },
+  {
+    "name": "unrecorded",
+    "namespace": "durio_desktop::run_manager::files::write::Call",
+    "complexity": 1,
+    "coverage": 0.0,
+    "crap": 2.0,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "fa3407c30c12a7eecdb936ab60914f72ae8f32477d964dca2ca1b43a6c42d0c4"
+    ]
+  },
+  {
+    "name": "begin_file_capture",
+    "namespace": "durio_desktop::run_manager::files::write::RunManager",
+    "complexity": 2,
+    "coverage": 100.0,
+    "crap": 2.0,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "7634b007fd2d788d2f3808173c47abdbb00eb7ec236172a7e83f8eb48a4fd8ae"
+    ]
+  },
+  {
+    "name": "live_dirty_files",
+    "namespace": "durio_desktop::buffers::Buffers",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/buffers.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "89a466273303a6b09930481d607833e5c6da996a7ff0ad145901d4ec0b3d817f"
+    ]
+  },
+  {
+    "name": "batch_owner",
+    "namespace": "durio_desktop::run_manager::RunManager",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/run_manager.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "fde9824b19bb28208c62507c645d8a2e0927af698968136cf347d0073e0145dd"
+    ]
+  },
+  {
+    "name": "finish_dispatched",
+    "namespace": "durio_desktop::run_manager::RunManager",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/run_manager.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "cff82d00ce454f9a69b58ec8396a5f3d5d59eccea3972a5caba89da72b108469"
+    ]
+  },
+  {
+    "name": "refused",
+    "namespace": "durio_desktop::run_manager::files::write::Call",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "f32033f2e079c1c3328f30a6d42cda0f0403feb41155d8d2d2f383d348ab310f"
+    ]
+  },
+  {
+    "name": "run_file_write",
+    "namespace": "durio_desktop::run_manager::files::write::RunManager",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "45ddcdeb43ee1d1e6ff78aaf95f356c628b1b5837946fb495016c47c402f0d55"
+    ]
+  },
+  {
+    "name": "batch",
+    "namespace": "durio_desktop::run_manager::files::write::Unsealed",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "7f76f58b6341f5ac366404c5d5fb24f7fcbce46db323f2b82ec29ef226dfec95"
+    ]
+  },
+  {
+    "name": "record_baseline",
+    "namespace": "durio_desktop::store::batches::CoreStore",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/store/batches.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "10137fd1f1df74f6c4faba8f574683ad38659914c0fd2e34538ff5ad88dabddc"
+    ]
+  },
+  {
+    "name": "record_baseline_for_handoff",
+    "namespace": "durio_desktop::store::batches::CoreStore",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/store/batches.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "d3e25444011b55422ccf6aa0b8cb7469abe0e562e59789bd29b81916b756d17b"
+    ]
+  },
+  {
+    "name": "release_change_batches",
+    "namespace": "durio_desktop::store::batches::CoreStore",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/store/batches.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "b0684fd5b90af1ae8d6f450bc95be2f777f0f5658c5bf91289c74afb0a1e8830"
+    ]
+  },
+  {
+    "name": "release_matching",
+    "namespace": "durio_desktop::store::batches::CoreStore",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/store/batches.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "b0fe10531c92633579de991474e1a0253268ad858d2bb3b3d8f39b3503bad540"
+    ]
+  },
+  {
+    "name": "release_unsealed_capture",
+    "namespace": "durio_desktop::store::batches::CoreStore",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/store/batches.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "f9828be5af2e9b534ce11ea7faf4b295541f9c172dca14552f8ebc7ab65fdd82"
+    ]
+  },
+  {
+    "name": "mark_tool_handoff",
+    "namespace": "durio_desktop::store::tools",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/store/tools.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "287d967d010be9732e29f5b7ec05bc3afe61f8f1e14d12f5ff63ecdfdbb03995"
+    ]
+  },
+  {
+    "name": "mark_tool_handed_over",
+    "namespace": "durio_desktop::store::tools::CoreStore",
+    "complexity": 1,
+    "coverage": 100.0,
+    "crap": 1.0,
+    "path": "apps/desktop/src-tauri/src/store/tools.rs",
+    "language": "rust",
+    "sourceBodiesSha256": [
+      "326a33695f3913541786d9f95de5724dd6efdef8f7a9be857e7dcacf9db302f9"
+    ]
+  }
+]

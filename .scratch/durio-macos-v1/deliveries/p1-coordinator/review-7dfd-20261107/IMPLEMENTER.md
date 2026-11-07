@@ -9,3 +9,9 @@
 只保存必要源身份与 patch/计划/原始回执/实际测试 binary SHA，不要求额外拷贝每次中间 binary。旧证据/失败/ignored/INVALID 保留原样；无需重复旧确定性检查。遵守 check:evidence 和正常提交 hook；commit 本身不能包 evidence runner，不跳 hook。full 优先正常产品提交 hook 一次，遇失败保留并修。新增/改动函数按 ub-mode 用 crapper/dryer/mutator 实测；不把原位点旧全轮归档当新树全测。
 
 跨核心迁移/协议先给 root 路径与顺序建议，禁止改旧迁移。普通局部设计自行决定；若改变用户已确认语义才询问。交付 LOG/RESULT、完整 HEAD/tree/status、来源与新/复用检查、失败和限制；fresh merger 负责整合，协调者负责最终独立复审与关票。只改自己票和新 delivery，README/SYNC 的总览由 root/merger维护。
+
+## 已遇到的环境细节
+
+- 普通 `pnpm check` 的 Tier A fixtures 要求完整锁定 Node/Codex/许可证/字体；只克隆 Node/Pi 会在脚本层失败。用已核固定源的 APFS clone 并运行锁校验，不运行 Codex，不放假文件。
+- 共享 Cargo target 在切换工作树时实际出现过未重编的旧 protocol rlib；源码已含新类型但编译只重建 desktop，首 COMPILE_ERROR 原样保留。仅在自己的来源树更新相关 protocol 源mtime可使Cargo重编，前后内容SHA须相同；不要把旧fresh标签当作当前源码证明，也不清他组target。需要真实worker/source绑定及预期用例，不把编译失败当RED。
+- Git worktree 共用 stash 引用；后续用本任务 scoped patch＋新增文件原字节/权限备份、三方重放，不操作他人stash。51的一份自有备份OID已记录且未drop任何条目。

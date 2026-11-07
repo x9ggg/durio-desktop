@@ -1,0 +1,118 @@
+{
+  "observedAt": "2026-11-07T10:52:47.323875+00:00",
+  "scope": "readonly verification of saved late-write real RED and related GREEN; no test rerun, no native execution",
+  "source": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1",
+  "receipts": [
+    {
+      "name": "red-1",
+      "receiptSha256": "46e3dfc621af6065bd5612345d6e2b6517050aa72a86013243c2b699d2ef7a93",
+      "head": "a6ade961e1d3cef0eaae6804ae6efd0e25c5750b",
+      "inputs": 270,
+      "inputsStable": true,
+      "rawVerified": {
+        "plan.json": "a7aa99109d2e20f04cdae0be21579d0360f2b89a6b41328c53981349d357420e",
+        "stdout.txt": "ed2e705fcd1e088770cb1d50d0a52b77775cc1b2b1c5e6fbd44dbc029782c0d6",
+        "stderr.txt": "bd20b0447796713603aa1cea913ad21f3f8ef6140801c31949b8b40fee1a4543"
+      },
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured": "failed"
+      },
+      "currentSourceDifferences": [
+        "apps/desktop/src-tauri/src/buffers.rs",
+        "apps/desktop/src-tauri/src/buffers/live.rs",
+        "apps/desktop/src-tauri/src/run_manager.rs",
+        "apps/desktop/src-tauri/src/run_manager/files.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/files.rs",
+        "apps/desktop/src-tauri/src/store/batches.rs",
+        "apps/desktop/src-tauri/src/store/buffers.rs",
+        "apps/desktop/src-tauri/src/store/tools.rs",
+        "apps/desktop/src-tauri/src/test_support/editor_bridge.rs",
+        "apps/desktop/src/editorView.ts",
+        "apps/desktop/src/fixtures/editorBridge.fixture.ts",
+        "apps/desktop/src/monacoBinding.test.ts",
+        "crates/protocol/src/app.rs",
+        "crates/protocol/src/lib.rs",
+        "packages/protocol/src/index.ts",
+        "scripts/fake-upstream/fake-model.mjs"
+      ]
+    },
+    {
+      "name": "green-1",
+      "receiptSha256": "ca9278a571889629d25a2e2c68f34bb9c26653b15bd59e657e3358d6ecaa0d06",
+      "head": "a6ade961e1d3cef0eaae6804ae6efd0e25c5750b",
+      "inputs": 271,
+      "inputsStable": true,
+      "rawVerified": {
+        "plan.json": "b1a69f2178d52e0af460e613d9fa8cf124eb93e4006ab2645665cc5b41883fd2",
+        "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr.txt": "11142371e1ebaf947f077733cb040532a72de904aefae4307d9cf0130e86e125"
+      },
+      "verdict": "COMPILE_ERROR",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "currentSourceDifferences": [
+        "apps/desktop/src-tauri/src/run_manager/files.rs"
+      ]
+    },
+    {
+      "name": "green-2",
+      "receiptSha256": "b4030b8174adef8ca66d4b1a83da7e0c856e3fc6b0cd21f8c62e0f74beaa30b2",
+      "head": "a6ade961e1d3cef0eaae6804ae6efd0e25c5750b",
+      "inputs": 271,
+      "inputsStable": true,
+      "rawVerified": {
+        "plan.json": "b1a69f2178d52e0af460e613d9fa8cf124eb93e4006ab2645665cc5b41883fd2",
+        "stdout.txt": "5fa7efa4d178bf3d519527dedb40b80cb1f871cf5e49d61c60f1d6669b261ccd",
+        "stderr.txt": "bb33a2e472e2e7a85793a6883196fd38a368e67bc841d42e6a4fa722429793e7"
+      },
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft": "passed",
+        "run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership": "passed",
+        "run_manager::tests::controls::a_stop_at_the_write_boundary_writes_nothing_for_write_and_edit": "passed",
+        "run_manager::tests::files::a_late_save_and_continue_is_in_the_first_batch_baseline": "passed",
+        "run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured": "passed",
+        "run_manager::tests::files::a_stop_at_the_final_probe_never_seals_or_writes_the_new_batch": "passed",
+        "run_manager::tests::files::a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer": "passed",
+        "run_manager::tests::files::an_actual_handoff_commit_failure_neither_seals_nor_sends_the_write": "passed",
+        "run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft": "passed",
+        "run_manager::tests::files::resuming_a_write_paused_at_its_final_probe_rechecks_the_new_edit": "passed",
+        "run_manager::tests::files::stopping_a_rechecked_second_write_preserves_the_existing_batch_and_first_effect": "passed"
+      },
+      "currentSourceDifferences": []
+    }
+  ],
+  "greenRetryInputDifferences": {
+    "apps/desktop/src-tauri/src/run_manager/files.rs": {
+      "first": "cef294c97fae756f3ab42b868809927eea295594ff10f735e96ff412556f26bb",
+      "second": "9de507a53bce8e375b7fe3d8ebe988bea810c067c0c56e8949558db5cdcf0d5f"
+    }
+  },
+  "redObserved": "real Pi→file-write after clean probe and held first baseline overwrote disk to WRITTEN_BY_DURIO before a new dirty choice",
+  "greenObserved": "11 saved actual-entry checks; first Save choice included in recaptured baseline, late Stop/Pause, preserved prior batch/effect, real deferred-FK COMMIT failure did not seal or send, prior early probes and Restore controls",
+  "compileError": "first GREEN has missing protocol symbols; protocol input hashes match subsequent GREEN, but files.rs differs as explicitly listed. Cache causality is executor explanation, not independently proven by this audit.",
+  "priorAuditAttempt": "Initial root script assumed all green-1 and green-2 inputs equal and stopped with AssertionError before writing any audit file. The differing files.rs was identified read-only; current script preserves the actual two input identities. No product or receipt changed.",
+  "limitations": [
+    "EditorBridge uses actual frontend state code with IPC/Monaco transport substitutions; not native GUI evidence",
+    "actual binary hashes recorded by executor are retained, not independently rehashed here because shared path can be reused",
+    "this is receipt/source/behavior audit, not independent final Standards/Spec review"
+  ]
+}

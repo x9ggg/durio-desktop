@@ -1,0 +1,8 @@
+## codex/p1-review-fix51-buffers
+ M .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/NATIVE-PLAN.md
+ M .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/RESULT.md
+ M .scratch/durio-macos-v1/issues/51-buffer-and-external-changes.md
+ M .scratch/durio-macos-v1/issues/73-window-and-quit.md
+ M apps/desktop/src-tauri/src/buffers.rs
+?? .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/
+?? .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/

@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "durio-platform",
+    "--test",
+    "workspace_roots",
+    "--",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "--exact",
+    "the_account_home_is_used_even_when_home_points_elsewhere"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "crates/platform",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "the_account_home_is_used_even_when_home_points_elsewhere"
+  ],
+  "timeoutMs": 180000,
+  "environment": "产品平台、定向重新链接 workspace_roots；没有启动 App 或读写真实凭证。"
+}

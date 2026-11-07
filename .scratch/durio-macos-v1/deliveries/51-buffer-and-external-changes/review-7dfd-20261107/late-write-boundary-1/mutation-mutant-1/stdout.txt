@@ -1,0 +1,30 @@
+
+running 1 test
+test run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 8275 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b5ab-6188-7045-948b-6269c5536b23", pid: 8272, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 9211 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 8272 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured' (723658933) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:868:5:
+assertion `left == right` failed: a clean answer from before the baseline must not authorize the later dirty overwrite
+  left: "WRITTEN_BY_DURIO\n"
+ right: "DURIO_WORKSPACE_MARKER\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 914 filtered out; finished in 1.19s
+
