@@ -1,0 +1,727 @@
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index 4609294d..f7c2af36 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -16,8 +16,8 @@
+ //! - 写入者收束（票 62，[`HeldBatch`]）：最后一个在途命令有结局之后，先捕获并记下批次结果，再释放写入归属。
+ //! - 越界访问（票 57，[`RunManager::approve_access`]）：命令声明的资源超出本 Run 的有效授权（默认范围、本 Run 的批准、
+ //!   重验通过的 Workspace 规则）时，登记审批并等用户答复；只有批准了仍在等待的那个操作才继续。拒绝、超时、Provider
+-//!   取消、Run 停止或结束都不交出它。答复与停止都在派发锁内生效，派发时再核对一次；执行前声明的资源须仍是批准时的
+-//!   同一对象并在最终授权内。
++//!   取消、Run 停止或结束都不交出它。最终派发时在同一把锁内重验生命周期、登记的 Workspace 和工具链，以及这次声明
++//!   或随授权带入的临时批准对象。
+ //! - 暂停与明确继续（票 58，[`pause`]）：暂停受理后不再开启新步骤（不交出命令、不交还结果），在途的模型调用或命令到达
+ //!   可继续边界才显示已暂停；暂停期间的批准只更新审批，继续须用户明确操作并重新核对。
+ //! - 交还 Provider 的只有完整输出的 Blob 引用；Gateway 凭本 Run 的读取 token 经读取短连接取回字节
+@@ -82,6 +82,7 @@ use crate::supervisor::{
+ use crate::toolchain::Toolchain;
+ use crate::turn_context;
+ use crate::verification;
++use crate::workspace_files::RegisteredRoot;
+ use crate::write_lease::{WriteCoordinator, WriteLease, WriteScope};
+ 
+ /// 等待中继记下提出该工具调用的响应的上限。
+@@ -613,13 +614,15 @@ enum Undispatched {
+ /// 已登记、可以执行的 ToolCall。
+ struct ReadyTool {
+     tool_call_id: String,
+-    workspace_root: String,
++    workspace_root: RegisteredRoot,
+     redactor: Redactor,
+     supervisor: Arc<Supervisor>,
+     /// 宿主为该命令构造的环境与有效授权。
+     authorized: Authorized,
+-    /// 与实际授权来自同一次工具链核对。
+-    tools: Vec<ToolCandidate>,
++    /// 与实际授权、Verification 证据来自同一次工具链核对。
++    toolchain: CheckedToolchain,
++    /// 声明的对象及随这份授权带入的临时批准对象，含未重新声明的资源。
++    resources: Vec<Resource>,
+     /// 其中默认范围之外的部分及来源。
+     access: Vec<GrantedAccess>,
+     /// 命令执行期间持有本 Run 的写入归属；收束未确认时一直持有到核对为止。
+@@ -639,6 +642,22 @@ impl ReadyTool {
+             redactor: &self.redactor,
+         }
+     }
++
++    fn check_resources(&self) -> Result<(), String> {
++        drop(self.workspace_root.open().map_err(|why| why.to_string())?);
++        let root = std::path::Path::new(&self.workspace_root.path);
++        if let Some(changed) = self
++            .resources
++            .iter()
++            .find(|r| !approvals::still_same(r, root))
++        {
++            return Err(format!(
++                "资源 {} 已变化",
++                self.redactor.redact(&changed.requested)
++            ));
++        }
++        Ok(())
++    }
+ }
+ 
+ /// 收束未确认的一条命令：所属 Run、ToolCall、可核对的进程组（身份不明时为 None），以及是否已强制终止过。
+@@ -652,13 +671,20 @@ struct Unsettled {
+ /// 准备中的 ToolCall 所属 Run 的范围：形成授权与核对资源所需。
+ struct RunScope {
+     workspace_id: String,
+-    workspace_root: String,
++    workspace_root: RegisteredRoot,
++}
++
++#[derive(PartialEq, Eq)]
++struct CheckedToolchain {
++    basis: ExecutionBasis,
++    tools: Vec<ToolCandidate>,
+ }
+ 
+ /// 此刻的有效授权：命令的环境与授权，以及其中默认范围之外的部分及来源。
+ struct Effective {
+     authorized: Authorized,
+     access: Vec<GrantedAccess>,
++    approved: Vec<Resource>,
+ }
+ 
+ impl RunManager {
+@@ -2101,7 +2127,7 @@ impl RunManager {
+             .ok_or_else(|| failed("Run 不在执行中，命令未执行"))?;
+         let scope = RunScope {
+             workspace_id: run.workspace_id.clone(),
+-            workspace_root: run.workspace_root.clone(),
++            workspace_root: run.write_scope.registered_root(),
+         };
+         Ok((
+             scope,
+@@ -2168,7 +2194,7 @@ impl RunManager {
+                 Waited::Halted(why) => failed(&why),
+                 Waited::Unrecorded(detail) => self.refuse_for_gap(&request.run_id, &detail),
+             })?;
+-        self.register_tool(request, &scope.workspace_root, redactor, &proposed_by)
++        self.register_tool(request, &scope.workspace_root.path, redactor, &proposed_by)
+     }
+ 
+     /// 交出前按此刻的有效授权核对（[`Self::authorize_tool`]），得到可以交出的 ToolCall。
+@@ -2204,7 +2230,7 @@ impl RunManager {
+         } = prepared;
+         let slot = prepared.supervisor.clone();
+         let run_id = &key.0;
+-        let (basis, tools) = self.execution_toolchain().map_err(|why| {
++        let toolchain = self.execution_toolchain().map_err(|why| {
+             self.not_started(key, tool_call_id, redactor, format!("{why}，命令未执行"))
+         })?;
+         // 等监督器握手期间停止、取消或缺口也立即生效：不等握手完成或超时。两者同时可见时以停止为准（先核对它）：
+@@ -2225,14 +2251,15 @@ impl RunManager {
+         let Effective {
+             mut authorized,
+             access,
++            approved,
+         } = self
+-            .effective(run_id, scope, &basis)
++            .effective(run_id, scope, &toolchain.basis)
+             .map_err(|e| self.refuse_for_gap(run_id, &e))?;
+         // 记下这份授权依赖的来源：此后的撤销在派发锁内据此拦下它（[`Self::halted`]）。
+         if let Some(tool) = unpoisoned(&self.gate.tools).get_mut(key) {
+             tool.sources = access.iter().map(|a| source_key(&a.source)).collect();
+         }
+-        let root = std::path::Path::new(&scope.workspace_root);
++        let root = std::path::Path::new(&scope.workspace_root.path);
+         if let Some(changed) = declared.iter().find(|resource| {
+             !approvals::still_same(resource, root)
+                 || !approvals::covered(&authorized.grant, resource)
+@@ -2260,7 +2287,8 @@ impl RunManager {
+             redactor: redactor.clone(),
+             supervisor,
+             authorized,
+-            tools,
++            toolchain,
++            resources: declared.iter().cloned().chain(approved).collect(),
+             access,
+             write: prepared.write.clone(),
+         })
+@@ -2276,7 +2304,7 @@ impl RunManager {
+     ) -> Result<Effective, String> {
+         let mut authorized = self
+             .supervisors
+-            .authorize(run_id, &scope.workspace_root, basis);
++            .authorize(run_id, &scope.workspace_root.path, basis);
+         let (approved, (rule_version, rules)) = {
+             let store = self.store()?;
+             let read = || -> rusqlite::Result<_> {
+@@ -2287,8 +2315,8 @@ impl RunManager {
+             };
+             read().map_err(|e| format!("读取有效授权失败：{e}"))?
+         };
+-        let root = std::path::Path::new(&scope.workspace_root);
+-        let mut access = approved_access(approved, root);
++        let root = std::path::Path::new(&scope.workspace_root.path);
++        let (approved, mut access) = approved_access(approved, root);
+         let denied = authorized.grant.denied.clone();
+         for rule in rules
+             .into_iter()
+@@ -2303,7 +2331,11 @@ impl RunManager {
+         for extra in &access {
+             approvals::extend(&mut authorized.grant, &extra.path, extra.action);
+         }
+-        Ok(Effective { authorized, access })
++        Ok(Effective {
++            authorized,
++            access,
++            approved,
++        })
+     }
+ 
+     /// 命令声明了默认范围之外的资源（票 57）：解析为实际资源（与禁区重叠或无法核对的不执行），超出此刻有效授权的
+@@ -2326,7 +2358,7 @@ impl RunManager {
+         let Effective { authorized, .. } = self
+             .effective(&request.run_id, scope, &basis)
+             .map_err(|e| self.not_started_for_gap(&key, tool_call_id, redactor, &e))?;
+-        let root = std::path::Path::new(&scope.workspace_root);
++        let root = std::path::Path::new(&scope.workspace_root.path);
+         let declared = self
+             .declared(request, root, &authorized.grant.denied)
+             .map_err(|why| refuse(files::unopenable(request, why)))?;
+@@ -2468,10 +2500,10 @@ impl RunManager {
+     /// 能否执行项目命令（票 55）：本次启动的隔离自检已通过，且登记的项目工具链此刻与登记一致。
+     /// 返回构造环境与授权的依据；否则为不开始新 Run／不交出命令的原因。读文件系统与核心库。
+     fn execution_basis(&self) -> Result<ExecutionBasis, String> {
+-        self.execution_toolchain().map(|(basis, _)| basis)
++        self.execution_toolchain().map(|checked| checked.basis)
+     }
+ 
+-    fn execution_toolchain(&self) -> Result<(ExecutionBasis, Vec<ToolCandidate>), String> {
++    fn execution_toolchain(&self) -> Result<CheckedToolchain, String> {
+         match self.supervisors.isolation() {
+             IsolationCheck::Passed => {}
+             IsolationCheck::Pending => return Err("隔离自检尚未完成".into()),
+@@ -2479,7 +2511,8 @@ impl RunManager {
+                 return Err(format!("隔离自检未通过（{detail}）"));
+             }
+         }
+-        self.toolchain.checked_execution()
++        let (basis, tools) = self.toolchain.checked_execution()?;
++        Ok(CheckedToolchain { basis, tools })
+     }
+ 
+     /// 受管写入者共用的写入归属协调者（票 63 的恢复与 Run 的写入串行）。
+@@ -2716,32 +2749,23 @@ impl RunManager {
+             })
+     }
+ 
+-    /// 唯一的派发点：在同一把锁内核对生命周期并把命令排入执行监督器的控制通道。
+-    /// 被拒绝时返回原因（命令未交出）。
++    /// 普通命令也只在通过最终核对后记录交出意图；记不下或拒绝时命令未交出。
+     fn dispatch(
+         &self,
+         key: &ToolKey,
+         ready: &ReadyTool,
+         command: &str,
+     ) -> Result<impl Future<Output = ExecOutcome> + use<>, Undispatched> {
+-        let tool_call_id = &ready.tool_call_id;
+-        // 票 72：交出之前记下交出，重开后据此区分「确定未执行」与「已交出、结局未知」；记不下时不交出。
+-        self.store()
+-            .and_then(|mut s| {
+-                s.mark_tool_handed_over(tool_call_id, true)
+-                    .map_err(|e| e.to_string())
+-            })
+-            .map_err(|e| {
+-                Undispatched::Halted(format!("交出记录没能写入核心库，命令未执行：{e}"))
+-            })?;
+-        let dispatched = self.dispatch_after_record(key, ready, command, &mut || Ok(()));
+-        // 暂停而没有交出：清除交出记录（继续之后重新交出时再记）。
+-        if matches!(&dispatched, Err(Undispatched::Paused))
+-            && let Ok(mut s) = self.store()
+-        {
+-            let _ = s.mark_tool_handed_over(tool_call_id, false);
+-        }
+-        dispatched.map(|outcome| outcome.expect("交出记录已完成"))
++        // 票 72：重开时据此区分「确定未执行」与「已交出、结局未知」。
++        self.dispatch_after_record(key, ready, command, &mut || {
++            self.store()
++                .and_then(|mut s| {
++                    s.mark_tool_handed_over(&ready.tool_call_id, true)
++                        .map_err(|e| e.to_string())
++                })
++                .map_err(|e| format!("交出记录没能写入核心库，命令未执行：{e}"))
++        })?
++        .map_err(Undispatched::Halted)
+     }
+ 
+     /// 只在真正交出时执行必要的短提交；错误交回锁外记录，不在持锁期间等待。
+@@ -2754,13 +2778,13 @@ impl RunManager {
+     ) -> Result<Result<impl Future<Output = ExecOutcome> + use<>, String>, Undispatched> {
+         let supervisor = &ready.supervisor;
+         let (started, process) = tokio::sync::oneshot::channel();
+-        let dispatched = self.dispatch_with(key, |tool| {
++        let dispatched = self.dispatch_ready_with(key, ready, |tool| {
+             record()?;
+             let exec_id = supervisor.next_exec_id();
+             let outcome = supervisor.exec_observed(
+                 exec_id,
+                 command,
+-                &ready.workspace_root,
++                &ready.workspace_root.path,
+                 &ready.authorized,
+                 Some(started),
+             );
+@@ -2773,6 +2797,27 @@ impl RunManager {
+         Ok(dispatched)
+     }
+ 
++    /// 只有启动进程的派发携带 profile。生命周期通过后，在同一锁内重验实际对象，再同步记录和入队。
++    fn dispatch_ready_with<T>(
++        &self,
++        key: &ToolKey,
++        ready: &ReadyTool,
++        act: impl FnOnce(&mut ToolLife) -> T,
++    ) -> Result<T, Undispatched> {
++        self.dispatch_with(key, |tool| {
++            self.check_handoff(ready)
++                .map_err(|why| Undispatched::Halted(format!("{why}，命令未执行")))?;
++            Ok(act(tool))
++        })?
++    }
++
++    fn check_handoff(&self, ready: &ReadyTool) -> Result<(), String> {
++        if self.execution_toolchain()? != ready.toolchain {
++            return Err("项目工具链在形成授权后已变化".into());
++        }
++        ready.check_resources()
++    }
++
+     /// 票 72：监督器回报命令进程启动时记下它的身份（组长与启动时刻），重开后据此核对遗留的进程组。
+     fn record_process(
+         &self,
+@@ -2943,14 +2988,14 @@ impl RunManager {
+                 .iter()
+                 .map(|(name, value)| (name.clone(), redactor.redact(value)))
+                 .collect(),
+-            tools: verification::tool_lines(&ready.tools),
++            tools: verification::tool_lines(&ready.toolchain.tools),
+         };
+         verification::start(
+             &self.store,
+             &self.blobs,
+             &request.run_id,
+             &prepared.scope.workspace_id,
+-            &ready.workspace_root,
++            &ready.workspace_root.path,
+             &request.command,
+             environment,
+         )
+@@ -3324,13 +3369,12 @@ fn answer_of((decided, approval): (Decided, durio_protocol::app::ApprovalView))
+     }
+ }
+ 
+-/// 一项补充授权及其来源。
+-/// 本 Run 批准过、仍是同一对象的资源，各记其批准为来源。保留为作业的批准（票 66 裁定 Q1）只是那个作业的授权，
+-/// 不进入本 Run 之后命令的授权。
++/// 本 Run 批准过、仍是同一对象的资源及其授权来源。将实际加入 profile 的对象保留到最终派发时重验。
++/// 保留为作业的批准（票 66 裁定 Q1）只是那个作业的授权，不进入本 Run 之后命令的授权。
+ fn approved_access(
+     approved: Vec<(String, Vec<approvals::Resource>)>,
+     root: &std::path::Path,
+-) -> Vec<GrantedAccess> {
++) -> (Vec<Resource>, Vec<GrantedAccess>) {
+     approved
+         .into_iter()
+         .flat_map(|(approval_id, resources)| {
+@@ -3341,10 +3385,11 @@ fn approved_access(
+                     let source = AccessSource::Approval {
+                         approval_id: approval_id.clone(),
+                     };
+-                    granted(r.resolved, r.action, source)
++                    let access = granted(r.resolved.clone(), r.action, source);
++                    (r, access)
+                 })
+         })
+-        .collect()
++        .unzip()
+ }
+ 
+ fn granted(
+diff --git a/apps/desktop/src-tauri/src/run_manager/files/write.rs b/apps/desktop/src-tauri/src/run_manager/files/write.rs
+index 76c66ad7..797ed99d 100644
+--- a/apps/desktop/src-tauri/src/run_manager/files/write.rs
++++ b/apps/desktop/src-tauri/src/run_manager/files/write.rs
+@@ -105,8 +105,8 @@ impl RunManager {
+             redactor,
+             scope,
+         };
+-        let (target, rel) =
+-            file_tools::written(&step.op, Path::new(&scope.workspace_root)).expect("写入步有目标");
++        let (target, rel) = file_tools::written(&step.op, Path::new(&scope.workspace_root.path))
++            .expect("写入步有目标");
+         let mut write = FileWrite {
+             requested: path.clone(),
+             targets: [target],
+diff --git a/apps/desktop/src-tauri/src/run_manager/services.rs b/apps/desktop/src-tauri/src/run_manager/services.rs
+index 80f5c073..0d72a68f 100644
+--- a/apps/desktop/src-tauri/src/run_manager/services.rs
++++ b/apps/desktop/src-tauri/src/run_manager/services.rs
+@@ -241,7 +241,7 @@ impl RunManager {
+         let instance_id = &prepared.spawn_as;
+         loop {
+             let ready = self.ready_tool(key, prepared).await?;
+-            let launched = self.dispatch_with(key, |_| {
++            let launched = self.dispatch_ready_with(key, &ready, |_| {
+                 let service = run_service(key, prepared, &ready, command, port);
+                 self.terminals
+                     .launch_for_run(instance_id, service, ready.supervisor.clone())
+@@ -382,7 +382,7 @@ fn run_service(
+     RunService {
+         run_id: key.0.clone(),
+         workspace_id: prepared.scope.workspace_id.clone(),
+-        root: ready.workspace_root.clone(),
++        root: ready.workspace_root.path.clone(),
+         command: command.to_owned(),
+         port,
+         authorized: ready.authorized.clone(),
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests.rs b/apps/desktop/src-tauri/src/run_manager/tests.rs
+index ce492a9e..167a4d12 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests.rs
+@@ -3271,6 +3271,73 @@ async fn workspace_boundary_baseline_does_not_capture_a_replacement_after_run_ad
+     assert!(!replacement.path().join("durio-ran.log").exists());
+ }
+ 
++#[tokio::test]
++async fn a_workspace_replaced_after_authorization_is_not_used_by_the_command() {
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    let displaced = tempfile::tempdir().unwrap();
++    let original = displaced.path().join("original");
++    let moved = original.clone();
++    let workspace = fx.workspace.clone();
++    let replacement = "DURIO_WORKSPACE_MARKER_REPLACEMENT\n";
++    assert!(
++        fx.manager
++            .authorized_seam
++            .set(Box::new(move |_| {
++                std::fs::rename(&workspace, &moved).unwrap();
++                std::fs::create_dir(&workspace).unwrap();
++                std::fs::write(workspace.join("durio-marker.txt"), replacement).unwrap();
++            }))
++            .is_ok()
++    );
++
++    let run = fx.start("durio-fake:shell-ok");
++    let detail = fx.finished(&run.id).await;
++    let current = std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap();
++    let effects = (
++        fx.workspace.join("durio-ran.log").exists(),
++        original.join("durio-ran.log").exists(),
++    );
++    fx.shutdown().await;
++
++    assert_eq!(current, replacement, "the registered root was swapped");
++    assert_eq!(
++        effects,
++        (false, false),
++        "a command must not write in a replacement Workspace: {:?}",
++        detail.tool_calls[0].state
++    );
++    assert!(matches!(
++        &detail.tool_calls[0].state,
++        ToolCallState::NotStarted { detail } if detail.contains("Workspace 根目录")
++    ));
++}
++
++#[tokio::test]
++async fn a_shell_handoff_that_cannot_be_recorded_is_never_sent_to_the_supervisor() {
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    fx.store.lock().unwrap().inject_failure_for_test(
++        "CREATE TRIGGER fail_shell_handoff BEFORE UPDATE OF handed_over_at ON tool_call
++         WHEN NEW.handed_over_at IS NOT NULL
++         BEGIN SELECT RAISE(ABORT, 'synthetic shell handoff failure'); END;",
++    );
++    let run = fx.start("durio-fake:shell-ok");
++    let detail = fx.finished(&run.id).await;
++    let ran = fx.workspace.join("durio-ran.log").exists();
++    fx.shutdown().await;
++
++    assert!(
++        !ran,
++        "a shell command ran even though its handoff could not be recorded: {:?}",
++        detail.tool_calls[0].state
++    );
++    assert!(matches!(
++        &detail.tool_calls[0].state,
++        ToolCallState::NotStarted { detail } if detail.contains("synthetic shell handoff failure")
++    ));
++}
++
+ #[tokio::test]
+ async fn a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline()
+  {
+@@ -3624,6 +3691,62 @@ async fn a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_f
+     fx.shutdown().await;
+ }
+ 
++#[tokio::test]
++async fn a_toolchain_program_replaced_after_authorization_is_not_executed() {
++    use durio_protocol::app::RegisterToolchain;
++    use std::os::unix::fs::PermissionsExt;
++
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    let node = fx.tools.path().join("brew/Cellar/node/26.1.0/bin/node");
++    let old = node.with_extension("old");
++    let staged = node.with_extension("next");
++    let replaced = node.clone();
++    let replacement = "#!/bin/sh\necho replacement > durio-replacement-node-ran.log\n";
++    let toolchain = fx.manager.toolchain.clone();
++    // 先发现替换文件的候选，再把原登记对象还原。实际派发接缝内才切换并登记新对象。
++    std::fs::rename(&node, &old).unwrap();
++    std::fs::write(&node, replacement).unwrap();
++    std::fs::set_permissions(&node, std::fs::Permissions::from_mode(0o755)).unwrap();
++    let selection = toolchain.discover().await.candidates;
++    std::fs::rename(&node, &staged).unwrap();
++    std::fs::rename(&old, &node).unwrap();
++    assert!(
++        fx.manager
++            .authorized_seam
++            .set(Box::new(move |_| {
++                std::fs::rename(&replaced, &old).unwrap();
++                std::fs::rename(&staged, &replaced).unwrap();
++                let registered = toolchain.register(&selection);
++                assert!(
++                    matches!(registered, RegisterToolchain::Registered { toolchain } if toolchain.execution.is_some()),
++                    "the current registration is usable, but this command's snapshot is no longer current"
++                );
++            }))
++            .is_ok()
++    );
++
++    let run = fx.start("durio-fake:dispatch-node");
++    let detail = fx.finished(&run.id).await;
++    let current = std::fs::read_to_string(node).unwrap();
++    let ran = fx.workspace.join("durio-replacement-node-ran.log").exists();
++    fx.shutdown().await;
++
++    assert_eq!(
++        current, replacement,
++        "the registered executable was swapped"
++    );
++    assert!(
++        !ran,
++        "a replacement toolchain program must not run: {:?}",
++        detail.tool_calls[0].state
++    );
++    assert!(matches!(
++        &detail.tool_calls[0].state,
++        ToolCallState::NotStarted { detail } if detail.contains("项目工具链")
++    ));
++}
++
+ #[tokio::test]
+ async fn no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible() {
+     let nested = tempfile::tempdir().unwrap();
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs b/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs
+index 3f4a43e7..4bbcab50 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs
+@@ -13,6 +13,7 @@ use super::*;
+ 
+ pub(super) const OUTSIDE_WRITE: &str = "durio-fake:outside-write";
+ const PURPOSE: &str = "Read the synthetic secret and append to the log next to the workspace.";
++const REPLACEMENT_SECRET: &str = "DURIO_OUTSIDE_SECRET_REPLACEMENT\n";
+ 
+ /// 本票用例的 Workspace 与它之外的目录：`<fx.workspace>/ws` 登记为 Workspace，`<fx.workspace>/durio-outside`
+ /// 在它之外（含合成密钥），场景以 `../durio-outside` 声明它。
+@@ -30,6 +31,30 @@ impl Outside {
+     pub(super) fn ran(&self) -> bool {
+         self.workspace.join("durio-ran.log").exists()
+     }
++
++    /// 在指定调用形成授权后，把普通目录移开；同一路径仍存在，但不再是获准对象。
++    fn replace_after_authorizing(&self, fx: &Fx, at: usize) -> PathBuf {
++        use std::sync::atomic::{AtomicUsize, Ordering};
++
++        let approved_path = self.dir.clone();
++        let moved = fx.workspace.join("durio-moved");
++        let old_path = moved.clone();
++        let authorized = AtomicUsize::new(0);
++        assert!(
++            fx.manager
++                .authorized_seam
++                .set(Box::new(move |_| {
++                    if authorized.fetch_add(1, Ordering::Relaxed) == at {
++                        std::fs::rename(&approved_path, &old_path).unwrap();
++                        std::fs::create_dir(&approved_path).unwrap();
++                        std::fs::write(approved_path.join("secret.txt"), REPLACEMENT_SECRET)
++                            .unwrap();
++                    }
++                }))
++                .is_ok()
++        );
++        moved
++    }
+ }
+ 
+ impl Fx {
+@@ -392,6 +417,129 @@ async fn a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_on
+     fx.shutdown().await;
+ }
+ 
++#[tokio::test]
++async fn an_approved_directory_replaced_after_authorization_is_not_used_by_the_command() {
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    let outside = fx.outside();
++    let moved = outside.replace_after_authorizing(&fx, 0);
++
++    let (run, _) = fx.approved_in(&outside, OUTSIDE_WRITE, false).await;
++    let detail = fx.finished(&run.id).await;
++    let tool = fx.only_tool(&run.id);
++    let effects = (
++        outside.written(),
++        moved.join("written.log").exists(),
++        outside.ran(),
++    );
++    let current_secret = std::fs::read_to_string(outside.dir.join("secret.txt")).unwrap();
++    fx.shutdown().await;
++
++    assert_eq!(current_secret, REPLACEMENT_SECRET, "the swap happened");
++    assert_eq!(
++        effects,
++        (None, false, false),
++        "the old approval must not authorize a different directory: {:?}",
++        tool.state
++    );
++    assert!(not_started(&tool).contains("已变化"), "{:?}", tool.state);
++    assert_eq!(detail.run.status, RunStatus::Completed);
++    assert_eq!(
++        detail.run.output.as_deref(),
++        Some("SYNTHETIC_OUTSIDE_REFUSED")
++    );
++}
++
++#[tokio::test]
++async fn an_undeclared_directory_in_the_grant_must_still_be_the_approved_object_at_dispatch() {
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    let outside = fx.outside();
++    let moved = outside.replace_after_authorizing(&fx, 2);
++
++    // 同一 Run 中只在第一条声明目录；第二条继承原对象，第三条继承的目录在派发前被换掉。
++    let (run, _) = fx
++        .approved_in(&outside, "durio-fake:outside-then-undeclared", false)
++        .await;
++    let detail = fx.finished(&run.id).await;
++    let current_secret = std::fs::read_to_string(outside.dir.join("secret.txt")).unwrap();
++    let prior_writes = std::fs::read_to_string(moved.join("written.log")).unwrap();
++    let replacement_write = outside.written();
++    let ran = std::fs::read_to_string(outside.workspace.join("durio-ran.log")).unwrap();
++    fx.shutdown().await;
++
++    assert_eq!(detail.approvals.len(), 1);
++    assert_eq!(current_secret, REPLACEMENT_SECRET, "the swap happened");
++    assert_eq!(
++        prior_writes, "wrote\nwrote\n",
++        "the unchanged grant ran twice"
++    );
++    let [_, _, refused] = &detail.tool_calls[..] else {
++        panic!(
++            "the Pi loop proposed three commands: {:?}",
++            detail.tool_calls
++        );
++    };
++    assert_eq!(
++        (replacement_write, ran.as_str()),
++        (None, "ran\nran\n"),
++        "an inherited approval must not reach a replacement directory: {:?}",
++        refused.state
++    );
++    assert!(
++        not_started(refused).contains("已变化"),
++        "{:?}",
++        refused.state
++    );
++    assert_eq!(
++        detail.run.output.as_deref(),
++        Some("SYNTHETIC_OUTSIDE_REFUSED")
++    );
++}
++
++#[tokio::test]
++async fn a_file_write_to_a_replaced_parent_neither_seals_the_first_baseline_nor_runs() {
++    use durio_protocol::app::ChangeBatchState;
++
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    let outside = fx.outside();
++    let moved = outside.replace_after_authorizing(&fx, 0);
++
++    let (run, _) = fx
++        .approved_in(&outside, "durio-fake:outside-file-write", false)
++        .await;
++    let detail = fx.finished(&run.id).await;
++    let tool = fx.only_tool(&run.id);
++    let effects = (
++        outside.dir.join("new.txt").exists(),
++        moved.join("new.txt").exists(),
++    );
++    let current_secret = std::fs::read_to_string(outside.dir.join("secret.txt")).unwrap();
++    fx.shutdown().await;
++
++    assert_eq!(current_secret, REPLACEMENT_SECRET, "the swap happened");
++    assert_eq!(
++        detail.approvals[0].resources[0].resolved,
++        outside.dir.display().to_string()
++    );
++    assert_eq!(
++        effects,
++        (false, false),
++        "the replacement parent must never receive the file write: {:?}",
++        tool.state
++    );
++    assert!(not_started(&tool).contains("已变化"), "{:?}", tool.state);
++    let [batch] = &detail.change_batches[..] else {
++        panic!("one prepared first batch: {:?}", detail.change_batches);
++    };
++    assert_eq!(batch.state, ChangeBatchState::Released);
++    assert!(
++        batch.baseline.is_none(),
++        "the refused write sealed a baseline"
++    );
++}
++
+ #[tokio::test]
+ async fn a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval() {
+     let fx = fx().await;
+diff --git a/scripts/fake-upstream/fake-model.mjs b/scripts/fake-upstream/fake-model.mjs
+index f5ca4bd6..af31a038 100644
+--- a/scripts/fake-upstream/fake-model.mjs
++++ b/scripts/fake-upstream/fake-model.mjs
+@@ -317,6 +317,28 @@ export const TOOL_SCENARIOS = {
+     command: 'cat ../durio-outside/secret.txt; echo again >> ../durio-outside/written.log',
+     reply: outsideReply,
+   },
++  // 后两次不声明目录，由宿主带入本 Run 的临时批准；先正常执行，再由宿主夹具在派发前替换获准对象。
++  'outside-then-undeclared': {
++    ...OUTSIDE,
++    next: 'outside-undeclared-control',
++    reply: outsideReply,
++  },
++  'outside-undeclared-control': {
++    ...OUTSIDE,
++    access: [],
++    next: 'outside-undeclared',
++    reply: outsideReply,
++  },
++  'outside-undeclared': {
++    ...OUTSIDE,
++    access: [],
++    reply: outsideReply,
++  },
++  'outside-file-write': {
++    ...GATED_WRITE,
++    args: { ...GATED_WRITE.args, path: '../durio-outside/new.txt' },
++  },
++  'dispatch-node': { command: 'node --version', accepts: () => true, reply: 'SYNTHETIC_NODE_CHECK_FINISHED' },
+   // 票 67：运行 Verification Plan 中的检查命令（项目脚本在 Workspace 内，由测试写入）；任何结果都接受。`verify-held` 先停在
+   // 开头，测试在此期间把计划中的命令调整为它提出的命令。
+   'verify-npm': { command: 'npm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },

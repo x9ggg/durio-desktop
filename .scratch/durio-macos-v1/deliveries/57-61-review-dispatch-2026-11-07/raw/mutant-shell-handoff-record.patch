@@ -1,0 +1,11 @@
+--- apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -2760,7 +2760,7 @@
+         self.dispatch_after_record(key, ready, command, &mut || {
+             self.store()
+                 .and_then(|mut s| {
+-                    s.mark_tool_handed_over(&ready.tool_call_id, true)
++                    s.mark_tool_handed_over(&ready.tool_call_id, false)
+                         .map_err(|e| e.to_string())
+                 })
+                 .map_err(|e| format!("交出记录没能写入核心库，命令未执行：{e}"))

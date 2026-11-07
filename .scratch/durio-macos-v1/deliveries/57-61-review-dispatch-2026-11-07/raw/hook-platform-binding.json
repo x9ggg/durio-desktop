@@ -1,0 +1,31 @@
+{
+  "compiledPlatformArtifacts": 4,
+  "desktop": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-4d3dbb7abe180b8a",
+    "sha256": "57a588ea53253a1e5bca6e5d59fc29ebe376fa5320cc4999243594d59b2e7641",
+    "compilerOutputs": [
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-4d3dbb7abe180b8a"
+    ],
+    "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+    "sourceCount": 146,
+    "externPlatform": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-06452e441d20a1a4.rlib",
+      "sha256": "26d7d71d36c650946952dfa331cc9dad6685cd548d756002ad678d4c47fafbfd"
+    },
+    "platformCompilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/crates/platform/src/lib.rs"
+  },
+  "supervisor": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor",
+    "sha256": "720434f3bae1f1fefa66d839f693d65f098a270bc0d63d5e04e391df8442af40",
+    "compilerOutputs": [
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_supervisor-f80fd198fba6a4c3"
+    ],
+    "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/crates/supervisor/src/main.rs",
+    "sourceCount": 4,
+    "externPlatform": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-4da7ef9f28533605.rlib",
+      "sha256": "cf42e1544e165248b4e2f9faf97698574c8c265ef963a200247763994385b1a1"
+    },
+    "platformCompilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/crates/platform/src/lib.rs"
+  }
+}

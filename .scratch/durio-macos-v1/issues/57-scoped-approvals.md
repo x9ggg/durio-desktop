@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审、重开与最终派发修复认领，保留既有交付历史）
-Updated: 2026-11-07（最终派发对象修复认领，保留 open）
+Sync: pending（追加固定候选评审、重开与最终派发修复候选，保留既有交付历史）
+Updated: 2026-11-07（最终派发对象修复候选，保留 open）
 Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 0257d8e6、记录 3bbf1082（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -117,3 +117,5 @@ Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 2：最终 ToolCall 派发重新核对批准对象。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
 
 2026-11-07：fresh `repair57_review_dispatch` 从已整合 51／73 与 67／68 的最新 INT 独立认领本票及 61 的 Spec 2 修复。先准备真实批准对象替换的回归，Rust 检查按共享窗口调度；保留已有最终脏缓冲、基线提交和 Verification 身份契约。此认领不改变已接受的外部 hardlink 残余或路径型 Workspace 规则，不表示修复、原生或复审已通过。
+
+2026-11-07：[最终对象核对候选](../deliveries/57-61-review-dispatch-2026-11-07/RESULT.md) `b4b4dd72` 已完成。最终派发锁内重验 Workspace 登记根、实际工具链及命令声明／继承的临时批准对象，之后才记录交出并启动进程。五条真实业务 RED → 22 项 GREEN，四项定向变异 KILLED，普通提交 hook 的 `pnpm check` 通过。保存的路径型 Workspace 规则与历史验收保持原口径；本票仍 open，待本地整合和受影响复审。

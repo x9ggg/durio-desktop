@@ -1,0 +1,11 @@
+finished_utc=2026-11-07T13:40:47Z
+free_bytes=4675682304
+cargo_and_rustc_pids:
+shared_target_open_pids:
+shared_target_lsof_exit=1
+temporary_root_open_pids:
+temporary_root_lsof_exit=1
+retained_temp_root:
+/private/tmp/d57.P371eD
+/private/tmp/d57.P371eD/node-compile-cache
+/private/tmp/d57.P371eD/node-compile-cache/v26.13.0-arm64-310b2ce3-501

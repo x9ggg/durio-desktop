@@ -1,0 +1,322 @@
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests.rs b/apps/desktop/src-tauri/src/run_manager/tests.rs
+index ce492a9e..7ab4cf23 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests.rs
+@@ -3271,6 +3271,48 @@ async fn workspace_boundary_baseline_does_not_capture_a_replacement_after_run_ad
+     assert!(!replacement.path().join("durio-ran.log").exists());
+ }
+ 
++#[tokio::test]
++async fn a_workspace_replaced_after_authorization_is_not_used_by_the_command() {
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    let displaced = tempfile::tempdir().unwrap();
++    let original = displaced.path().join("original");
++    let moved = original.clone();
++    let workspace = fx.workspace.clone();
++    let replacement = "DURIO_WORKSPACE_MARKER_REPLACEMENT\n";
++    assert!(
++        fx.manager
++            .authorized_seam
++            .set(Box::new(move |_| {
++                std::fs::rename(&workspace, &moved).unwrap();
++                std::fs::create_dir(&workspace).unwrap();
++                std::fs::write(workspace.join("durio-marker.txt"), replacement).unwrap();
++            }))
++            .is_ok()
++    );
++
++    let run = fx.start("durio-fake:shell-ok");
++    let detail = fx.finished(&run.id).await;
++    let current = std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap();
++    let effects = (
++        fx.workspace.join("durio-ran.log").exists(),
++        original.join("durio-ran.log").exists(),
++    );
++    fx.shutdown().await;
++
++    assert_eq!(current, replacement, "the registered root was swapped");
++    assert_eq!(
++        effects,
++        (false, false),
++        "a command must not write in a replacement Workspace: {:?}",
++        detail.tool_calls[0].state
++    );
++    assert!(matches!(
++        &detail.tool_calls[0].state,
++        ToolCallState::NotStarted { detail } if detail.contains("Workspace 根目录")
++    ));
++}
++
+ #[tokio::test]
+ async fn a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline()
+  {
+@@ -3624,6 +3666,62 @@ async fn a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_f
+     fx.shutdown().await;
+ }
+ 
++#[tokio::test]
++async fn a_toolchain_program_replaced_after_authorization_is_not_executed() {
++    use durio_protocol::app::RegisterToolchain;
++    use std::os::unix::fs::PermissionsExt;
++
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    let node = fx.tools.path().join("brew/Cellar/node/26.1.0/bin/node");
++    let old = node.with_extension("old");
++    let staged = node.with_extension("next");
++    let replaced = node.clone();
++    let replacement = "#!/bin/sh\necho replacement > durio-replacement-node-ran.log\n";
++    let toolchain = fx.manager.toolchain.clone();
++    // 先发现替换文件的候选，再把原登记对象还原。实际派发接缝内才切换并登记新对象。
++    std::fs::rename(&node, &old).unwrap();
++    std::fs::write(&node, replacement).unwrap();
++    std::fs::set_permissions(&node, std::fs::Permissions::from_mode(0o755)).unwrap();
++    let selection = toolchain.discover().await.candidates;
++    std::fs::rename(&node, &staged).unwrap();
++    std::fs::rename(&old, &node).unwrap();
++    assert!(
++        fx.manager
++            .authorized_seam
++            .set(Box::new(move |_| {
++                std::fs::rename(&replaced, &old).unwrap();
++                std::fs::rename(&staged, &replaced).unwrap();
++                let registered = toolchain.register(&selection);
++                assert!(
++                    matches!(registered, RegisterToolchain::Registered { toolchain } if toolchain.execution.is_some()),
++                    "the current registration is usable, but this command's snapshot is no longer current"
++                );
++            }))
++            .is_ok()
++    );
++
++    let run = fx.start("durio-fake:dispatch-node");
++    let detail = fx.finished(&run.id).await;
++    let current = std::fs::read_to_string(node).unwrap();
++    let ran = fx.workspace.join("durio-replacement-node-ran.log").exists();
++    fx.shutdown().await;
++
++    assert_eq!(
++        current, replacement,
++        "the registered executable was swapped"
++    );
++    assert!(
++        !ran,
++        "a replacement toolchain program must not run: {:?}",
++        detail.tool_calls[0].state
++    );
++    assert!(matches!(
++        &detail.tool_calls[0].state,
++        ToolCallState::NotStarted { detail } if detail.contains("项目工具链")
++    ));
++}
++
+ #[tokio::test]
+ async fn no_run_starts_after_a_failed_isolation_self_check_and_the_reason_stays_visible() {
+     let nested = tempfile::tempdir().unwrap();
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs b/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs
+index 3f4a43e7..4bbcab50 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/approvals.rs
+@@ -13,6 +13,7 @@ use super::*;
+ 
+ pub(super) const OUTSIDE_WRITE: &str = "durio-fake:outside-write";
+ const PURPOSE: &str = "Read the synthetic secret and append to the log next to the workspace.";
++const REPLACEMENT_SECRET: &str = "DURIO_OUTSIDE_SECRET_REPLACEMENT\n";
+ 
+ /// 本票用例的 Workspace 与它之外的目录：`<fx.workspace>/ws` 登记为 Workspace，`<fx.workspace>/durio-outside`
+ /// 在它之外（含合成密钥），场景以 `../durio-outside` 声明它。
+@@ -30,6 +31,30 @@ impl Outside {
+     pub(super) fn ran(&self) -> bool {
+         self.workspace.join("durio-ran.log").exists()
+     }
++
++    /// 在指定调用形成授权后，把普通目录移开；同一路径仍存在，但不再是获准对象。
++    fn replace_after_authorizing(&self, fx: &Fx, at: usize) -> PathBuf {
++        use std::sync::atomic::{AtomicUsize, Ordering};
++
++        let approved_path = self.dir.clone();
++        let moved = fx.workspace.join("durio-moved");
++        let old_path = moved.clone();
++        let authorized = AtomicUsize::new(0);
++        assert!(
++            fx.manager
++                .authorized_seam
++                .set(Box::new(move |_| {
++                    if authorized.fetch_add(1, Ordering::Relaxed) == at {
++                        std::fs::rename(&approved_path, &old_path).unwrap();
++                        std::fs::create_dir(&approved_path).unwrap();
++                        std::fs::write(approved_path.join("secret.txt"), REPLACEMENT_SECRET)
++                            .unwrap();
++                    }
++                }))
++                .is_ok()
++        );
++        moved
++    }
+ }
+ 
+ impl Fx {
+@@ -392,6 +417,129 @@ async fn a_resource_replaced_while_the_approval_waits_is_not_handed_over_even_on
+     fx.shutdown().await;
+ }
+ 
++#[tokio::test]
++async fn an_approved_directory_replaced_after_authorization_is_not_used_by_the_command() {
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    let outside = fx.outside();
++    let moved = outside.replace_after_authorizing(&fx, 0);
++
++    let (run, _) = fx.approved_in(&outside, OUTSIDE_WRITE, false).await;
++    let detail = fx.finished(&run.id).await;
++    let tool = fx.only_tool(&run.id);
++    let effects = (
++        outside.written(),
++        moved.join("written.log").exists(),
++        outside.ran(),
++    );
++    let current_secret = std::fs::read_to_string(outside.dir.join("secret.txt")).unwrap();
++    fx.shutdown().await;
++
++    assert_eq!(current_secret, REPLACEMENT_SECRET, "the swap happened");
++    assert_eq!(
++        effects,
++        (None, false, false),
++        "the old approval must not authorize a different directory: {:?}",
++        tool.state
++    );
++    assert!(not_started(&tool).contains("已变化"), "{:?}", tool.state);
++    assert_eq!(detail.run.status, RunStatus::Completed);
++    assert_eq!(
++        detail.run.output.as_deref(),
++        Some("SYNTHETIC_OUTSIDE_REFUSED")
++    );
++}
++
++#[tokio::test]
++async fn an_undeclared_directory_in_the_grant_must_still_be_the_approved_object_at_dispatch() {
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    let outside = fx.outside();
++    let moved = outside.replace_after_authorizing(&fx, 2);
++
++    // 同一 Run 中只在第一条声明目录；第二条继承原对象，第三条继承的目录在派发前被换掉。
++    let (run, _) = fx
++        .approved_in(&outside, "durio-fake:outside-then-undeclared", false)
++        .await;
++    let detail = fx.finished(&run.id).await;
++    let current_secret = std::fs::read_to_string(outside.dir.join("secret.txt")).unwrap();
++    let prior_writes = std::fs::read_to_string(moved.join("written.log")).unwrap();
++    let replacement_write = outside.written();
++    let ran = std::fs::read_to_string(outside.workspace.join("durio-ran.log")).unwrap();
++    fx.shutdown().await;
++
++    assert_eq!(detail.approvals.len(), 1);
++    assert_eq!(current_secret, REPLACEMENT_SECRET, "the swap happened");
++    assert_eq!(
++        prior_writes, "wrote\nwrote\n",
++        "the unchanged grant ran twice"
++    );
++    let [_, _, refused] = &detail.tool_calls[..] else {
++        panic!(
++            "the Pi loop proposed three commands: {:?}",
++            detail.tool_calls
++        );
++    };
++    assert_eq!(
++        (replacement_write, ran.as_str()),
++        (None, "ran\nran\n"),
++        "an inherited approval must not reach a replacement directory: {:?}",
++        refused.state
++    );
++    assert!(
++        not_started(refused).contains("已变化"),
++        "{:?}",
++        refused.state
++    );
++    assert_eq!(
++        detail.run.output.as_deref(),
++        Some("SYNTHETIC_OUTSIDE_REFUSED")
++    );
++}
++
++#[tokio::test]
++async fn a_file_write_to_a_replaced_parent_neither_seals_the_first_baseline_nor_runs() {
++    use durio_protocol::app::ChangeBatchState;
++
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    let outside = fx.outside();
++    let moved = outside.replace_after_authorizing(&fx, 0);
++
++    let (run, _) = fx
++        .approved_in(&outside, "durio-fake:outside-file-write", false)
++        .await;
++    let detail = fx.finished(&run.id).await;
++    let tool = fx.only_tool(&run.id);
++    let effects = (
++        outside.dir.join("new.txt").exists(),
++        moved.join("new.txt").exists(),
++    );
++    let current_secret = std::fs::read_to_string(outside.dir.join("secret.txt")).unwrap();
++    fx.shutdown().await;
++
++    assert_eq!(current_secret, REPLACEMENT_SECRET, "the swap happened");
++    assert_eq!(
++        detail.approvals[0].resources[0].resolved,
++        outside.dir.display().to_string()
++    );
++    assert_eq!(
++        effects,
++        (false, false),
++        "the replacement parent must never receive the file write: {:?}",
++        tool.state
++    );
++    assert!(not_started(&tool).contains("已变化"), "{:?}", tool.state);
++    let [batch] = &detail.change_batches[..] else {
++        panic!("one prepared first batch: {:?}", detail.change_batches);
++    };
++    assert_eq!(batch.state, ChangeBatchState::Released);
++    assert!(
++        batch.baseline.is_none(),
++        "the refused write sealed a baseline"
++    );
++}
++
+ #[tokio::test]
+ async fn a_changed_request_under_the_same_call_neither_runs_nor_borrows_the_approval() {
+     let fx = fx().await;
+diff --git a/scripts/fake-upstream/fake-model.mjs b/scripts/fake-upstream/fake-model.mjs
+index f5ca4bd6..af31a038 100644
+--- a/scripts/fake-upstream/fake-model.mjs
++++ b/scripts/fake-upstream/fake-model.mjs
+@@ -317,6 +317,28 @@ export const TOOL_SCENARIOS = {
+     command: 'cat ../durio-outside/secret.txt; echo again >> ../durio-outside/written.log',
+     reply: outsideReply,
+   },
++  // 后两次不声明目录，由宿主带入本 Run 的临时批准；先正常执行，再由宿主夹具在派发前替换获准对象。
++  'outside-then-undeclared': {
++    ...OUTSIDE,
++    next: 'outside-undeclared-control',
++    reply: outsideReply,
++  },
++  'outside-undeclared-control': {
++    ...OUTSIDE,
++    access: [],
++    next: 'outside-undeclared',
++    reply: outsideReply,
++  },
++  'outside-undeclared': {
++    ...OUTSIDE,
++    access: [],
++    reply: outsideReply,
++  },
++  'outside-file-write': {
++    ...GATED_WRITE,
++    args: { ...GATED_WRITE.args, path: '../durio-outside/new.txt' },
++  },
++  'dispatch-node': { command: 'node --version', accepts: () => true, reply: 'SYNTHETIC_NODE_CHECK_FINISHED' },
+   // 票 67：运行 Verification Plan 中的检查命令（项目脚本在 Workspace 内，由测试写入）；任何结果都接受。`verify-held` 先停在
+   // 开头，测试在此期间把计划中的命令调整为它提出的命令。
+   'verify-npm': { command: 'npm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },

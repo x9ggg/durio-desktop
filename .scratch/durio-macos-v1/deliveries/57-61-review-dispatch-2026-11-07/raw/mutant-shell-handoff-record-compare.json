@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green/receipt.json",
+    "sha256": "9466a283e21b1b10be75fde011d62f2e1beeb523d5c5c412f6ac7ac8ea11f979"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record/receipt.json",
+    "sha256": "4e8b2695c79a961c5ac52e80ab1c0339338fdd93941563a803d9d8b4ffed18d5"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "a shell command ran even though its handoff could not be recorded"
+  ],
+  "killedBy": [
+    "run_manager::tests::a_shell_handoff_that_cannot_be_recorded_is_never_sent_to_the_supervisor"
+  ]
+}

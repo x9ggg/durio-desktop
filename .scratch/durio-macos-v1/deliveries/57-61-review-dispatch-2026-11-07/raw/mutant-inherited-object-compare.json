@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green/receipt.json",
+    "sha256": "9466a283e21b1b10be75fde011d62f2e1beeb523d5c5c412f6ac7ac8ea11f979"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object/receipt.json",
+    "sha256": "ebb08ccb6ead496ab4e3f5e273012e3b08767d0ca698ef79ce2342c2dbe4df8a"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "an inherited approval must not reach a replacement directory"
+  ],
+  "killedBy": [
+    "run_manager::tests::approvals::an_undeclared_directory_in_the_grant_must_still_be_the_approved_object_at_dispatch"
+  ]
+}

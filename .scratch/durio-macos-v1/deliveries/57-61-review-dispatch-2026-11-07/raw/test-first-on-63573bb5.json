@@ -1,0 +1,12 @@
+{
+  "head": "63573bb5cdbe75a13a2dc8fc537e2150d62fb75a",
+  "tree": "637fa3d663e346ff2c078cfd7617ee20efd8b087",
+  "exactAddedAndRemovedLines": 268,
+  "oldPatchSha256": "dbb1ce1b6198a781f933259b1734a50d1196b07834f33cb9095276a60ab6d2d7",
+  "rebasedPatchSha256": "b940c608076cc0bb8e2f3a8d513a7ccd98de6dfa9ea1718ce51572ccfebbbf60",
+  "changedFileSha256": {
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": "dc6091d2ed619cfbf99ec930e64b02f85542dac26c55ca9a72c28cf67a4f4a46",
+    "apps/desktop/src-tauri/src/run_manager/tests/approvals.rs": "9849889bd81f465e5b4a480321d2cd7c5262782c3db4a8833f8295c5fe9718ed",
+    "scripts/fake-upstream/fake-model.mjs": "bf63746be81fb0545db800a3f7f65a4c2580b120c22dda9aab5d7148d474d40b"
+  }
+}
