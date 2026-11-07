@@ -11,6 +11,19 @@ use crate::{
 
 pub(crate) struct MacOs;
 
+pub(crate) fn product_version() -> io::Result<String> {
+    let output = std::process::Command::new("/usr/bin/sw_vers")
+        .env_clear()
+        .arg("-productVersion")
+        .output()?;
+    if !output.status.success() {
+        return Err(io::Error::other(format!("sw_vers：{}", output.status)));
+    }
+    String::from_utf8(output.stdout)
+        .map(|version| version.trim().to_owned())
+        .map_err(io::Error::other)
+}
+
 impl Platform for MacOs {
     fn node_executable(&self, sidecars: &Path) -> PathBuf {
         sidecars.join("node").join("bin").join("node")

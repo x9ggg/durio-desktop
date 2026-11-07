@@ -6,45 +6,96 @@ import type {
   StartupReport,
   StoreStartup,
 } from '@durio/protocol';
+import { describeFailure } from './gatewayView.ts';
+import { describeCheck, toolchainSummary } from './toolchainView.ts';
 
 export type StepState = 'done' | 'warn' | 'failed' | 'skipped' | 'notReached';
 
-export type StartupStep = { label: string; state: StepState; detail: string };
+export type StartupStep = { label: string; state: StepState; detail: string; children?: StartupStep[] };
 
 export type StartupView = {
   /** 核心库未就绪：只显示本诊断，不进入主界面。 */
   blocked: boolean;
+  degraded: boolean;
   title: string;
   summary: string;
-  /** 启动步骤按实际顺序；失败之后的步骤为 notReached。 */
+  /** 五个步骤按实际顺序，数据目录项下保留完整性、快照与迁移细节。 */
   steps: StartupStep[];
 };
 
 export function viewStartup(report: StartupReport): StartupView {
-  const store = report.store;
-  const blocked = store.state !== 'ready';
-  const exit: StartupStep =
-    report.previousExit.kind === 'clean'
-      ? { label: '上次退出', state: 'done', detail: '正常退出' }
-      : { label: '上次退出', state: 'warn', detail: `上次未正常退出（退出标记 ${report.previousExit.marker}）` };
+  const blocked = report.store.state !== 'ready';
+  const checks = [isolationStep(report.isolation), gatewayStep(report.gateway), toolchainStep(report.toolchain)];
+  const degraded = !blocked && checks.some((step) => step.state === 'failed');
+  const store = headline(report);
   return {
     blocked,
-    ...headline(report),
+    degraded,
+    title: degraded ? '降级模式' : store.title,
+    summary: degraded ? `${store.summary}；仍可浏览历史与编辑文件。` : store.summary,
     steps: [
-      exit,
-      integrityStep(report),
-      versionStep(store),
-      snapshotStep(store),
-      migrationStep(store),
-      blocked
-        ? { label: 'Gateway 与执行', state: 'notReached', detail: '启动已阻止：没有拉起 Gateway 与执行监督器' }
-        : { label: 'Gateway 与执行', state: 'done', detail: '核心库已就绪，继续启动' },
+      { label: '单实例', state: 'done', detail: '已独占应用数据区' },
+      {
+        label: '数据目录与迁移',
+        state: blocked ? 'failed' : 'done',
+        detail: report.dataArea,
+        children: storeSteps(report),
+      },
+      ...checks,
     ],
   };
 }
 
+function storeSteps(report: StartupReport): StartupStep[] {
+  const exit: StartupStep =
+    report.previousExit.kind === 'clean'
+      ? { label: '上次退出', state: 'done', detail: '正常退出' }
+      : { label: '上次退出', state: 'warn', detail: `上次未正常退出（退出标记 ${report.previousExit.marker}）` };
+  return [
+    exit,
+    integrityStep(report),
+    versionStep(report.store),
+    snapshotStep(report.store),
+    migrationStep(report.store),
+  ];
+}
+
 /** 失败（或未能进行）的那一步之后的各步。 */
 const NOT_REACHED = '前一步未完成，没有进行';
+
+function isolationStep(check: StartupReport['isolation']): StartupStep {
+  const label = '隔离自检';
+  if (!check) return { label, state: 'notReached', detail: NOT_REACHED };
+  switch (check.state) {
+    case 'passed':
+      return { label, state: 'done', detail: '工作目录、主目录和 loopback 对照已通过' };
+    case 'failed':
+      return { label, state: 'failed', detail: check.detail };
+    case 'pending':
+      return { label, state: 'warn', detail: '正在执行隔离自检' };
+  }
+}
+
+function gatewayStep(result: StartupReport['gateway']): StartupStep {
+  const label = 'Gateway';
+  if (!result) return { label, state: 'notReached', detail: NOT_REACHED };
+  const attempts = `共 ${result.attempts} 次启动尝试`;
+  return result.state === 'connected'
+    ? { label, state: 'done', detail: `${attempts}；协议 v${result.protocolVersion}，Node ${result.nodeVersion}` }
+    : { label, state: 'failed', detail: `${attempts}；${describeFailure(result.failure)}` };
+}
+
+function toolchainStep(result: StartupReport['toolchain']): StartupStep {
+  const label = '工具链核对';
+  if (!result) return { label, state: 'notReached', detail: NOT_REACHED };
+  if (result.state === 'unavailable') return { label, state: 'failed', detail: result.detail };
+  const summary = toolchainSummary(result.view);
+  const problems = result.view.tools
+    .filter((tool) => tool.check.state !== 'matches')
+    .map((tool) => `${tool.registered.command} · ${describeCheck(tool.check).detail}`);
+  const state = { ok: 'done', active: 'skipped', err: 'failed' } as const;
+  return { label, state: state[summary.tone], detail: problems.length ? problems.join('；') : summary.detail };
+}
 
 function headline({ dataArea, store }: StartupReport): Pick<StartupView, 'title' | 'summary'> {
   if (store.state === 'ready') {

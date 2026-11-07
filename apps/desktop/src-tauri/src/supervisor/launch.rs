@@ -148,7 +148,7 @@ impl LaunchOwner {
             child.stdout.take().expect("stdout 已设为 piped"),
             child.stderr.take().expect("stderr 已设为 piped"),
             pid,
-            self.area.supervisor_log(),
+            self.area.logs().supervisor.clone(),
             token.to_owned(),
         );
         unpoisoned(&self.completion)

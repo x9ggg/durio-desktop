@@ -47,6 +47,59 @@ function host() {
 
 const tick = () => new Promise((r) => setImmediate(r));
 
+test('workbench startup receives a folder forwarded before its window started listening', async () => {
+  const responses: OpenWorkspace[] = [{ outcome: 'opened', view: b, reused: true }];
+  const renders: WorkbenchState[] = [];
+  const adapter = {
+    current: async () => a,
+    open: async (): Promise<OpenWorkspace> => {
+      throw new Error('no second file panel is needed');
+    },
+    takeRequested: async () => responses.shift() ?? null,
+  };
+  const bench = followWorkbench(
+    adapter,
+    (state) => renders.push(state),
+    (error) => {
+      throw error;
+    },
+  );
+  await bench.refresh();
+
+  assert.equal(renders.at(-1)?.current, b, 'the first window did not consume the forwarded folder');
+  assert.match(renders.at(-1)?.notice?.text ?? '', /已登记.*\/work\/b/);
+});
+
+test('a forwarded folder waits for the open panel and becomes current after it closes', async () => {
+  const panel = Promise.withResolvers<OpenWorkspace>();
+  const renders: WorkbenchState[] = [];
+  let forwarded: OpenWorkspace | null = { outcome: 'opened', view: b, reused: true };
+  let reads = 0;
+  const bench = followWorkbench(
+    {
+      current: async () => a,
+      open: () => panel.promise,
+      takeRequested: async () => {
+        reads += 1;
+        const next = forwarded;
+        forwarded = null;
+        return next;
+      },
+    },
+    (state) => renders.push(state),
+    (error) => {
+      throw error;
+    },
+  );
+  const opening = bench.open();
+  await bench.receive();
+  assert.equal(reads, 0, 'the host should not attempt to open while the panel holds its opening gate');
+  panel.resolve({ outcome: 'opened', view: a, reused: false });
+  await opening;
+  assert.equal(renders.at(-1)?.current, b);
+  assert.equal(renders.at(-1)?.opening, false);
+});
+
 test('an opened folder becomes the current workspace and the notice says whether it was registered before', async () => {
   const h = host();
   const loading = h.bench.refresh();

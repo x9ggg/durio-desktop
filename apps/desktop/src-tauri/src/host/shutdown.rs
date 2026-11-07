@@ -199,7 +199,7 @@ fn record_shutdown(area: &AppDataArea, commit: Option<&Commit>, report: &mut Shu
         "supervisors": format!("{:?}", report.supervisors),
         "problems": report.problems,
     });
-    if let Err(problem) = append_host_log(area, &record) {
+    if let Err(problem) = append_host_log(area, record) {
         report.problems.push(problem);
     }
 }

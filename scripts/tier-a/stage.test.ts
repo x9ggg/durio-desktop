@@ -14,20 +14,33 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { after, before, test } from 'node:test';
+import { after, afterEach, before, test } from 'node:test';
 import { buildGateway } from './gatewayBundle.ts';
-import { copyFile } from './files.ts';
+import { copyFile, sha256 } from './files.ts';
 import { stageResources, verifyStaged, type StageInput } from './stage.ts';
 
 const work = mkdtempSync('/private/tmp/durio-stage-');
+const candidates = join(work, 'candidates');
 const bundle = join(work, 'Gateway with spaces');
 const frontend = join(work, 'UI with spaces');
+const frontendEntry = 'assets/index-fixture.js';
+const frontendStyle = 'assets/index-fixture.css';
+const frontendPreload = 'assets/chunk-fixture.js';
+const frontendMarkup = `<!doctype html><html><head>
+  <script type="module" crossorigin src="/${frontendEntry}"></script>
+  <link rel='stylesheet' crossorigin href='./${frontendStyle}?asset=1'>
+  <link rel="modulepreload" crossorigin href=/${frontendPreload}>
+  <link href="ignored-favicon.ico">
+</head></html>`;
 const supervisor = join(work, 'supervisor fixture');
 const node = resolve('apps/desktop/sidecars/node/bin/node');
 before(async () => {
   await buildGateway(bundle);
   mkdirSync(join(frontend, 'assets'), { recursive: true });
-  writeFileSync(join(frontend, 'index.html'), '<html><body>synthetic frontend fixture</body></html>');
+  writeFileSync(join(frontend, 'index.html'), frontendMarkup);
+  writeFileSync(join(frontend, frontendEntry), 'export {};');
+  writeFileSync(join(frontend, frontendStyle), 'body { color: black; }');
+  writeFileSync(join(frontend, frontendPreload), 'export {};');
   for (const worker of ['editor', 'css', 'html', 'json', 'ts'])
     writeFileSync(join(frontend, `assets/${worker}.worker-fixture.js`), 'export {};');
   copyFile(
@@ -42,6 +55,7 @@ before(async () => {
   writeFileSync(supervisor, header);
   chmodSync(supervisor, 0o755);
 });
+afterEach(() => rmSync(candidates, { recursive: true, force: true }));
 after(() => rmSync(work, { recursive: true, force: true }));
 
 function stage(output: string, gateway = bundle) {
@@ -63,12 +77,12 @@ function command(args: string[]) {
   const moduleFlags = process.execArgv.filter((flag) => flag.startsWith('--preserve-symlinks'));
   return spawnSync(process.execPath, [...moduleFlags, resolve('scripts/tier-a/stage.ts'), ...args], {
     encoding: 'utf8',
-    env: { PATH: '/usr/bin:/bin', HOME: work },
+    env: { PATH: '/usr/bin:/bin', HOME: work, NODE_V8_COVERAGE: process.env.NODE_V8_COVERAGE },
   });
 }
 
 test('resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files', () => {
-  const output = join(work, 'resource candidate with spaces');
+  const output = join(candidates, 'resource candidate with spaces');
   stageResources({
     target: 'aarch64-apple-darwin',
     sidecars: resolve('apps/desktop/sidecars'),
@@ -85,6 +99,7 @@ test('resource staging supports spaces and verifies the exact Helpers, Framework
   assert.ok(existsSync(join(output, 'Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex')));
   assert.ok(!existsSync(join(output, 'Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-resources/voice')));
   assert.ok(existsSync(join(output, 'external-bin/durio-supervisor-aarch64-apple-darwin')));
+  assert.equal(statSync(join(output, 'Contents/Helpers/node')).size, 147346864, 'Node is staged at its launch path');
   writeFileSync(join(output, 'Contents/Helpers/node'), 'replaced after staging');
   const rejected = command(['--verify', output]);
   assert.notEqual(rejected.status, 0);
@@ -100,7 +115,7 @@ test('staging refuses unsupported targets, reused output, non-ESM Gateway and in
     gateway: bundle,
     frontend,
     supervisor,
-    output: join(work, 'rejected inputs'),
+    output: join(candidates, 'rejected inputs'),
   };
   assert.throws(() => stageResources({ ...input, target: 'x86_64-apple-darwin' }), /unsupported Tier A target/);
   assert.throws(() => stageResources({ ...input, output: frontend }), /staging output already exists/);
@@ -132,8 +147,8 @@ test('staging refuses unsupported targets, reused output, non-ESM Gateway and in
 });
 
 test('resource verification rejects unknown schemas, escaped manifest paths and unlisted files', () => {
-  const output = join(work, 'manifest validation');
-  mkdirSync(output);
+  const output = join(candidates, 'manifest validation');
+  mkdirSync(output, { recursive: true });
   const manifest = join(output, 'resource-manifest.json');
   writeFileSync(manifest, JSON.stringify({ schemaVersion: 0, files: [] }));
   assert.throws(() => verifyStaged(output), /unsupported resource manifest schema/);
@@ -150,8 +165,8 @@ test('resource verification rejects unknown schemas, escaped manifest paths and 
 });
 
 test('resource verification rejects a manifest with no staged resources', () => {
-  const output = join(work, 'manifest only');
-  mkdirSync(output);
+  const output = join(candidates, 'manifest only');
+  mkdirSync(output, { recursive: true });
   writeFileSync(join(output, 'resource-manifest.json'), JSON.stringify({ schemaVersion: 1, files: [] }));
   const result = command(['--verify', output]);
   assert.notEqual(result.status, 0, result.stdout.trim());
@@ -159,7 +174,7 @@ test('resource verification rejects a manifest with no staged resources', () => 
 });
 
 test('resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees', () => {
-  const output = join(work, 'candidate with incomplete manifest');
+  const output = join(candidates, 'candidate with incomplete manifest');
   const result = stage(output);
   assert.equal(result.status, 0, result.stderr);
   const entrypoint = 'Contents/Resources/durio/gateway/dist/main.mjs';
@@ -171,6 +186,102 @@ test('resource verification rejects a candidate missing its Gateway entrypoint e
   assert.throws(() => verifyStaged(output), /missing staged resource: .*gateway\/dist\/main\.mjs/);
 });
 
+test('staging rejects a missing HTML entrypoint without publishing a partial candidate', () => {
+  const output = join(candidates, 'candidate without an HTML entrypoint');
+  rmSync(join(frontend, frontendEntry));
+  try {
+    const result = stage(output);
+    assert.equal(result.status, 1, 'staging accepted an HTML document with a missing entrypoint');
+    assert.match(result.stderr, /frontend: missing asset .*assets\/index-fixture\.js/);
+    assert.equal(existsSync(output), false);
+  } finally {
+    writeFileSync(join(frontend, frontendEntry), 'export {};');
+  }
+});
+
+test('resource verification rejects a missing HTML entrypoint even when the manifest agrees', () => {
+  const output = join(candidates, 'staged candidate without an HTML entrypoint');
+  const result = stage(output);
+  assert.equal(result.status, 0, result.stderr);
+  const entrypoint = `frontend/${frontendEntry}`;
+  const manifestPath = join(output, 'resource-manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  rmSync(join(output, entrypoint));
+  manifest.files = manifest.files.filter((file: { path: string }) => file.path !== entrypoint);
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+
+  const rejected = command(['--verify', output]);
+  assert.equal(rejected.status, 1, 'verification accepted an HTML document with a missing entrypoint');
+  assert.match(rejected.stderr, /frontend: missing asset .*assets\/index-fixture\.js/);
+});
+
+test('resource verification rejects a replaced locked runtime even when the manifest agrees', () => {
+  const output = join(candidates, 'staged candidate with a replaced runtime');
+  const result = stage(output);
+  assert.equal(result.status, 0, result.stderr);
+  const runtime = 'Contents/Helpers/node';
+  const manifestPath = join(output, 'resource-manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const replacement = Buffer.from('replacement masquerading as the pinned Node runtime');
+  writeFileSync(join(output, runtime), replacement);
+  manifest.files.find((file: { path: string }) => file.path === runtime).sha256 = sha256(replacement);
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+
+  const rejected = command(['--verify', output]);
+  assert.equal(rejected.status, 1, 'verification accepted a replacement with a rewritten runtime digest');
+  assert.match(rejected.stderr, /Node: sha256 mismatch.*Helpers\/node/);
+  rmSync(join(output, runtime));
+  copyFile(node, join(output, runtime));
+  manifest.files.find((file: { path: string }) => file.path === runtime).sha256 = sha256(readFileSync(node));
+
+  const provenance = 'Contents/Resources/durio/runtime-sources.json';
+  const replacementSources = Buffer.from(
+    JSON.stringify({ archives: [{ id: 'node', url: 'https://example.invalid' }] }),
+  );
+  writeFileSync(join(output, provenance), replacementSources);
+  manifest.files.find((file: { path: string }) => file.path === provenance).sha256 = sha256(replacementSources);
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  assert.throws(() => verifyStaged(output), /staged runtime provenance differs from runtime-lock.json/);
+  chmodSync(join(output, runtime), 0o644);
+  assert.throws(() => verifyStaged(output), /Node: asset is not executable.*Helpers\/node/);
+});
+
+test('frontend entry validation refuses missing styles and unusable module references', () => {
+  const index = join(frontend, 'index.html');
+  const output = join(candidates, 'unusable frontend');
+  for (const linked of [frontendStyle, frontendPreload]) {
+    const asset = join(frontend, linked);
+    const original = readFileSync(asset);
+    rmSync(asset);
+    try {
+      assert.match(stage(output).stderr, /frontend: missing asset/);
+      assert.equal(existsSync(output), false);
+    } finally {
+      writeFileSync(asset, original);
+    }
+  }
+  const script = (src: string) => `<script type=module src="${src}"></script>`;
+  const cases = [
+    [`<!--${script(`/${frontendEntry}`)}-->`, /has no external module entrypoint/],
+    [script('https://durio.invalid/assets/index-fixture.js'), /invalid local entry asset https:\/\/durio\.invalid/],
+    [script('//durio.invalid/assets/index-fixture.js'), /invalid local entry asset/],
+    [script('\\\\example.invalid/assets/index-fixture.js'), /invalid local entry asset/],
+    [script('#entry'), /invalid local entry asset/],
+    ['<script type=module>window.onload = () => {};</script>', /invalid local entry asset \(missing reference\)/],
+    [`<script src=/${frontendEntry}></script>`, /has no external module entrypoint/],
+    [`<script type=module src=/missing.js src=/${frontendEntry}></script>`, /missing asset .*missing\.js/],
+  ] as const;
+  try {
+    for (const [markup, reason] of cases) {
+      writeFileSync(index, markup);
+      assert.match(stage(output).stderr, reason, markup);
+      assert.equal(existsSync(output), false);
+    }
+  } finally {
+    writeFileSync(index, frontendMarkup);
+  }
+});
+
 test('staging rejects a Gateway build that omits its declared ESM entrypoint', () => {
   const input = join(work, 'Gateway with missing entrypoint');
   mkdirSync(join(input, 'gateway'), { recursive: true });
@@ -179,7 +290,7 @@ test('staging rejects a Gateway build that omits its declared ESM entrypoint', (
     join(input, 'gateway-build.json'),
     JSON.stringify({ format: 'esm', entrypoint: 'gateway/dist/main.mjs', files: [] }),
   );
-  const output = join(work, 'candidate without Gateway');
+  const output = join(candidates, 'candidate without Gateway');
   const result = stage(output, input);
   assert.notEqual(result.status, 0, result.stdout.trim());
   assert.match(result.stderr, /missing Gateway build: .*gateway\/dist\/main\.mjs/);
@@ -214,7 +325,7 @@ test('an output parent alias into source assets is rejected before creating stag
 test('missing frontend workers abort staging without leaving a partial candidate', () => {
   const worker = join(frontend, 'assets/ts.worker-fixture.js');
   rmSync(worker);
-  const output = join(work, 'missing worker candidate');
+  const output = join(candidates, 'missing worker candidate');
   try {
     const result = stage(output);
     assert.notEqual(result.status, 0);
@@ -229,7 +340,7 @@ test('tampered Gateway assets abort staging with the exact failed hash', () => {
   const entry = join(bundle, 'gateway/dist/main.mjs');
   const original = readFileSync(entry);
   writeFileSync(entry, `${original.toString()}\n// replaced\n`);
-  const output = join(work, 'tampered gateway candidate');
+  const output = join(candidates, 'tampered gateway candidate');
   try {
     const result = stage(output);
     assert.notEqual(result.status, 0);
@@ -251,7 +362,7 @@ test('tampered Gateway assets abort staging with the exact failed hash', () => {
 });
 
 test('a destination created at atomic publication is preserved and the losing staging directory is discarded', () => {
-  const parent = join(work, 'publication race');
+  const parent = join(candidates, 'publication race');
   const output = join(parent, 'candidate');
   const input: StageInput = {
     target: 'aarch64-apple-darwin',
@@ -275,7 +386,7 @@ test('a destination created at atomic publication is preserved and the losing st
 });
 
 test('publication and cleanup permission failures retain the first rename failure and identify residual files', () => {
-  const parent = join(work, 'publication permissions');
+  const parent = join(candidates, 'publication permissions');
   const output = join(parent, 'candidate');
   const input: StageInput = {
     target: 'aarch64-apple-darwin',

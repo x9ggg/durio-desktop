@@ -926,8 +926,7 @@ pub struct BufferGateRequest {
     pub files: Vec<GateFile>,
 }
 
-/// 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
-/// 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
+/// 取得数据区独占权后的五步启动结果（票 21、票 74）。核心库未就绪时，后续三项为空。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct StartupReport {
@@ -935,6 +934,59 @@ pub struct StartupReport {
     pub data_area: String,
     pub previous_exit: PreviousExit,
     pub store: StoreStartup,
+    pub isolation: Option<IsolationCheck>,
+    pub gateway: Option<GatewayStartup>,
+    pub toolchain: Option<ToolchainStartup>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum StartupPhase {
+    Data,
+    Isolation,
+    Gateway,
+    Toolchain,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum StartupProgress {
+    Running { step: StartupPhase },
+    Finished { report: Box<StartupReport> },
+    Failed { detail: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum GatewayStartup {
+    Connected {
+        attempts: u32,
+        protocol_version: u32,
+        node_version: String,
+    },
+    Failed {
+        attempts: u32,
+        failure: GatewayFailure,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ToolchainStartup {
+    Checked { view: ToolchainView },
+    Unavailable { detail: String },
 }
 
 /// 上一个持有应用数据区的实例是否正常退出。

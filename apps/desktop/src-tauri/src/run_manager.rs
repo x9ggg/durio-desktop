@@ -695,7 +695,7 @@ impl RunManager {
         let left = recovery::last_records(&deps.store)?;
         let (relay_tx, relay_events) = mpsc::unbounded_channel();
         let gate = Arc::new(DispatchGate::default());
-        let secrets = KnownSecrets::default();
+        let secrets = deps.supervisors.known_secrets();
         let relay = Relay::start(RelayDeps {
             lifecycle: deps.supervisors.lifecycle.clone(),
             store: deps.store.clone(),

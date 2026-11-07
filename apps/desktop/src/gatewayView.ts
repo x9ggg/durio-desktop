@@ -64,12 +64,12 @@ function describeProviders(providers: AgentProvider[]): string {
   return `已声明 ${declared.join('、')}；能否派发见 Run 面板`;
 }
 
-function describeFailure(failure: GatewayFailure): string {
+export function describeFailure(failure: GatewayFailure): string {
   switch (failure.kind) {
     case 'controlChannel':
       return `控制通道无法建立：${failure.detail}`;
     case 'runtimeMissing':
-      return `找不到钉住的 Node：${failure.path}（先运行 pnpm sidecars:fetch）`;
+      return `找不到钉住的 Node：${failure.path}`;
     case 'spawnFailed':
       return `Gateway 无法启动：${failure.detail}`;
     case 'exitedBeforeHandshake':

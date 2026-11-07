@@ -7,7 +7,8 @@ import {
   type GatewayStatus,
   type GatewayStatusUpdate,
   type OpenWorkspace,
-  type StartupReport,
+  type StartupPhase,
+  type StartupProgress,
   type WorkspaceView,
 } from '@durio/protocol';
 import { followGatewayStatus } from './gatewayStatusFeed.ts';
@@ -22,18 +23,33 @@ import { TerminalPanel } from './TerminalPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { VerificationPanel } from './VerificationPanel.tsx';
 import { addAttachment, removeAttachment, type NextTurn } from './turnContextView.ts';
-import { viewStartup, type StartupView, type StepState } from './startupView.ts';
+import { viewStartup, type StartupStep, type StartupView, type StepState } from './startupView.ts';
 import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState } from './workspaceView.ts';
 
 export function App() {
   const [startup, setStartup] = useState<StartupView>();
+  const [phase, setPhase] = useState<StartupPhase>('data');
+  const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string>();
 
   useEffect(() => {
-    invoke<StartupReport>('startup_report').then(
-      (report) => setStartup(viewStartup(report)),
-      (e: unknown) => setError(`无法读取启动结果：${String(e)}`),
-    );
+    let active = true;
+    void followStartup(
+      () => active,
+      setPhase,
+      (progress) => {
+        if (progress.state === 'finished') setStartup(viewStartup(progress.report));
+        else {
+          setFailed(true);
+          setError(progress.detail);
+        }
+      },
+    ).catch((error: unknown) => {
+      if (active) setError(`无法读取启动结果：${String(error)}`);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -41,16 +57,47 @@ export function App() {
       <DevelopmentBanner />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-8">
         <h1 className="text-2xl font-semibold text-primary">durio</h1>
+        {!startup && !error && (
+          <p role="status" className="text-sm text-muted">
+            {STARTUP_PHASE[phase]}
+          </p>
+        )}
         <p className="text-sm text-err empty:hidden">{error}</p>
         {startup && <Started view={startup} />}
-        <StartupQuitPanel startup={startup} />
+        {failed && (
+          <Panel title="启动诊断">
+            <DiagnosticsExport />
+          </Panel>
+        )}
+        {(startup?.blocked || failed) && <QuitPanel />}
       </main>
     </div>
   );
 }
 
-function StartupQuitPanel({ startup = { blocked: true } }: { startup?: Pick<StartupView, 'blocked'> }) {
-  return startup.blocked ? <QuitPanel /> : null;
+const STARTUP_PHASE: Record<StartupPhase, string> = {
+  data: '正在核对数据目录与核心库版本，必要时保存迁移前快照…',
+  isolation: '正在执行隔离自检…',
+  gateway: '正在启动 Gateway 并等待握手…',
+  toolchain: '正在核对已登记的工具链…',
+};
+
+async function followStartup(
+  active: () => boolean,
+  step: (step: StartupPhase) => void,
+  finished: (result: Exclude<StartupProgress, { state: 'running' }>) => void,
+) {
+  let after: StartupPhase | null = null;
+  while (active()) {
+    const progress: StartupProgress = await invoke('startup_report', { after });
+    if (!active()) return;
+    if (progress.state !== 'running') {
+      finished(progress);
+      return;
+    }
+    after = progress.step;
+    step(after);
+  }
 }
 
 function DevelopmentBanner() {
@@ -99,18 +146,67 @@ const STEP_MARK: Record<StepState, { mark: string; color: string }> = {
 
 function StartupPanel({ view }: { view: StartupView }) {
   return (
-    <Panel title="启动">
-      <StatusLine tone={view.blocked ? 'err' : 'ok'} label={view.title} detail={view.summary} />
-      <ol className="mt-3 flex flex-col gap-1 text-sm">
-        {view.steps.map((step) => (
-          <li key={step.label} className="grid grid-cols-[1rem_7rem_1fr] gap-2">
+    <Panel title="启动诊断">
+      <StatusLine
+        tone={view.blocked ? 'err' : view.degraded ? 'active' : 'ok'}
+        label={view.title}
+        detail={view.summary}
+      />
+      <StartupSteps steps={view.steps} />
+      <DiagnosticsExport />
+    </Panel>
+  );
+}
+
+function DiagnosticsExport() {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; detail: string }>();
+  async function save() {
+    setBusy(true);
+    setNotice(undefined);
+    try {
+      const path = await invoke<string | null>('export_diagnostics');
+      if (path) setNotice({ tone: 'ok', detail: `已导出到 ${path}` });
+    } catch (error) {
+      setNotice({ tone: 'err', detail: String(error) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-3 flex flex-col gap-2 text-sm">
+      <button
+        type="button"
+        className="self-start rounded border border-line px-3 py-1 disabled:opacity-50"
+        disabled={busy}
+        onClick={() => void save()}
+      >
+        {busy ? '正在导出诊断包…' : '导出诊断包'}
+      </button>
+      {notice && <StatusLine tone={notice.tone} label="诊断包" detail={notice.detail} />}
+      <p className="text-muted">系统崩溃报告位于 ~/Library/Logs/DiagnosticReports。</p>
+    </div>
+  );
+}
+
+function StartupSteps({ steps }: { steps: StartupStep[] }) {
+  return (
+    <ol className="mt-3 flex flex-col gap-1 text-sm">
+      {steps.map((step) => (
+        <li key={step.label}>
+          <div className="grid grid-cols-[1rem_7rem_1fr] gap-2">
             <span className={STEP_MARK[step.state].color}>{STEP_MARK[step.state].mark}</span>
             <span className="text-primary">{step.label}</span>
             <span className="break-all text-muted">{step.detail}</span>
-          </li>
-        ))}
-      </ol>
-    </Panel>
+          </div>
+          {step.children && (
+            <div className="ml-6 mb-2">
+              <StartupSteps steps={step.children} />
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -180,6 +276,7 @@ function Workbench() {
         {
           current: () => invoke<WorkspaceView | null>('current_workspace'),
           open: () => invoke<OpenWorkspace>('open_workspace'),
+          takeRequested: () => invoke<OpenWorkspace | null>('open_requested_workspace'),
         },
         (next) => {
           setState(next);
@@ -191,11 +288,29 @@ function Workbench() {
   );
 
   useEffect(() => {
-    void bench.refresh();
+    let active = true;
+    const subscription = listen('workspace-open-requested', () => {
+      if (active) void bench.receive();
+    });
+    void subscription.then(
+      () => {
+        if (active) void bench.refresh();
+      },
+      () => {
+        if (active) void bench.refresh();
+      },
+    );
     // 回到窗口时重新读取目录：在访达里移动或删除后，这里随即显示目录不可用。
     const refresh = () => void bench.refresh();
     window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refresh);
+      void subscription.then(
+        (unlisten) => unlisten(),
+        () => {},
+      );
+    };
   }, [bench]);
 
   const editor = useEditor(state.current);

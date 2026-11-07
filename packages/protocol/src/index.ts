@@ -521,14 +521,21 @@ export type EditorProbeAnswer = { "kind": "checked", files: Array<LiveGateFile>,
 export type BusyFiles = { workspaceId: string, paths: Array<string>, };
 
 /**
- * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
- * 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
+ * 取得数据区独占权后的五步启动结果（票 21、票 74）。核心库未就绪时，后续三项为空。
  */
 export type StartupReport = { 
 /**
  * 应用数据区目录。
  */
-dataArea: string, previousExit: PreviousExit, store: StoreStartup, };
+dataArea: string, previousExit: PreviousExit, store: StoreStartup, isolation: IsolationCheck | null, gateway: GatewayStartup | null, toolchain: ToolchainStartup | null, };
+
+export type StartupPhase = "data" | "isolation" | "gateway" | "toolchain";
+
+export type StartupProgress = { "state": "running", step: StartupPhase, } | { "state": "finished", report: StartupReport, } | { "state": "failed", detail: string, };
+
+export type GatewayStartup = { "state": "connected", attempts: number, protocolVersion: number, nodeVersion: string, } | { "state": "failed", attempts: number, failure: GatewayFailure, };
+
+export type ToolchainStartup = { "state": "checked", view: ToolchainView, } | { "state": "unavailable", detail: string, };
 
 /**
  * 上一个持有应用数据区的实例是否正常退出。
