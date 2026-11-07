@@ -1,0 +1,7 @@
+{
+  "first_static_attempt": "stdlib re.PatternError from a missing named-group closing delimiter, before mapping output; corrected byte-locator pattern",
+  "native_parser_loaded": false,
+  "rust_or_fixture_started": false,
+  "generated_local_pyc_removed": true,
+  "prior_archives_unchanged": true
+}

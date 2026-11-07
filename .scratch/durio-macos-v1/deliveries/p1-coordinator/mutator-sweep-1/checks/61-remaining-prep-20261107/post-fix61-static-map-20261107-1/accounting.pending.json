@@ -1,0 +1,32 @@
+{
+  "original_ledger_total": 62,
+  "original_site_k": 32,
+  "original_retired_not_k": 3,
+  "original_fx_remaining": 21,
+  "fx_61_remaining": 19,
+  "fx_55_remaining": 2,
+  "probe_remaining": 1,
+  "previous_compile_invalid": 4,
+  "m11_historical_timeout_invalid": 1,
+  "sum": 62,
+  "root_reported_global_context_not_remeasured_by_this_task": true,
+  "this_task_verified_61_mapping": {
+    "original_extension_rows": 20,
+    "active_not_measured": 19,
+    "retired_not_k": 1,
+    "new_k_results_for_original_rows": 0,
+    "suspected_compile_points_still_in_remaining_fx": [
+      "rm56",
+      "rm57"
+    ]
+  },
+  "shared_helper_canonical_site": {
+    "form": "not_started_for_gap",
+    "mutation": "key.0 -> key.1",
+    "independent_sites_total": 1,
+    "scopes_total_reported_by_root": 3,
+    "site_increment_from_fix61": 0,
+    "scope_increment_from_fix61": 1
+  },
+  "no_unrun_result_inferred": true
+}

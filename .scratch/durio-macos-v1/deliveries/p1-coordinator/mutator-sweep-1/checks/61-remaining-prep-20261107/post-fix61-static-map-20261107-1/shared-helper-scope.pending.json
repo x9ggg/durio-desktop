@@ -1,0 +1,44 @@
+{
+  "ledger_id": "shared-not-started-gap",
+  "file": "apps/desktop/src-tauri/src/run_manager.rs",
+  "form": "not_started_for_gap",
+  "anchor": "self.record_gap(&key.0, &detail)",
+  "token_offset_in_anchor": 21,
+  "original_token": "0",
+  "replacement_token": "1",
+  "byte_range": [
+    108965,
+    108966
+  ],
+  "line": 2469,
+  "function_byte_range": [
+    108703,
+    109151
+  ],
+  "original_function_sha256": "41cd49a20f3edc9a342032319ecc5fe3dcb9b9e0351279ea4e845d5994361861",
+  "mutant_function_sha256": "64577ab9763f06ac9470bbd9275e11c9f02e30eee167ee6a95fa875d91d09a50",
+  "original_file_sha256": "ef86f13d6f6cb6f42902ded69f57398dba76a0455e29b5196a1a2d21d2cf50cc",
+  "mutant_file_sha256": "1755291e20bba628d40e81f8a0fd80c3b01b9bec81b28d7c65a4fe9654da1dbf",
+  "mapping_layer": "pending-product-source-before-measurement-observations",
+  "state": "EXISTING_SHARED_SITE_NEW_GATE_SCOPE_K",
+  "runtime_authorized": false,
+  "original_62_ledger_id": null,
+  "same_helper_function_bytes_as_product751": true,
+  "site_count_increment": 0,
+  "scope_count_increment": 1,
+  "existing_site_count": 1,
+  "prior_scope_count_reported_by_root": 2,
+  "cumulative_scope_count_reported_by_root": 3,
+  "new_scope": "gate",
+  "audit_state": "ACTUAL_SINGLE_GATE_CALLER_SITE_KILLED_AND_RESTORED",
+  "audit_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/actual-mutator-audit-2.json",
+  "audit_sha256": "9982b16ee77229a01d939a06709d3d04dca7c1a35b016e9cc1f2f8bc0cff46db",
+  "comparison_sha256": "e1ff99d903104618f4db59bc3541e3a8faea5f51e00f41e0625c6df6c91581c6",
+  "killed_by": [
+    "run_manager::tests::files::gate_record_failures::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written"
+  ],
+  "not_old_r29_k": true,
+  "not_added_as_second_independent_site": true,
+  "scope_coverage_does_not_claim_all_callers": true,
+  "formal_integrated_pin": null
+}

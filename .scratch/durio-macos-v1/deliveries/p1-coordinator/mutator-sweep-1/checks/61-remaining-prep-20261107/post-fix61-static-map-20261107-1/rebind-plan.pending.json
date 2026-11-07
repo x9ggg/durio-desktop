@@ -1,0 +1,229 @@
+{
+  "state": "PENDING_VERIFIED_INTEGRATED_PIN_NO_EXECUTION",
+  "automatic_queue": false,
+  "seal_authorized": false,
+  "runtime_authorized": false,
+  "source_guard": {
+    "formal_pin": null,
+    "require_root_verified_fix61_commit_merged_to_INT": true,
+    "candidate_seven_files": {
+      "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs": {
+        "sha256": "a27ad48a35fc4a8d500e9d72fc7f03ad4b92f5b97cc72ddf6e2e1f4f399c6724",
+        "index_sha256": "a27ad48a35fc4a8d500e9d72fc7f03ad4b92f5b97cc72ddf6e2e1f4f399c6724",
+        "worktree_matches_index": true
+      },
+      "apps/desktop/src-tauri/src/run_manager/tests/controls.rs": {
+        "sha256": "8b4a005868e17cb0a362aa9d31af913f73092422ffca290152ae4778dde41e84",
+        "index_sha256": "8b4a005868e17cb0a362aa9d31af913f73092422ffca290152ae4778dde41e84",
+        "worktree_matches_index": true
+      },
+      "apps/desktop/src-tauri/src/run_manager/tests/files.rs": {
+        "sha256": "ea08fd241bef601c97bde41ced3d5aa74da451d732cca06cdf72612c5a72492b",
+        "index_sha256": "ea08fd241bef601c97bde41ced3d5aa74da451d732cca06cdf72612c5a72492b",
+        "worktree_matches_index": true
+      },
+      "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs": {
+        "sha256": "c84507398094dd772aa9c8c6d399e6764e77bfba2c5104dadb9a119812a5e6b4",
+        "index_sha256": "c84507398094dd772aa9c8c6d399e6764e77bfba2c5104dadb9a119812a5e6b4",
+        "worktree_matches_index": true
+      },
+      "apps/desktop/src-tauri/src/supervisor.rs": {
+        "sha256": "09e9fd838e6ec9d9ab4dce11010ff66bd7a0ff6236fc208a051a82933b765946",
+        "index_sha256": "09e9fd838e6ec9d9ab4dce11010ff66bd7a0ff6236fc208a051a82933b765946",
+        "worktree_matches_index": true
+      },
+      "apps/desktop/src-tauri/src/run_manager/files.rs": {
+        "sha256": "73867f4b337f417478f7e487822ee7d1c089991cc0bc36cea734707f5189ba67",
+        "index_sha256": "73867f4b337f417478f7e487822ee7d1c089991cc0bc36cea734707f5189ba67",
+        "worktree_matches_index": true
+      },
+      "apps/desktop/src-tauri/src/run_manager.rs": {
+        "sha256": "ef86f13d6f6cb6f42902ded69f57398dba76a0455e29b5196a1a2d21d2cf50cc",
+        "index_sha256": "ef86f13d6f6cb6f42902ded69f57398dba76a0455e29b5196a1a2d21d2cf50cc",
+        "worktree_matches_index": true
+      }
+    },
+    "recompute_every_point_after_measurement_observers": true,
+    "refuse_unknown_source_drift": true
+  },
+  "original_20_row_policy": {
+    "active": 19,
+    "retired": [
+      "r29"
+    ],
+    "retired_is_not_k": true,
+    "no_r29_mutant_diff_variant_or_comparison": true,
+    "rm56_rm57_still_uncompiled_fx": [
+      "rm56",
+      "rm57"
+    ],
+    "existing_four_compile_invalids_not_reclassified": true
+  },
+  "shared_helper_policy": {
+    "canonical": "not_started_for_gap: self.record_gap(&key.0, &detail), 0 -> 1",
+    "existing_sites": 1,
+    "new_sites": 0,
+    "previous_scopes": 2,
+    "new_gate_scope": 1,
+    "cumulative_scopes": 3,
+    "not_an_original_r29_k": true,
+    "do_not_queue_same_helper_site_again_for_quota": true
+  },
+  "case_groups": {
+    "wire-first": {
+      "fqn": "run_manager::tests::measurement_file_remaining::the_first_real_pi_file_step_is_consumed_as_new_work_before_stopping",
+      "points": [
+        "rm52",
+        "rm54"
+      ],
+      "compile_only": false
+    },
+    "wire-second": {
+      "fqn": "run_manager::tests::measurement_file_remaining::the_real_pi_second_edit_step_is_consumed_before_stopping",
+      "points": [
+        "rm53",
+        "r35"
+      ],
+      "compile_only": false
+    },
+    "wire-repeat-first": {
+      "fqn": "run_manager::tests::measurement_file_extension::a_duplicate_first_request_over_the_real_control_socket_does_not_restart_the_call",
+      "points": [
+        "rm55"
+      ],
+      "compile_only": false
+    },
+    "wire-total-decision": {
+      "fqn": "run_manager::tests::measurement_file_extension::the_first_real_file_request_has_a_total_control_dispatch_decision",
+      "points": [
+        "rm56",
+        "rm57"
+      ],
+      "compile_only": true
+    },
+    "wire-output": {
+      "fqn": "run_manager::tests::measurement_file_remaining::a_real_pi_read_fetches_its_recorded_output_over_the_gateway_socket",
+      "points": [
+        "rm88",
+        "rm89"
+      ],
+      "compile_only": false
+    },
+    "wire-overlap": {
+      "fqn": "run_manager::tests::measurement_file_extension::an_overlapping_next_step_over_the_real_control_socket_is_not_taken_mid_read",
+      "points": [
+        "r27"
+      ],
+      "compile_only": false
+    },
+    "F2-choice": {
+      "fqn": "run_manager::tests::measurement_file_remaining::a_real_pi_dirty_buffer_gate_keeps_its_originating_run_identity",
+      "points": [
+        "r28"
+      ],
+      "compile_only": false
+    },
+    "wire-nonread-edit": {
+      "fqn": "run_manager::tests::measurement_file_extension::an_edit_cannot_use_a_successful_nonread_control_step_as_its_read_identity",
+      "points": [
+        "r31"
+      ],
+      "compile_only": false
+    },
+    "F4-two-edit-runs": {
+      "fqn": "run_manager::tests::measurement_file_extension::ending_one_real_edit_run_while_both_wait_for_their_next_step_preserves_the_other",
+      "points": [
+        "r36",
+        "r37",
+        "r38",
+        "r39"
+      ],
+      "compile_only": false
+    },
+    "F3-pause-result": {
+      "fqn": "run_manager::tests::measurement_file_extension::a_real_fifo_read_result_waits_at_the_requested_pause_before_any_next_model_request",
+      "points": [
+        "r40",
+        "r41"
+      ],
+      "compile_only": false
+    },
+    "F5-halted-edit-result": {
+      "fqn": "run_manager::tests::measurement_file_extension::a_real_paused_nonlast_edit_read_ending_after_stop_notifies_its_originating_run",
+      "points": [
+        "r42"
+      ],
+      "compile_only": false
+    }
+  },
+  "prior_static_cases_context": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-7511556b-1/cases.json",
+    "sha256": "b5194c9db31d27ca15b42b9f71f4b2dca1054abde022c0c18f4b4fe9a4514aff",
+    "scope": "real wire robustness/FIFO/two-Run stimuli remain candidate designs until actual execution"
+  },
+  "minimal_template_adaptations": [
+    {
+      "file": "prepare.py",
+      "change": "Use remap_minimal.py strict byte locators instead of loading the known unstable native Rust parser; retain 20 historical rows but produce only19 active variants. Remap again on the final actual fixture; pending product offsets are not fixture offsets."
+    },
+    {
+      "file": "foundation.diff",
+      "change": "Reuse committed SupervisorHub::test_processes and TestProcesses positive PID/start observations. Do not add a duplicate measurement_processes registry or change Platform/owned Child stop semantics."
+    },
+    {
+      "file": "measurement_file_resources.rs",
+      "change": "Read native Vec<Result<RunningProcess,String>> from test_processes, preserve errors and identity.pid, keep all current resource assertions; set this measurement Fx.extra_cleanup=false instead of removing the global Fx Drop implementation."
+    },
+    {
+      "file": "cases/commands/audit",
+      "change": "Remove old r29 mutation/comparison and omit its now-pointless F2-record-failure mutation group. Keep historical independent F2 RED. The permanent real gate regression GREEN and helper gate-scope audit may serve as a declared regression-contract prerequisite after root verifies final pin; they are not silently renamed into a different FQN/argv baseline."
+    },
+    {
+      "file": "verification/source-manifest",
+      "change": "Check 19 active patches and 1 retired row, preserve original62 accounting and external shared-helper scope evidence. Two suspected compile controls remain unmeasured until actual compilation; no static K/INVALID verdict."
+    },
+    {
+      "file": "runtime binding",
+      "change": "No installation/runtime/tree copy in this task. At formal preparation prefer the already verified private dependency closure and preserve its old installation lock limitation; every actual protocol resolution path must be bound without mutating earlier frozen runtime links."
+    }
+  ],
+  "reuse_policy": {
+    "applicability_key": [
+      "exact FQN",
+      "exact argv and expectedTests",
+      "all actual source/input byte hashes and modes",
+      "fixture and fault-injection identity",
+      "effective environment including cwd/TMPDIR and root authorization scope",
+      "private runtime closure/resolution hashes",
+      "compiler identity and actual binary provenance",
+      "resource proof validity"
+    ],
+    "baseline": "One accepted PASS baseline per identical applicability key/FQN group may serve all its single-point comparisons. Do not run one full baseline per point solely because stage changed.",
+    "restore": "Restore each point immediately and record exact source/mode/runtime/resource identity. Reuse an existing still-applicable deterministic baseline/restored PASS by reference; do not create a fake new execution receipt. Run a new affected restore check only for a changed key, new failure, unresolved risk, required check, or a root-requested repeat.",
+    "new_final_pin": "None of the 19 remaining points has an accepted PASS baseline in this old static extension archive. The old F2 baseline-2 RED is never a PASS baseline. Native fix61 regression/quality/helper results keep their own FQN/argv/source/scope and are not relabelled as extension execution.",
+    "formal_compare": "Keep project check:evidence compare baseline/mutant input and failure-target requirements. Never edit an old plan/receipt or shrink inputs retrospectively to force reuse.",
+    "compile_controls": "rm56/rm57 require actual compiler evidence before INVALID; no timeout, compile error, zero hit, resource failure, signal, or drift becomes K.",
+    "f1": "Retain the four already accepted historical F1 K with their exact source/evidence scope; this static mapping does not re-execute or relabel them."
+  },
+  "resource_and_execution_limits": {
+    "no_rust_or_fixture_or_target_access_in_this_task": true,
+    "future_window_requires_fresh_preflight_and_at_least_4GiB_before_new_build": true,
+    "normal_fifo_lane_gate_release_and_product_stop_shutdown_before_business_assertions": true,
+    "positive_pid_start_read_only_audit": true,
+    "original_running_remains_business_fact": true,
+    "undispatched_tool_requires_not_started_when_writable": true,
+    "panic_safe_natural_release": true,
+    "no_new_cleanup": true,
+    "original_controller_term_policy": "TERM only to the actually captured positive PID with rechecked start identity and allowed cwd; any intervention INVALID; never group/KILL/DB-enumeration cleanup",
+    "synthetic_https_home_only": true,
+    "real_default_dev_provider_keychain_signing_tcc_forbidden": true
+  },
+  "future_order": [
+    "root verifies normal hook/commit and merges fix61 product into INT",
+    "record exact committed pin and verify guarded files/dependencies",
+    "prepare one actual fixture/source/runtime binding without overwriting017b/751/real RED",
+    "only root-selected exact groups receive a separate sole Rust window",
+    "save/audit actual binary/argv/source/runtime/resources before K or S; reuse only matching valid evidence"
+  ],
+  "this_task_has_no_new_runtime_result": true
+}
