@@ -1,0 +1,1 @@
+usage: evidence.mjs run PLAN.json NEW_DIRECTORY | compare COMPARISON.json NEW_REPORT.json

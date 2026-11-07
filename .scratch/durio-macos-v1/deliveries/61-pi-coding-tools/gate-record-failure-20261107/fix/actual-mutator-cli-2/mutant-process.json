@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/actual-mutator-check-2.py"
+  ],
+  "actualRoot": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/target/mutation-workers/run-b9282de7-1437-4245-a535-d42a3761a482/worker-0",
+  "childExitCode": 1,
+  "childSignal": null,
+  "waitUsedTimeout": false,
+  "observedChildExit": true,
+  "completedControllerResultSha256": "41d87f15446a5d2db722049603ba5d8d647862aef97176d01eb0435de50bb28f",
+  "scopeProcesses": [
+    {
+      "scope": "gate",
+      "receiptSha256": "e377602bf6d573a7db1666f4e4a325318e560ba0f56cdcf7b4a9b315f167e776",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::files::gate_record_failures::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written": "failed"
+      },
+      "verdict": "TEST_FAILED"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "at": "2026-11-06T23:20:30.203811+00:00",
+  "state": "CAUSAL_RED_GREEN_COMPLETE",
+  "checks": {
+    "gate-red-1": {
+      "receiptSha256": "01a6da75b4645cb7ba4d4b81ee2f2bafbe74dd25be554262db62391ef74dd816",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputCount": 179,
+      "binarySha256": "e8085c31ec636b733745a0abc73049b4d5ced962d7c40b8cd3551c66eabb9ed1",
+      "resourceReview": "VALID_RED"
+    },
+    "double-red-1": {
+      "receiptSha256": "371b68b3bac766a9eec4d07ba94ac43aaf98d67d58e8ccb3e461a4b03b200f4b",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputCount": 179,
+      "binarySha256": "e8085c31ec636b733745a0abc73049b4d5ced962d7c40b8cd3551c66eabb9ed1",
+      "resourceReview": "VALID_RED"
+    },
+    "gate-green-1": {
+      "receiptSha256": "21159ff545499d895235ed1ab5e1543edbfc23d3027c9db1cf9f4db9358e319c",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputCount": 179,
+      "binarySha256": "a3ebe6e1cc5b9cf2d99415520d65292b87414c1df1972ca69dce7cf59a6702a1",
+      "resourceReview": "PASS"
+    },
+    "double-green-1": {
+      "receiptSha256": "265d223bd125eae1529abe0ee80fc369bcc18e3216f2f3a9b55f22f41ca7cab5",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputCount": 179,
+      "binarySha256": "a3ebe6e1cc5b9cf2d99415520d65292b87414c1df1972ca69dce7cf59a6702a1",
+      "resourceReview": "PASS"
+    },
+    "choice-green-1": {
+      "receiptSha256": "e2d5ccb0c8d3c69f2c41674c002b20fccff2215d3c49945c46c057386dee14a8",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputCount": 179,
+      "binarySha256": "a3ebe6e1cc5b9cf2d99415520d65292b87414c1df1972ca69dce7cf59a6702a1",
+      "resourceReview": "existing focused positive control; no new resource claim"
+    },
+    "stop-control-green-1": {
+      "receiptSha256": "44150705e5bff3f6d318a5599cc53480765314d8b1e1163a59a7241a0785551f",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputCount": 179,
+      "binarySha256": "a3ebe6e1cc5b9cf2d99415520d65292b87414c1df1972ca69dce7cf59a6702a1",
+      "resourceReview": "existing focused positive control; no new resource claim"
+    },
+    "approval-control-green-1": {
+      "receiptSha256": "29191065a82f0125350af64e3cb5b4a71adbeb7cbe2e789f3fe063a980d82df1",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputCount": 179,
+      "binarySha256": "a3ebe6e1cc5b9cf2d99415520d65292b87414c1df1972ca69dce7cf59a6702a1",
+      "resourceReview": "PASS"
+    }
+  },
+  "runtime": {
+    "files": 22004,
+    "links": 609,
+    "metadata": 3,
+    "mismatch": []
+  },
+  "ownedSourceMismatches": []
+}

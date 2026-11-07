@@ -1,0 +1,253 @@
+{
+  "at": "2026-11-06T20:46:38.167374+00:00",
+  "state": "ACTUAL_INSTALLED_FORMULA_BOUND_STATIC_ONLY",
+  "toolSources": {
+    "engine.py": {
+      "installedPath": "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/engine.py",
+      "installedSha256": "3e6cf8e57e054a756501dd0a8b5b0c0ab7ca990e51c6acc4b5e2162ad4b3f479",
+      "preservedPath": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/sources/mutator-timeout-formula-1/engine.py",
+      "preservedSha256": "3e6cf8e57e054a756501dd0a8b5b0c0ab7ca990e51c6acc4b5e2162ad4b3f479",
+      "excerpts": [
+        {
+          "needle": "baseline = runner.run(command, cwd, None)",
+          "startLine": 191,
+          "endLine": 198,
+          "text": "def _remember_baseline(baselines, cache_key, runner, command: Command, cwd: Path) -> None:\n    if cache_key in baselines:\n        return\n    baseline = runner.run(command, cwd, None)\n    if baseline.code != 0:\n        tail = \"\\n\".join(baseline.output.splitlines()[-20:])\n        baselines[cache_key] = (False, baseline.seconds, tail)\n        return\n"
+        },
+        {
+          "needle": "timeout = max(2.0, seconds * timeout_factor)",
+          "startLine": 228,
+          "endLine": 235,
+          "text": "    ok, seconds, tail = baselines[cache_key]\n    if not ok:\n        return _baseline_failure(file_key, command, tail)\n    timeout = max(2.0, seconds * timeout_factor)\n    run_mutants(\n        root,\n        path,\n        original,\n"
+        }
+      ]
+    },
+    "runner.py": {
+      "installedPath": "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/runner.py",
+      "installedSha256": "2957fa7f9473c2e09394a86be6a1e62796a2a9653dc7b970fa6f4c7c1088d576",
+      "preservedPath": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/sources/mutator-timeout-formula-1/runner.py",
+      "preservedSha256": "2957fa7f9473c2e09394a86be6a1e62796a2a9653dc7b970fa6f4c7c1088d576",
+      "excerpts": [
+        {
+          "needle": "started = time.monotonic()",
+          "startLine": 84,
+          "endLine": 91,
+          "text": "\n        if self.verbose:\n            print(f\"+ ({cwd}) {display_command(command)}\", file=sys.stderr)\n        started = time.monotonic()\n        environment = os.environ.copy()\n        environment[\"PYTHONDONTWRITEBYTECODE\"] = \"1\"\n        _prefer_worker_sources(cwd, environment)\n        try:\n"
+        },
+        {
+          "needle": "output, _err = process.communicate(timeout=timeout)",
+          "startLine": 103,
+          "endLine": 110,
+          "text": "            seconds = time.monotonic() - started\n            return CommandResult(code=127, timed_out=False, seconds=seconds, output=str(exc))\n        try:\n            output, _err = process.communicate(timeout=timeout)\n            code = process.returncode if process.returncode is not None else 1\n            timed_out = False\n        except subprocess.TimeoutExpired:\n            os.killpg(process.pid, signal.SIGKILL)\n"
+        },
+        {
+          "needle": "except subprocess.TimeoutExpired:",
+          "startLine": 106,
+          "endLine": 113,
+          "text": "            output, _err = process.communicate(timeout=timeout)\n            code = process.returncode if process.returncode is not None else 1\n            timed_out = False\n        except subprocess.TimeoutExpired:\n            os.killpg(process.pid, signal.SIGKILL)\n            output, _err = process.communicate()\n            code = 124\n            timed_out = True\n"
+        },
+        {
+          "needle": "os.killpg(process.pid, signal.SIGKILL)",
+          "startLine": 107,
+          "endLine": 114,
+          "text": "            code = process.returncode if process.returncode is not None else 1\n            timed_out = False\n        except subprocess.TimeoutExpired:\n            os.killpg(process.pid, signal.SIGKILL)\n            output, _err = process.communicate()\n            code = 124\n            timed_out = True\n        seconds = time.monotonic() - started\n"
+        },
+        {
+          "needle": "seconds = time.monotonic() - started",
+          "startLine": 100,
+          "endLine": 107,
+          "text": "                env=environment,\n            )\n        except OSError as exc:\n            seconds = time.monotonic() - started\n            return CommandResult(code=127, timed_out=False, seconds=seconds, output=str(exc))\n        try:\n            output, _err = process.communicate(timeout=timeout)\n            code = process.returncode if process.returncode is not None else 1\n"
+        },
+        {
+          "needle": "seconds = time.monotonic() - started",
+          "startLine": 111,
+          "endLine": 118,
+          "text": "            output, _err = process.communicate()\n            code = 124\n            timed_out = True\n        seconds = time.monotonic() - started\n        return CommandResult(code=code, timed_out=timed_out, seconds=seconds, output=output or \"\")\n\n\ndef nearest(start: Path, marker: str, stop: Path) -> Path | None:\n"
+        }
+      ]
+    },
+    "workers.py": {
+      "installedPath": "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/workers.py",
+      "installedSha256": "474dd799511b2b0e5610e219ea441069777dff7d39e6f495b401b92ed138d8c3",
+      "preservedPath": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/sources/mutator-timeout-formula-1/workers.py",
+      "preservedSha256": "474dd799511b2b0e5610e219ea441069777dff7d39e6f495b401b92ed138d8c3",
+      "excerpts": [
+        {
+          "needle": "result = runner.run(command, mapped_cwd(directory, root, cwd), timeout)",
+          "startLine": 316,
+          "endLine": 323,
+          "text": "    mutated = apply_site(original.decode(\"utf-8\"), site.start, site.end, site.mutant)\n    destination.write_text(mutated, encoding=\"utf-8\")\n    try:\n        result = runner.run(command, mapped_cwd(directory, root, cwd), timeout)\n    finally:\n        destination.write_bytes(original)\n    if result.timed_out or result.code != 0:\n        return \"killed\"\n"
+        },
+        {
+          "needle": "if result.timed_out or result.code != 0:",
+          "startLine": 319,
+          "endLine": 326,
+          "text": "        result = runner.run(command, mapped_cwd(directory, root, cwd), timeout)\n    finally:\n        destination.write_bytes(original)\n    if result.timed_out or result.code != 0:\n        return \"killed\"\n    return \"survived\"\n\n\n"
+        }
+      ]
+    },
+    "cli.py": {
+      "installedPath": "/Users/nineofour/.local/share/uv/tools/mutator/lib/python3.12/site-packages/mutator/cli.py",
+      "installedSha256": "e8724377807d14989e29e18bd928ba434d4054334e907b9970b242586f64829b",
+      "preservedPath": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/sources/mutator-timeout-formula-1/cli.py",
+      "preservedSha256": "e8724377807d14989e29e18bd928ba434d4054334e907b9970b242586f64829b",
+      "excerpts": [
+        {
+          "needle": "options.timeout_factor = float(_take(args, index, arg))",
+          "startLine": 214,
+          "endLine": 221,
+          "text": "                index += 2\n                continue\n            if arg == \"--timeout-factor\":\n                options.timeout_factor = float(_take(args, index, arg))\n                if options.timeout_factor <= 0:\n                    raise ValueError(\"--timeout-factor requires a positive number\")\n                index += 2\n                continue\n"
+        },
+        {
+          "needle": "if options.timeout_factor <= 0:",
+          "startLine": 215,
+          "endLine": 222,
+          "text": "                continue\n            if arg == \"--timeout-factor\":\n                options.timeout_factor = float(_take(args, index, arg))\n                if options.timeout_factor <= 0:\n                    raise ValueError(\"--timeout-factor requires a positive number\")\n                index += 2\n                continue\n            if arg == \"--mutation-warning\":\n"
+        }
+      ]
+    },
+    "stdlib-subprocess.py": {
+      "installedPath": "/Users/nineofour/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/subprocess.py",
+      "installedSha256": "85d29b2bf0249f5436838298c9a60ee93508b1102e9ac43b001f8a7e7ae8f375",
+      "preservedPath": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/sources/mutator-timeout-formula-1/stdlib-subprocess.py",
+      "preservedSha256": "85d29b2bf0249f5436838298c9a60ee93508b1102e9ac43b001f8a7e7ae8f375",
+      "excerpts": [
+        {
+          "needle": "from time import monotonic as _time",
+          "startLine": 52,
+          "endLine": 59,
+          "text": "import warnings\nimport contextlib\nfrom time import monotonic as _time\nimport types\n\ntry:\n    import fcntl\nexcept ImportError:\n"
+        },
+        {
+          "needle": "endtime = _time() + timeout",
+          "startLine": 1202,
+          "endLine": 1209,
+          "text": "        else:\n            if timeout is not None:\n                endtime = _time() + timeout\n            else:\n                endtime = None\n\n            try:\n                stdout, stderr = self._communicate(input, endtime, timeout)\n"
+        },
+        {
+          "needle": "endtime = _time() + timeout",
+          "startLine": 1260,
+          "endLine": 1267,
+          "text": "        \"\"\"Wait for child process to terminate; returns self.returncode.\"\"\"\n        if timeout is not None:\n            endtime = _time() + timeout\n        try:\n            return self._wait(timeout=timeout)\n        except KeyboardInterrupt:\n            # https://bugs.python.org/issue25942\n            # The first keyboard interrupt waits briefly for the child to\n"
+        },
+        {
+          "needle": "endtime = _time() + timeout",
+          "startLine": 2025,
+          "endLine": 2032,
+          "text": "\n            if timeout is not None:\n                endtime = _time() + timeout\n                # Enter a busy loop if we have a timeout.  This busy loop was\n                # cribbed from Lib/threading.py in Thread.wait() at r71065.\n                delay = 0.0005 # 500 us -> initial delay of 1 ms\n                while True:\n                    if self._waitpid_lock.acquire(False):\n"
+        },
+        {
+          "needle": "def _remaining_time",
+          "startLine": 1237,
+          "endLine": 1244,
+          "text": "\n\n    def _remaining_time(self, endtime):\n        \"\"\"Convenience for _communicate when computing timeouts.\"\"\"\n        if endtime is None:\n            return None\n        else:\n            return endtime - _time()\n"
+        },
+        {
+          "needle": "if skip_check_and_raise or _time() > endtime:",
+          "startLine": 1250,
+          "endLine": 1257,
+          "text": "        if endtime is None:\n            return\n        if skip_check_and_raise or _time() > endtime:\n            raise TimeoutExpired(\n                    self.args, orig_timeout,\n                    output=b''.join(stdout_seq) if stdout_seq else None,\n                    stderr=b''.join(stderr_seq) if stderr_seq else None)\n\n"
+        },
+        {
+          "needle": "timeout = self._remaining_time(endtime)",
+          "startLine": 2104,
+          "endLine": 2111,
+          "text": "\n                while selector.get_map():\n                    timeout = self._remaining_time(endtime)\n                    if timeout is not None and timeout < 0:\n                        self._check_timeout(endtime, orig_timeout,\n                                            stdout, stderr,\n                                            skip_check_and_raise=True)\n                        raise RuntimeError(  # Impossible :)\n"
+        },
+        {
+          "needle": "self._check_timeout(endtime, orig_timeout",
+          "startLine": 2106,
+          "endLine": 2113,
+          "text": "                    timeout = self._remaining_time(endtime)\n                    if timeout is not None and timeout < 0:\n                        self._check_timeout(endtime, orig_timeout,\n                                            stdout, stderr,\n                                            skip_check_and_raise=True)\n                        raise RuntimeError(  # Impossible :)\n                            '_check_timeout(..., skip_check_and_raise=True) '\n                            'failed to raise TimeoutExpired.')\n"
+        },
+        {
+          "needle": "self._check_timeout(endtime, orig_timeout",
+          "startLine": 2114,
+          "endLine": 2121,
+          "text": "\n                    ready = selector.select(timeout)\n                    self._check_timeout(endtime, orig_timeout, stdout, stderr)\n\n                    # XXX Rewrite these to use non-blocking I/O on the file\n                    # objects; they are no longer using C stdio!\n\n                    for key, events in ready:\n"
+        },
+        {
+          "needle": "self.wait(timeout=self._remaining_time(endtime))",
+          "startLine": 1226,
+          "endLine": 1233,
+          "text": "                self._communication_started = True\n\n            sts = self.wait(timeout=self._remaining_time(endtime))\n\n        return (stdout, stderr)\n\n\n    def poll(self):\n"
+        },
+        {
+          "needle": "self.wait(timeout=self._remaining_time(endtime))",
+          "startLine": 2139,
+          "endLine": 2146,
+          "text": "                            self._fileobj2output[key.fileobj].append(data)\n\n            self.wait(timeout=self._remaining_time(endtime))\n\n            # All data exchanged.  Translate lists into strings.\n            if stdout is not None:\n                stdout = b''.join(stdout)\n            if stderr is not None:\n"
+        }
+      ]
+    },
+    "stdlib-selectors.py": {
+      "installedPath": "/Users/nineofour/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/selectors.py",
+      "installedSha256": "1eeb102373e18c96311203f30c516e785bd8642275aa0bd66e43a284c9692385",
+      "preservedPath": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix/sources/mutator-timeout-formula-1/stdlib-selectors.py",
+      "preservedSha256": "1eeb102373e18c96311203f30c516e785bd8642275aa0bd66e43a284c9692385",
+      "excerpts": [
+        {
+          "needle": "class KqueueSelector",
+          "startLine": 504,
+          "endLine": 511,
+          "text": "if hasattr(select, 'kqueue'):\n\n    class KqueueSelector(_BaseSelectorImpl):\n        \"\"\"Kqueue-based selector.\"\"\"\n\n        def __init__(self):\n            super().__init__()\n            self._selector = select.kqueue()\n"
+        },
+        {
+          "needle": "timeout = None if timeout is None else max(timeout, 0)",
+          "startLine": 318,
+          "endLine": 325,
+          "text": "\n    def select(self, timeout=None):\n        timeout = None if timeout is None else max(timeout, 0)\n        ready = []\n        try:\n            r, w, _ = self._select(self._readers, self._writers, [], timeout)\n        except InterruptedError:\n            return ready\n"
+        },
+        {
+          "needle": "timeout = None if timeout is None else max(timeout, 0)",
+          "startLine": 557,
+          "endLine": 564,
+          "text": "\n        def select(self, timeout=None):\n            timeout = None if timeout is None else max(timeout, 0)\n            # If max_ev is 0, kqueue will ignore the timeout. For consistent\n            # behavior with the other selector classes, we prevent that here\n            # (using max). See https://bugs.python.org/issue29255\n            max_ev = self._max_events or 1\n            ready = []\n"
+        },
+        {
+          "needle": "kev_list = self._selector.control(None, max_ev, timeout)",
+          "startLine": 564,
+          "endLine": 571,
+          "text": "            ready = []\n            try:\n                kev_list = self._selector.control(None, max_ev, timeout)\n            except InterruptedError:\n                return ready\n            for kev in kev_list:\n                fd = kev.ident\n                flag = kev.filter\n"
+        }
+      ]
+    }
+  },
+  "factor": 100,
+  "factorCliText": "100",
+  "factorParsing": "cli.py float(value), reject <=0; 100 is exactly representable; no upper clamp",
+  "baselineDuration": "CommandRunner.run starts time.monotonic before environment/Popen, waits communicate(timeout=None), returns seconds=time.monotonic()-started after normal process completion",
+  "workerTimeoutSeconds": "max(2.0, baseline.seconds * timeout_factor)",
+  "minimumSeconds": 2,
+  "maximumClamp": null,
+  "workerStartPoint": "same timeout passed unchanged by workers.run_mutants/_execute to CommandRunner.run; subprocess.communicate starts its own deadline after worker Popen. Whole CLI interval contains that deadline interval.",
+  "toolLossOfCause": "workers._execute returns killed both for result.timed_out and every nonzero return code; the generic label cannot distinguish timeout or compilation failure from a behavioral kill",
+  "derivedBound": {
+    "unit": "integer nanoseconds",
+    "nanosecondsPerSecond": 1000000000,
+    "baselineSafetySeconds": 1,
+    "deadlineSafetySeconds": 1,
+    "floatUlpGateSeconds": 1e-06,
+    "conservativeFloatOperationBudget": 32,
+    "baselineInnerLowerWholeSeconds": "max(0, floor(controllerElapsedNs / 1e9) - 1)",
+    "actualTimeoutValueLowerWholeSeconds": "max(2, 100 * baselineInnerLowerWholeSeconds)",
+    "minimumPossibleDeadlineElapsedNs": "max(0, actualTimeoutValueLowerWholeSeconds - 1) * 1e9",
+    "required": "totalCliElapsedNs < minimumPossibleDeadlineElapsedNs",
+    "clockConditions": "monotonic=true, adjustable=false, resolution<1 second; nonnegative whole-CLI bounding clock values; float ULP at the endpoints and conservative possible deadline upper endpoint <1e-6 second; integer timeout lower bound<2**53",
+    "roundingReason": "Runner baseline encloses inner controller ns interval. Floor then subtract1s dominates float endpoint/subtraction error. factor100 and integer lower timeout are exactly representable below2**53. CPython endtime/remaining-time/final-wait arithmetic checks a fixed deadline, not an accumulating counter; subtract another1s from the timeout lower bound, exceeding32 gated float ulps (<32 microseconds) for all bound deadline arithmetic. Kqueue waiting can delay checks but cannot make the Python endtime predicate true earlier.",
+    "inference": "Whole actual CLI duration below this conservative deadline lower bound excludes a contained tool timeout. It excludes only that tool timeout; observed actual controller/CLI exit and each scope natural process/resource proof remain required."
+  },
+  "currentClockObservation": {
+    "implementation": "mach_absolute_time()",
+    "monotonic": true,
+    "adjustable": false,
+    "resolutionSeconds": 4.166666666666667e-08,
+    "monotonicDoc": "monotonic() -> float\n\nMonotonic clock, cannot go backward.",
+    "monotonicNsDoc": "monotonic_ns() -> int\n\nMonotonic clock, cannot go backward, as nanoseconds."
+  },
+  "normalCompletion": "real CLI uses the observe command; it waits without timeout on the real measurement-controller child, records actual return code/signal and completed controller result hash plus all per-scope process facts. Restore uses the same observer with restore argument. CLI launcher waits naturally and records actual CLI return code, monotonic bounds and computed formula. Any missing/abnormal completion, uncertain formula, signal, actual timeout, compile failure, failed timing inequality or missing resource proof is INVALID.",
+  "stdlibDeadline": "subprocess.communicate computes endtime=_time()+timeout; POSIX _communicate compares fixed endtime against the same monotonic _time, including negative remaining-time checks. Kqueue clamps only remaining wait to >=0 and does not raise TimeoutExpired itself; repeated loops check the original deadline. The final wait uses remaining time; copied source binds every recomputation.",
+  "actualMinimumSeconds": 2,
+  "toolRuntimeManifest": "mutator-tool-runtime-2.json",
+  "toolRuntimeSha256": "257f2ef76943bd8ab0c777f9eef886b3756ae77e77243a00473dbe7ca6768cdc"
+}

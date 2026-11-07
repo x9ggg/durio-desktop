@@ -11,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74
-Sync: pending（同步原接受/关闭、缓冲门控记录失败回归重开与后续修复）
+Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74；缓冲门控记录失败修复候选 01b4ce0d
+Sync: pending（同步原接受/关闭、回归重开、01b4ce0d 修复候选与独立整合核对；未写 GitHub）
 Updated: 2026-11-07（实际写入门控记录失败回归，重新打开并认领修复）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -142,3 +142,15 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 实际Pi write遇到缓冲冲突、`buffer_decision INSERT`失败时，Run已停止并保留原gap，零派发/文件未变，但ToolCall仍Running且没有结束时间。仅门控记录被注入失败，ToolCall结束记录并未禁止；该状态违背未派发操作的真实结果记录。原精确用例自然101、资源证明有效；[重开依据及原件](../deliveries/61-pi-coding-tools/gate-record-failure-20261107/README.md)保留261输入、原始业务/进程事实及实际worker身份。第一次空间guard拒绝仍为INCOMPLETE/INVALID，不追认为RED；F2变异尚未运行。
 
 本地重新open，由fresh `fix61_gate_record_failure` 修复真实来源，保留原接受、关闭与所有历史结果。现有57共享错误处理与结果不可靠语义可以按实际接口复用；结果/gap再次写不下时不能伪造成功、丢失原错误、解除未知或重放。协调者拥有最终核对，修复交fresh merger整合后再关闭；父47/76、既有18行与其他独立工作不改。
+
+## Buffer gate recording failure fix candidate（2026-11-07，本地待独立整合）
+
+代码候选 `01b4ce0d593543a70d7c121e54b92dca05ebcc98`，分支 `codex/p1-fix-61-gate-recording`；从 clean `99edfcf9` 建立独立稀疏 worktree，并已同步纯归档 INT `49ef6d51`。只把 `files.rs::buffer_gate` 的错误出口交给57共享 `not_started_for_gap`，先阻止该Run后续派发，再尽量记录已知未派发 ToolCall 的 NotStarted；结果/gap 再次落库失败仍保留原始失败，不虚构结束、解除未知或重放。共享helper函数体未改，仅泛化注释；新进程观察均为cfg(test)只读接缝。
+
+将原宿主注入控制提升为真实 Manager→Gateway→Pi→host write。两个永久回归在产品编辑前都实际 RED，最小修复后 GREEN；正常缓冲选择、原写入停止和57 caller控制也通过。新两例正常 Fx.shutdown/独立资源proof先于业务断言，extra_cleanup=false，Gateway/Fake/Supervisor的正PID/start均已结束，零派发/副作用/在途Attempt/Terminal，上游1，wrapper signals0。输入/实际二进制/manifest/src/.d/marker/gzip与原始stdout/stderr均保留。[交付与动作日志](../deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/README.md)。
+
+两个新host-only profile导出的LCOV上，本次关注的 buffer_gate、共享 not_started_for_gap 与新只读getter CRAP均1.0；dryer0.8无候选，不声明未改大型方法达标。真实安装mutator复测57既有共享helper同一位点，原stale/expiry为前两scope，本次gate为第3scope、site增量0；本次单scope：新baseline PASS→自动worker有效业务101→普通restore PASS→独立compare KILLED。错Run后真实Pi多发第2次模型请求并Completed；原/恢复均Failed且上游1。CLI103.9078s低于真实deadline保守下界3799s，资源/源码/原始产物/自然完成审计有效。旧r29 caller字节已删除归并，单列retired，不算原位点新K；double维持GREEN/覆盖，不凑同点K。
+
+唯一正常代码提交hook完整 `pnpm check` PASS：Node desktop367／Gateway48／工具夹具125，Rust931 PASS／0 FAIL／25默认ignored；292份产品输入与22,004 runtime文件／609链接／3metadata后验稳定。普通commit保留source/index/HEAD前后与raw，未用check:evidence包裹Git、未另跑prefull。第一次actual空间拒绝及第一CLI入口未物化的INVALID完整保留，均不计RED/K；修正后以独立205/206新序列测量。
+
+61仍open／reopened，交协调者fresh merger核对与关闭；实施者未自关。未运行native/真实Provider/真实Keychain/默认开发数据/系统信任/签名/TCC；父47/76与18行不改，未推送、合主线或写GitHub。61原20中r29 retired后当前剩19（17行为点＋2尚未实际编译的控制）；旧20目录与历史描述保留，55/home-probe等其余测量不因本候选自动完成。

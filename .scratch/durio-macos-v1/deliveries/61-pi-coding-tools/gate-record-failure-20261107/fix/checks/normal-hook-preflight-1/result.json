@@ -1,0 +1,24 @@
+{
+  "at": "2026-11-07T00:20:50.971371+00:00",
+  "state": "NORMAL_CODE_HOOK_PREFLIGHT",
+  "head": "49ef6d51b8747cd5f474fe06a66cb97a6af64c74",
+  "sourceMismatches": [],
+  "runtimeMismatches": [],
+  "blockedEnvironmentNames": [],
+  "rustProcesses": [],
+  "targetHandlesBytes": 0,
+  "freeBytes": 10421243904,
+  "minimumBytes": 4294967296,
+  "productPaths": [
+    "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/controls.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/files.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "signingConfig": "unset/default false",
+  "hookPath": ".githooks",
+  "normalCommitDriverSha256": "ab783ddb33a78ad96576ae6f6c0ea9942515bbcf47c34daaef326b4972bacfc6"
+}

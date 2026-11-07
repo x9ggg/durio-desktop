@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-06T22:58:08.651045+00:00",
+  "argv": [
+    "/opt/homebrew/bin/pnpm",
+    "--silent",
+    "exec",
+    "node",
+    "--version"
+  ],
+  "exit": 1,
+  "pnpmVerifyDepsBeforeRun": "error",
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "1bc6f7313953633545f70972b7fa52ea5d989a4d3dabf860f501ebde7e859e71",
+  "stdout": "",
+  "stderr": "Error: ERR_PNPM_VERIFY_DEPS_BEFORE_RUN\n\n  \u00d7 The workspace structure has changed since last install\n  help: Run \"pnpm install\"\n\n"
+}

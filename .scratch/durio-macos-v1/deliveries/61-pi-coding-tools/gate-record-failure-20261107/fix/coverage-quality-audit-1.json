@@ -1,0 +1,48 @@
+{
+  "at": "2026-11-06T23:35:46.612159+00:00",
+  "state": "HOST_ONLY_COVERAGE_AND_SCOPED_QUALITY_PASS",
+  "sourceHead": "49ef6d51b8747cd5f474fe06a66cb97a6af64c74",
+  "checks": [
+    {
+      "scope": "gate",
+      "receiptSha256": "aac6bf0fa70d1075fd1a4f3a31be62f0d5a83a8c1143b0afc186dabe506b7429",
+      "reviewSha256": "04d3b56a0a6be365a208ce945350ea3fa58ff78b9970695d251624ea2154e3ef",
+      "inputCount": 184,
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      }
+    },
+    {
+      "scope": "double",
+      "receiptSha256": "ea235ba164cff6e8441fd0985db4eced2c7af68f412de5dfcec2d2508380d4ea",
+      "reviewSha256": "685ef145bb2878bee39daf60a00fedfbad91e40877be99b0175a161cf06bc421",
+      "inputCount": 184,
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      }
+    }
+  ],
+  "actualHostSha256": "2f9f2e9187bccd770896580d125805b4c9fcc909167d8fd9ef21b8c6604df8e2",
+  "freshProfiles": {
+    "52127-3419360881749795059_0.profraw": "b7d88236d1e4fbf589ca71b41f12490b8544d28963d6fecd26f583412422b1e6",
+    "72392-3419360881749795059_0.profraw": "da784050658acfdf0f2bdec06b3ad63f026593400bb23b3e0444a76369243bbb"
+  },
+  "lcovSha256": "963602eaf8bb2ef9dbedca84477550c8ff260d753112ef8be586a499c31fb8e4",
+  "crapRows": [
+    "not_started_for_gap            durio_desktop::run_manager::RunManager           1 100.0%      1.0",
+    "buffer_gate                    durio_desktop::run_manager::files::RunManager    1 100.0%      1.0",
+    "test_processes                 durio_desktop::supervisor::SupervisorHub         1 100.0%      1.0"
+  ],
+  "crapScope": "one changed production behavior buffer_gate; unchanged shared helper, new cfg(test) getter; existing launch production branch unchanged, cfg(test) observation only; no claim for unchanged large methods or test-invalidity branches",
+  "dryerThreshold": 0.8,
+  "dryerNoCandidates": true,
+  "crapperReceiptSha256": "570cf85720845399894d4a05bbb0a459154b803007b6808b7771db7bcb162cbb",
+  "dryerReceiptSha256": "52ef1f07b0b27450d267679710fbb9f28035d7796c83a4d8a28214bf070584da",
+  "noExtraCoverageCasesNeeded": true
+}

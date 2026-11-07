@@ -2,7 +2,7 @@
 
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
-当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–72 及 75 除重开的 61 外保持本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 因真实缓冲门控记录失败回归保持 open，交 fresh fix61_gate_record_failure 修复；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。73 实施中，74 独立资源切片已整合且整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
+当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。P1 50–72 及 75 除重开的 61 外保持本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 因真实缓冲门控记录失败回归保持 open，fresh fix61_gate_record_failure 已提交修复候选 `01b4ce0d`，待独立整合核对；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。73 实施中，74 独立资源切片已整合且整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -894,3 +894,9 @@ fresh merger 从 INT `99edfcf906edec5732c31428c414ce54d534ae72` 依次普通合�
 55 当前为 bound-7511556b-3，只准备 a66／a79 两个有限 case、6 plans／2 compare；首次 schema 错误及三个 task-state metadata 的准备失败均保留。私有 Node／Pi 逐 SHA 的原始声明和 manifest 已回读，runtime_authorized=false、记录的 gate exit 125，零 Rust／fixture／baseline／mutant。probe 仍未测，Tokio bind→into_std→原 accept 只属待审建议。merger 没有重新 hash 当前 runtime 树，也未进入 worker 或访问共享 target。
 
 原 62 点台账仍为 32 个原位点有效 K；57 新 helper 的 1 site／2 scopes K 单列；22 Fx 及 home/probe 1 仍未完成。57 closed、61 open／fresh 修复、73／74 partial/open、47／76 open 与原正文及既有 18 行均不变。历史 dated 段落保留，GitHub 待恢复后按最终责任票同步；本次未推送、合主线或写 GitHub，没有真实模型、Keychain、签名、TCC 或默认开发数据操作。
+
+## 2026-11-07：61缓冲门控记录失败修复候选
+
+恢复GitHub后，按[责任票61](issues/61-pi-coding-tools.md#buffer-gate-recording-failure-fix-candidate2026-11-07本地待独立整合)同步代码候选 `01b4ce0d593543a70d7c121e54b92dca05ebcc98` 与[原始证据](deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/README.md)：两个真实Pi永久RED→GREEN、5项focused GREEN、CRAP1.0/DRY0.8、57既有helper同一位点新增第3个gate scope实际K及恢复（原stale/expiry两scope保留，site增量0）、正常提交hook完整PASS。Node367/48/125、Rust931/0/25ignored。首空间拒绝、首CLI入口未物化INVALID均保留，不计K；r29 retired不算原位点新K，61原20中r29 retired后当前剩19（17行为点＋2尚未实际编译控制），旧20目录/历史描述保留；其余工作未自动完成。
+
+当前仍open/reopened并保留认领，待协调者fresh merger核对及关闭，不以候选自关或冒充P1整体接受。旧接受/关闭/重开/所有历史失败及界限保留，父47/76与18行不改；GitHub未写、未推送或合主线，恢复后以最终责任票回读状态。

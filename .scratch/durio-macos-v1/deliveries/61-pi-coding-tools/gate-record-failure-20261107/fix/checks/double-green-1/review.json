@@ -1,0 +1,64 @@
+{
+  "decision": "PASS",
+  "checks": {
+    "artifact_bytes_match": true,
+    "stable_inputs": true,
+    "one_exact_target": true,
+    "natural_exit": true,
+    "receipt_verdict": true,
+    "natural_exit_code": true,
+    "wrapper_complete_without_signals": true,
+    "actual_terminal_run": true,
+    "actual_owned_identities": true,
+    "actual_owned_exits": true,
+    "one_final_persistent_run": true,
+    "independent_zero_dispatch": true,
+    "no_workspace_side_effect": true,
+    "no_inflight_attempts": true,
+    "finite_requests": true,
+    "compiled_source_saved": true,
+    "proof_complete": true,
+    "proof_precedes_business": true,
+    "no_invalid": true
+  },
+  "receipt_sha256": "265d223bd125eae1529abe0ee80fc369bcc18e3216f2f3a9b55f22f41ca7cab5",
+  "git": {
+    "head": "99edfcf906edec5732c31428c414ce54d534ae72",
+    "branch": "codex/p1-fix-61-gate-recording"
+  },
+  "test": "run_manager::tests::files::gate_record_failures::a_failed_file_gate_with_unwritable_result_and_gap_preserves_the_original_failure",
+  "raw_tool_state": {
+    "state": "running"
+  },
+  "actual_request_counts": [
+    1
+  ],
+  "owned_registrations": [
+    {
+      "role": "Gateway",
+      "pid": 48063,
+      "started_micros": 1794007167254425,
+      "group": 48063
+    },
+    {
+      "role": "FakeUpstream",
+      "pid": 47987,
+      "started_micros": 1794007167193535,
+      "group": 45812
+    },
+    {
+      "role": "Supervisor",
+      "pid": 48057,
+      "started_micros": 1794007167253207,
+      "group": 48057
+    }
+  ],
+  "owned_exits": {
+    "Gateway/48063/1794007167254425": true,
+    "FakeUpstream/47987/1794007167193535": true,
+    "Supervisor/48057/1794007167253207": true
+  },
+  "complete": [
+    "after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_terminals=true dispatches=0 extra_pid_cleanup=false owned_exits=[\"role=Gateway identity=ProcessIdentity { pid: 48063, started_micros: 1794007167254425 } not_live=true\", \"role=FakeUpstream identity=ProcessIdentity { pid: 47987, started_micros: 1794007167193535 } not_live=true\", \"role=Supervisor identity=ProcessIdentity { pid: 48057, started_micros: 1794007167253207 } not_live=true\"] registered_before=Ok([]) registered_after=[]"
+  ]
+}

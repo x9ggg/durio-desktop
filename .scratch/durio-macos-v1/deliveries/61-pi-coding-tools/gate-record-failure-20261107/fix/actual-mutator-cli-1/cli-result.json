@@ -1,0 +1,49 @@
+{
+  "argv": [
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "/Users/nineofour/.local/bin/mutator",
+    "--root",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop",
+    "--use-existing-coverage",
+    "--mutate-all",
+    "--lines",
+    "2469",
+    "--max-workers",
+    "1",
+    "--timeout-factor",
+    "100",
+    "--test-command",
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python /Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/actual-mutator-check.py observe",
+    "--verbose",
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "exitCode": 0,
+  "signal": null,
+  "observedCliExit": true,
+  "waitUsedTimeout": false,
+  "naturalExit": true,
+  "expectedStatusCode": true,
+  "timing": {
+    "contractSha256": "7f05e80d2b76e713a376b4d749cc5913d938cea91d20a2f74a9e53cd6d07a10e",
+    "unit": "integer nanoseconds",
+    "totalCliElapsedNs": 29869638666,
+    "baselineControllerElapsedNs": 15635555250,
+    "baselineLowerWholeSecondsAfterSafety": 14,
+    "actualTimeoutValueLowerWholeSeconds": 1400,
+    "minimumPossibleDeadlineElapsedNs": 1399000000000,
+    "mutatorTimeoutCouldNotTrigger": true,
+    "clock": {
+      "implementation": "mach_absolute_time()",
+      "resolutionSeconds": 4.166666666666667e-08,
+      "monotonic": true,
+      "adjustable": false,
+      "outerFloatStart": 650888.946391208,
+      "outerFloatEnd": 650918.816032,
+      "deadlineFloatUpperBound": 654006.7798986,
+      "floatUlpStartSeconds": 1.1641532182693481e-10,
+      "floatUlpEndSeconds": 1.1641532182693481e-10,
+      "floatUlpDeadlineUpperSeconds": 1.1641532182693481e-10
+    }
+  }
+}

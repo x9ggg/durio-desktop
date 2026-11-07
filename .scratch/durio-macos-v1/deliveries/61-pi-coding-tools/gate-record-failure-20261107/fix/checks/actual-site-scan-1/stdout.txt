@@ -1,0 +1,2 @@
+Scan: 1 mutation sites in apps/desktop/src-tauri/src/run_manager.rs
+  apps/desktop/src-tauri/src/run_manager.rs:2469 0 -> 1  [defn-/not_started_for_gap]

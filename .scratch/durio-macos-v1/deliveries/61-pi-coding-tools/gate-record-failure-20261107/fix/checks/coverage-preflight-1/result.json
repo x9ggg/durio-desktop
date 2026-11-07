@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-06T23:32:51.444604+00:00",
+  "state": "COVERAGE_WINDOW_PREFLIGHT",
+  "head": "49ef6d51b8747cd5f474fe06a66cb97a6af64c74",
+  "sourceMismatches": [],
+  "runtimeMismatches": [],
+  "toolchainMismatches": [],
+  "blockedEnvironmentNames": [],
+  "rustProcesses": [],
+  "targetHandlesBytes": 0,
+  "psExit": 0,
+  "lsofExit": 1,
+  "freeBytes": 5058342912,
+  "minimumBytes": 4294967296,
+  "normalHostSha256": "a3ebe6e1cc5b9cf2d99415520d65292b87414c1df1972ca69dce7cf59a6702a1",
+  "normalHostArchive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/binaries/a3ebe6e1cc5b9cf2d99415520d65292b87414c1df1972ca69dce7cf59a6702a1.gz",
+  "coverageScriptSha256": "f7018302955ef77a271d4248c4bcd180ad36df4d6ee8f1768920cb141d122fe8",
+  "wrapperSha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+  "authorizedInjections": [
+    "RUSTC_WORKSPACE_WRAPPER=own frozen instrument-host-test.py",
+    "LLVM_PROFILE_FILE=own fresh output/profiles/%p-%m.profraw"
+  ]
+}

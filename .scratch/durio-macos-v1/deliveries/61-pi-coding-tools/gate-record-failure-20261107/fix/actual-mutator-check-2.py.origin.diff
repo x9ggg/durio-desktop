@@ -1,0 +1,69 @@
+--- preserved-first-invalid-controller
++++ worker-entry-bound-controller2
+@@ -23,7 +23,7 @@
+ ROOT = Path.cwd().resolve()
+ RELATIVE = OUT.relative_to(OWNER)
+ CURRENT = ROOT / RELATIVE
+-SCOPE = OUT / "actual-mutator-cli-1"
++SCOPE = OUT / "actual-mutator-cli-2"
+ SOURCE = "apps/desktop/src-tauri/src/run_manager.rs"
+ TARGET = Path("/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target")
+ 
+@@ -37,13 +37,16 @@
+ 
+ 
+ def source_inputs():
+-    data = json.loads((OUT / "mutator-inputs.json").read_text())
++    data = json.loads((OUT / "mutator-inputs-2.json").read_text())
+     assert all(sha(OWNER / name) == expected for name, expected in data["inputs"].items())
+     if ROOT != OWNER:
+         ROOT.relative_to(OWNER / "target/mutation-workers")
+         assert ROOT.name.startswith("worker-") and ROOT.parent.name.startswith("run-")
+-        for name in [*data["inputs"], str(RELATIVE / "mutator-inputs.json")]:
++        for name in [*data["inputs"], str(RELATIVE / "mutator-inputs-2.json")]:
+             _copy_importer(ROOT, OWNER, name)
++    entry = ROOT / "scripts/agent-checks/evidence.mjs"
++    assert "scripts/agent-checks/evidence.mjs" in data["inputs"]
++    assert entry.is_file() and not entry.is_symlink() and entry.resolve() == entry, "worker evidence entry must be materialized at its real argv path"
+     changed = [name for name, expected in data["inputs"].items() if sha(ROOT / name) != expected]
+     if ROOT == OWNER:
+         assert not changed, changed
+@@ -177,9 +180,9 @@
+     # This relative argv and every input name are identical across all three stages.
+     plan["argv"][1] = str(RELATIVE / "command.py")
+     plan["phase"] = phase
+-    plan["inputs"] = [*data["inputs"], str(RELATIVE / "mutator-inputs.json")]
++    plan["inputs"] = [*data["inputs"], str(RELATIVE / "mutator-inputs-2.json")]
+     plan["environment"] = data["environment"]
+-    expected = CURRENT / "plans/actual-mutator-cases-1" / destination.parent.name / (scope + ".json")
++    expected = CURRENT / "plans/actual-mutator-cases-2" / destination.parent.name / (scope + ".json")
+     assert plan == json.loads(expected.read_text()), "planned exact argv/inputs/environment must remain identical"
+     assert not destination.exists()
+     spec = destination.parent / (destination.name + ".plan.json")
+@@ -239,7 +242,7 @@
+     configure_environment()
+     verify_runtime()
+     stage = "restore" if restoration else ("baseline" if ROOT == OWNER else "mutant")
+-    argv = [sys.executable, str(OUT / "actual-mutator-check.py"), *(["restore"] if restoration else [])]
++    argv = [sys.executable, str(OUT / "actual-mutator-check-2.py"), *(["restore"] if restoration else [])]
+     child = subprocess.run(argv, cwd=ROOT)
+     scopes = observed_scope_processes(stage, data)
+     completed = SCOPE / stage / "result.json"
+@@ -277,7 +280,7 @@
+     backup = OWNER / "target/mutator-backup"
+     assert not backup.exists() or not any(path.is_file() for path in backup.rglob("*"))
+     SCOPE.mkdir()
+-    save(SCOPE / "cli-start.json", {"argv": data["cliArgv"], "sourceManifestSha256": sha(OUT / "mutator-inputs.json")})
++    save(SCOPE / "cli-start.json", {"argv": data["cliArgv"], "sourceManifestSha256": sha(OUT / "mutator-inputs-2.json")})
+     clock_start = time.monotonic()
+     started = time.monotonic_ns()
+     result = subprocess.run(data["cliArgv"], cwd=OWNER)
+@@ -308,7 +311,7 @@
+     SCOPE.mkdir(exist_ok=True)
+     directory = SCOPE / stage
+     directory.mkdir()
+-    save(directory / "source.json", {"actualRoot": str(ROOT), "owner": str(OWNER), "sourceInputs": {name: sha(ROOT / name) for name in data["inputs"]}, "mutatorInputsSha256": sha(CURRENT / "mutator-inputs.json")})
++    save(directory / "source.json", {"actualRoot": str(ROOT), "owner": str(OWNER), "sourceInputs": {name: sha(ROOT / name) for name in data["inputs"]}, "mutatorInputsSha256": sha(CURRENT / "mutator-inputs-2.json")})
+     (directory / "run_manager.rs").write_bytes((ROOT / SOURCE).read_bytes())
+     return run_scopes(data, phase, directory, prepare_host(stage, data), started)
+ 

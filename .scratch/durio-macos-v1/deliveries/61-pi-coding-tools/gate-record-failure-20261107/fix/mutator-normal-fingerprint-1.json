@@ -1,0 +1,16 @@
+{
+  "purpose": "ordinary test host compiler hash only; preserve all binaries/dep-info/JSON/objects/libraries/profiles; no cargo clean",
+  "relativeFingerprint": "debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+  "requiredFields": {
+    "rustc": 13976775244188850736,
+    "features": "[]",
+    "declared_features": "[]",
+    "target": 3864458714646968620,
+    "profile": 3980689809636898329,
+    "rustflags": [],
+    "compile_kind": 0
+  },
+  "referenceJsonSha256": "1c99da792f195dda60b6e0d04fe53b67cb77f3e249e4c0cb378dfb64bf065014",
+  "referenceSource": "actual own61 normal cache after5focused GREEN and causal release; recheck in exclusive window; new worker artifacts must prove their own source",
+  "normalOwnedArtifactReference": "checks/gate-green-1/artifact-binding.json"
+}

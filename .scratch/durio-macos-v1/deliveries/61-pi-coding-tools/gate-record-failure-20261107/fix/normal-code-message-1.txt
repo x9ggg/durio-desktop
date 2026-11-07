@@ -1,0 +1,7 @@
+fix(run): finish undispatched file calls on buffer gate record failures
+
+Route the buffer gate error through the shared gap shutdown and NotStarted path. Keep the original failure visible when the file result or gap also cannot be recorded.
+
+Promote the existing control regression to a real Manager/Gateway/Pi write and preserve normal owned-process teardown before business assertions.
+
+Validated with two observed REDs, five focused GREENs, scoped CRAP 1.0 and no dryer 0.8 candidates, plus one actual gate-caller mutant killed and restored. The normal commit hook runs the required pnpm check.

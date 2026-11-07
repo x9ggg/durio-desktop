@@ -1,0 +1,48 @@
+--- frozen57/actual-mutator-check.py
++++ own61/actual-mutator-check.py
+@@ -25,7 +25,7 @@
+ CURRENT = ROOT / RELATIVE
+ SCOPE = OUT / "actual-mutator-cli-1"
+ SOURCE = "apps/desktop/src-tauri/src/run_manager.rs"
+-TARGET = Path("/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target")
++TARGET = Path("/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target")
+ 
+ 
+ def sha(path):
+@@ -69,14 +69,14 @@
+ 
+ def verify_runtime():
+     runpy.run_path(str(CURRENT / "command.py"), run_name="actual_mutator_runtime")["verify_runtime"]()
+-    tools = json.loads((CURRENT / "mutator-tool-runtime-2.json").read_text())
++    tools = json.loads((CURRENT / "mutator-tool-runtime-1.json").read_text())
+     assert all(sha(Path(name)) == expected for name, expected in tools["files"].items())
+     assert all(str(Path(name).resolve()) == expected for name, expected in tools["links"].items())
+ 
+ 
+ def freeze_binary(path):
+     digest = sha(path)
+-    archive = SCOPE / "binaries" / (digest + ".gz")
++    archive = OUT / "binaries" / (digest + ".gz")
+     archive.parent.mkdir(exist_ok=True)
+     if not archive.exists():
+         with path.open("rb") as source, archive.open("xb") as target:
+@@ -248,7 +248,7 @@
+     save(path, {"argv": argv, "actualRoot": str(ROOT), "childExitCode": child.returncode, "childSignal": -child.returncode if child.returncode < 0 else None, "waitUsedTimeout": False, "observedChildExit": True, "completedControllerResultSha256": sha(completed) if completed.exists() else None, "scopeProcesses": scopes})
+     verify_runtime()
+     source_inputs()
+-    assert child.returncode in {0, 1} and len(scopes) == 2
++    assert child.returncode in {0, 1} and len(scopes) == 1
+     return child.returncode
+ 
+ 
+@@ -291,8 +291,8 @@
+     source_inputs()
+     assert timing["mutatorTimeoutCouldNotTrigger"]
+     worker = json.loads((SCOPE / "mutant/result.json").read_text())
+-    assert baseline["results"] == [0, 0]
+-    assert len(worker["results"]) == 2 and set(worker["results"]).issubset({0, 1})
++    assert baseline["results"] == [0]
++    assert len(worker["results"]) == 1 and set(worker["results"]).issubset({0, 1})
+     return result.returncode
+ 
+ 

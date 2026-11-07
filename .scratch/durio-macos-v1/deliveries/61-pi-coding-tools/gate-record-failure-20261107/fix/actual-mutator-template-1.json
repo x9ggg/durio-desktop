@@ -1,0 +1,63 @@
+{
+  "state": "SINGLE_GATE_SCOPE_TEMPLATE_NOT_EXECUTED",
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "site": {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "line": 2469,
+    "original": "self.record_gap(&key.0, &detail);",
+    "mutant": "self.record_gap(&key.1, &detail);",
+    "sites": 1,
+    "scopes": 1
+  },
+  "scope": {
+    "gate": {
+      "test": "run_manager::tests::files::gate_record_failures::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written",
+      "failureContains": "facts.visible.run.status",
+      "independentFailure": "without its true Run gap, Pi may issue the next model request; raw terminal status and request count remain observable after resource proof"
+    }
+  },
+  "cliArgv": [
+    "/usr/bin/env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "/Users/nineofour/.local/bin/mutator",
+    "--root",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop",
+    "--use-existing-coverage",
+    "--mutate-all",
+    "--lines",
+    "2469",
+    "--max-workers",
+    "1",
+    "--timeout-factor",
+    "100",
+    "--test-command",
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python /Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/actual-mutator-check.py observe",
+    "--verbose",
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "innerExecutions": {
+    "baseline": 1,
+    "mutant": 1,
+    "restore": 1
+  },
+  "retired": "r29 original buffer_gate caller byte removed by shared-helper reuse; not K",
+  "doubleScope": "keep existing PASS+new coverage; record_tool_end can re-stop the correct Run on its later write error, so do not require this masking scenario to kill the shared site",
+  "normalArtifact": "a3ebe6e1cc5b9cf2d99415520d65292b87414c1df1972ca69dce7cf59a6702a1",
+  "sha256": {
+    "coverage.py": "b34b006e2b71a4056a03c31c4fa30cf1b560d780f5dc3a37e73fd579459a2f80",
+    "instrument-host-test.py": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+    "coverage-scopes.json": "847a8ab3a65060f915ce742c9f3160d72e3d0abe58ce906b280fcbf2fa54f670",
+    "actual-mutator-check.py": "33cf98954c9246ac779e5dfb7c2d98d3cc0c32d0d3201d396ffc5bd73004fa0f",
+    "command.py": "214f62a5f2e8b0453fbfb83cf6f9cc01c3b96bb50c3adb008dfb97817876a47b",
+    "review.py": "28e88f7a13d699f638ec40cae4cd22a5a1fa8d712067a40958d171191dce1539",
+    "artifact.py": "0571d007646f752eb0e8bb24776f55daaecb9defc369986fa4c4fb16e3fbb1dd",
+    "mutator-tool-runtime-1.json": "257f2ef76943bd8ab0c777f9eef886b3756ae77e77243a00473dbe7ca6768cdc",
+    "mutator-timeout-contract-2.json": "7f05e80d2b76e713a376b4d749cc5913d938cea91d20a2f74a9e53cd6d07a10e",
+    "mutator-normal-fingerprint-1.json": "7d2c213ffb2bb3b898328149585dc44d37aa15c0700c25cfe9cc0487095829c5"
+  },
+  "pending": [
+    "fresh exclusive window and current>=4GiB/ps/lsof",
+    "actual fresh own LCOV and source/input frozen manifest",
+    "exact generated expected baseline/mutant/restore plans and comparisons from template; no source or assertion changes"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "python3",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/artifact.py",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/checks/choice-green-1",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop"
+  ],
+  "exit": 0,
+  "stdoutSha256": "5421921c857486a8e38ddc247127ddf4104f69510a057995bb8e5458520c0440",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

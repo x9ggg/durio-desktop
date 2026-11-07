@@ -1,0 +1,193 @@
+[
+  {
+    "artifact": {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/crates/protocol#durio-protocol@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/crates/protocol/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "durio_protocol",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/crates/protocol/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_protocol-b8346d533442dfe0.rlib",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_protocol-b8346d533442dfe0.rmeta"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    "fileSha256": {
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_protocol-b8346d533442dfe0.rlib": "eb6a16a17066dbf74555721ad6c49b59df586441a5a283ce3be12d2bd5852165",
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_protocol-b8346d533442dfe0.rmeta": "a0b037085644a4f27fa02a4d6b040db9db4d770b68a3b6421207907ad2c37a9c"
+    }
+  },
+  {
+    "artifact": {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/src-tauri#durio-desktop@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/src-tauri/Cargo.toml",
+      "target": {
+        "kind": [
+          "custom-build"
+        ],
+        "crate_types": [
+          "bin"
+        ],
+        "name": "build-script-build",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/src-tauri/build.rs",
+        "edition": "2024",
+        "doc": false,
+        "doctest": false,
+        "test": false
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 0,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/build/durio-desktop-0e216f1798488595/build-script-build"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    "fileSha256": {
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/build/durio-desktop-0e216f1798488595/build-script-build": "c69c9eb8b66e89cc83f2ccda21d251a7ee0f0bdbc2815ba11afafc0d7413ee77"
+    }
+  },
+  {
+    "artifact": {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/crates/platform#durio-platform@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/crates/platform/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "durio_platform",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/crates/platform/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-daea8890e98c71ca.rlib",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-daea8890e98c71ca.rmeta"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    "fileSha256": {
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-daea8890e98c71ca.rlib": "3f3232b12f3d5f717c6d3fe278db47acbadb2ff50caface07dcf37534e8528ed",
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-daea8890e98c71ca.rmeta": "2cde4905f36febdff228f9663fdf2f32c0c24cb58e48c3f3204907c65482cb6a"
+    }
+  },
+  {
+    "artifact": {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/crates/supervisor#durio-supervisor@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/crates/supervisor/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "durio_supervisor",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/crates/supervisor/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_supervisor-abc335e55fc214b3.rlib",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_supervisor-abc335e55fc214b3.rmeta"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    "fileSha256": {
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_supervisor-abc335e55fc214b3.rlib": "a0e98b98d9c1b2e9936413114443b53918ec4bbba664ce5a8615269b8bb7906d",
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_supervisor-abc335e55fc214b3.rmeta": "5f692208662450d0c7aa0ff343ea291583ab74edfc5181d573cae1446fb2ea2c"
+    }
+  },
+  {
+    "artifact": {
+      "reason": "compiler-artifact",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/src-tauri#durio-desktop@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/src-tauri/Cargo.toml",
+      "target": {
+        "kind": [
+          "bin"
+        ],
+        "crate_types": [
+          "bin"
+        ],
+        "name": "durio-desktop",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": false,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": true
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a"
+      ],
+      "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "fresh": false
+    },
+    "fileSha256": {
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "141ca965c8d9c800fa2e570a0356e28ee50dc81eef06a22e165ec0f0f0c813cf"
+    }
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "state": "STATIC_PREPARATION_NOT_EXECUTED",
+  "scope": "one actual generated shared helper2469 key.0->key.1; gate/double are caller scopes, not two sites; old r29 caller byte retired",
+  "scriptSha256": "ac513bdeb635767e6d26575945244321e585cd8335fe4f30e4f8b35267c016b0",
+  "pending": [
+    "fresh host-only profile and affected-function CRAP",
+    "current normal test fingerprint/actual binary binding",
+    "source/input/plan manifest and distinct output paths",
+    "fresh exclusive coordinator Rust lease and >=4GiB gate"
+  ],
+  "reuse": "unchanged57 actual CLI worker materialization, finite original61 command wrapper, actual artifact/raw/resource/timing checks; no generic CLI killed label counts as K"
+}

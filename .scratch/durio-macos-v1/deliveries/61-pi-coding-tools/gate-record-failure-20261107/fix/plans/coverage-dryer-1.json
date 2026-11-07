@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/bin/dryer",
+    "--threshold",
+    "0.8",
+    "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs"
+  ],
+  "timeoutMs": 60000,
+  "environment": "Static dryer0.8 over related production files and both record-failure resource helpers; no Rust/coverage rerun"
+}

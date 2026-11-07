@@ -1,0 +1,1 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.metrics/crap.edn

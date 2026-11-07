@@ -1,0 +1,10 @@
+{
+  "at": "2026-11-06T23:35:47.213386+00:00",
+  "state": "RUST_RELEASED",
+  "rustProcesses": [],
+  "targetHandlesBytes": 0,
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "freeBytes": 4610174976,
+  "qualityAuditSha256": "3f75d08d57fc5b0790ca71d5677792a7c47b17ed569f60cc7177cc0094dfaf77",
+  "noFullNative": true
+}

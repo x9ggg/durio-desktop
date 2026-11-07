@@ -1,0 +1,40 @@
+{
+  "at": "2026-11-06T23:57:25.520927+00:00",
+  "state": "WORKER_ENTRY_CAUSE_AND_FIX_CONFIRMED_WITHOUT_CARGO",
+  "results": [
+    {
+      "phase": "symlink-before",
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/target/mutation-entry-probe-1/scripts/agent-checks/evidence.mjs"
+      ],
+      "exit": 0,
+      "logicalEntry": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/target/mutation-entry-probe-1/scripts/agent-checks/evidence.mjs",
+      "realEntry": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/scripts/agent-checks/evidence.mjs",
+      "isFile": true,
+      "isSymlink": false,
+      "entrySha256": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+      "sourceSha256": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "phase": "materialized-after",
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/target/mutation-entry-probe-1/scripts/agent-checks/evidence.mjs"
+      ],
+      "exit": 1,
+      "logicalEntry": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/target/mutation-entry-probe-1/scripts/agent-checks/evidence.mjs",
+      "realEntry": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/target/mutation-entry-probe-1/scripts/agent-checks/evidence.mjs",
+      "isFile": true,
+      "isSymlink": false,
+      "entrySha256": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+      "sourceSha256": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderrSha256": "cfc113d47fa99c4e6b0e8130a0f1918b23bea0ecb656b1745787cb0969a73e8d"
+    }
+  ],
+  "sourceUnchanged": true,
+  "noCargoOrFixture": true
+}

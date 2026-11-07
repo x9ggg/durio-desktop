@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--no-run",
+    "--message-format=json"
+  ],
+  "exitCode": 0,
+  "stdoutSha256": "d688d19243efbc70bdaf1bb1b817947a587c41374bdb903579d06332ec2fd1d6",
+  "stderrSha256": "cc3c77481947734401f8759447ed63e51bc521d3d92bc6a8ee7a1955bb0ebe87",
+  "wrapperSha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827"
+}

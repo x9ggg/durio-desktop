@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/scripts/agent-checks/documents.mjs",
+    "--write",
+    ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md",
+    ".scratch/durio-macos-v1/SYNC.md"
+  ],
+  "exit": 0,
+  "before": {
+    ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md": "0f5145ea343cf9022d0ebedc5644d5446c95ef1ee06de5475db8ec237e32f90a",
+    ".scratch/durio-macos-v1/SYNC.md": "437de435264fd657f1cf232ef9022a0987ffd103c08e27de8b932f8bca466cf8"
+  },
+  "after": {
+    ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md": "0f5145ea343cf9022d0ebedc5644d5446c95ef1ee06de5475db8ec237e32f90a",
+    ".scratch/durio-macos-v1/SYNC.md": "437de435264fd657f1cf232ef9022a0987ffd103c08e27de8b932f8bca466cf8"
+  }
+}

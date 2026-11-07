@@ -1,0 +1,22 @@
+{
+  "at": "2026-11-06T23:08:49.690528+00:00",
+  "state": "READY_FOR_COORDINATOR_RUST_LEASE_NOT_EXECUTED",
+  "head": "99edfcf906edec5732c31428c414ce54d534ae72",
+  "productionFilesUnchanged": [
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/files.rs"
+  ],
+  "runtimeBindingSha256": "22a788974da28a8308b4ef1df2cef700be594d499bae7eb1dfd9e15f629407a0",
+  "commandSha256": "e9b730e8582dcec7db5b0130e0b0c9a105c40a1fe454e30e1e7b2a5b40e14a12",
+  "reviewSha256": "28e88f7a13d699f638ec40cae4cd22a5a1fa8d712067a40958d171191dce1539",
+  "artifactAuditorSha256": "0571d007646f752eb0e8bb24776f55daaecb9defc369986fa4c4fb16e3fbb1dd",
+  "plannedTargets": [
+    "run_manager::tests::files::gate_record_failures::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written",
+    "run_manager::tests::files::gate_record_failures::a_failed_file_gate_with_unwritable_result_and_gap_preserves_the_original_failure"
+  ],
+  "notes": [
+    "static scan shared helper site2469 only; r29 original caller byte will be retired by minimal reuse",
+    "new sources/red-2 was superseded only by added read-only Supervisor identity log and retained exec area; actual pre-run snapshot must be frozen after allowed rustfmt",
+    "source/runtime/stable input/actual compiler artifact audits must precede accepting RED; no Cargo or fixture yet"
+  ]
+}

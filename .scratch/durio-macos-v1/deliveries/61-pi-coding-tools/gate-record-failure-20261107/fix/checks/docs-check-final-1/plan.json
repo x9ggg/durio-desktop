@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/scripts/agent-checks/documents.mjs",
+    ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md",
+    ".scratch/durio-macos-v1/SYNC.md"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    "scripts/agent-checks/documents.mjs",
+    ".prettierrc.json",
+    ".prettierignore",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 60000,
+  "environment": "maintenance Markdown only, fixed own Node26.13 and private dependencies; explicit responsibility61 and SYNC; no Rust/product rerun; archive excluded docs not claimed as checked"
+}

@@ -1,0 +1,5 @@
+{
+  "expected": "run_manager::tests::files::gate_record_failures::a_failed_file_gate_with_unwritable_result_and_gap_preserves_the_original_failure",
+  "oneExactListedTest": true,
+  "binarySha256": "e8085c31ec636b733745a0abc73049b4d5ced962d7c40b8cd3551c66eabb9ed1"
+}

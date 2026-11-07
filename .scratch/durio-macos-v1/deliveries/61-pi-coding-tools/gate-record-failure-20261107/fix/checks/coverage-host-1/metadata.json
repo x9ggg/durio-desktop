@@ -1,0 +1,39 @@
+{
+  "state": "complete",
+  "stage": "done",
+  "method": "fresh host-only durio_desktop --test using unchanged72 wrapper; normal mutator-sweep/mutator-target dependencies reused; no native/full/install/real Provider/Keychain/default dev data",
+  "checks": [
+    {
+      "scope": "gate",
+      "test": "run_manager::tests::files::gate_record_failures::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written",
+      "receiptSha256": "aac6bf0fa70d1075fd1a4f3a31be62f0d5a83a8c1143b0afc186dabe506b7429",
+      "actualBinarySha256": "2f9f2e9187bccd770896580d125805b4c9fcc909167d8fd9ef21b8c6604df8e2",
+      "runtimeBeforeAfterVerified": true
+    },
+    {
+      "scope": "double",
+      "test": "run_manager::tests::files::gate_record_failures::a_failed_file_gate_with_unwritable_result_and_gap_preserves_the_original_failure",
+      "receiptSha256": "ea235ba164cff6e8441fd0985db4eced2c7af68f412de5dfcec2d2508380d4ea",
+      "actualBinarySha256": "2f9f2e9187bccd770896580d125805b4c9fcc909167d8fd9ef21b8c6604df8e2",
+      "runtimeBeforeAfterVerified": true
+    }
+  ],
+  "scopesReadFrom": "coverage-scopes.json",
+  "wrapperSha256": "f692380ce0a1bcb67c103c1c3490f4d7ec74542ee14634a670ef25de5db2e827",
+  "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8",
+  "frozenExecutable": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/checks/coverage-host-1/bin/durio-desktop-host-only",
+  "sha256": "2f9f2e9187bccd770896580d125805b4c9fcc909167d8fd9ef21b8c6604df8e2",
+  "frozenSha256": "2f9f2e9187bccd770896580d125805b4c9fcc909167d8fd9ef21b8c6604df8e2",
+  "actualSource": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+  "note": "Tests execute the original target path because supervisor_program derives its normal target layout from current_exe; the identical frozen copy is kept for export/archive only.",
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+  "profiles": {
+    "52127-3419360881749795059_0.profraw": "b7d88236d1e4fbf589ca71b41f12490b8544d28963d6fecd26f583412422b1e6",
+    "72392-3419360881749795059_0.profraw": "da784050658acfdf0f2bdec06b3ad63f026593400bb23b3e0444a76369243bbb"
+  },
+  "profdataSha256": "0833d4fd8ab5ce96e710a810994ce516b4a6fc7106df0b44193c8e036889a993",
+  "lcovSha256": "963602eaf8bb2ef9dbedca84477550c8ff260d753112ef8be586a499c31fb8e4",
+  "finalOriginalBinarySha256": "2f9f2e9187bccd770896580d125805b4c9fcc909167d8fd9ef21b8c6604df8e2",
+  "finalFrozenBinarySha256": "2f9f2e9187bccd770896580d125805b4c9fcc909167d8fd9ef21b8c6604df8e2"
+}

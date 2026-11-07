@@ -1,0 +1,9 @@
+{
+  "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs": "a27ad48a35fc4a8d500e9d72fc7f03ad4b92f5b97cc72ddf6e2e1f4f399c6724",
+  "apps/desktop/src-tauri/src/run_manager/tests/controls.rs": "8b4a005868e17cb0a362aa9d31af913f73092422ffca290152ae4778dde41e84",
+  "apps/desktop/src-tauri/src/run_manager/tests/files.rs": "ea08fd241bef601c97bde41ced3d5aa74da451d732cca06cdf72612c5a72492b",
+  "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs": "c84507398094dd772aa9c8c6d399e6764e77bfba2c5104dadb9a119812a5e6b4",
+  "apps/desktop/src-tauri/src/supervisor.rs": "09e9fd838e6ec9d9ab4dce11010ff66bd7a0ff6236fc208a051a82933b765946",
+  "apps/desktop/src-tauri/src/run_manager/files.rs": "73867f4b337f417478f7e487822ee7d1c089991cc0bc36cea734707f5189ba67",
+  "apps/desktop/src-tauri/src/run_manager.rs": "ef86f13d6f6cb6f42902ded69f57398dba76a0455e29b5196a1a2d21d2cf50cc"
+}

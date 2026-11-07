@@ -1,0 +1,83 @@
+{
+  "at": "2026-11-06T23:58:14.475479+00:00",
+  "state": "V2_ENTRY_MATERIALIZED_SINGLE_GATE_SCOPE_NOT_EXECUTED",
+  "site": {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "line": 2469,
+    "original": "self.record_gap(&key.0, &detail);",
+    "mutant": "self.record_gap(&key.1, &detail);",
+    "sites": 1,
+    "scopes": 1
+  },
+  "singleScope": {
+    "gate": {
+      "test": "run_manager::tests::files::gate_record_failures::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written",
+      "failureContains": "facts.visible.run.status"
+    }
+  },
+  "newExactExecutions": {
+    "baseline": 1,
+    "mutant": 1,
+    "restore": 1
+  },
+  "commands": [
+    {
+      "step": "actual installed CLI baseline+one generated worker",
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/scripts/agent-checks/evidence.mjs",
+        "run",
+        ".scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/plans/actual-mutator-cli-2.json",
+        ".scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/checks/actual-mutator-cli-2-launch"
+      ]
+    },
+    {
+      "step": "restore normal owner after actualCLI naturally completed; new ordinary host",
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/scripts/agent-checks/evidence.mjs",
+        "run",
+        ".scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/plans/actual-mutator-restore-2.json",
+        ".scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/checks/actual-mutator-cli-2-restore"
+      ]
+    },
+    {
+      "step": "same target/argv/input/environment independent comparison after restored PASS",
+      "argv": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/scripts/agent-checks/evidence.mjs",
+        "compare",
+        ".scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/plans/actual-mutator-comparisons-2/gate.json",
+        ".scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/actual-mutator-cli-2/gate.comparison.json"
+      ]
+    }
+  ],
+  "preflight": [
+    "fresh exclusive coordinator lease; no Rust/target handles; reject inherited Rust/LLVM/DYLD/supervisor/Node injection",
+    "verify source/runtime/toolchain/tool89files2links/private TMP; every output absent;4GiB gate before every new Cargo",
+    "preserve current binaries/.d/fingerprints; normal Owned a3eb verified; only necessary ordinary test compiler hash may be invalidated for worker/restoration; no default library or cache clean"
+  ],
+  "actualSourceGuarantee": "original installed _copy_importer materializes all frozen input files in actual CLI overlay, retaining exactly one mutated RunManager token; own source must stay unchanged; actual compiler package/manifest/src/dep-info/compiled fixture marker must match the current owner/worker root",
+  "validity": "natural CLI/controller/scope exits and complete resource/raw/source/runtime/artifact/timing checks; generic tool killed label alone is never K; keep every INVALID/SURVIVED/first failure",
+  "inputCount": 205,
+  "nestedInputCount": 206,
+  "sourceHash": "8ef06347bf10e3863b44cdd8161598fdcb95824850d8976b90ada9be3c0d22e8",
+  "mutatorInputsSha256": "dd141b2931d58e14959d9b407e3d73456a0db2482ec3d57e006e41a7fa8766ff",
+  "coverageScriptSha256": "f7018302955ef77a271d4248c4bcd180ad36df4d6ee8f1768920cb141d122fe8",
+  "planSha256": {
+    "plans/actual-mutator-cases-2/baseline/gate.json": "fb6d44f12a2a1cd97acc70b0a87c723bf8c1ddd509602b8e853b244c3ffeed5e",
+    "plans/actual-mutator-cases-2/mutant/gate.json": "f9aa6b8fefed400d7c29b8f7a14948637ec8977408a58d825fe97ea9d1e895b4",
+    "plans/actual-mutator-cases-2/restore/gate.json": "fb6d44f12a2a1cd97acc70b0a87c723bf8c1ddd509602b8e853b244c3ffeed5e",
+    "plans/actual-mutator-comparisons-2/gate.json": "74506d47c3465e8e29c4496cba5248b18367727dfb44dab14730286bf6955fdc",
+    "plans/actual-mutator-cli-2.json": "d37f1c2dc0d7a1a299fff95bbd04dd49811c202f8a5ec2cfedb44b7f890258cd",
+    "plans/actual-mutator-restore-2.json": "0b4a962b3aac63c5e06eb806af2e508bd257c64ff384d3c15a6aee8d55f42310"
+  },
+  "coverageLcovSha256": "963602eaf8bb2ef9dbedca84477550c8ff260d753112ef8be586a499c31fb8e4",
+  "scopeDisposition": {
+    "r29": "retired, not K",
+    "helper2469": "one automatic site, one gate scope actually planned",
+    "double": "PASS/coverage retained, not required to kill same site"
+  },
+  "preservedFailure": "actual-mutator-cli-1 has valid baseline but no worker receipt; first INVALID is never K",
+  "entryProbeSha256": "43a386121b7ea3eb93f2bd4fc5efcb6eea5f681e5e1c220243dac4baafd0adfc"
+}

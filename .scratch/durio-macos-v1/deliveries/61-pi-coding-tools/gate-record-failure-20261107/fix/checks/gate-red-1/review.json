@@ -1,0 +1,65 @@
+{
+  "decision": "VALID_RED",
+  "checks": {
+    "artifact_bytes_match": true,
+    "stable_inputs": true,
+    "one_exact_target": true,
+    "natural_exit": true,
+    "receipt_verdict": true,
+    "natural_exit_code": true,
+    "wrapper_complete_without_signals": true,
+    "actual_terminal_run": true,
+    "actual_owned_identities": true,
+    "actual_owned_exits": true,
+    "one_final_persistent_run": true,
+    "independent_zero_dispatch": true,
+    "no_workspace_side_effect": true,
+    "no_inflight_attempts": true,
+    "finite_requests": true,
+    "compiled_source_saved": true,
+    "proof_complete": true,
+    "proof_precedes_business": true,
+    "no_invalid": true,
+    "same_target_diagnostic": true
+  },
+  "receipt_sha256": "01a6da75b4645cb7ba4d4b81ee2f2bafbe74dd25be554262db62391ef74dd816",
+  "git": {
+    "head": "99edfcf906edec5732c31428c414ce54d534ae72",
+    "branch": "codex/p1-fix-61-gate-recording"
+  },
+  "test": "run_manager::tests::files::gate_record_failures::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written",
+  "raw_tool_state": {
+    "state": "running"
+  },
+  "actual_request_counts": [
+    1
+  ],
+  "owned_registrations": [
+    {
+      "role": "Gateway",
+      "pid": 65656,
+      "started_micros": 1794006996000931,
+      "group": 65656
+    },
+    {
+      "role": "FakeUpstream",
+      "pid": 65583,
+      "started_micros": 1794006995937272,
+      "group": 52968
+    },
+    {
+      "role": "Supervisor",
+      "pid": 65655,
+      "started_micros": 1794006995999646,
+      "group": 65655
+    }
+  ],
+  "owned_exits": {
+    "Gateway/65656/1794006996000931": true,
+    "FakeUpstream/65583/1794006995937272": true,
+    "Supervisor/65655/1794006995999646": true
+  },
+  "complete": [
+    "after_fx_shutdown=true all_runs_terminal=true no_inflight_attempts=true no_terminals=true dispatches=0 extra_pid_cleanup=false owned_exits=[\"role=Gateway identity=ProcessIdentity { pid: 65656, started_micros: 1794006996000931 } not_live=true\", \"role=FakeUpstream identity=ProcessIdentity { pid: 65583, started_micros: 1794006995937272 } not_live=true\", \"role=Supervisor identity=ProcessIdentity { pid: 65655, started_micros: 1794006995999646 } not_live=true\"] registered_before=Ok([]) registered_after=[]"
+  ]
+}

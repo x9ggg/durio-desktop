@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/bin/crapper",
+    "--no-coverage",
+    "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs"
+  ],
+  "timeoutMs": 60000,
+  "environment": "Static Python tools only; no Cargo/rustc/rustfmt/fixture/full/native; own source and cached grammars; complexity-only is not CRAP; scan is not an executed mutant"
+}

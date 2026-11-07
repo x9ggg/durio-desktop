@@ -1,0 +1,26 @@
+{
+  "at": "2026-11-07T00:36:35.777526+00:00",
+  "state": "OWN_RESOURCES_RETAINED_FOR_FRESH_MERGER",
+  "noLiveOwnFiniteChildren": "all causal/COV/actual scopes normal shutdown and PID/start proof; full hook natural exit and release ps/lsof saved",
+  "retained": [
+    "unintegrated own worktree",
+    "private Node/dependency trees",
+    "short TMP identity",
+    "read-only entry probe and frozen artifacts"
+  ],
+  "otherTreesSourcesRawOrSharedCacheRemoved": false,
+  "currentMetricsCopied": [
+    "crap.edn",
+    "dry.edn",
+    "mutate/durio_desktop/run_manager.edn",
+    "mutate/durio_desktop/run_manager/LiveRun.edn",
+    "mutate/durio_desktop/run_manager/EventStream.edn",
+    "mutate/durio_desktop/run_manager/HeldBatch.edn",
+    "mutate/durio_desktop/run_manager/ReadyTool.edn",
+    "mutate/durio_desktop/run_manager/Settle.edn",
+    "mutate/durio_desktop/run_manager/RunManager.edn",
+    "mutate/durio_desktop/run_manager/ToolLife.edn",
+    "mutate/durio_desktop/run_manager/DispatchGate.edn",
+    "mutate/durio_desktop/run_manager/UiEvent.edn"
+  ]
+}
