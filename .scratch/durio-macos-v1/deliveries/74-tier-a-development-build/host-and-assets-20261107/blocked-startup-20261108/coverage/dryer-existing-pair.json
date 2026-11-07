@@ -1,0 +1,9 @@
+{
+  "source": "apps/desktop/src-tauri/src/main.rs",
+  "baseline": "c7fb44c9b5898867faf57bde12384c9797bca212",
+  "final": "bf9015da753424f5e53476bfb003e4c6621b5cde",
+  "identicalFunctionSha256": {
+    "toolchain_status": "751bf3f48f625c487c83e6c2a28268c325aaf07b1333616b693f6a94a26cc4fa",
+    "model_settings": "f63694d16868c13f60aa973219218b226f1a99c6ed54b195d1907fc69f705221"
+  }
+}

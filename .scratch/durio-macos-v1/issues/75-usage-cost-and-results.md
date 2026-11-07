@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
-Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
+Sync: pending（同步重开、M40 修复和整合证据，保留既有交付历史）
+Updated: 2026-11-08（M40 已本地整合，待受影响独立复审）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -245,3 +245,9 @@ M35 保存稳定服务身份，原 34 条迁移保留。旧价格规则保持未
 ## 独立评审后续（2026-11-07，候选 7dfd0a07）
 
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Standards 8：发送后同毫秒修订不得重估。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
+
+## 修订顺序修复整合（2026-11-08）
+
+固定产品 `1baa4951d3635974d9b87b359541f97ab0001755`，来源档案 `ede720a1dd7018bdd2fda7341778980f6d398600`。价格和汇率各在追加事务中提交统一价格簿修订号，Attempt 在最终发送登记时捕获该修订号。计价先检查生效时刻，再用修订顺序判断该版本是否可用。首版可按生效时刻补缺；旧记录的适用修订无法确认时，界面显示未知。M1–39 与整合前字节一致，M40 追加，控制协议仍为 v11。
+
+定向 Node 业务 RED 命中两个场景，早期 GREEN 9/9。最终普通产品 hook 绑定 `1baa4951`，Rust 1,073 通过、26 ignored，Desktop／Gateway／脚本 418／48／135 通过。同次 LLVM／V8 覆盖下 16 个新增或修改的产品函数实测 CRAP 1–9，Dryer 阈值 0.8 无候选。首轮类型错误与次轮夹具目录缺失均留原件。75 保持 open，待受影响独立复审。[交付原件](../deliveries/75-usage-cost-and-results/pricing-order-fix/RESULT.md) · [独立整合报告](../integrations/75-pricing-order-2026-11-08/README.md)

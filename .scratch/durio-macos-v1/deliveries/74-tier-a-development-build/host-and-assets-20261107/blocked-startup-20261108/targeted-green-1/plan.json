@@ -1,0 +1,44 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "--color",
+    "never",
+    "--test-threads=2",
+    "diagnostics::export::tests::the_failure_before_data_lock_exports_only_its_own_metadata",
+    "diagnostics::export::tests::a_blocked_export_refuses_the_data_directory_even_through_an_alias",
+    "diagnostics::export::tests::the_export_redacts_legacy_records_and_includes_only_three_days",
+    "instance::tests::a_rejected_forward_leaves_the_lock_owner_and_its_files_unchanged",
+    "instance::tests::a_second_launch_notifies_the_first_and_delivers_its_path_without_opening_another_store"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates/platform",
+    "crates/protocol",
+    "crates/supervisor",
+    "packages/gateway/src",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/Info.plist",
+    "apps/desktop/src/App.tsx"
+  ],
+  "expectedTests": [
+    "diagnostics::export::tests::the_failure_before_data_lock_exports_only_its_own_metadata",
+    "diagnostics::export::tests::a_blocked_export_refuses_the_data_directory_even_through_an_alias",
+    "diagnostics::export::tests::the_export_redacts_legacy_records_and_includes_only_three_days",
+    "instance::tests::a_rejected_forward_leaves_the_lock_owner_and_its_files_unchanged",
+    "instance::tests::a_second_launch_notifies_the_first_and_delivers_its_path_without_opening_another_store"
+  ],
+  "timeoutMs": 360000,
+  "environment": "macOS arm64; exclusive shared target with the 74 workspace wrapper; synthetic temporary data areas and actual local Unix socket; no app launch or credentials"
+}

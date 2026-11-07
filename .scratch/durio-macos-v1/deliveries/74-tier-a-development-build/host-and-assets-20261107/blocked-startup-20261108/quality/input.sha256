@@ -1,0 +1,5 @@
+174cab4bf59661401f9d1a891646480362660d74952a74d78ea8d8799b1c2d23  apps/desktop/src-tauri/src/diagnostics.rs
+4e35c0ad56824fea7d0ee93dc48dc9bb9aaa835b32b5d626e105c3e8e6cd3ed4  apps/desktop/src-tauri/src/diagnostics/export.rs
+2000fc4cfc7110b1a2d0c8e5b40622b6a886239060a3399440ca10ef0e073df4  apps/desktop/src-tauri/src/instance.rs
+45821fd03e0a03eb4612f25ed072b20aadc7e3beec8a92aa7f8cd00dcc37b3b8  apps/desktop/src-tauri/src/main.rs
+3623119ca14303c3db0bc0726eae81778106e20f06d19462a45991e02f5ebd08  apps/desktop/src/App.tsx

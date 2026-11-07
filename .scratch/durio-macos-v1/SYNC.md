@@ -1,6 +1,6 @@
 # GitHub 恢复后的同步清单
 
-当前续记（2026-11-08）：[第二轮固定候选独立双轴复审](deliveries/p1-coordinator/review-fixed-20261107/README.md)已归档，Standards 3／Spec 4 有重叠，均静态；62、74 按已确认缺口继续。[66 的 Keep 批准修复](integrations/66-current-keep-approval-2026-11-08/README.md)已整合，保持 open，待受影响独立复审。51／63 的[写入交接修复](integrations/51-editor-handoff-2026-11-07/README.md)已整合，保持 open，待独立复审及最终适用 74 候选的原生长 IPC 核验。73 退出修复无本票剩余发现，沿用已绑定检查与 q2 原生边界再次本地 closed／completed，清除认领，解除74 Host前置。此前“73重开／待复审”为历史状态；GitHub未写入。69／70／71 模型发送边界与 57／61 的[最终派发对象修复](integrations/57-final-dispatch-2026-11-07/README.md)已整合，相关票仍 open，待受影响独立复审。
+当前续记（2026-11-08）：[75 价格与汇率修订顺序](integrations/75-pricing-order-2026-11-08/README.md)已本地整合，固定产品 `1baa4951`，75 保持 open 待受影响独立复审。[第二轮固定候选独立双轴复审](deliveries/p1-coordinator/review-fixed-20261107/README.md)已归档，Standards 3／Spec 4 有重叠，均静态；[62 展示对象身份及 74 Host／资源修复](integrations/62-74-host-review-2026-11-08/README.md)已整合，均保持 open，待受影响独立复审和最终原生核验。[66 的 Keep 批准修复](integrations/66-current-keep-approval-2026-11-08/README.md)已整合，保持 open，待受影响独立复审。51／63 的[写入交接修复](integrations/51-editor-handoff-2026-11-07/README.md)已整合，保持 open，待独立复审及最终适用 74 候选的原生长 IPC 核验。73 退出修复无本票剩余发现，沿用已绑定检查与 q2 原生边界再次本地 closed／completed，清除认领，解除74 Host前置。此前“73重开／待复审”为历史状态；GitHub未写入。69／70／71 模型发送边界与 57／61 的[最终派发对象修复](integrations/57-final-dispatch-2026-11-07/README.md)已整合，相关票仍 open，待受影响独立复审。
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
 当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。在本轮独立评审前，P1 50–73 及 75 曾本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 的修复产品 `01b4ce0d` 已由 fresh merger 整合至 `f9732820` 并经协调者核对再次关闭；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。55 两点实际测量、probe 构造与 61 静态准备均已整合；61 十九点最终档案现已[独立整合](integrations/61-final-measurements-2026-11-07/README.md)，新增 17 行为 K 与 2 实际 E0004 compile INVALID。原 62 点当前为 51 个原位点有效 K／4 retired／6 实际 compile INVALID／1 个 m11 历史 timeout／0 待测，共 62；同一共享 helper 为 1 site／3 scopes，另计且本轮 0 新 site。实测产品仍为 `01b4ce0d`、receipt HEAD `03e330fe`，不替换为归档或当前 INT 身份。73 曾[本地技术关闭](integrations/73-window-quit-2026-11-07/README.md)并清除认领，74 资源切片已整合，当前先修缺陷，Host 仍待完成，整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
@@ -860,6 +860,8 @@ fresh merger独占集成树，从干净`a6b1f45d0ac33e521cb16290d403ce41e1537602
 
 产品 `6196eec0` 已在独立分支通过组合 66 的正常产品门槛。待独立整合、复审及实际 Tier A 资格核验，74 保持 open。远端恢复后同步 Host、资源、验证范围及其余原生条件，保留旧原件。见[交付记录](deliveries/74-tier-a-development-build/host-and-assets-20261107/RESULT.md)。
 
+无锁启动诊断在组合票 62 后随 `bf9015da` 本地通过正常产品门槛。等待独立整合及最终候选的原生复核。 [后续交付](deliveries/74-tier-a-development-build/host-and-assets-20261107/blocked-startup-20261108/RESULT.md)
+
 ## 2026-11-07：51 模型身份复用回归重开
 
 本地51重新打开并认领fresh fix51_model_identity，保留原owner修复与关闭。原两项Node RED/作用域/完整复制SHA见51交付model-identity-20261107；fresh基于当前集成重现后修复，当前无新GREEN/原生结论。README同步，47/76及其他原件不变；待GitHub恢复后同步，不代表已远端更新。
@@ -981,3 +983,11 @@ Spec 2 修复产品 `b4b4dd72` 及来源档案 `f42b7d49` 已从 `65a8695f` 本�
 ## 票 66 重试 Keep 批准修复整合（2026-11-08）
 
 产品 `1cfe57ac` 和来源档案 `63cd55a5` 从 `5dd165f2` 快进整合。接管使用本次 ToolCall 获得的批准，撤销该批准触发对应作业收束。复用业务 RED、作业 16 项 GREEN、定向 KILLED 和第二轮普通产品 hook；首轮既有夹具失败及同产物单例结果均保留。66 保持 open，待受影响独立复审。恢复 GitHub 后同步修复与整合，保留原关闭和重开历史，按实际状态回读。[整合报告](integrations/66-current-keep-approval-2026-11-08/README.md)
+
+## 票 62 展示对象身份与票 74 Host／资源修复整合（2026-11-08）
+
+来源 `a5d7f501` 含票 62 产品 `c627f2c1` 和档案 `b8daa5b6`，最终组合产品为 `bf9015da`。两票已本地整合并保持 open，待受影响独立复审和最终原生核验。恢复 GitHub 后同步修复、原始证据和适用范围，保留既有关闭／重开历史及各轮失败，再按实际状态回读。[整合报告](integrations/62-74-host-review-2026-11-08/README.md)
+
+## 票 75 价格与汇率修订顺序整合（2026-11-08）
+
+产品 `1baa4951`、来源档案 `ede720a1` 已本地整合。M40 固定 Attempt 最终发送时可用的价格和汇率修订顺序，保留旧数据的未知依据。普通产品 hook 及同次 LLVM／V8 实测按来源绑定复用，首轮类型错误与次轮夹具目录缺失的原始失败随来源保存。75 保持 open，待受影响独立复审。恢复 GitHub 后同步修复、证据与适用范围，保留原关闭及重开历史，按实际状态回读。[整合报告](integrations/75-pricing-order-2026-11-08/README.md)

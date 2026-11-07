@@ -4,15 +4,15 @@ ID: 62
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: Codex（fresh repair63_review_boundaries，gpt-6.1-sol max）
+Assignee: Codex（fresh resume62_object_identity，gpt-6.1-sol max）
 Blocked by: 51, 55
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（固定候选评审、重开、恢复边界修复与本地整合，保留既有交付历史）
-Updated: 2026-11-07（恢复边界修复已整合，待受影响独立复审；open）
-Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3；2026-11-07 恢复边界修复产品 `bf9a9d4f`
+Sync: pending（恢复边界与展示对象身份修复均已本地整合，保留既有评审、重开和交付历史）
+Updated: 2026-11-08（展示对象身份已整合，待受影响独立复审与最终原生核验）
+Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3；2026-11-07 恢复边界修复产品 `bf9a9d4f`。2026-11-08 展示对象身份产品 `c627f2c1`，来源档案 `b8daa5b6`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -120,3 +120,9 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 历史 Diff 继续从受保护检查点读取。登记的 Workspace 根不可确认时，当前磁盘侧显示不可读，旧根上的接受请求不生效。原有版本审阅协议不变。
 
 [整合记录与证据](../integrations/63-review-boundaries-2026-11-07/README.md)记录最终产品 `bf9a9d4f` 及快进来源 `7188f154`。实现已整合，待受影响独立复审；原关闭记录、失败原件和验收边界保留。
+
+## 展示对象身份修复整合（2026-11-08，保持 open）
+
+批次卡片和 Inline Diff 传递宿主读取时的对象身份和版本。同名目录或同字节文件被替换时，旧视图的接受请求整体过时。已接受对象被替换后，当前对象回到待审阅，旧决定仍可查。旧记录缺身份且对象仍存在时需要重新审阅，原版本 JSON 保留。[交付原件](../deliveries/62-version-bound-review/review-object-identity-20261108/RESULT.md)
+
+已随 74 组合产品整合。源候选有五项宿主业务 RED、八项宿主 GREEN 和十项界面 GREEN。首轮 `SOURCE_CHANGED` 及旧 TypeScript 夹具的 `TS2741` 均留档。待受影响独立复审和最终原生核验。[整合报告](../integrations/62-74-host-review-2026-11-08/README.md)

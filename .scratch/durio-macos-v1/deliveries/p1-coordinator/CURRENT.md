@@ -1,10 +1,10 @@
-# P1 当前接续（2026-11-08，票 66 整合）
+# P1 当前接续（2026-11-08，产品整合后待复审与原生核验）
 
 总任务仍在进行：用户要求 implement-spec＋ub-mode 完成 P1 50–76，并指定所有子 agent fresh context、gpt-6.1-sol、max。不要把局部修复当总任务结束。完整按事件记录见[协调日志](coordination-20261107.md)；早前本文件可从 Git `65a8695f` 读取。
 
 ## 范围与固定入口
 
-- INT `/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分支 `codex/p1-remaining`。本次从 `5dd165f25845ebce0b5655cfc04203e685e98bb6`（tree `4e625034a353dc9e36f115931cf36d0dcf101514`）整合。产品 `1cfe57acb2f10c7d91661f3eadec89a7281e2d80`，来源档案 `63cd55a56b321e2e5edddf9be60939647f5d225a`，之后的整合提交更新文档；最终 HEAD 与 tree 以 Git 回读为准。默认 cwd `/Users/nineofour/Durio-desktop` 是独立于 INT 的 checkout。
+- INT `/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分支 `codex/p1-remaining`。本次从 `70eec08b06740e35439b608e6b8c1e0fa6d22a6c`（tree `301bc87ca309f9e17f7dc731bd83707eab8bebb7`）整合。P1 50–76 的当前产品代码均已整合，固定产品 `1baa4951d3635974d9b87b359541f97ab0001755`（tree `5ec283fefa06242c1d7239a53e52bf5bf5e23cd4`），75 来源档案 `ede720a1dd7018bdd2fda7341778980f6d398600`。INT 的 HEAD 与 tree 以 Git 回读为准。默认 cwd `/Users/nineofour/Durio-desktop` 是独立 checkout。
 - 授权实现、固定依赖、合成本机服务、正常本地提交、子分支及INT本地合并，50–75满足条件后技术关闭。禁止push/main/GitHub、真实Provider/Keychain、其他证书/签名/TCC、默认App数据；本轮临时合成HTTPS证书仅测试客户端信任已授权。47/76接受与关闭交用户。具体敏感验收先把候选和动作表准备可审阅，再请求当次授权。
 - 初始交接 `/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-p1-handoff-2026-11-06.md`；当前用户的模型要求覆盖其旧opus指示。实现与fresh merger各自独立树，INT单写；实施简报 [IMPLEMENTER](review-7dfd-20261107/IMPLEMENTER.md)。
 
@@ -20,11 +20,15 @@
 - 51／63 编辑器写入交接已在 `5dd165f2` 整合。两票待受影响独立复审及适用 74 候选的真实 Tauri/WebView 长 IPC 核验。此前写入交接准备、覆盖尝试与浏览器验证见[整合记录](../../integrations/51-editor-handoff-2026-11-07/README.md)。
 - 66 重试 Keep 已绑定当前 ToolCall 的批准。[整合记录](../../integrations/66-current-keep-approval-2026-11-08/README.md)保留业务 RED、16 项 GREEN、KILLED、两轮普通 hook 及中间单例。66 仍 open，待受影响独立复审。
 
+- 62 的对象身份及 74 的 Host、资源与无锁诊断产品已整合。源组合最终普通门槛为 Rust 1072 通过、26 ignored，Desktop／Gateway／脚本 416／48／135 通过。原失败、四个 Tauri 入口的 unit 覆盖缺口与原生边界一并保留。两票均 open，待受影响独立复审及最终原生核验。[整合记录](../../integrations/62-74-host-review-2026-11-08/README.md)
+
+- 75 的 M40 已整合，75 保持 open 待受影响独立复审。最终产品普通 hook 绑定 `1baa4951`，Rust 1073 通过、26 ignored，Desktop／Gateway／脚本 418／48／135 通过。同次 LLVM／V8 对 16 个变更函数实测 CRAP 1–9。首轮类型错误、次轮缺少夹具目录及 Node 业务 RED 均随原件保留。[整合记录](../../integrations/75-pricing-order-2026-11-08/README.md)
+
 ## 当前活动子任务与顺序
 
-1. 62 在 `/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop` 取得 5 项 canonical RED，已静态实现并释放短窗口。排在 74 后做组合 GREEN 和普通 hook，验证接受时展示的对象身份（同字节新文件／同名新目录）。
-2. `resume74_host_assets` 当前持 Rust 独占窗口，树 `/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop`。继续 Host 五步启动、74-A 首次重试预算、单实例和诊断；资源修复和阶段结果见其交付 `host-and-assets-20261107/RESUME.md`。Tier A 原生动作仍按具体候选绑定授权。
-3. 75 待 fresh 分配，处理同毫秒价格／汇率保存与发送顺序，沿用已确认 Q1–Q3。后续独立复审覆盖实际新组合，74 候选后才进入 76 的既有 18 行与具体敏感动作授权。
+1. 协调者固定最终 INT HEAD 与 tree，按产品 `1baa4951` 推进受影响的独立 Standards／Spec 两轴复审。75 的产品验证窗口已释放。
+2. `prepare_final_native` 在独立目录做了脚本小修，目前处于构建前准备。协调者取得窗口后，在固定候选上准备普通 unsigned Tier A，并用 NoCredentials、无签名的隔离壳及预检 guard 核验 51／63 长 IPC、74 正常启动／二次聚焦／导出和无锁失败诊断／导出。同次原生运行采集 Tauri 入口 LLVM，四个回调的 CRAP 待映射。
+3. 74 稳定签名重建、真实 Keychain／TCC 和 76 真实模型执行等待具体候选及当次授权。76 依既有 18 行验收和用户接受流程推进，47／76 的接受与关闭交用户。
 
 ## 原生既有范围
 
@@ -32,7 +36,7 @@
 
 ## 资源与归档
 
-共享target `/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target`。所有Rust/full/native和会复制大型runtime的Node staging/Mutator严格同一窗口，每次新build fresh>=4GiB。本次交接时由 74 持有。只执行必要测试，复用仍适用的结果。空间不足时可清理已确认无用且已保全工作的 worktree，保留未提交工作与独有证据。已缓存headless浏览器可作轻量核验，但空间低于门槛先保现有检查。所有原binary/profile/raw保留；不通配清理、不碰未知孤儿，只按精确自有PID正常收束。旧guard对缺编译源不假称PASS；实际输入等价时不凭路径强制重测。
+共享target `/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target`。所有Rust/full/native和会复制大型runtime的Node staging/Mutator严格同一窗口，每次新build fresh>=4GiB。窗口持有者以本页最新活动交接为准。只执行必要测试，复用仍适用的结果。空间不足时可清理已确认无用且已保全工作的 worktree，保留未提交工作与独有证据。已缓存headless浏览器可作轻量核验，但空间低于门槛先保现有检查。所有原binary/profile/raw保留；不通配清理、不碰未知孤儿，只按精确自有PID正常收束。旧guard对缺编译源不假称PASS；实际输入等价时不凭路径强制重测。
 
 磁盘恢复后root第三轮仅取消旧已整合68-requirement-view/71-usage-metrics/75-service-prices/64-session/59-group-eperm中的重复50归档物化，257/215/257/215/257文件；Git+INT+50-child-report原件保留，每树HEAD/index/clean及范围外tracked元数据不变。首次只读准备因原件0600与Git副本0644不同停止无修改；后续明确保留两者各自模式，不虚称模式相同。卷free最后5,088,223,232B，不当净释放量。原审计 `/private/tmp/durio-sparse-duplicates-20261107-3`，已APFS克隆入本目录 `cache-sparse-duplicates-20261107-3`，待本次纯档案提交。之前两轮见同名-1/-2，独有代码/证据/target均不动。
 
