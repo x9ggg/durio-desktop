@@ -103,3 +103,13 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 74 资源修复由 fresh merger 整合至 `60db17958cb9b65e3e9a4490fd3212e85e35c84e`，见[整合报告](../../integrations/74-review-assets-2026-11-07/README.md)。全产品检查为 402／48／130／Rust982 pass、25 ignored；该结果按产品身份复用，不算 74 Host 或 Tier A 通过。
 
 63 的 10 项新回归与受影响控制已转绿，质量测量后进入普通 hook；首轮因私有树缺 Codex sidecar 在 fixtures 121/130 失败，补齐固定缓存后重试，原失败保留。新发现搜索权限祖先 0111 的兼容回归另行补真实测试与最小修复，不能因前次GREEN/普通hook通过而遗漏。64 的 10 RED/1正控已核对，静态修复GREEN待窗口；51/73已开始独立Node与真实入口准备。Rust窗口仍唯一且按实际释放调度。
+
+## 当前推进更正：三个修复组已整合，三个正在实施
+
+INT `5206e138e32ebe7374cbe41f6d8dd7e7a9b103ec`（产品 `aca3edff`，M37／协议11）已串行整合74资源、53/62/63恢复、59/64/65/66终端服务，均保留open待受影响复审。首批完整检查已至Rust1008 pass/25ignored，其他层402/48/130。当前51/73处理实时缓冲和M38最终退出proof，70处理凭证／redirect及M39，67/68处理Verification；尚待57/61最终对象派发与75时间相同的计价。74 Host、76真实候选授权仍未完成。
+
+51/73首次完整修复已提交但发现更晚的真实live编辑窗口：首probe clean，lease/基线await期间新脏，旧产品仍写出。已取得实际业务RED，继续最小收口；q1未启动，不作为GUI通过。先保留早期Save & Continue在基线前，并覆盖耗时授权及后续暂停等真实等待；不能将用户保存误归属为Agent改动。
+
+新的空间回收仅针对已整合73私有缓存：`cache-native73-incremental-20261107-1`的246个无外部硬链接缓存（1126668728逻辑字节，12481范围外元数据/1290保护SHA不变）；`cache-native73-final-objects-20261107-1`的1427个单链接.rcgu.o（1384142608逻辑字节，11054范围外元数据/1290保护SHA不变）。shared target、全部binary、原生包、profile、原件与外部硬链接保持。卷free变化不当作净回收量。
+
+67实际短Rust窗口已自然完成并释放（7RED/4正控），51/73当前持唯一Rust窗口补late-write；70/67静态实现。没有GUI运行实例或签名/真实Provider/Keychain/TCC动作。
