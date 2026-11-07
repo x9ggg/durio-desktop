@@ -1,0 +1,262 @@
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index f7c2af36..b93bbe25 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -597,6 +597,8 @@ struct PreparedTool {
+     spawn_as: String,
+     /// 命令声明的资源（票 57），交出前再核对。
+     declared: Vec<Resource>,
++    /// 本次 ToolCall 请求并获准的审批；授权已经覆盖声明资源时没有。
++    approval_id: Option<String>,
+     write: WriteSlot,
+     /// 交给执行监督器的命令：shell 为命令原文，文件动作由宿主生成。
+     exec: String,
+@@ -2090,7 +2092,7 @@ impl RunManager {
+         let key = (request.run_id.clone(), request.call_id.clone());
+         let tool_call_id = self.call_of(request, &key, &scope, &redactor).await?;
+         self.begin_step(request, &tool_call_id, &redactor)?;
+-        let declared = self
++        let (declared, approval_id) = self
+             .approve_access(request, &tool_call_id, &redactor, &scope)
+             .await?;
+         let refuse = |why| self.not_started(&key, &tool_call_id, &redactor, why);
+@@ -2110,6 +2112,7 @@ impl RunManager {
+             supervisor,
+             spawn_as,
+             declared,
++            approval_id,
+             write,
+             exec,
+             file_write,
+@@ -2339,16 +2342,16 @@ impl RunManager {
+     }
+ 
+     /// 命令声明了默认范围之外的资源（票 57）：解析为实际资源（与禁区重叠或无法核对的不执行），超出此刻有效授权的
+-    /// 部分登记审批，等用户答复（[`Self::await_decision`]）。返回解析出的全部声明资源，供交出前再核对。
++    /// 部分登记审批，等用户答复（[`Self::await_decision`]）。返回解析出的全部声明资源和本次获准的审批身份。
+     async fn approve_access(
+         &self,
+         request: &ToolRequest,
+         tool_call_id: &str,
+         redactor: &Redactor,
+         scope: &RunScope,
+-    ) -> Result<Vec<Resource>, ToolExecResult> {
++    ) -> Result<(Vec<Resource>, Option<String>), ToolExecResult> {
+         if request.access.is_empty() {
+-            return Ok(Vec::new());
++            return Ok((Vec::new(), None));
+         }
+         let key = (request.run_id.clone(), request.call_id.clone());
+         let refuse = |why: String| self.not_started(&key, tool_call_id, redactor, why);
+@@ -2367,21 +2370,25 @@ impl RunManager {
+             .filter(|resource| !approvals::covered(&authorized.grant, resource))
+             .cloned()
+             .collect();
+-        if !needed.is_empty() {
+-            self.ask_user(request, tool_call_id, redactor, &needed)
+-                .await?;
+-        }
+-        Ok(declared)
++        let approval_id = if needed.is_empty() {
++            None
++        } else {
++            Some(
++                self.ask_user(request, tool_call_id, redactor, &needed)
++                    .await?,
++            )
++        };
++        Ok((declared, approval_id))
+     }
+ 
+-    /// 超出有效授权的资源登记审批，等用户答复（[`Self::await_decision`]）。登记失败按缺口停止 Run。
++    /// 超出有效授权的资源登记审批，等用户答复（[`Self::await_decision`]）。批准后返回该审批身份；登记失败按缺口停止 Run。
+     async fn ask_user(
+         &self,
+         request: &ToolRequest,
+         tool_call_id: &str,
+         redactor: &Redactor,
+         needed: &[Resource],
+-    ) -> Result<(), ToolExecResult> {
++    ) -> Result<String, ToolExecResult> {
+         let key = (request.run_id.clone(), request.call_id.clone());
+         let expires_at = crate::shared::now_millis() + self.approval_ttl().as_millis() as i64;
+         let new = NewApproval {
+@@ -2404,7 +2411,8 @@ impl RunManager {
+             })?;
+         self.changed(&request.run_id);
+         self.await_decision(&key, tool_call_id, redactor, &approval_id)
+-            .await
++            .await?;
++        Ok(approval_id)
+     }
+ 
+     /// 等用户答复：批准才继续；拒绝、超时、Provider 取消、Run 停止或结束都不交出原操作。到期时仍待批即记为超时
+diff --git a/apps/desktop/src-tauri/src/run_manager/services.rs b/apps/desktop/src-tauri/src/run_manager/services.rs
+index 0d72a68f..4dce1a41 100644
+--- a/apps/desktop/src-tauri/src/run_manager/services.rs
++++ b/apps/desktop/src-tauri/src/run_manager/services.rs
+@@ -83,42 +83,26 @@ impl RunManager {
+         approvals::resolve(&request.access, root, denied)
+     }
+ 
+-    /// 用户批准保留之后，在派发点接管（暂停时等用户继续）；作业的授权依赖这次批准。已由本 Run 保留时返回原作业。
+-    /// 不能再继续（拒绝之外的停止、缺口、撤销）时为原因。
++    /// 在派发点接管；作业的授权依赖本次请求的批准。已由本 Run 保留的实例无需再批准，直接返回原作业。
+     async fn keep_approved(
+         &self,
+         key: &ToolKey,
+         instance_id: &str,
++        approval_id: Option<&str>,
+     ) -> Result<(i32, String), String> {
+-        let granted_by = self.keep_approval(&key.0, instance_id)?;
+-        loop {
+-            let kept = self.dispatch_with(key, |_| {
++        let kept = self
++            .dispatch_control(key, || {
+                 self.terminals.hand_over(
+                     instance_id,
+                     |run_id| self.still_running(run_id),
+-                    granted_by.as_deref(),
++                    approval_id,
+                 )
+-            });
+-            match kept {
+-                Ok(Ok(view)) => return Ok(kept_answer(&view)),
+-                Ok(Err(why)) => return Ok((FAILED, why)),
+-                Err(Undispatched::Halted(why)) => return Err(why),
+-                Err(Undispatched::Paused) => self.until_resumed(key).await?,
+-            }
+-        }
+-    }
+-
+-    /// 本 Run 批准保留这个实例的那次审批；没有时为 None（已保留，无需再批准）。
+-    fn keep_approval(&self, run_id: &str, instance_id: &str) -> Result<Option<String>, String> {
+-        let identity = format!("instance:{instance_id}");
+-        let approved = self
+-            .store()?
+-            .approved_resources(run_id)
+-            .map_err(|e| format!("读取审批失败：{e}"))?;
+-        Ok(approved
+-            .into_iter()
+-            .find(|(_, resources)| resources.iter().any(|r| r.identity == identity))
+-            .map(|(approval_id, _)| approval_id))
++            })
++            .await?;
++        Ok(match kept {
++            Ok(view) => kept_answer(&view),
++            Err(why) => (FAILED, why),
++        })
+     }
+ 
+     /// `dev_server` 的一次请求成为宿主的请求：启动声明它要监听的 loopback 端口（监听例外，票 57 审批）；
+@@ -196,7 +180,10 @@ impl RunManager {
+                     Err(refused) => return refused,
+                 }
+             }
+-            ServiceRequest::Keep { instance_id } => self.keep_approved(&key, instance_id).await,
++            ServiceRequest::Keep { instance_id } => {
++                self.keep_approved(&key, instance_id, prepared.approval_id.as_deref())
++                    .await
++            }
+             ServiceRequest::Stop { instance_id } | ServiceRequest::Status { instance_id } => {
+                 let stop = matches!(request.service, Some(ServiceRequest::Stop { .. }));
+                 self.answer_instance(&key, instance_id, stop).await
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests/jobs.rs b/apps/desktop/src-tauri/src/run_manager/tests/jobs.rs
+index 7c8714ab..e62077ee 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests/jobs.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/jobs.rs
+@@ -771,6 +771,94 @@ async fn an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_j
+     fx.shutdown().await;
+ }
+ 
++/// 已批准的接管若没能写下作业，重试须以自己的批准接管同一实例；撤销重试的批准会收束该作业。
++#[tokio::test]
++async fn revoking_the_approval_of_a_keep_retry_collects_its_job() {
++    let fx = fx().await;
++    let asking = Asking::new(&fx);
++    let port = free_port();
++    asking.rule_for(port);
++    let run = asking.live_run().await;
++    let server = started_on(&fx, &asking, &run, port).await;
++    let instance_id = server.instance.instance_id;
++    let leader = server.instance.leader.expect("the server's leader");
++    fx.store
++        .lock()
++        .unwrap()
++        .inject_failure_for_test(REFUSE_JOBS);
++
++    let (first, a) = keep_answered(&fx, &asking, &run, &instance_id, 1, |a| {
++        fx.answer(&a.id, approve());
++    })
++    .await;
++    assert_eq!(a.tool_call_id, first.id);
++    assert!(
++        matches!(first.state, ToolCallState::Exited { exit_code: 1, .. }),
++        "{first:?}"
++    );
++    assert!(
++        asking
++            .output(&first)
++            .await
++            .contains("synthetic: the job cannot be written")
++    );
++    assert_eq!(
++        fx.instance(&instance_id).instance.owner,
++        InstanceOwner::Run {
++            run_id: run.0.clone()
++        }
++    );
++    assert!(serving(port));
++    fx.store
++        .lock()
++        .unwrap()
++        .inject_failure_for_test("DROP TRIGGER refuse_jobs");
++
++    let (retry, b) = keep_answered(&fx, &asking, &run, &instance_id, 2, |b| {
++        fx.answer(&b.id, approve());
++    })
++    .await;
++    assert_ne!(a.id, b.id);
++    assert_eq!(b.tool_call_id, retry.id);
++    assert!(matches!(
++        fx.approval(&run.0, &a.id).state,
++        ApprovalState::Approved { .. }
++    ));
++    assert!(
++        matches!(retry.state, ToolCallState::Exited { exit_code: 0, .. }),
++        "{retry:?}"
++    );
++    let kept = fx.instance(&instance_id);
++    assert!(matches!(kept.instance.owner, InstanceOwner::Job { .. }));
++    assert_eq!(kept.instance.leader, Some(leader));
++    assert!(serving(port));
++
++    let revoked = fx.manager.revoke_approval(&b.id).unwrap();
++    assert!(matches!(
++        revoked,
++        ApprovalAnswer::Applied { approval } if matches!(approval.state, ApprovalState::Revoked { .. })
++    ));
++    let observed = fx.instance(&instance_id);
++    let leader_alive = alive(leader);
++    let listening = serving(port);
++    if observed.instance.stop_reason.is_none() {
++        // RED 时先正常清理，再断言撤销后的观测结果。
++        let _ = fx.terminals.stop(&instance_id);
++    }
++    fx.instance_until(&instance_id, collected).await;
++    assert!(!serving(port));
++    fx.manager.stop_run(&run.0).unwrap();
++    fx.shutdown().await;
++
++    assert_eq!(
++        observed.instance.stop_reason.as_deref(),
++        Some("授权已撤销"),
++        "revoking the retry's approval left job instance {instance_id} without a stop request; first approval {}, retry approval {}; original leader {leader} alive: {leader_alive}, listener on {port} accepting connections: {listening}",
++        a.id,
++        b.id
++    );
++}
++
+ /// 拒绝或审批超时：不接管，keep 以未执行结束，服务仍归属原 Run，Run 结束时随之收束。
+ #[tokio::test]
+ async fn a_denied_or_expired_keep_leaves_the_server_to_its_run() {

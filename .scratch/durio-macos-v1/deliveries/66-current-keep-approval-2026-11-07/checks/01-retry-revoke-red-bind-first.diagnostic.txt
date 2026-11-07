@@ -1,0 +1,1 @@
+desktop compiler used a different checkout: /Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/apps/desktop/src-tauri/src/main.rs

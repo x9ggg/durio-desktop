@@ -1,0 +1,37 @@
+{
+  "desktop": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-f5c9ccff40eeed7b",
+    "sha256": "374dd2a991f49bf01169fa6482deb5c7a50f8cddfa3d77fe9b32faea256ef046",
+    "compilerOutputs": [
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-f5c9ccff40eeed7b"
+    ],
+    "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+    "sourceCount": 146,
+    "externPlatform": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-401ad1083133fbb5.rlib",
+      "sha256": "15e7b5fac0deb047264c1931ae10d6bfd1ae590701ddf69f504d94b9833df99c"
+    },
+    "platformCompilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/crates/platform/src/lib.rs"
+  },
+  "profiles": 1,
+  "merge": [
+    "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-profdata",
+    "merge",
+    "-sparse",
+    "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/target/coverage/02-jobs-green/587373435039825482_0-23680.profraw",
+    "-o",
+    "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/target/coverage/02-jobs-green/desktop.profdata"
+  ],
+  "export": [
+    "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-cov",
+    "export",
+    "--format=lcov",
+    "--instr-profile",
+    "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/target/coverage/02-jobs-green/desktop.profdata",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-f5c9ccff40eeed7b"
+  ],
+  "sources": [
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/services.rs"
+  ]
+}

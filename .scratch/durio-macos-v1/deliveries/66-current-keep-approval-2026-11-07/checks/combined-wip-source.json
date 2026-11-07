@@ -1,0 +1,14 @@
+{
+  "apps/desktop/src-tauri/src/run_manager.rs": {
+    "sha256": "0984bc620bc1e72530acb669a4663fd43f31b4245a9f98832ef2ec1ee5f902e3",
+    "mode": 420
+  },
+  "apps/desktop/src-tauri/src/run_manager/services.rs": {
+    "sha256": "26b2bab4e67489509e65790497029ca6ce8828ae211f0c770e21a6e4194e5446",
+    "mode": 420
+  },
+  "apps/desktop/src-tauri/src/run_manager/tests/jobs.rs": {
+    "sha256": "a9597aee67fcfd51f21047e9e2eb3fa208d2732df7dbcd765c1217afe72b5cdb",
+    "mode": 420
+  }
+}

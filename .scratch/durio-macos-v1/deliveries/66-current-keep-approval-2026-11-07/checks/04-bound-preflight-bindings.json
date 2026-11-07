@@ -1,0 +1,33 @@
+{
+  "head": "5dd165f25845ebce0b5655cfc04203e685e98bb6",
+  "platformCompilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/crates/platform/src/lib.rs",
+  "platform": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-eb35434aab5e8ef0.rlib",
+    "sha256": "c4793024184e0ef7fcdb1da526fa44e25cc85a46f4e47cd463f5bd652f5f4397"
+  },
+  "supervisorCompilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/crates/supervisor/src/main.rs",
+  "supervisor": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_supervisor-b910b6d1d1b66817",
+    "sha256": "76776982ce75f45fa86ebf4aebeb220d7dc7092b218a8d39c70ed284aff38539",
+    "normalAlias": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor"
+  },
+  "protocol": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_protocol-472480fe5b9e64bb.rlib",
+    "sha256": "4b007e8970e489c660cc93391b2822f1205bfd3f8e4bc0dc80ad7f93a5bf608c",
+    "sourceInputs": {
+      "crates/protocol/src/app.rs": "6a5f60adff5ea7c6c3c6e8608c94234520bf18b5839e774c629fbdc3ede73427",
+      "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+      "crates/protocol/src/control.rs": "f57aa7271bc820dd78137f3e2d8febde1f229f362d866ba8bf48c1f724112668",
+      "crates/protocol/src/lib.rs": "6cc8749816549b1583b418cfdd600a5b169a3f72ed021bbe54eca01f4859262e",
+      "crates/protocol/src/lifecycle.rs": "54772d8a335fb49209a79e5bc4031481f27e0b477725df38619a871b2e5ea39d",
+      "crates/protocol/src/recovery.rs": "2cdc3d7be4a6845ee862909d28aa7ad6a68cf8d8c2142cefc515966242348ef8",
+      "crates/protocol/src/supervisor.rs": "069c0998dd9d3e2c4192fd5946c2a3984e782d35f5413a8735f5ade1f0fd865e",
+      "crates/protocol/src/terminal.rs": "764a96325a0303d465b2012b9b21ecfdea9b0e7cc6c8a61323c1cde9b149a68a",
+      "crates/protocol/src/verification.rs": "b7e3e827addcb1a4c8b61f2ecfc8e74f9454ae27c4414bf8bf8857c50286023d",
+      "crates/protocol/tests/gen_ts.rs": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754"
+    }
+  },
+  "preflightRustcLogSha256": "c4886c2507a5ccde7790ae72a62fe6e70c754049c60c4858d1ab9c05d29b15a3",
+  "preflightCargoLogSha256": "6d37e7d5f4533c79e7228cf47ab3397ae8eded2dcc7dafebd70cdbdf84cfec96",
+  "q1MarkerAbsent": true
+}

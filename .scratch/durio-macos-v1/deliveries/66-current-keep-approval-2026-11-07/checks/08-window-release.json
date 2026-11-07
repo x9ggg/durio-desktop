@@ -1,0 +1,13 @@
+{
+  "observedAt": "2026-11-07T18:09:47Z",
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "targetOpenHandleRows": 0,
+  "processObservation": "ps -axo pid,ppid,pgid,state,comm showed no matching cargo, rustc, Durio test executables or fixture perl",
+  "tempDirectories": [
+    {"path": "/private/tmp/d66h.uI1DvA", "openHandleRows": 0, "duKiB": 52408, "preserved": true},
+    {"path": "/private/tmp/d66h.9jdTKS", "openHandleRows": 0, "duKiB": 52948, "preserved": true}
+  ],
+  "handleObservation": "lsof -nP +D with -Fpcn returned no output on the target or either private hook directory",
+  "availableKiB": 36409520,
+  "released": "Rust/shared target and synthetic fixture window"
+}

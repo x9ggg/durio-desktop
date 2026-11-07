@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/66-current-keep-approval-2026-11-07/checks/02-jobs-green/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/66-current-keep-approval-2026-11-07/checks/03-retry-source-mutant/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/run_manager/services.rs"
+  ],
+  "failureContains": [
+    "revoking the retry's approval left job instance"
+  ]
+}

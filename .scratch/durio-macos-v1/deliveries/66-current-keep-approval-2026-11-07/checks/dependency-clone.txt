@@ -1,0 +1,5 @@
+source: /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop 0613960bda3848958c3a2bca3d18ce754fdbc53d
+node_modules 20068 clonefile(2) files; links kept relative
+apps/desktop/node_modules 2 clonefile(2) files; links kept relative
+packages/gateway/node_modules 2 clonefile(2) files; links kept relative
+apps/desktop/sidecars 1938 clonefile(2) files; links kept relative

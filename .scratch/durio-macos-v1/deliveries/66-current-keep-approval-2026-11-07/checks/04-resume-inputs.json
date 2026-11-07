@@ -1,0 +1,229 @@
+{
+  "oldHead": "18bb585c3675909d077b2bc3c77c678d183f8ae1",
+  "integrationPin": "5dd165f25845ebce0b5655cfc04203e685e98bb6",
+  "wip": {
+    "apps/desktop/src-tauri/src/run_manager.rs": {
+      "sha256": "0984bc620bc1e72530acb669a4663fd43f31b4245a9f98832ef2ec1ee5f902e3",
+      "mode": 420
+    },
+    "apps/desktop/src-tauri/src/run_manager/services.rs": {
+      "sha256": "26b2bab4e67489509e65790497029ca6ce8828ae211f0c770e21a6e4194e5446",
+      "mode": 420
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/jobs.rs": {
+      "sha256": "a9597aee67fcfd51f21047e9e2eb3fa208d2732df7dbcd765c1217afe72b5cdb",
+      "mode": 420
+    }
+  },
+  "delivery": {
+    "LOG.md": {
+      "sha256": "a70246d8f9756085bca7079f289074dabc28e49fb7d3b949c91ffc83a99c60ee",
+      "mode": 420
+    },
+    "quality/run-hook.sh": {
+      "sha256": "d11a75df22fc1c9021b1788f1c4c3d1531ca66ac3d14f12138871b03a988662f",
+      "mode": 420
+    },
+    "quality/host-lcov.info": {
+      "sha256": "3e9d7addb07efb293013aa3dafe3388577dfe05c1c47b389cee50a8ff7d46a98",
+      "mode": 420
+    },
+    "quality/llvm-export.stderr.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": 420
+    },
+    "quality/mutator-scan.txt": {
+      "sha256": "4d821e2fb4cb84b5c6eb63ec83a18b02b17ff3ea7d58831d9eda9eac6220d16e",
+      "mode": 420
+    },
+    "quality/crapper-complexity.txt": {
+      "sha256": "09a802b10c2907570797561c8c5973fef2fe8a3ed43e3b86c6c29e84161e95bf",
+      "mode": 420
+    },
+    "quality/run-case.sh": {
+      "sha256": "1d148769890a85015155d89b0e42f307a3f7cc1ca2201c9375eb4712b23dfcac",
+      "mode": 420
+    },
+    "quality/dryer-0.8.txt": {
+      "sha256": "0b3c8989c7694f6c580fdff18178f5b9268b2d104d6a7b7e1e36be9f5d818740",
+      "mode": 420
+    },
+    "quality/crapper-rust.txt": {
+      "sha256": "ff297daac8069cc80243621696120227897918756639f4d9d371633907af56bd",
+      "mode": 420
+    },
+    "quality/llvm-export.json": {
+      "sha256": "fb6792e92bc491fd01f602318ef697cf4c4ecced0f10cc67982f876f509fa116",
+      "mode": 420
+    },
+    "quality/export-coverage.py": {
+      "sha256": "23fa6bd033da313e9199a6cb90abd4df0559d0c2a48be049fde8c2d181cb5b5f",
+      "mode": 420
+    },
+    "quality/mutate-approval-source.py": {
+      "sha256": "ead64e436e4a8ed51264ad86fad39d491c6bef0ddab8553cdeaf234d301002c5",
+      "mode": 420
+    },
+    "plans/03-retry-source-mutant.json": {
+      "sha256": "942e67683a1ceb3c2ef2139e5bac875bbb28770e81303833108c646e1b5d2f46",
+      "mode": 420
+    },
+    "plans/02-jobs-green.json": {
+      "sha256": "dd57894d1be027657b57ccd56931ec067749f1192d52d6087ef6b13079c44d7a",
+      "mode": 420
+    },
+    "plans/01-retry-revoke-red.json": {
+      "sha256": "9975d9052131b50efb6bbdb4a694cce3362f8d266d5ff6b137cf8945b819c6cc",
+      "mode": 420
+    },
+    "plans/03-retry-source-compare.json": {
+      "sha256": "abca0f8b8c8a5e1c41f10ac5f0a2855b2b505bd438a975eb45b61cf1b4517066",
+      "mode": 420
+    },
+    "checks/01-retry-revoke-red-bind-first.stdout.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": 420
+    },
+    "checks/03-retry-source-mutant-runner.stderr.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode": 420
+    },
+    "checks/02-jobs-green-platform-binding.json": {
+      "sha256": "45eedf9a083bd06bff3299d523abb16b4b082052c00516c9a76e6282971aa306",
+      "mode": 420
+    },
+    "checks/01-retry-revoke-red-platform-binding.json": {
+      "sha256": "33adc86d70a7072febe183674c52aa0e4b5970d953491afcc80a0180e1566763",
+      "mode": 420
+    },
+    "checks/01-retry-revoke-red-window-release.txt": {
+      "sha256": "03a0cc5f1e20dcd620fad2a94d82ca61b4dbadf8abc6a0bf41bf780195c8d961",
+      "mode": 420
+    },
+    "checks/01-retry-revoke-red-env.txt": {
+      "sha256": "d492f1e85677c548cc70992fbc5b1de4ba777364fa728285c6e95e1477d80b4c",
+      "mode": 420
+    },
+    "checks/dependency-clone.txt": {
+      "sha256": "72af0559cb62b124acd657d5c8f0e7c4bbc8516cddec900052cd290bac537e03",
+      "mode": 420
+    },
+    "checks/combined-wip-source.json": {
+      "sha256": "43dddfecc418f66b120258d7f754bbbb2847c875f74542e5bfc752024e76e765",
+      "mode": 420
+    },
+    "checks/combined-wip.patch": {
+      "sha256": "f8626de63899d6019b6c8a9509aa6efca499ad2549f95fee4fb186ffb6383b60",
+      "mode": 420
+    },
+    "checks/reuse-input-preflight.json": {
+      "sha256": "92160b6ace142d5f00e7a9178c74bc3b2a7d0068c1fae024cdcd99ba9870eb14",
+      "mode": 420
+    },
+    "checks/51-linked-worker-origin-rustc.jsonl": {
+      "sha256": "d22cebb9d591ea060707aaf670a94cb838690e3498d0244ef4a3767dc3548de2",
+      "mode": 420
+    },
+    "checks/02-jobs-green-rustc.jsonl": {
+      "sha256": "5b007e8bda0556fec738e5aed0c92ec1adbaf77419a8d49b8c6e720c8df11e46",
+      "mode": 420
+    },
+    "checks/runtime-verify.txt": {
+      "sha256": "8488841e7ad4095749eedc6251b5adf7d6fb675410d28d369505187b94e2f871",
+      "mode": 420
+    },
+    "checks/03-retry-source-mutant.patch": {
+      "sha256": "1be299d1f593e95bcb1bbab506660715b6c493c5ff3a88141099dc7bc4fd5065",
+      "mode": 420
+    },
+    "checks/03-retry-source-mutant-runner.stdout.txt": {
+      "sha256": "c8480a4aacbc5def7307fd5f015d1a17d0f30e28a4eecd9483a70ccb780be3bb",
+      "mode": 420
+    },
+    "checks/red-test-only.patch": {
+      "sha256": "fa5618abe44b39f359b40bca3f53b9f9025794dd2cab52e292db5c21d1cd670e",
+      "mode": 420
+    },
+    "checks/01-retry-revoke-red-rustc.jsonl": {
+      "sha256": "915d385cc50d82d8a314d4138f9f2d067c5fe0fd31d0259740e476469f0b8e0f",
+      "mode": 420
+    },
+    "checks/03-retry-source-mutant-platform-binding.json": {
+      "sha256": "78a524396ad7b4cec7956f1e3c6138e127f3c2bd93169203cb8cab0ed12c29c5",
+      "mode": 420
+    },
+    "checks/03-retry-source-compare.json": {
+      "sha256": "9ac310585ada920c7baf0afefbc8ccf87f5ebe1e8d26b12df53e9279f860451b",
+      "mode": 384
+    },
+    "checks/03-retry-source-mutant-env.txt": {
+      "sha256": "bb92498f5b3f229c485a85530c568ddd08eececa952cc5f789534727ccec09a0",
+      "mode": 420
+    },
+    "checks/01-retry-revoke-red-bind-first.diagnostic.txt": {
+      "sha256": "c0f7af60cab680511da0c5bad7430f7e7c1d8926cdf357d44f048d445f0a7959",
+      "mode": 420
+    },
+    "checks/02-jobs-green-env.txt": {
+      "sha256": "5ddb04270ace5cff2345acf9d1b82e3ddc623eea14117489fabe3d6a613bb09a",
+      "mode": 420
+    },
+    "checks/03-retry-source-mutant-rustc.jsonl": {
+      "sha256": "3f3399ffbf44c5533278bb4ab5fc3676c92b4be54a4bd029ccb91ec4ed7a7b72",
+      "mode": 420
+    },
+    "checks/03-retry-source-mutant/stdout.txt": {
+      "sha256": "efb906392299463128b3df90c4b704ac1a48cc0c828aec5097317a0b0551988e",
+      "mode": 384
+    },
+    "checks/03-retry-source-mutant/plan.json": {
+      "sha256": "942e67683a1ceb3c2ef2139e5bac875bbb28770e81303833108c646e1b5d2f46",
+      "mode": 384
+    },
+    "checks/03-retry-source-mutant/stderr.txt": {
+      "sha256": "7ab908baed2d7efc9233eafcc61f941a626d422191f5ddd0a44b36c230d44a05",
+      "mode": 384
+    },
+    "checks/03-retry-source-mutant/receipt.json": {
+      "sha256": "71afa960162800ace66646ebdd77787732c8dc57e1d4a1c3212c19345469f6c3",
+      "mode": 384
+    },
+    "checks/02-jobs-green/stdout.txt": {
+      "sha256": "b405350093f9e5c8829a3457159a534f478ee0b4aacbde28dbf4b0820d42d15d",
+      "mode": 384
+    },
+    "checks/02-jobs-green/plan.json": {
+      "sha256": "dd57894d1be027657b57ccd56931ec067749f1192d52d6087ef6b13079c44d7a",
+      "mode": 384
+    },
+    "checks/02-jobs-green/stderr.txt": {
+      "sha256": "0e602287b1750e2bf7052e260cf7d6363a0023104cd534cb980d9412dfaeb689",
+      "mode": 384
+    },
+    "checks/02-jobs-green/receipt.json": {
+      "sha256": "2929e81bd5d9f8ca19f0bbb84edff0b22535049b97c6b8fed22994739f5175a8",
+      "mode": 384
+    },
+    "checks/01-retry-revoke-red/stdout.txt": {
+      "sha256": "37953f2bfd822a4cafc8031814fd48888f897966dff3c501fc6817551ba2321c",
+      "mode": 384
+    },
+    "checks/01-retry-revoke-red/plan.json": {
+      "sha256": "9975d9052131b50efb6bbdb4a694cce3362f8d266d5ff6b137cf8945b819c6cc",
+      "mode": 384
+    },
+    "checks/01-retry-revoke-red/stderr.txt": {
+      "sha256": "7fa9296a2d6d18b0199ae6f7ddc374f6b81535b2bb8b90c9184530578c72c65e",
+      "mode": 384
+    },
+    "checks/01-retry-revoke-red/receipt.json": {
+      "sha256": "2120de43ec57ab4a23028a6bdcae2f37ba8a72df7622894e9760188598048074",
+      "mode": 384
+    }
+  },
+  "snapshot": "/private/tmp/durio66-resume.ahgga6",
+  "newHead": "5dd165f25845ebce0b5655cfc04203e685e98bb6",
+  "newTree": "4e625034a353dc9e36f115931cf36d0dcf101514",
+  "fastForwardLogSha256": "d983e648b09ec8a60ba158b1aa952a2dc0e3aaf5862adbd7e8b843a8f50234e4",
+  "preserved": true
+}

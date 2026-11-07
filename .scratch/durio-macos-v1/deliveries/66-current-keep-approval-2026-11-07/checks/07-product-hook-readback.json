@@ -1,0 +1,118 @@
+{
+  "baseline": "5dd165f25845ebce0b5655cfc04203e685e98bb6",
+  "product": "1cfe57acb2f10c7d91661f3eadec89a7281e2d80",
+  "tree": "903d358e295e6c386227d35d711cf7c2fbb239a6",
+  "ordinaryHook": {
+    "status": "PASS",
+    "documents": {
+      "status": "SKIP",
+      "checked": [],
+      "failed": [],
+      "excluded": []
+    },
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "rust": {
+    "passed": 1052,
+    "failed": 0,
+    "ignored": 25,
+    "targetResults": 23
+  },
+  "node": {
+    "desktop": {
+      "tests": 412,
+      "pass": 412,
+      "fail": 0,
+      "skipped": 0
+    },
+    "gateway": {
+      "tests": 48,
+      "pass": 48,
+      "fail": 0,
+      "skipped": 0
+    },
+    "scripts": {
+      "tests": 131,
+      "pass": 131,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "jobsPassedInFullHook": [
+    "run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run",
+    "run_manager::tests::jobs::a_job_whose_tree_is_not_confirmed_gone_stays_pending_and_keeps_its_write_ownership",
+    "run_manager::tests::jobs::a_keep_still_waiting_when_the_gateway_is_lost_hands_nothing_over",
+    "run_manager::tests::jobs::a_keep_still_waiting_when_the_run_stops_hands_nothing_over",
+    "run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run",
+    "run_manager::tests::jobs::a_run_still_running_for_a_takeover_has_neither_a_stop_request_nor_a_gap",
+    "run_manager::tests::jobs::a_server_is_kept_once_and_only_while_its_run_still_runs",
+    "run_manager::tests::jobs::a_server_kept_while_its_run_works_on_keeps_serving_after_the_run_completes",
+    "run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it",
+    "run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job",
+    "run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job",
+    "run_manager::tests::jobs::revoking_the_approval_of_a_keep_retry_collects_its_job",
+    "run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded",
+    "run_manager::tests::jobs::stopping_a_job_or_removing_its_rule_collects_its_own_tree_and_spares_another_listener_on_the_port",
+    "run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes",
+    "run_manager::tests::jobs::when_the_stop_of_a_runs_server_cannot_be_recorded_the_run_end_still_takes_it_down"
+  ],
+  "testExecutable": {
+    "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-d82841afdd36f566",
+    "sha256": "b3ddeb3d1a031513f389422729af86753ca44891445edea40edce294c5dc51a9",
+    "compilerOutput": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-d82841afdd36f566",
+    "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+    "platformCompilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/crates/platform/src/lib.rs",
+    "platform": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-17b7fb7aad0241d9.rlib",
+      "sha256": "bd2bb04d777f73f70c2a23c17ce7891385eede48fb915ed7c9edeb816dddd35d"
+    },
+    "protocol": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_protocol-f801b9330a8d0bb3.rlib",
+      "sha256": "fb9176f34c43b46440311707bb39f4ac4df94d7fcc7c47302406e97fe87425cf"
+    },
+    "q1AccountMarkerAbsent": true
+  },
+  "usedSupervisorAlias": {
+    "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor",
+    "sha256": "76776982ce75f45fa86ebf4aebeb220d7dc7092b218a8d39c70ed284aff38539",
+    "compilerOutput": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_supervisor-b910b6d1d1b66817",
+    "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/crates/supervisor/src/main.rs",
+    "platformCompilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair66-current-keep-approval/Durio-desktop/crates/platform/src/lib.rs",
+    "platform": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-eb35434aab5e8ef0.rlib",
+      "sha256": "c4793024184e0ef7fcdb1da526fa44e25cc85a46f4e47cd463f5bd652f5f4397"
+    },
+    "protocol": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_protocol-472480fe5b9e64bb.rlib",
+      "sha256": "4b007e8970e489c660cc93391b2822f1205bfd3f8e4bc0dc80ad7f93a5bf608c"
+    },
+    "q1AccountMarkerAbsent": true
+  },
+  "inputChangedSinceHistoricalGreen": [
+    "apps/desktop/src-tauri/src/buffers.rs",
+    "apps/desktop/src-tauri/src/buffers/live.rs",
+    "apps/desktop/src-tauri/src/buffers/tests.rs",
+    "apps/desktop/src-tauri/src/main.rs",
+    "apps/desktop/src-tauri/src/restore.rs",
+    "apps/desktop/src-tauri/src/restore/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/files.rs",
+    "apps/desktop/src-tauri/src/test_support/editor_bridge.rs",
+    "apps/desktop/src/EditorPanel.tsx",
+    "apps/desktop/src/editorView.ts",
+    "apps/desktop/src/fixtures/editorBridge.fixture.ts",
+    "apps/desktop/src/fixtures/monaco.fixture.ts",
+    "apps/desktop/src/monaco.ts",
+    "apps/desktop/src/monacoBinding.test.ts",
+    "apps/desktop/src/monacoBinding.ts"
+  ],
+  "artifacts": {
+    "07-product-hook.stdout.txt": "aa86b862ca4b4863427941373ebcf4767c970216b5768ee381184c8020735d26",
+    "07-product-hook.stderr.txt": "be2af979d5aa0f3f932ab0d9ae8355c0e1f5ca58c0638c581c1851b8c3fa194e",
+    "04-bound-preflight-rustc.jsonl": "c4886c2507a5ccde7790ae72a62fe6e70c754049c60c4858d1ab9c05d29b15a3",
+    "05-product-hook-rustc.jsonl": "c2326f37a6b80b3cf41375c1e6004fa33cd93931bade60f9a2982c751f564815",
+    "07-product-hook.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "07-product-hook-env.txt": "37676ccb7e2574bc3bb42834b6b952cd1857c1080f7733bd3a54cb7a871909f6"
+  }
+}
