@@ -1,0 +1,50 @@
+
+running 5 tests
+test review::tests::an_old_view_without_object_identity_cannot_accept_a_present_file ... FAILED
+test review::tests::an_inline_diff_cannot_accept_a_same_content_replacement ... FAILED
+test review::tests::a_batch_review_cannot_accept_a_replacement_directory ... FAILED
+test review::tests::old_acceptances_without_identity_are_preserved_as_history_for_present_objects ... FAILED
+test review::tests::a_replacement_file_does_not_inherit_a_same_content_acceptance ... FAILED
+
+failures:
+
+---- review::tests::an_old_view_without_object_identity_cannot_accept_a_present_file stdout ----
+
+thread 'review::tests::an_old_view_without_object_identity_cannot_accept_a_present_file' (202684) panicked at apps/desktop/src-tauri/src/review/tests.rs:663:5:
+a content-only request cannot establish which object was displayed: Accepted { accepted_at: 1794075144223 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- review::tests::an_inline_diff_cannot_accept_a_same_content_replacement stdout ----
+
+thread 'review::tests::an_inline_diff_cannot_accept_a_same_content_replacement' (202683) panicked at apps/desktop/src-tauri/src/review/tests.rs:605:5:
+an inline diff must reject a different file with the same content: Accepted { accepted_at: 1794075144224 }
+
+---- review::tests::a_batch_review_cannot_accept_a_replacement_directory stdout ----
+
+thread 'review::tests::a_batch_review_cannot_accept_a_replacement_directory' (202681) panicked at apps/desktop/src-tauri/src/review/tests.rs:568:5:
+a batch review must reject a different directory at the same path: Accepted { accepted_at: 1794075144224 }
+
+---- review::tests::old_acceptances_without_identity_are_preserved_as_history_for_present_objects stdout ----
+
+thread 'review::tests::old_acceptances_without_identity_are_preserved_as_history_for_present_objects' (202685) panicked at apps/desktop/src-tauri/src/review/tests.rs:687:5:
+assertion `left == right` failed: a historical content-only acceptance cannot confirm a present object
+  left: Accepted { acceptance: Acceptance { version: File { sha256: "7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c", size: 4 }, scope: File, accepted_at: 1 } }
+ right: Pending { superseded: Some(Acceptance { version: File { sha256: "7aa7a5359173d05b63cfd682e3c38487f3cb4f7f1d60659fe59fab1505977d4c", size: 4 }, scope: File, accepted_at: 1 }) }
+
+---- review::tests::a_replacement_file_does_not_inherit_a_same_content_acceptance stdout ----
+
+thread 'review::tests::a_replacement_file_does_not_inherit_a_same_content_acceptance' (202682) panicked at apps/desktop/src-tauri/src/review/tests.rs:635:5:
+assertion `left == right` failed: a different file must not inherit acceptance of equal contents
+  left: Accepted { acceptance: Acceptance { version: File { sha256: "314e30b3d427a8a141075eba3b17e204377c902a204148519dad9a88cc3d3370", size: 12 }, scope: File, accepted_at: 1794075144231 } }
+ right: Pending { superseded: Some(Acceptance { version: File { sha256: "314e30b3d427a8a141075eba3b17e204377c902a204148519dad9a88cc3d3370", size: 12 }, scope: File, accepted_at: 1794075144231 }) }
+
+
+failures:
+    review::tests::a_batch_review_cannot_accept_a_replacement_directory
+    review::tests::a_replacement_file_does_not_inherit_a_same_content_acceptance
+    review::tests::an_inline_diff_cannot_accept_a_same_content_replacement
+    review::tests::an_old_view_without_object_identity_cannot_accept_a_present_file
+    review::tests::old_acceptances_without_identity_are_preserved_as_history_for_present_objects
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 940 filtered out; finished in 0.61s
+

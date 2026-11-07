@@ -1,0 +1,22 @@
+[
+  {
+    "path": "apps/desktop/src-tauri/gen/schemas/acl-manifests.json",
+    "before": null,
+    "after": "bdc3ced2ae416f11b23bc9c9b62341a3a59aa7bb5322f04f197bb08cb610409f"
+  },
+  {
+    "path": "apps/desktop/src-tauri/gen/schemas/capabilities.json",
+    "before": null,
+    "after": "45c12e63a4297a6322dc3b0cf939b4acfb62493f441a02d576b62bf8d30ac97f"
+  },
+  {
+    "path": "apps/desktop/src-tauri/gen/schemas/desktop-schema.json",
+    "before": null,
+    "after": "4a946fe48fbb0c7c535ea53e6070bd8276f3f3d74f96efbaa6d85bd7b53b0f05"
+  },
+  {
+    "path": "apps/desktop/src-tauri/gen/schemas/macOS-schema.json",
+    "before": null,
+    "after": "4a946fe48fbb0c7c535ea53e6070bd8276f3f3d74f96efbaa6d85bd7b53b0f05"
+  }
+]

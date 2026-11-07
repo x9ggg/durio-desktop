@@ -1,0 +1,6 @@
+head=5dd165f25845ebce0b5655cfc04203e685e98bb6
+freeBytes=45201403904
+target=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
+wrapper=/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/coverage-rustc.sh
+profile=/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/target/coverage/host-red-source
+tmp=/private/tmp/d62.Jq7XVu

@@ -1,0 +1,15 @@
+base=5dd165f25845ebce0b5655cfc04203e685e98bb6
+baseTree=4e625034a353dc9e36f115931cf36d0dcf101514
+newBase=6196eec058d79688932c6bd025ef4dfe64aad870
+newBaseTree=b52f01ad9578f4f9c12c41d406ba4357249b4316
+6c401ce4f2fbaa56fcc9f66f83e3676af8954a6dc14131a657152c5d47251284  .scratch/durio-macos-v1/deliveries/62-version-bound-review/review-object-identity-20261108/checks/pre-74-wip.patch
+M	apps/desktop/src-tauri/src/review.rs
+M	apps/desktop/src-tauri/src/review/tests.rs
+M	apps/desktop/src-tauri/src/run_manager/tests.rs
+M	apps/desktop/src-tauri/src/run_manager/tests/recovery.rs
+M	apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs
+M	apps/desktop/src-tauri/src/store.rs
+M	apps/desktop/src-tauri/src/store/review.rs
+M	apps/desktop/src/reviewView.test.ts
+M	apps/desktop/src/reviewView.ts
+M	crates/protocol/src/app.rs
