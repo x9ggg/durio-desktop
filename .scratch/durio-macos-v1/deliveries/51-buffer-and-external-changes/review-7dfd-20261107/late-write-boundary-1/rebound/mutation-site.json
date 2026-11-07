@@ -1,0 +1,16 @@
+{
+  "file": "apps/desktop/src-tauri/src/buffers.rs",
+  "namespace": "durio_desktop::buffers::Buffers",
+  "form_id": "defn-/recheck_overwrite",
+  "name": "recheck_overwrite",
+  "line": 183,
+  "start": 6820,
+  "end": 6822,
+  "original": "==",
+  "mutant": "!=",
+  "category": "equality",
+  "mutation_id": "[\"apps/desktop/src-tauri/src/buffers.rs\",\"durio_desktop::buffers::Buffers\",\"defn-/recheck_overwrite\",6820,6822,\"==\",\"!=\"]",
+  "anchor_line": 181,
+  "before": "71a308ad22f22dd79353e320a564fc86e5c014a96acd1dcb285829d1d163a65a",
+  "after": "e56985fa3605057208caed16f64aee15155d9f6b985199625aa5e201177bb3d0"
+}

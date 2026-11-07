@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1/receipt.json",
+    "sha256": "ac3af119034d267906f76ab3645899dac9104522c5b7b5d0139a391361ff1126"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1/receipt.json",
+    "sha256": "e8061b252eb644282e8feedbf4a1f571a6291af0fd3cebd52fa80e787a578700"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/buffers.rs"
+  ],
+  "failureContains": [
+    "a clean answer from before the baseline must not authorize the later dirty overwrite"
+  ],
+  "killedBy": [
+    "run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured"
+  ]
+}

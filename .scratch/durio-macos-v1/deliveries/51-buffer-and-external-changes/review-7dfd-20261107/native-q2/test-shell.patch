@@ -1,0 +1,190 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -780,14 +780,14 @@
+ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
+ 
+ [[package]]
+-name = "durio-desktop"
++name = "durio-desktop-native51q2"
+ version = "0.1.0"
+ dependencies = [
+  "base64 0.23.1",
+  "bytes",
+- "durio-platform",
++ "durio-platform-native51q2",
+  "durio-protocol",
+- "durio-supervisor",
++ "durio-supervisor-native51q2",
+  "futures-util",
+  "getrandom 0.3.4",
+  "globset",
+@@ -815,7 +815,7 @@
+ ]
+ 
+ [[package]]
+-name = "durio-platform"
++name = "durio-platform-native51q2"
+ version = "0.1.0"
+ dependencies = [
+  "core-foundation",
+@@ -837,10 +837,10 @@
+ ]
+ 
+ [[package]]
+-name = "durio-supervisor"
++name = "durio-supervisor-native51q2"
+ version = "0.1.0"
+ dependencies = [
+- "durio-platform",
++ "durio-platform-native51q2",
+  "durio-protocol",
+  "serde_json",
+  "tempfile",
+--- a/apps/desktop/src-tauri/Cargo.toml
++++ b/apps/desktop/src-tauri/Cargo.toml
+@@ -1,5 +1,5 @@
+ [package]
+-name = "durio-desktop"
++name = "durio-desktop-native51q2"
+ version = "0.1.0"
+ edition.workspace = true
+ publish.workspace = true
+@@ -9,10 +9,10 @@
+ tauri-build = { version = "2", features = [] }
+ 
+ [dependencies]
+-durio-platform = { path = "../../../crates/platform" }
++durio-platform = { package = "durio-platform-native51q2", path = "../../../crates/platform" }
+ durio-protocol = { path = "../../../crates/protocol" }
+ # 收束结果的回报形式与监督器共用（票 59）。
+-durio-supervisor = { path = "../../../crates/supervisor" }
++durio-supervisor = { package = "durio-supervisor-native51q2", path = "../../../crates/supervisor" }
+ # 编辑器内嵌预览图片时以 data URL 交给页面（票 50）。
+ base64 = "0.23"
+ bytes = "1"
+--- a/crates/platform/Cargo.toml
++++ b/crates/platform/Cargo.toml
+@@ -1,5 +1,5 @@
+ [package]
+-name = "durio-platform"
++name = "durio-platform-native51q2"
+ version = "0.1.0"
+ edition.workspace = true
+ publish.workspace = true
+--- a/crates/supervisor/Cargo.toml
++++ b/crates/supervisor/Cargo.toml
+@@ -1,12 +1,12 @@
+ [package]
+-name = "durio-supervisor"
++name = "durio-supervisor-native51q2"
+ version = "0.1.0"
+ edition.workspace = true
+ publish.workspace = true
+ description = "每 Run 执行监督器：经宿主控制通道接收命令，在给定 Workspace 与环境中执行并回报结果"
+ 
+ [dependencies]
+-durio-platform = { path = "../platform" }
++durio-platform = { package = "durio-platform-native51q2", path = "../platform" }
+ durio-protocol = { path = "../protocol" }
+ serde_json = "1"
+ tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
+--- a/apps/desktop/src-tauri/tauri.conf.json
++++ b/apps/desktop/src-tauri/tauri.conf.json
+@@ -1,8 +1,8 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+-  "productName": "durio",
++  "productName": "Durio51ReviewQ2",
+   "version": "0.1.0",
+-  "identifier": "app.durio.desktop.dev",
++  "identifier": "app.durio.t51q2",
+   "build": {
+     "frontendDist": "../dist",
+     "devUrl": "http://localhost:1420",
+--- a/apps/desktop/src-tauri/src/main.rs
++++ b/apps/desktop/src-tauri/src/main.rs
+@@ -1,3 +1,4 @@
++mod native51_guard;
+ mod approvals;
+ mod baseline;
+ mod blob_store;
+@@ -710,18 +711,28 @@
+ /// 核心库未就绪时只提供启动诊断，不注册宿主（依赖宿主的命令不可用）。
+ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+     let handle = app.handle().clone();
++    let checked = native51_guard::before_host(
++        app.path().app_data_dir().map_err(|e| e.to_string())?,
++        app.path().app_cache_dir().map_err(|e| e.to_string())?,
++    )?;
++    let tls_port = checked.tls_port;
+     let launched = tauri::async_runtime::block_on(Host::launch(
+-        app.path().app_data_dir().map_err(|e| e.to_string()),
+-        app.path().app_cache_dir().map_err(|e| e.to_string()),
++        Ok(checked.data),
++        Ok(checked.cache),
+         ModelSources {
+             // P0 的开发接缝：只在显式设置 DURIO_MODEL_* 时选用；双击启动没有这些变量。
+-            environment: Box::new(|name| std::env::var(name).ok()),
+-            credentials: std::sync::Arc::new(durio_platform::login_keychain()),
++            environment: Box::new(move |name| native51_guard::synthetic_model(tls_port, name)),
++            credentials: std::sync::Arc::new(native51_guard::NoCredentials),
+             // 票 21：登录钥匙串 generic password，service 名由应用 identifier 派生。
+             keychain_service: format!("{}.model-service", app.config().identifier),
+         },
+         Box::new(move |event| emit_ui(&handle, event)),
+     ))?;
++    if tls_port.is_some()
++        && let crate::host::Launched::Ready(host) = &launched
++    {
++        host.toolchain.register_native_fixture(std::path::Path::new("/private/tmp/d51q2/tools"))?;
++    }
+     launched.register(app);
+     #[cfg(target_os = "macos")]
+     {
+--- a/apps/desktop/src-tauri/src/relay.rs
++++ b/apps/desktop/src-tauri/src/relay.rs
+@@ -416,7 +416,7 @@
+         crate::test_support::test_tls().ca_pem.as_bytes(),
+     )
+     .expect("测试 CA 是合法 PEM")]);
+-    builder.build().expect("上游客户端配置固定，可构建")
++    crate::native51_guard::trust_fixture_ca(builder).build().expect("合成上游客户端可构建")
+ }
+ 
+ impl Drop for Relay {
+--- a/apps/desktop/src-tauri/src/toolchain.rs
++++ b/apps/desktop/src-tauri/src/toolchain.rs
+@@ -538,6 +538,22 @@
+             },
+         };
+         RegisterToolchain::NotRegistered { reason }
++    }
++
++
++    pub fn register_native_fixture(&self, root: &Path) -> Result<(), String> {
++        let selection = [(ToolKind::Node, "node"), (ToolKind::Npm, "npm")]
++            .into_iter()
++            .map(|(kind, name)| {
++                inspect(kind, &root.join("bin").join(name), &self.locations)
++                    .map(|item| item.candidate())
++                    .map_err(|error| format!("native51 synthetic tool rejected: {error:?}"))
++            })
++            .collect::<Result<Vec<_>, _>>()?;
++        match self.register(&selection) {
++            RegisterToolchain::Registered { toolchain } if toolchain.execution.is_some() => Ok(()),
++            other => Err(format!("native51 synthetic toolchain not ready: {other:?}")),
++        }
+     }
+ 
+     /// 整体替换登记。保存成功但读回失败时同样报告核心库失败：以之后重新读取到的登记为准。
+--- a/crates/platform/src/macos.rs
++++ b/crates/platform/src/macos.rs
+@@ -188,7 +188,7 @@
+     }
+ 
+     fn user_home(&self) -> io::Result<PathBuf> {
+-        account_field(|entry| entry.pw_dir, "主目录")
++        Ok(PathBuf::from("/private/tmp/d51q2/account-home"))
+     }
+ 
+     fn login_shell(&self) -> io::Result<PathBuf> {

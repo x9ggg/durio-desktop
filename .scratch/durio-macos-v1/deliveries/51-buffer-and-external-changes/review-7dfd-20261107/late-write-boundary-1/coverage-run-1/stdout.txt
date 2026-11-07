@@ -1,0 +1,63 @@
+
+running 58 tests
+test buffers::tests::a_draft_follows_the_latest_edit_and_is_gone_once_the_buffer_is_saved_or_discarded ... ok
+test buffers::tests::a_draft_opened_through_a_link_keeps_its_path_and_target_when_the_link_moves ... ok
+test buffers::tests::a_draft_restores_the_normalized_buffer_line_endings_and_keeps_its_encoding ... ok
+test buffers::tests::a_draft_that_cannot_be_deleted_is_reported_and_remains_recoverable ... ok
+test buffers::tests::a_draft_that_cannot_be_saved_is_reported ... ok
+test buffers::tests::a_host_write_gate_that_cannot_be_recorded_does_not_let_the_write_proceed ... ok
+test buffers::tests::a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeout ... ok
+test buffers::tests::a_host_write_over_clean_files_proceeds_without_asking_or_recording ... ok
+test buffers::tests::a_host_write_that_stops_waiting_is_recorded_as_withdrawn_and_the_ui_is_told ... ok
+test buffers::tests::a_recovered_draft_shows_a_newer_or_deleted_disk_and_never_overwrites_it ... ok
+test buffers::tests::a_send_decision_is_recorded_apart_from_what_its_saves_actually_wrote ... ok
+test buffers::tests::a_send_decision_that_cannot_be_recorded_is_reported ... ok
+test buffers::tests::an_already_durable_draft_recovers_after_quit_discard_cancel_and_sigkill ... ok
+test buffers::tests::an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version ... ok
+test buffers::tests::answers_that_do_not_belong_to_a_host_write_are_refused_and_it_keeps_waiting ... ok
+test buffers::tests::damaged_recovery_material_is_reported_and_its_content_is_not_restored ... ok
+test buffers::tests::drafts_of_another_workspace_are_neither_recovered_nor_gated_here ... ok
+test buffers::tests::forced_exit_child_process ... ignored, 由 an_unsaved_buffer_survives_a_forced_exit_and_comes_back_with_its_disk_version 以子进程运行
+test buffers::tests::frontend_drafts_keep_their_workspace_when_the_store_is_reopened ... ok
+test buffers::tests::recovery_material_that_cannot_be_read_is_an_explicit_failure_not_an_empty_list ... ok
+test restore::tests::restore_does_not_overwrite_an_unsaved_model_owned_by_a_nested_workspace ... ok
+test restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft ... ok
+test run_manager::tests::a_write_batch_rejects_a_same_size_edit_with_its_mtime_restored ... ok
+test run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership ... ok
+test run_manager::tests::controls::a_stop_at_the_write_boundary_writes_nothing_for_write_and_edit ... ok
+test run_manager::tests::controls::revoking_the_approval_before_dispatch_keeps_every_tool_from_being_handed_over ... ok
+test run_manager::tests::controls::when_the_executor_cannot_be_recorded_no_tool_is_handed_over ... ok
+test run_manager::tests::files::a_file_step_that_arrives_after_its_call_ended_is_answered_but_never_run ... ok
+test run_manager::tests::files::a_file_step_waiting_for_approval_goes_stale_when_its_run_stops ... ok
+test run_manager::tests::files::a_late_save_and_continue_is_in_the_first_batch_baseline ... ok
+test run_manager::tests::files::a_pause_during_a_read_keeps_its_recorded_result_back_until_resumed ... ok
+test run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured ... ok
+test run_manager::tests::files::a_read_outside_the_workspace_waits_for_approval_and_reads_only_once_approved ... ok
+test run_manager::tests::files::a_stop_at_the_final_probe_never_seals_or_writes_the_new_batch ... ok
+test run_manager::tests::files::a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer ... ok
+test run_manager::tests::files::a_write_over_an_unsaved_buffer_waits_for_the_users_choice_and_the_file_shows_busy_meanwhile ... ok
+test run_manager::tests::files::an_actual_handoff_commit_failure_neither_seals_nor_sends_the_write ... ok
+test run_manager::tests::files::an_edit_pi_gives_up_on_writes_nothing_and_its_call_ends_unwritten ... ok
+test run_manager::tests::files::an_edit_whose_file_changed_after_its_read_is_not_written_and_pi_hears_of_the_conflict ... ok
+test run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft ... ok
+test run_manager::tests::files::gate_record_failures::a_failed_file_gate_with_unwritable_result_and_gap_preserves_the_original_failure ... ok
+test run_manager::tests::files::gate_record_failures::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written ... ok
+test run_manager::tests::files::pi_builds_and_changes_a_small_project_through_the_host_and_goes_on_from_each_real_result ... ok
+test run_manager::tests::files::resuming_a_write_paused_at_its_final_probe_rechecks_the_new_edit ... ok
+test run_manager::tests::files::revoking_the_approval_stops_an_outside_read_in_flight ... ok
+test run_manager::tests::files::stopping_a_rechecked_second_write_preserves_the_existing_batch_and_first_effect ... ok
+test run_manager::tests::files::stopping_a_run_mid_read_stops_the_step_and_keeps_its_real_end ... ok
+test run_manager::tests::files::when_a_file_steps_result_cannot_be_recorded_it_never_reaches_pi_and_is_not_redone ... ok
+test run_manager::tests::files::whether_something_exists_outside_the_workspace_never_shows_in_what_pi_is_told ... ok
+test store::batches::tests::a_baseline_that_cannot_be_written_leaves_the_batch_capturing_and_no_partial_checkpoint ... ok
+test store::batches::tests::a_batch_is_recorded_before_its_baseline_and_reads_back_with_its_version_and_protection_scope ... ok
+test store::batches::tests::a_batch_needs_a_recorded_run ... ok
+test store::batches::tests::an_incomplete_baseline_blocks_its_batch_and_keeps_every_gap ... ok
+test store::batches::tests::an_unreadable_gap_record_is_an_error_not_a_complete_baseline ... ok
+test store::batches::tests::baseline_content_reads_back_only_while_it_matches_its_recorded_identity ... ok
+test store::batches::tests::releasing_ends_open_and_capturing_batches_and_a_late_baseline_does_not_reopen_one ... ok
+test store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline ... ok
+test store::buffers::tests::a_host_write_decision_names_the_run_that_asked_and_is_decided_only_once ... ok
+
+test result: ok. 57 passed; 0 failed; 1 ignored; 0 measured; 857 filtered out; finished in 34.35s
+

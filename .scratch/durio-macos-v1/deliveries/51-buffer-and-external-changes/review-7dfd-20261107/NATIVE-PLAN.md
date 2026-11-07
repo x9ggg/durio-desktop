@@ -8,3 +8,5 @@
 - 实际 Monaco 输入 A，等待新隔离 core.db 回读草稿 A。用真实 Cmd-Q 进入 Review，选择“不保存”，确认草稿 A 尚在、磁盘仍为原内容。先用 Cancel 返回，不输入任何字节；明确记录选择后和取消后原草稿存在。对自有 App 以已核 PID/启动时刻/实际路径做一次强退、wait/reap，按同一 guard/launcher 重开，验证恢复标签内容与原磁盘版本，并核对异常退出（普通 PID 或无同次 SQLite proof 的 `prepared-quit` 都是异常）。若无法把“取消→强退”控制在 400 ms 内，此次只证明取消前材料仍在与重开恢复，不声称覆盖最短窗口（该窗口另由冻结时钟及真实 CoreStore SIGKILL 回归覆盖）。
 - 再选“不保存”，正常确认退出，核对只删除明确选择的草稿、没有 Workspace 写入、实际自然 exit。M38 中正常退出应由实际重开判定；非空 `prepared-quit:<pid>:<id>` 只有与核心库同次 `quit_completion` 一致才等价于已清空。Pending／force 沿用 73-A；真实 Rust 覆盖 COMMIT 失败且标记无法重写仍异常、显式 force 仍结束且保留未成功丢弃的草稿。
 - 若 root 给合成模型窗口：真实 Pi 已在途且受控释放一个待覆盖文件的写入，在记录时刻输入新 dirty 编辑，看到门控前读取磁盘未变；选“让 durio 先写”后核对新磁盘内容与保留的 dirty 模型。只在观测证实门控时还没有该草稿时算作原生 pre-debounce 回归；单次体验若未命中该时序，明确为有限观察。停止所有已登记合成工作，正常 quit 后禁用 marker；空环境 launcher 验证被拒。仅处理本轮确切拥有的对象。
+
+以上是历史 q1 方案和未启动候选，保留其所有输入和构建对照。真实原生操作改用 [q2 入口](native-q2/OBSERVE.md)：`/private/tmp/d51q2/Durio51ReviewQ2.app`，`app.durio.t51q2`，对应最终产品 `51298c75…`。壳独立重命名 Host、平台和依赖该平台的 Supervisor library Cargo 包；仍在包内放普通产品 hook 已核对的 `durio-supervisor` 可执行文件。构建分 guard 与打包，任一步遇共享空间守卫就先保留已经完成的原件，后续只接续必要阶段。真实 GUI 仍须协调者在核对最终绑定后安排。

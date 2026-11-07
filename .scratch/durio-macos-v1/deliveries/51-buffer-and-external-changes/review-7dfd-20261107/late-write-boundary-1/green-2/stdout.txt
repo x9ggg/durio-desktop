@@ -1,0 +1,111 @@
+
+running 11 tests
+test restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft ... ok
+test run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership ... ok
+test run_manager::tests::controls::a_stop_at_the_write_boundary_writes_nothing_for_write_and_edit ... ok
+test run_manager::tests::files::a_late_save_and_continue_is_in_the_first_batch_baseline ... ok
+test run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured ... ok
+test run_manager::tests::files::a_stop_at_the_final_probe_never_seals_or_writes_the_new_batch ... ok
+test run_manager::tests::files::a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer ... ok
+test run_manager::tests::files::an_actual_handoff_commit_failure_neither_seals_nor_sends_the_write ... ok
+test run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft ... ok
+test run_manager::tests::files::resuming_a_write_paused_at_its_final_probe_rechecks_the_new_edit ... ok
+test run_manager::tests::files::stopping_a_rechecked_second_write_preserves_the_existing_batch_and_first_effect ... ok
+
+successes:
+
+---- run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 4201 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b59f-d3b3-744f-a23e-68f688708a88", pid: 4200, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 5623 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 4200 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+---- run_manager::tests::controls::a_stop_at_the_write_boundary_writes_nothing_for_write_and_edit stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 6526 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b59f-dc0f-706c-92f4-0d6f22ec7f33", pid: 6525, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 7323 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 6525 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+---- run_manager::tests::files::a_late_save_and_continue_is_in_the_first_batch_baseline stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 7679 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b59f-e046-7363-9a7c-8233e266e0db", pid: 7678, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 8596 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 7678 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+---- run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 8861 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b59f-e4be-7168-9410-9309a4f8e737", pid: 8860, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 9815 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 8860 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+---- run_manager::tests::files::a_stop_at_the_final_probe_never_seals_or_writes_the_new_batch stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 10108 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b59f-e92f-7415-b507-742132d0164a", pid: 10107, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 11013 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 10107 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+---- run_manager::tests::files::a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 11192 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b59f-ed31-71fa-92e4-3c5beb360d53", pid: 11190, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 11190 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+---- run_manager::tests::files::an_actual_handoff_commit_failure_neither_seals_nor_sends_the_write stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 12114 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b59f-f062-70e0-b21a-796c8a32c517", pid: 12113, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 13071 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 12113 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+---- run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 13276 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b59f-f48e-7596-a51c-be4f8e4fc833", pid: 13274, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 14199 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 13274 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+---- run_manager::tests::files::resuming_a_write_paused_at_its_final_probe_rechecks_the_new_edit stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 14445 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b59f-f8d5-7408-9af1-c3cc4a841289", pid: 14444, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 15366 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 14444 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+---- run_manager::tests::files::stopping_a_rechecked_second_write_preserves_the_existing_batch_and_first_effect stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 15732 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b59f-fe16-743d-a229-d3ac755ff0fc", pid: 15731, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 16645 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 15731 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+
+successes:
+    restore::tests::restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft
+    run_manager::tests::controls::a_pause_at_the_write_boundary_holds_write_and_edit_before_any_write_ownership
+    run_manager::tests::controls::a_stop_at_the_write_boundary_writes_nothing_for_write_and_edit
+    run_manager::tests::files::a_late_save_and_continue_is_in_the_first_batch_baseline
+    run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured
+    run_manager::tests::files::a_stop_at_the_final_probe_never_seals_or_writes_the_new_batch
+    run_manager::tests::files::a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer
+    run_manager::tests::files::an_actual_handoff_commit_failure_neither_seals_nor_sends_the_write
+    run_manager::tests::files::an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft
+    run_manager::tests::files::resuming_a_write_paused_at_its_final_probe_rechecks_the_new_edit
+    run_manager::tests::files::stopping_a_rechecked_second_write_preserves_the_existing_batch_and_first_effect
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 904 filtered out; finished in 22.25s
+

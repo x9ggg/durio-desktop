@@ -163,4 +163,4 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 6：未持久脏状态门控及退出承诺前保留持久草稿。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
 
-[Spec 6 修复交付](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/RESULT.md) 固定产品 `12face33b36b69d2ce7449d6bd435d62522ba4f2`。真实在途 Pi file-write 和真实 Restore 在原产品可覆盖去抖尚未落库的新脏缓冲；修复后使用现有门控，重叠 Workspace 的不同 owner 不会被错误当作无脏缓冲。退出草稿的取消与持久证明见同一交付和 73。原始失败、相关质量和完整普通 hook 证据已保留；本票仍 open，等合流与受影响复审。
+[Spec 6 修复交付](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/RESULT.md) 固定产品 `51298c75e1afb4eb438a7e4a5754d8d4554f68b9`，包含首修 `12face33b36b69d2ce7449d6bd435d62522ba4f2`。真实在途 Pi file-write 和真实 Restore 在原产品可覆盖去抖尚未落库的新脏缓冲；修复后使用现有门控，重叠 Workspace 的不同 owner 不会被错误当作无脏缓冲。真实写入归属、基线和授权等待后再次核对：新脏状态会重新执行既定门控，保存后仅重捕尚未封存的基线。退出草稿的取消与持久证明见同一交付和 73。原始失败、相关质量和完整普通 hook 证据已保留；本票仍 open，等合流与受影响复审。

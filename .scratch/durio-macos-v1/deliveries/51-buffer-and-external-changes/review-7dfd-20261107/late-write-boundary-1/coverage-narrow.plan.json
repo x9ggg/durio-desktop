@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-549367a5615023d4",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed",
+    "run_manager::tests::controls::a_stop_before_dispatch_keeps_every_tool_from_being_handed_over",
+    "run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured",
+    "run_manager::tests::files::a_late_save_and_continue_is_in_the_first_batch_baseline"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src",
+    "apps/desktop/sidecars/node/bin/node",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::controls::a_pause_before_dispatch_holds_every_tool_until_resumed",
+    "run_manager::tests::controls::a_stop_before_dispatch_keeps_every_tool_from_being_handed_over",
+    "run_manager::tests::files::a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured",
+    "run_manager::tests::files::a_late_save_and_continue_is_in_the_first_batch_baseline"
+  ],
+  "timeoutMs": 420000,
+  "environment": "固定 Node 26.13／Pi 1.4，真实 Gateway/Seatbelt Supervisor/CoreStore 与冻结模型 Binding 夹具；涉及真实 in-flight 写、Save、Stop、Pause、已有批次实际结果。；实际测试二进制由 cargo --message-format=json 定位，以专用 LLVM_PROFILE_FILE 运行。；仅重证 CC8 的 run_tool 派发两序与文件分流，其余函数按原 body SHA 延用。"
+}

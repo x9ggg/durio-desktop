@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop",
+  "git": {
+    "head": "a6ade961e1d3cef0eaae6804ae6efd0e25c5750b",
+    "branch": "codex/p1-review-fix51-buffers"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-07T11:10:49.102Z",
+  "finishedAt": "2026-11-07T11:10:49.941Z",
+  "plan": {
+    "argv": [
+      "cargo",
+      "test",
+      "--locked",
+      "--workspace",
+      "--test",
+      "workspace_roots",
+      "--",
+      "--color",
+      "never",
+      "--test-threads=1",
+      "--exact",
+      "the_account_home_is_used_even_when_home_points_elsewhere"
+    ],
+    "parser": "cargo",
+    "phase": "green",
+    "inputs": [
+      "crates/platform",
+      "Cargo.toml",
+      "Cargo.lock",
+      "apps/desktop/src-tauri/Cargo.toml",
+      "crates/supervisor/Cargo.toml",
+      "crates/protocol/Cargo.toml"
+    ],
+    "expectedTests": [
+      "the_account_home_is_used_even_when_home_points_elsewhere"
+    ],
+    "timeoutMs": 180000,
+    "environment": "与普通 hook 相同的 --workspace 特性上下文，只运行 workspace_roots 的准确子进程用例。"
+  },
+  "inputs": {
+    "apps/desktop/src-tauri/Cargo.toml": "131f96f74807b825c10be3862218dc969a664a97981ff0f95a70dd8db161cc2e",
+    "Cargo.lock": "9a88620cd06186399ad3306a6cdacbc2a450e067edb657a18cba2bd402397174",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "484ff8d453b6474f52caf542ee0769d30e83d1e70469de8324016811c2e94a63",
+    "crates/platform/src/group.rs": "091a9e7715985a2acbdacfe377e63536003e323c5f1ab1d5892d8d4b473a2ad4",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "927ceb5df1d22068b30a2d5de751a368079f08a927cfcf5bd5812e8e540a8407",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "c6c4df66bc78c5da701299e6db362b161c66176c63b4f30dac43d96284362d04",
+    "crates/platform/tests/keychain.rs": "6371e3f784a10fb831c381d3423eb28fcb18194c398a1904e939592b9cc58ba3",
+    "crates/platform/tests/listening.rs": "f37e5b6450ad06859761a265fd76c8900510516e150b9a73408afd8b940b3601",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "41aac45a3b79fe65460333eaf0f7904fb6e69d633573300a65fcbb1923ffe257",
+    "crates/platform/tests/session_control.rs": "5d1481a363912786c518fc9b76c63e42f8ab32c7a706f123a04fcd237b00fed6",
+    "crates/platform/tests/session_members.rs": "41412e5aa458fbba13fc3b48f6c32ea663e1cccd3cd166bc78476eb7f886eb50",
+    "crates/platform/tests/session.rs": "bda860b2d7dbdb2e6b8af632585efee64462af9541bd56c53d4819817f3b006a",
+    "crates/platform/tests/signal_process.rs": "f79b70c13a3fcb90f20dbf1b8b476e20234fefd06f2801e456cb13691467c5c3",
+    "crates/platform/tests/terminal.rs": "f3ee1cda6b7cfb9de90db43e88e22935c77788b8ed56d7b3180a43174ae2ac9d",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/supervisor/Cargo.toml": "ff7a4186b3ab7849fde3134fe937d6c8062162e2252fd2d44cef97e58cac4d88"
+  },
+  "inputsAfter": {
+    "apps/desktop/src-tauri/Cargo.toml": "131f96f74807b825c10be3862218dc969a664a97981ff0f95a70dd8db161cc2e",
+    "Cargo.lock": "9a88620cd06186399ad3306a6cdacbc2a450e067edb657a18cba2bd402397174",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/platform/Cargo.toml": "484ff8d453b6474f52caf542ee0769d30e83d1e70469de8324016811c2e94a63",
+    "crates/platform/src/group.rs": "091a9e7715985a2acbdacfe377e63536003e323c5f1ab1d5892d8d4b473a2ad4",
+    "crates/platform/src/keychain.rs": "5ae025b187a7d4c1ab351bbed294b77e7c518b64289119c26c4cd59db69ffdfe",
+    "crates/platform/src/lib.rs": "d2079bdefd99a48ac8f3ce639a12dac2bd02b9f6d3700cd02736d133d39b12ae",
+    "crates/platform/src/macos.rs": "927ceb5df1d22068b30a2d5de751a368079f08a927cfcf5bd5812e8e540a8407",
+    "crates/platform/tests/account.rs": "774ec00fc4a6c5a0148e68b81babc57477b47fc1ca072fe88df0966bc2f106f1",
+    "crates/platform/tests/file_operations.rs": "c6c4df66bc78c5da701299e6db362b161c66176c63b4f30dac43d96284362d04",
+    "crates/platform/tests/keychain.rs": "6371e3f784a10fb831c381d3423eb28fcb18194c398a1904e939592b9cc58ba3",
+    "crates/platform/tests/listening.rs": "f37e5b6450ad06859761a265fd76c8900510516e150b9a73408afd8b940b3601",
+    "crates/platform/tests/open_externally.rs": "97bf1e621ccf6843fe461c80e7a624b9dac20124b335e074289620c771e21fac",
+    "crates/platform/tests/process_group.rs": "41aac45a3b79fe65460333eaf0f7904fb6e69d633573300a65fcbb1923ffe257",
+    "crates/platform/tests/session_control.rs": "5d1481a363912786c518fc9b76c63e42f8ab32c7a706f123a04fcd237b00fed6",
+    "crates/platform/tests/session_members.rs": "41412e5aa458fbba13fc3b48f6c32ea663e1cccd3cd166bc78476eb7f886eb50",
+    "crates/platform/tests/session.rs": "bda860b2d7dbdb2e6b8af632585efee64462af9541bd56c53d4819817f3b006a",
+    "crates/platform/tests/signal_process.rs": "f79b70c13a3fcb90f20dbf1b8b476e20234fefd06f2801e456cb13691467c5c3",
+    "crates/platform/tests/terminal.rs": "f3ee1cda6b7cfb9de90db43e88e22935c77788b8ed56d7b3180a43174ae2ac9d",
+    "crates/platform/tests/workspace_roots.rs": "55992e975fbeee801909815d09b4002585c44c63be951f16c88fbecdea9bfeb8",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/supervisor/Cargo.toml": "ff7a4186b3ab7849fde3134fe937d6c8062162e2252fd2d44cef97e58cac4d88"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "the_account_home_is_used_even_when_home_points_elsewhere": "passed"
+  },
+  "artifacts": {
+    "plan.json": "370a4fa5df941c51f3373e8fdba64eb22a4aceca36688bc1fb0f3c9be17d5b49",
+    "stdout.txt": "c225cb8f018a1d2896c02752d3f820f0c11674c1da4b8a6bea99ff35c75533fe",
+    "stderr.txt": "14a652d9acff031c9e3e24e276bb63d9403cb8b4fb15237923405fd12627f4ec"
+  }
+}

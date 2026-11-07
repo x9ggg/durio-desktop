@@ -1,0 +1,179 @@
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests/files.rs b/apps/desktop/src-tauri/src/run_manager/tests/files.rs
+index 8f4e16c9..d5d3509c 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/files.rs
+@@ -713,6 +713,123 @@ async fn an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft() {
+     );
+ }
+ 
++#[tokio::test]
++async fn a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured() {
++    use crate::test_support::editor_bridge::EditorBridge;
++    use durio_protocol::app::{EditorProbeAnswer, OpenFile};
++
++    let fx = fx().await;
++    fx.buffers.bind_editor();
++    let editor = crate::editor::Editor::new(Arc::new(crate::workspace::Workbench::new(
++        fx.store.clone(),
++        crate::workspace::ProtectedDirs::new(&fx.data.join("synthetic-account-home"), &fx.data),
++    )));
++    let OpenFile::Opened { file } = editor.open("durio-marker.txt", false).unwrap() else {
++        panic!("fixture INVALID: the workspace marker must open");
++    };
++    let mut frontend = EditorBridge::start(&fx.workspace_id, &file);
++    let (reached, captured) = tokio::sync::oneshot::channel();
++    let (release, proceed) = std::sync::mpsc::channel();
++    let hold = std::sync::Mutex::new(Some((reached, proceed)));
++    let target = std::path::PathBuf::from(&file.target);
++    assert!(
++        fx.manager
++            .baseline_after_read
++            .set(Arc::new(move |path| {
++                if path == target
++                    && let Some((reached, proceed)) = hold.lock().unwrap().take()
++                {
++                    reached.send(()).unwrap();
++                    proceed
++                        .recv_timeout(Duration::from_secs(10))
++                        .expect("fixture INVALID: never released actual baseline capture");
++                }
++            }))
++            .is_ok()
++    );
++
++    let run = fx.start("durio-fake:gated-write");
++    let observed = || {
++        fx.events
++            .lock()
++            .unwrap()
++            .iter()
++            .filter_map(|event| match event {
++                UiEvent::BufferGate(event) => Some(event.clone()),
++                _ => None,
++            })
++            .collect::<Vec<_>>()
++    };
++    let first = tokio::time::timeout(Duration::from_secs(5), async {
++        loop {
++            if let Some(event) = observed()
++                .into_iter()
++                .find(|e| matches!(e, BufferGateEvent::Probe { .. }))
++            {
++                return event;
++            }
++            tokio::time::sleep(Duration::from_millis(5)).await;
++        }
++    })
++    .await
++    .expect("fixture INVALID: the real Pi write never reached its initial probe");
++    let BufferGateEvent::Probe { request: initial } = &first else {
++        unreachable!()
++    };
++    assert_eq!(
++        frontend.answer_probe(&fx.buffers, &first).await,
++        EditorProbeAnswer::Checked { files: vec![] },
++        "fixture INVALID: the first real reply is clean"
++    );
++    tokio::time::timeout(Duration::from_secs(5), captured)
++        .await
++        .expect("fixture INVALID: no real baseline after the clean reply")
++        .unwrap();
++    frontend
++        .edit_without_a_draft("EDITED_WHILE_CAPTURING\n")
++        .await;
++    assert!(
++        fx.buffers
++            .recover(&fx.workspace_id, &editor)
++            .unwrap()
++            .is_empty(),
++        "fixture INVALID: no draft could make a later probe see the edit"
++    );
++    release.send(()).unwrap();
++
++    let later = || {
++        observed()
++            .into_iter()
++            .filter(|event| !matches!(event, BufferGateEvent::Probe { request } if request.id == initial.id))
++            .collect()
++    };
++    let asked = tokio::select! {
++        gate = frontend.drive_gate(&fx.buffers, later) => Some(gate),
++        finished = fx.finished(&run.id) => {
++            assert_eq!(finished.run.output.as_deref(), Some("SYNTHETIC_GATED_WRITE_DONE"), "fixture INVALID: Pi did not receive the real file result");
++            None
++        }
++    };
++    let before_choice = std::fs::read_to_string(&file.target).unwrap();
++    if let Some(request) = &asked {
++        fx.buffers
++            .answer(&request.id, GateChoice::WriteFirst)
++            .unwrap();
++        fx.finished(&run.id).await;
++    }
++    let after_choice = std::fs::read_to_string(&file.target).unwrap();
++    frontend.close().await;
++    fx.shutdown().await;
++
++    assert_eq!(
++        before_choice, "DURIO_WORKSPACE_MARKER\n",
++        "a clean answer from before the baseline must not authorize the later dirty overwrite"
++    );
++    let asked = asked.expect("the actual write waits for a choice about the newly edited file");
++    assert_eq!(asked.files[0].target, file.target);
++    assert_eq!(after_choice, "WRITTEN_BY_DURIO\n");
++}
++
+ #[tokio::test]
+ async fn a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer() {
+     use durio_protocol::app::EditorProbeAnswer;
+diff --git a/apps/desktop/src-tauri/src/test_support/editor_bridge.rs b/apps/desktop/src-tauri/src/test_support/editor_bridge.rs
+index 6bddaf15..3c11bca5 100644
+--- a/apps/desktop/src-tauri/src/test_support/editor_bridge.rs
++++ b/apps/desktop/src-tauri/src/test_support/editor_bridge.rs
+@@ -72,6 +72,26 @@ impl EditorBridge {
+         );
+     }
+ 
++    pub(crate) async fn answer_probe(
++        &mut self,
++        buffers: &Buffers,
++        event: &BufferGateEvent,
++    ) -> EditorProbeAnswer {
++        let BufferGateEvent::Probe { request } = event else {
++            panic!("fixture INVALID: expected an editor probe");
++        };
++        let result = self.invoke(json!({ "kind": "gate", "event": event })).await;
++        let [reply]: [ProbeReply; 1] = serde_json::from_value(result["outgoing"].clone())
++            .expect("fixture INVALID: expected a single current editor reply");
++        assert_eq!(reply.kind, "probe");
++        assert_eq!(reply.id, request.id);
++        assert_eq!(reply.workspace_id, request.workspace_id);
++        buffers
++            .answer_probe(&reply.id, &reply.workspace_id, reply.answer.clone())
++            .unwrap();
++        reply.answer
++    }
++
+     /// 转发产品 Host 发出的实时询问；测试仍必须另行选择，收到询问不等于许可。
+     pub(crate) async fn drive_gate(
+         &mut self,
+@@ -86,18 +106,7 @@ impl EditorBridge {
+                         BufferGateEvent::Probe { request }
+                             if answered.insert(request.id.clone()) =>
+                         {
+-                            let result =
+-                                self.invoke(json!({ "kind": "gate", "event": event })).await;
+-                            let [reply]: [ProbeReply; 1] = serde_json::from_value(
+-                                result["outgoing"].clone(),
+-                            )
+-                            .expect("fixture INVALID: expected a single current editor reply");
+-                            assert_eq!(reply.kind, "probe");
+-                            assert_eq!(reply.id, request.id);
+-                            assert_eq!(reply.workspace_id, request.workspace_id);
+-                            buffers
+-                                .answer_probe(&reply.id, &reply.workspace_id, reply.answer)
+-                                .unwrap();
++                            self.answer_probe(buffers, &event).await;
+                         }
+                         BufferGateEvent::Asked { request } => return request.clone(),
+                         _ => {}

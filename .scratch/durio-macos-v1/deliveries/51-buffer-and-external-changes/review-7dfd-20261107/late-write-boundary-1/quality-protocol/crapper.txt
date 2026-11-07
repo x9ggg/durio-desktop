@@ -1,0 +1,8 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+typescript                     durio_protocol                         3 100.0%      3.0
+frame_line                     durio_protocol                         1   0.0%      2.0

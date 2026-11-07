@@ -79,4 +79,4 @@ Updated: 2026-11-07（Spec 6 修复待整合与复审，保留 open）
 
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 6：未持久脏状态门控及退出承诺前保留持久草稿。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
 
-[Spec 6 修复交付](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/RESULT.md) 固定产品 `12face33b36b69d2ce7449d6bd435d62522ba4f2`。“不保存”在退出仍可取消时保留已持久草稿；最终仅按所选持久修订事务删除。M38 的同次 SQLite 证明解决普通退出迟发 COMMIT 失败误判干净的问题；显式“仍然退出”仍按 73-A 结束，实际未删材料保留。原始失败、相关质量和完整普通 hook 证据已保留；本票仍 open，等合流与受影响复审。
+[Spec 6 修复交付](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/RESULT.md) 固定产品 `51298c75e1afb4eb438a7e4a5754d8d4554f68b9`，退出修复在首修 `12face33b36b69d2ce7449d6bd435d62522ba4f2` 中。“不保存”在退出仍可取消时保留已持久草稿；最终仅按所选持久修订事务删除。M38 的同次 SQLite 证明解决普通退出迟发 COMMIT 失败误判干净的问题；显式“仍然退出”仍按 73-A 结束，实际未删材料保留。原始失败、相关质量和完整普通 hook 证据已保留；本票仍 open，等合流与受影响复审。

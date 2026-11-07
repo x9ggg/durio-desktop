@@ -1,0 +1,8 @@
+{:candidates [
+ {:score 0.901639344262
+  :language "rust"
+  :left {:file "apps/desktop/src-tauri/src/store/batches.rs", :start-line 102, :end-line 110}
+  :right {:file "apps/desktop/src-tauri/src/store/batches.rs", :start-line 113, :end-line 121}
+  :left-nodes 83
+  :right-nodes 81}
+]}
