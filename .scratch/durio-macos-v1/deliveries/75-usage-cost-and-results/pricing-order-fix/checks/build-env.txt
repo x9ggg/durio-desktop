@@ -1,0 +1,8 @@
+base=fbfb6019621d9b4f2c013c56e8c6aeaaaa1df8f1
+validated62_74=bf9015da753424f5e53476bfb003e4c6621b5cde
+target=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
+wrapper=/private/tmp/d75-audit.l2ASxl/rustc.sh
+tmp=/private/tmp/d75h.gYkXQP
+buildJobs=2
+testThreads=6
+start=2026-11-07T18:51:26Z

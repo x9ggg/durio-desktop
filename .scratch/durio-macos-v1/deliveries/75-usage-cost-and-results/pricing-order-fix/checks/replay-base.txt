@@ -1,0 +1,15 @@
+First preflight
+git merge-base --is-ancestor 1e862b6e7b34fdd31240e2196012127021284a0c bf9015da753424f5e53476bfb003e4c6621b5cde
+exit=1
+stdout and stderr empty
+No paths modified before exit.
+
+Merge-base 63cd55a56b321e2e5edddf9be60939647f5d225a
+The old side differs only in .scratch.
+Backup patch /private/tmp/d75-audit.l2ASxl/wip-before-74-and-62.patch
+Backup SHA-256 7fa4f8103df1ef004e8f2621f63db02c18e04537c1457d10ab4970b2cdf00543
+Merge commit fbfb6019621d9b4f2c013c56e8c6aeaaaa1df8f1
+Merge tree cb2cba11153c93c9cd87f0416554fe28a468fca6
+git diff --quiet bf9015da753424f5e53476bfb003e4c6621b5cde fbfb6019621d9b4f2c013c56e8c6aeaaaa1df8f1 -- . ':(exclude).scratch/'
+exit=0
+All 11 #75 WIP paths reapplied cleanly.

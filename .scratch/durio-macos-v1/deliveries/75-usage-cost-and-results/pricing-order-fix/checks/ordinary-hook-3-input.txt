@@ -1,0 +1,11 @@
+head=fbfb6019621d9b4f2c013c56e8c6aeaaaa1df8f1
+stagedTree=5ec283fefa06242c1d7239a53e52bf5bf5e23cd4
+target=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
+wrapper=/private/tmp/d75-audit.l2ASxl/rustc-coverage.sh
+tmp=/private/tmp/d75c.40MMof
+llvm=/private/tmp/d75-prof.VsHKcZ/desktop-%p-%m.profraw
+v8=/private/tmp/d75-v8.8BqufD
+buildJobs=2
+testThreads=6
+start=2026-11-07T18:57:43Z
+end=2026-11-07T19:02:00Z
