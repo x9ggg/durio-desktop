@@ -1,10 +1,10 @@
-# P1 当前接续（2026-11-08，产品整合后待复审与原生核验）
+# P1 当前接续（2026-11-08，75 已整合，Spec 复审后待修）
 
 总任务仍在进行：用户要求 implement-spec＋ub-mode 完成 P1 50–76，并指定所有子 agent fresh context、gpt-6.1-sol、max。不要把局部修复当总任务结束。完整按事件记录见[协调日志](coordination-20261107.md)；早前本文件可从 Git `65a8695f` 读取。
 
 ## 范围与固定入口
 
-- INT `/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分支 `codex/p1-remaining`。本次从 `70eec08b06740e35439b608e6b8c1e0fa6d22a6c`（tree `301bc87ca309f9e17f7dc731bd83707eab8bebb7`）整合。P1 50–76 的当前产品代码均已整合，固定产品 `1baa4951d3635974d9b87b359541f97ab0001755`（tree `5ec283fefa06242c1d7239a53e52bf5bf5e23cd4`），75 来源档案 `ede720a1dd7018bdd2fda7341778980f6d398600`。INT 的 HEAD 与 tree 以 Git 回读为准。默认 cwd `/Users/nineofour/Durio-desktop` 是独立 checkout。
+- INT `/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分支 `codex/p1-remaining`。本次从 `70eec08b06740e35439b608e6b8c1e0fa6d22a6c`（tree `301bc87ca309f9e17f7dc731bd83707eab8bebb7`）整合。75 修复已合入，普通产品门槛通过的固定产品为 `1baa4951d3635974d9b87b359541f97ab0001755`（tree `5ec283fefa06242c1d7239a53e52bf5bf5e23cd4`），75 来源档案 `ede720a1dd7018bdd2fda7341778980f6d398600`。INT 的 HEAD 与 tree 以 Git 回读为准。默认 cwd `/Users/nineofour/Durio-desktop` 是独立 checkout。
 - 授权实现、固定依赖、合成本机服务、正常本地提交、子分支及INT本地合并，50–75满足条件后技术关闭。禁止push/main/GitHub、真实Provider/Keychain、其他证书/签名/TCC、默认App数据；本轮临时合成HTTPS证书仅测试客户端信任已授权。47/76接受与关闭交用户。具体敏感验收先把候选和动作表准备可审阅，再请求当次授权。
 - 初始交接 `/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-p1-handoff-2026-11-06.md`；当前用户的模型要求覆盖其旧opus指示。实现与fresh merger各自独立树，INT单写；实施简报 [IMPLEMENTER](review-7dfd-20261107/IMPLEMENTER.md)。
 
@@ -26,8 +26,8 @@
 
 ## 当前活动子任务与顺序
 
-1. 协调者固定最终 INT HEAD 与 tree，按产品 `1baa4951` 推进受影响的独立 Standards／Spec 两轴复审。75 的产品验证窗口已释放。
-2. `prepare_final_native` 在独立目录做了脚本小修，目前处于构建前准备。协调者取得窗口后，在固定候选上准备普通 unsigned Tier A，并用 NoCredentials、无签名的隔离壳及预检 guard 核验 51／63 长 IPC、74 正常启动／二次聚焦／导出和无锁失败诊断／导出。同次原生运行采集 Tauri 入口 LLVM，四个回调的 CRAP 待映射。
+1. 固定产品 `1baa4951` 的独立 Spec 复审只读核对 77 个产品路径，报告 4 项待修。P1 为 51／61 另存为绕过目标写入保护、69／70 旧端点可能收到新端点凭证。P2 为 62 重命名源路径遗漏、74 隔离控制入口失败使工作台无法降级使用。报告原件 `/private/tmp/durio-p1-final-spec-20261108-QcbWpP/SPEC.md`。Standards 复审仍独立进行。协调者从当前 INT 派发修复，按改动验证并更新受影响复审；75 保持 open。
+2. 75 的产品验证窗口已释放。`prepare_final_native` 已做脚本小修，普通 unsigned Tier A 与 NoCredentials、无签名隔离壳均处于构建前准备。后续固定适用候选再核验 51／63 长 IPC、74 正常启动／二次聚焦／导出和无锁失败诊断／导出。同次原生运行采集 Tauri 入口 LLVM，四个回调的 CRAP 待映射。
 3. 74 稳定签名重建、真实 Keychain／TCC 和 76 真实模型执行等待具体候选及当次授权。76 依既有 18 行验收和用户接受流程推进，47／76 的接受与关闭交用户。
 
 ## 原生既有范围
