@@ -1,0 +1,7 @@
+{
+  "case": "wire-overlap",
+  "runtime_authorized": false,
+  "sealed_false_binding_sha256": "25d2742165abb1353e406905081c1c6911b577bfa0709efdd7cc62b5be5332d7",
+  "activated_binding_sha256": "0d9d6dc31bd6fb077ad0e26f0280d8e2504b24f6876736e3041bc9638570620f",
+  "raw_lease_unchanged_sha256": "2e1e327efc30572c2c633ce8c29f003a655a971507af10e14d003b14ca72cb12"
+}

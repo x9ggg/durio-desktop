@@ -1,0 +1,11 @@
+{
+  "point": "rm54",
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/run_manager.rs",
+  "before_sha256": "803ec403cea2e193a9f225ff273e0d3d73fce46eab77808bf5fcc71464664ac6",
+  "mode": 420,
+  "state": "EXACT_SINGLE_POINT_APPLIED",
+  "patch": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-1/mutants/rm54.diff",
+  "patch_sha256": "bf4538619e7d4c63b3da0561caab0a7f298b97f68a1075a17a19ba9e927124bb",
+  "after_sha256": "92ad021d44deb5d4e519f4d24eb96059fdecde7a59fb60254ab924caa6cb17bc",
+  "time_utc": "2026-11-07T02:50:42.709555+00:00"
+}

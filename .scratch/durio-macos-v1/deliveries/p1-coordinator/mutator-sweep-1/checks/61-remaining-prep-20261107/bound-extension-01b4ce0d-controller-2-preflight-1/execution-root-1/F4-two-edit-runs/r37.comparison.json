@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/baseline-1/receipt.json",
+    "sha256": "6eb591fe7ef3dc190d26d5022b18e9c83b849fd47785e64e08d6d4c9003222fa"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r37-1/receipt.json",
+    "sha256": "982bb7dc7683a1f2b8b9d0ee47721aeb02b053a793ee3b75cdeffc553121c45f"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs"
+  ],
+  "failureContains": [
+    "61 only the ending Run closes its real waiting file call"
+  ],
+  "killedBy": [
+    "run_manager::tests::measurement_file_extension::ending_one_real_edit_run_while_both_wait_for_their_next_step_preserves_the_other"
+  ]
+}

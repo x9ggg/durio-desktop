@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/baseline-1/receipt.json",
+    "sha256": "c3b9de0964b0e0e13275e75d3bfdc7cacb265518d81ddd3b9e7e4351c0e21e40"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm54-1/receipt.json",
+    "sha256": "d4bfd02185bf1068a7ca4775e1086eac605c48e89f09e6eb823b1866c6d9c147"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "61 wire first real file step is accepted as new work"
+  ],
+  "killedBy": [
+    "run_manager::tests::measurement_file_remaining::the_first_real_pi_file_step_is_consumed_as_new_work_before_stopping"
+  ]
+}

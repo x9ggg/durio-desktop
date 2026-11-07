@@ -1,0 +1,73 @@
+{
+  "state": "INVALID_COMPILE",
+  "never_killed": true,
+  "variant": "rm57",
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/rm57-1/receipt.json",
+  "receipt_sha256": "1b5efb11c0bcded03d6c0cfbd3fdf8ee8bf694ffaa744b1dd7b071ac856285b3",
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "exact_fqn": "run_manager::tests::measurement_file_extension::the_first_real_file_request_has_a_total_control_dispatch_decision",
+  "actual_compiler_diagnostic": {
+    "message": "non-exhaustive patterns: `Some(false)` not covered",
+    "code": "E0004",
+    "primary_spans": [
+      {
+        "byte_end": 77126,
+        "byte_start": 77118,
+        "column_end": 23,
+        "column_start": 15,
+        "expansion": null,
+        "file_name": "apps/desktop/src-tauri/src/run_manager.rs",
+        "is_primary": true,
+        "label": "pattern `Some(false)` not covered",
+        "line_end": 1738,
+        "line_start": 1738,
+        "suggested_replacement": null,
+        "suggestion_applicability": null,
+        "text": [
+          {
+            "highlight_end": 23,
+            "highlight_start": 15,
+            "text": "        match accepted {"
+          }
+        ]
+      }
+    ],
+    "rendered": "error[E0004]: non-exhaustive patterns: `Some(false)` not covered\n    --> apps/desktop/src-tauri/src/run_manager.rs:1738:15\n     |\n1738 |         match accepted {\n     |               ^^^^^^^^ pattern `Some(false)` not covered\n     |\nnote: `std::option::Option<bool>` defined here\n    --> /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/option.rs:598:0\n    ::: /rustc/58cf8f9c35b355199727627d07ae34a4e2846d67/library/core/src/option.rs:606:4\n     |\n     = note: not covered\n     = note: the matched value is of type `std::option::Option<bool>`\nhelp: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown\n     |\n1741 ~             None => self.reply_tool(request, failed(\"该 ToolCall 已结束，这一步没有执行\")),\n1742 ~             Some(false) => todo!(),\n     |\n\n"
+  },
+  "normal_command_complete": {
+    "measurement_61": "command_complete",
+    "fqn": "run_manager::tests::measurement_file_extension::the_first_real_file_request_has_a_total_control_dispatch_decision",
+    "source_variant": "rm57",
+    "exit_code": 101,
+    "signals_sent": 0,
+    "authorization_sha256": "ab8fb7be244a06c572700996c107c4ce7da5f4fb75e265e53f1eb6ab777cef4d",
+    "authorization_unchanged": true,
+    "authorization_semantic_sha256": "ca69142af6f35f27c3a923b0d6ff33136d3af378abf44c9ab0703baf82c074f2",
+    "semantic_scope_sha256": "f1cf622985abcbf2b65f00e5c60130f62a5ee2260873678dde454f718ea504fa",
+    "command_seconds": 10.611309583997354,
+    "elapsed_seconds": 11.95056454197038,
+    "captured_positive_pids": [
+      94648,
+      94915
+    ]
+  },
+  "reason": "isolated literal match-arm mutation failed actual compilation; no test or K/S result",
+  "runtime_fixture_started": false,
+  "binary_identity": null,
+  "authorization": {
+    "state": "RAW_DYNAMIC_LEASE_AND_FIXED_SCOPE_VALIDATED",
+    "snapshot": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/rm57-1/root-authorization.json",
+      "sha256": "ab8fb7be244a06c572700996c107c4ce7da5f4fb75e265e53f1eb6ab777cef4d",
+      "bytes": 1086
+    },
+    "semantic_sha256": "ca69142af6f35f27c3a923b0d6ff33136d3af378abf44c9ab0703baf82c074f2",
+    "fixed_scope_sha256": "f1cf622985abcbf2b65f00e5c60130f62a5ee2260873678dde454f718ea504fa",
+    "unchanged_through_normal_completion": true,
+    "only_ignored_semantic_fields": [
+      "window_id",
+      "issued_at_utc",
+      "expires_at_utc"
+    ]
+  }
+}

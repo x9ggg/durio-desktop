@@ -1,0 +1,856 @@
+{
+  "state": "RESOURCE_VALID",
+  "variant": "r27",
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/receipt.json",
+  "receipt_sha256": "2a302950c8e9fb898357a0245d208517affb5c1fab2628553a8cd8107a9ca2f9",
+  "receipt_git": {
+    "head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+    "branch": "codex/p1-61-remaining-prep-20261107"
+  },
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "test_verdict": "TEST_FAILED",
+  "exact_fqn": "run_manager::tests::measurement_file_extension::an_overlapping_next_step_over_the_real_control_socket_is_not_taken_mid_read",
+  "normal_command_complete": {
+    "measurement_61": "command_complete",
+    "fqn": "run_manager::tests::measurement_file_extension::an_overlapping_next_step_over_the_real_control_socket_is_not_taken_mid_read",
+    "source_variant": "r27",
+    "exit_code": 101,
+    "signals_sent": 0,
+    "authorization_sha256": "2e1e327efc30572c2c633ce8c29f003a655a971507af10e14d003b14ca72cb12",
+    "authorization_unchanged": true,
+    "authorization_semantic_sha256": "e51bf36e341d53dda365474655101f8bfcb72739a6dab668a825eb62c9daea1f",
+    "semantic_scope_sha256": "3b76e71937128207e56d33305014376ab28f6ecf98f050e0782c1072ea302c88",
+    "command_seconds": 30.309778249938972,
+    "elapsed_seconds": 31.8217657499481,
+    "captured_positive_pids": [
+      67283,
+      67577,
+      95518,
+      95550,
+      96009,
+      97812,
+      97879,
+      97881
+    ]
+  },
+  "resource_proof": {
+    "actual_execution_events": "[MeasurementFileExecution { key: (\"01a1b42a-9bf7-706c-bd15-ac29a18b3929\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), tool_call_id: \"01a1b42a-9c73-7671-b3dd-be68b3e176c0\", step: Some((0, false)), command: \"exec /bin/cat -- '/private/tmp/d61n-_v0mb33y/.tmpNmvFOv/durio-marker.txt'\", supervisor_pid: 98673, outcome: None }, MeasurementFileExecution { key: (\"01a1b42a-9bf7-706c-bd15-ac29a18b3929\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), tool_call_id: \"01a1b42a-9c73-7671-b3dd-be68b3e176c0\", step: Some((0, false)), command: \"exec /bin/cat -- '/private/tmp/d61n-_v0mb33y/.tmpNmvFOv/durio-marker.txt'\", supervisor_pid: 98673, outcome: Some(Finished { exit: Some(Code { code: 0 }), output: \"DURIO_WORKSPACE_MARKER\\n\", collection: Collected { forced: false }, process: Some(ExecProcess { leader: 98674, started_micros: Some(1794024053883503) }) }) }]",
+    "after_fx_shutdown": true,
+    "all_dispatched_file_commands_naturally_collected": true,
+    "all_runs_terminal": true,
+    "buffer_gates_released": true,
+    "case": "wire-overlap",
+    "expected_runs": 1,
+    "extra_pid_cleanup": false,
+    "file_process_identities_ended": [
+      {
+        "ended": true,
+        "pid": 98674,
+        "started_micros": 1794024053883503
+      }
+    ],
+    "gateway_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 97881,
+        "pid": 97881,
+        "started_micros": 1794024053166996
+      },
+      "role": "Gateway"
+    },
+    "natural_commands_ended_before_stop": true,
+    "natural_fixture_controls": {
+      "complete": true,
+      "fifo_releases": [
+        {
+          "name": "overlap",
+          "ok": true,
+          "result": "Ok(())"
+        }
+      ],
+      "fifo_writers_closed": true,
+      "frame_lanes": {
+        "complete": true,
+        "enabled": true,
+        "state": {
+          "closed": false,
+          "lanes": [
+            {
+              "held": 0,
+              "injected": true,
+              "released": true,
+              "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929"
+            }
+          ]
+        }
+      },
+      "no_fixture_processes_created": true
+    },
+    "no_inflight_attempts": true,
+    "no_terminals": true,
+    "normal_release": {
+      "buffer_answers": [],
+      "complete": true,
+      "normal_stop_requests": []
+    },
+    "owned_supervisor_identities_ended": [
+      {
+        "ended": true,
+        "initial": {
+          "group": 97879,
+          "pid": 97879,
+          "started_micros": 1794024053165439
+        },
+        "role": "Supervisor"
+      },
+      {
+        "ended": true,
+        "initial": {
+          "group": 98673,
+          "pid": 98673,
+          "started_micros": 1794024053876365
+        },
+        "role": "Supervisor"
+      }
+    ],
+    "registered_fakes": {
+      "after_positive_pids": [],
+      "initial_identities": [],
+      "none_running": true
+    },
+    "resource_snapshot": {
+      "attempts": 1,
+      "runs": [
+        {
+          "id": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+          "status": {
+            "detail": "This operation was aborted",
+            "stage": "model",
+            "state": "failed"
+          }
+        }
+      ],
+      "tools_business_snapshot": [
+        {
+          "id": "01a1b42a-9c73-7671-b3dd-be68b3e176c0",
+          "state": {
+            "exitCode": 0,
+            "signal": null,
+            "state": "exited"
+          },
+          "supervisor_pid": 98673
+        }
+      ]
+    },
+    "supervisor_tmp_empty": true,
+    "upstream_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 65564,
+        "pid": 97812,
+        "started_micros": 1794024053102422
+      },
+      "role": "FakeUpstream"
+    }
+  },
+  "business_snapshot": {
+    "case": "wire-overlap",
+    "details": [
+      {
+        "approvals": [],
+        "binding": {
+          "adapterVersion": "0.1.0",
+          "agentProvider": "pi-sdk",
+          "credentialSource": "环境变量 DURIO_FAKE_UPSTREAM_KEY",
+          "modelId": "fake-model",
+          "modelService": "fake-upstream (test)",
+          "modelSource": {
+            "kind": "environment"
+          },
+          "parameters": {
+            "limits": {
+              "contextWindow": 128000,
+              "maxOutputTokens": 16384,
+              "reasoning": false
+            },
+            "rulesVersion": null,
+            "source": "adapterDefault"
+          },
+          "protocol": "openai-responses",
+          "relayEndpoint": "http://127.0.0.1:60505/runs/01a1b42a-9bf7-706c-bd15-ac29a18b3929/v1",
+          "sdkPackage": "@earendil-works/pi-coding-agent",
+          "sdkVersion": "1.4.0",
+          "serviceId": null,
+          "upstreamBaseUrl": "http://127.0.0.1:60502/v1"
+        },
+        "changeBatches": [],
+        "controls": [
+          {
+            "kind": "pause",
+            "outcome": {
+              "kind": "applied"
+            },
+            "pauseId": "01a1b42a-9c9f-7497-b3e1-c007c591c85a",
+            "requestedAt": 1794024053919
+          },
+          {
+            "kind": "resume",
+            "outcome": {
+              "kind": "applied"
+            },
+            "pauseId": "01a1b42a-9c9f-7497-b3e1-c007c591c85a",
+            "requestedAt": 1794024053977
+          }
+        ],
+        "modelRequests": [
+          {
+            "attempts": [
+              {
+                "attemptNo": 1,
+                "endedAt": 1794024053863,
+                "error": null,
+                "hasResponseRecord": true,
+                "httpStatus": 200,
+                "id": "01a1b42a-9c5b-7143-a82c-179f9a5260f4",
+                "method": "POST",
+                "path": "/responses",
+                "recordedAt": 1794024053851,
+                "sentAt": 1794024053851,
+                "state": "completed",
+                "usage": {
+                  "finalReport": {
+                    "cachedInputTokens": 0,
+                    "inputTokens": 5,
+                    "outputTokens": 3,
+                    "raw": "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+                    "reasoningTokens": 0,
+                    "source": "response.completed",
+                    "totalTokens": 8
+                  },
+                  "late": null,
+                  "snapshot": null
+                }
+              }
+            ],
+            "id": "01a1b42a-9c5b-7143-a82c-179e0ace7409",
+            "seq": 1,
+            "sourceToolCallIds": []
+          }
+        ],
+        "run": {
+          "acceptedAt": 1794024053751,
+          "endedAt": 1794024053985,
+          "id": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+          "input": "durio-fake:edit-unmatched durio-measurement-mode=overlap",
+          "modelRequestCount": 1,
+          "output": null,
+          "pause": null,
+          "reconciledAt": null,
+          "sessionId": "01a1b42a-9bf7-706c-bd15-ac2afc806f74",
+          "status": {
+            "detail": "This operation was aborted",
+            "stage": "model",
+            "state": "failed"
+          },
+          "stopRequest": null,
+          "taskId": "01a1b42a-9bf7-706c-bd15-ac2b887107ad",
+          "traceGap": "Provider 没有写入就结束了这次调用：measurement explicit overlapping control request；ToolCall 结果写入失败：Query returned no rows",
+          "turnId": "01a1b42a-9bf7-706c-bd15-ac2dcf2f134f",
+          "turnSeq": 1,
+          "unsettledProcesses": 0,
+          "workspaceId": "01a1b42a-996c-700a-9e7e-f69bbe68c292",
+          "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv"
+        },
+        "toolCalls": [
+          {
+            "access": [],
+            "collection": {
+              "forced": false,
+              "state": "collected"
+            },
+            "command": "edit durio-marker.txt",
+            "endedAt": 1794024053954,
+            "executor": "executionSupervisor",
+            "grant": {
+              "denied": [
+                "/private/tmp/d61n-_v0mb33y/.tmppYl6np",
+                "/private/tmp/d61n-_v0mb33y/.tmppYl6np/synthetic-account-home/Library/Keychains"
+              ],
+              "home": "/private/tmp/d61n-_v0mb33y/.tmppYl6np/synthetic-account-home",
+              "listen": [],
+              "machServices": [
+                "com.apple.trustd.agent",
+                "com.apple.FSEvents"
+              ],
+              "readOnly": [
+                "/private/tmp/d61n-_v0mb33y/.tmpXY0cZl/brew"
+              ],
+              "readWrite": [
+                "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv",
+                "/private/tmp/d61n-_v0mb33y/.tmpOt3qRL/home",
+                "/private/tmp/d61n-_v0mb33y/.tmpOt3qRL/tmp/01a1b42a-9bf7-706c-bd15-ac29a18b3929"
+              ]
+            },
+            "hostStop": null,
+            "id": "01a1b42a-9c73-7671-b3dd-be68b3e176c0",
+            "modelCallId": "call_synthetic_edit-unmatched",
+            "outputBytes": 23,
+            "processLeader": 98674,
+            "proposedBy": "01a1b42a-9c5b-7143-a82c-179e0ace7409",
+            "providerCallId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+            "requestedAt": 1794024053875,
+            "resultRequestId": null,
+            "seq": 1,
+            "state": {
+              "exitCode": 0,
+              "signal": null,
+              "state": "exited"
+            },
+            "stopRequested": false,
+            "supervisorPid": 98673,
+            "tool": "edit",
+            "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv"
+          }
+        ],
+        "turn": {
+          "context": [
+            {
+              "lines": null,
+              "ordinal": 1,
+              "path": "AGENTS.md",
+              "role": "instructionFile",
+              "state": {
+                "state": "absent"
+              },
+              "version": null
+            },
+            {
+              "lines": null,
+              "ordinal": 2,
+              "path": "CLAUDE.md",
+              "role": "instructionFile",
+              "state": {
+                "state": "absent"
+              },
+              "version": null
+            },
+            {
+              "lines": null,
+              "ordinal": 3,
+              "path": "package.json",
+              "role": "projectManifest",
+              "state": {
+                "state": "absent"
+              },
+              "version": null
+            },
+            {
+              "lines": null,
+              "ordinal": 4,
+              "path": null,
+              "role": "projectFacts",
+              "state": {
+                "bytes": 648,
+                "snapshot": "45eb9a7020e70b671283fc40dbebc00274c285dff6d1af358eecb5b8479ba37f",
+                "state": "sent",
+                "truncated": false
+              },
+              "version": null
+            }
+          ],
+          "gateChoice": null,
+          "id": "01a1b42a-9bf7-706c-bd15-ac2dcf2f134f"
+        }
+      }
+    ],
+    "facts": {
+      "normal_resume": {
+        "outcome": {
+          "kind": "applied"
+        },
+        "run": {
+          "acceptedAt": 1794024053751,
+          "endedAt": null,
+          "id": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+          "input": "durio-fake:edit-unmatched durio-measurement-mode=overlap",
+          "modelRequestCount": 1,
+          "output": null,
+          "pause": null,
+          "reconciledAt": null,
+          "sessionId": "01a1b42a-9bf7-706c-bd15-ac2afc806f74",
+          "status": {
+            "state": "running"
+          },
+          "stopRequest": null,
+          "taskId": "01a1b42a-9bf7-706c-bd15-ac2b887107ad",
+          "traceGap": null,
+          "turnId": "01a1b42a-9bf7-706c-bd15-ac2dcf2f134f",
+          "turnSeq": 1,
+          "unsettledProcesses": 0,
+          "workspaceId": "01a1b42a-996c-700a-9e7e-f69bbe68c292",
+          "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv"
+        }
+      },
+      "seen": "MeasurementReceive { key: (\"01a1b42a-9bf7-706c-bd15-ac29a18b3929\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), step: Some(1), accepted: Some(true) }",
+      "wire_scope": "explicit synthetic step1 before Pi's step0 reply; not Pi-natural"
+    },
+    "file_request_frames": [
+      {
+        "event": {
+          "type": "started"
+        },
+        "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+        "seq": 1,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+          "last": false,
+          "modelCallId": "call_synthetic_edit-unmatched",
+          "op": {
+            "kind": "read",
+            "path": "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv/durio-marker.txt"
+          },
+          "step": 0,
+          "tool": "edit",
+          "type": "fileOpRequested"
+        },
+        "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+        "seq": 2,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+          "last": true,
+          "modelCallId": "call_synthetic_edit-unmatched",
+          "op": {
+            "detail": "measurement explicit overlapping control request",
+            "kind": "abandon"
+          },
+          "step": 1,
+          "tool": "edit",
+          "type": "fileOpRequested"
+        },
+        "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+        "seq": 3,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+          "type": "toolExecCancelled"
+        },
+        "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+        "seq": 4,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+          "last": true,
+          "modelCallId": "call_synthetic_edit-unmatched",
+          "op": {
+            "detail": "Operation aborted",
+            "kind": "abandon"
+          },
+          "step": 1,
+          "tool": "edit",
+          "type": "fileOpRequested"
+        },
+        "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+        "seq": 5,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "outcome": {
+            "detail": "This operation was aborted",
+            "kind": "failed",
+            "partialText": "",
+            "stage": "model"
+          },
+          "type": "finished"
+        },
+        "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+        "seq": 6,
+        "type": "runEvent"
+      }
+    ],
+    "run": {
+      "acceptedAt": 1794024053751,
+      "endedAt": 1794024053985,
+      "id": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+      "input": "durio-fake:edit-unmatched durio-measurement-mode=overlap",
+      "modelRequestCount": 1,
+      "output": null,
+      "pause": null,
+      "reconciledAt": null,
+      "sessionId": "01a1b42a-9bf7-706c-bd15-ac2afc806f74",
+      "status": {
+        "detail": "This operation was aborted",
+        "stage": "model",
+        "state": "failed"
+      },
+      "stopRequest": null,
+      "taskId": "01a1b42a-9bf7-706c-bd15-ac2b887107ad",
+      "traceGap": "Provider 没有写入就结束了这次调用：measurement explicit overlapping control request；ToolCall 结果写入失败：Query returned no rows",
+      "turnId": "01a1b42a-9bf7-706c-bd15-ac2dcf2f134f",
+      "turnSeq": 1,
+      "unsettledProcesses": 0,
+      "workspaceId": "01a1b42a-996c-700a-9e7e-f69bbe68c292",
+      "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv"
+    },
+    "runs": [
+      {
+        "acceptedAt": 1794024053751,
+        "endedAt": 1794024053985,
+        "id": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+        "input": "durio-fake:edit-unmatched durio-measurement-mode=overlap",
+        "modelRequestCount": 1,
+        "output": null,
+        "pause": null,
+        "reconciledAt": null,
+        "sessionId": "01a1b42a-9bf7-706c-bd15-ac2afc806f74",
+        "status": {
+          "detail": "This operation was aborted",
+          "stage": "model",
+          "state": "failed"
+        },
+        "stopRequest": null,
+        "taskId": "01a1b42a-9bf7-706c-bd15-ac2b887107ad",
+        "traceGap": "Provider 没有写入就结束了这次调用：measurement explicit overlapping control request；ToolCall 结果写入失败：Query returned no rows",
+        "turnId": "01a1b42a-9bf7-706c-bd15-ac2dcf2f134f",
+        "turnSeq": 1,
+        "unsettledProcesses": 0,
+        "workspaceId": "01a1b42a-996c-700a-9e7e-f69bbe68c292",
+        "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv"
+      }
+    ],
+    "wire_actor_journals": [
+      {
+        "first": {
+          "event": {
+            "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+            "last": false,
+            "modelCallId": "call_synthetic_edit-unmatched",
+            "op": {
+              "kind": "read",
+              "path": "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv/durio-marker.txt"
+            },
+            "step": 0,
+            "tool": "edit",
+            "type": "fileOpRequested"
+          },
+          "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+          "seq": 2,
+          "type": "runEvent"
+        },
+        "held": [],
+        "holding": false,
+        "incoming": [
+          {
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 1,
+            "type": "runEventsAcked"
+          },
+          {
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 2,
+            "type": "runEventsAcked"
+          },
+          {
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 3,
+            "type": "runEventsAcked"
+          },
+          {
+            "reason": "Trace 无法继续可靠记录：Provider 没有写入就结束了这次调用：measurement explicit overlapping control request；ToolCall 结果写入失败：Query returned no rows",
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "type": "abortRun"
+          },
+          {
+            "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+            "result": {
+              "detail": "Provider 没有写入就结束了这次调用：measurement explicit overlapping control request；ToolCall 结果写入失败：Query returned no rows；记录不可靠，Run 已停止",
+              "kind": "failed"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "type": "toolExecFinished"
+          },
+          {
+            "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+            "result": {
+              "exitCode": 0,
+              "kind": "exited",
+              "output": {
+                "blobId": "241349d53e17db38d72abe1413236ec85636015a1dd8e95c2c4b92da71dc6aba",
+                "byteLen": 23
+              }
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "type": "toolExecFinished"
+          },
+          {
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 4,
+            "type": "runEventsAcked"
+          },
+          {
+            "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+            "result": {
+              "detail": "该 ToolCall 已结束，这一步没有执行",
+              "kind": "failed"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "type": "toolExecFinished"
+          },
+          {
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 5,
+            "type": "runEventsAcked"
+          },
+          {
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 6,
+            "type": "runEventsAcked"
+          }
+        ],
+        "injected": true,
+        "lastOriginal": 5,
+        "mappings": [
+          {
+            "original": 1,
+            "wire": 1
+          },
+          {
+            "original": 2,
+            "wire": 2
+          },
+          {
+            "original": 2,
+            "wire": 3
+          },
+          {
+            "original": 3,
+            "wire": 4
+          },
+          {
+            "original": 4,
+            "wire": 5
+          },
+          {
+            "original": 5,
+            "wire": 6
+          }
+        ],
+        "mode": "overlap",
+        "originals": [
+          {
+            "event": {
+              "type": "started"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 1,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+              "last": false,
+              "modelCallId": "call_synthetic_edit-unmatched",
+              "op": {
+                "kind": "read",
+                "path": "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv/durio-marker.txt"
+              },
+              "step": 0,
+              "tool": "edit",
+              "type": "fileOpRequested"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 2,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+              "type": "toolExecCancelled"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 3,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+              "last": true,
+              "modelCallId": "call_synthetic_edit-unmatched",
+              "op": {
+                "detail": "Operation aborted",
+                "kind": "abandon"
+              },
+              "step": 1,
+              "tool": "edit",
+              "type": "fileOpRequested"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 4,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "outcome": {
+                "detail": "This operation was aborted",
+                "kind": "failed",
+                "partialText": "",
+                "stage": "model"
+              },
+              "type": "finished"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 5,
+            "type": "runEvent"
+          }
+        ],
+        "released": false,
+        "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+        "sent": [
+          {
+            "event": {
+              "type": "started"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 1,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+              "last": false,
+              "modelCallId": "call_synthetic_edit-unmatched",
+              "op": {
+                "kind": "read",
+                "path": "/private/tmp/d61n-_v0mb33y/.tmpNmvFOv/durio-marker.txt"
+              },
+              "step": 0,
+              "tool": "edit",
+              "type": "fileOpRequested"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 2,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+              "last": true,
+              "modelCallId": "call_synthetic_edit-unmatched",
+              "op": {
+                "detail": "measurement explicit overlapping control request",
+                "kind": "abandon"
+              },
+              "step": 1,
+              "tool": "edit",
+              "type": "fileOpRequested"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 3,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+              "type": "toolExecCancelled"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 4,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+              "last": true,
+              "modelCallId": "call_synthetic_edit-unmatched",
+              "op": {
+                "detail": "Operation aborted",
+                "kind": "abandon"
+              },
+              "step": 1,
+              "tool": "edit",
+              "type": "fileOpRequested"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 5,
+            "type": "runEvent"
+          },
+          {
+            "event": {
+              "outcome": {
+                "detail": "This operation was aborted",
+                "kind": "failed",
+                "partialText": "",
+                "stage": "model"
+              },
+              "type": "finished"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 6,
+            "type": "runEvent"
+          }
+        ],
+        "shifted": 1,
+        "synthetic": [
+          {
+            "event": {
+              "callId": "call_synthetic_edit-unmatched|fc_synthetic_1",
+              "last": true,
+              "modelCallId": "call_synthetic_edit-unmatched",
+              "op": {
+                "detail": "measurement explicit overlapping control request",
+                "kind": "abandon"
+              },
+              "step": 1,
+              "tool": "edit",
+              "type": "fileOpRequested"
+            },
+            "runId": "01a1b42a-9bf7-706c-bd15-ac29a18b3929",
+            "seq": 3,
+            "type": "runEvent"
+          }
+        ]
+      }
+    ]
+  },
+  "authorization": {
+    "state": "RAW_DYNAMIC_LEASE_AND_FIXED_SCOPE_VALIDATED",
+    "snapshot": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/root-authorization.json",
+      "sha256": "2e1e327efc30572c2c633ce8c29f003a655a971507af10e14d003b14ca72cb12",
+      "bytes": 1081
+    },
+    "semantic_sha256": "e51bf36e341d53dda365474655101f8bfcb72739a6dab668a825eb62c9daea1f",
+    "fixed_scope_sha256": "3b76e71937128207e56d33305014376ab28f6ecf98f050e0782c1072ea302c88",
+    "unchanged_through_normal_completion": true,
+    "only_ignored_semantic_fields": [
+      "window_id",
+      "issued_at_utc",
+      "expires_at_utc"
+    ]
+  },
+  "artifact": {
+    "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+    "sha256": "913fa1b4f125c1e04347f76e572c651c5ca9eef65798fb208843bbd18a4ea45a",
+    "fresh": false,
+    "device": 16777230,
+    "inode": 222405257,
+    "bytes": 73995184,
+    "mode": 493,
+    "owner_uid": 501,
+    "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+    "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+    "file_identity_unchanged_during_sha": true,
+    "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+  },
+  "limitation": "No K conclusion without project check:evidence compare and human failure-cause review; invalid, survived and failed originals remain."
+}

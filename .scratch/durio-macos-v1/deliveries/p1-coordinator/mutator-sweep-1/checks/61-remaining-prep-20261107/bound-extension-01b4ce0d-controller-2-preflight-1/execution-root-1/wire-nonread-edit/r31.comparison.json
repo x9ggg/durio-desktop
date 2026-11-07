@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/baseline-1/receipt.json",
+    "sha256": "ba71b076e53bc71822ea5db46448cb165c321c38b8e895ef79576567d9e6d5be"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/r31-1/receipt.json",
+    "sha256": "5ae1e38ce23bd7c72c351801ef720c1fd50888ca699cc7ce5485bfa691b7a597"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs"
+  ],
+  "failureContains": [
+    "61 an edit without a successful read cannot write using another operation output"
+  ],
+  "killedBy": [
+    "run_manager::tests::measurement_file_extension::an_edit_cannot_use_a_successful_nonread_control_step_as_its_read_identity"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "case": "wire-nonread-edit",
+  "runtime_authorized": true,
+  "worker_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+  "lease_sha256": "eb91df11e51da819e4035a52f27ce7ae69b8fa0f51d73190f8ef69763759c394",
+  "semantic_sha256": "239c1286fef31cd69a7b367683ef45344ff32ef5b97b9c6604737c035e19a1de",
+  "scope_sha256": "bbacf3f6e919fd23df472f40e1137bd8eb2c67acffb6d8dedf3b6d91e38e103e",
+  "active_binding_sha256": "7dec071838b7f6145c40bae6f5ff0476ef8c1d23d486adb6612e19eceff21812",
+  "receipt_head": "03e330fe5508642eececf34a3b7c36aabe9f96d0"
+}

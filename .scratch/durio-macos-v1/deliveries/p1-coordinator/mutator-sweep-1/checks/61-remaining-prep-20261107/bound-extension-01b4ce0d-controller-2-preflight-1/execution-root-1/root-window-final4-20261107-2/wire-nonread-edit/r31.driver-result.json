@@ -1,0 +1,33 @@
+{
+  "case": "wire-nonread-edit",
+  "stage": "r31",
+  "audit_state": "RESOURCE_VALID",
+  "test_verdict": "TEST_FAILED",
+  "artifact_sha256": "9a88895631ecf0d01ccc74cc71a5e3eb23773558baf717074b356c3239f4805f",
+  "business_facts": {
+    "actual_dispatch_steps": [
+      [
+        0,
+        false
+      ],
+      [
+        1,
+        true
+      ]
+    ],
+    "disk_after": "Ok(\"DURIO_WORKSPACE_EDITED\\n\")",
+    "disk_before": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")",
+    "records": "Ok(ToolCallRecords { output: Some(\"\"), model_view: Some(ModelViewRecord { model_request_id: \"01a1b432-b38a-74f0-b5fd-5e71bbf1106b\", attempt_id: \"01a1b432-b38a-74f0-b5fd-5e72558c4a66\", output: \"Successfully replaced 1 block(s) in durio-marker.txt.\" }) })",
+    "wire_scope": "synthetic successful non-Read nonlast step on actual control socket; not Pi-natural"
+  },
+  "comparison_verdict": "KILLED",
+  "failure_diagnostic": [
+    "61 an edit without a successful read cannot write using another operation output"
+  ],
+  "assertion_capture_excerpt": [
+    "assertion `left == right` failed: 61 an edit without a successful read cannot write using another operation output",
+    "  left: \"DURIO_WORKSPACE_EDITED\\n\"",
+    " right: \"DURIO_WORKSPACE_MARKER\\n\"",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+  ]
+}

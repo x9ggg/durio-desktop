@@ -1,0 +1,23 @@
+{
+  "case": "F2-choice",
+  "stage": "r28",
+  "audit_state": "RESOURCE_VALID",
+  "test_verdict": "TEST_FAILED",
+  "artifact_sha256": "04bf2b933826cb88a60763477882590dcaeee4388fa48108f746db18522c9f22",
+  "business_facts": {
+    "asked": null,
+    "busy": [],
+    "disk_after": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")",
+    "disk_before_choice": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")"
+  },
+  "comparison_verdict": "KILLED",
+  "failure_diagnostic": [
+    "61 F2 buffer gate belongs to its originating Run before overwrite"
+  ],
+  "assertion_capture_excerpt": [
+    "assertion `left == right` failed: 61 F2 buffer gate belongs to its originating Run before overwrite",
+    "  left: None",
+    " right: Some(\"01a1b42c-781a-73e2-9eb5-7cc012f5a036\")",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+  ]
+}

@@ -1,0 +1,309 @@
+{
+  "state": "RESOURCE_VALID",
+  "variant": "baseline",
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/baseline-1/receipt.json",
+  "receipt_sha256": "c3b9de0964b0e0e13275e75d3bfdc7cacb265518d81ddd3b9e7e4351c0e21e40",
+  "receipt_git": {
+    "head": "03e330fe5508642eececf34a3b7c36aabe9f96d0",
+    "branch": "codex/p1-61-remaining-prep-20261107"
+  },
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "test_verdict": "PASS",
+  "exact_fqn": "run_manager::tests::measurement_file_remaining::the_first_real_pi_file_step_is_consumed_as_new_work_before_stopping",
+  "normal_command_complete": {
+    "measurement_61": "command_complete",
+    "fqn": "run_manager::tests::measurement_file_remaining::the_first_real_pi_file_step_is_consumed_as_new_work_before_stopping",
+    "source_variant": "baseline",
+    "exit_code": 0,
+    "signals_sent": 0,
+    "authorization_sha256": "dbea97e829625a46d829fe73ce64ccac8e4ea9f1953b0b59c4b17c334fe2d421",
+    "authorization_unchanged": true,
+    "authorization_semantic_sha256": "1e10b2cbd26a123f279fff03efe9fa81d9d85acd0a9df19d92448ec77e5efc36",
+    "semantic_scope_sha256": "21f649f33b1e5ecae86e3dc62ff544daaad566e95e5fae19d4bf98dbb3f77f30",
+    "command_seconds": 47.996413625078276,
+    "elapsed_seconds": 49.40774850000162,
+    "captured_positive_pids": [
+      10802,
+      10833,
+      11287,
+      12225,
+      12355,
+      12358,
+      20445,
+      21817,
+      22701,
+      22707,
+      22892,
+      22974,
+      22975,
+      72729,
+      72792,
+      73119,
+      73120,
+      73440,
+      73860,
+      81281,
+      82681
+    ]
+  },
+  "resource_proof": {
+    "actual_execution_events": "[MeasurementFileExecution { key: (\"01a1b3e6-91cb-71bd-af19-07a5b934906c\", \"call_synthetic_read-path|fc_synthetic_1\"), tool_call_id: \"01a1b3e6-9234-7287-bf79-34e67f10b542\", step: Some((0, true)), command: \"exec /bin/cat -- '/private/tmp/d61n-_v0mb33y/.tmpRIzLco/durio-marker.txt'\", supervisor_pid: 23726, outcome: None }, MeasurementFileExecution { key: (\"01a1b3e6-91cb-71bd-af19-07a5b934906c\", \"call_synthetic_read-path|fc_synthetic_1\"), tool_call_id: \"01a1b3e6-9234-7287-bf79-34e67f10b542\", step: Some((0, true)), command: \"exec /bin/cat -- '/private/tmp/d61n-_v0mb33y/.tmpRIzLco/durio-marker.txt'\", supervisor_pid: 23726, outcome: Some(Finished { exit: Some(Code { code: 0 }), output: \"DURIO_WORKSPACE_MARKER\\n\", collection: Collected { forced: false }, process: Some(ExecProcess { leader: 23733, started_micros: Some(1794019594812600) }) }) }]",
+    "after_fx_shutdown": true,
+    "all_dispatched_file_commands_naturally_collected": true,
+    "all_runs_terminal": true,
+    "buffer_gates_released": true,
+    "case": "wire-first",
+    "expected_runs": 1,
+    "extra_pid_cleanup": false,
+    "file_process_identities_ended": [
+      {
+        "ended": true,
+        "pid": 23733,
+        "started_micros": 1794019594812600
+      }
+    ],
+    "gateway_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 22975,
+        "pid": 22975,
+        "started_micros": 1794019594118496
+      },
+      "role": "Gateway"
+    },
+    "natural_commands_ended_before_stop": true,
+    "natural_fixture_controls": {
+      "complete": true,
+      "fifo_releases": [],
+      "fifo_writers_closed": true,
+      "frame_lanes": {
+        "complete": true,
+        "enabled": false
+      },
+      "no_fixture_processes_created": true
+    },
+    "no_inflight_attempts": true,
+    "no_terminals": true,
+    "normal_release": {
+      "buffer_answers": [],
+      "complete": true,
+      "normal_stop_requests": []
+    },
+    "owned_supervisor_identities_ended": [
+      {
+        "ended": true,
+        "initial": {
+          "group": 22974,
+          "pid": 22974,
+          "started_micros": 1794019594117348
+        },
+        "role": "Supervisor"
+      },
+      {
+        "ended": true,
+        "initial": {
+          "group": 23726,
+          "pid": 23726,
+          "started_micros": 1794019594805339
+        },
+        "role": "Supervisor"
+      }
+    ],
+    "registered_fakes": {
+      "after_positive_pids": [],
+      "initial_identities": [],
+      "none_running": true
+    },
+    "resource_snapshot": {
+      "attempts": 2,
+      "runs": [
+        {
+          "id": "01a1b3e6-91cb-71bd-af19-07a5b934906c",
+          "status": {
+            "state": "completed"
+          }
+        }
+      ],
+      "tools_business_snapshot": [
+        {
+          "id": "01a1b3e6-9234-7287-bf79-34e67f10b542",
+          "state": {
+            "exitCode": 0,
+            "signal": null,
+            "state": "exited"
+          },
+          "supervisor_pid": 23726
+        }
+      ]
+    },
+    "supervisor_tmp_empty": true,
+    "upstream_identity_ended": {
+      "ended": true,
+      "initial": {
+        "group": 68567,
+        "pid": 22892,
+        "started_micros": 1794019594045035
+      },
+      "role": "FakeUpstream"
+    }
+  },
+  "business_snapshot": {
+    "case": "wire-first",
+    "facts": {
+      "consumed": "MeasurementReceive { key: (\"01a1b3e6-91cb-71bd-af19-07a5b934906c\", \"call_synthetic_read-path|fc_synthetic_1\"), step: Some(0), accepted: Some(true) }",
+      "tool_registered": true
+    },
+    "file_request_frames": [
+      {
+        "event": {
+          "type": "started"
+        },
+        "runId": "01a1b3e6-91cb-71bd-af19-07a5b934906c",
+        "seq": 1,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "callId": "call_synthetic_read-path|fc_synthetic_1",
+          "last": true,
+          "modelCallId": "call_synthetic_read-path",
+          "op": {
+            "kind": "read",
+            "path": "/private/tmp/d61n-_v0mb33y/.tmpRIzLco/durio-marker.txt"
+          },
+          "step": 0,
+          "tool": "read",
+          "type": "fileOpRequested"
+        },
+        "runId": "01a1b3e6-91cb-71bd-af19-07a5b934906c",
+        "seq": 2,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "delta": "SYNTHETIC_READ_PATH_RESULT DURIO_WORKSPACE_MARKER\n",
+          "type": "output"
+        },
+        "runId": "01a1b3e6-91cb-71bd-af19-07a5b934906c",
+        "seq": 3,
+        "type": "runEvent"
+      },
+      {
+        "event": {
+          "outcome": {
+            "kind": "completed",
+            "text": "SYNTHETIC_READ_PATH_RESULT DURIO_WORKSPACE_MARKER"
+          },
+          "type": "finished"
+        },
+        "runId": "01a1b3e6-91cb-71bd-af19-07a5b934906c",
+        "seq": 4,
+        "type": "runEvent"
+      }
+    ],
+    "run": {
+      "acceptedAt": 1794019594699,
+      "endedAt": 1794019594856,
+      "id": "01a1b3e6-91cb-71bd-af19-07a5b934906c",
+      "input": "durio-fake:read-path durio-path=/private/tmp/d61n-_v0mb33y/.tmpRIzLco/durio-marker.txt",
+      "modelRequestCount": 2,
+      "output": "SYNTHETIC_READ_PATH_RESULT DURIO_WORKSPACE_MARKER",
+      "pause": null,
+      "reconciledAt": null,
+      "sessionId": "01a1b3e6-91cb-71bd-af19-07a6d285fb26",
+      "status": {
+        "state": "completed"
+      },
+      "stopRequest": null,
+      "taskId": "01a1b3e6-91cb-71bd-af19-07a7d466d4d1",
+      "traceGap": null,
+      "turnId": "01a1b3e6-91cb-71bd-af19-07a9d1a4c3f5",
+      "turnSeq": 1,
+      "unsettledProcesses": 0,
+      "workspaceId": "01a1b3e6-8f3a-713e-a99f-0963d65d04e1",
+      "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpRIzLco"
+    },
+    "tool_calls": [
+      {
+        "access": [],
+        "collection": {
+          "forced": false,
+          "state": "collected"
+        },
+        "command": "read durio-marker.txt",
+        "endedAt": 1794019594832,
+        "executor": "executionSupervisor",
+        "grant": {
+          "denied": [
+            "/private/tmp/d61n-_v0mb33y/.tmpM4YwYn",
+            "/private/tmp/d61n-_v0mb33y/.tmpM4YwYn/synthetic-account-home/Library/Keychains"
+          ],
+          "home": "/private/tmp/d61n-_v0mb33y/.tmpM4YwYn/synthetic-account-home",
+          "listen": [],
+          "machServices": [
+            "com.apple.trustd.agent",
+            "com.apple.FSEvents"
+          ],
+          "readOnly": [
+            "/private/tmp/d61n-_v0mb33y/.tmpMxR5Ak/brew"
+          ],
+          "readWrite": [
+            "/private/tmp/d61n-_v0mb33y/.tmpRIzLco",
+            "/private/tmp/d61n-_v0mb33y/.tmp8EqfS6/home",
+            "/private/tmp/d61n-_v0mb33y/.tmp8EqfS6/tmp/01a1b3e6-91cb-71bd-af19-07a5b934906c"
+          ]
+        },
+        "hostStop": null,
+        "id": "01a1b3e6-9234-7287-bf79-34e67f10b542",
+        "modelCallId": "call_synthetic_read-path",
+        "outputBytes": 23,
+        "processLeader": 23733,
+        "proposedBy": "01a1b3e6-9223-7685-8098-acfc67b5a2d9",
+        "providerCallId": "call_synthetic_read-path|fc_synthetic_1",
+        "requestedAt": 1794019594804,
+        "resultRequestId": "01a1b3e6-925c-77b0-af03-ec172a7a8337",
+        "seq": 1,
+        "state": {
+          "exitCode": 0,
+          "signal": null,
+          "state": "exited"
+        },
+        "stopRequested": false,
+        "supervisorPid": 23726,
+        "tool": "read",
+        "workspaceRoot": "/private/tmp/d61n-_v0mb33y/.tmpRIzLco"
+      }
+    ]
+  },
+  "authorization": {
+    "state": "RAW_DYNAMIC_LEASE_AND_FIXED_SCOPE_VALIDATED",
+    "snapshot": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/baseline-1/root-authorization.json",
+      "sha256": "dbea97e829625a46d829fe73ce64ccac8e4ea9f1953b0b59c4b17c334fe2d421",
+      "bytes": 1073
+    },
+    "semantic_sha256": "1e10b2cbd26a123f279fff03efe9fa81d9d85acd0a9df19d92448ec77e5efc36",
+    "fixed_scope_sha256": "21f649f33b1e5ecae86e3dc62ff544daaad566e95e5fae19d4bf98dbb3f77f30",
+    "unchanged_through_normal_completion": true,
+    "only_ignored_semantic_fields": [
+      "window_id",
+      "issued_at_utc",
+      "expires_at_utc"
+    ]
+  },
+  "artifact": {
+    "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+    "sha256": "e0048cfefb47216350dcc3853381607a68cdb4ba9555ee9200f5d3f9a8d60eac",
+    "fresh": false,
+    "device": 16777230,
+    "inode": 222360327,
+    "bytes": 73995184,
+    "mode": 493,
+    "owner_uid": 501,
+    "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/Cargo.toml",
+    "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/target/mutation-workers/61-extension-01b4ce0d-1/apps/desktop/src-tauri/src/main.rs",
+    "file_identity_unchanged_during_sha": true,
+    "note": "Cargo artifact provenance + exact selected binary resource proof + exclusive target window; mtime is recorded only as a drift check, never cache freshness proof."
+  },
+  "limitation": "No K conclusion without project check:evidence compare and human failure-cause review; invalid, survived and failed originals remain."
+}
