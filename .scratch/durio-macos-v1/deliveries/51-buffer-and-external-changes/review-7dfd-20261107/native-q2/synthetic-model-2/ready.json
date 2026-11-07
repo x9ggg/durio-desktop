@@ -1,0 +1,10 @@
+{
+  "caSha256": "371d15d8eb390b99b20d824b47ba0ab0362f617cd27507cf9e1c6c830ef2029d",
+  "nodeSha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+  "pid": 22498,
+  "port": 54884,
+  "serverSourceSha256": "671a7b6b338f6a0554704480fd26943fad0f3afa6859b9a4e654c77b06f4d8a4",
+  "started": "Sat Nov  7 20:19:49 2026",
+  "tlsPort": 54885,
+  "tlsPositiveControl": true
+}

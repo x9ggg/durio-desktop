@@ -1,0 +1,23 @@
+{
+  "at": 1794053708800929000,
+  "drafts": [
+    [
+      "01a1b5ee-4335-707e-a933-cf0fa46032d8",
+      "/private/tmp/d51q2/workspace/draft.txt",
+      "Q2-DRAFT-A-261107",
+      1794053681727
+    ]
+  ],
+  "identity": {
+    "actualImage": "/private/tmp/d51q2/Durio51ReviewQ2.app/Contents/MacOS/durio-desktop-native51q2",
+    "at": 1794053436272838000,
+    "pid": 83816,
+    "started": "Sat Nov  7 20:10:36 2026"
+  },
+  "marker": "83816",
+  "proof": null,
+  "workspace": {
+    "draft.txt": "native51 disk baseline\n",
+    "durio-marker.txt": "native51 agent disk baseline\n"
+  }
+}
