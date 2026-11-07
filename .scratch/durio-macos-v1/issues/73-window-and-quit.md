@@ -3,15 +3,16 @@
 ID: 73
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair51_review_buffer_gates，gpt-6.1-sol max）
+State: closed
+Resolution: completed
+Assignee: none
 Blocked by: 72
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审、重开、修复及 q2 原生档案，保留既有交付历史）
-Updated: 2026-11-07（Spec 6 修复与 q2 原生档案已整合，待受影响独立复审）
+Sync: pending（追加第二轮独立复审与再次技术关闭，保留修复、原生和历史失败；未同步远端）
+Updated: 2026-11-07（退出修复经第二轮独立双轴复审，本地再次技术关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -86,3 +87,11 @@ Updated: 2026-11-07（Spec 6 修复与 q2 原生档案已整合，待受影响�
 [固定产品 `51298c75` 的 q2 原生档案](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/OBSERVED.md)已本地整合。Cmd-Q Review 选“不保存”后仍可取消，原草稿修订和旧磁盘字节保留；取消后同内容重存为新修订，首次“整行相同”比较失败保留。约 32 秒后对自有 App 发 SIGKILL，同库重开恢复草稿；再次 Review 并确认后正常退出，草稿删除，SQLite 保留同次提交证明，随后真实重开报告正常退出。400 ms 内的取消／强退由既有自动回归覆盖。
 
 本票保持 open，待受影响独立复审。原生观察范围、失败原件和合入核对见[整合报告](../integrations/51-review-buffers-2026-11-07/README.md)。
+
+## 再次 Closeout record（2026-11-07）
+
+[固定 `ccf3f654` 的第二轮独立 Standards／Spec 复审](../deliveries/p1-coordinator/review-fixed-20261107/README.md)覆盖本票退出修复，未发现本票剩余违约。两轴新发现属于 51／63 的覆盖写入、62 的接受对象、66 的 Keep 审批及 74 的资源；这些仍保留 open，不以本票关闭代替修复。
+
+协调者沿用此前五项验收映射和 73-A，以及固定 `51298c75` 的 q2 原生档案：尚可取消时不丢持久草稿、异常重开恢复、最终同事务草稿删除与 M38 退出证明、正常再开。正确平台的组合检查与相关失败路径仍适用；70 的整合没有改写这些退出实现，未无因重跑。约 32 秒强退不声称命中 400 ms 窗口，自动短窗回归独立保留；未新增 Dock 点按、Tier A、真实凭证或签名证据。
+
+按现行本地技术关闭授权，将本票恢复 closed／completed、清除认领，并解除 74 Host 的直接前置。后续 51／63 编辑交接若改变退出相关输入，仍须更新受影响检查和评审。P1、47／76 的接受与关闭仍交用户，未推送、合主线或写 GitHub。

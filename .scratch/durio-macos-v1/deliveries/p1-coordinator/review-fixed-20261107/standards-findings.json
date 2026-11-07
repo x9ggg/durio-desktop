@@ -1,0 +1,50 @@
+{
+  "axis": "standards",
+  "candidate": "ccf3f654d9e9550afb3add8f421b937724541e2b",
+  "tree": "eba7333e2e5cfadd6264540e406ce4b2f12a56b4",
+  "base": "7dfd0a07cd7c141468e624babb418bc1c058b5ee",
+  "product_paths": 80,
+  "validation": "static; no new RED",
+  "findings": [
+    {
+      "title": "最后一次探测后发生的编辑仍可绕过覆盖门控",
+      "priority": 1,
+      "file": "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+      "start": 197,
+      "end": 205,
+      "tickets": [51, 63],
+      "rules": [".scratch/durio-macos-v1/issues/51-buffer-and-external-changes.md:27", ".scratch/durio-macos-v1/issues/09-file-git-recovery.md:64"],
+      "body": "最后的干净回复是瞬时快照，WebView 可在交出锁及首次基线提交期间产生新脏版本。用 dispatch_checked 接缝固定回复后、SQLite 提交和监督器入队前的编辑，去抖未落库即放行会无门控写盘。Restore 也只在预检后探测一次（restore.rs:241–248），后续逐项写未与模型修订建立顺序。"
+    },
+    {
+      "title": "接受未核对所展示的叶对象",
+      "priority": 2,
+      "file": "apps/desktop/src-tauri/src/review.rs",
+      "start": 340,
+      "end": 346,
+      "tickets": [62],
+      "rules": [".scratch/durio-macos-v1/issues/62-version-bound-review.md:26"],
+      "body": "在仍是登记对象的 Workspace 中显示已收束批次的新建文件，移走文件并以同字节新 inode 替换，再提交旧请求。请求只有内容摘要／类型，宿主仍记录 Accepted；已持有的当前对象身份被丢弃，刷新后的新视图与旧请求不可区分。"
+    },
+    {
+      "title": "校验通过但缺工作台入口脚本",
+      "priority": 2,
+      "file": "scripts/tier-a/stage.ts",
+      "start": 51,
+      "end": 60,
+      "tickets": [74],
+      "rules": [".scratch/durio-macos-v1/issues/74-tier-a-development-build.md:25", ".scratch/durio-macos-v1/deliveries/74-tier-a-development-build/implementation-20261106/RESULT.md:9"],
+      "body": "从已构建前端中只删除 index.html 引用的应用模块，保留 HTML、workers 和字体。staging 会从剩余文件生成自洽清单，--verify 成功，但 WebView 无法加载入口。应验证实际本地入口引用。"
+    }
+  ],
+  "optional_smells": [
+    {
+      "name": "Duplicated Code",
+      "file": "apps/desktop/src-tauri/src/run_manager/services.rs",
+      "start": 94,
+      "end": 107,
+      "also": "apps/desktop/src-tauri/src/run_manager/services.rs:220–226",
+      "body": "Keep 与新 dispatch_control 重复实现 Halted/Paused 规则；可复用后者，保留 Keep 的结果映射。"
+    }
+  ]
+}

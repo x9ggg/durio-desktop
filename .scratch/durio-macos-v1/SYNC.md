@@ -1,5 +1,6 @@
 # GitHub 恢复后的同步清单
 
+当前续记（2026-11-07）：[第二轮固定候选独立双轴复审](deliveries/p1-coordinator/review-fixed-20261107/README.md)已归档，Standards 3／Spec 4 有重叠，均静态；51／63、62、66、74 按已确认缺口继续。73 退出修复无本票剩余发现，沿用已绑定检查与 q2 原生边界再次本地 closed／completed，清除认领，解除74 Host前置。此前“73重开／待复审”为历史状态；GitHub未写入。69／70／71已整合，仍open待受影响复审。
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
 当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。在本轮独立评审前，P1 50–73 及 75 曾本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 的修复产品 `01b4ce0d` 已由 fresh merger 整合至 `f9732820` 并经协调者核对再次关闭；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。55 两点实际测量、probe 构造与 61 静态准备均已整合；61 十九点最终档案现已[独立整合](integrations/61-final-measurements-2026-11-07/README.md)，新增 17 行为 K 与 2 实际 E0004 compile INVALID。原 62 点当前为 51 个原位点有效 K／4 retired／6 实际 compile INVALID／1 个 m11 历史 timeout／0 待测，共 62；同一共享 helper 为 1 site／3 scopes，另计且本轮 0 新 site。实测产品仍为 `01b4ce0d`、receipt HEAD `03e330fe`，不替换为归档或当前 INT 身份。73 曾[本地技术关闭](integrations/73-window-quit-2026-11-07/README.md)并清除认领，74 资源切片已整合，当前先修缺陷，Host 仍待完成，整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。

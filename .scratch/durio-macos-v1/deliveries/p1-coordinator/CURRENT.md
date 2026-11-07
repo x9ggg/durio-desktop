@@ -1,6 +1,15 @@
-# P1 当前接续（2026-11-07 13:15 UTC 附近）
+# P1 当前接续（2026-11-07 13:40 UTC 附近）
 
 这是进行中任务的最新短入口，具体身份以实际Git和原件回读为准。总目标仍是 implement-spec＋ub-mode 完成P1 50–76；没有完成或暂停总任务。
+
+## 最新增量（本节优先于下方保留的详细记录）
+
+- 70已由fresh merger整合，INT `63573bb5cdbe75a13a2dc8fc537e2150d62fb75a`，tree `637fa3d663e346ff2c078cfd7617ee20efd8b087`，产品 `5b54693f`。来源归档 `0613960b`，源树clean保留。完整复用／输入审计见 `integrations/70-review-send-2026-11-07/`；1042Rust／584Node，91LLVM按最终test-only权限夹具差异及2/2定向适用。模型组仍open待受影响复审。
+- 两轴固定ccf3复审已完成：`review-fixed-20261107/`。Standards 3项／Spec 4项有重叠，全部静态推导，新缺口为51／63最终编辑交接、62展示对象身份、66第二次Keep绑定旧批准、74HTML入口与固定运行时复核。73退出无剩余发现，协调者归档并再次技术关闭，恢复74 Host前置。其他票按依赖和发现仍open。
+- `repair57_review_dispatch` 已获唯一Rust窗口，私有依赖已APFS克隆、锁验证，等收到新pin后从63573保存/三方重放3条测试WIP并跑5个真实RED。free最后实读约5.18GB，每次fresh≥4GiB。不要另开Rust/full/native。
+- fresh `repair51_final_editor_handoff` 从63573建独立树，静态／Node准备。新方案为按目标短期编辑交接，UI先同步限制模型修改再回复，host RAII贯穿实际写入，再借长IPC回执释放；保留未选择不写与正常取消/退出。需要覆盖新打开目标、owner切换与renderer销毁后的交接事实，不能只重复probe。与57协调dispatch接口，不做迁移，Rust待窗口。
+- 待fresh分配：74同票两项资源缺口与Host剩余；62接受身份；66Keep来源；75同毫秒计价。47/76接受与所有真实敏感动作授权边界不变。
+- c090d906已提交下面所述CURRENT与第二轮重复归档去重材料；不再有待提交的去重档案。本次评审／73关闭是纯档案更新，产品不变。
 
 ## 范围与主树
 

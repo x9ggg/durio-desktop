@@ -17,7 +17,7 @@ Updated: 2026-11-07（独立资源修复已整合，待受影响复审）
 
 **What to build:** 打包运行时及界面资产，完成启动诊断、二次启动聚焦；验证稳定签名重建后的 Keychain／TCC 行为。
 
-**Blocked by:** [73：关窗继续与协调退出](73-window-and-quit.md)（已重开，独立资源修复可推进，整票前置尚未恢复）。
+**Blocked by:** [73：关窗继续与协调退出](73-window-and-quit.md)（已再次技术关闭，Host 切片前置恢复）。
 
 ## Acceptance criteria
 
@@ -85,3 +85,5 @@ Node 当前18项行为通过；真实 Mutator 按相关scope复核为62有效K�
 Standards 9–10 已在独立分支修复，产品提交 `16a6f9f7b8960ff6e5da0f59852d4c9b1e3bde90`。Tier A 校验要求固定布局的必需资源和真正的 Gateway ESM 入口，运行时 NOTICE 与 provenance 从独有临时目录以 rename 发布。五个新增回归均有有效 RED；资源 24 项及正常提交 hook 的完整 `pnpm check` 通过。已从 `fe807a39` [快进整合](../integrations/74-review-assets-2026-11-07/README.md)，待受影响复审。[交付结果](../deliveries/74-tier-a-development-build/review-fix-assets-20261107/RESULT.md)
 
 本票继续 open。Host 五步启动、74-A 握手预算、单实例和诊断仍待实现及验证，实际 Tier A 候选和稳定签名重建后的 Keychain／TCC 仍待当次验收。
+
+- 2026-11-07：73 的退出修复经第二轮独立双轴复审再次技术关闭，Host 切片前置恢复。同轮资源复审仍指出 HTML 入口引用缺失未拒绝、staged 运行时未复核固定来源两项；见[复审汇总](../deliveries/p1-coordinator/review-fixed-20261107/README.md)。后续按同票分段修复并完成 Host，仍不代表实际签名候选或 76 验收完成。
