@@ -1,0 +1,12 @@
+{
+  "attemptAt": "2026-11-07T05:02:48Z",
+  "exitCode": 1,
+  "error": "KeyError: 'currentProtected'",
+  "where": "line 32 before protected SHA collection, plan.json, or deletion loop",
+  "savedBeforeError": [
+    "inventory-before.json",
+    "nonincremental-metadata-before.json"
+  ],
+  "deletedPaths": [],
+  "followup": "All four proposed incremental paths were observed present after failure. 73 resumed continuous Rust/shared target lease; no cleanup while it owns the window. Fresh guard and a new directory are required for any later cleanup."
+}

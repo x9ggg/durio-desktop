@@ -36,9 +36,9 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 
 73 现在持续独占 Rust/shared target 以及受控 native73 调试窗口，获准自主完成本票剩余实现、定向检查、ub-mode 质量、隔离原生验收和正常提交交付，无须逐 case 再问 root。仍不得触真实 Provider/Keychain/sign/TCC/默认开发区。真实敏感操作或改变既定产品语义的选择才须具体方案；普通实现选择自行解决。full 优先作为正常提交 hook 的必需门槛，避免预跑再机械重复。
 
-已完成的最近增量：历史未决 Terminal/Job/Attempt 投影与部分停止失败 3 RED→GREEN，11 定向 PASS；真实 pump Join、Follow Join、Drive Join 已接管；正常 Gateway 结束后旧 Connected 导致新 Run 被错误登记的缺陷已真实 RED→GREEN。Relay 父链已关闭 listener/连接、等待 exchange 再取 pump，捕获晚派生，同例及四对照 5/5 PASS。184 输入是上一轮 GREEN，binding `765e476f…b559b`；root 的当前事实补充为 185 输入正在修实际 Tool 结果消费者／Job watcher，73 继续持续独占 Rust/native。以执行者最新原件为准。
+已完成的最近增量：历史未决 Terminal/Job/Attempt 投影与部分停止失败 3 RED→GREEN，11 定向 PASS；真实 pump Join、Follow Join、Drive Join 已接管；正常 Gateway 结束后旧 Connected 导致新 Run 被错误登记的缺陷已真实 RED→GREEN。Relay 父链已关闭 listener/连接、等待 exchange 再取 pump，捕获晚派生，同例及四对照 5/5 PASS。Tool 消费者／Job watcher 两个真实 RED 后，186 输入的同例与四控制通过；预认证 partial Hello 握手真实 RED 后，187 输入同例与四控制通过。root 已独立核对这两组 20 receipt／60 raw、前后输入与三个业务 RED，见 `73-consumers-handshake-root-audit-20261107.json`。当前 189 输入正在处理实际批次结果持久化失败及原有 Sent／Unrecorded marker，73 持续独占 Rust/native。以执行者最新原件为准。
 
-尚在推进：当前 185 输入的实际 Tool 结果消费者／Job watcher；Terminal watcher、完整最后门禁/取消竞态/自主结果发布、force 的当前 held 模型请求及历史未决重开、原生 GREEN、最终质量/普通 hook/交付。保持 73-A：force 不能被新增 Join 永久卡住，也不能把未知请求写成成功；原异常和未决需保留。诚实开发 RED 与旧版本回归区分，不能故意加错/删已有门禁或拿不存在 API/编译失败/panic stub 当业务 RED。
+尚在推进：当前 189 输入的实际持久化失败与 marker 保留；完整最后门禁/取消竞态/自主结果发布、force 的当前 held 模型请求及历史未决重开、原生 GREEN、最终质量/普通 hook/交付。保持 73-A：force 不能被新增 Join 永久卡住，也不能把未知请求写成成功；原异常和未决需保留。诚实开发 RED 与旧版本回归区分，不能故意加错/删已有门禁或拿不存在 API/编译失败/panic stub 当业务 RED。
 
 55 新测试的旧 accept 等待已改接 73 `wait_completion` 实际报告。180 输入下两 probe 通过，3 receipt/9 raw 已由 root 独立核对。该 binding 错沿用旧 HEAD50ce；实际三份 receipt.git 都是36ea，原字段不改，附独立更正 `checks/integration55-binding-head-amendment-1.json`（SHA c32d45e91b40b4d777e5159aa3946bf955b59685001621666f930f3749060936），源/配置无变不重跑。
 
@@ -47,6 +47,8 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 ## 共享资源与后续收口
 
 共享构建缓存：`/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target`。只有已获窗口的 73 可编译/执行相关原生；其他 agent 不碰 target。新 build fresh ≥4 GiB；遇不足先正常释放报告，不删 protected/未知工件。夹具按正常控制结束；额外清理只对已核实本轮拥有的完整正身份逐 PID TERM，不做 pkill/group/KILL 或处理未知孤儿。原两组特殊 orphan 授权不扩展到别的对象。
+
+2026-11-07 05:07:55Z，73 的下一项检查在 Cargo 前因空间不足正常释放窗口。root 首次回收准备在删除前因 `currentProtected` 字段错误退出，原目录仍在、没有删除；错误归档为 `cache-reclamation-20261107-1/aborted-before-delete.json`。新窗口按准确 inode／时间／类型／所有者回收本轮 55 已完成检查留下的四个 incremental 目录（927 缓存文件），其余 16785 文件元数据与 814 受保护文件 SHA 均无差异；没有删除源码、binary 或验收原件。结果见 `cache-reclamation-20261107-2/result.json`。05:09:21Z 已明确把持续窗口回交 73，卷当时可用 5714436096B；不能将卷空间波动当作独占回收量，后续每次 build 仍须 fresh ≥4 GiB。
 
 55 产品 a6f4986d 的正常 full：Node367/48/125，Rust932/0/25ignored；首轮长 TMPDIR 导致 Gateway EINVAL、三个核实自有 worker 分别 TERM、Git exit1 原件保留。诊断有 force-exit，只作路径因果；普通重试同暂存树仅改短 TMPDIR，自然 PASS。9 scoped CRAP<10、dryer0.8零候选、实际 scan0位点；旧 bool retired/0K。55 来源 `ed8bf905` clean；自有 binary/旧目标状态副本仍留来源，不清理。
 

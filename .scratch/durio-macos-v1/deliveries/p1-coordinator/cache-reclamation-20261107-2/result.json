@@ -1,0 +1,20 @@
+{
+  "finishedAt": "2026-11-07T05:09:21.463289+00:00",
+  "deleted_directories": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_desktop-0du3hx1ppiw9q",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_desktop-0o4mi9fzizx1a",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-1aabntkm815i4",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_protocol-1dp3j7e7wbh7n"
+  ],
+  "deleted_cache_file_entries": 927,
+  "allocated_bytes_estimate_before": 1652850688,
+  "outside_files_checked": 16785,
+  "outside_metadata_mismatches": [],
+  "protected_sha_files": 814,
+  "protected_sha_mismatches": [],
+  "free_bytes_before": 4777758720,
+  "free_bytes_after": 5714436096,
+  "remaining_incremental_directories": 82,
+  "source_or_raw_evidence_deleted": false,
+  "qualification": "Allocated sums may count shared APFS/hardlink blocks; volume free-space delta includes other activity and is not an exclusive physical reclamation measure."
+}

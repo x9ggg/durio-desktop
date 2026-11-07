@@ -1,0 +1,30 @@
+{
+  "at": "2026-11-07T05:08:05.060088+00:00",
+  "groups": [
+    {
+      "audit": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/consumer-joins-verification-1.json",
+      "sha256": "820344fb34901711927513a149c01da4a7ec4f3f391b7141ec54880ec17096cf",
+      "receipts": 12,
+      "raw": 36,
+      "verdicts": {
+        "COMMAND_FAILED": 1,
+        "TEST_FAILED": 2,
+        "PASS": 9
+      },
+      "receiptInputSnapshotsStable": true
+    },
+    {
+      "audit": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/handshake-join-verification-1.json",
+      "sha256": "3954101099c06b6833b2a76d349fe05fe6e15c9156887279c208ba8d4d7e7e82",
+      "receipts": 8,
+      "raw": 24,
+      "verdicts": {
+        "TEST_FAILED": 1,
+        "PASS": 7
+      },
+      "receiptInputSnapshotsStable": true
+    }
+  ],
+  "rootRead": "Rehashed all 20 receipt and 60 raw files; read all 3 RED stdout and current consumer_joins.rs/handshake_join.rs behavior cases. RED fail after actual operation and normal cleanup at same-task Join/marker assertions. Original missing cfg compile INVALID remains separate.",
+  "limit": "Offline evidence inspection only. No new Cargo/full/native execution. Does not claim final/force/whole73 completion or any new source binding."
+}
