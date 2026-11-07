@@ -5,7 +5,7 @@
 | 修复组 | 责任票 | 对应发现 | 当前状态 |
 | --- | --- | --- | --- |
 | restore | 53, 62, 63 | Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败 | 已实现并[本地整合](../../../integrations/63-review-boundaries-2026-11-07/README.md)，待受影响独立复审；三票仍 open |
-| terminal | 59, 64, 65, 66 | Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果 | 待修复 |
+| terminal | 59, 64, 65, 66 | Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果 | 已实现并[本地整合](../../../integrations/64-review-lifecycle-2026-11-07/README.md)，待受影响独立复审。四票仍 open |
 | tool-dispatch | 57, 61 | Spec 2：最终 ToolCall 派发重新核对批准对象 | 待修复 |
 | buffers | 51, 73 | Spec 6：未持久脏状态门控及退出承诺前保留持久草稿 | 待修复 |
 | model | 69, 70, 71 | Spec 7–8；Standards 4：凭证轮换与最终发送顺序、HTTP redirect 重发/采集 | 待修复 |
@@ -19,4 +19,4 @@
 
 63 已在未改产品代码上取得 10 项真实业务 RED；[协调者核对](root-63-red-audit.json)确认 192 输入前后稳定，仅 3 个测试文件不同于 pin，3 份原始产物 SHA 一致。首编译错误独立保留，不算 RED。首批回归准备阶段，63 释放 Rust 窗口进行实现，64 准备真实入口回归。74 随后完成 Node 24 项、质量测量及普通产品提交 hook，原件已随资源修复整合。
 
-64 的实际入口取得 10 项业务 RED 与 1 项 Stop-first 正控；[协调核对](root-64-red-audit.json)确认 200 输入前后稳定，10 个测试／接缝文件由保存 patch 从 pin 重建一致，其余 190 输入与 pin 相同，3 份原始产物 SHA 相符。当前正在修复，未宣告已转绿。51／73 缓冲组已从 `60db1795` 分配 fresh repair51_review_buffer_gates，先做 Node 及真实入口回归。
+64 的实际入口取得 10 项业务 RED 与 1 项 Stop-first 正控；[协调核对](root-64-red-audit.json)确认 200 输入前后稳定，10 个测试／接缝文件由保存 patch 从 pin 重建一致，其余 190 输入与 pin 相同，3 份原始产物 SHA 相符。随后原基点 GREEN 11 项通过。产品 `aca3edff` 已快进整合，组合候选 82 项 LLVM 回归及普通完整 hook 通过。所选位点及首轮无效夹具另见[整合与证据适用范围](../../../integrations/64-review-lifecycle-2026-11-07/README.md)。51／73 缓冲组已从 `60db1795` 分配 fresh repair51_review_buffer_gates，先做 Node 及真实入口回归。

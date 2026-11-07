@@ -1,0 +1,330 @@
+{
+  "argv": [
+    "git",
+    "merge",
+    "--ff-only",
+    "--no-stat",
+    "d0126703945a397fde4d043ea0bf0043e7348013"
+  ],
+  "exitCode": 0,
+  "intBefore": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "branch": "codex/p1-remaining",
+    "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+    "tree": "c856b1e8f7ae92f94bdda56ffbf204034403c864",
+    "statusPorcelain": ""
+  },
+  "intAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "branch": "codex/p1-remaining",
+    "head": "d0126703945a397fde4d043ea0bf0043e7348013",
+    "tree": "562a3cda2fd83aac66b90f7859753e5532047359",
+    "statusPorcelain": ""
+  },
+  "sourceAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop",
+    "branch": "codex/p1-review-fix64",
+    "head": "d0126703945a397fde4d043ea0bf0043e7348013",
+    "tree": "562a3cda2fd83aac66b90f7859753e5532047359",
+    "statusPorcelain": ""
+  },
+  "matchedIndexFileBytesModes": 191,
+  "matchedDirectoryModes": 29,
+  "restoredFilePermissions": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage/plan.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage/receipt.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage/stderr.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage/stdout.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green/plan.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green/receipt.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green/stderr.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green/stdout.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/evidence/plan.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/evidence/receipt.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/evidence/stderr.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/evidence/stdout.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/report.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence/plan.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence/receipt.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence/stderr.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence/stdout.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/report.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/evidence/plan.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/evidence/receipt.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/evidence/stderr.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/evidence/stdout.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/report.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/evidence/plan.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/evidence/receipt.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/evidence/stderr.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/evidence/stdout.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/report.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/evidence/plan.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/evidence/receipt.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/evidence/stderr.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/evidence/stdout.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/report.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence/plan.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence/receipt.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence/stderr.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence/stdout.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/report.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red/plan.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red/receipt.json",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red/stderr.txt",
+      "original": "0644",
+      "restored": "0600"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red/stdout.txt",
+      "original": "0644",
+      "restored": "0600"
+    }
+  ],
+  "restoredDirectoryPermissions": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.DfZrpF",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.2e9y6W",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.c7Oz1D",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.WbbZ7Y",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.iT8imR",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.yWeC5i",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.H8C0tt",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/evidence",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/evidence",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/evidence",
+      "original": "0755",
+      "restored": "0700"
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/evidence",
+      "original": "0755",
+      "restored": "0700"
+    }
+  ],
+  "productDiffFromTestedTree": [],
+  "stdoutSha256": "adbc814c4b2e33cb9324a4d810b11b70948490721f0713e9326c77cacbbbd22b",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

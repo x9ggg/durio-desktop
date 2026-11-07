@@ -1,0 +1,2220 @@
+{
+  "source": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop",
+    "branch": "codex/p1-review-fix64",
+    "head": "d0126703945a397fde4d043ea0bf0043e7348013",
+    "tree": "562a3cda2fd83aac66b90f7859753e5532047359",
+    "statusPorcelain": ""
+  },
+  "intBefore": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "branch": "codex/p1-remaining",
+    "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+    "tree": "c856b1e8f7ae92f94bdda56ffbf204034403c864",
+    "statusPorcelain": ""
+  },
+  "product": {
+    "head": "aca3edff6cea09cf51a3705742b3c4535b68e74f",
+    "tree": "287fe3de43273b665f5a538f34a049965dc86668",
+    "parent": "5d049b58bb227e990ed011771d55d10cba99efa2",
+    "nonArchiveEntriesUnchangedSinceTest": 368,
+    "paths": [
+      "apps/desktop/src-tauri/src/main.rs",
+      "apps/desktop/src-tauri/src/run_manager.rs",
+      "apps/desktop/src-tauri/src/run_manager/services.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/jobs.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/task_joins.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/stop.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs",
+      "apps/desktop/src-tauri/src/store/terminals.rs",
+      "apps/desktop/src-tauri/src/terminal.rs",
+      "apps/desktop/src-tauri/src/terminal/tests.rs",
+      "apps/desktop/src-tauri/src/terminal/tests/review_boundaries.rs"
+    ],
+    "migrationOrWirePathsChanged": false
+  },
+  "incomingPaths": {
+    "total": 191,
+    "added": 179,
+    "modified": 12,
+    "byType": {
+      "delivery": 10,
+      "raw": 167,
+      "ticket": 1,
+      "product": 13
+    },
+    "bytes": 2102731,
+    "fileModes": {
+      "0644": 148,
+      "0600": 42,
+      "0755": 1
+    },
+    "directoryModes": {
+      "0755": 13,
+      "0700": 16
+    }
+  },
+  "verifiedReceipts": 9,
+  "verifiedOriginalPlanStdoutStderr": 27,
+  "red": {
+    "sha256": "811293b8ab4cdf9e282f8352f245b9ecb618c52e382adc33696299791b82dde3",
+    "artifacts": {
+      "plan.json": "2efce47ee57ed38bf9b3a8de4f475cc260b0871d05bd6ef9be11d7f4834ed2f9",
+      "stdout.txt": "1281883c98c1cfbaee0b6cad61b4443f678ab60a64cff6eaee95eac92e41faca",
+      "stderr.txt": "ae4ae532d4bea4ac2748861406d9d57693b5b5a287bc2321afe57c2c940a634b"
+    },
+    "gitHead": "9be731f64c6a071ef3530f75191894a29190d11c",
+    "stableInputs": 200,
+    "results": [
+      1,
+      10,
+      0
+    ],
+    "verdict": "TEST_FAILED",
+    "tests": {
+      "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded": "failed",
+      "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin": "failed",
+      "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command": "failed",
+      "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop": "failed",
+      "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost": "failed",
+      "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving": "failed",
+      "run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff": "passed",
+      "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable": "failed",
+      "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace": "failed",
+      "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace": "failed",
+      "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements": "failed"
+    },
+    "coordinatorAuditSha256": "0578ae14e2e17c52f913c8a323e677501ec224e61679593c10713fdf44fcf83e",
+    "patchSha256": "f5cf9bcc6aaf6c96a3db9f75895c17b6827d41915b70cd5901f0b729c3680949",
+    "failureDiagnostics": {
+      "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded": "new stdin crossed a terminal rule revocation: Accepted; outside bytes Some(\"after revocation\\n\")",
+      "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin": "new stdin crossed a terminal rule revocation: Accepted; outside bytes Some(\"after revocation\\n\")",
+      "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command": "a terminal handed over a removed grant: outside bytes Some(\"old rule\\n\"); access [GrantedAccess { path: \"/private/tmp/dr64.y5FfN8/.tmprUaWND/durio-outside\", action: Write, source: Rule { rule_id: 1, rule_version: 1 } }]",
+      "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop": "Stop falsely reported success for a reported exit with pending collection: Exited { exit_code: 0, signal: None }; dev_server 实例 01a1b515-3c5d-7003-91bb-4a3c37577d14已停止：就绪之前已退出。",
+      "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost": "Stop falsely reported a known result for a Lost instance: Exited { exit_code: 0, signal: None }; dev_server 实例 01a1b515-400f-77bb-974d-ed953aaf2d4d已停止：未确认：应用退出，终端实例的执行监督器已关闭；命令结果未知。",
+      "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving": "old Agent Stop controlled the already kept Job: Exited { exit_code: 0, signal: None }; dev_server 实例 01a1b515-43d1-7419-8f32-02fbbb79ceb1已停止：就绪之后已退出。; Some(\"Agent 请求停止\"); serving=false",
+      "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable": "Stop falsely reported success before an actual result was recorded: Exited { exit_code: 0, signal: None }; dev_server 实例 01a1b515-4b9d-7580-a6ae-97346996be37已停止：未确认：本实例的进程没有在端口 56706 上监听。",
+      "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace": "terminal dispatch switched away from its original Workspace: original None; newly opened Some(\"actual cwd\\n\"); registered in 01a1b515-5bda-77f0-bcd4-e052d316b415",
+      "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace": "terminal dispatch switched away from its original Workspace: original Some(\"actual cwd\\n\"); newly opened Some(\"actual cwd\\n\"); registered in 01a1b515-5c54-701e-ba71-253761f35676",
+      "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements": "two restarts of the same old instance launched more than one replacement: first=Ok(TerminalView { session_id: \"01a1b515-5fe4-7362-b8cb-7b8e5524f647\", workspace_id: \"01a1b515-5e74-7622-89a1-0e892839be37\", command: \"printf 'ran\\\\n' >> restart-runs.txt; printf 'READY\\\\n'; read -r -t 6 line\", pty: false, created_at: 1794039439348, instance: TerminalInstanceView { instance_id: \"01a1b515-601e-71fd-baf4-d96f56788bc7\", seq: 2, state: Starting, started_at: 1794039439463, leader: None, stop_requested_at: None, stop_reason: None, ended_at: None, collection: None, user_release: None, access: [], restart_pending: false, owner: User }, service: None }); second=Ok(TerminalView { session_id: \"01a1b515-5fe4-7362-b8cb-7b8e5524f647\", workspace_id: \"01a1b515-5e74-7622-89a1-0e892839be37\", command: \"printf 'ran\\\\n' >> restart-runs.txt; printf 'READY\\\\n'; read -r -t 6 line\", pty: false, created_at: 1794039439348, instance: TerminalInstanceView { instance_id: \"01a1b515-603b-77e3-bb86-80d4b901b10c\", seq: 3, state: Starting, started_at: 1794039439464, leader: None, stop_requested_at: None, stop_reason: None, ended_at: None, collection: None, user_release: None, access: [], restart_pending: false, owner: User }, service: None }); actual executions=\"ran\\nran\\nran\\n\""
+    },
+    "recordedBinaries": {
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "e9d72eb68311b6afb08a2ee1497b3c2b2e4a8eeaf23e33f130e8ec66c81a091c",
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "832ca8b1285d1b2b29037a9fffbc422865e74941f5341f900364670399e22a04"
+    },
+    "reconstructedTree": "2b47a491af92c2bac6e002a020b89e83da2c3f44",
+    "reconstructedChangedInputs": {
+      "apps/desktop/src-tauri/src/main.rs": "82f5a3adcee99d3b841a219025d8f5013a7c13646b0a16b86ec0b8456a96fe0c",
+      "apps/desktop/src-tauri/src/run_manager.rs": "1fdf3bfc84d68acab965f91e955bc56ab4310a0c644a6821570631af0ab6fec3",
+      "apps/desktop/src-tauri/src/run_manager/tests.rs": "765dc04d9086578359d49868d7846b86d11db7e8e6148f4a900a1824a15e55ec",
+      "apps/desktop/src-tauri/src/run_manager/tests/jobs.rs": "a98fe2091cf5764268c1b01a8a8fcf65e9316d3e40472280e46518996e95c8e1",
+      "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": "27d81e916c0d18f0cb867f56ab2fd9e2b8b4de1e94281b9bad627a7df15bfa5c",
+      "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs": "5b9051ef373089ee6c73a11cae35c9d59fe1c1f4027f40968dd58b49ec244b5c",
+      "apps/desktop/src-tauri/src/terminal.rs": "e26213d6d17e0559b48dd62216621e2993171cd396287f97cd4bf5f67fbacbc7",
+      "apps/desktop/src-tauri/src/terminal/tests.rs": "d0108ed7f9ca9f2f40fdab07a3c8e1f06ada3baaaf6261adceadd550b729b7a3",
+      "apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs": "7071f539c45f0a10156f1016d79efcbafbbbb46cf1503edcd2d15ddffe6da18b",
+      "apps/desktop/src-tauri/src/terminal/tests/review_boundaries.rs": "e98760407c028b0c3259c8a3b183bf1ffe0c140cefeb666b5fff44f1214bea44"
+    },
+    "unchangedInputs": 190
+  },
+  "green": {
+    "sha256": "67c73e20a94c32902e2cc2ef967b8074f34b3ebdcc33206867f8e350661c300e",
+    "artifacts": {
+      "plan.json": "3a80c40e1252b6321f51f6a702fbc6103f190ac64091c91fe89343ac1f05703e",
+      "stdout.txt": "60f90ae9e49b70943c120f1211f1b6343ec34bd3fdc33c5b755dec9182540660",
+      "stderr.txt": "860806025b7a6a75a25f6f5b7ec3a0b457fd9f0dc14d73d89f6a03094487515e"
+    },
+    "gitHead": "9be731f64c6a071ef3530f75191894a29190d11c",
+    "stableInputs": 200,
+    "results": [
+      11,
+      0,
+      0
+    ],
+    "verdict": "PASS",
+    "tests": {
+      "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded": "passed",
+      "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin": "passed",
+      "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command": "passed",
+      "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop": "passed",
+      "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost": "passed",
+      "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving": "passed",
+      "run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff": "passed",
+      "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable": "passed",
+      "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace": "passed",
+      "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace": "passed",
+      "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements": "passed"
+    },
+    "recordedBinaries": {
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "09cef69f576250d8cab6828e1f2e3eeccb9721dbaa15e861f5169ac5b9b7c96f",
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "832ca8b1285d1b2b29037a9fffbc422865e74941f5341f900364670399e22a04"
+    },
+    "reconstructedTree": "6af17f0faccc70887969226512b3f31b39416605",
+    "patchSha256": "193b5c108f91ecdf2773941730082f9a2822ff4a6dd79fe11ff006a76762b31c"
+  },
+  "llvm": {
+    "sha256": "9ac9261e19e04f2c986f8fdc84c6eac68d8db8b4d813457663b1c43cd723aa33",
+    "artifacts": {
+      "plan.json": "c4c36dc4859b9c027ab432ca6eae397779faf01834c7bc787743851aa5e42ec9",
+      "stdout.txt": "2c32a5f4c3923cdd94e3104c7a672d8353e298499c908a9138a7fd1de47aa027",
+      "stderr.txt": "4dd4bee7c7faca7912abb03e5374019e9078ea163cdaf3c7942a13916212696f"
+    },
+    "gitHead": "5d049b58bb227e990ed011771d55d10cba99efa2",
+    "stableInputs": 202,
+    "results": [
+      82,
+      0,
+      0
+    ],
+    "verdict": "PASS",
+    "tests": {
+      "run_manager::tests::jobs::a_keep_still_waiting_when_the_gateway_is_lost_hands_nothing_over": "passed",
+      "run_manager::tests::jobs::a_keep_still_waiting_when_the_run_stops_hands_nothing_over": "passed",
+      "run_manager::tests::jobs::a_job_whose_tree_is_not_confirmed_gone_stays_pending_and_keeps_its_write_ownership": "passed",
+      "run_manager::tests::jobs::a_denied_or_expired_keep_leaves_the_server_to_its_run": "passed",
+      "run_manager::tests::jobs::a_run_still_running_for_a_takeover_has_neither_a_stop_request_nor_a_gap": "passed",
+      "run_manager::tests::jobs::a_kept_server_becomes_a_background_job_with_its_own_grant_and_outlives_its_run": "passed",
+      "run_manager::tests::jobs::a_server_kept_while_its_run_works_on_keeps_serving_after_the_run_completes": "passed",
+      "run_manager::tests::jobs::a_server_is_kept_once_and_only_while_its_run_still_runs": "passed",
+      "run_manager::tests::jobs::a_takeover_that_cannot_be_recorded_leaves_the_server_to_its_run_which_collects_it": "passed",
+      "run_manager::tests::jobs::an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_job": "passed",
+      "run_manager::tests::jobs::revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_recorded": "passed",
+      "run_manager::tests::jobs::keep_reaches_only_this_runs_servers_and_a_repeated_keep_returns_the_same_job": "passed",
+      "run_manager::tests::jobs::stopping_a_job_or_removing_its_rule_collects_its_own_tree_and_spares_another_listener_on_the_port": "passed",
+      "run_manager::tests::jobs::through_real_pi_an_agent_keeps_its_server_after_approval_and_it_serves_after_the_run_completes": "passed",
+      "run_manager::tests::recovery::quit::resources::task_joins::a_recorded_terminal_exit_does_not_allow_host_shutdown_to_skip_its_actual_follow_join": "passed",
+      "run_manager::tests::jobs::when_the_stop_of_a_runs_server_cannot_be_recorded_the_run_end_still_takes_it_down": "passed",
+      "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded": "passed",
+      "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command": "passed",
+      "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop": "passed",
+      "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin": "passed",
+      "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost": "passed",
+      "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving": "passed",
+      "run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff": "passed",
+      "run_manager::tests::services::a_listen_rule_saved_with_the_approval_lets_a_later_run_serve_the_same_port_without_asking": "passed",
+      "run_manager::tests::services::a_port_held_by_another_process_or_a_server_that_exits_early_is_reported_and_nothing_is_taken_over": "passed",
+      "run_manager::tests::services::a_runs_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned": "passed",
+      "run_manager::tests::services::a_shell_command_that_declares_a_listen_exception_is_not_run": "passed",
+      "run_manager::tests::services::a_server_listening_beyond_loopback_is_reported_unconfirmed_to_the_agent_and_still_collected": "passed",
+      "run_manager::tests::services::an_agent_starts_a_dev_server_on_an_approved_port_and_the_run_end_collects_it": "passed",
+      "run_manager::tests::services::revoking_the_listen_approval_stops_the_runs_server": "passed",
+      "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable": "passed",
+      "run_manager::tests::services::when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it": "passed",
+      "run_manager::tests::services::stop_and_status_reach_only_the_runs_own_server_and_the_workbench_cannot_restart_it": "passed",
+      "run_manager::tests::services::when_the_servers_record_cannot_be_read_while_waiting_the_run_stops_for_the_gap": "passed",
+      "run_manager::tests::services::a_server_not_listening_by_the_deadline_is_reported_unconfirmed_and_keeps_running_for_the_run": "passed",
+      "run_manager::tests::stop::bounded::a_stopped_run_preserves_its_late_result_and_leaves_another_run_untouched": "passed",
+      "run_manager::tests::stop::removing_a_rule_stops_what_depends_on_it_bumps_the_version_and_the_next_run_asks_again": "passed",
+      "store::terminals::tests::a_dev_server_keeps_its_port_and_only_the_first_ready_address_of_each_instance": "passed",
+      "store::terminals::tests::a_session_reads_back_with_its_latest_instance_and_a_restart_adds_the_next_one": "passed",
+      "store::terminals::tests::an_exit_code_a_failed_start_and_an_unknown_exit_read_back_as_recorded": "passed",
+      "run_manager::tests::stop::bounded::settling_a_read_only_command_refreshes_its_originating_run_without_a_change_batch": "passed",
+      "store::terminals::tests::an_instance_started_for_a_run_reads_back_as_owned_by_that_run": "passed",
+      "store::terminals::tests::instances_left_without_an_end_by_the_last_run_are_recorded_as_lost_and_others_are_kept": "passed",
+      "store::terminals::tests::the_stop_request_and_the_real_end_are_kept_apart_and_each_is_recorded_once": "passed",
+      "run_manager::tests::stop::bounded::a_nonanswering_supervisor_is_closed_after_the_stop_grace": "passed",
+      "terminal::tests::a_dev_server_still_running_when_the_app_quits_is_collected_not_orphaned": "passed",
+      "terminal::tests::a_listener_beyond_the_exception_is_unconfirmed_at_once_and_a_missing_one_only_when_overdue": "passed",
+      "terminal::tests::a_collection_reported_while_its_session_still_runs_is_recorded_as_unconfirmed": "passed",
+      "terminal::tests::a_pipes_terminal_keeps_stdout_and_stderr_apart_and_its_signal_and_takes_closed_input": "passed",
+      "terminal::tests::a_dev_server_is_ready_only_once_its_own_listener_answers_and_the_browser_opens_that_address": "passed",
+      "terminal::tests::a_port_held_by_another_process_refuses_the_start_and_leaves_that_process_serving": "passed",
+      "terminal::tests::a_pty_terminal_streams_its_output_takes_input_and_a_resize_and_keeps_its_real_exit": "passed",
+      "terminal::tests::a_ready_server_whose_listener_goes_away_is_unconfirmed_at_once_and_never_starting_again": "passed",
+      "terminal::tests::a_saved_rule_widens_only_new_terminals_marks_running_ones_restart_pending_and_its_removal_stops_them": "passed",
+      "terminal::tests::a_server_listening_beyond_loopback_is_not_ready_and_says_so": "passed",
+      "terminal::tests::a_server_that_cannot_listen_on_its_port_fails_before_it_is_ready": "passed",
+      "terminal::tests::a_stop_is_recorded_apart_from_the_real_end_and_takes_the_whole_group": "passed",
+      "terminal::tests::a_terminal_runs_under_the_same_grant_and_boundary_as_a_run_command": "passed",
+      "terminal::tests::after_a_restart_input_resize_and_stop_for_the_old_instance_are_refused_and_never_reach_the_new_one": "passed",
+      "terminal::tests::an_instance_still_running_when_the_app_quits_is_lost_for_that_reason_not_a_run_ending": "passed",
+      "terminal::tests::an_instance_the_host_does_not_know_has_no_output_and_nothing_dropped": "passed",
+      "terminal::tests::an_instance_that_never_started_does_not_occupy_its_session": "passed",
+      "terminal::tests::before_the_isolation_check_has_passed_no_terminal_starts_and_nothing_is_recorded": "passed",
+      "terminal::tests::an_unconfirmed_collection_keeps_the_session_occupied_until_its_group_is_seen_empty": "passed",
+      "terminal::tests::finite_ended_instances_never_become_restart_pending_when_a_rule_is_added": "passed",
+      "terminal::tests::a_listener_that_is_not_the_instances_own_never_makes_it_ready_and_a_stop_spares_it": "passed",
+      "terminal::tests::finite_control_keeps_both_inputs_rejects_pipe_resize_and_restarts_only_after_the_end": "passed",
+      "terminal::tests::kept_output_drops_the_oldest_chunks_beyond_the_limit_and_counts_their_bytes": "passed",
+      "run_manager::tests::stop::bounded::a_pending_collection_holds_the_workspace_until_the_known_group_exits": "passed",
+      "terminal::tests::leaving_the_view_does_not_end_the_process_and_coming_back_reads_the_same_instance_and_output": "passed",
+      "terminal::tests::quit::a_terminal_start_waiting_for_handshake_cannot_cross_quit_confirmation": "passed",
+      "terminal::tests::finite_restart_keeps_waiting_for_a_result_within_the_collection_budget": "passed",
+      "terminal::tests::quit::canceling_quit_does_not_resurrect_a_terminal_start_from_the_old_admission": "passed",
+      "terminal::tests::finite_session_members_keep_collection_pending_until_the_last_job_exits_naturally": "passed",
+      "terminal::tests::the_service_state_follows_the_instances_real_end_before_any_check": "passed",
+      "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace": "passed",
+      "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace": "passed",
+      "terminal::tests::when_its_supervisor_disappears_the_instance_is_lost_and_its_group_is_collected_by_the_host": "passed",
+      "terminal::tests::widening_each_independent_grant_dimension_requires_a_restart": "passed",
+      "terminal::tests::when_control_of_a_ready_server_is_lost_its_state_is_unconfirmed": "passed",
+      "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements": "passed",
+      "terminal::tests::what_a_run_instance_holds_is_kept_until_its_collection_is_confirmed": "passed"
+    },
+    "productHead": "aca3edff6cea09cf51a3705742b3c4535b68e74f",
+    "productTree": "287fe3de43273b665f5a538f34a049965dc86668",
+    "productInputs": 201,
+    "instrumentationInput": {
+      "path": ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/scripts/coverage-rustc.py",
+      "sha256": "e66d8e22dcce57b5218ec6a557f18bc47272b0bdb879bd9b9667b42789598153"
+    },
+    "recordedBinary": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-82719261da4b7c6f",
+      "sha256": "7169a42cc58e3631a1ed70906bdce3cf7d5974ed8bdbf159fdea59777e348c50"
+    },
+    "lcovSha256": "d1efa64b663b9e545c021416beb11004125b5091837c2e77ed5370a7af4771e6",
+    "lcovSources": [
+      "apps/desktop/src-tauri/src/main.rs",
+      "apps/desktop/src-tauri/src/run_manager.rs",
+      "apps/desktop/src-tauri/src/run_manager/services.rs",
+      "apps/desktop/src-tauri/src/store/terminals.rs",
+      "apps/desktop/src-tauri/src/terminal.rs"
+    ],
+    "changedFunctionCrap": {
+      "durio_desktop::run_manager::services::RunManager::run_service_tool": 8.1,
+      "durio_desktop::run_manager::services::RunManager::dispatch_control": 7.3,
+      "durio_desktop::terminal::Terminals::settled": 7.1,
+      "durio_desktop::terminal::Terminals::claim": 7.0,
+      "durio_desktop::terminal::Terminals::launch": 7.0,
+      "durio_desktop::terminal::Terminals::prepare": 7.0,
+      "durio_desktop::terminal::Terminals::registered_root": 6.2,
+      "durio_desktop::run_manager::services::RunManager::answer_instance": 6.0,
+      "durio_desktop::terminal::Terminals::begin": 6.0,
+      "durio_desktop::terminal::Terminals::record_user_terminal": 6.0,
+      "durio_desktop::run_manager::services::stop_status": 5.1,
+      "durio_desktop::run_manager::RunManager::remove_workspace_rule": 5.0,
+      "durio_desktop::terminal::Terminals::restart": 5.0,
+      "durio_desktop::terminal::Terminals::start": 5.0,
+      "durio_desktop::run_manager::services::control_answer": 4.0,
+      "durio_desktop::store::terminals::CoreStore::begin_terminal": 4.0,
+      "durio_desktop::terminal::Terminals::run_record": 4.0,
+      "durio_desktop::terminal::Terminals::spawn_follow": 4.0,
+      "durio_desktop::terminal::Terminals::stop_target": 4.0,
+      "durio_desktop::terminal::Terminals::with_live": 4.0,
+      "durio_desktop::terminal::Terminals::current_workspace_id": 3.0,
+      "durio_desktop::terminal::Terminals::hold_next_follow_for_test": 3.0,
+      "durio_desktop::terminal::Terminals::instance_record": 3.0,
+      "durio_desktop::terminal::Terminals::launch_for_run": 3.0,
+      "durio_desktop::terminal::Terminals::revoke_rule": 3.0,
+      "durio_desktop::terminal::Terminals::stop_live_checked": 3.0,
+      "durio_desktop::remove_workspace_rule": 2.0,
+      "durio_desktop::store::terminals::insert_instance": 2.0,
+      "durio_desktop::terminal::wait_for_end": 2.0,
+      "durio_desktop::terminal::Terminals::instance_view": 2.0,
+      "durio_desktop::terminal::Terminals::noted": 2.0,
+      "durio_desktop::terminal::Terminals::observe_agent_stop": 2.0,
+      "durio_desktop::terminal::Terminals::run_instance": 2.0,
+      "durio_desktop::terminal::Terminals::run_stop_outcome": 2.0,
+      "durio_desktop::terminal::Terminals::stop_dependent": 2.0,
+      "durio_desktop::store::terminals::CoreStore::add_terminal_instance": 1.0,
+      "durio_desktop::store::terminals::CoreStore::restart_terminal_instance": 1.0,
+      "durio_desktop::terminal::Terminals::announce_stop": 1.0,
+      "durio_desktop::terminal::Terminals::new": 1.0,
+      "durio_desktop::terminal::Terminals::request_run_stop": 1.0,
+      "durio_desktop::terminal::Terminals::stop_live": 1.0,
+      "durio_desktop::terminal::Terminals::stop_selected": 1.0
+    },
+    "dryerExistingMatches": [
+      {
+        "path": "apps/desktop/src-tauri/src/main.rs",
+        "first": 338,
+        "last": 341
+      },
+      {
+        "path": "apps/desktop/src-tauri/src/main.rs",
+        "first": 363,
+        "last": 366
+      }
+    ]
+  },
+  "fullHook": {
+    "status": {
+      "status": "PASS",
+      "documents": {
+        "status": "SKIP",
+        "checked": [],
+        "failed": [],
+        "excluded": []
+      },
+      "checks": "pnpm check",
+      "exitCode": 0
+    },
+    "exitCode": 0,
+    "outputSha256": "f208644b239823e46f042baeadde9f6f4473b28a434c8b1f84e401cfd3568fb8",
+    "node": {
+      "desktop": 402,
+      "gateway": 48,
+      "fixtures": 130
+    },
+    "rust": {
+      "passed": 1008,
+      "failed": 0,
+      "ignored": 25,
+      "desktopPassed": 876,
+      "desktopIgnored": 21
+    },
+    "recordedBinaries": {
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-b959a74dbc7cfee6": "046cfecc59f61f682fa38750e911e6570835203e71a83092418c95c480ddebe4",
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_platform-029c99aff9355ea0": "457f50184f2cd99e0b2a1379d2159e76cbf01eca9d4556877d5256881531810a",
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_protocol-d532fa740922ca73": "75a32e5a9a508dae2b21fa6d169d3e9a1f70a9742673bb61eb45e66e3fbf1c63",
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_supervisor-285ca82f5064678d": "ded4862a6335c177a5dcc9efc26f871ff6cef9d842545e51ff3f25c3b9424915",
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_supervisor-6f7ce75ea6db846d": "98152efddcd3cee8329a51d99e7d0e0ac5677f31646bb135e9faaf1e4c7be55c",
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/gen_ts-535323bd44f07aee": "c0b5c73ac9364730a267fa23bbc4104f95511c7f910e5683f03e65d22564ddc1"
+    },
+    "stagedTree": "287fe3de43273b665f5a538f34a049965dc86668",
+    "testExecutablesReadDuringMerge": false
+  },
+  "wip": {
+    "base": "9be731f64c6a071ef3530f75191894a29190d11c",
+    "sourceFfReceiptSha256": "ad59b4cb546217dd338e66215b24fe5a9977f0a28a8fb9cfb2626f2398e9a255",
+    "sourceThreeWayReceiptSha256": "fe04466d882afacfef1956be5adfa7b32aa5f0839052a59a86a5d3bb89abc9dd",
+    "originalTree": "6af17f0faccc70887969226512b3f31b39416605",
+    "refinedTree": "492f36e83307180df7e0858f6cf8544746575047",
+    "reversedTree": "a023ce9872820fa1de0a9afb8cb6c99537a4bf52",
+    "threeWayTree": "287fe3de43273b665f5a538f34a049965dc86668",
+    "originalPatch": {
+      "base": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "tracked": [
+        "apps/desktop/src-tauri/src/main.rs",
+        "apps/desktop/src-tauri/src/run_manager.rs",
+        "apps/desktop/src-tauri/src/run_manager/services.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/jobs.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/task_joins.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/stop.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs",
+        "apps/desktop/src-tauri/src/store/terminals.rs",
+        "apps/desktop/src-tauri/src/terminal.rs",
+        "apps/desktop/src-tauri/src/terminal/tests.rs"
+      ],
+      "patch": "raw/product-on-9be.patch",
+      "patchSha256": "193b5c108f91ecdf2773941730082f9a2822ff4a6dd79fe11ff006a76762b31c",
+      "newFiles": [
+        {
+          "path": "apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs",
+          "snapshot": "raw/wip-new-files/run_manager-review_boundaries.rs.snapshot",
+          "mode": "0644",
+          "sha256": "3fb717418cc2e05c50a8fa283a31ad6f6882dd31f6aeb36b12223edc86d82bda"
+        },
+        {
+          "path": "apps/desktop/src-tauri/src/terminal/tests/review_boundaries.rs",
+          "snapshot": "raw/wip-new-files/terminal-review_boundaries.rs.snapshot",
+          "mode": "0644",
+          "sha256": "e98760407c028b0c3259c8a3b183bf1ffe0c140cefeb666b5fff44f1214bea44"
+        }
+      ]
+    },
+    "refinement": {
+      "base": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "changesSinceGreen": [
+        "apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs"
+      ],
+      "snapshot": "raw/wip-new-files/run_manager-review_boundaries.rs.refined.snapshot",
+      "mode": "0644",
+      "sha256": "e6d31a2c3548a8138819deacb4b62083b07f2781aad05af9f1c73f9fae5d8f3c",
+      "patch": "raw/product-on-9be-refined.patch",
+      "patchSha256": "7ede9482106fdc5ecfc3c56f3ee04efacfbe0b82a7a7063cbb49d6f47e1d931b"
+    }
+  },
+  "canonicalMutations": {
+    "current-workspace-at-launch": {
+      "sha256": "7c5242dae881f2030a2ab57ca43fc1b1d20f369bccc5ed8fbcb36bf2a6c19f66",
+      "artifacts": {
+        "plan.json": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+        "stdout.txt": "b7d445673cf4a3857a2131c0091cb905648f9d6ba617edebeb0dafd67fc7f5bf",
+        "stderr.txt": "436f280277e21a6bbcb59ce89048bff8114eb68dc35210678fe2cec4d89d698f"
+      },
+      "gitHead": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "stableInputs": 200,
+      "results": [
+        9,
+        2,
+        0
+      ],
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded": "passed",
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin": "passed",
+        "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command": "passed",
+        "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop": "passed",
+        "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost": "passed",
+        "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving": "passed",
+        "run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff": "passed",
+        "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable": "passed",
+        "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace": "failed",
+        "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace": "failed",
+        "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements": "passed"
+      },
+      "comparedReceiptSha256": "5af7e2132cfb90fe096a23bd8152088cbfaccdbcea8378ad68f1bff5c6b3097b",
+      "mutationPatchSha256": "fe5a42c95bd119221201eee24852d084d064e46855912483becce23ee6266339",
+      "mutationTree": "4806d475219f896fb7c46a4d0a95473c4fa790c8",
+      "reconstructedRestoreTree": "6af17f0faccc70887969226512b3f31b39416605",
+      "changedInputs": [
+        "apps/desktop/src-tauri/src/terminal.rs"
+      ],
+      "killedBy": [
+        "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace",
+        "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace"
+      ],
+      "failureContains": [
+        "terminal dispatch switched away from its original Workspace"
+      ],
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "ce6654e80654fb8b09a6e1a7b2a86f0a6a6b9540019144cf057ecc5dbabe3b64",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "exit-is-enough-to-stop": {
+      "sha256": "13f37a192f89baea0b86c7614e8db9ece4947622b4ea45014b155a11522f510f",
+      "artifacts": {
+        "plan.json": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+        "stdout.txt": "6f27f4c129a017b8890f102e2047692b00695003d74ff47b9c4edf24fe258e69",
+        "stderr.txt": "222bdbbde40893411fffe8b5589d697052bdcaf3e12d27f68d0ee6091619c1f3"
+      },
+      "gitHead": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "stableInputs": 200,
+      "results": [
+        10,
+        1,
+        0
+      ],
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded": "passed",
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin": "passed",
+        "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command": "passed",
+        "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop": "failed",
+        "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost": "passed",
+        "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving": "passed",
+        "run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff": "passed",
+        "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable": "passed",
+        "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace": "passed",
+        "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace": "passed",
+        "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements": "passed"
+      },
+      "comparedReceiptSha256": "3052b03c358b015ecae2c7616cf299ceb078352c24e4dd14a4daa81876b667e7",
+      "mutationPatchSha256": "89d81170a470fd0831186876d6d1f915e1613f502b34dd49a5ca12fefff42d49",
+      "mutationTree": "ef61605f771dab7df830021059ffe13ce4a3ea0d",
+      "reconstructedRestoreTree": "6af17f0faccc70887969226512b3f31b39416605",
+      "changedInputs": [
+        "apps/desktop/src-tauri/src/run_manager/services.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop"
+      ],
+      "failureContains": [
+        "Stop falsely reported success for a reported exit with pending collection"
+      ],
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "bd6481a09ff0e4c3c6e5e18d55d6dad1f09dfc59116c01413a36822b46c838bb",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "no-restart-cas": {
+      "sha256": "53b7dbe4c450cb7ba176a543180249dc27bc07870cef6bdb2341beab5d8c1d4b",
+      "artifacts": {
+        "plan.json": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+        "stdout.txt": "3fde9037b281630971d3a1dd81c0ec6adf6a3bb3d94d0f2c224c7fa3260aaa62",
+        "stderr.txt": "443fde583eef6dabc4c61e8371ba8caad34bc711e4680b94df1b1e6cf17f44c9"
+      },
+      "gitHead": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "stableInputs": 200,
+      "results": [
+        10,
+        1,
+        0
+      ],
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded": "passed",
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin": "passed",
+        "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command": "passed",
+        "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop": "passed",
+        "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost": "passed",
+        "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving": "passed",
+        "run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff": "passed",
+        "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable": "passed",
+        "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace": "passed",
+        "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace": "passed",
+        "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements": "failed"
+      },
+      "comparedReceiptSha256": "b2169f055a90dbc120e16dacf5d084404e9366a762e0035f1d713c70141c15d5",
+      "mutationPatchSha256": "9b01ec07a8ff4c4a4873bff87f1a7dd6f32cac2acee50a0944cd2003818f21ce",
+      "mutationTree": "1dfcb101f828e98ecdca2816cc47cb6abd0aa4c1",
+      "reconstructedRestoreTree": "6af17f0faccc70887969226512b3f31b39416605",
+      "changedInputs": [
+        "apps/desktop/src-tauri/src/store/terminals.rs"
+      ],
+      "killedBy": [
+        "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements"
+      ],
+      "failureContains": [
+        "two restarts of the same old instance launched more than one replacement"
+      ],
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "7d52c906fcbf2c6ba8335360d758afdb40ed868c0d6627598d7024a4639308f2",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "stale-rule-snapshot": {
+      "sha256": "2f3e96a1c15ca86b5e397f162c1f532a3757a2df7c237fb3fd67d5ec17f840da",
+      "artifacts": {
+        "plan.json": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+        "stdout.txt": "394b37fe7f05e5d7b0fc0559834361a77cad02c50f34028c9115e4d1ac0d696c",
+        "stderr.txt": "da8b5a7dab3ad362359f25a180b448b767f329b505572edd7ebf0b213dc4d274"
+      },
+      "gitHead": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "stableInputs": 200,
+      "results": [
+        10,
+        1,
+        0
+      ],
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded": "passed",
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin": "passed",
+        "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command": "failed",
+        "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop": "passed",
+        "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost": "passed",
+        "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving": "passed",
+        "run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff": "passed",
+        "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable": "passed",
+        "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace": "passed",
+        "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace": "passed",
+        "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements": "passed"
+      },
+      "comparedReceiptSha256": "40dec39539d71997c3ddcbf03bcf4e3d02772a453de30612315f689486d551b9",
+      "mutationPatchSha256": "0ec69fca6ff6cde18b2536d3d3d7ca582ff2163a7f60f20a5658678495b9f571",
+      "mutationTree": "e7688ba32f0c1ed6e17b68766316496ceefe4342",
+      "reconstructedRestoreTree": "6af17f0faccc70887969226512b3f31b39416605",
+      "changedInputs": [
+        "apps/desktop/src-tauri/src/terminal.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command"
+      ],
+      "failureContains": [
+        "a terminal handed over a removed grant"
+      ],
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "f0e75b7d2ffcabc32d462851f8a1d38a06bc94c440a7401d4ab871a82b74299c",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "stdin-after-revocation": {
+      "sha256": "a937336c7be773544de6e14cfbf1f07930cafa595de7e77408b28712008d59d7",
+      "artifacts": {
+        "plan.json": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+        "stdout.txt": "1d42d93faba61aae9e57f8322da5e455f58c6d635a57d34595c7d8a94b0090fc",
+        "stderr.txt": "94e7700cd3207a8b392e946fdb5c18d90adefc5c1ac7d9497bbf0783c1de72d9"
+      },
+      "gitHead": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "stableInputs": 200,
+      "results": [
+        9,
+        2,
+        0
+      ],
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded": "failed",
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin": "failed",
+        "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command": "passed",
+        "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop": "passed",
+        "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost": "passed",
+        "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving": "passed",
+        "run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff": "passed",
+        "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable": "passed",
+        "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace": "passed",
+        "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace": "passed",
+        "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements": "passed"
+      },
+      "comparedReceiptSha256": "37bea81bf461d0c795022b6a9fa1dbdb9494c6a52660527e6ae2c0b8136460b4",
+      "mutationPatchSha256": "5a3dd3cd35076d23d0996043b770cffc1d7deafc11fc9e9f5404d0e76cd4989e",
+      "mutationTree": "09c2431786c3f8e7d2f3e2817345edce7790b4d7",
+      "reconstructedRestoreTree": "6af17f0faccc70887969226512b3f31b39416605",
+      "changedInputs": [
+        "apps/desktop/src-tauri/src/terminal.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin",
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded"
+      ],
+      "failureContains": [
+        "new stdin crossed a terminal rule revocation"
+      ],
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "8b9d63777809d7973e7dd25dc06078268be77af7356be9ab0c72880ac53f9147",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "stop-ignores-owner": {
+      "sha256": "df1ccbd404e674052591985ec6a9c1d2e783741508b5f84831ebf5cb4c092d6f",
+      "artifacts": {
+        "plan.json": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+        "stdout.txt": "fb2b47be5ba616dcb51f985d0cfaa4f05d204c7c7c472164aac3e9c01ed36e11",
+        "stderr.txt": "8890ef9807e2bfd0cc01095f26c6c6348bef174869d1c2d2dc14525eba099c6c"
+      },
+      "gitHead": "9be731f64c6a071ef3530f75191894a29190d11c",
+      "stableInputs": 200,
+      "results": [
+        10,
+        1,
+        0
+      ],
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded": "passed",
+        "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin": "passed",
+        "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command": "passed",
+        "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop": "passed",
+        "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost": "passed",
+        "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving": "failed",
+        "run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff": "passed",
+        "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable": "passed",
+        "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace": "passed",
+        "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace": "passed",
+        "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements": "passed"
+      },
+      "comparedReceiptSha256": "bcbe9be32c291b3150a613eaab1ed4e10c2b97441797394be5737cd1945b7787",
+      "mutationPatchSha256": "c1499ade237d4ef17c94b7ff8409d414ff3171213320ead13f3ba1d09467e169",
+      "mutationTree": "7a184e263dec4b775159c00be27329ff21d4c445",
+      "reconstructedRestoreTree": "6af17f0faccc70887969226512b3f31b39416605",
+      "changedInputs": [
+        "apps/desktop/src-tauri/src/terminal.rs"
+      ],
+      "killedBy": [
+        "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving"
+      ],
+      "failureContains": [
+        "old Agent Stop controlled the already kept Job"
+      ],
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "36385db404bdefc9b7021d174b6e87e15dacd2273c8f7423914acfe6c584d2a1",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    }
+  },
+  "automaticMutations": {
+    "first/run.H8C0tt": {
+      "site": "baseline",
+      "classification": "PASS",
+      "runExitCode": 0,
+      "totals": [
+        11,
+        0,
+        0
+      ],
+      "sourceSha256": {
+        "apps/desktop/src-tauri/src/terminal.rs": "cf087360590addec0a68610a90be62a1aa36753aa8f8d116b1646437b1a1b35b",
+        "apps/desktop/src-tauri/src/store/terminals.rs": "92b52b1d39b9204c337450ba3a4b8462ca8c06a96eb55b40a5ce6d21a36a3003"
+      },
+      "outputSha256": "c254106bf537a954e3ee173c58fd8bb0e6c9fc2a29c9020584b8e46a0d334b19",
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "9f686a40fb531f34b33ecd34a31904f4a3990cfd4ac57fbee9c266ad7840a521",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "first/run.WbbZ7Y": {
+      "site": "store/terminals.rs:327 == -> !=",
+      "classification": "business failure",
+      "runExitCode": 101,
+      "totals": [
+        9,
+        2,
+        0
+      ],
+      "sourceSha256": {
+        "apps/desktop/src-tauri/src/terminal.rs": "cf087360590addec0a68610a90be62a1aa36753aa8f8d116b1646437b1a1b35b",
+        "apps/desktop/src-tauri/src/store/terminals.rs": "5317e714daa95537b1a7f5e1b5ecabca8b46b71c22ec51eed7dc0ad8118f4bcb"
+      },
+      "outputSha256": "7a88016a5c36fc7810283721629ff65b369517f8112cc61b2f40091db0b06b0b",
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "f4e5c3a104afc9c2d3870e6f2cb46f6dd6701acf9db3449e399bf5f1dbabbef8",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "first/run.c7Oz1D": {
+      "site": "terminal.rs:420 delete !",
+      "classification": "business failure",
+      "runExitCode": 101,
+      "totals": [
+        9,
+        2,
+        0
+      ],
+      "sourceSha256": {
+        "apps/desktop/src-tauri/src/terminal.rs": "3f85e8d3d1a0d1cb05eba05cd62fd2976cc4bdae5b68f062e1fd0dd9f8e718f2",
+        "apps/desktop/src-tauri/src/store/terminals.rs": "92b52b1d39b9204c337450ba3a4b8462ca8c06a96eb55b40a5ce6d21a36a3003"
+      },
+      "outputSha256": "cde62fc0280f9f3caf1b1840674e4b9e56f8fc767fb2f39292fc0725f20c54d6",
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "bc61abe75db81fc8a84e2b48a75e87a12baf37b3806c8eb3f5a2d2f86dc14302",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "first/run.iT8imR": {
+      "site": "terminal.rs:528 == -> !=",
+      "classification": "INVALID fixture lookup",
+      "runExitCode": 101,
+      "totals": [
+        6,
+        5,
+        0
+      ],
+      "sourceSha256": {
+        "apps/desktop/src-tauri/src/terminal.rs": "056c0b8b7e8aaedb5c71dec615dffaec4a015a4aaa6a0198c1e75cb2a36509fc",
+        "apps/desktop/src-tauri/src/store/terminals.rs": "92b52b1d39b9204c337450ba3a4b8462ca8c06a96eb55b40a5ce6d21a36a3003"
+      },
+      "outputSha256": "4f965d408a3e1888aaa9f96cad7e243cc3e38b6d8035c718134b7b2dab411eaa",
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "4e2624b56d780622b7304ba91ca5f17f8ff51b729ac8f2a9aea690f986109ae1",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "first/run.yWeC5i": {
+      "site": "store/terminals.rs:327 1 -> 0",
+      "classification": "business failure",
+      "runExitCode": 101,
+      "totals": [
+        9,
+        2,
+        0
+      ],
+      "sourceSha256": {
+        "apps/desktop/src-tauri/src/terminal.rs": "cf087360590addec0a68610a90be62a1aa36753aa8f8d116b1646437b1a1b35b",
+        "apps/desktop/src-tauri/src/store/terminals.rs": "8d27bcafcc1b2a36cfad881eb4674525600fecc1b65d91733f3aef683270c13f"
+      },
+      "outputSha256": "e73d588b98cafb9f8b7125de1ab8cf1f0f491e4050f7b911b3d2d221c1fe311f",
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "0ab2df97867538396be7a5a843652ded8882e3627cda15783fa04893244d116f",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "ownerRecheck/run.2e9y6W": {
+      "site": "baseline",
+      "classification": "PASS",
+      "runExitCode": 0,
+      "totals": [
+        1,
+        0,
+        0
+      ],
+      "sourceSha256": {
+        "apps/desktop/src-tauri/src/terminal.rs": "cf087360590addec0a68610a90be62a1aa36753aa8f8d116b1646437b1a1b35b",
+        "apps/desktop/src-tauri/src/store/terminals.rs": "92b52b1d39b9204c337450ba3a4b8462ca8c06a96eb55b40a5ce6d21a36a3003"
+      },
+      "outputSha256": "acf6592cf982adabe7ed9679b6c28bc3e18a8878dbbb3719a5f661c06eaf8854",
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "394fc462703066725297160c3a0da44ad5d5d49bae88f4d39bd4719c34e2288e",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    },
+    "ownerRecheck/run.DfZrpF": {
+      "site": "terminal.rs:528 == -> !=",
+      "classification": "business failure",
+      "runExitCode": 101,
+      "totals": [
+        0,
+        1,
+        0
+      ],
+      "sourceSha256": {
+        "apps/desktop/src-tauri/src/terminal.rs": "056c0b8b7e8aaedb5c71dec615dffaec4a015a4aaa6a0198c1e75cb2a36509fc",
+        "apps/desktop/src-tauri/src/store/terminals.rs": "92b52b1d39b9204c337450ba3a4b8462ca8c06a96eb55b40a5ce6d21a36a3003"
+      },
+      "outputSha256": "4749408d9b4365ce6b03507a886c85f4cd3c1c12a4ba4c18c4b4db0acb1a3941",
+      "recordedBinaries": {
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a": "e1890fc6603b8b04d46ecab7dce5a41edb9241b3241b4f2de8670b87a0bbcc60",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor": "051d7913846ee8c110b56d48a9305d984e82c6a4adadc5a1c1518c68e5fa5b09"
+      }
+    }
+  },
+  "mutationReuseBoundToProductSha256": {
+    "apps/desktop/src-tauri/src/terminal.rs": "cf087360590addec0a68610a90be62a1aa36753aa8f8d116b1646437b1a1b35b",
+    "apps/desktop/src-tauri/src/store/terminals.rs": "92b52b1d39b9204c337450ba3a4b8462ca8c06a96eb55b40a5ce6d21a36a3003",
+    "apps/desktop/src-tauri/src/run_manager/services.rs": "6eb5007b37a615f399cd977c71c4dbd57c023fe605a8ede594c60454a17938a6"
+  },
+  "files": {
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/LOG.md": {
+      "gitMode": "100644",
+      "gitBlob": "f315d831d9c555b19b582a90db33dc79074645d8",
+      "sha256": "276c08b50e12e60b98f95324921f9fd11e63cbd224074fb33a9a3f8989d002e1",
+      "byteLength": 6373,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/RESULT.md": {
+      "gitMode": "100644",
+      "gitBlob": "3d840b05334bffb6aa09403cd296325ee5d197cf",
+      "sha256": "827afdd305d8f1ccb4c1fcdb7d6f3f2f5188c86ca84ee0f5573308e866bbecdd",
+      "byteLength": 3647,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/coverage-plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "486555306625cae6797b5492a68f2373bfef120f",
+      "sha256": "c4c36dc4859b9c027ab432ca6eae397779faf01834c7bc787743851aa5e42ec9",
+      "byteLength": 4048,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/green-plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "879b7ffffa662dc4c2c32cfe2bad860f134ef913",
+      "sha256": "3a80c40e1252b6321f51f6a702fbc6103f190ac64091c91fe89343ac1f05703e",
+      "byteLength": 2287,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/mutant-plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "cb582d02ea0f2836eab4835c051b11dd1e6b5a62",
+      "sha256": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+      "byteLength": 2288,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage-environment.txt": {
+      "gitMode": "100644",
+      "gitBlob": "ae572b9032de78f45db98e3cb55906b5d4a6bdb9",
+      "sha256": "63e4e3e2df6f4c52b3ce5a614c9a7043f52f77e5f98bd711d76b6a022a9d61de",
+      "byteLength": 571,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage-export.json": {
+      "gitMode": "100644",
+      "gitBlob": "4b5fef21b50db1f6d4419e63076f617d9001b032",
+      "sha256": "353a9e76aa8725745d4e8e6c506e101a9379efee819d5cac31c4377f10392748",
+      "byteLength": 1454,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage-export.stderr.txt": {
+      "gitMode": "100644",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byteLength": 0,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage.lcov.info": {
+      "gitMode": "100644",
+      "gitBlob": "96b8cf720fee73be58dfd5902bae26e6e942041c",
+      "sha256": "d1efa64b663b9e545c021416beb11004125b5091837c2e77ed5370a7af4771e6",
+      "byteLength": 215073,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage.runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "d223a4962f387e2fb81f8b976c19daf6f273e3df",
+      "sha256": "446f1a6d5243601be85eccfa61439783fbd4dfc6edcbc121bcc8449c83f3117c",
+      "byteLength": 567,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage/plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "486555306625cae6797b5492a68f2373bfef120f",
+      "sha256": "c4c36dc4859b9c027ab432ca6eae397779faf01834c7bc787743851aa5e42ec9",
+      "byteLength": 4048,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage/receipt.json": {
+      "gitMode": "100644",
+      "gitBlob": "212098401c28cd4c7e3b533517d69b2006291b3e",
+      "sha256": "9ac9261e19e04f2c986f8fdc84c6eac68d8db8b4d813457663b1c43cd723aa33",
+      "byteLength": 63903,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage/stderr.txt": {
+      "gitMode": "100644",
+      "gitBlob": "dbe54b3653a800f99c96cba741e88d7ee153cc3c",
+      "sha256": "4dd4bee7c7faca7912abb03e5374019e9078ea163cdaf3c7942a13916212696f",
+      "byteLength": 748,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage/stdout.txt": {
+      "gitMode": "100644",
+      "gitBlob": "4150f975494045872496fe2e675ad33428ff7140",
+      "sha256": "2c32a5f4c3923cdd94e3104c7a672d8353e298499c908a9138a7fd1de47aa027",
+      "byteLength": 9431,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/crapper-changed.txt": {
+      "gitMode": "100644",
+      "gitBlob": "5d589ce81e1623e5882cac1eecaa29ceea846cb3",
+      "sha256": "e39d3fae2aa7163f9e00fa049477732877354f6dd44ad39cc294e49c7a27607b",
+      "byteLength": 2315,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/crapper-complexity-v2.txt": {
+      "gitMode": "100644",
+      "gitBlob": "b9fa39b5c283884b9aad2fb56ded4c8187b1d4f7",
+      "sha256": "2fdba611014106c2663072fb262bf04c336fca372c1a7601b023e9e764ef5bf3",
+      "byteLength": 40262,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/crapper-complexity.txt": {
+      "gitMode": "100644",
+      "gitBlob": "0662e27fbaf4f6084f6b3965a2f6d5f3ef10ee79",
+      "sha256": "75f61b2c5514f8c19f7082cd579b5fdef9dd171a7d80a129751a11fc8ef6370b",
+      "byteLength": 40262,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/crapper-coverage.txt": {
+      "gitMode": "100644",
+      "gitBlob": "24565dcf80e46b38abce50a0ac6aefcc2edfc254",
+      "sha256": "3bb01fea853546e3f4c3fdf022dcc0eac204ab4034f9bc320e6023921ed3516b",
+      "byteLength": 40262,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/dryer-0.8-v2.txt": {
+      "gitMode": "100644",
+      "gitBlob": "17d46c11ab82d0ad7c6414f982e95227cca28a62",
+      "sha256": "4258da4c137d24b19c2d663f525ed921b7243c92555aea8c21c3e4bc44e9bf22",
+      "byteLength": 204,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/dryer-0.8.txt": {
+      "gitMode": "100644",
+      "gitBlob": "86da6ce030974ef70a64ea2efdff157e5cc4b19a",
+      "sha256": "cb4c626468db4fc933912599248b5573da129b305271de8fcc766f99b24da28b",
+      "byteLength": 324,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/dryer-final-0.8.txt": {
+      "gitMode": "100644",
+      "gitBlob": "9c8cf26260d11eede3f1427ccd0a94074370d88e",
+      "sha256": "e1a603a07732616a299ba3b986d8ec405723d2fdc81dc9228be150a09ea492ab",
+      "byteLength": 204,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/ff-integration.txt": {
+      "gitMode": "100644",
+      "gitBlob": "3d6db92632c38ec3e13a12588dc24d2d5b0bfb2c",
+      "sha256": "ad59b4cb546217dd338e66215b24fe5a9977f0a28a8fb9cfb2626f2398e9a255",
+      "byteLength": 41,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-hook-binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "a276d7f61ba7c788c93962d483bb69e3be600b4b",
+      "sha256": "3afb23f35b6f443369283ba798ab09b73c22933373aedab65b8df320ee041b0f",
+      "byteLength": 1207,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-hook-environment.txt": {
+      "gitMode": "100644",
+      "gitBlob": "d534209cfeb212815782c2ee7a13e9efdc057328",
+      "sha256": "99c869510b5aaf7024b3fe9122afdd140cc6dbbac0ef036093117485646c8251",
+      "byteLength": 343,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-hook-exit.txt": {
+      "gitMode": "100644",
+      "gitBlob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "byteLength": 2,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-hook-index.txt": {
+      "gitMode": "100644",
+      "gitBlob": "c451eb6dac9c97f37bdf6762cf8d1335d1ec585e",
+      "sha256": "52a6d11426f8b08ad9edc2d7c191cd37cac4171719f9f092f7288ed3268dba89",
+      "byteLength": 711,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-hook.txt": {
+      "gitMode": "100644",
+      "gitBlob": "5fd99b90ac7fddc31dadb0becfa700966269538a",
+      "sha256": "f208644b239823e46f042baeadde9f6f4473b28a434c8b1f84e401cfd3568fb8",
+      "byteLength": 187561,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-process-audit.stdout": {
+      "gitMode": "100644",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byteLength": 0,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-target-lsof.stderr": {
+      "gitMode": "100644",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byteLength": 0,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-target-lsof.stdout": {
+      "gitMode": "100644",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byteLength": 0,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-temp-cleanup.json": {
+      "gitMode": "100644",
+      "gitBlob": "7ef92f1da8d5737d465c21cf37390ccbe8f03bee",
+      "sha256": "2b7786a366f1686d6687e823d2bf25fba52d7325c836dfe2cf744292887077a4",
+      "byteLength": 2997,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-temp-lsof.stderr": {
+      "gitMode": "100644",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byteLength": 0,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/full-temp-lsof.stdout": {
+      "gitMode": "100644",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byteLength": 0,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green-binary-sha256.txt": {
+      "gitMode": "100644",
+      "gitBlob": "fbbe4d7b95b956b3364f95d85cc3f64256614c06",
+      "sha256": "dfc5151ab755159743e5377d13f4d00c3a4d7443a745db9a1563e7028af7c93d",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green-environment.txt": {
+      "gitMode": "100644",
+      "gitBlob": "e49c51a8850245319f965e6e8fd15fcea4217dc2",
+      "sha256": "393e8873f70c3e857617ea109f1210df4f7f06ee29702381155b82eb446678d3",
+      "byteLength": 272,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green-target-lsof.stderr": {
+      "gitMode": "100644",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byteLength": 0,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green-target-lsof.stdout": {
+      "gitMode": "100644",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byteLength": 0,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green.runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "d9a3d8f3c18dfe67def029a920e234d7421529fa",
+      "sha256": "7269b1c283f684a2c88669b6473bcc720910b14fe3324de0c5b48c74413e8ba6",
+      "byteLength": 418,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green/plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "879b7ffffa662dc4c2c32cfe2bad860f134ef913",
+      "sha256": "3a80c40e1252b6321f51f6a702fbc6103f190ac64091c91fe89343ac1f05703e",
+      "byteLength": 2287,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green/receipt.json": {
+      "gitMode": "100644",
+      "gitBlob": "b81747c50b22e73ce32200119a7277cb1503abe8",
+      "sha256": "67c73e20a94c32902e2cc2ef967b8074f34b3ebdcc33206867f8e350661c300e",
+      "byteLength": 53166,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green/stderr.txt": {
+      "gitMode": "100644",
+      "gitBlob": "1851e138dbb8b09d00b72913c3de229bddb1db8b",
+      "sha256": "860806025b7a6a75a25f6f5b7ec3a0b457fd9f0dc14d73d89f6a03094487515e",
+      "byteLength": 1112,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green/stdout.txt": {
+      "gitMode": "100644",
+      "gitBlob": "8449aab31f987617608c2df9a30d19f21de36237",
+      "sha256": "60f90ae9e49b70943c120f1211f1b6343ec34bd3fdc33c5b755dec9182540660",
+      "byteLength": 1450,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/issue-format.txt": {
+      "gitMode": "100644",
+      "gitBlob": "9de5e83d9a0c877413a72cf275f70d783c34c6ff",
+      "sha256": "cd2be9cfe9eaeb3f149c24ee838577b457524cf5b8bd99dbcd92b06e7923a1e1",
+      "byteLength": 224,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutation-combined-binding.json": {
+      "gitMode": "100644",
+      "gitBlob": "5d95429692dace77a37c6a3b3496f99b5c248e0a",
+      "sha256": "302752f7ec1425b3eaa321cd360ba0bb8ba08ddc92af096abd876a2ab55b776a",
+      "byteLength": 358,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations-environment.txt": {
+      "gitMode": "100644",
+      "gitBlob": "272313b44eff45aefdc611c33c2485d9e1b18760",
+      "sha256": "52e998cd7863eafcac14f0dd4d30205ebd805b34a82cf0d19dcda9a40a6985f0",
+      "byteLength": 205,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations-summary.txt": {
+      "gitMode": "100644",
+      "gitBlob": "ca650d0fa57e348e65283ae3d1fdd4df17fba059",
+      "sha256": "da3791e8caa68f532687351487a4632467c86de5a163e9f28f49881edabe49a3",
+      "byteLength": 362,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "fe3422658d159d3568f6fb91a2bc649a163f1ae2",
+      "sha256": "d794c10425cb1b3a638c48dd393b5ba231b905c97c04a546e0ba8eb3fb7510ec",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/compare.runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "a9c344dffcd79b29fa2b06111513695757d807e1",
+      "sha256": "fcb16297286e5e541ceeae6ec823358ab139d0981e9da60e35d0e10a5584f7ac",
+      "byteLength": 826,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/comparison.json": {
+      "gitMode": "100644",
+      "gitBlob": "43f35401f21fe3187b747f8a30937ee2895b3a52",
+      "sha256": "483215e9358ae2d5e59a733ab156674bd6d0bacfc8a75a6e27a2702c107c52f2",
+      "byteLength": 587,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/evidence/plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "cb582d02ea0f2836eab4835c051b11dd1e6b5a62",
+      "sha256": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+      "byteLength": 2288,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/evidence/receipt.json": {
+      "gitMode": "100644",
+      "gitBlob": "b69ee13882a5240df928831464aab149e16320a4",
+      "sha256": "7c5242dae881f2030a2ab57ca43fc1b1d20f369bccc5ed8fbcb36bf2a6c19f66",
+      "byteLength": 53176,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/evidence/stderr.txt": {
+      "gitMode": "100644",
+      "gitBlob": "2860c491362c25399450067a0064b84d2f845b58",
+      "sha256": "436f280277e21a6bbcb59ce89048bff8114eb68dc35210678fe2cec4d89d698f",
+      "byteLength": 932,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/evidence/stdout.txt": {
+      "gitMode": "100644",
+      "gitBlob": "55c5498332fd91fb15dd1127031aff88d2d7c22f",
+      "sha256": "b7d445673cf4a3857a2131c0091cb905648f9d6ba617edebeb0dafd67fc7f5bf",
+      "byteLength": 3387,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/report.json": {
+      "gitMode": "100644",
+      "gitBlob": "9c56f5452882ac682f4a9117b1e5c9adfbf65697",
+      "sha256": "5af7e2132cfb90fe096a23bd8152088cbfaccdbcea8378ad68f1bff5c6b3097b",
+      "byteLength": 1217,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/restored.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "df83547d67426c043e9328a6d19cceb0ce856fe2",
+      "sha256": "56ca8ccd4138538f3416386b732e03f1758717ad7d1f02e593013bc058954198",
+      "byteLength": 105,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "58ccdf04237e571ecbebd14e64defd4118f46412",
+      "sha256": "f6341aa218a213006b4d6e4e70fc2aefebb2fcdb08437ea53ba737960ebf18e2",
+      "byteLength": 648,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/source.diff": {
+      "gitMode": "100644",
+      "gitBlob": "b91517a38c11bd2796dda99f07fd65df1b603e0c",
+      "sha256": "fe5a42c95bd119221201eee24852d084d064e46855912483becce23ee6266339",
+      "byteLength": 655,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "5ecf97135a2ca3bd36030cb439cadaf2940259ff",
+      "sha256": "e3daba364215232365116000d60e86b3f3191ef6335afceb1cbcfb5e303463ad",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/compare.runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "c7104530c5ed70329eecdbfe3508d6d809fc5558",
+      "sha256": "93e3f8c80c1349de394716cfc1864f4e8d9bdf334f348c9754a630ad64eef9ea",
+      "byteLength": 811,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/comparison.json": {
+      "gitMode": "100644",
+      "gitBlob": "b59cde18deac22a5ab6e3a053df1ca6c5315ae49",
+      "sha256": "13f5755fa03a95d3df8bedaeb271c73274c4731f80df2eace3d4aea7f66e4c32",
+      "byteLength": 608,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence/plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "cb582d02ea0f2836eab4835c051b11dd1e6b5a62",
+      "sha256": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+      "byteLength": 2288,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence/receipt.json": {
+      "gitMode": "100644",
+      "gitBlob": "8f14e582fabe2e93e8b2be2c9d765690e9384bce",
+      "sha256": "13f37a192f89baea0b86c7614e8db9ece4947622b4ea45014b155a11522f510f",
+      "byteLength": 53176,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence/stderr.txt": {
+      "gitMode": "100644",
+      "gitBlob": "c69f1e70b4d4dc703d6371329edf607820a54562",
+      "sha256": "222bdbbde40893411fffe8b5589d697052bdcaf3e12d27f68d0ee6091619c1f3",
+      "byteLength": 448,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence/stdout.txt": {
+      "gitMode": "100644",
+      "gitBlob": "d4290f6e391690442968cadc5c0f56c527633366",
+      "sha256": "6f27f4c129a017b8890f102e2047692b00695003d74ff47b9c4edf24fe258e69",
+      "byteLength": 2972,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/report.json": {
+      "gitMode": "100644",
+      "gitBlob": "24a8ee9c81184b23caec594ccae72325d125eb8c",
+      "sha256": "3052b03c358b015ecae2c7616cf299ceb078352c24e4dd14a4daa81876b667e7",
+      "byteLength": 1137,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/restored.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "1b54d00078390d183452d882201c4c10d8a3c0d4",
+      "sha256": "08d8a5b3df9cd2a3e97c9370b6bf1228b3b5959c86da6194cab1c5a6b3771866",
+      "byteLength": 117,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "35c95812eabdd43ba6bead8141a58f7e6c4995a9",
+      "sha256": "a6bed1d911c62219fd176437c2c6c565d9162f4c3a697d391e4cf17b9c3f55a3",
+      "byteLength": 638,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/source.diff": {
+      "gitMode": "100644",
+      "gitBlob": "fb5551833c3ca7d67c4c5c9367c2ce49427b8ed7",
+      "sha256": "89d81170a470fd0831186876d6d1f915e1613f502b34dd49a5ca12fefff42d49",
+      "byteLength": 543,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "c98d80b88e76c57b8be27ba116fc53fe8f9e7be3",
+      "sha256": "9facf12cf32c5373f49be3c940eb08d9b437b230547617c5bdd3a4cdc6558fa6",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/compare.runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "5772c98e63e41d9d8cda84ddc34acf67040bbd64",
+      "sha256": "c02958e611601dd102ed05d081913d162967ac1162a7d67827a6ad0184ea5a46",
+      "byteLength": 787,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/comparison.json": {
+      "gitMode": "100644",
+      "gitBlob": "59dec2669d7a074c4961fd2e33232e4684c64ed7",
+      "sha256": "385b37c991a0933c41a0b85ee0e6b2c3e079a626768ff9fb4ce4dc6e3759b03f",
+      "byteLength": 594,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/evidence/plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "cb582d02ea0f2836eab4835c051b11dd1e6b5a62",
+      "sha256": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+      "byteLength": 2288,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/evidence/receipt.json": {
+      "gitMode": "100644",
+      "gitBlob": "205e8a450f4e30fbb4618562c9e23affaad319e2",
+      "sha256": "53b7dbe4c450cb7ba176a543180249dc27bc07870cef6bdb2341beab5d8c1d4b",
+      "byteLength": 53176,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/evidence/stderr.txt": {
+      "gitMode": "100644",
+      "gitBlob": "338e3ca0d8e48d4766868cf5ed106fa0e6654300",
+      "sha256": "443fde583eef6dabc4c61e8371ba8caad34bc711e4680b94df1b1e6cf17f44c9",
+      "byteLength": 448,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/evidence/stdout.txt": {
+      "gitMode": "100644",
+      "gitBlob": "d064505756dca5c0b2eda813e2e1ddb4f04e6882",
+      "sha256": "3fde9037b281630971d3a1dd81c0ec6adf6a3bb3d94d0f2c224c7fa3260aaa62",
+      "byteLength": 3701,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/report.json": {
+      "gitMode": "100644",
+      "gitBlob": "ed4fb079e9ded61ef9b697a49c0abee3884ec0bb",
+      "sha256": "b2169f055a90dbc120e16dacf5d084404e9366a762e0035f1d713c70141c15d5",
+      "byteLength": 1103,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/restored.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "914740bc5f72252fc4642a8834dcebe895816efe",
+      "sha256": "1414456d8d4e376f7ba04b2c762006b755dd419d9c3a3f3ad39882ca155c9552",
+      "byteLength": 112,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "291642c2dc423088840a069c530604266d504232",
+      "sha256": "c8e3e465ce13448cd392dfbb266a81111733bca26cfcefc3f34fc164871b21f6",
+      "byteLength": 622,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/source.diff": {
+      "gitMode": "100644",
+      "gitBlob": "dbfc649dc8a042903a2dc68ac39271609aca09be",
+      "sha256": "9b01ec07a8ff4c4a4873bff87f1a7dd6f32cac2acee50a0944cd2003818f21ce",
+      "byteLength": 561,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "011073f3141bbabf422dbb6f4a178bae9e079af3",
+      "sha256": "e357a8800bf11ccd59887bb22b2fd840d8f93fb46d3698926c1441c19a5892b5",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/compare.runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "22051b9fecf92307bd2b39cef32a7beb63778c27",
+      "sha256": "ee95c210e304aff386242e1703002267440245a1802e2fe7d736b39a9a938f54",
+      "byteLength": 802,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/comparison.json": {
+      "gitMode": "100644",
+      "gitBlob": "b6da3d55df4dfa67ea6ac7008625f66f2c75a979",
+      "sha256": "bfdff27a85a7e741da5c32b68a188c6ec4b90cd99269090b4d7e5905c9b4ff52",
+      "byteLength": 558,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/evidence/plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "cb582d02ea0f2836eab4835c051b11dd1e6b5a62",
+      "sha256": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+      "byteLength": 2288,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/evidence/receipt.json": {
+      "gitMode": "100644",
+      "gitBlob": "4acdcb114e03bfa21cbef65709cd86c704c92e8f",
+      "sha256": "2f3e96a1c15ca86b5e397f162c1f532a3757a2df7c237fb3fd67d5ec17f840da",
+      "byteLength": 53176,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/evidence/stderr.txt": {
+      "gitMode": "100644",
+      "gitBlob": "10d563a11c123a59e9ac71a96ec68831f1d86539",
+      "sha256": "da8b5a7dab3ad362359f25a180b448b767f329b505572edd7ebf0b213dc4d274",
+      "byteLength": 448,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/evidence/stdout.txt": {
+      "gitMode": "100644",
+      "gitBlob": "bbbd5388d0b4574cf15621b63217bb0e07121996",
+      "sha256": "394b37fe7f05e5d7b0fc0559834361a77cad02c50f34028c9115e4d1ac0d696c",
+      "byteLength": 3057,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/report.json": {
+      "gitMode": "100644",
+      "gitBlob": "d06442d4f92e54dc9ad0e37ae6227c8c97f2d194",
+      "sha256": "40dec39539d71997c3ddcbf03bcf4e3d02772a453de30612315f689486d551b9",
+      "byteLength": 1074,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/restored.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "df83547d67426c043e9328a6d19cceb0ce856fe2",
+      "sha256": "56ca8ccd4138538f3416386b732e03f1758717ad7d1f02e593013bc058954198",
+      "byteLength": 105,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "f0745218ff670175ecb03e5ddc3e6d9322b14cc2",
+      "sha256": "67d21413bd8af1dd8505eec49362e9389149c002c78e25eea24c80c6db235f78",
+      "byteLength": 632,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/source.diff": {
+      "gitMode": "100644",
+      "gitBlob": "04af64b61ff02980870105a4ca922357ac4e7e82",
+      "sha256": "0ec69fca6ff6cde18b2536d3d3d7ca582ff2163a7f60f20a5658678495b9f571",
+      "byteLength": 946,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "05936e21b5bfcfce55b4a58d44295b7d58a65885",
+      "sha256": "4df28bb06fb366cea5a80a4b592324230622030f9568ff967e5a973cce7b40d0",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/compare.runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "a33a93a67da8f8f4cd393c4b087521235c45529a",
+      "sha256": "63e8ff2994a26942a7f8e2384f00d008851859ac1b8767bb483227ee15a2adf6",
+      "byteLength": 811,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/comparison.json": {
+      "gitMode": "100644",
+      "gitBlob": "ead3f1ce5218dee5adb3b7ca8e31768657ef1fe9",
+      "sha256": "336e20282fde9bbccda4f4fd3ffd9852b871d1654d2f66420cae05061e4a166c",
+      "byteLength": 567,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/evidence/plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "cb582d02ea0f2836eab4835c051b11dd1e6b5a62",
+      "sha256": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+      "byteLength": 2288,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/evidence/receipt.json": {
+      "gitMode": "100644",
+      "gitBlob": "7255e129cd17640bae67e499d9e4a34f7feb089b",
+      "sha256": "a937336c7be773544de6e14cfbf1f07930cafa595de7e77408b28712008d59d7",
+      "byteLength": 53176,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/evidence/stderr.txt": {
+      "gitMode": "100644",
+      "gitBlob": "51ed6728790610ab83761b1d55668cafeae849d1",
+      "sha256": "94e7700cd3207a8b392e946fdb5c18d90adefc5c1ac7d9497bbf0783c1de72d9",
+      "byteLength": 448,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/evidence/stdout.txt": {
+      "gitMode": "100644",
+      "gitBlob": "25c88ae33badd70edbc58c7a1042389535ae313a",
+      "sha256": "1d42d93faba61aae9e57f8322da5e455f58c6d635a57d34595c7d8a94b0090fc",
+      "byteLength": 4524,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/report.json": {
+      "gitMode": "100644",
+      "gitBlob": "fcf26b50de70baa45318f0ebbb8c0bbafd014411",
+      "sha256": "37bea81bf461d0c795022b6a9fa1dbdb9494c6a52660527e6ae2c0b8136460b4",
+      "byteLength": 1216,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/restored.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "df83547d67426c043e9328a6d19cceb0ce856fe2",
+      "sha256": "56ca8ccd4138538f3416386b732e03f1758717ad7d1f02e593013bc058954198",
+      "byteLength": 105,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "ecddbc0eb3eb0553d22167d56f26f82d69c3984f",
+      "sha256": "5fa63f0e53b363883d7a450e4765b1a70f00f60d4b8072102a288cbf4f5aefd7",
+      "byteLength": 638,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/source.diff": {
+      "gitMode": "100644",
+      "gitBlob": "4920a206b3c3d9de0c537a0b98e06d1a3bdaefdf",
+      "sha256": "5a3dd3cd35076d23d0996043b770cffc1d7deafc11fc9e9f5404d0e76cd4989e",
+      "byteLength": 351,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "29e4affe423f1f2c1806b3b8071089cd386f5448",
+      "sha256": "bcb25823441fe91842873a07530ee17f0c2ff1e24564ad897f61eaa38ecc77b6",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/compare.runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "3d785e0e55bb56da764c4156d3f26db9ae3e8630",
+      "sha256": "be4d20e1b6777790471cb68fbc597745fabadd9f308ab04281b212014607d8d7",
+      "byteLength": 799,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/comparison.json": {
+      "gitMode": "100644",
+      "gitBlob": "6c7231cc2c9f4d27d26aa63a92b0dd98d3eeac37",
+      "sha256": "8679d2845cfba0e4ece01585d1fb08f6d46e17aae4e9ccce3f4843b695beb050",
+      "byteLength": 565,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence/plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "cb582d02ea0f2836eab4835c051b11dd1e6b5a62",
+      "sha256": "75b101796d11a6f4688058e74164c909592250c5738360d8caf7329feeb084aa",
+      "byteLength": 2288,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence/receipt.json": {
+      "gitMode": "100644",
+      "gitBlob": "84c2e61e044fea10841568f9fa6e693b3e5ef444",
+      "sha256": "df1ccbd404e674052591985ec6a9c1d2e783741508b5f84831ebf5cb4c092d6f",
+      "byteLength": 53176,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence/stderr.txt": {
+      "gitMode": "100644",
+      "gitBlob": "6b8f700e33e4fecaee8c3c330bdc46a77f0638a6",
+      "sha256": "8890ef9807e2bfd0cc01095f26c6c6348bef174869d1c2d2dc14525eba099c6c",
+      "byteLength": 448,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence/stdout.txt": {
+      "gitMode": "100644",
+      "gitBlob": "85fae31b111fd67c98da6056e00ca9ea725debeb",
+      "sha256": "fb2b47be5ba616dcb51f985d0cfaa4f05d204c7c7c472164aac3e9c01ed36e11",
+      "byteLength": 2929,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/report.json": {
+      "gitMode": "100644",
+      "gitBlob": "e00a768c3c400b55043d069d269b3c519fc3903e",
+      "sha256": "bcbe9be32c291b3150a613eaab1ed4e10c2b97441797394be5737cd1945b7787",
+      "byteLength": 1074,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/restored.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "df83547d67426c043e9328a6d19cceb0ce856fe2",
+      "sha256": "56ca8ccd4138538f3416386b732e03f1758717ad7d1f02e593013bc058954198",
+      "byteLength": 105,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "b3d66443b44bbb32e3ea120a73915a285c0ae264",
+      "sha256": "a94583c2c62fcc2f959f6c4e1ad278b7ddc9da759308bdc4685f9048f74c5462",
+      "byteLength": 630,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/source.diff": {
+      "gitMode": "100644",
+      "gitBlob": "d3feb461368d32eb712fcf840c90864bcaae155b",
+      "sha256": "c1499ade237d4ef17c94b7ff8409d414ff3171213320ead13f3ba1d09467e169",
+      "byteLength": 435,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.H8C0tt/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "80994721d86e9f9e9db42b776e92f68907874df5",
+      "sha256": "8c5f8053f15e222a8b6d9e6ec6e5a480b2dd0c6426fd5158c93548ba3e134ac6",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.H8C0tt/exit.txt": {
+      "gitMode": "100644",
+      "gitBlob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "byteLength": 2,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.H8C0tt/outputs.txt": {
+      "gitMode": "100644",
+      "gitBlob": "a224ca5e34bf19200f4264bd3fad734c68162745",
+      "sha256": "c254106bf537a954e3ee173c58fd8bb0e6c9fc2a29c9020584b8e46a0d334b19",
+      "byteLength": 1825,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.H8C0tt/sources.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "b5ed28f55feeb10d6820ad00447f63d0bfe15cb9",
+      "sha256": "08bf4d159461ee68abff4c927d71babbeefbdb36d2d6bb7527eb30ca9c251101",
+      "byteLength": 217,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.H8C0tt/workspace.txt": {
+      "gitMode": "100644",
+      "gitBlob": "2b0489b4a2c777ab2e01f862b681c69e31473c66",
+      "sha256": "e08e425cf59b6a50289038681626648b21b092675215d8b497bfbb97d5e94d77",
+      "byteLength": 70,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.WbbZ7Y/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "dda43aac23fbe998c22480d76ded76085dc6d329",
+      "sha256": "681fa67430a17c95e058aad13548f27e224093a2c4ecb6c8b162b9f5869fc2fd",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.WbbZ7Y/exit.txt": {
+      "gitMode": "100644",
+      "gitBlob": "398050c62c882fa5ebc8d8aaa2e730e70790beeb",
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "byteLength": 4,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.WbbZ7Y/outputs.txt": {
+      "gitMode": "100644",
+      "gitBlob": "2616a2da6d4e228785b4f3ed3a041e1acb43bbe6",
+      "sha256": "7a88016a5c36fc7810283721629ff65b369517f8112cc61b2f40091db0b06b0b",
+      "byteLength": 3786,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.WbbZ7Y/sources.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "6c2bf810b89d9ed2342055f5f6d64172f243c5bc",
+      "sha256": "d84c68ae033c71b89b32f14c43e7395a5381fd9cdda53a1bde6a88bfe3cbcbe6",
+      "byteLength": 217,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.WbbZ7Y/workspace.txt": {
+      "gitMode": "100644",
+      "gitBlob": "080810e13a978fd4e679a6c1a10d6e15c13a8aea",
+      "sha256": "43e0773c5ea9cd52bad928ccb8cfb46d42c56fe9e4b50e8c7ce39d6ed27bfafa",
+      "byteLength": 144,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.c7Oz1D/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "658feec09ff4d4eb46bddb53f5f3bda0d21b506e",
+      "sha256": "59065f28f357b7e8f92b616a3a2faa03c209cc23559ddc3504413cbcde789f5f",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.c7Oz1D/exit.txt": {
+      "gitMode": "100644",
+      "gitBlob": "398050c62c882fa5ebc8d8aaa2e730e70790beeb",
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "byteLength": 4,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.c7Oz1D/outputs.txt": {
+      "gitMode": "100644",
+      "gitBlob": "7cba8f1e229e7d8a8d38faaf6338a59a252bfe78",
+      "sha256": "cde62fc0280f9f3caf1b1840674e4b9e56f8fc767fb2f39292fc0725f20c54d6",
+      "byteLength": 3786,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.c7Oz1D/sources.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "8bebc856887d8155a965a57486b89d64eeadde11",
+      "sha256": "7b09e3329db9ade52c46df413dbbec1e16bba1f33b1ff936cb3d8b6d1a690cf4",
+      "byteLength": 217,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.c7Oz1D/workspace.txt": {
+      "gitMode": "100644",
+      "gitBlob": "586aa6f21e6204182a1d6ec863ea2a64926d9c87",
+      "sha256": "9ac79fe353d82b0f483bd37c74cd37106c4e5e695f711a600c34abfff3d74ba6",
+      "byteLength": 144,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.iT8imR/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "a3dbf0bd8c0ce31352d967e34e6ade1860c6ec97",
+      "sha256": "28b80dda21e2a88b3f979ed846ce3f687730036c1d994e2bbcff06baef3a02c2",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.iT8imR/exit.txt": {
+      "gitMode": "100644",
+      "gitBlob": "398050c62c882fa5ebc8d8aaa2e730e70790beeb",
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "byteLength": 4,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.iT8imR/outputs.txt": {
+      "gitMode": "100644",
+      "gitBlob": "2ba45d1c911ea9ea6019a7f791693bae1fcc2c22",
+      "sha256": "4f965d408a3e1888aaa9f96cad7e243cc3e38b6d8035c718134b7b2dab411eaa",
+      "byteLength": 14625,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.iT8imR/sources.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "75058b660c6f0f3dc875ec25b43680a210f887d7",
+      "sha256": "be768711f1c76926ca05be1cef2ee81db61e8069c412404d40e54e43f73b6849",
+      "byteLength": 217,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.iT8imR/workspace.txt": {
+      "gitMode": "100644",
+      "gitBlob": "586aa6f21e6204182a1d6ec863ea2a64926d9c87",
+      "sha256": "9ac79fe353d82b0f483bd37c74cd37106c4e5e695f711a600c34abfff3d74ba6",
+      "byteLength": 144,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.yWeC5i/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "7ccd4e8757b20e826b898deedf4a060f58cf75b3",
+      "sha256": "a0dac149e8048b4d40e2af4c114dea020975a8fc17350058d620fe23f8df3af3",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.yWeC5i/exit.txt": {
+      "gitMode": "100644",
+      "gitBlob": "398050c62c882fa5ebc8d8aaa2e730e70790beeb",
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "byteLength": 4,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.yWeC5i/outputs.txt": {
+      "gitMode": "100644",
+      "gitBlob": "750443cfd70feda59a1dca505f24691d257d1795",
+      "sha256": "e73d588b98cafb9f8b7125de1ab8cf1f0f491e4050f7b911b3d2d221c1fe311f",
+      "byteLength": 3786,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.yWeC5i/sources.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "94af52543e43ec0962863e74abe5005f282f85ce",
+      "sha256": "a6a4ce7eb664aa10594978ec1acfff8251c781cb51b2e56a00c59342b65e3572",
+      "byteLength": 217,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.yWeC5i/workspace.txt": {
+      "gitMode": "100644",
+      "gitBlob": "080810e13a978fd4e679a6c1a10d6e15c13a8aea",
+      "sha256": "43e0773c5ea9cd52bad928ccb8cfb46d42c56fe9e4b50e8c7ce39d6ed27bfafa",
+      "byteLength": 144,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto.txt": {
+      "gitMode": "100644",
+      "gitBlob": "2d3069f01b5fa6d81bf03b018003a978e193b2ea",
+      "sha256": "e757c74c903d15a037854305a56b472f3d41be8a01e8e54a7211e88b35f345e9",
+      "byteLength": 16399,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.2e9y6W/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "9629c8ee9aa12e0d27c1b1c5c72448a27ec2c84d",
+      "sha256": "c65ef63a06ec60243117b0b98b7db67bbede4f25c679331ac57b13fd47e339b8",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.2e9y6W/exit.txt": {
+      "gitMode": "100644",
+      "gitBlob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "byteLength": 2,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.2e9y6W/outputs.txt": {
+      "gitMode": "100644",
+      "gitBlob": "9cdc5b61a2f42e2930814496ee796c56cf645ac8",
+      "sha256": "acf6592cf982adabe7ed9679b6c28bc3e18a8878dbbb3719a5f661c06eaf8854",
+      "byteLength": 602,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.2e9y6W/sources.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "b5ed28f55feeb10d6820ad00447f63d0bfe15cb9",
+      "sha256": "08bf4d159461ee68abff4c927d71babbeefbdb36d2d6bb7527eb30ca9c251101",
+      "byteLength": 217,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.2e9y6W/workspace.txt": {
+      "gitMode": "100644",
+      "gitBlob": "2b0489b4a2c777ab2e01f862b681c69e31473c66",
+      "sha256": "e08e425cf59b6a50289038681626648b21b092675215d8b497bfbb97d5e94d77",
+      "byteLength": 70,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.DfZrpF/binaries.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "d5cb97686481f1b5f6c8ff3d5c877b5a3b844274",
+      "sha256": "4fba0f6c59eed64550384753d4ebfa8430c3d1b947c455636eadfb146748c999",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.DfZrpF/exit.txt": {
+      "gitMode": "100644",
+      "gitBlob": "398050c62c882fa5ebc8d8aaa2e730e70790beeb",
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "byteLength": 4,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.DfZrpF/outputs.txt": {
+      "gitMode": "100644",
+      "gitBlob": "73f16b43e80fdc0e52cbba5c52dcb843a2045b20",
+      "sha256": "4749408d9b4365ce6b03507a886c85f4cd3c1c12a4ba4c18c4b4db0acb1a3941",
+      "byteLength": 2233,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.DfZrpF/sources.sha256": {
+      "gitMode": "100644",
+      "gitBlob": "75058b660c6f0f3dc875ec25b43680a210f887d7",
+      "sha256": "be768711f1c76926ca05be1cef2ee81db61e8069c412404d40e54e43f73b6849",
+      "byteLength": 217,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.DfZrpF/workspace.txt": {
+      "gitMode": "100644",
+      "gitBlob": "30d868f865c08da1499d491fc5907de49da8a7b9",
+      "sha256": "574ecbf93a49bd2fc656d631c93dd13d1cc9f2087325ca6c79285a6223d71fd2",
+      "byteLength": 144,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "35dd59a74e069d3963dfaa6db6deb8b1a8f532a4",
+      "sha256": "b95e78bb5aa701988daee100016b8bcc49d45847d727703334a4f08576c6e901",
+      "byteLength": 10882,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-scan-v2.txt": {
+      "gitMode": "100644",
+      "gitBlob": "5e5e169675e5fcfba5773b1b97ec3d8ada2d74b3",
+      "sha256": "be72070946d3382a9f6725bbdf3f0516bdb3e0ecdf5dcf970004c2674e04bf13",
+      "byteLength": 14983,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-scan.txt": {
+      "gitMode": "100644",
+      "gitBlob": "81689758093473c94edf176fb73fbfdc98a80f83",
+      "sha256": "96ba7aa99cfb98bb8233a04837dc6d52a4cf37a0628c4089772e7009f47db49b",
+      "byteLength": 14977,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/product-binding.json": {
+      "gitMode": "100644",
+      "gitBlob": "a14dfe0803c2bb7eb93b3c01ae7e45f9b36916ba",
+      "sha256": "6115a474417d63aa4a9de64c73169bed48615a44829ec7c8d5536475b86c04b5",
+      "byteLength": 11356,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/product-identity.txt": {
+      "gitMode": "100644",
+      "gitBlob": "bfe24fe6cdd9079e8588c63a71a8fc1ac4934241",
+      "sha256": "e98a7530f0a7690490643ab563ad6c9986036096c78066f82987a82563ad72f4",
+      "byteLength": 123,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/product-on-9be-refined.patch": {
+      "gitMode": "100644",
+      "gitBlob": "65dccb2524a042aebc5ab6ea8bb2eb2ab62413c6",
+      "sha256": "7ede9482106fdc5ecfc3c56f3ee04efacfbe0b82a7a7063cbb49d6f47e1d931b",
+      "byteLength": 71620,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/product-on-9be.patch": {
+      "gitMode": "100644",
+      "gitBlob": "58b2ce6a55ebe0c2b02a049130970acf460b43ab",
+      "sha256": "193b5c108f91ecdf2773941730082f9a2822ff4a6dd79fe11ff006a76762b31c",
+      "byteLength": 70858,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red-binary-sha256.txt": {
+      "gitMode": "100644",
+      "gitBlob": "7a046887833248d38aaa93ee439789eaf6952c46",
+      "sha256": "99f22ca224f0bd8b8a949d6642d95dfa3615491bdd295f50913535fe48a8d05e",
+      "byteLength": 383,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red-environment.txt": {
+      "gitMode": "100644",
+      "gitBlob": "501acbe9bb172b7304898d63b46feeef0bc590e0",
+      "sha256": "7cd0c28122b6677d2ab8d71cb910918be1c95fda5ad25b1ec5eb94975a5765d4",
+      "byteLength": 243,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red-harness.patch": {
+      "gitMode": "100644",
+      "gitBlob": "a64a735f039519d8f1d36f2e5895c8a912b1cbaf",
+      "sha256": "f5cf9bcc6aaf6c96a3db9f75895c17b6827d41915b70cd5901f0b729c3680949",
+      "byteLength": 35503,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red-target-lsof.stderr": {
+      "gitMode": "100644",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byteLength": 0,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red-target-lsof.stdout": {
+      "gitMode": "100644",
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byteLength": 0,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red.runner.txt": {
+      "gitMode": "100644",
+      "gitBlob": "2b54c9de2b897b9024ed94232521263dda9110fa",
+      "sha256": "749746ef3a63c68a21d6714a3dc5c6d5adb0deb8a6187287a7e300cbe9d3f498",
+      "byteLength": 419,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red/plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "ccfc82f06be9742d4c3a2b9d2f4fc4c8a95b5bdb",
+      "sha256": "2efce47ee57ed38bf9b3a8de4f475cc260b0871d05bd6ef9be11d7f4834ed2f9",
+      "byteLength": 2255,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red/receipt.json": {
+      "gitMode": "100644",
+      "gitBlob": "c66a6a7cfca987e6abdfa92bdab2bc598f93508a",
+      "sha256": "811293b8ab4cdf9e282f8352f245b9ecb618c52e382adc33696299791b82dde3",
+      "byteLength": 53143,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red/stderr.txt": {
+      "gitMode": "100644",
+      "gitBlob": "250f434408bd8b24806f351012efbbfb66a423e7",
+      "sha256": "ae4ae532d4bea4ac2748861406d9d57693b5b5a287bc2321afe57c2c940a634b",
+      "byteLength": 1185,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red/stdout.txt": {
+      "gitMode": "100644",
+      "gitBlob": "e27378d776947841079a88f0b6b9da19399a9737",
+      "sha256": "1281883c98c1cfbaee0b6cad61b4443f678ab60a64cff6eaee95eac92e41faca",
+      "byteLength": 15644,
+      "sourceFileMode": "0600"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/runtime-cache.txt": {
+      "gitMode": "100644",
+      "gitBlob": "e6a8b504e89152c7b5c442614bcc3bd4589be719",
+      "sha256": "50e89e617cf2540385eb886ec031f6a17e2d6bc9e596f88d4e5225087d605d42",
+      "byteLength": 553,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/threeway-product.txt": {
+      "gitMode": "100644",
+      "gitBlob": "2aadf7764593e06575eef94556255181c6fa4259",
+      "sha256": "fe04466d882afacfef1956be5adfa7b32aa5f0839052a59a86a5d3bb89abc9dd",
+      "byteLength": 940,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/wip-binding.json": {
+      "gitMode": "100644",
+      "gitBlob": "0bbdb6c3dc72d05e5e6b79b1140621476ab52242",
+      "sha256": "fad6d7aba165df1d84dc7317809582053a1d339f46bbd80ea5e8c3c2878094d4",
+      "byteLength": 1411,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/wip-new-files/run_manager-review_boundaries.rs.refined.snapshot": {
+      "gitMode": "100644",
+      "gitBlob": "c9c943087e6fd0f0f581512ebbfe9329bcc090e3",
+      "sha256": "e6d31a2c3548a8138819deacb4b62083b07f2781aad05af9f1c73f9fae5d8f3c",
+      "byteLength": 15217,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/wip-new-files/run_manager-review_boundaries.rs.snapshot": {
+      "gitMode": "100644",
+      "gitBlob": "085e9f5552a60f979722b76f2cb8f944dac9c3ef",
+      "sha256": "3fb717418cc2e05c50a8fa283a31ad6f6882dd31f6aeb36b12223edc86d82bda",
+      "byteLength": 14474,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/wip-new-files/terminal-review_boundaries.rs.snapshot": {
+      "gitMode": "100644",
+      "gitBlob": "92b488e3d00ddb8af8b63a29f8a89bef569cf576",
+      "sha256": "e98760407c028b0c3259c8a3b183bf1ffe0c140cefeb666b5fff44f1214bea44",
+      "byteLength": 5667,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/wip-refinement.json": {
+      "gitMode": "100644",
+      "gitBlob": "11f4044a5e203e5b4d656926fffc5d896fe79035",
+      "sha256": "3aea8f90b34f8b78cf537242af575fdd3b44d8740c2dfd95a2e7296045fe4482",
+      "byteLength": 474,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/red-plan.json": {
+      "gitMode": "100644",
+      "gitBlob": "ccfc82f06be9742d4c3a2b9d2f4fc4c8a95b5bdb",
+      "sha256": "2efce47ee57ed38bf9b3a8de4f475cc260b0871d05bd6ef9be11d7f4834ed2f9",
+      "byteLength": 2255,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/scripts/auto-mutation-test.sh": {
+      "gitMode": "100644",
+      "gitBlob": "9a2d20a9e22670b27cee9602f3450e38ee9d0a5f",
+      "sha256": "980fd3803515efd422204adfe8e0f0a45739fe5ef2cf0537cdd72d84170bb1f8",
+      "byteLength": 977,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/scripts/coverage-rustc.py": {
+      "gitMode": "100755",
+      "gitBlob": "d2cd6a91c1833466337b085a4ad3fe845879cd30",
+      "sha256": "e66d8e22dcce57b5218ec6a557f18bc47272b0bdb879bd9b9667b42789598153",
+      "byteLength": 366,
+      "sourceFileMode": "0755"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/scripts/export-coverage.py": {
+      "gitMode": "100644",
+      "gitBlob": "07718bf2434caf115426ca3c69a1c0d2e58631f5",
+      "sha256": "4c6f3d8570af3a645bd1dcb7ba26c163319dc4181c4eba29ff71a9951dde08ac",
+      "byteLength": 2614,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/scripts/mutate-boundaries.py": {
+      "gitMode": "100644",
+      "gitBlob": "3938b57d68a12c9abcdac69d759b88379faf8d1a",
+      "sha256": "a6675197200c801835a8a991b771f249cff65e26cc312fa072c7db836c2872fc",
+      "byteLength": 6038,
+      "sourceFileMode": "0644"
+    },
+    ".scratch/durio-macos-v1/issues/64-interactive-terminal.md": {
+      "gitMode": "100644",
+      "gitBlob": "cd17ad6eda5b38dc0b60e6ffa325c711379c2e49",
+      "sha256": "aee5895e665e70f3eee6b8626252eb6f8b76afe4a50894dc53189995beede2ce",
+      "byteLength": 41140,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/main.rs": {
+      "gitMode": "100644",
+      "gitBlob": "305bcb09a40bfd15677542fb2bbbfaea530af676",
+      "sha256": "9a02367dea9f2506c7a27649d666260cc1400e0ccca7a13ad9ba3519f7097543",
+      "byteLength": 30244,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/run_manager.rs": {
+      "gitMode": "100644",
+      "gitBlob": "80c71b2fc96ec0b6fa5fdd0433551f654b2b0890",
+      "sha256": "60017b143a52ab29931606293e88176943e47d5314247323406a3f5db35c11b2",
+      "byteLength": 150371,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/run_manager/services.rs": {
+      "gitMode": "100644",
+      "gitBlob": "80f5c073e312338e50302d0052281bf2169b48ba",
+      "sha256": "6eb5007b37a615f399cd977c71c4dbd57c023fe605a8ede594c60454a17938a6",
+      "byteLength": 18072,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests.rs": {
+      "gitMode": "100644",
+      "gitBlob": "55ee96ff5a50f99aca0c93f5757341b1f35eb48e",
+      "sha256": "a66f0ef8f7e25fdab250d7c0d4c3dba65aa18e264e655e5470bfdbd3b1e88258",
+      "byteLength": 137592,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/jobs.rs": {
+      "gitMode": "100644",
+      "gitBlob": "7c8714abe6931021a448bfe8c80ec0a457411314",
+      "sha256": "a4dd97533bab136856be9a159e53e35e9565e285410e51ab83375aaa1dc80af9",
+      "byteLength": 38450,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/task_joins.rs": {
+      "gitMode": "100644",
+      "gitBlob": "76c7590763658dcbff92ca57937a1dec77fd13fc",
+      "sha256": "2536e73c519a421a2d6d5ddbf402a4b9fdd4337c9540098b8f956790a46f3bc7",
+      "byteLength": 7177,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs": {
+      "gitMode": "100644",
+      "gitBlob": "c9c943087e6fd0f0f581512ebbfe9329bcc090e3",
+      "sha256": "e6d31a2c3548a8138819deacb4b62083b07f2781aad05af9f1c73f9fae5d8f3c",
+      "byteLength": 15217,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs": {
+      "gitMode": "100644",
+      "gitBlob": "68c06b8ac1de77fcdbce0195e0faded1cb36464a",
+      "sha256": "27d81e916c0d18f0cb867f56ab2fd9e2b8b4de1e94281b9bad627a7df15bfa5c",
+      "byteLength": 30262,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs": {
+      "gitMode": "100644",
+      "gitBlob": "f3605365959c61acdcffd903282ea22971b4481d",
+      "sha256": "5b9051ef373089ee6c73a11cae35c9d59fe1c1f4027f40968dd58b49ec244b5c",
+      "byteLength": 13663,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/store/terminals.rs": {
+      "gitMode": "100644",
+      "gitBlob": "2bed86641b85a718096a58c975dcb1eb3cec9cfa",
+      "sha256": "92b52b1d39b9204c337450ba3a4b8462ca8c06a96eb55b40a5ce6d21a36a3003",
+      "byteLength": 16781,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/terminal.rs": {
+      "gitMode": "100644",
+      "gitBlob": "80f8450b336f933b1c39299dea992f287b38625a",
+      "sha256": "cf087360590addec0a68610a90be62a1aa36753aa8f8d116b1646437b1a1b35b",
+      "byteLength": 56760,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/terminal/tests.rs": {
+      "gitMode": "100644",
+      "gitBlob": "e898df2bea572b64504c330f8bd3b3da0e2af6bd",
+      "sha256": "330877e5c6eea5cf1b4ddefdee029e0e6ebda9e48c9503ece7133a1266926033",
+      "byteLength": 61371,
+      "sourceFileMode": "0644"
+    },
+    "apps/desktop/src-tauri/src/terminal/tests/review_boundaries.rs": {
+      "gitMode": "100644",
+      "gitBlob": "92b488e3d00ddb8af8b63a29f8a89bef569cf576",
+      "sha256": "e98760407c028b0c3259c8a3b183bf1ffe0c140cefeb666b5fff44f1214bea44",
+      "byteLength": 5667,
+      "sourceFileMode": "0644"
+    }
+  },
+  "deliveryDirectoryModes": {
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/scripts": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/red": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/coverage": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/wip-new-files": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas": "0755",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.DfZrpF": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-owner-runs/run.2e9y6W": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.c7Oz1D": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.WbbZ7Y": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.iT8imR": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.yWeC5i": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutator-auto-runs/run.H8C0tt": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/current-workspace-at-launch/evidence": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stdin-after-revocation/evidence": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stale-rule-snapshot/evidence": "0700",
+    ".scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/no-restart-cas/evidence": "0700"
+  },
+  "checkedIntegrationAfterFastForward": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "branch": "codex/p1-remaining",
+    "head": "d0126703945a397fde4d043ea0bf0043e7348013",
+    "tree": "562a3cda2fd83aac66b90f7859753e5532047359",
+    "statusPorcelain": ""
+  },
+  "matchedCheckoutIndexFileBytesModes": 191,
+  "matchedCheckoutDeliveryDirectoryModes": 29
+}

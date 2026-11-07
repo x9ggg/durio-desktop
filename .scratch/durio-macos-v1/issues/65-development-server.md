@@ -10,9 +10,9 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
-Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
-Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；核对修复 482671cc；方案 A 62ff1f5f, 9d35ab40；接手补测 02b4ad31, bb89791e, 819dd985；记录见本票 Delivery record（含「方案 A」更新）与[交付 README](../deliveries/65-development-server/README.md)
+Sync: pending（固定候选评审、重开、终端生命周期修复及本地整合，保留既有交付历史）
+Updated: 2026-11-07（终端生命周期修复已整合，待受影响独立复审，保持 open）
+Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；核对修复 482671cc；方案 A 62ff1f5f, 9d35ab40；接手补测 02b4ad31, bb89791e, 819dd985；记录见本票 Delivery record（含「方案 A」更新）与[交付 README](../deliveries/65-development-server/README.md)；2026-11-07 终端生命周期修复产品 `aca3edff`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -174,4 +174,10 @@ Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；核对修复 48
 
 ## 独立评审后续（2026-11-07，候选 7dfd0a07）
 
-本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
+固定候选的 Spec 3–5、Standards 3 发现终端最终授权、撤销后输入、重启身份及 Stop／Keep 边界缺陷。本票据此重开，原验收、关闭记录及检查证据按历史保留。[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)
+
+## 终端生命周期修复整合（2026-11-07，保持 open）
+
+Agent Stop 在最终派发点核对并停止已登记的本 Run 实例。实际退出且进程组收束已确认才报成功。Pending、Lost 和尚未入账均报告未确认，迟到结果仍可查。
+
+产品 `aca3edff` 随来源 `d0126703` 快进进入本地集成分支。实现已整合，待受影响独立复审。[整合记录与验证原件](../integrations/64-review-lifecycle-2026-11-07/README.md)
