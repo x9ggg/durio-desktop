@@ -1,0 +1,274 @@
+{
+  "appData": "/private/tmp/d73q2/home/Library/Application Support/app.durio.t73q2",
+  "appDescendants": [
+    {
+      "image": "/private/tmp/d73q2/Durio73Green.app/Contents/MacOS/durio-desktop-native73",
+      "pid": 23395,
+      "start": "Sat Nov  7 13:57:55 2026"
+    },
+    {
+      "image": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-source-green-2/apps/desktop/sidecars/node/bin/node",
+      "pid": 23919,
+      "start": "Sat Nov  7 13:57:55 2026"
+    }
+  ],
+  "at": 1794031186.722754,
+  "cache": "/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2",
+  "exitMarker": "23395",
+  "fake": {
+    "body": "[]",
+    "status": 200
+  },
+  "files": {
+    "exit-discard.txt": "native73 disk-discard baseline\n",
+    "exit-first.txt": "NATIVE73-LATEST-quick-save"
+  },
+  "owner": {
+    "image": "/private/tmp/d73q2/Durio73Green.app/Contents/MacOS/durio-desktop-native73",
+    "pid": 23395,
+    "start": "Sat Nov  7 13:57:55 2026"
+  },
+  "service": {
+    "failure": "<urlopen error [Errno 61] Connection refused>"
+  },
+  "store": {
+    "attempt": [
+      {
+        "abandoned_at": null,
+        "attempt_no": 1,
+        "cached_input_tokens": 0,
+        "ended_at": 1794030733030,
+        "error": null,
+        "http_status": 200,
+        "id": "01a1b490-86d8-77b0-a2e7-b3debc4717cf",
+        "input_tokens": 5,
+        "late_usage": null,
+        "method": "POST",
+        "model_request_id": "01a1b490-86d8-77b0-a2e7-b3ddd84c972c",
+        "output_tokens": 3,
+        "path": "/responses",
+        "reasoning_tokens": 0,
+        "recorded_at": 1794030733016,
+        "request_blob": "9716f093dab4a3a28ae462977384c9018370553387796011363d564495f85682",
+        "response_blob": "db4385529badff3ef3861ef7fee16abeb2541206be9c6ae82891fb0574513283",
+        "sent_at": 1794030733016,
+        "snapshot_cached_input_tokens": null,
+        "snapshot_input_tokens": null,
+        "snapshot_output_tokens": null,
+        "snapshot_raw": null,
+        "snapshot_reasoning_tokens": null,
+        "snapshot_source": null,
+        "snapshot_total_tokens": null,
+        "state": "completed",
+        "total_tokens": 8,
+        "usage_raw": "{\"input_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"reasoning_tokens\":0},\"total_tokens\":8}",
+        "usage_source": "response.completed"
+      },
+      {
+        "abandoned_at": 1794031075707,
+        "attempt_no": 1,
+        "cached_input_tokens": null,
+        "ended_at": null,
+        "error": null,
+        "http_status": null,
+        "id": "01a1b490-b05b-7620-9040-c04d200d3099",
+        "input_tokens": null,
+        "late_usage": null,
+        "method": "POST",
+        "model_request_id": "01a1b490-b05b-7620-9040-c04c26b45c21",
+        "output_tokens": null,
+        "path": "/responses",
+        "reasoning_tokens": null,
+        "recorded_at": 1794030743643,
+        "request_blob": "c0409a2a6e7a2c274e0f15fd76d664085d61a96868e1e3e2e4a3ad263c518a3a",
+        "response_blob": null,
+        "sent_at": 1794030743645,
+        "snapshot_cached_input_tokens": null,
+        "snapshot_input_tokens": null,
+        "snapshot_output_tokens": null,
+        "snapshot_raw": null,
+        "snapshot_reasoning_tokens": null,
+        "snapshot_source": null,
+        "snapshot_total_tokens": null,
+        "state": "inFlight",
+        "total_tokens": null,
+        "usage_raw": null,
+        "usage_source": null
+      }
+    ],
+    "background_job": [
+      {
+        "access_sources": "[{\"path\":\"localhost:45473\",\"action\":\"listen\",\"source\":{\"kind\":\"job\",\"jobId\":\"01a1b490-eace-7585-8aaa-9c619f80b7c3\"}}]",
+        "execution_grant": "{\"readWrite\":[\"/private/tmp/d73q2/workspace\",\"/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2/exec/home\",\"/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2/exec/tmp/01a1b490-8663-702b-b7e1-9c94e198c5aa\"],\"readOnly\":[\"/private/tmp/d73q2/tools\",\"/Library/Developer/CommandLineTools\"],\"home\":\"/private/tmp/d73q2/account-home\",\"denied\":[\"/private/tmp/d73q2/home/Library/Application Support/app.durio.t73q2\",\"/private/tmp/d73q2/account-home/Library/Keychains\"],\"machServices\":[\"com.apple.trustd.agent\",\"com.apple.FSEvents\"],\"listen\":[45473]}",
+        "handed_over_at": 1794030758606,
+        "id": "01a1b490-eace-7585-8aaa-9c619f80b7c3",
+        "instance_id": "01a1b490-ac45-72bb-b720-4314ade11e12",
+        "source_run_id": "01a1b490-8663-702b-b7e1-9c94e198c5aa"
+      }
+    ],
+    "buffer_draft": [],
+    "model_request": [
+      {
+        "created_at": 1794030733016,
+        "id": "01a1b490-86d8-77b0-a2e7-b3ddd84c972c",
+        "purpose": "agent",
+        "run_id": "01a1b490-8663-702b-b7e1-9c94e198c5aa",
+        "seq": 1
+      },
+      {
+        "created_at": 1794030743643,
+        "id": "01a1b490-b05b-7620-9040-c04c26b45c21",
+        "purpose": "agent",
+        "run_id": "01a1b490-8663-702b-b7e1-9c94e198c5aa",
+        "seq": 2
+      }
+    ],
+    "run": [
+      {
+        "accepted_at": 1794030732899,
+        "adapter_version": "0.1.0",
+        "agent_instance_id": "01a1b490-8663-702b-b7e1-9c9747d075f8",
+        "agent_provider": "pi-sdk",
+        "credential_source": "\u73af\u5883\u53d8\u91cf DURIO_FAKE_UPSTREAM_KEY",
+        "ended_at": 1794031017460,
+        "failure_stage": null,
+        "id": "01a1b490-8663-702b-b7e1-9c94e198c5aa",
+        "model_id": "fake-model",
+        "model_parameters": "{\"limits\":{\"contextWindow\":128000,\"maxOutputTokens\":16384,\"reasoning\":false},\"source\":\"adapterDefault\",\"rulesVersion\":null}",
+        "model_service": "synthetic-native73",
+        "model_service_id": null,
+        "model_source": "{\"kind\":\"environment\"}",
+        "output": null,
+        "project_id": "01a1b48d-cd10-74eb-a7e8-0fd43cb5fb63",
+        "protocol": "openai-responses",
+        "reconciled_at": null,
+        "relay_endpoint": "http://127.0.0.1:60713/runs/01a1b490-8663-702b-b7e1-9c94e198c5aa/v1",
+        "sdk_package": "@earendil-works/pi-coding-agent",
+        "sdk_version": "1.4.0",
+        "status": "aborted",
+        "status_detail": "Provider \u5df2\u4e2d\u6b62\u6267\u884c",
+        "stop_reason": "\u7528\u6237\u8bf7\u6c42\u505c\u6b62",
+        "stop_requested_at": 1794031017453,
+        "task_id": "01a1b490-8663-702b-b7e1-9c96b72bbd58",
+        "trace_gap": null,
+        "turn_id": "01a1b490-8663-702b-b7e1-9c9854fd3551",
+        "upstream_base_url": "http://127.0.0.1:45373/v1",
+        "workspace_id": "01a1b48d-cd10-74eb-a7e8-0fd33eb46574",
+        "workspace_root": "/private/tmp/d73q2/workspace"
+      }
+    ],
+    "run_control": [],
+    "terminal_instance": [
+      {
+        "access_sources": "[{\"path\":\"localhost:45473\",\"action\":\"listen\",\"source\":{\"kind\":\"approval\",\"approvalId\":\"01a1b490-86f4-751e-9dd4-1b8638c1940c\"}}]",
+        "collection": "{\"state\":\"collected\",\"forced\":false}",
+        "detail": null,
+        "end_state": "exited",
+        "ended_at": 1794031017465,
+        "execution_grant": "{\"readWrite\":[\"/private/tmp/d73q2/workspace\",\"/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2/exec/home\",\"/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2/exec/tmp/01a1b490-8663-702b-b7e1-9c94e198c5aa\"],\"readOnly\":[\"/private/tmp/d73q2/tools\",\"/Library/Developer/CommandLineTools\"],\"home\":\"/private/tmp/d73q2/account-home\",\"denied\":[\"/private/tmp/d73q2/home/Library/Application Support/app.durio.t73q2\",\"/private/tmp/d73q2/account-home/Library/Keychains\"],\"machServices\":[\"com.apple.trustd.agent\",\"com.apple.FSEvents\"],\"listen\":[45473]}",
+        "exit_code": 8,
+        "id": "01a1b490-ac45-72bb-b720-4314ade11e12",
+        "process_leader": 22400,
+        "process_started": 1794030742612810,
+        "run_id": "01a1b490-8663-702b-b7e1-9c94e198c5aa",
+        "seq": 1,
+        "service_address": "127.0.0.1:45473",
+        "service_ready_at": 1794030743120,
+        "session_id": "01a1b490-ac51-76a9-ac88-e987a24a473e",
+        "signal": null,
+        "started_at": 1794030742611,
+        "stop_reason": "\u7528\u6237\u786e\u8ba4\u9000\u51fa\uff0c\u8bf7\u6c42\u505c\u6b62\u5b9e\u4f8b",
+        "stop_requested_at": 1794031017455
+      },
+      {
+        "access_sources": "[]",
+        "collection": "{\"state\":\"collected\",\"forced\":false}",
+        "detail": null,
+        "end_state": "exited",
+        "ended_at": 1794031017474,
+        "execution_grant": "{\"readWrite\":[\"/private/tmp/d73q2/workspace\",\"/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2/exec/home\",\"/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2/exec/tmp/01a1b490-f1e1-7456-8cc9-3e5e0580bdec\"],\"readOnly\":[\"/private/tmp/d73q2/tools\",\"/Library/Developer/CommandLineTools\"],\"home\":\"/private/tmp/d73q2/account-home\",\"denied\":[\"/private/tmp/d73q2/home/Library/Application Support/app.durio.t73q2\",\"/private/tmp/d73q2/account-home/Library/Keychains\"],\"machServices\":[\"com.apple.trustd.agent\",\"com.apple.FSEvents\"],\"listen\":[]}",
+        "exit_code": 7,
+        "id": "01a1b490-f1e1-7456-8cc9-3e5e0580bdec",
+        "process_leader": 43217,
+        "process_started": 1794030760429296,
+        "run_id": null,
+        "seq": 1,
+        "service_address": null,
+        "service_ready_at": null,
+        "session_id": "01a1b490-f1e1-7456-8cc9-3e5d6da152e5",
+        "signal": null,
+        "started_at": 1794030760427,
+        "stop_reason": "\u7528\u6237\u786e\u8ba4\u9000\u51fa\uff0c\u8bf7\u6c42\u505c\u6b62\u5b9e\u4f8b",
+        "stop_requested_at": 1794031017456
+      }
+    ],
+    "terminal_session": [
+      {
+        "command": "exec /usr/bin/perl serve.pl 127.0.0.1 45473",
+        "created_at": 1794030742611,
+        "id": "01a1b490-ac51-76a9-ac88-e987a24a473e",
+        "pty": 0,
+        "service_port": 45473,
+        "workspace_id": "01a1b48d-cd10-74eb-a7e8-0fd33eb46574"
+      },
+      {
+        "command": "exec /bin/bash terminal73.sh",
+        "created_at": 1794030760427,
+        "id": "01a1b490-f1e1-7456-8cc9-3e5d6da152e5",
+        "pty": 1,
+        "service_port": null,
+        "workspace_id": "01a1b48d-cd10-74eb-a7e8-0fd33eb46574"
+      }
+    ],
+    "tool_call": [
+      {
+        "access_sources": "[{\"path\":\"localhost:45473\",\"action\":\"listen\",\"source\":{\"kind\":\"approval\",\"approvalId\":\"01a1b490-86f4-751e-9dd4-1b8638c1940c\"}}]",
+        "collection": null,
+        "command": "exec /usr/bin/perl serve.pl 127.0.0.1 45473",
+        "detail": null,
+        "ended_at": 1794030743628,
+        "execution_grant": "{\"readWrite\":[\"/private/tmp/d73q2/workspace\",\"/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2/exec/home\",\"/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2/exec/tmp/01a1b490-8663-702b-b7e1-9c94e198c5aa\"],\"readOnly\":[\"/private/tmp/d73q2/tools\",\"/Library/Developer/CommandLineTools\"],\"home\":\"/private/tmp/d73q2/account-home\",\"denied\":[\"/private/tmp/d73q2/home/Library/Application Support/app.durio.t73q2\",\"/private/tmp/d73q2/account-home/Library/Keychains\"],\"machServices\":[\"com.apple.trustd.agent\",\"com.apple.FSEvents\"],\"listen\":[45473]}",
+        "executor": "executionSupervisor",
+        "exit_code": 0,
+        "handed_over_at": null,
+        "host_stop": null,
+        "id": "01a1b490-86f2-7728-9425-48907aeb0592",
+        "model_call_id": "call_synthetic_kept-dev-server",
+        "output_blob": "54ae4c929cdb8cf4ef6d7020571151bba991bd9622103ae795572851f270a0ef",
+        "process_leader": null,
+        "process_started": null,
+        "proposed_by": "01a1b490-86d8-77b0-a2e7-b3ddd84c972c",
+        "provider_call_id": "call_synthetic_kept-dev-server|fc_synthetic_1",
+        "requested_at": 1794030733042,
+        "result_request_id": "01a1b490-b05b-7620-9040-c04c26b45c21",
+        "run_id": "01a1b490-8663-702b-b7e1-9c94e198c5aa",
+        "seq": 1,
+        "signal": null,
+        "state": "exited",
+        "stop_requested": 0,
+        "supervisor_pid": 22382,
+        "tool": "dev_server",
+        "workspace_root": "/private/tmp/d73q2/workspace"
+      }
+    ],
+    "workspace": [
+      {
+        "id": "01a1b48d-cd10-74eb-a7e8-0fd33eb46574",
+        "project_id": "01a1b48d-cd10-74eb-a7e8-0fd43cb5fb63",
+        "registered_at": 1794030554384,
+        "root_born_ns": null,
+        "root_inode": null,
+        "root_object": 222530114,
+        "root_path": "/private/tmp/d73q2/workspace",
+        "root_volume": {
+          "sqliteBlobHex": "f0e8e7be39e04898b759639de23b9cb9"
+        }
+      }
+    ]
+  },
+  "upstream": {
+    "image": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-source-green-2/apps/desktop/sidecars/node/bin/node",
+    "pid": 23258,
+    "start": "Sat Nov  7 13:57:55 2026"
+  }
+}

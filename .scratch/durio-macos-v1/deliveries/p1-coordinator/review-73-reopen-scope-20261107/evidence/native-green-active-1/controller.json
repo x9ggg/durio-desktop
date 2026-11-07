@@ -1,0 +1,10 @@
+{
+  "armedAt": 1794030710.287863,
+  "bundle": "/private/tmp/d73q2/Durio73Green.app",
+  "controllerPid": 83267,
+  "expectedAppSha256": "b40d1f07fec9b8f804ae666a560baa6e4aa33e827521f1551c3270e250aab9c6",
+  "expectedImage": "/private/tmp/d73q2/Durio73Green.app/Contents/MacOS/durio-desktop-native73",
+  "identifier": "app.durio.t73q2",
+  "pid": 83790,
+  "upstreamPid": 83647
+}

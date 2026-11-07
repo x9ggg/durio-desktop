@@ -1,0 +1,10 @@
+{
+  "close": "own stdin EOF then wait",
+  "identityAfter": {
+    "image": null,
+    "pid": 23258,
+    "start": null
+  },
+  "pid": 23258,
+  "status": 0
+}

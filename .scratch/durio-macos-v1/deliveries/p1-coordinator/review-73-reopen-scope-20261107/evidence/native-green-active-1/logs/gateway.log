@@ -1,0 +1,4 @@
+{"line":"gateway 01a1b48d-4690-7401-a266-75885612f64f connected (node v26.13.0)","pid":61694,"stream":"stdout","ts":1794030520606}
+{"line":"gateway 01a1b48d-4690-7401-a266-75885612f64f control channel closed; exiting","pid":61694,"stream":"stdout","ts":1794030691332}
+{"line":"gateway 01a1b490-2fe1-7708-85d9-17b391b82793 connected (node v26.13.0)","pid":84316,"stream":"stdout","ts":1794030711399}
+{"line":"gateway 01a1b490-2fe1-7708-85d9-17b391b82793 control channel closed; exiting","pid":84316,"stream":"stdout","ts":1794031037517}

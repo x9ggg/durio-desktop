@@ -1,0 +1,26 @@
+{
+  "afterExit": [
+    {
+      "image": null,
+      "pid": 23395,
+      "start": null
+    },
+    {
+      "image": null,
+      "pid": 23919,
+      "start": null
+    }
+  ],
+  "seen": [
+    {
+      "image": "/private/tmp/d73q2/Durio73Green.app/Contents/MacOS/durio-desktop-native73",
+      "pid": 23395,
+      "start": "Sat Nov  7 13:57:55 2026"
+    },
+    {
+      "image": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-source-green-2/apps/desktop/sidecars/node/bin/node",
+      "pid": 23919,
+      "start": "Sat Nov  7 13:57:55 2026"
+    }
+  ]
+}

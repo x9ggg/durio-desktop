@@ -36,7 +36,7 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 
 73 现在持续独占 Rust/shared target 以及受控 native73 调试窗口，获准自主完成本票剩余实现、定向检查、ub-mode 质量、隔离原生验收和正常提交交付，无须逐 case 再问 root。仍不得触真实 Provider/Keychain/sign/TCC/默认开发区。真实敏感操作或改变既定产品语义的选择才须具体方案；普通实现选择自行解决。full 优先作为正常提交 hook 的必需门槛，避免预跑再机械重复。
 
-已完成的最近增量：历史未决 Terminal/Job/Attempt 投影与部分停止失败 3 RED→GREEN，11 定向 PASS；真实 pump Join、Follow Join、Drive Join 已接管；正常 Gateway 结束后旧 Connected 导致新 Run 被错误登记的缺陷已真实 RED→GREEN。Relay 父链已关闭 listener/连接、等待 exchange 再取 pump，捕获晚派生，同例及四对照 5/5 PASS。Tool 消费者／Job watcher 两个真实 RED 后，186 输入的同例与四控制通过；预认证 partial Hello 握手真实 RED 后，187 输入同例与四控制通过。root 已独立核对这两组 20 receipt／60 raw、前后输入与三个业务 RED，见 `73-consumers-handshake-root-audit-20261107.json`。189 输入的实际批次结果持久化失败及原有 Sent／Unrecorded marker 已有两个同例 GREEN 和三控制。实际捕获读取失败又复现原状态停在 Stopping，随后修复。当前 192 输入的 `host-final-verified-1` 有 9 行为 PASS（加一次 list）：捕获失败回 Pending、final/cancel 两原子序、owned task 自主发布、晚期记录失败后二次 force、真实 held 模型响应 force 后同区重开，以及四直接控制。root 已核对 10 receipt／30 raw、关键源码和实际用例，见 `73-final-entry-root-audit-20261107.json`。新 API 的用例先于实现编写，没有可诚实执行的旧业务 RED，不造错误基线。73 持续独占 Rust/native；以执行者最新原件为准。
+已完成的最近增量：历史未决 Terminal/Job/Attempt 投影与部分停止失败 3 RED→GREEN，11 定向 PASS；真实 pump Join、Follow Join、Drive Join 已接管；正常 Gateway 结束后旧 Connected 导致新 Run 被错误登记的缺陷已真实 RED→GREEN。Relay 父链已关闭 listener/连接、等待 exchange 再取 pump，捕获晚派生，同例及四对照 5/5 PASS。Tool 消费者／Job watcher 两个真实 RED 后，186 输入的同例与四控制通过；预认证 partial Hello 握手真实 RED 后，187 输入同例与四控制通过。root 已独立核对这两组 20 receipt／60 raw、前后输入与三个业务 RED，见 `73-consumers-handshake-root-audit-20261107.json`。189 输入的实际批次结果持久化失败及原有 Sent／Unrecorded marker 已有两个同例 GREEN 和三控制。实际捕获读取失败又复现原状态停在 Stopping，随后修复。192 输入下的 `host-final-verified-1` 有 9 行为 PASS（加一次 list）：捕获失败回 Pending、final/cancel 两原子序、owned task 自主发布、晚期记录失败后二次 force、真实 held 模型响应 force 后同区重开，以及四直接控制。root 已核对 10 receipt／30 raw、关键源码和实际用例，见 `73-final-entry-root-audit-20261107.json`。新 API 的用例先于实现编写，没有可诚实执行的旧业务 RED，不造错误基线。73 持续独占 Rust/native；以执行者最新原件为准。
 
 尚在推进：剩余直接控制及完整结果核对、原生 GREEN、最终质量/普通 hook/交付。最终入口的上述自动结果不宣告整票或原生验收完成。保持 73-A：force 不能被新增 Join 永久卡住，也不能把未知请求写成成功；原异常和未决需保留。诚实开发 RED 与旧版本回归区分，不能故意加错/删已有门禁或拿不存在 API/编译失败/panic stub 当业务 RED。
 
@@ -52,9 +52,13 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 
 **Dock 直接操作仍未验证。** Dock app／实际路径的 CUA 读取均 timeout，Control-F3 的 Finder 观察没有 Dock 选择证据；Finder 对确切 bundle 的 Open 不算 Dock。`cmdq-keeps-owned-app.json` 是 SQLite BLOB 序列化中断的首个不完整材料，原件保留；完整后续观察须分别使用新记录，不覆盖或冒称原 JSON 完整。目前无活动原生实例，不得通过 CUA 状态查询自动重开已结束应用。
 
+随后 fresh `review73_reopen_scope` 对固定 q2 的 89 份文件作独立窄项 Standards／Spec 审查，详见 `review-73-reopen-scope-20261107/REVIEW.md`。没有物理点击 Dock 的独立必跑门槛，不仅凭这个手段缺口阻断 73；仍不可说 Dock 已实测，也不可把 active 轮和历史 Finder 轮合成一次活态重开。冻结包缺原始 GUI／AX／事件记录，须区分执行者实际观察与控制器标签／DB 佐证。此结论不替代整票、73-A 或 P1 的最终评审。
+
 06:02:06Z `rust-release-20261107-19.json` 交回无 Rust/native／句柄窗口，空间不足 4 GiB。root 经执行者确认和实际前检，仅回收本轮首次 E0433 的 `target/native73-build-green-1/debug` 生成缓存：7253 文件，范围外 143873 条 metadata 摘要及 29 保护 SHA 不变；源快照、失败 raw、全部 v2 成品和普通 target 保留。可用空间仍低于门槛，随后精确回收 v2 已链接 App／guard 的 32 个 `.rcgu.o` 临时对象；范围外 143841 条摘要、117 保护 SHA 不变，App／guard／Supervisor／库／fingerprint／快照／原始日志保留。两份核对在 `cache-native73-invalid-20261107-1/` 与 `cache-native73-objects-20261107-1/`。
 
-06:11:19Z root 明确将持续窗口回交 73，可用空间当时 4440023040B，后续新 build 仍须 fresh ≥4 GiB。执行者可对自己本次构建新生成且已完成链接的纯临时对象，在无活动句柄、精确来源/新增清单和成品前后 SHA 保护下自行回收；不触旧或未知工件。未来变异逐次实际 artifact SHA／source／patch／binding／raw／compare／restore 必须保留；不要求额外永久复制每个中间 binary，已有原件仍保护。Rust 质量与正常 hook 尚未完成，Dock 缺口保留，73 不能因此关闭。
+06:11:19Z root 明确将持续窗口回交 73，可用空间当时 4440023040B，后续新 build 仍须 fresh ≥4 GiB。执行者可对自己本次构建新生成且已完成链接的纯临时对象，在无活动句柄、精确来源/新增清单和成品前后 SHA 保护下自行回收；不触旧或未知工件。未来变异逐次实际 artifact SHA／source／patch／binding／raw／compare／restore 必须保留；不要求额外永久复制每个中间 binary，已有原件仍保护。Rust 质量与正常 hook 尚未完成，Dock 直接观察限度保留；不得以窄项评审宣告整票关闭。
+
+截至当前，73 已有 host-only LLVM 的 135 项实际检查，首 Gateway 计划误列两 ignored 的 INCOMPLETE 原件保留、45 个实际通过按原输出区分。q2 native-only 回调在 host-only 覆盖中为 0，若干本票新函数 CRAP 未达 <10，因此继续合理拆分并以独立短 ID q3 对最终 crate 进行真实 native LLVM 测量，不以手动观察捏造数值；旧未改函数按精确适用性单列。q3 已编译，明确 NoCredentials／未配置模型，只测 dirty 视图、Gateway、重开与退出，不临时在冻结字节上接真实或合成 Run。Rust actualCLI force 位点有效 K、原错加 `--nocapture` 导致 compare INVALID 原件与恢复 PASS 均保留。执行者只回收自己实际新生成的已链接对象；识别到 6ee0965 worker 属 57 旧覆盖后未动，旧 259892 也不动。root 新回读卷空间为 4369924096B 后已回交持续窗口，无额外旧缓存清理；后续仍须 fresh 空间守卫。
 
 ## 共享资源与后续收口
 
