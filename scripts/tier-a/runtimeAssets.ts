@@ -10,11 +10,10 @@ import {
   realpathSync,
   renameSync,
   rmSync,
-  writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { discardTemporary, sha256 } from './files.ts';
+import { discardTemporary, sha256, writeJson } from './files.ts';
 export { sha256 } from './files.ts';
 
 type LockedFile = { entry: string; path: string; sha256: string; executable: boolean };
@@ -112,9 +111,19 @@ function copyExtracted(work: string, incoming: string, file: LockedFile): void {
   chmodSync(target, file.executable ? 0o755 : 0o644);
 }
 
-function installArchive(sidecars: string, archive: Archive, transport: AssetTransport): void {
-  const work = mkdtempSync(join(sidecars, '.download-'));
+function withRuntimeWork(directory: string, run: (work: string) => void): void {
+  const work = mkdtempSync(join(directory, '.download-'));
   try {
+    run(work);
+  } catch (error) {
+    discardTemporary(work, error);
+    throw error;
+  }
+  discardTemporary(work);
+}
+
+function installArchive(sidecars: string, archive: Archive, transport: AssetTransport): void {
+  withRuntimeWork(sidecars, (work) => {
     const tarball = join(work, 'archive.tar.gz');
     download(archive.url, tarball, archive.sha256, archive.label, transport);
     execFileSync('/usr/bin/tar', ['-xzf', tarball, '-C', work, ...archive.files.map((file) => file.entry)], {
@@ -125,11 +134,15 @@ function installArchive(sidecars: string, archive: Archive, transport: AssetTran
     const target = join(sidecars, archive.id);
     rmSync(target, { recursive: true, force: true });
     renameSync(incoming, target);
-  } catch (error) {
-    discardTemporary(work, error);
-    throw error;
-  }
-  discardTemporary(work);
+  });
+}
+
+function publishFile(path: string, write: (incoming: string) => void): void {
+  withRuntimeWork(dirname(path), (work) => {
+    const incoming = join(work, basename(path));
+    write(incoming);
+    renameSync(incoming, path);
+  });
 }
 
 function ensureArchive(sidecars: string, archive: Archive, transport: AssetTransport): void {
@@ -145,15 +158,7 @@ function ensureDocument(sidecars: string, doc: Document, transport: AssetTranspo
   try {
     verifyFile(path, doc.sha256, doc.label);
   } catch {
-    const temporary = `${path}.download`;
-    try {
-      download(doc.url, temporary, doc.sha256, doc.label, transport);
-      renameSync(temporary, path);
-    } catch (error) {
-      discardTemporary(temporary, error);
-      throw error;
-    }
-    discardTemporary(temporary);
+    publishFile(path, (incoming) => download(doc.url, incoming, doc.sha256, doc.label, transport));
   }
 }
 
@@ -164,18 +169,13 @@ export function fetchRuntimes(sidecars: string, only?: string, source: Partial<A
   ensureArchives(sidecars, only, catalog, transport);
   ensureDocuments(sidecars, only, catalog, transport);
   verifyRuntimes(sidecars, only, catalog);
-  writeFileSync(
-    join(sidecars, 'runtime-provenance.json'),
-    `${JSON.stringify(
-      {
-        schemaVersion: catalog.schemaVersion,
-        target: catalog.target,
-        archives: selectedArchives(only, catalog),
-        documents: selectedDocuments(only, catalog),
-      },
-      null,
-      2,
-    )}\n`,
+  publishFile(join(sidecars, 'runtime-provenance.json'), (incoming) =>
+    writeJson(incoming, {
+      schemaVersion: catalog.schemaVersion,
+      target: catalog.target,
+      archives: selectedArchives(only, catalog),
+      documents: selectedDocuments(only, catalog),
+    }),
   );
 }
 

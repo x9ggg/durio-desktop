@@ -44,12 +44,12 @@ before(async () => {
 });
 after(() => rmSync(work, { recursive: true, force: true }));
 
-function stage(output: string) {
+function stage(output: string, gateway = bundle) {
   return command([
     '--target',
     'aarch64-apple-darwin',
     '--gateway',
-    bundle,
+    gateway,
     '--frontend',
     frontend,
     '--supervisor',
@@ -147,6 +147,43 @@ test('resource verification rejects unknown schemas, escaped manifest paths and 
   writeFileSync(manifest, JSON.stringify({ schemaVersion: 1, files: [] }));
   writeFileSync(join(output, 'injected.js'), 'export {};');
   assert.throws(() => verifyStaged(output), /unlisted staged resource/);
+});
+
+test('resource verification rejects a manifest with no staged resources', () => {
+  const output = join(work, 'manifest only');
+  mkdirSync(output);
+  writeFileSync(join(output, 'resource-manifest.json'), JSON.stringify({ schemaVersion: 1, files: [] }));
+  const result = command(['--verify', output]);
+  assert.notEqual(result.status, 0, result.stdout.trim());
+  assert.match(result.stderr, /missing staged resource/);
+});
+
+test('resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees', () => {
+  const output = join(work, 'candidate with incomplete manifest');
+  const result = stage(output);
+  assert.equal(result.status, 0, result.stderr);
+  const entrypoint = 'Contents/Resources/durio/gateway/dist/main.mjs';
+  const manifestPath = join(output, 'resource-manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  rmSync(join(output, entrypoint));
+  manifest.files = manifest.files.filter((file: { path: string }) => file.path !== entrypoint);
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  assert.throws(() => verifyStaged(output), /missing staged resource: .*gateway\/dist\/main\.mjs/);
+});
+
+test('staging rejects a Gateway build that omits its declared ESM entrypoint', () => {
+  const input = join(work, 'Gateway with missing entrypoint');
+  mkdirSync(join(input, 'gateway'), { recursive: true });
+  mkdirSync(join(input, 'frameworks'), { recursive: true });
+  writeFileSync(
+    join(input, 'gateway-build.json'),
+    JSON.stringify({ format: 'esm', entrypoint: 'gateway/dist/main.mjs', files: [] }),
+  );
+  const output = join(work, 'candidate without Gateway');
+  const result = stage(output, input);
+  assert.notEqual(result.status, 0, result.stdout.trim());
+  assert.match(result.stderr, /missing Gateway build: .*gateway\/dist\/main\.mjs/);
+  assert.equal(existsSync(output), false);
 });
 
 test('an output parent alias into source assets is rejected before creating staging work', () => {

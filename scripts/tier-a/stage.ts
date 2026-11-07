@@ -15,6 +15,23 @@ export type StageInput = {
   output: string;
 };
 
+const gatewayEntrypoint = 'gateway/dist/main.mjs';
+const gatewayNativeModule = 'durio/pi-tui/darwin-platform.node';
+const codexArchive = runtimeLock.archives.find((archive) => archive.id === 'codex')!;
+const requiredStagedFiles = [
+  'Contents/Helpers/node',
+  ...[...codexArchive.files, ...runtimeLock.documents].map((file) => `Contents/Helpers/codex/${file.path}`),
+  `Contents/Resources/durio/${gatewayEntrypoint}`,
+  `Contents/Frameworks/${gatewayNativeModule}`,
+  'Contents/Resources/durio/gateway-build.json',
+  'Contents/Resources/durio/runtime-sources.json',
+  'Contents/Resources/durio/licenses/node-LICENSE',
+  'Contents/Resources/durio/licenses/frontend/THIRD-PARTY-NOTICES.json',
+  `external-bin/durio-supervisor-${runtimeLock.target}`,
+  'frontend/index.html',
+  'tauri.tier-a.json',
+];
+
 function copyDirectory(source: string, target: string): void {
   for (const file of filesIn(source)) copyFile(file, join(target, relative(source, file)));
 }
@@ -32,10 +49,10 @@ function assertArm64Executable(path: string): void {
 }
 
 function validateFrontend(frontend: string): void {
-  if (!existsSync(join(frontend, 'index.html'))) throw new Error(`frontend: missing asset index.html in ${frontend}`);
+  const paths = filesIn(frontend).map((path) => relative(frontend, path));
+  if (!paths.includes('index.html')) throw new Error(`frontend: missing asset index.html in ${frontend}`);
   verifyFile(join(frontend, 'fonts/GeistMono-Variable.woff2'), runtimeLock.font.sha256, 'frontend Geist Mono');
   verifyFile(join(frontend, 'fonts/OFL.txt'), runtimeLock.font.licenseSha256, 'frontend Geist Mono OFL');
-  const paths = filesIn(frontend).map((path) => relative(frontend, path));
   for (const worker of ['editor', 'css', 'html', 'json', 'ts']) {
     if (!paths.some((path) => path.startsWith(`assets/${worker}.worker-`) && path.endsWith('.js'))) {
       throw new Error(`frontend: missing Monaco ${worker} worker in ${frontend}`);
@@ -52,12 +69,13 @@ function verifyFiles(root: string, files: Identity[], label: string): void {
   for (const file of files) verifyFile(safeFile(root, file.path), file.sha256, label);
 }
 
-function verifyInventory(root: string, files: Identity[], manifest: string, label: string): void {
+function verifyInventory(root: string, files: Identity[], manifest: string, label: string, required: string[]): void {
   verifyFiles(root, files, label);
   const expected = new Set(files.map((file) => file.path));
   expected.add(manifest);
   for (const file of filesIn(root))
     if (!expected.has(relative(root, file))) throw new Error(`unlisted ${label}: ${file}`);
+  for (const path of required) if (!expected.has(path)) throw new Error(`missing ${label}: ${join(root, path)}`);
 }
 
 function validateOutputLocation(input: StageInput): void {
@@ -93,9 +111,12 @@ function validateInputs(input: StageInput): void {
   verifyRuntimes(input.sidecars);
   verifyFont();
   const gateway = JSON.parse(readFileSync(join(input.gateway, 'gateway-build.json'), 'utf8'));
-  if (gateway.format !== 'esm' || gateway.entrypoint !== 'gateway/dist/main.mjs')
+  if (gateway.format !== 'esm' || gateway.entrypoint !== gatewayEntrypoint)
     throw new Error('Gateway build is not the production ESM layout');
-  verifyInventory(input.gateway, gateway.files, 'gateway-build.json', 'Gateway build');
+  verifyInventory(input.gateway, gateway.files, 'gateway-build.json', 'Gateway build', [
+    gatewayEntrypoint,
+    `frameworks/${gatewayNativeModule}`,
+  ]);
   validateFrontend(input.frontend);
   assertArm64Executable(input.supervisor);
 }
@@ -104,7 +125,7 @@ function copyRuntimes(input: StageInput, contents: string): void {
   copyFile(join(input.sidecars, 'node/bin/node'), join(contents, 'Helpers/node'));
   copyFile(join(input.sidecars, 'node/LICENSE'), join(contents, 'Resources/durio/licenses/node-LICENSE'));
   const codex = join(contents, 'Helpers/codex');
-  for (const file of runtimeLock.archives.find((archive) => archive.id === 'codex')!.files) {
+  for (const file of codexArchive.files) {
     copyFile(join(input.sidecars, 'codex', file.path), join(codex, file.path));
   }
   for (const doc of runtimeLock.documents) copyFile(join(input.sidecars, doc.id, doc.path), join(codex, doc.path));
@@ -182,7 +203,8 @@ export function stageResources(
 export function verifyStaged(output: string): void {
   const manifest = JSON.parse(readFileSync(join(output, 'resource-manifest.json'), 'utf8'));
   if (manifest.schemaVersion !== 1) throw new Error(`unsupported resource manifest schema: ${manifest.schemaVersion}`);
-  verifyInventory(output, manifest.files, 'resource-manifest.json', 'staged resource');
+  verifyInventory(output, manifest.files, 'resource-manifest.json', 'staged resource', requiredStagedFiles);
+  validateFrontend(join(output, 'frontend'));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

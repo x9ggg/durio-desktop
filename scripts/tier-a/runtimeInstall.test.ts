@@ -1,6 +1,18 @@
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fetchRuntimes, verifyRuntimes, type AssetTransport } from './runtimeAssets.ts';
@@ -89,21 +101,72 @@ test('license download and rename failures preserve verified runtime bytes and r
     rmSync(target);
     fixture.update('/notice', notice, 500);
     assert.throws(() => fetchRuntimes(sidecars, undefined, source), /500/);
-    assert.equal(existsSync(`${target}.download`), false);
+    assert.deepEqual(readdirSync(installed).sort(), ['LICENSE', 'bin']);
     fixture.update('/notice', Buffer.from('wrong notice'));
     assert.throws(() => fetchRuntimes(sidecars, undefined, source), /Fixture NOTICE: sha256 mismatch/);
-    assert.equal(existsSync(`${target}.download`), false);
+    assert.deepEqual(readdirSync(installed).sort(), ['LICENSE', 'bin']);
     mkdirSync(target);
     writeFileSync(join(target, 'owner'), 'keep this existing directory');
     fixture.update('/notice', notice);
     assert.throws(() => fetchRuntimes(sidecars, undefined, source), /EISDIR|ENOTDIR|ENOTEMPTY/);
-    assert.equal(existsSync(`${target}.download`), false);
+    assert.deepEqual(readdirSync(installed).sort(), ['LICENSE', 'NOTICE', 'bin']);
     assert.equal(readFileSync(join(target, 'owner'), 'utf8'), 'keep this existing directory');
     assert.deepEqual(readFileSync(join(installed, 'bin/node')), binary);
     assert.deepEqual(readFileSync(join(installed, 'LICENSE')), license);
     rmSync(target, { recursive: true });
     fetchRuntimes(sidecars, undefined, source);
     assert.deepEqual(readFileSync(target), notice);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('repairing a missing runtime notice preserves the file linked from the old temporary path', async () => {
+  const fixture = await assetServer();
+  const sidecars = join(fixture.work, 'sidecars');
+  const source = { catalog: fixture.catalog, transport: fixture.transport };
+  try {
+    fetchRuntimes(sidecars, undefined, source);
+    const target = join(sidecars, 'fixture/NOTICE');
+    const legacyTemporary = `${target}.download`;
+    const sentinel = join(fixture.work, 'neighbor.txt');
+    rmSync(target);
+    writeFileSync(sentinel, 'preserve neighboring file');
+    symlinkSync(sentinel, legacyTemporary);
+
+    try {
+      fetchRuntimes(sidecars, undefined, source);
+    } finally {
+      assert.equal(readFileSync(sentinel, 'utf8'), 'preserve neighboring file', 'NOTICE download changed linked bytes');
+    }
+    assert.deepEqual(readFileSync(target), notice);
+    assert.equal(readlinkSync(legacyTemporary), sentinel);
+    assert.deepEqual(fixture.requests(), ['/archive', '/notice', '/notice']);
+    assert.deepEqual(readdirSync(dirname(target)).sort(), ['LICENSE', 'NOTICE', 'NOTICE.download', 'bin']);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test('updating cached runtime provenance replaces a symlink without modifying its target', async () => {
+  const fixture = await assetServer();
+  const sidecars = join(fixture.work, 'sidecars');
+  const source = { catalog: fixture.catalog, transport: fixture.transport };
+  try {
+    fetchRuntimes(sidecars, undefined, source);
+    const provenance = join(sidecars, 'runtime-provenance.json');
+    const before = readFileSync(provenance);
+    const sentinel = join(fixture.work, 'neighbor.txt');
+    rmSync(provenance);
+    writeFileSync(sentinel, 'preserve neighboring file');
+    symlinkSync(sentinel, provenance);
+
+    fetchRuntimes(sidecars, undefined, source);
+    assert.equal(readFileSync(sentinel, 'utf8'), 'preserve neighboring file', 'provenance write changed linked bytes');
+    assert.ok(lstatSync(provenance).isFile(), 'provenance must be a regular file after publication');
+    assert.deepEqual(readFileSync(provenance), before);
+    assert.deepEqual(fixture.requests(), ['/archive', '/notice']);
+    assert.deepEqual(readdirSync(sidecars).sort(), ['fixture', 'runtime-provenance.json']);
   } finally {
     await fixture.close();
   }
