@@ -14,6 +14,8 @@ use rustix::io::Errno;
 use rustix::path::Arg;
 use serde::{Deserialize, Serialize};
 
+const SEARCH: OFlags = OFlags::from_bits_retain(libc::O_SEARCH as u32);
+
 /// Checkpoint root together with the identity from its Workspace registration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RegisteredRoot {
@@ -43,8 +45,8 @@ impl AsFd for Directory {
 }
 
 impl Directory {
-    fn open_at(parent: impl AsFd, name: impl Arg) -> io::Result<Self> {
-        let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    fn open_at(parent: impl AsFd, name: impl Arg, access: OFlags) -> io::Result<Self> {
+        let flags = access | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
         Ok(Self(File::from(fs::openat(
             parent,
             name,
@@ -54,23 +56,29 @@ impl Directory {
     }
 
     fn absolute(path: &Path) -> io::Result<Self> {
-        let mut parts = path.components();
+        let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
+        let name = path.file_name().ok_or(io::ErrorKind::InvalidInput)?;
+        let mut parts = parent.components();
         if parts.next() != Some(Component::RootDir) {
             return Err(io::ErrorKind::InvalidInput.into());
         }
-        parts.try_fold(Self::open_at(CWD, "/")?, |parent, part| match part {
-            Component::Normal(name) => parent.child(name),
-            _ => Err(io::ErrorKind::InvalidInput.into()),
-        })
+        let parent = parts.try_fold(
+            Self::open_at(CWD, "/", SEARCH)?,
+            |parent, part| match part {
+                Component::Normal(name) => Self::open_at(&parent, name, SEARCH),
+                _ => Err(io::ErrorKind::InvalidInput.into()),
+            },
+        )?;
+        parent.child(name)
     }
 
     #[cfg(test)]
     pub(crate) fn open_for_test(path: &Path) -> io::Result<Self> {
-        Self::open_at(CWD, path)
+        Self::open_at(CWD, path, OFlags::RDONLY)
     }
 
     pub(crate) fn child(&self, name: impl Arg) -> io::Result<Self> {
-        Self::open_at(self, name)
+        Self::open_at(self, name, OFlags::RDONLY)
     }
 
     pub(crate) fn stat(&self) -> io::Result<Stat> {
@@ -100,7 +108,7 @@ impl Directory {
             if parts.peek().is_none() {
                 return Ok(EntryAt { parent, name });
             }
-            parent = parent.child(name)?;
+            parent = Self::open_at(&parent, name, SEARCH)?;
         }
         Err(io::ErrorKind::InvalidInput.into())
     }

@@ -904,6 +904,51 @@ async fn clean_only_does_not_use_a_replacement_for_a_parent_in_conflict_at_prefl
     );
 }
 
+#[tokio::test]
+async fn workspace_boundary_keeps_reachable_paths_with_search_only_ancestors() {
+    let fx = fx().await;
+    let path = "src/file.txt";
+    let projects = fx.r.ws.parent().unwrap();
+    let src = fx.r.ws.join("src");
+    fx.r.write(path, "baseline text\n");
+    let batch = fx.r.open_batch();
+    fx.r.write(path, "batch text\n");
+
+    let projects_mode = fs::metadata(projects).unwrap().permissions();
+    let src_mode = fs::metadata(&src).unwrap().permissions();
+    fs::set_permissions(projects, fs::Permissions::from_mode(0o111)).unwrap();
+    fx.r.settle(&batch);
+    let recorded =
+        fx.r.files()
+            .into_iter()
+            .find(|file| file.path == path)
+            .and_then(|file| file.result);
+    fs::set_permissions(&src, fs::Permissions::from_mode(0o300)).unwrap();
+    let diff = fx.r.review.diff(&batch, path);
+    let restored = fx
+        .restore
+        .restore(&request(
+            &batch,
+            AcceptScope::File,
+            &[path],
+            ConflictChoice::HoldBatch,
+        ))
+        .await;
+    fs::set_permissions(projects, projects_mode).unwrap();
+    fs::set_permissions(&src, src_mode).unwrap();
+
+    assert_eq!(
+        recorded,
+        Some(file_version("batch text\n")),
+        "result capture must work through search-only Workspace ancestors"
+    );
+    assert!(matches!(diff.unwrap().current,
+        durio_protocol::app::DiffSide::Text { text, .. } if text == "batch text\n"));
+    assert!(matches!(restored.unwrap(),
+        RestoreOutcome::Done { restore } if restore.state == RestoreState::Restored));
+    assert_eq!(fx.bytes(path).as_deref(), Some(&b"baseline text\n"[..]));
+}
+
 /// 恢复材料缺失（基线内容的 Blob 不在了）：这一项不能准确恢复，默认整批暂缓；逐文件恢复它也只报告冲突。
 #[tokio::test]
 async fn missing_restore_material_is_a_conflict_not_a_guess() {

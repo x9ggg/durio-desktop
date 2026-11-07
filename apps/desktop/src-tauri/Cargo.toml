@@ -21,6 +21,8 @@ getrandom = "0.3"
 http-body-util = "0.1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
+# macOS 的 O_SEARCH 让宿主按描述符查找已有路径，目录枚举另行要求读取权限。
+libc = "0.2"
 # 上游走 https：native-tls 在 macOS 上用 Security.framework 与系统信任库。
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "stream"] }
 # 「打开文件夹」的系统目录面板（macOS NSOpenPanel）；只由宿主调用，页面没有对话框能力。
@@ -47,7 +49,5 @@ walkdir = "2.5.0"
 [dev-dependencies]
 # 暂停的测试时钟：证明宿主写入前的未保存门控不会超时替用户选择（票 51）。
 tokio = { version = "1", features = ["test-util"] }
-# 测试用 setrlimit／signal 在指定时刻让文件写入失败或进程被强杀。
-libc = "0.2"
 rcgen = "0.14"
 
