@@ -926,8 +926,7 @@ pub struct BufferGateRequest {
     pub files: Vec<GateFile>,
 }
 
-/// 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
-/// 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
+/// 取得数据区独占权后的五步启动结果（票 21、票 74）。核心库未就绪时，后续三项为空。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct StartupReport {
@@ -935,6 +934,59 @@ pub struct StartupReport {
     pub data_area: String,
     pub previous_exit: PreviousExit,
     pub store: StoreStartup,
+    pub isolation: Option<IsolationCheck>,
+    pub gateway: Option<GatewayStartup>,
+    pub toolchain: Option<ToolchainStartup>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum StartupPhase {
+    Data,
+    Isolation,
+    Gateway,
+    Toolchain,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum StartupProgress {
+    Running { step: StartupPhase },
+    Finished { report: Box<StartupReport> },
+    Failed { detail: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum GatewayStartup {
+    Connected {
+        attempts: u32,
+        protocol_version: u32,
+        node_version: String,
+    },
+    Failed {
+        attempts: u32,
+        failure: GatewayFailure,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "state",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ToolchainStartup {
+    Checked { view: ToolchainView },
+    Unavailable { detail: String },
 }
 
 /// 上一个持有应用数据区的实例是否正常退出。
@@ -2178,8 +2230,8 @@ pub enum GapReason {
     SecretContent,
 }
 
-/// 文件对象在某一时刻的版本（票 09、票 62）：审阅、接受与「是否已变化」都按它比较。文件按内容摘要与大小，
-/// 链接按目标原文；权限位与修改时间不在其中。
+/// 文件对象在某一时刻的版本（票 09、票 62）。文件按内容摘要与大小，链接按目标原文；权限位与修改时间不在其中。
+/// 接受还要核对展示时的对象身份。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "kind",
@@ -2272,7 +2324,7 @@ pub struct Acceptance {
     rename_all_fields = "camelCase"
 )]
 pub enum ReviewState {
-    /// 待审阅。`superseded` 是对另一个版本的最近一次接受：内容已变，旧接受不作用于现在的内容。
+    /// 待审阅。`superseded` 是无法用于当前磁盘对象及版本的最近一次接受。
     Pending { superseded: Option<Acceptance> },
     /// 此刻磁盘上的版本已被接受。
     Accepted { acceptance: Acceptance },
@@ -2289,8 +2341,9 @@ pub struct ReviewFile {
     pub baseline: ObjectVersion,
     /// 写入者收束时的版本；没能确认时为 None。
     pub result: Option<ObjectVersion>,
-    /// 此刻磁盘上的版本：接受针对的就是它。
+    /// 此刻磁盘上的版本。对象身份与它一同读取，缺失或读不到时身份为 None。
     pub current: DiskObject,
+    pub current_object_identity: Option<String>,
     pub sources: Vec<ChangeSource>,
     pub review: ReviewState,
 }
@@ -2361,6 +2414,7 @@ pub enum NotTextReason {
 }
 
 /// 批次中一个文件的 Inline Diff：写入前基线对此刻磁盘上的内容。不涉及 Git 的 HEAD 或 index。
+/// 当前对象身份与 Diff 一同读取，缺失或读不到时为 None。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct FileDiff {
@@ -2369,14 +2423,18 @@ pub struct FileDiff {
     /// 基线一侧（重命名时是原路径的基线内容）。
     pub baseline: DiffSide,
     pub current: DiffSide,
+    pub current_object_identity: Option<String>,
 }
 
-/// 界面展示、用户据此接受的版本。
+/// 界面展示、用户据此接受的对象及版本。
+/// 宿主给出的对象身份是不透明的。缺失身份时只能核实对象确实不存在。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownFile {
     pub path: String,
     pub version: ObjectVersion,
+    #[serde(default)]
+    pub object_identity: Option<String>,
 }
 
 /// 接受展示中的版本：逐文件（一个文件）或整批（批次的全部改动）。
@@ -2395,12 +2453,12 @@ pub struct AcceptChanges {
     rename_all_fields = "camelCase"
 )]
 pub enum AcceptOutcome {
-    /// 已记录：每个文件绑定其展示的版本。
+    /// 已记录：每个文件绑定其展示的对象及版本。
     Accepted {
         #[ts(type = "number")]
         accepted_at: i64,
     },
-    /// 展示的视图已过时（版本已变，或整批接受时漏了改动）：什么都没有记录，应刷新后重新审阅。
+    /// 展示的视图已过时（对象或版本已变，或整批接受时漏了改动）：什么都没有记录，应刷新后重新审阅。
     Stale {
         files: Vec<StaleFile>,
     },

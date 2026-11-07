@@ -13,9 +13,16 @@ const report = (store: StoreStartup, marker?: string): StartupReport => ({
   dataArea: '/data',
   previousExit: marker === undefined ? { kind: 'clean' } : { kind: 'abnormal', marker },
   store,
+  isolation: null,
+  gateway: null,
+  toolchain: null,
 });
-const states = (r: StartupReport): [string, StepState][] => viewStartup(r).steps.map((s) => [s.label, s.state]);
-const detail = (r: StartupReport, label: string) => viewStartup(r).steps.find((s) => s.label === label)?.detail ?? '';
+const states = (r: StartupReport): [string, StepState][] =>
+  (viewStartup(r).steps.find((step) => step.label === '数据目录与迁移')?.children ?? []).map((s) => [s.label, s.state]);
+const detail = (r: StartupReport, label: string) =>
+  viewStartup(r)
+    .steps.flatMap((step) => [step, ...(step.children ?? [])])
+    .find((s) => s.label === label)?.detail ?? '';
 
 test('an upgrade shows where it went and the snapshot that protects the old store', () => {
   const upgraded = report({
@@ -35,7 +42,6 @@ test('an upgrade shows where it went and the snapshot that protects the old stor
     ['核心库版本', 'done'],
     ['迁移前快照', 'done'],
     ['迁移', 'done'],
-    ['Gateway 与执行', 'done'],
   ]);
   const saved = detail(upgraded, '迁移前快照');
   for (const fact of [snapshot.path, '4096', snapshot.sha256, 'v6']) assert.ok(saved.includes(fact), saved);
@@ -64,7 +70,6 @@ test('a newer store is refused, nothing after it ran, and the diagnosis says not
     ['核心库版本', 'failed'],
     ['迁移前快照', 'notReached'],
     ['迁移', 'notReached'],
-    ['Gateway 与执行', 'notReached'],
   ]);
   assert.match(detail(refused, '核心库版本'), /v8.*v7.*未写入/);
   assert.match(view.summary, /\/data\/core\.db/);
@@ -94,7 +99,6 @@ test('a failed migration says which step failed, that it rolled back, and where 
     ['核心库版本', 'done'],
     ['迁移前快照', 'done'],
     ['迁移', 'failed'],
-    ['Gateway 与执行', 'notReached'],
   ]);
   assert.match(detail(failed, '上次退出'), /4242/);
   assert.match(detail(failed, '迁移'), /v8.*no such table: missing.*回滚.*v6/);
@@ -107,7 +111,6 @@ test('a snapshot failure stops before migrating', () => {
   assert.deepEqual(states(failed).slice(3), [
     ['迁移前快照', 'failed'],
     ['迁移', 'notReached'],
-    ['Gateway 与执行', 'notReached'],
   ]);
   assert.match(detail(failed, '迁移前快照'), /disk full/);
 });
@@ -152,7 +155,6 @@ test('a version that cannot be read after the check passed keeps the check and f
     ['核心库版本', 'failed'],
     ['迁移前快照', 'notReached'],
     ['迁移', 'notReached'],
-    ['Gateway 与执行', 'notReached'],
   ]);
   assert.match(detail(refused, '完整性核对'), /quick_check 通过/);
   assert.match(detail(refused, '核心库版本'), /-2147483641/);
@@ -220,7 +222,6 @@ test('a store that cannot be opened for writing keeps the check and snapshot alr
     ['核心库版本', 'done'],
     ['迁移前快照', 'done'],
     ['迁移', 'failed'],
-    ['Gateway 与执行', 'notReached'],
   ]);
   assert.match(detail(failed, '核心库版本'), /v6.*v7/);
   const saved = detail(failed, '迁移前快照');
@@ -257,4 +258,63 @@ test('a current store or a new data area that cannot be opened for writing had n
     ['迁移', 'failed'],
   ]);
   assert.match(detail(fresh, '迁移前快照'), /新数据区/);
+});
+
+test('failed startup checks show a degraded workbench and the three actual causes in order', () => {
+  const degraded = {
+    ...report({ state: 'ready', integrity: 'notRun', schema: { kind: 'current', version: 7 } }),
+    isolation: { state: 'failed', detail: 'Seatbelt blocked the Workspace canary' },
+    gateway: { state: 'failed', attempts: 4, failure: { kind: 'handshakeTimeout', seconds: 5 } },
+    toolchain: { state: 'unavailable', detail: 'registered Node is missing' },
+  } as const;
+
+  const view = viewStartup(degraded);
+  assert.equal(view.blocked, false, 'history and editing remain available');
+  assert.match(view.title, /降级模式/);
+  assert.deepEqual(
+    view.steps.map(({ label, state }) => [label, state]),
+    [
+      ['单实例', 'done'],
+      ['数据目录与迁移', 'done'],
+      ['隔离自检', 'failed'],
+      ['Gateway', 'failed'],
+      ['工具链核对', 'failed'],
+    ],
+  );
+  assert.match(detail(degraded, '隔离自检'), /Workspace canary/);
+  assert.match(detail(degraded, 'Gateway'), /4 次.*5 秒/);
+  assert.match(detail(degraded, '工具链核对'), /registered Node is missing/);
+});
+
+test('startup distinguishes a toolchain awaiting registration from a registered tool that disappeared', () => {
+  const started: StartupReport = {
+    ...report({ state: 'ready', integrity: 'notRun', schema: { kind: 'created', version: 7 } }),
+    isolation: { state: 'passed' },
+    gateway: { state: 'connected', attempts: 2, protocolVersion: 5, nodeVersion: 'v26.13.0' },
+    toolchain: {
+      state: 'checked',
+      view: { tools: [], execution: null, commandLineTools: { state: 'missing', root: '/fixture/CLT' } },
+    },
+  };
+  assert.equal(viewStartup(started).degraded, false);
+  assert.match(detail(started, 'Gateway'), /2 次.*协议 v5.*Node v26\.13\.0/);
+  assert.match(detail(started, '工具链核对'), /发现并确认 Node/);
+
+  if (started.toolchain?.state !== 'checked') throw new Error('expected the checked fixture');
+  started.toolchain.view.tools = [
+    {
+      registered: {
+        kind: 'node',
+        command: '/fixture/bin/node',
+        realPath: '/fixture/bin/node',
+        identity: '1:1',
+        source: 'homebrew',
+        resources: [],
+      },
+      registeredAt: 1000,
+      check: { state: 'problem', problem: { kind: 'missing', detail: 'ENOENT' } },
+    },
+  ];
+  assert.equal(viewStartup(started).degraded, true);
+  assert.match(detail(started, '工具链核对'), /\/fixture\/bin\/node.*ENOENT/);
 });

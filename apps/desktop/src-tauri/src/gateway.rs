@@ -6,16 +6,17 @@
 //! 控制连接存续期间，同一 socket 只再接受工具输出的读取短连接（票 21 补充）：首帧必须是本实例的
 //! [`GatewayFrame::ReadToolOutput`]，经 [`Gateway::take_tool_reads`] 交给宿主核对与应答；再次握手一律拒绝。
 
+use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use durio_platform::{
     ExitCause, GroupStop, Leader, Platform, StopPlan, confirm_owned_group, stop_group,
 };
-use durio_protocol::app::{GatewayFailure, GatewayStatus, GatewayStatusUpdate};
+use durio_protocol::app::{GatewayFailure, GatewayStartup, GatewayStatus, GatewayStatusUpdate};
 use durio_protocol::control::{
     Capabilities, ENV_INSTANCE, ENV_SOCKET, ENV_TOKEN, GatewayFrame, HostFrame, RejectReason,
     ToolOutputHeader,
@@ -28,20 +29,31 @@ use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 
 use crate::data_area::AppDataArea;
+use crate::diagnostics::RollingLog;
+use crate::redact::Redactor;
 use crate::shared::now_millis;
+
+const STARTUP_RETRY_DELAYS: &[Duration] = &[
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+];
 
 pub struct GatewayLaunch {
     /// 控制 socket 与日志所在的应用数据区；Gateway 存活期间一直持有它的独占权。
     pub area: Arc<AppDataArea>,
     pub program: PathBuf,
     pub args: Vec<OsString>,
+    pub entrypoint: Option<PathBuf>,
     pub handshake_timeout: Duration,
+    /// 首次握手前的重试间隔，与运行中崩溃预算分别计算（票 74-A）。
+    pub startup_delays: &'static [Duration],
     /// 连接之后崩溃时的重启规则；None 时不重启（断开即止）。
     pub restart: Option<RestartPolicy>,
 }
 
 /// Gateway 运行中崩溃后的重启规则（票 21 启动序列 ④：退避 1、2、4、8 s，5 分钟内第 6 次崩溃停止重启并降级）。
-/// 只用于曾经连上的 Gateway：首次启动没能连上属于启动诊断，不在这里重试。
+/// 只用于曾成功握手的 Gateway。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RestartPolicy {
     /// 窗口内第 n 次崩溃后等待 `delays[n - 1]`；超出的沿用最后一个。
@@ -91,18 +103,51 @@ impl GatewayLaunch {
             .parent()
             .expect("src-tauri 位于 apps/desktop 下");
         let repo = desktop.join("../..");
+        Self::script(
+            area,
+            durio_platform::current().node_executable(&desktop.join("sidecars")),
+            repo.join("packages/gateway/src/main.ts"),
+        )
+    }
+
+    pub fn application(area: Arc<AppDataArea>, executable: &Path) -> Self {
+        let Some(contents) = bundle_contents(executable) else {
+            return Self::development(area);
+        };
+        Self::script(
+            area,
+            contents.join("Helpers/node"),
+            contents.join("Resources/durio/gateway/dist/main.mjs"),
+        )
+    }
+
+    fn script(area: Arc<AppDataArea>, program: PathBuf, entrypoint: PathBuf) -> Self {
         Self {
             area,
-            program: durio_platform::current().node_executable(&desktop.join("sidecars")),
-            args: vec![repo.join("packages/gateway/src/main.ts").into()],
+            program,
+            args: vec![entrypoint.clone().into()],
+            entrypoint: Some(entrypoint),
             handshake_timeout: Duration::from_secs(5),
+            startup_delays: STARTUP_RETRY_DELAYS,
             restart: Some(RestartPolicy::deployment()),
         }
     }
 }
 
+fn bundle_contents(executable: &Path) -> Option<&Path> {
+    let macos = executable.parent().filter(|path| path.ends_with("MacOS"))?;
+    let contents = macos.parent().filter(|path| path.ends_with("Contents"))?;
+    contents
+        .parent()?
+        .extension()?
+        .to_str()?
+        .eq_ignore_ascii_case("app")
+        .then_some(contents)
+}
+
 pub struct Gateway {
     status: watch::Receiver<GatewayStatusUpdate>,
+    startup: watch::Receiver<Option<GatewayStartup>>,
     outgoing: mpsc::UnboundedSender<HostFrame>,
     frames: std::sync::Mutex<Option<mpsc::UnboundedReceiver<GatewayFrame>>>,
     tool_reads: std::sync::Mutex<Option<mpsc::UnboundedReceiver<ToolOutputRead>>>,
@@ -175,6 +220,7 @@ impl Gateway {
             status: GatewayStatus::Starting,
         });
         let (shutdown, shutdown_rx) = oneshot::channel();
+        let (startup_tx, startup) = watch::channel(None);
         let (outgoing, outgoing_rx) = mpsc::unbounded_channel();
         let (frames_tx, frames) = mpsc::unbounded_channel();
         let (reads_tx, tool_reads) = mpsc::unbounded_channel();
@@ -183,9 +229,16 @@ impl Gateway {
             frames: frames_tx,
             tool_reads: reads_tx,
         };
-        let task = tokio::spawn(supervise(launch, status_tx, shutdown_rx, channel));
+        let task = tokio::spawn(supervise(
+            launch,
+            status_tx,
+            startup_tx,
+            shutdown_rx,
+            channel,
+        ));
         Self {
             status,
+            startup,
             outgoing,
             frames: std::sync::Mutex::new(Some(frames)),
             tool_reads: std::sync::Mutex::new(Some(tool_reads)),
@@ -196,6 +249,21 @@ impl Gateway {
 
     pub fn status(&self) -> watch::Receiver<GatewayStatusUpdate> {
         self.status.clone()
+    }
+
+    /// 第一次握手成功或启动预算用尽时的结论。运行中断开不会覆盖它。
+    pub async fn startup(&self) -> GatewayStartup {
+        let mut report = self.startup.clone();
+        let settled = report.wait_for(Option::is_some).await;
+        settled
+            .ok()
+            .and_then(|value| value.clone())
+            .unwrap_or_else(|| GatewayStartup::Failed {
+                attempts: 0,
+                failure: GatewayFailure::ControlChannel {
+                    detail: "Gateway 监控任务未交回启动结果".into(),
+                },
+            })
     }
 
     pub fn link(&self) -> GatewayLink {
@@ -246,6 +314,7 @@ pub struct ToolOutputRead {
 async fn supervise(
     launch: GatewayLaunch,
     status: watch::Sender<GatewayStatusUpdate>,
+    startup_report: watch::Sender<Option<GatewayStartup>>,
     mut shutdown: oneshot::Receiver<()>,
     mut channel: Channel,
 ) -> GatewayShutdown {
@@ -262,46 +331,41 @@ async fn supervise(
         });
         report
     };
-    let mut connected_once = false;
-    let mut crashes = std::collections::VecDeque::new();
+    let mut startup = InitialLaunch {
+        attempts: 1,
+        delays: launch.startup_delays,
+        report: startup_report,
+    };
+    let mut crashes = VecDeque::new();
     let mut report = GatewayShutdown::default();
     loop {
+        let outcome_index = report.outcomes.len();
         let ended = launch_once(
             &launch,
-            &publish,
+            &|next| startup.publish(next, &publish),
             &mut shutdown,
             &mut channel,
             &mut report.outcomes,
         )
         .await;
-        let detail = match ended {
+        let next = match ended {
             Ended::Shutdown => return stopped(report),
-            Ended::Disconnected(detail) => {
-                connected_once = true;
-                detail
+            Ended::Failed(failure) if startup.pending() => {
+                startup.after_failure(failure, report.outcomes.get(outcome_index), &publish)
             }
-            Ended::Failed(detail) => detail,
+            Ended::Failed(failure) => restart_delay(
+                launch.restart.as_ref(),
+                &mut crashes,
+                format!("{failure:?}"),
+                &publish,
+            ),
+            Ended::Disconnected(detail) => {
+                restart_delay(launch.restart.as_ref(), &mut crashes, detail, &publish)
+            }
         };
-        // 只重启曾经连上的 Gateway；首次启动没能连上属于启动诊断（票 21 启动序列 ④，票 74）。
-        let Some(policy) = launch.restart.as_ref().filter(|_| connected_once) else {
+        let Some(delay) = next else {
             return report;
         };
-        let Some((attempt, delay)) = policy.after_crash(&mut crashes, std::time::Instant::now())
-        else {
-            publish(GatewayStatus::Failed {
-                failure: GatewayFailure::RestartsExhausted {
-                    crashes: policy.limit as u32,
-                    window_minutes: (policy.window.as_secs() / 60) as u32,
-                    last: detail,
-                },
-            });
-            return report;
-        };
-        publish(GatewayStatus::Restarting {
-            detail,
-            attempt,
-            delay_ms: delay.as_millis() as u64,
-        });
         tokio::select! {
             () = tokio::time::sleep(delay) => {}
             _ = &mut shutdown => return stopped(report),
@@ -310,6 +374,95 @@ async fn supervise(
         while channel.outgoing.try_recv().is_ok() {}
         publish(GatewayStatus::Starting);
     }
+}
+
+struct InitialLaunch {
+    attempts: u32,
+    delays: &'static [Duration],
+    report: watch::Sender<Option<GatewayStartup>>,
+}
+
+impl InitialLaunch {
+    fn pending(&self) -> bool {
+        self.report.borrow().is_none()
+    }
+
+    fn publish(&self, status: GatewayStatus, publish: &impl Fn(GatewayStatus)) {
+        let ready = match &status {
+            GatewayStatus::Connected {
+                protocol_version,
+                node_version,
+                ..
+            } if self.pending() => Some(GatewayStartup::Connected {
+                attempts: self.attempts,
+                protocol_version: *protocol_version,
+                node_version: node_version.clone(),
+            }),
+            _ => None,
+        };
+        publish(status);
+        if ready.is_some() {
+            self.report.send_replace(ready);
+        }
+    }
+
+    fn after_failure(
+        &mut self,
+        mut failure: GatewayFailure,
+        exit: Option<&GatewayExit>,
+        publish: &impl Fn(GatewayStatus),
+    ) -> Option<Duration> {
+        if let Some(exit) = exit.filter(|exit| {
+            !matches!(
+                exit.collection,
+                Collected::OnTerminate | Collected::AfterKill
+            )
+        }) {
+            failure = GatewayFailure::ControlChannel {
+                detail: format!(
+                    "初次握手失败（{failure:?}），Gateway 进程组 {} 尚未确认收束：{:?}",
+                    exit.pid, exit.collection
+                ),
+            };
+            publish(GatewayStatus::Failed {
+                failure: failure.clone(),
+            });
+        } else if let Some((&delay, rest)) = self.delays.split_first() {
+            self.attempts += 1;
+            self.delays = rest;
+            return Some(delay);
+        }
+        self.report.send_replace(Some(GatewayStartup::Failed {
+            attempts: self.attempts,
+            failure,
+        }));
+        None
+    }
+}
+
+fn restart_delay(
+    policy: Option<&RestartPolicy>,
+    crashes: &mut VecDeque<Instant>,
+    detail: String,
+    publish: &impl Fn(GatewayStatus),
+) -> Option<Duration> {
+    let policy = policy?;
+    let Some((attempt, delay)) = policy.after_crash(crashes, Instant::now()) else {
+        publish(GatewayStatus::Failed {
+            failure: GatewayFailure::RestartsExhausted {
+                crashes: policy.limit as u32,
+                window_minutes: (policy.window.as_secs() / 60) as u32,
+                last: detail,
+            },
+        });
+        return None;
+    };
+    publish(GatewayStatus::Restarting {
+        detail,
+        attempt,
+        delay_ms: delay.as_millis() as u64,
+    });
+    Some(delay)
 }
 
 /// 拉起的进程组：子进程、它的 pid（即组号）与 stdio 日志写入者。
@@ -324,6 +477,13 @@ fn prepare(
     if !launch.program.is_file() {
         return Err(GatewayFailure::RuntimeMissing {
             path: launch.program.display().to_string(),
+        });
+    }
+    if let Some(entrypoint) = &launch.entrypoint
+        && !entrypoint.is_file()
+    {
+        return Err(GatewayFailure::SpawnFailed {
+            detail: format!("找不到 Gateway 入口 {}", entrypoint.display()),
         });
     }
     let socket = ControlSocket::bind(platform, &launch.area).map_err(|e| {
@@ -365,7 +525,7 @@ enum Ended {
     /// 应用退出要求收束。
     Shutdown,
     /// 没能连上（原因已发布为 Failed）。
-    Failed(String),
+    Failed(GatewayFailure),
     /// 连上之后断开（原因已发布为 Disconnected）。
     Disconnected(String),
 }
@@ -379,9 +539,10 @@ async fn launch_once(
     outcomes: &mut Vec<GatewayExit>,
 ) -> Ended {
     let failed = |failure: GatewayFailure| {
-        let detail = format!("{failure:?}");
-        publish(GatewayStatus::Failed { failure });
-        Ended::Failed(detail)
+        publish(GatewayStatus::Failed {
+            failure: failure.clone(),
+        });
+        Ended::Failed(failure)
     };
     let platform = durio_platform::current();
     // 启动失败返回时 `socket` 被丢弃，socket 文件随之移除。
@@ -399,7 +560,7 @@ async fn launch_once(
         result = handshake => {
             let (next, connection) = handshake_outcome(result, launch.handshake_timeout, instance_id, pid);
             let ended = match &next {
-                GatewayStatus::Failed { failure } => Ended::Failed(format!("{failure:?}")),
+                GatewayStatus::Failed { failure } => Ended::Failed(failure.clone()),
                 _ => Ended::Shutdown,
             };
             publish(next);
@@ -520,7 +681,7 @@ fn spawn(
         child.stdout.take().expect("stdout 已设为 piped"),
         child.stderr.take().expect("stderr 已设为 piped"),
         pid,
-        launch.area.gateway_log(),
+        launch.area.logs().gateway.clone(),
         peer.token.clone(),
     );
     Ok((child, pid, log))
@@ -917,21 +1078,31 @@ pub(crate) fn write_log(
     stdout: ChildStdout,
     stderr: ChildStderr,
     pid: u32,
-    path: PathBuf,
+    log: Arc<RollingLog>,
     token: String,
 ) -> LogWriter {
-    tokio::spawn(drain_pipes(stdout, stderr, pid, path, token))
+    tokio::spawn(drain_pipes(
+        stdout,
+        stderr,
+        pid,
+        log,
+        Redactor::new([token]),
+    ))
 }
 
 async fn drain_pipes(
     stdout: ChildStdout,
     stderr: ChildStderr,
     pid: u32,
-    path: PathBuf,
-    token: String,
+    log: Arc<RollingLog>,
+    redactor: Redactor,
 ) -> Result<(), String> {
-    let mut file = open_log(&path).await.map_err(|error| {
-        let error = format!("无法打开子进程日志 {}：{error}", path.display());
+    let target = log.clone();
+    let initialized = tokio::task::spawn_blocking(move || target.prepare())
+        .await
+        .map_err(|error| error.to_string())?;
+    initialized.map_err(|error| {
+        let error = format!("无法打开子进程日志 {}：{error}", log.path().display());
         eprintln!("[durio] {error}");
         error
     })?;
@@ -958,27 +1129,15 @@ async fn drain_pipes(
             "ts": now_millis(),
             "pid": pid,
             "stream": stream,
-            "line": line.replace(&token, "[REDACTED]"),
+            "line": log.child_line(&line, &redactor),
         });
-        file.write_all(format!("{record}\n").as_bytes())
+        let target = log.clone();
+        tokio::task::spawn_blocking(move || target.append(record, false))
             .await
-            .map_err(|error| format!("子进程日志 {} 写入失败：{error}", path.display()))?;
+            .map_err(|error| error.to_string())?
+            .map_err(|error| format!("子进程日志 {} 写入失败：{error}", log.path().display()))?;
     }
-    // 等最后一次 Tokio 文件写入完成；日志任务完成才算两路已经结束。
-    file.flush()
-        .await
-        .map_err(|error| format!("子进程日志 {} 最后写入未完成：{error}", path.display()))
-}
-
-async fn open_log(path: &Path) -> std::io::Result<tokio::fs::File> {
-    if let Some(parent) = path.parent() {
-        tokio::fs::create_dir_all(parent).await?;
-    }
-    tokio::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
-        .await
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1042,6 +1201,7 @@ mod tests {
         /// 不重启：既有用例观察的是一次拉起；重启另有用例（票 72）。
         fn launch(&self) -> GatewayLaunch {
             GatewayLaunch {
+                startup_delays: &[],
                 restart: None,
                 ..GatewayLaunch::development(self.area.clone())
             }
@@ -1147,6 +1307,47 @@ mod tests {
             "log: {}",
             fx.log()
         );
+    }
+
+    #[tokio::test]
+    async fn bundled_gateway_uses_the_app_resources_and_reports_a_missing_entrypoint() {
+        let fx = fixture();
+        let app = tempfile::tempdir().unwrap();
+        let contents = app.path().join("Durio Fixture.app/Contents");
+        let executable = contents.join("MacOS/durio");
+        let node = contents.join("Helpers/node");
+        let entry = contents.join("Resources/durio/gateway/dist/main.mjs");
+        for path in [&node, &entry] {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        }
+        std::os::unix::fs::symlink(crate::test_support::pinned_node(), &node).unwrap();
+        std::fs::write(&entry, format!(r#"
+            import net from 'node:net';
+            const socket = net.connect(process.env.{ENV_SOCKET}, () => socket.write(JSON.stringify({{
+                type: 'hello', protocolVersion: {PROTOCOL_VERSION},
+                gatewayInstanceId: process.env.{ENV_INSTANCE}, token: process.env.{ENV_TOKEN},
+                nodeVersion: 'bundled-entry-fixture', capabilities: {{ agentProviders: [] }},
+            }}) + '\n'));
+            socket.on('data', () => {{}});
+        "#)).unwrap();
+        let launch = || GatewayLaunch {
+            startup_delays: &[],
+            restart: None,
+            ..GatewayLaunch::application(fx.area.clone(), &executable)
+        };
+        let gateway = Gateway::start(launch());
+        assert!(matches!(gateway.startup().await,
+            GatewayStartup::Connected { attempts: 1, node_version, .. } if node_version == "bundled-entry-fixture"
+        ));
+        gateway.shutdown().await;
+
+        std::fs::remove_file(&entry).unwrap();
+        let missing = Gateway::start(launch());
+        assert!(matches!(missing.startup().await,
+            GatewayStartup::Failed { attempts: 1, failure: GatewayFailure::SpawnFailed { detail } }
+                if detail.contains(&entry.display().to_string())
+        ));
+        missing.shutdown().await;
     }
 
     /// 在 Gateway 的 socket 上另开一条连接，发一行首帧，读回首行回复与之后的全部字节。
@@ -1923,7 +2124,7 @@ mod tests {
             child.stdout.take().unwrap(),
             child.stderr.take().unwrap(),
             child.id().unwrap(),
-            fx.area.gateway_log(),
+            fx.area.logs().gateway.clone(),
             "unused-token".into(),
         );
         child.wait().await.unwrap();
@@ -1938,6 +2139,84 @@ mod tests {
             log.contains("\"line\":\"out-line\"") && log.contains("\"line\":\"err-line\""),
             "{log}"
         );
+    }
+
+    #[tokio::test]
+    async fn a_child_log_rolls_at_ten_megabytes_and_prunes_archives_older_than_a_week() {
+        const LOG_BYTES: u64 = 10 * 1024 * 1024;
+        let fx = fixture();
+        let active = fx.area.logs().gateway.path().to_path_buf();
+        std::fs::create_dir_all(active.parent().unwrap()).unwrap();
+        std::fs::File::create(&active)
+            .unwrap()
+            .set_len(LOG_BYTES)
+            .unwrap();
+        let expired = active.with_extension("log.9");
+        std::fs::File::create(&expired)
+            .unwrap()
+            .set_times(
+                std::fs::FileTimes::new()
+                    .set_modified(std::time::SystemTime::now() - Duration::from_secs(8 * 86_400)),
+            )
+            .unwrap();
+
+        let mut child = tokio::process::Command::new("/bin/sh")
+            .args(["-c", "echo most-recent-event"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let writer = write_log(
+            child.stdout.take().unwrap(),
+            child.stderr.take().unwrap(),
+            child.id().unwrap(),
+            fx.area.logs().gateway.clone(),
+            "synthetic-token".into(),
+        );
+        child.wait().await.unwrap();
+        writer.await.unwrap().unwrap();
+
+        assert!(
+            active.metadata().unwrap().len() < LOG_BYTES,
+            "child log never rolled at its cap"
+        );
+        assert!(
+            std::fs::read_to_string(&active)
+                .unwrap()
+                .contains("most-recent-event")
+        );
+        assert_eq!(
+            active.with_extension("log.1").metadata().unwrap().len(),
+            LOG_BYTES
+        );
+        assert!(
+            !expired.exists(),
+            "old diagnostics are pruned even if fewer than ten files remain"
+        );
+    }
+
+    #[tokio::test]
+    async fn child_logs_remove_authorization_fields_before_writing_to_disk() {
+        let fx = fixture();
+        let gateway = Gateway::start(fx.fake(
+            r#"console.error(JSON.stringify({ event: 'fixture-upstream', headers: { Authorization: 'Bearer synthetic-secret-never-exported' } }));
+               console.log('unrelated public line');
+               process.exit(7)"#,
+        ));
+        let mut status = gateway.status();
+        assert!(matches!(
+            next_status(&mut status, starting).await,
+            GatewayStatus::Failed { .. }
+        ));
+        gateway.shutdown().await;
+
+        let log = fx.log();
+        assert!(
+            !log.contains("synthetic-secret-never-exported"),
+            "an Authorization value reached the persistent child log"
+        );
+        assert!(log.contains("fixture-upstream") && log.contains("[REDACTED]"));
+        assert!(log.contains("unrelated public line"));
     }
 
     #[test]
@@ -1961,10 +2240,10 @@ mod tests {
                 child.stdout.take().unwrap(),
                 child.stderr.take().unwrap(),
                 child.id().unwrap(),
-                fx.area.gateway_log(),
+                fx.area.logs().gateway.clone(),
                 "unused-token".into(),
             );
-            while !fx.area.gateway_log().exists() {
+            while !fx.area.logs().gateway.path().exists() {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
             // 日志文件已打开；之后的写入排在占住唯一阻塞线程的任务后面。
@@ -2016,7 +2295,7 @@ mod tests {
                  }}, 5)"
             );
             let gateway = Gateway::start(fx.fake(&script));
-            while !fx.area.gateway_log().exists() {
+            while !fx.area.logs().gateway.path().exists() {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
             let (release, held) = std::sync::mpsc::channel::<()>();
@@ -2768,6 +3047,90 @@ mod tests {
              hello({{}}); if ({every_time} || first) setTimeout(() => process.exit(3), 200);
              setInterval(() => {{}}, 1000)"
         )
+    }
+
+    /// In each real child, record its monotonic launch time before deciding whether to handshake.
+    fn startup_fixture(fx: &Fixture, file: &Path, ready_on: usize) -> GatewayLaunch {
+        GatewayLaunch {
+            startup_delays: STARTUP_RETRY_DELAYS,
+            restart: Some(RestartPolicy::deployment()),
+            ..fx.fake(&format!(
+                "const fs = require('node:fs'); fs.appendFileSync({file:?}, process.hrtime.bigint() + '\\n');
+                 const count = fs.readFileSync({file:?}, 'utf8').trim().split('\\n').length;
+                 if (count !== {ready_on}) process.exit(7);
+                 hello({{}}); setInterval(() => {{}}, 1000)"
+            ))
+        }
+    }
+
+    #[tokio::test]
+    async fn first_start_can_connect_on_the_fourth_attempt_after_three_separate_delays() {
+        let fx = fixture();
+        let file = fx.app_data.join("startup-launches");
+        let gateway = Gateway::start(startup_fixture(&fx, &file, 4));
+        let mut status = gateway.status();
+        let connected = tokio::time::timeout(
+            Duration::from_secs(20),
+            status.wait_for(|u| matches!(u.status, GatewayStatus::Connected { .. })),
+        )
+        .await
+        .expect("initial attempts did not finish");
+        let times: Vec<u64> = std::fs::read_to_string(&file)
+            .unwrap()
+            .lines()
+            .map(|line| line.parse().unwrap())
+            .collect();
+        assert_eq!(
+            times.len(),
+            4,
+            "initial Gateway stopped before its three retries"
+        );
+        for (pair, minimum) in times.windows(2).zip([1, 2, 4]) {
+            assert!(
+                Duration::from_nanos(pair[1] - pair[0]) >= Duration::from_secs(minimum),
+                "Gateway retried before waiting {minimum} seconds"
+            );
+        }
+        assert!(connected.is_ok(), "the fourth handshake should connect");
+        drop(connected);
+        assert!(matches!(
+            gateway.startup().await,
+            GatewayStartup::Connected { attempts: 4, .. }
+        ));
+        gateway.shutdown().await;
+    }
+
+    #[tokio::test]
+    async fn initial_failures_stop_after_four_attempts_without_a_runtime_crash_budget() {
+        let fx = fixture();
+        let file = fx.app_data.join("startup-launches");
+        let gateway = Gateway::start(startup_fixture(&fx, &file, 0));
+        let mut status = gateway.status();
+        tokio::time::timeout(Duration::from_secs(20), async {
+            while status.changed().await.is_ok() {}
+        })
+        .await
+        .expect("initial retries did not stop after the configured delays");
+        let times = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(
+            times.lines().count(),
+            4,
+            "initial failures have a four-attempt budget"
+        );
+        assert!(matches!(
+            status.borrow().status,
+            GatewayStatus::Failed {
+                failure: GatewayFailure::ExitedBeforeHandshake { .. }
+            }
+        ));
+        assert!(matches!(
+            gateway.startup().await,
+            GatewayStartup::Failed {
+                attempts: 4,
+                failure: GatewayFailure::ExitedBeforeHandshake { .. }
+            }
+        ));
+        gateway.shutdown().await;
     }
 
     #[tokio::test]

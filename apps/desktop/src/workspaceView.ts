@@ -10,6 +10,7 @@ export type WorkbenchState = { current: WorkspaceView | null | undefined; notice
 export type WorkbenchHost = {
   current: () => Promise<WorkspaceView | null>;
   open: () => Promise<OpenWorkspace>;
+  takeRequested?: () => Promise<OpenWorkspace | null>;
 };
 
 const BLOCKED = '历史仍可查看，新 Run 已阻止。';
@@ -153,7 +154,7 @@ export function followWorkbench(
   host: WorkbenchHost,
   render: (state: WorkbenchState) => void,
   onError: (error: unknown) => void,
-): { refresh: () => Promise<void>; open: () => Promise<void> } {
+): { refresh: () => Promise<void>; open: () => Promise<void>; receive: () => Promise<void> } {
   let state: WorkbenchState = { current: undefined, opening: false };
   const update = (change: Partial<WorkbenchState>) => {
     state = { ...state, ...change };
@@ -161,17 +162,50 @@ export function followWorkbench(
   };
   const show = latestOnly<WorkspaceView | null>();
   const apply = (current: WorkspaceView | null) => update({ current });
-  const refresh = () => show(host.current, apply).catch(onError);
+  const accept = async (outcome: OpenWorkspace) => {
+    if (outcome.outcome === 'opened') await show(async () => outcome.view, apply);
+    update({ notice: openNotice(outcome) });
+  };
+  let requested = false;
+  const receive = async () => {
+    const take = host.takeRequested;
+    if (!take) return;
+    requested = true;
+    if (state.opening) return;
+    update({ opening: true });
+    try {
+      while (requested) {
+        requested = false;
+        await drainOpenRequests(take, accept);
+      }
+    } catch (error) {
+      onError(error);
+    } finally {
+      update({ opening: false });
+    }
+  };
+  const refresh = async () => {
+    await show(host.current, apply).catch(onError);
+    await receive();
+  };
   const open = async () => {
     if (state.opening) return;
     update({ opening: true, notice: undefined });
     try {
-      const outcome = await host.open();
-      if (outcome.outcome === 'opened') await show(async () => outcome.view, apply);
-      update({ opening: false, notice: openNotice(outcome) });
+      await accept(await host.open());
     } catch (error) {
-      update({ opening: false, notice: { tone: 'err', text: `无法打开文件夹：${String(error)}` } });
+      update({ notice: { tone: 'err', text: `无法打开文件夹：${String(error)}` } });
+    } finally {
+      update({ opening: false });
     }
+    if (requested) await receive();
   };
-  return { refresh, open };
+  return { refresh, open, receive };
+}
+
+async function drainOpenRequests(
+  take: () => Promise<OpenWorkspace | null>,
+  accept: (outcome: OpenWorkspace) => Promise<void>,
+): Promise<void> {
+  for (let outcome = await take(); outcome; outcome = await take()) await accept(outcome);
 }

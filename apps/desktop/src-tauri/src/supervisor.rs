@@ -67,8 +67,14 @@ pub struct SupervisorLaunch {
 
 impl SupervisorLaunch {
     /// 开发拓扑（票 21：监督器 debug 构建）：与宿主可执行文件同在 Cargo 目标目录下。
+    #[cfg(test)]
     pub fn development(exec_area: PathBuf) -> Self {
         let exe = std::env::current_exe().expect("宿主可执行文件路径可读");
+        Self::alongside_host(exec_area, &exe)
+    }
+
+    /// `.app` 的 externalBin 与开发构建的独立监督器都位于宿主可执行文件旁。
+    pub fn alongside_host(exec_area: PathBuf, exe: &Path) -> Self {
         Self {
             program: exe.with_file_name("durio-supervisor"),
             exec_area,
@@ -353,6 +359,10 @@ impl SupervisorHub {
     /// 本次启动的隔离自检结果。
     pub fn isolation(&self) -> IsolationCheck {
         unpoisoned(&self.isolation).clone()
+    }
+
+    pub(crate) fn known_secrets(&self) -> crate::redact::KnownSecrets {
+        self.area.logs().secrets.clone()
     }
 
     /// 启动时的一次隔离自检（票 25）：经真实的执行监督器与 Seatbelt profile 做阳性／阴性对照，结果决定本次

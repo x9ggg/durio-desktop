@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/74-tier-a-development-build/host-and-assets-20261107/raw/mutations/stage/green-evFd4E/evidence/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/74-tier-a-development-build/host-and-assets-20261107/raw/mutations/stage/mutant-01XwBg/evidence/receipt.json",
+  "changedInputs": [
+    "scripts/tier-a/stage.ts"
+  ],
+  "failureContains": [
+    "frontend: missing asset"
+  ]
+}

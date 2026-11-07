@@ -10,7 +10,7 @@
     "beforeBuildCommand": "pnpm build"
   },
   "app": {
-    "windows": [{ "label": "main", "title": "durio", "width": 1100, "height": 760 }],
+    "windows": [{ "label": "main", "title": "durio", "width": 1100, "height": 760, "create": false }],
     "security": {
       "csp": {
         "default-src": "'self'",

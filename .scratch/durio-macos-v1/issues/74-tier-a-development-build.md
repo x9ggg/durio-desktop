@@ -4,14 +4,14 @@ ID: 74
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: Codex（fresh repair74_review_assets，gpt-6.1-sol max）
+Assignee: Codex（fresh resume74_host_assets，gpt-6.1-sol max）
 Blocked by: 73
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（固定候选评审、资源修复与本地整合，保留既有交付历史）
-Updated: 2026-11-07（独立资源修复已整合，待受影响复审）
+Sync: pending（Host 与资源校验已本地提交，等待独立整合及原生验收）
+Updated: 2026-11-08（本地产品与验证）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -87,3 +87,11 @@ Standards 9–10 已在独立分支修复，产品提交 `16a6f9f7b8960ff6e5da0f
 本票继续 open。Host 五步启动、74-A 握手预算、单实例和诊断仍待实现及验证，实际 Tier A 候选和稳定签名重建后的 Keychain／TCC 仍待当次验收。
 
 - 2026-11-07：73 的退出修复经第二轮独立双轴复审再次技术关闭，Host 切片前置恢复。同轮资源复审仍指出 HTML 入口引用缺失未拒绝、staged 运行时未复核固定来源两项；见[复审汇总](../deliveries/p1-coordinator/review-fixed-20261107/README.md)。后续按同票分段修复并完成 Host，仍不代表实际签名候选或 76 验收完成。
+
+## 当前接续（2026-11-07）
+
+从集成 `7a2c356f` 在独立稀疏工作树继续两项资源问题与 Host 实现。[接续入口](../deliveries/74-tier-a-development-build/host-and-assets-20261107/RESUME.md)记录已验证的前端切片、待运行的真实 Host 回归及应用候选准备。票据保持 open，签名及对真实 Keychain、TCC 或默认开发区的动作仍按具体候选与对象取得当次授权。
+
+## Host 与资源校验本地交付（2026-11-08）
+
+产品提交 `6196eec058d79688932c6bd025ef4dfe64aad870` 包含五步启动、74-A、单实例打开路径、诊断包及两项资源校验修复。组合票 66 产品后正常 `pnpm check` 通过。保留首轮失败、实际产物绑定及 51／63 无凭证原生测试壳构建条件。等待独立整合、受影响复审和实际 Tier A 候选。稳定签名重建、Keychain／TCC 与 76 按具体候选分别验收。详见[本地交付](../deliveries/74-tier-a-development-build/host-and-assets-20261107/RESULT.md)。

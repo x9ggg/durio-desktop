@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop",
+  "git": {
+    "head": "7a2c356f1ef1382a201eff5e4537f530e116573c",
+    "branch": "codex/p1-74-host-and-assets"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-07T13:48:46.187Z",
+  "finishedAt": "2026-11-07T13:48:52.169Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=missing HTML entrypoint|replaced locked runtime",
+      "scripts/tier-a/stage.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "scripts/tier-a",
+      "pnpm-lock.yaml",
+      "apps/desktop/public/fonts",
+      "packages/gateway/src",
+      "apps/desktop/index.html"
+    ],
+    "expectedTests": [
+      "staging rejects a missing HTML entrypoint without publishing a partial candidate",
+      "resource verification rejects a missing HTML entrypoint even when the manifest agrees",
+      "resource verification rejects a replaced locked runtime even when the manifest agrees"
+    ],
+    "timeoutMs": 90000,
+    "environment": "macOS arm64, repository-locked Node v26.13.0 and Codex; private APFS-cloned pnpm tree and verified runtimes; real local Gateway ESM build and CLI, Vite-shaped frontend fixture"
+  },
+  "inputs": {
+    "apps/desktop/index.html": "c1adb5261b8f31bc7f7499557784ae2d68d9d4deaea2bc42868f7500b25bc7b8",
+    "apps/desktop/public/fonts/GeistMono-Variable.woff2": "afaacc4c5fbba89d2ebf7a02dc4070208540874592a5504d57175782fe893101",
+    "apps/desktop/public/fonts/OFL.txt": "021caa749f89fecd7c2e40a50499de29e84d2bc19251659b47d499c2fbfffc17",
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/devServer.ts": "30fdeebf5048d09d4c2a4809a12af7ba7d599c7e2939f298bb99399ed86dd032",
+    "packages/gateway/src/fileTools.ts": "f1d5fe9d6a878d2255925178102b519da9a41df9a607fc0076ab3cef2121a499",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "d60b535ea830a5f18d2a8f6c6665b6107b16fc6502445b0dd5e9169a3b9958a3",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "fa21dac4c04b40b80f55ecaef1e9abf6f612e32310660e89217d76b177177b62",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "scripts/tier-a/files.ts": "a173ed63eff9fd1f9e76f9161e72db6f3daba839dfe2f3f668624bb5448c42d1",
+    "scripts/tier-a/fixtures/asset-server.mjs": "36f7c82b5e38195061e437ed139f6a842bdfb75fa734981a5f42e9f1bc09abe0",
+    "scripts/tier-a/fixtures/assets.ts": "aa37af52de2d0c12b92d397d85de86304ea2c056fb8abd3f0071c9e3f0879c9d",
+    "scripts/tier-a/gatewayBundle.test.ts": "882180e00fb1f85800dc1d62840c4150476a6b447a67ee4a01a6dba10b1a75df",
+    "scripts/tier-a/gatewayBundle.ts": "b5eb894bc4acc3b8383d2290b0dd493fa87dd5d29c2fd08a0f0f581c5a991358",
+    "scripts/tier-a/licenses/data-uri-to-buffer-MIT.txt": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9",
+    "scripts/tier-a/licenses/pi-MIT.txt": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+    "scripts/tier-a/licenses/sources.json": "9115bb868d7dfb8faec7a6ac343dc654dd0a16105eefd72d19a57ad8fe813707",
+    "scripts/tier-a/licenses/standardwebhooks-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "432a5142198d3f85bacb171f0b905bc46d3e66ee08875a72c5f0c7321e838a62",
+    "scripts/tier-a/runtimeAssets.ts": "e9ae0047e84676acd4fc7fc8a54b13fa3d5256be04432f15c8bf0a0dffb24c32",
+    "scripts/tier-a/runtimeInstall.test.ts": "dfb7a8d94205e9008c65dc1d418ede271c423497a37a2bd10ad6bcfb1765a20d",
+    "scripts/tier-a/stage.test.ts": "dd89eb2f5ac5103ebf77b9474b3854ebf1719104a326fd22bc712b4e8db23dbe",
+    "scripts/tier-a/stage.ts": "8475c53350232918c33ef4b976f12e0e1f6b77245fa97f909ae40cfb0f3cebbb",
+    "scripts/tier-a/tsconfig.json": "451f1242e6e4d8916ef5f2f1a6750ab2256a7dc81e11333bef05df74decb8fc9"
+  },
+  "inputsAfter": {
+    "apps/desktop/index.html": "c1adb5261b8f31bc7f7499557784ae2d68d9d4deaea2bc42868f7500b25bc7b8",
+    "apps/desktop/public/fonts/GeistMono-Variable.woff2": "afaacc4c5fbba89d2ebf7a02dc4070208540874592a5504d57175782fe893101",
+    "apps/desktop/public/fonts/OFL.txt": "021caa749f89fecd7c2e40a50499de29e84d2bc19251659b47d499c2fbfffc17",
+    "packages/gateway/src/control.ts": "1ece130762e3728a8729c015135cc6b4ffd639b9bd01ad35f0d6edf47cecb415",
+    "packages/gateway/src/devServer.ts": "30fdeebf5048d09d4c2a4809a12af7ba7d599c7e2939f298bb99399ed86dd032",
+    "packages/gateway/src/fileTools.ts": "f1d5fe9d6a878d2255925178102b519da9a41df9a607fc0076ab3cef2121a499",
+    "packages/gateway/src/hostCall.ts": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+    "packages/gateway/src/hostFrame.ts": "d60b535ea830a5f18d2a8f6c6665b6107b16fc6502445b0dd5e9169a3b9958a3",
+    "packages/gateway/src/main.ts": "d1267fac64c951486019c0227e3e4aa7db7d6336db87d0fe5eb77513ea250c95",
+    "packages/gateway/src/piRuns.ts": "fa21dac4c04b40b80f55ecaef1e9abf6f612e32310660e89217d76b177177b62",
+    "packages/gateway/src/runEvents.ts": "83e0c91f3e7cc731d30cd908ce5662f0fb2b21d1019efa9117f4ff82223b5962",
+    "packages/gateway/src/toolOutput.ts": "0ebfa0d0a4c757afef43ffc17697a4c9255284de097e84b5c6cc38e51311b054",
+    "pnpm-lock.yaml": "d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6",
+    "scripts/tier-a/files.ts": "a173ed63eff9fd1f9e76f9161e72db6f3daba839dfe2f3f668624bb5448c42d1",
+    "scripts/tier-a/fixtures/asset-server.mjs": "36f7c82b5e38195061e437ed139f6a842bdfb75fa734981a5f42e9f1bc09abe0",
+    "scripts/tier-a/fixtures/assets.ts": "aa37af52de2d0c12b92d397d85de86304ea2c056fb8abd3f0071c9e3f0879c9d",
+    "scripts/tier-a/gatewayBundle.test.ts": "882180e00fb1f85800dc1d62840c4150476a6b447a67ee4a01a6dba10b1a75df",
+    "scripts/tier-a/gatewayBundle.ts": "b5eb894bc4acc3b8383d2290b0dd493fa87dd5d29c2fd08a0f0f581c5a991358",
+    "scripts/tier-a/licenses/data-uri-to-buffer-MIT.txt": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9",
+    "scripts/tier-a/licenses/pi-MIT.txt": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+    "scripts/tier-a/licenses/sources.json": "9115bb868d7dfb8faec7a6ac343dc654dd0a16105eefd72d19a57ad8fe813707",
+    "scripts/tier-a/licenses/standardwebhooks-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "432a5142198d3f85bacb171f0b905bc46d3e66ee08875a72c5f0c7321e838a62",
+    "scripts/tier-a/runtimeAssets.ts": "e9ae0047e84676acd4fc7fc8a54b13fa3d5256be04432f15c8bf0a0dffb24c32",
+    "scripts/tier-a/runtimeInstall.test.ts": "dfb7a8d94205e9008c65dc1d418ede271c423497a37a2bd10ad6bcfb1765a20d",
+    "scripts/tier-a/stage.test.ts": "dd89eb2f5ac5103ebf77b9474b3854ebf1719104a326fd22bc712b4e8db23dbe",
+    "scripts/tier-a/stage.ts": "8475c53350232918c33ef4b976f12e0e1f6b77245fa97f909ae40cfb0f3cebbb",
+    "scripts/tier-a/tsconfig.json": "451f1242e6e4d8916ef5f2f1a6750ab2256a7dc81e11333bef05df74decb8fc9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "staging rejects a missing HTML entrypoint without publishing a partial candidate": "passed",
+    "resource verification rejects a missing HTML entrypoint even when the manifest agrees": "passed",
+    "resource verification rejects a replaced locked runtime even when the manifest agrees": "passed"
+  },
+  "artifacts": {
+    "plan.json": "51d7bc8aa5edf81b55a7acfe371f29812c6ee6220ca1ad96e5c2004e2fa9a325",
+    "stdout.txt": "04e3033a4f653590c29db982459457118095390ffb7e03cba081c6439195533a",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

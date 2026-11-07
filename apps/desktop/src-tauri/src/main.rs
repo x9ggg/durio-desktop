@@ -3,11 +3,13 @@ mod baseline;
 mod blob_store;
 mod buffers;
 mod data_area;
+mod diagnostics;
 mod editor;
 mod file_tools;
 mod file_watch;
 mod gateway;
 mod host;
+mod instance;
 mod lifecycle;
 mod model_service;
 mod model_settings;
@@ -33,8 +35,12 @@ mod workspace;
 mod workspace_files;
 mod write_lease;
 
+use std::future::Future;
 use std::path::PathBuf;
+use std::sync::Arc;
 
+use data_area::AppDataArea;
+use diagnostics::{BundleContext, BundleSource, export_bundle};
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, ApprovalAnswer, ApprovalDecision, AttemptRecords, BatchReview,
     BufferDraft, CheckFile, DiskState, EVENT_GATEWAY_STATUS, EditorProbeAnswer, FileDiff,
@@ -43,9 +49,9 @@ use durio_protocol::app::{
     ModelSettingsView, NewExchangeRate, NewPriceRule, OpenFile, OpenWorkspace, PriceBook,
     PriceBookAnswer, RecoveredDraft, RegisterToolchain, RestoreChanges, RestoreOutcome,
     RunAcceptance, RunControlAnswer, RunDetail, RunReadiness, RunSummary, SaveAs, SaveAsOutcome,
-    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupReport,
-    StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery, ToolchainView, TurnSubmission,
-    WatchState, Workspace, WorkspaceRules, WorkspaceView,
+    SaveFile, SaveModelSettings, SaveOutcome, SearchOutcome, SearchQuery, StartupPhase,
+    StartupProgress, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
+    ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
 use durio_protocol::recovery::{ConfirmProcessRelease, ProcessRecovery};
@@ -55,7 +61,7 @@ use durio_protocol::verification::{
     AdjustOutcome, AdjustPlan, ConfirmRequirement, DecisionOutcome, EndWithGaps, ExtendRepair,
     TaskResults, VerificationView,
 };
-use host::{BlockedStartup, Host, Register};
+use host::{BlockedStartup, Boot, Host, Register};
 use model_service::ModelSources;
 use run_manager::UiEvent;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
@@ -132,8 +138,11 @@ fn publish_quit(app: &AppHandle, view: &QuitView) {
 
 fn request_native_quit(app: &AppHandle) {
     let app = app.clone();
-    // AppKit 的同步判定立即返回 Cancel；核心库读取不占用原生退出回调的主线程。
-    tauri::async_runtime::spawn_blocking(move || show_quit_request(&app));
+    // 等宿主登记之后用同一个退出协调入口。启动过程继续拥有正在创建的资源。
+    tauri::async_runtime::spawn(async move {
+        app.state::<Boot>().settled().await;
+        tauri::async_runtime::spawn_blocking(move || show_quit_request(&app));
+    });
 }
 
 fn show_quit_request(app: &AppHandle) {
@@ -159,10 +168,43 @@ fn show_main_window(app: &AppHandle) {
     }
 }
 
-/// 本次启动的数据区与核心库结果；启动被阻止时这是 UI 唯一可读的状态。
+/// 同一阶段重复查询等待下一阶段，避免轮询与事件订阅之间漏掉完成信号。
 #[tauri::command]
-fn startup_report(report: State<'_, StartupReport>) -> StartupReport {
-    report.inner().clone()
+async fn startup_report(app: AppHandle, after: Option<StartupPhase>) -> StartupProgress {
+    app.state::<Boot>().after(after).await
+}
+
+#[tauri::command]
+async fn export_diagnostics(app: AppHandle) -> Result<Option<String>, String> {
+    let startup = app.state::<Boot>().settled().await;
+    let Some(destination) = choose_path(app.clone(), "导出诊断包", |panel| {
+        panel.set_file_name("durio-diagnostics.jsonl").save_file()
+    })
+    .await?
+    else {
+        return Ok(None);
+    };
+    let context = BundleContext {
+        identifier: app.config().identifier.clone(),
+        version: app.package_info().version.to_string(),
+        startup,
+    };
+    let area = app
+        .try_state::<Arc<AppDataArea>>()
+        .map(|area| area.inner().clone());
+    let data_directory = app.path().app_data_dir().ok();
+    off_main(move || {
+        let source = match &area {
+            Some(area) => BundleSource::Owned(area.logs()),
+            None => BundleSource::WithoutDataArea {
+                directory: data_directory.as_deref(),
+            },
+        };
+        export_bundle(source, context, &destination)
+            .map(|()| Some(destination.display().to_string()))
+            .map_err(|error| format!("无法导出诊断包：{error}"))
+    })
+    .await?
 }
 
 #[tauri::command]
@@ -176,28 +218,64 @@ async fn open_workspace(app: AppHandle, host: State<'_, Host>) -> Result<OpenWor
     Ok(host.workbench.open(pick_folder(app)).await)
 }
 
-/// 系统目录面板；`Ok(None)` 表示用户取消。面板只能在主线程上显示。
-async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
-    let (chosen, choice) = oneshot::channel();
-    let main = app.clone();
-    app.run_on_main_thread(move || show_folder_panel(&main, chosen))
-        .map_err(|e| format!("无法显示系统面板：{e}"))?;
-    choice.await.map_err(|_| "系统面板没有交回结果".to_owned())
+const EVENT_OPEN_REQUESTED: &str = "workspace-open-requested";
+
+#[tauri::command]
+async fn open_requested_workspace(
+    host: State<'_, Host>,
+    requests: State<'_, instance::OpenRequests>,
+) -> Result<Option<OpenWorkspace>, String> {
+    let Some(path) = requests.take() else {
+        return Ok(None);
+    };
+    Ok(Some(host.workbench.open(async { Ok(Some(path)) }).await))
 }
 
-/// 在主线程上以主窗口为父窗口显示面板，在另一线程等用户选择后交回。
-fn show_folder_panel(app: &AppHandle, chosen: oneshot::Sender<Option<PathBuf>>) {
-    let mut panel = rfd::AsyncFileDialog::new()
-        .set_title("打开文件夹")
-        .set_can_create_directories(true);
-    if let Some(window) = app.get_webview_window("main") {
-        panel = panel.set_parent(&window);
+fn activate(app: &AppHandle, paths: Vec<PathBuf>) -> bool {
+    let has_paths = !paths.is_empty();
+    let accepted = app
+        .try_state::<instance::OpenRequests>()
+        .is_some_and(|queue| queue.push(paths));
+    if accepted {
+        show_main_window(app);
+        if has_paths {
+            let _ = app.emit(EVENT_OPEN_REQUESTED, ());
+        }
     }
-    let picked = panel.pick_folder();
-    std::thread::spawn(move || {
-        let picked = tauri::async_runtime::block_on(picked);
-        let _ = chosen.send(picked.map(|folder| folder.path().to_path_buf()));
-    });
+    accepted
+}
+
+/// 系统目录面板；`Ok(None)` 表示用户取消。面板只能在主线程上显示。
+async fn pick_folder(app: AppHandle) -> Result<Option<PathBuf>, String> {
+    choose_path(app, "打开文件夹", rfd::AsyncFileDialog::pick_folder).await
+}
+
+/// 系统面板在主线程上显示，在另一线程等用户选择后交回。
+async fn choose_path<F>(
+    app: AppHandle,
+    title: &'static str,
+    select: impl FnOnce(rfd::AsyncFileDialog) -> F + Send + 'static,
+) -> Result<Option<PathBuf>, String>
+where
+    F: Future<Output = Option<rfd::FileHandle>> + Send + 'static,
+{
+    let (chosen, choice) = oneshot::channel();
+    let main = app.clone();
+    app.run_on_main_thread(move || {
+        let mut panel = rfd::AsyncFileDialog::new()
+            .set_title(title)
+            .set_can_create_directories(true);
+        if let Some(window) = main.get_webview_window("main") {
+            panel = panel.set_parent(&window);
+        }
+        let picked = select(panel);
+        std::thread::spawn(move || {
+            let picked = tauri::async_runtime::block_on(picked);
+            let _ = chosen.send(picked.map(|file| file.path().to_path_buf()));
+        });
+    })
+    .map_err(|e| format!("无法显示系统面板：{e}"))?;
+    choice.await.map_err(|_| "系统面板没有交回结果".to_owned())
 }
 
 /// 在阻塞线程池上做会读写文件系统、核心库或钥匙串的工作，不占主线程。
@@ -715,46 +793,139 @@ fn tool_call_records(
     host.runs.tool_call_records(&tool_call_id)
 }
 
-/// 启动：取得应用数据区独占权并启动宿主各部分，把宿主观测到的状态与 Run 事件转发给 UI。
-/// 核心库未就绪时只提供启动诊断，不注册宿主（依赖宿主的命令不可用）。
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let handle = app.handle().clone();
-    let launched = tauri::async_runtime::block_on(Host::launch(
-        app.path().app_data_dir().map_err(|e| e.to_string()),
-        app.path().app_cache_dir().map_err(|e| e.to_string()),
-        ModelSources::new(
-            // P0 的开发接缝：只在显式设置 DURIO_MODEL_* 时选用；双击启动没有这些变量。
-            Box::new(|name| std::env::var(name).ok()),
-            std::sync::Arc::new(durio_platform::login_keychain()),
-            // 票 21：登录钥匙串 generic password，service 名由应用 identifier 派生。
-            format!("{}.model-service", app.config().identifier),
-        ),
-        Box::new(move |event| emit_ui(&handle, event)),
-    ))?;
-    launched.register(app);
+    match claim_instance(app) {
+        Ok(instance::Instance::Primary(primary)) => {
+            let boot = app.state::<Boot>().inner().clone();
+            primary.area.logs().host.install_panic_hook();
+            app.manage(primary.area.clone());
+            setup_window(app, false)?;
+            start_application(app.handle().clone(), primary, boot);
+        }
+        Ok(instance::Instance::Forwarded) => std::process::exit(0),
+        Err(detail) => {
+            setup_window(app, true)?;
+            failed_startup(app.handle(), format!("单实例核对失败（{detail}）"));
+        }
+    }
+    Ok(())
+}
+
+fn setup_window(
+    app: &tauri::App,
+    diagnostics_only: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == "main")
+        .ok_or("缺少主窗口配置")?;
+    let window = tauri::WebviewWindowBuilder::from_config(app, config)?;
+    // 被阻止的实例只显示诊断。使用非持久 WebView，避免与原实例共用网站数据。
+    let window = if diagnostics_only {
+        window.title("durio · 启动诊断").incognito(true)
+    } else {
+        window
+    };
+    window.build()?;
     #[cfg(target_os = "macos")]
     {
         let handle = app.handle().clone();
-        native_quit::install(Box::new(move || request_native_quit(&handle))).map_err(Into::into)
+        native_quit::install(Box::new(move || request_native_quit(&handle)))?;
     }
-    #[cfg(not(target_os = "macos"))]
-    {
-        Ok(())
+    Ok(())
+}
+
+fn claim_instance(app: &tauri::App) -> Result<instance::Instance, String> {
+    let requests = app.state::<instance::OpenRequests>();
+    let paths = requested_folders().map_err(|error| format!("无法解析启动打开路径：{error}"))?;
+    if !requests.push(paths) {
+        return Err("启动时的打开请求无效或超出上限".into());
     }
+    let data = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| format!("无法确定应用数据区：{error}"))?;
+    instance::claim(&data, &requests.pending())
+}
+
+fn requested_folders() -> std::io::Result<Vec<PathBuf>> {
+    std::env::args_os()
+        .skip(1)
+        .filter(|arg| arg != "--" && !arg.as_encoded_bytes().starts_with(b"-psn_"))
+        .map(PathBuf::from)
+        .map(|path| {
+            if path.is_absolute() {
+                Ok(path)
+            } else {
+                Ok(std::env::current_dir()?.join(path))
+            }
+        })
+        .collect()
+}
+
+fn start_application(app: AppHandle, primary: instance::Primary, boot: Boot) {
+    let listener = app.clone();
+    let area = primary.area.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(error) = primary.serve(|paths| activate(&listener, paths)).await {
+            eprintln!("[durio] 二次启动接收结束：{error}");
+        }
+    });
+    let notify = app.clone();
+    let cache_dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| error.to_string());
+    let model = ModelSources::new(
+        Box::new(|name| std::env::var(name).ok()),
+        Arc::new(durio_platform::login_keychain()),
+        format!("{}.model-service", app.config().identifier),
+    );
+    let launching = tauri::async_runtime::spawn(async move {
+        Host::launch_claimed(
+            area,
+            cache_dir,
+            model,
+            Box::new(move |event| emit_ui(&notify, event)),
+            &boot,
+        )
+        .await
+    });
+    tauri::async_runtime::spawn(async move {
+        match launching.await {
+            Ok(Ok(launched)) => launched.register(&app),
+            Ok(Err(detail)) => failed_startup(&app, detail),
+            Err(error) => failed_startup(&app, format!("宿主启动任务未完成：{error}")),
+        }
+    });
+}
+
+fn failed_startup(app: &AppHandle, detail: String) {
+    eprintln!("[durio] 启动受阻：{detail}");
+    if let Some(area) = app.try_state::<Arc<AppDataArea>>() {
+        let _ = area.logs().host.append(
+            serde_json::json!({"at": shared::now_millis(), "event": "startup-failed", "detail": detail}),
+            true,
+        );
+    }
+    register_quit_observer(app, Arc::default());
+    app.state::<Boot>().fail(detail);
 }
 
 /// 启动结果登记为 Tauri 的托管状态，供命令与退出处理取用；登记哪些由 `Launched::register` 决定。
-impl Register for tauri::App {
+impl Register for AppHandle {
     fn startup(&self, report: StartupReport) {
-        self.manage(report);
+        self.state::<Boot>().finish(report);
     }
 
     fn host(&self, host: Box<Host>) {
         host.buffers.bind_editor();
-        let forwarder = tauri::async_runtime::handle().inner().spawn(forward_status(
-            host.gateway_status.clone(),
-            self.handle().clone(),
-        ));
+        let forwarder = tauri::async_runtime::handle()
+            .inner()
+            .spawn(forward_status(host.gateway_status.clone(), self.clone()));
         host.runs.own_gateway_status_forwarder(forwarder);
         register_quit_observer(self, host.lifecycle.clone());
         self.manage(*host);
@@ -770,8 +941,8 @@ impl Register for tauri::App {
     }
 }
 
-fn register_quit_observer(app: &tauri::App, lifecycle: std::sync::Arc<lifecycle::Lifecycle>) {
-    let handle = app.handle().clone();
+fn register_quit_observer(app: &AppHandle, lifecycle: Arc<lifecycle::Lifecycle>) {
+    let handle = app.clone();
     lifecycle.observe(Box::new(move |view| publish_quit(&handle, view)));
     app.manage(lifecycle);
 }
@@ -804,6 +975,14 @@ fn on_run_event(app: &AppHandle, event: RunEvent) {
         }
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => show_main_window(app),
+        #[cfg(target_os = "macos")]
+        RunEvent::Opened { urls } => {
+            let paths = urls
+                .into_iter()
+                .filter_map(|url| url.to_file_path().ok())
+                .collect();
+            activate(app, paths);
+        }
         RunEvent::ExitRequested { api, .. } => defer_native_exit(app, || api.prevent_exit()),
         RunEvent::Exit => close_exiting_runtime(app),
         _ => {}
@@ -819,7 +998,10 @@ fn hide_window(app: &AppHandle, label: &str) {
 }
 
 fn defer_native_exit(app: &AppHandle, prevent_exit: impl FnOnce()) {
-    if quit_view(app.clone()).phase != QuitPhase::Exiting {
+    if app
+        .try_state::<Arc<lifecycle::Lifecycle>>()
+        .is_none_or(|lifecycle| lifecycle.view().phase != QuitPhase::Exiting)
+    {
         prevent_exit();
         request_native_quit(app);
     }
@@ -830,11 +1012,15 @@ fn close_exiting_runtime(app: &AppHandle) {
         tauri::async_runtime::block_on(host.shutdown());
     } else if let Some(blocked) = app.try_state::<BlockedStartup>() {
         blocked.shutdown();
+    } else if let Some(area) = app.try_state::<Arc<AppDataArea>>() {
+        area.exit_blocked();
     }
 }
 
 fn main() {
     tauri::Builder::default()
+        .manage(Boot::new())
+        .manage(instance::OpenRequests::default())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
             quit_view,
@@ -843,8 +1029,10 @@ fn main() {
             finish_quit,
             force_quit,
             startup_report,
+            export_diagnostics,
             gateway_status,
             open_workspace,
+            open_requested_workspace,
             current_workspace,
             list_workspaces,
             open_file,

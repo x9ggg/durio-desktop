@@ -1,13 +1,14 @@
 //! Change Batch 的结果与改动接受的记录（票 09、票 62）。
 //!
 //! - 批次结果：写入者收束后捕获的代码检查点，与基线同一保护范围；每个批次至多一个。
-//! - 改动接受：对某个路径某个版本的审阅决定，只追加。现在是否「已接受」由读取方按此刻的磁盘版本判断。
+//! - 改动接受：对某个路径所展示对象及版本的审阅决定，只追加。读取方核对当前的磁盘对象及版本。
 //! - 用户保存：票 51 的保存记录（意图与实际结果分开），这里只读实际写入了内容的那些。
 
 use durio_protocol::app::{
-    AcceptScope, Acceptance, ChangeBatchState, ObjectVersion, ProtectionGap,
+    AcceptChanges, Acceptance, ChangeBatchState, ObjectVersion, ProtectionGap,
 };
 use rusqlite::{OptionalExtension, params};
+use serde::{Deserialize, Serialize};
 
 use super::batches::{BaselineEntry, entry_row, gaps, insert_checkpoint, parse_json};
 use super::runs::{enum_text, parse_enum};
@@ -35,6 +36,22 @@ pub struct ReviewBatch {
 pub struct WrittenSave {
     pub sha256: String,
     pub ended_at: i64,
+}
+
+pub(crate) struct RecordedAcceptance {
+    pub(crate) path: String,
+    pub(crate) acceptance: Acceptance,
+    pub(crate) object_identity: Option<String>,
+}
+
+/// 原有版本 JSON 的 `kind` 与版本值保持不变。历史记录没有身份，继续按原文读取。
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AcceptedVersion {
+    #[serde(flatten)]
+    version: ObjectVersion,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    object_identity: Option<String>,
 }
 
 /// 可审阅：基线完整（批次曾 open），写入者持有或已释放归属。不完整的基线批次从未写入。
@@ -120,21 +137,26 @@ impl CoreStore {
             .collect()
     }
 
-    /// 在一个事务里记下一次接受决定涉及的全部文件及其版本，返回接受时间。
-    pub fn record_acceptance(
-        &mut self,
-        batch_id: &str,
-        scope: AcceptScope,
-        files: &[(String, ObjectVersion)],
-    ) -> rusqlite::Result<i64> {
+    /// 在一个事务里记下已核对的对象与版本，返回接受时间。
+    pub(crate) fn record_acceptance(&mut self, request: &AcceptChanges) -> rusqlite::Result<i64> {
         let now = now_millis();
         let tx = self.conn.transaction()?;
-        for (path, version) in files {
-            let version = serde_json::to_string(version).expect("版本可序列化");
+        for file in &request.files {
+            let version = serde_json::to_string(&AcceptedVersion {
+                version: file.version.clone(),
+                object_identity: file.object_identity.clone(),
+            })
+            .expect("版本与对象身份可序列化");
             tx.execute(
                 "INSERT INTO change_acceptance (batch_id, path, version, scope, accepted_at)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![batch_id, path, version, enum_text(&scope), now],
+                params![
+                    request.batch_id,
+                    file.path,
+                    version,
+                    enum_text(&request.scope),
+                    now
+                ],
             )?;
         }
         tx.commit()?;
@@ -142,19 +164,23 @@ impl CoreStore {
     }
 
     /// 批次的全部接受，按记录先后。
-    pub fn acceptances(&self, batch_id: &str) -> rusqlite::Result<Vec<(String, Acceptance)>> {
+    pub(crate) fn acceptances(&self, batch_id: &str) -> rusqlite::Result<Vec<RecordedAcceptance>> {
         self.conn
             .prepare(
                 "SELECT path, version, scope, accepted_at FROM change_acceptance
                  WHERE batch_id = ?1 ORDER BY id",
             )?
             .query_map([batch_id], |r| {
-                let acceptance = Acceptance {
-                    version: parse_json(&r.get::<_, String>(1)?)?,
-                    scope: parse_enum(&r.get::<_, String>(2)?)?,
-                    accepted_at: r.get(3)?,
-                };
-                Ok((r.get(0)?, acceptance))
+                let version: AcceptedVersion = parse_json(&r.get::<_, String>(1)?)?;
+                Ok(RecordedAcceptance {
+                    path: r.get(0)?,
+                    acceptance: Acceptance {
+                        version: version.version,
+                        scope: parse_enum(&r.get::<_, String>(2)?)?,
+                        accepted_at: r.get(3)?,
+                    },
+                    object_identity: version.object_identity,
+                })
             })?
             .collect()
     }

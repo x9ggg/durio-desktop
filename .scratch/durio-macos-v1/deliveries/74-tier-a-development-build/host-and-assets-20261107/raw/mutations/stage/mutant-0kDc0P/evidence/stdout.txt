@@ -1,0 +1,143 @@
+TAP version 13
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+not ok 1 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 4117.20325
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-0/scripts/tier-a/stage.test.ts:78:1'
+  failureType: 'testCodeFailure'
+  error: 'Codex: sha256 mismatch for /private/tmp/durio-stage-qlWcaO/resource candidate with spaces/Contents/Resources/durio/licenses/node-LICENSE; expected pinned digest 39acf979729dd290f9a24ee38b2914e036c91b65952872e28ae2a6b88a7db7c1'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyStagedRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-0/scripts/tier-a/stage.ts:203:13)
+    verifyStaged (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-0/scripts/tier-a/stage.ts:291:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-0/scripts/tier-a/stage.test.ts:88:3)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 2 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1616.173041
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 3 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.594542
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a manifest with no staged resources
+ok 4 - resource verification rejects a manifest with no staged resources
+  ---
+  duration_ms: 87.888916
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+ok 5 - resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+  ---
+  duration_ms: 2672.940625
+  type: 'test'
+  ...
+# Subtest: staging rejects a missing HTML entrypoint without publishing a partial candidate
+ok 6 - staging rejects a missing HTML entrypoint without publishing a partial candidate
+  ---
+  duration_ms: 505.642
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a missing HTML entrypoint even when the manifest agrees
+not ok 7 - resource verification rejects a missing HTML entrypoint even when the manifest agrees
+  ---
+  duration_ms: 2986.237292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-0/scripts/tier-a/stage.test.ts:195:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /frontend: missing asset .*assets\/index-fixture\.js/. Input:
+    
+    'Codex: sha256 mismatch for /private/tmp/durio-stage-qlWcaO/staged candidate without an HTML entrypoint/Contents/Resources/durio/licenses/node-LICENSE; expected pinned digest 39acf979729dd290f9a24ee38b2914e036c91b65952872e28ae2a6b88a7db7c1\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Codex: sha256 mismatch for /private/tmp/durio-stage-qlWcaO/staged candidate without an HTML entrypoint/Contents/Resources/durio/licenses/node-LICENSE; expected pinned digest 39acf979729dd290f9a24ee38b2914e036c91b65952872e28ae2a6b88a7db7c1
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-0/scripts/tier-a/stage.test.ts:208:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: resource verification rejects a replaced locked runtime even when the manifest agrees
+not ok 8 - resource verification rejects a replaced locked runtime even when the manifest agrees
+  ---
+  duration_ms: 2231.525584
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-0/scripts/tier-a/stage.test.ts:211:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot set properties of undefined (setting 'sha256')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-66ba8e34-531d-4afc-9289-d26efd3d932d/worker-0/scripts/tier-a/stage.test.ts:220:81)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: frontend entry validation refuses missing styles and unusable module references
+ok 9 - frontend entry validation refuses missing styles and unusable module references
+  ---
+  duration_ms: 3577.796916
+  type: 'test'
+  ...
+# Subtest: staging rejects a Gateway build that omits its declared ESM entrypoint
+ok 10 - staging rejects a Gateway build that omits its declared ESM entrypoint
+  ---
+  duration_ms: 541.34175
+  type: 'test'
+  ...
+# Subtest: an output parent alias into source assets is rejected before creating staging work
+ok 11 - an output parent alias into source assets is rejected before creating staging work
+  ---
+  duration_ms: 1.650708
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 12 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 519.652459
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 13 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 1067.694875
+  type: 'test'
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+ok 14 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 2401.314541
+  type: 'test'
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+ok 15 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 2645.291625
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 12
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25816.14375

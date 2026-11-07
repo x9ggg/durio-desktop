@@ -214,6 +214,11 @@ pub fn current() -> impl Platform {
     macos::MacOs
 }
 
+#[cfg(target_os = "macos")]
+pub fn macos_version() -> io::Result<String> {
+    macos::product_version()
+}
+
 /// ④ 凭证库：按服务名与账户名（命名凭证引用）读写一项秘密（票 15、票 21）。只由宿主进程使用；
 /// 秘密不经这里以外的路径落盘。
 pub trait CredentialStore: Send + Sync {

@@ -1,0 +1,30 @@
+   Compiling objc2-exception-helper v0.1.1
+   Compiling ring v0.17.14
+   Compiling libsqlite3-sys v0.35.0
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/crates/protocol)
+   Compiling objc2 v0.6.5
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling dispatch2 v0.3.1
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-core-services v0.3.2
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/apps/desktop/src-tauri)
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/crates/platform)
+   Compiling rusqlite v0.37.0
+   Compiling notify v8.2.1
+   Compiling rcgen v0.14.10
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/crates/supervisor)
+   Compiling objc2-web-kit v0.3.2
+   Compiling tao v0.37.2
+   Compiling window-vibrancy v0.8.1
+   Compiling muda v0.20.0
+   Compiling tauri-runtime v2.12.2
+   Compiling wry v0.57.1
+   Compiling rfd v0.17.2
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling tauri v2.12.5
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.33s
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-f5c9ccff40eeed7b)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

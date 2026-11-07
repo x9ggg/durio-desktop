@@ -6,7 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use durio_platform::Platform;
 use durio_protocol::app::{
-    GatewayStatusUpdate, ModelServiceChange, ModelServiceChanged, StartupReport,
+    GatewayStatusUpdate, ModelServiceChange, ModelServiceChanged, StartupPhase, StartupReport,
+    ToolchainStartup,
 };
 use tokio::sync::watch;
 
@@ -30,13 +31,15 @@ use crate::toolchain::{Locations, Toolchain};
 use crate::verification::Verification;
 use crate::workspace::{ProtectedDirs, Workbench};
 
+mod boot;
 mod quit;
 mod shutdown;
+pub(crate) use boot::Boot;
 
 /// 启动结果：核心库就绪才有宿主；否则只有启动诊断，Gateway 与执行都未开始。
 pub enum Launched {
     Ready(Box<Host>),
-    Blocked(BlockedStartup),
+    Blocked(Box<BlockedStartup>),
 }
 
 /// 被阻止的启动：仍持有应用数据区，直到应用退出。
@@ -65,12 +68,14 @@ impl Launched {
     pub fn register(self, to: &impl Register) {
         match self {
             Launched::Ready(host) => {
-                to.startup(host.startup.clone());
+                let report = host.startup.clone();
                 to.host(host);
+                to.startup(report);
             }
             Launched::Blocked(blocked) => {
-                to.startup(blocked.report.clone());
-                to.blocked(blocked);
+                let report = blocked.report.clone();
+                to.blocked(*blocked);
+                to.startup(report);
             }
         }
     }
@@ -150,43 +155,52 @@ impl Host {
         })
     }
 
-    /// 取得应用数据区独占权并启动宿主。另一个实例占用数据区时，本实例尚未打开核心库或拉起 Gateway，
-    /// 打印原因后以退出码 1 退出（Tauri 会把 setup 返回的错误变成 abort，所以不经错误返回）。
+    #[cfg(test)]
     pub async fn launch(
         data_dir: Result<PathBuf, String>,
         cache_dir: Result<PathBuf, String>,
         model: ModelSources,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Launched, String> {
-        let area = data_dir
-            .and_then(|dir| AppDataArea::acquire(&dir))
-            .unwrap_or_else(|e| {
-                eprintln!("[durio] {e}；本实例退出");
-                std::process::exit(1);
-            });
+        let area = data_dir.and_then(|dir| AppDataArea::acquire(&dir))?;
+        Self::launch_claimed(Arc::new(area), cache_dir, model, notify, &Boot::new()).await
+    }
+
+    pub async fn launch_claimed(
+        area: Arc<AppDataArea>,
+        cache_dir: Result<PathBuf, String>,
+        model: ModelSources,
+        notify: Box<dyn Fn(UiEvent) + Send + Sync>,
+        boot: &Boot,
+    ) -> Result<Launched, String> {
         // 执行侧数据区（票 25）：`~/Library/Caches/<identifier>/exec/`，与应用数据区分离。
         let exec_area = cache_dir
             .map(|dir| dir.join("exec"))
             .map_err(|e| format!("无法确定执行侧数据区：{e}"))?;
-        Self::start(
-            Arc::new(area),
-            GatewayLaunch::development,
-            SupervisorLaunch::development(exec_area),
+        let executable =
+            std::env::current_exe().map_err(|e| format!("无法定位宿主可执行文件：{e}"))?;
+        Self::start_in_account(
+            area,
+            |area| GatewayLaunch::application(area, &executable),
+            SupervisorLaunch::alongside_host(exec_area, &executable),
             model,
             notify,
+            None,
+            boot,
         )
         .await
     }
 
     /// 在当前 Tokio 运行时上启动宿主的各部分。模型服务在每次受理新 Run 时按已保存的设置（或开发接缝）选用（票 70）。
+    #[cfg(test)]
     pub async fn start(
         area: Arc<AppDataArea>,
-        launch: fn(Arc<AppDataArea>) -> GatewayLaunch,
+        launch: impl FnOnce(Arc<AppDataArea>) -> GatewayLaunch,
         supervisor: SupervisorLaunch,
         model: ModelSources,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Launched, String> {
-        Self::start_in_account(area, launch, supervisor, model, notify, None).await
+        Self::start_in_account(area, launch, supervisor, model, notify, None, &Boot::new()).await
     }
 
     #[cfg(test)]
@@ -198,33 +212,46 @@ impl Host {
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
         home: PathBuf,
     ) -> Result<Launched, String> {
-        Self::start_in_account(area, launch, supervisor, model, notify, Some(home)).await
+        Self::start_in_account(
+            area,
+            launch,
+            supervisor,
+            model,
+            notify,
+            Some(home),
+            &Boot::new(),
+        )
+        .await
     }
 
     async fn start_in_account(
         area: Arc<AppDataArea>,
-        launch: fn(Arc<AppDataArea>) -> GatewayLaunch,
+        launch: impl FnOnce(Arc<AppDataArea>) -> GatewayLaunch,
         supervisor: SupervisorLaunch,
         model: ModelSources,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
         test_home: Option<PathBuf>,
+        boot: &Boot,
     ) -> Result<Launched, String> {
         let opened = CoreStore::open(area.clone());
-        let startup = StartupReport {
+        let mut startup = StartupReport {
             data_area: area.root().display().to_string(),
             previous_exit: area.previous_exit().clone(),
             store: match &opened {
                 Ok((_, ready)) => ready.clone(),
                 Err(blocked) => blocked.clone(),
             },
+            isolation: None,
+            gateway: None,
+            toolchain: None,
         };
-        log_startup(&area, &startup);
         let Ok((store, _)) = opened else {
             // 核心库未就绪：不拉起 Gateway、监督器或中继（票 21 启动步骤 ② 阻止进入主界面）。
-            return Ok(Launched::Blocked(BlockedStartup {
+            log_startup(&area, &startup);
+            return Ok(Launched::Blocked(Box::new(BlockedStartup {
                 report: startup,
                 area,
-            }));
+            })));
         };
         let model = Arc::new(model);
         let store = Arc::new(Mutex::new(store));
@@ -247,16 +274,10 @@ impl Host {
                 crate::supervisor::substitute_home(&supervisor.exec_area),
             ),
         ));
-        let gateway = Gateway::start(gateway_launch);
-        let frames = gateway
-            .take_frames()
-            .expect("刚拉起的 Gateway 尚未交出帧通道");
-        let tool_reads = gateway
-            .take_tool_reads()
-            .expect("刚拉起的 Gateway 尚未交出读取通道");
         let notify: Notify = Arc::from(notify);
         let buffers = Buffers::new(store.clone(), notify.clone());
         let files = Arc::new(FileWatch::new(notify.clone()));
+        boot.step(StartupPhase::Isolation);
         let supervisors = match test_home {
             #[cfg(test)]
             Some(home) => SupervisorHub::start_with_home(area.clone(), supervisor, home),
@@ -266,7 +287,22 @@ impl Host {
         .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
         let lifecycle = supervisors.lifecycle.clone();
         // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
-        supervisors.self_check().await;
+        startup.isolation = Some(supervisors.self_check().await);
+        boot.step(StartupPhase::Gateway);
+        let gateway = Gateway::start(gateway_launch);
+        startup.gateway = Some(gateway.startup().await);
+        boot.step(StartupPhase::Toolchain);
+        startup.toolchain = Some(match toolchain.view() {
+            Ok(view) => ToolchainStartup::Checked { view },
+            Err(detail) => ToolchainStartup::Unavailable { detail },
+        });
+        log_startup(&area, &startup);
+        let frames = gateway
+            .take_frames()
+            .expect("刚拉起的 Gateway 尚未交出帧通道");
+        let tool_reads = gateway
+            .take_tool_reads()
+            .expect("刚拉起的 Gateway 尚未交出读取通道");
         let blobs = Arc::new(BlobStore::new(area.clone()));
         let review = Arc::new(Review::new(store.clone(), blobs.clone()));
         let verification = Arc::new(Verification::new(
@@ -289,7 +325,7 @@ impl Host {
         let runs = RunManager::start(RunDeps {
             store,
             blobs,
-            supervisors,
+            supervisors: supervisors.clone(),
             toolchain: toolchain.clone(),
             buffers: buffers.clone(),
             terminals: terminals.clone(),
@@ -300,8 +336,24 @@ impl Host {
             tool_reads,
             notify: Box::new(move |event| notify(event)),
         })
-        .await
-        .map_err(|e| format!("无法启动执行管理：{e}"))?;
+        .await;
+        let runs = match runs {
+            Ok(runs) => runs,
+            Err(error) => {
+                // 宿主无法开放时先收回已经启动的子进程，之后才向 UI 发布失败。
+                supervisors.close();
+                let gateway = gateway.shutdown();
+                let supervisor = supervisors.wait_completion();
+                let (gateway, supervisor) = tokio::join!(gateway, supervisor);
+                let problems = gateway.problems().into_iter().chain(supervisor.problems());
+                let mut detail = format!("无法启动执行管理：{error}");
+                for problem in problems {
+                    detail.push('；');
+                    detail.push_str(&problem);
+                }
+                return Err(detail);
+            }
+        };
         Ok(Launched::Ready(Box::new(Self {
             lifecycle,
             startup,
@@ -352,26 +404,16 @@ fn log_startup(area: &AppDataArea, startup: &StartupReport) {
         "event": "startup",
         "startup": startup,
     });
-    if let Err(problem) = append_host_log(area, &record) {
+    if let Err(problem) = append_host_log(area, record) {
         eprintln!("[durio] {problem}");
     }
 }
 
-fn append_host_log(area: &AppDataArea, record: &serde_json::Value) -> Result<(), String> {
-    use std::io::Write;
-    let path = area.host_log();
-    let dir = path.parent().expect("宿主日志在数据区的 logs/ 下");
-    let appended = || -> std::io::Result<()> {
-        std::fs::create_dir_all(dir)?;
-        let mut file = std::fs::File::options()
-            .create(true)
-            .append(true)
-            .open(&path)?;
-        writeln!(file, "{record}")?;
-        file.sync_all()?;
-        std::fs::File::open(dir)?.sync_all()
-    };
-    appended().map_err(|error| format!("无法写入宿主日志 {}：{error}", path.display()))
+fn append_host_log(area: &AppDataArea, record: serde_json::Value) -> Result<(), String> {
+    let log = &area.logs().host;
+    log.prepare()
+        .and_then(|()| log.append(record, true))
+        .map_err(|error| format!("无法写入宿主日志 {}：{error}", log.path().display()))
 }
 
 impl Host {
@@ -751,6 +793,137 @@ mod tests {
             panic!("a missing supervisor fails the startup self-check: {failed:?}");
         };
         assert!(detail.contains("no-such-supervisor"), "{detail}");
+    }
+
+    #[tokio::test]
+    async fn the_gateway_waits_until_the_isolation_check_finishes_even_when_it_fails() {
+        use std::os::unix::fs::PermissionsExt;
+        use std::time::Duration;
+
+        let data = tempfile::tempdir().unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let supervisor = data.path().join("probe-supervisor");
+        let checking = data.path().join("checking-isolation");
+        let release = data.path().join("release-isolation");
+        let gateway = data.path().join("gateway-spawned");
+        std::fs::write(&supervisor, format!(
+            "#!/bin/sh\n: > {checking:?}\nwhile [ ! -e {release:?} ]; do /bin/sleep 0.025; done\nexit 17\n"
+        )).unwrap();
+        std::fs::set_permissions(&supervisor, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let starting = tokio::spawn(Host::start(
+            Arc::new(AppDataArea::acquire(data.path()).unwrap()),
+            |area| {
+                GatewayLaunch {
+                program: "/bin/sh".into(),
+                args: vec!["-c".into(), format!(
+                    "if [ -e {release:?} ]; then printf after; else printf before; fi > {gateway:?}",
+                    release = area.root().join("release-isolation"),
+                    gateway = area.root().join("gateway-spawned"),
+                ).into()],
+                restart: None,
+                    startup_delays: &[],
+                ..GatewayLaunch::development(area)
+            }
+            },
+            SupervisorLaunch {
+                program: supervisor,
+                exec_area: cache.path().join("exec"),
+            },
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+        ));
+        let ready = tokio::time::timeout(Duration::from_secs(3), async {
+            while !checking.exists() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await;
+        // Let an already scheduled Gateway actually spawn while the supervisor is still in its probe.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        std::fs::write(release, "").unwrap();
+        let Launched::Ready(host) = starting.await.unwrap().unwrap() else {
+            panic!("a failed isolation check must keep the workbench available");
+        };
+        let mut status = host.gateway_status.clone();
+        let _ = tokio::time::timeout(
+            Duration::from_secs(3),
+            status.wait_for(|update| {
+                matches!(
+                    update.status,
+                    durio_protocol::app::GatewayStatus::Failed { .. }
+                )
+            }),
+        )
+        .await
+        .expect("Gateway did not attempt startup")
+        .unwrap();
+        host.shutdown().await;
+        ready.expect("supervisor probe did not start");
+        assert!(matches!(
+            host.runs.readiness().isolation,
+            durio_protocol::app::IsolationCheck::Failed { .. }
+        ));
+        assert_eq!(
+            std::fs::read_to_string(gateway).unwrap(),
+            "after",
+            "Gateway spawned before isolation finished"
+        );
+    }
+
+    #[tokio::test]
+    async fn startup_reports_a_missing_registered_tool_without_discarding_history() {
+        use durio_protocol::app::{ToolCheck, ToolKind, ToolProblem, ToolchainStartup};
+
+        let data = tempfile::tempdir().unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let workspace = tempfile::tempdir().unwrap();
+        let tools = tempfile::tempdir().unwrap();
+        let exec_area = cache.path().join("exec");
+        let registered = {
+            let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+            let mut store = CoreStore::open(area.clone()).unwrap().0;
+            let registration = store
+                .register_workspace(workspace.path().to_str().unwrap())
+                .unwrap();
+            let store = Arc::new(Mutex::new(store));
+            crate::test_support::registered_toolchain(tools.path(), &area, &exec_area, &store)
+                .await;
+            area.exit_cleanly().unwrap();
+            registration
+        };
+        std::fs::remove_file(tools.path().join("brew/bin/node")).unwrap();
+        let Launched::Ready(host) = Host::start(
+            Arc::new(AppDataArea::reacquire(data.path()).unwrap()),
+            GatewayLaunch::development,
+            SupervisorLaunch {
+                program: crate::test_support::supervisor_program(),
+                exec_area,
+            },
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap() else {
+            panic!("a missing tool only degrades startup");
+        };
+        let toolchain = host.startup.toolchain.clone();
+        assert_eq!(host.workbench.registrations().unwrap(), [registered]);
+        host.shutdown().await;
+        let Some(ToolchainStartup::Checked { view }) = toolchain else {
+            panic!("the fifth startup step did not check the registered toolchain");
+        };
+        assert!(view.execution.is_none());
+        assert!(
+            view.tools
+                .iter()
+                .any(|tool| tool.registered.kind == ToolKind::Node
+                    && matches!(
+                        tool.check,
+                        ToolCheck::Problem {
+                            problem: ToolProblem::Missing { .. }
+                        }
+                    ))
+        );
     }
 
     #[tokio::test]

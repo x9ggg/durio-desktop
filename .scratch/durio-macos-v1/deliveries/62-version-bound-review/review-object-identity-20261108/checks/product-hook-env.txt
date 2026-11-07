@@ -1,0 +1,7 @@
+head=6196eec058d79688932c6bd025ef4dfe64aad870
+stagedTree=520295209e482788b8ea25cadb4744e2dd53981d
+freeBytes=44697759744
+target=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
+wrapper=/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/.scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/hook-rustc.sh
+tmp=/private/tmp/d62h.2OTO7n
+testThreads=4

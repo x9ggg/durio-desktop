@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: an upgrade shows where it went and the snapshot that protects the old store
+ok 1 - an upgrade shows where it went and the snapshot that protects the old store
+  ---
+  duration_ms: 1.309292
+  type: 'test'
+  ...
+# Subtest: a fresh data area and an up-to-date store need no snapshot
+ok 2 - a fresh data area and an up-to-date store need no snapshot
+  ---
+  duration_ms: 0.210166
+  type: 'test'
+  ...
+# Subtest: a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+ok 3 - a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+  ---
+  duration_ms: 0.165208
+  type: 'test'
+  ...
+# Subtest: a failed migration says which step failed, that it rolled back, and where the snapshot is
+ok 4 - a failed migration says which step failed, that it rolled back, and where the snapshot is
+  ---
+  duration_ms: 0.183584
+  type: 'test'
+  ...
+# Subtest: a snapshot failure stops before migrating
+ok 5 - a snapshot failure stops before migrating
+  ---
+  duration_ms: 0.087875
+  type: 'test'
+  ...
+# Subtest: damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+ok 6 - damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+  ---
+  duration_ms: 0.109667
+  type: 'test'
+  ...
+# Subtest: a version that cannot be read after the check passed keeps the check and fails at the version step
+ok 7 - a version that cannot be read after the check passed keeps the check and fails at the version step
+  ---
+  duration_ms: 0.092125
+  type: 'test'
+  ...
+# Subtest: after an abnormal exit the check is never explained as skipped for a clean exit
+ok 8 - after an abnormal exit the check is never explained as skipped for a clean exit
+  ---
+  duration_ms: 0.17675
+  type: 'test'
+  ...
+# Subtest: a new data area whose first migration fails had nothing to protect
+ok 9 - a new data area whose first migration fails had nothing to protect
+  ---
+  duration_ms: 0.089167
+  type: 'test'
+  ...
+# Subtest: a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+ok 10 - a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+  ---
+  duration_ms: 0.173875
+  type: 'test'
+  ...
+# Subtest: a current store or a new data area that cannot be opened for writing had no snapshot to make
+ok 11 - a current store or a new data area that cannot be opened for writing had no snapshot to make
+  ---
+  duration_ms: 0.133208
+  type: 'test'
+  ...
+# Subtest: failed startup checks show a degraded workbench and the three actual causes in order
+not ok 12 - failed startup checks show a degraded workbench and the three actual causes in order
+  ---
+  duration_ms: 0.1875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-25160892-76d8-489d-b4e3-2c7e19a0fb65/worker-0/apps/desktop/src/startupView.test.ts:263:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'tools')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    toolchainSummary (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-25160892-76d8-489d-b4e3-2c7e19a0fb65/worker-0/apps/desktop/src/toolchainView.ts:101:12)
+    toolchainStep (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-25160892-76d8-489d-b4e3-2c7e19a0fb65/worker-0/apps/desktop/src/startupView.ts:92:19)
+    viewStartup (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-25160892-76d8-489d-b4e3-2c7e19a0fb65/worker-0/apps/desktop/src/startupView.ts:28:81)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-25160892-76d8-489d-b4e3-2c7e19a0fb65/worker-0/apps/desktop/src/startupView.test.ts:271:16)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: startup distinguishes a toolchain awaiting registration from a registered tool that disappeared
+not ok 13 - startup distinguishes a toolchain awaiting registration from a registered tool that disappeared
+  ---
+  duration_ms: 0.511875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-25160892-76d8-489d-b4e3-2c7e19a0fb65/worker-0/apps/desktop/src/startupView.test.ts:289:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop/target/mutation-workers/run-25160892-76d8-489d-b4e3-2c7e19a0fb65/worker-0/apps/desktop/src/startupView.test.ts:299:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 11
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 106.428833

@@ -521,14 +521,21 @@ export type EditorProbeAnswer = { "kind": "checked", files: Array<LiveGateFile>,
 export type BusyFiles = { workspaceId: string, paths: Array<string>, };
 
 /**
- * 本次启动时宿主对应用数据区与核心库实际做了什么（票 21 启动步骤 ①②、票 19 Q11／Q13）。
- * 核心库未就绪时宿主不拉起 Gateway，UI 只显示这份诊断。
+ * 取得数据区独占权后的五步启动结果（票 21、票 74）。核心库未就绪时，后续三项为空。
  */
 export type StartupReport = { 
 /**
  * 应用数据区目录。
  */
-dataArea: string, previousExit: PreviousExit, store: StoreStartup, };
+dataArea: string, previousExit: PreviousExit, store: StoreStartup, isolation: IsolationCheck | null, gateway: GatewayStartup | null, toolchain: ToolchainStartup | null, };
+
+export type StartupPhase = "data" | "isolation" | "gateway" | "toolchain";
+
+export type StartupProgress = { "state": "running", step: StartupPhase, } | { "state": "finished", report: StartupReport, } | { "state": "failed", detail: string, };
+
+export type GatewayStartup = { "state": "connected", attempts: number, protocolVersion: number, nodeVersion: string, } | { "state": "failed", attempts: number, failure: GatewayFailure, };
+
+export type ToolchainStartup = { "state": "checked", view: ToolchainView, } | { "state": "unavailable", detail: string, };
 
 /**
  * 上一个持有应用数据区的实例是否正常退出。
@@ -1697,8 +1704,8 @@ path: string, reason: GapReason, };
 export type GapReason = { "kind": "unreadable", detail: string, } | { "kind": "changedDuringCapture" } | { "kind": "tooLarge", bytes: number, limit: number, } | { "kind": "specialFile", fileType: string, } | { "kind": "nonUtf8Name" } | { "kind": "secretContent" };
 
 /**
- * 文件对象在某一时刻的版本（票 09、票 62）：审阅、接受与「是否已变化」都按它比较。文件按内容摘要与大小，
- * 链接按目标原文；权限位与修改时间不在其中。
+ * 文件对象在某一时刻的版本（票 09、票 62）。文件按内容摘要与大小，链接按目标原文；权限位与修改时间不在其中。
+ * 接受还要核对展示时的对象身份。
  */
 export type ObjectVersion = { "kind": "file", sha256: string, size: number, } | { "kind": "directory" } | { "kind": "symlink", target: string, } | { "kind": "absent" };
 
@@ -1744,9 +1751,9 @@ baseline: ObjectVersion,
  */
 result: ObjectVersion | null, 
 /**
- * 此刻磁盘上的版本：接受针对的就是它。
+ * 此刻磁盘上的版本。对象身份与它一同读取，缺失或读不到时身份为 None。
  */
-current: DiskObject, sources: Array<ChangeSource>, review: ReviewState, };
+current: DiskObject, currentObjectIdentity: string | null, sources: Array<ChangeSource>, review: ReviewState, };
 
 /**
  * 写入者收束后记下的批次结果：一个与基线同一保护范围的代码检查点。
@@ -1783,17 +1790,19 @@ export type NotTextReason = "notAFile" | "binary" | "tooLarge";
 
 /**
  * 批次中一个文件的 Inline Diff：写入前基线对此刻磁盘上的内容。不涉及 Git 的 HEAD 或 index。
+ * 当前对象身份与 Diff 一同读取，缺失或读不到时为 None。
  */
 export type FileDiff = { batchId: string, path: string, 
 /**
  * 基线一侧（重命名时是原路径的基线内容）。
  */
-baseline: DiffSide, current: DiffSide, };
+baseline: DiffSide, current: DiffSide, currentObjectIdentity: string | null, };
 
 /**
- * 界面展示、用户据此接受的版本。
+ * 界面展示、用户据此接受的对象及版本。
+ * 宿主给出的对象身份是不透明的。缺失身份时只能核实对象确实不存在。
  */
-export type ShownFile = { path: string, version: ObjectVersion, };
+export type ShownFile = { path: string, version: ObjectVersion, objectIdentity: string | null, };
 
 /**
  * 接受展示中的版本：逐文件（一个文件）或整批（批次的全部改动）。

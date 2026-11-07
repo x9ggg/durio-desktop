@@ -10,6 +10,7 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use crate::diagnostics::Logs;
 use durio_protocol::app::PreviousExit;
 
 const LOCK_FILE: &str = "durio.lock";
@@ -24,12 +25,19 @@ pub struct AppDataArea {
     root: PathBuf,
     _lock: File,
     previous_exit: PreviousExit,
+    logs: Logs,
     #[cfg(test)]
     after_final_marker: std::sync::Mutex<Option<MarkerObserver>>,
 }
 
 impl AppDataArea {
+    #[cfg(test)]
     pub fn acquire(root: &Path) -> Result<Self, String> {
+        Self::try_acquire(root)?
+            .ok_or_else(|| format!("另一个 durio 实例正在使用应用数据区 {}", root.display()))
+    }
+
+    pub fn try_acquire(root: &Path) -> Result<Option<Self>, String> {
         let fail = |e: std::io::Error| format!("无法使用应用数据区 {}：{e}", root.display());
         std::fs::create_dir_all(root).map_err(fail)?;
         let lock = File::options()
@@ -39,12 +47,7 @@ impl AppDataArea {
             .map_err(fail)?;
         match lock.try_lock() {
             Ok(()) => {}
-            Err(std::fs::TryLockError::WouldBlock) => {
-                return Err(format!(
-                    "另一个 durio 实例正在使用应用数据区 {}",
-                    root.display()
-                ));
-            }
+            Err(std::fs::TryLockError::WouldBlock) => return Ok(None),
             Err(std::fs::TryLockError::Error(e)) => return Err(fail(e)),
         }
         let previous_exit = read_previous_exit(root).map_err(fail)?;
@@ -52,12 +55,13 @@ impl AppDataArea {
             root: root.to_path_buf(),
             _lock: lock,
             previous_exit,
+            logs: Logs::new(root),
             #[cfg(test)]
             after_final_marker: std::sync::Mutex::new(None),
         };
         area.write_marker(&std::process::id().to_string())
             .map_err(fail)?;
-        Ok(area)
+        Ok(Some(area))
     }
 
     /// 测试里模拟「上一个持有者刚退出、下一个启动」：释放后立刻重新取得独占权。并发运行的其他测试
@@ -167,9 +171,8 @@ impl AppDataArea {
         self.root.join("backups")
     }
 
-    /// 宿主日志（票 21：JSON Lines，按进程分文件）。
-    pub fn host_log(&self) -> PathBuf {
-        self.root.join("logs").join("host.log")
+    pub fn logs(&self) -> &Logs {
+        &self.logs
     }
 
     pub fn blob_dir(&self) -> PathBuf {
@@ -179,15 +182,6 @@ impl AppDataArea {
     /// Gateway 进程的 HOME（Provider 私有区，票 19）：不让 Provider 读写用户真实 home 下的配置。
     pub fn gateway_home(&self) -> PathBuf {
         self.root.join("providers").join("gateway-home")
-    }
-
-    pub fn gateway_log(&self) -> PathBuf {
-        self.root.join("logs").join("gateway.log")
-    }
-
-    /// 各 Run 执行监督器 stdio 的日志（票 21：按进程分文件）。
-    pub fn supervisor_log(&self) -> PathBuf {
-        self.root.join("logs").join("supervisor.log")
     }
 }
 

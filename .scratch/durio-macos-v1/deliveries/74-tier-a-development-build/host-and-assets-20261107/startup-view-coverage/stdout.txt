@@ -1,0 +1,131 @@
+TAP version 13
+# Subtest: the gateway panel never claims Run dispatch by itself; it names what the gateway declared
+ok 1 - the gateway panel never claims Run dispatch by itself; it names what the gateway declared
+  ---
+  duration_ms: 0.807667
+  type: 'test'
+  ...
+# Subtest: a connection shows what the host observed about the gateway process
+ok 2 - a connection shows what the host observed about the gateway process
+  ---
+  duration_ms: 0.805209
+  type: 'test'
+  ...
+# Subtest: each failure names its cause with the observed details
+ok 3 - each failure names its cause with the observed details
+  ---
+  duration_ms: 0.244
+  type: 'test'
+  ...
+# Subtest: a restart after a crash says when it comes and that the earlier runs are not resumed by it
+ok 4 - a restart after a crash says when it comes and that the earlier runs are not resumed by it
+  ---
+  duration_ms: 0.075417
+  type: 'test'
+  ...
+# Subtest: an upgrade shows where it went and the snapshot that protects the old store
+ok 5 - an upgrade shows where it went and the snapshot that protects the old store
+  ---
+  duration_ms: 1.821042
+  type: 'test'
+  ...
+# Subtest: a fresh data area and an up-to-date store need no snapshot
+ok 6 - a fresh data area and an up-to-date store need no snapshot
+  ---
+  duration_ms: 1.320583
+  type: 'test'
+  ...
+# Subtest: a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+ok 7 - a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+  ---
+  duration_ms: 0.177958
+  type: 'test'
+  ...
+# Subtest: a failed migration says which step failed, that it rolled back, and where the snapshot is
+ok 8 - a failed migration says which step failed, that it rolled back, and where the snapshot is
+  ---
+  duration_ms: 0.157708
+  type: 'test'
+  ...
+# Subtest: a snapshot failure stops before migrating
+ok 9 - a snapshot failure stops before migrating
+  ---
+  duration_ms: 0.082917
+  type: 'test'
+  ...
+# Subtest: damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+ok 10 - damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+  ---
+  duration_ms: 0.128667
+  type: 'test'
+  ...
+# Subtest: a version that cannot be read after the check passed keeps the check and fails at the version step
+ok 11 - a version that cannot be read after the check passed keeps the check and fails at the version step
+  ---
+  duration_ms: 0.0885
+  type: 'test'
+  ...
+# Subtest: after an abnormal exit the check is never explained as skipped for a clean exit
+ok 12 - after an abnormal exit the check is never explained as skipped for a clean exit
+  ---
+  duration_ms: 0.16075
+  type: 'test'
+  ...
+# Subtest: a new data area whose first migration fails had nothing to protect
+ok 13 - a new data area whose first migration fails had nothing to protect
+  ---
+  duration_ms: 0.081125
+  type: 'test'
+  ...
+# Subtest: a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+ok 14 - a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+  ---
+  duration_ms: 0.14625
+  type: 'test'
+  ...
+# Subtest: a current store or a new data area that cannot be opened for writing had no snapshot to make
+ok 15 - a current store or a new data area that cannot be opened for writing had no snapshot to make
+  ---
+  duration_ms: 0.090125
+  type: 'test'
+  ...
+# Subtest: failed startup checks show a degraded workbench and the three actual causes in order
+ok 16 - failed startup checks show a degraded workbench and the three actual causes in order
+  ---
+  duration_ms: 0.181916
+  type: 'test'
+  ...
+# Subtest: startup distinguishes a toolchain awaiting registration from a registered tool that disappeared
+ok 17 - startup distinguishes a toolchain awaiting registration from a registered tool that disappeared
+  ---
+  duration_ms: 0.247208
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 139.751375
+# start of coverage report
+# -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# file                      | line % | branch % | funcs % | uncovered lines
+# -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# apps                      |        |          |         | 
+#  desktop                  |        |          |         | 
+#   src                     |        |          |         | 
+#    approvalView.ts        |  35.71 |   100.00 |    0.00 | 40-63 65-78 80-82 85-94 97-108 112-113 117-125 127-138 142-144 148-156 163-167 171-185 189-191 195-203 206-210
+#    gatewayView.ts         | 100.00 |   100.00 |  100.00 | 
+#    pauseView.ts           |  44.05 |   100.00 |    0.00 | 13-21 28-31 35-41 50-56 62-63 65-67 69-80 82-84
+#    recoveryReleaseView.ts |  26.00 |   100.00 |    0.00 | 4-6 10-18 21-31 34-35 39-50
+#    runView.ts             |  41.04 |   100.00 |    0.00 | 46-58 77-97 99-103 106-109 113-118 131-133 136-137 144-146 158-159 163-168 172-174 177-182 186-192 196-201 205-206 210-220 224-228 231-235 238-242 246-260 263-267 273-284 288-289 299-307 309-312 314-317 319-323 326-329 332-343 346-351 358-380 384-386 393-411 426-440 443-446 448-451 458-476 483-494 504-505 508-519
+#    startupView.ts         |  99.58 |    98.80 |  100.00 | 75
+#    toolchainView.ts       |  48.07 |    40.00 |   21.43 | 50 52 54 56 58 60 67-78 88-93 111 116-123 126-132 136-143 146-160 164-173 177-178 182-185 189-194 197-205 229-282
+#    workspaceView.ts       |  37.29 |   100.00 |    0.00 | 19-37 40-45 62-75 79-94 107-120 126-127 131-145 153-177
+# -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# all files                 |  52.77 |    92.19 |   22.81 | 
+# -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# end of coverage report

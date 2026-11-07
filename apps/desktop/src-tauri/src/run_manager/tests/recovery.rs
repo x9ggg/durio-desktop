@@ -821,6 +821,7 @@ fn check_pending_prior_result(owner: &str) {
                             files: vec![ShownFile {
                                 path: "edit.txt".into(),
                                 version: crate::review::tests::file_version(content),
+                                object_identity: None,
                             }],
                         })
                         .unwrap()
@@ -944,7 +945,7 @@ async fn a_prior_result_with_a_pending_job_cannot_prepare_restore_without_an_in_
 async fn a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_is_collected() {
     use durio_protocol::app::{
         AcceptChanges, AcceptOutcome, AcceptScope, ConflictChoice, RestoreChanges, RestoreOutcome,
-        RestoreState, ShownFile,
+        RestoreState,
     };
     use std::os::unix::process::CommandExt;
 
@@ -992,10 +993,7 @@ async fn a_prior_result_can_be_reviewed_accepted_and_restored_after_its_writer_i
             .accept(&AcceptChanges {
                 batch_id: batch.clone(),
                 scope: AcceptScope::Batch,
-                files: vec![ShownFile {
-                    path: "edit.txt".into(),
-                    version: crate::review::tests::file_version(content),
-                }],
+                files: files.iter().map(crate::review::tests::shown_file).collect(),
             })
             .unwrap();
         let restored = host
