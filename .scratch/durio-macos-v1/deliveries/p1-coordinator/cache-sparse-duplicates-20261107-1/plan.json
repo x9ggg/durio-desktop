@@ -1,0 +1,30 @@
+{
+  "at": "2026-11-07T12:50:25.670016+00:00",
+  "purpose": "remove only redundant materialization of already-integrated ticket50 archive from inactive completed52/54 worktrees; Git objects and both complete physical copies retained",
+  "integrationHead": "b1943e47f548afaa016133c8e558068582750232",
+  "retainedCopies": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "/Users/nineofour/.codex/worktrees/durio-p1-fix-50-sweep/Durio-desktop"
+  ],
+  "relativePrefix": ".scratch/durio-macos-v1/deliveries/50-edit-and-save/",
+  "rules": "/*\n!/.scratch/durio-macos-v1/deliveries/50-edit-and-save/\n",
+  "sources": [
+    {
+      "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-52-sweep/Durio-desktop",
+      "head": "a3058453d2945d0b5efcdb1a9de25142bbaddd95",
+      "manifest": "durio-p1-fix-52-sweep-before.json",
+      "manifestSha256": "fa020cd9f2ea9c3f288881ea4d1d1d104613cc3e80bad318688e7a08bedcae94",
+      "files": 215,
+      "allocatedBytes": 218263552
+    },
+    {
+      "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-54-sweep/Durio-desktop",
+      "head": "bbcedd68f1bd877740d3cdfb5b46d3772f043f9f",
+      "manifest": "durio-p1-fix-54-sweep-before.json",
+      "manifestSha256": "87820ebdfa0480ee72a79347365ad2eb325c93d71e84a58e226e5d2fec5bdb7c",
+      "files": 215,
+      "allocatedBytes": 218263552
+    }
+  ],
+  "freeBefore": 4199395328
+}
