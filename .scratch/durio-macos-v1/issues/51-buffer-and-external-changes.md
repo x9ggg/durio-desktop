@@ -3,17 +3,16 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（模型生命周期身份修复及整合核对通过）
+State: open
 Assignee: none
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（补同步模型身份复用重开、修复、整合及再次关闭；全部历史保留）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-07（模型生命周期身份修复后再次本地关闭）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -159,3 +158,7 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 最初正常hook的pnpm工作区元数据拒绝、随后缺固定Codex资产导致7个夹具失败及次生chmod失败均保留。私有offline安装和本地catalog资产复制后才有完整通过；安装未保存包／shim／元数据完整before摘要，不补造比较证据。早期12轮九个超时运行原本无完成receipt，逐PID确认后的回收不追认K；其余已完成receipt/raw仍相符。未新增真实React／Monaco／WebView／原生退出验收，没有真实模型或凭证操作。
 
 [73交叉清单](../deliveries/51-buffer-and-external-changes/model-identity-20261107/repair/INTEGRATION-73.md)仍须由73在其最终源上合并草稿串行队列、flush与退出屏障并验证；这不改变73当前open。72默认开发区自动启动事故影响未知、历史两份INVALID原始哈希不符及旧native binary覆盖限制继续保留。父47／76不关闭，18行验收不变；未推送、未合主线、未写GitHub。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 6：未持久脏状态门控及退出承诺前保留持久草稿。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

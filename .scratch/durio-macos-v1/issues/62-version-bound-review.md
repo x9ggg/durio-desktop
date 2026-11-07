@@ -3,16 +3,15 @@
 ID: 62
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（审阅边界补测与后续消费者修复核对后再次关闭）
+State: open
 Assignee: none
 Blocked by: 51, 55
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭、重开、受阻现场、恢复与再次关闭）
-Updated: 2026-11-06（修正口径复核后再次本地关闭）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -111,3 +110,7 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 - 本票 30 位点完成分层核对，29 个有有效测试失败依据，另 1 个将 tuple 字段 `self.0` 改成 `self.1` 无法编译，保留 E0609 INVALID；没有未处理的真实存活。
 - 最初提交因 Gateway 收束失败受阻，暂存树／源码及 122 份产物留存。共享消费者修复合入后恢复，140 份最终产物以及原 122 份材料哈希保持。当前真实路径中的旧失败目标通过，历史失败继续保留。
 - 联合正常入口 7/7，实际合并 hook 的完整检查通过，desktop Rust 716 项通过、16 项默认忽略，`RUST_TEST_THREADS=4`。原生审阅证据沿用原实现，未新增迁移或协议。[合并记录](../deliveries/62-version-bound-review/checks/merge-sweep-20261106-1/RESULT.md)。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

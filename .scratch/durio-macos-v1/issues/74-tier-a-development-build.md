@@ -4,20 +4,20 @@ ID: 74
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: Codex（fresh implement74_tier_a，gpt-6.1-sol max；当前仅独立资源切片）
+Assignee: none
 Blocked by: 73
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（独立资源切片已整合；73 已本地关闭，待推进 Host 与专项候选验收）
-Updated: 2026-11-07（73 前置满足；保留整票 partial/open）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
 **What to build:** 打包运行时及界面资产，完成启动诊断、二次启动聚焦；验证稳定签名重建后的 Keychain／TCC 行为。
 
-**Blocked by:** [73：关窗继续与协调退出](73-window-and-quit.md)（已本地关闭，保留依赖记录）。
+**Blocked by:** [73：关窗继续与协调退出](73-window-and-quit.md)（已重开，独立资源修复可推进，整票前置尚未恢复）。
 
 ## Acceptance criteria
 
@@ -75,3 +75,7 @@ Node 当前18项行为通过；真实 Mutator 按相关scope复核为62有效K�
 ## Host 切片接续（2026-11-07）
 
 [73 已在集成分支本地关闭](73-window-and-quit.md)，可以从最新 INT 推进剩余 Host 五步启动、74-A 首次 Gateway 重试预算、单实例聚焦和诊断。资源切片 `4ff3d206` 已整合；74 仍 partial/open，Tier A 实际包和稳定签名重建、真实 Keychain／TCC 验收需绑定具体候选及当次授权。既有 18 行阶段验收沿用 [76](76-p1-stage-acceptance.md)。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Standards 9–10：完整资源清单和安全临时下载。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

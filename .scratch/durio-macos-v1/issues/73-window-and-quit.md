@@ -3,16 +3,15 @@
 ID: 73
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed
+State: open
 Assignee: none
 Blocked by: 72
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（待创建／映射、同步实施与 Closeout record、关闭为 completed 并回读）
-Updated: 2026-11-07（集成本地技术关闭）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -75,3 +74,7 @@ Updated: 2026-11-07（集成本地技术关闭）
 [实施交付的五项映射](../deliveries/73-window-and-quit/RESULT.md)覆盖真实缓冲审阅与取消、活对象关窗续存、按实际结果收束、未决二次确认与历史核对零重放。q2 的活动与历史重开属于不同轮次；q3 在未配置模型时核对实际关窗及 Finder 恢复同一宿主、Gateway 和 Monaco，并有 AX 与真实回调计数。实际 Dock 重开、Dock Quit 与图标表现未观察；[独立窄审](../deliveries/p1-coordinator/review-73-reopen-scope-20261107/REVIEW.md)未将物理 Dock 点按定为单独门槛。各轮按自身范围使用，Tier A、真实 Provider、签名、Keychain 与 TCC 不在本次证据内。
 
 解除 [74](74-tier-a-development-build.md) 的 Host 切片前置；74 整票仍 partial/open。P1 整体 Standards／Spec 评审及既有 18 行阶段验收仍待后续，47／76 的接受和关闭由用户决定。GitHub 尚未同步。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 6：未持久脏状态门控及退出承诺前保留持久草稿。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

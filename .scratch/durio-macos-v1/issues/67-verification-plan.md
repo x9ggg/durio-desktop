@@ -3,8 +3,7 @@
 ID: 67
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 61
 Implementation commits: 42e60dae（实现）、3ad220b9（CRAP／变异整改）、76b1eefc（核对退回后：计划来源脱敏）；记录与证据另以 docs 提交
@@ -12,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（修正口径变异修复整合后，协调者核对通过，再次本地关闭）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -131,3 +130,7 @@ RED／green：`checks/red-units`→`green-units`、`red-store`→`green-store`�
 - 2026-11-05：修正口径全轮复核（协调者派发，只测量；产出在 `durio-p1-mutator-sweep` worktree 的 `deliveries/p1-coordinator/mutator-sweep-1/`：`checks/b1-67/`，基线 `ff82a86a`，这些文件到 `f6fe8e5c` 未改；`checks/b6-67/`，基线 `f6fe8e5c`）。本票 109 个位点，97 KILLED、12 SURVIVED、超时 0；原报告 107/107 KILLED。`verification.rs` 的 9 个位点经 `795aa5e6` 补测后 9/9 KILLED。真存活经前任手工复核（`manual-b12-2`）确认。`verification/outcome.rs`：82 `|| -> &&`（退出码 126／127 不再判为基础设施失败）、175 `delete !`（首行诊断取空串）、196 `true -> false`（node／TAP 汇总计数被丢弃）、209 第 2 个 `+ -> -`（缺 `tests` 行时总数算错）、242 `1 -> 0`（vitest／jest 汇总段改从整段匹配取）、274 `>= -> >`（问题条数上限多 1）。`verification/plan.rs`：203 `false -> true`（README 提及被当成项目说明）、278 `&& -> ||`（非说明中的同名提及也使脚本成为必需）、383 `0 -> 1`（无 scripts 行时来源行号起点偏移）、483 `0 -> 1`（记录的命令只剩第 1 捕获组）、588 `false -> true`（无可执行命令的条目被选中）、609 `> -> >=`（恰好 5 项改动时多显示「等 5 项」）。抽查的 KILLED 全部成立。本票保持 open，待派修复 implementer。未推送、未写 GitHub。
 - 2026-11-05：重开修复 2（`codex/p1-fix-67-mutants-2`，本地提交 `0a795dc7`，未推送、未写 GitHub）：修正口径的 12 个真存活核对后无产品缺陷，11 个补断言后 KILLED，1 个等价；补测后 `outcome.rs` 46／47（余下 1 个为等价）、`plan.rs` 37／37 KILLED。见 Delivery record「修正口径变异复核与修复」。State 保持 open，待协调者核对。
 - 2026-11-05：协调者整合核对通过，再次本地 closed／completed，清除认领；见第二份 Closeout record。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 9；Standards 5–7：工具链有效性、精确命令、Required skip 失效与输入边界。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

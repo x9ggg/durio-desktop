@@ -3,8 +3,7 @@
 ID: 61
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（缓冲门控记录失败修复已独立整合并核对；原接受/重开历史保留）
+State: open
 Assignee: none
 Blocked by: 58, 59, 60
 Parent: 47
@@ -12,8 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74；缓冲门控记录失败修复候选 01b4ce0d
-Sync: pending（同步原接受/关闭、回归重开、01b4ce0d 修复及再次关闭，并补充十九点最终实测档案；未写 GitHub）
-Updated: 2026-11-07（十九点最终实测档案已独立整合；维持本地 closed／completed）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -178,3 +177,7 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 当前三份相关产品源码与 `01b4ce0d` 完全相同，8 个目标函数及 19 个单 token 映射已核。INT 仅另含 55 probe 构造与测试，其 BEFORE／AFTER／full 按原范围复用；本轮只说明相关函数适用性，不声称整个 `a6f4986d`／新 INT 树已完成完整变异测量。原 F1、017b／751、有效 F2 业务 RED、旧失败、4 旧 compile INVALID、m11 历史 timeout 和 r29 retired 原件不变；共享 not_started_for_gap 仍是同一 1 site／3 scopes，本轮 0 新 site。
 
 原 62 点累计更新为 **51 个原位点有效 K／4 retired／6 实际 compile INVALID／m11 一份历史 timeout／0 待测**，共 62，共享 helper 另计。61 保持本地 closed／completed，本次没有新产品修复、重新打开或重复关闭。55 状态不变，73／74 partial/open；父 47／76 及原 18 行正文、用户接受和关闭权不改。本轮普通归档 hook SKIP／exit 0，维护文档使用固定 Node 同入口检查；无 Cargo／full／fixtures／native 执行，没有进入源执行 worker／私有 runtime 或 shared target/cache，没有真实 Provider／Keychain／签名／TCC／默认数据操作，未推送、合主线或写 GitHub。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 2：最终 ToolCall 派发重新核对批准对象。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

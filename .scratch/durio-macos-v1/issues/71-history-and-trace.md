@@ -3,16 +3,15 @@
 ID: 71
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed
+State: open
 Assignee: none
 Blocked by: 60, 70
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步质量补修、独立整合及本地再次关闭）
-Updated: 2026-11-06（usageRows 补修独立整合核对通过，再次本地关闭）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94, d82f351a；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -229,3 +228,7 @@ Codex implementer 在 `codex/p1-fix-71-usage-metrics`、基线 `ed7f19e0789afbab
 来源48a5fe95、代码d82f351a的usageSource提取通过真实视图行为、覆盖指标及变异核对；usageRows／usageSource CRAP为8／3。fresh merger以正常合并aa4fad01整合，完整hook通过，提交tree与检查输入绑定，当前归档候选676479febb2c741e254f22417c06ad1bcbb8ab00。复用仍适用的324项前端、10个工具变异与2个手工变异证据，原真实Trace／迟到usage／未知值及原生观察仍按原范围成立。60、70前置均已关闭，整票验收与指标要求已核对。详见 [独立串行整合](../deliveries/p1-coordinator/merge-quality-20261106/README.md)。
 
 本地closed／completed并清除认领。原writer、端口、嵌套libtest首失败，TDD偏差及所有旧记录保留。后续68门禁的继承supervisor EPERM单独归59调查，71本轮产品与检查没有被该未提交分支覆盖。47／76继续由用户接受与关闭，GitHub待同步。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 7–8；Standards 4：凭证轮换与最终发送顺序、HTTP redirect 重发/采集。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

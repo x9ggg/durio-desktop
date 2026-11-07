@@ -3,16 +3,15 @@
 ID: 63
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed
+State: open
 Assignee: none
 Blocked by: 59, 62
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步独立整合、重开后本地关闭及全部历史证据）
-Updated: 2026-11-06（协调者核对通过，重开后再次本地关闭）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 Implementation commits: fa5887a9（宿主＋界面）、9b826429（原实施补测）、48e10572（独立版本／恢复记录补测与测试接缝）；记录见各轮交付
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -123,3 +122,7 @@ fresh merger 在本票树 `07414f612696400e2de56d7e529c9144fa6d4a7f` 吸收集�
 59 在本次协调收口中关闭，62 已关闭。恢复预检、同毫秒版本来源、实际 put/remove 后外改与部分失败，以及 72 未决写入者门控均已在集成代码核对。复用独立整合 ed7f19e0 的46项真实入口检查、正常完整 hook 759／0／18 ignored，以及67个实际失败覆盖／4个 compile INVALID 的精确归属，产品相关输入继续适用。见 [独立整合](../deliveries/63-checkpoint-restore/checks/merge-boundaries-20261106-1/RESULT.md)。本票五项验收成立，原 TDD 偏差、首失败与恢复范围限制保留。72-A 新确认入口由72负责后续交叉验证。
 
 本次按既有授权设为 closed／completed 并清除认领。历史关闭、重开、首失败及无效运行保持原文。GitHub 待同步，阶段47／76仍由用户接受与关闭。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

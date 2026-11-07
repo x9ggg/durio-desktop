@@ -3,8 +3,7 @@
 ID: 68
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed
+State: open
 Assignee: none
 Blocked by: 63, 67
 Implementation commits: cfac6631（实现）、2f4ebc90（变异整改的边界断言）、925aff739e0be7c5c66a0dacab295350d106b8ed（需求确认显示修复）；记录与证据另以 docs 提交
@@ -12,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步本轮修复、独立整合与68再次本地关闭）
-Updated: 2026-11-06（修复独立整合、前置与验收证据核对通过，再次本地关闭）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -119,3 +118,7 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 正常完整hook通过Rust907项（22项ignored分别保留）、前端328、Gateway48与脚本106。协调者回读258份源码及原stdout／stderr哈希、暂存tree与提交tree均一致。组合视图85项及typecheck按16／65个相同输入复用；来源CRAP7／3、Dryer及变异按相同实现与测试复用。详见[独立整合报告](../deliveries/p1-coordinator/merge-quality-20261106/serial-20261106/05-68-after-59/REPORT.md)。
 
 旧03-commit-68 EPERM首失败、两个prepared refs、正常abort和原26份准备证据保留。原生观察沿用先前明确范围，本轮补修没有新增GUI验收结论。源报告③–⑤引擎策略与所有历史限制继续保留，整阶段47／76仍由用户接受。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 9；Standards 5–7：工具链有效性、精确命令、Required skip 失效与输入边界。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

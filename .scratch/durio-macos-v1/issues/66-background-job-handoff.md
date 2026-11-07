@@ -3,16 +3,15 @@
 ID: 66
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（协调者在集成分支核对通过后本地关闭；属本轮授权的技术交付，不代表 P1 用户验收）
+State: open
 Assignee: none
 Blocked by: 65
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；恢复后按真实映射同步正文、父子及阻塞关系）
-Updated: 2026-11-05（协调者整合核对通过，本地关闭）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce22, 6979bcff；记录见本票 Delivery record 与[交付 README](../deliveries/66-background-job-handoff/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -179,3 +178,7 @@ Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce2
 - 2026-11-05：HITL 裁定（Q1 采用 B、Q2 采用 A、Q3 修改）实施完毕：提交 `b8f3f206`、`bbd8ce22`、`6979bcff`（本地，未推送）；`PROTOCOL_VERSION` 8→9；见 Delivery record 的「HITL 裁定实施」一节。State 保持 open。
 - 2026-11-05：merger 把集成分支 `codex/p1-remaining`（`bb7876aa`）并入本票：合并提交 `ff874b24`，无文本冲突；`background_job` 迁移的最终序号为第 30 条（`MIGRATIONS` 末条），`PROTOCOL_VERSION` 最终为 9，`pnpm protocol:gen` 无差异、`protocol:check` 通过；pre-commit `pnpm check` PASS（`checks/merge-1105/pre-commit.txt`）。
 - 2026-11-05：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

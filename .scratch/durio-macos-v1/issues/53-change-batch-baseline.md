@@ -3,8 +3,7 @@
 ID: 53
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（写前基线边界补测整合后再次本地关闭）
+State: open
 Assignee: none
 Blocked by: 48, 49
 Parent: 47
@@ -12,8 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: 6f4664c6570866462161c32c2febbf7cec323cd8（2026-11-06 两处存活补测与每实例测试接缝）；原实现 b5510963（宿主）, 196e7229（界面）, 6157146b（dryer 重复消除，最终代码）；记录 514bd3de；合并 8bf5359d、合并树检查记录 47d8c59f；原生补证 2dbeac93、fe45a00e（并入 37ff96cd）
-Sync: pending（同步既有关闭、重开、实际修复与再次关闭）
-Updated: 2026-11-06（修正口径复核后再次关闭）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -125,3 +124,7 @@ Updated: 2026-11-06（修正口径复核后再次关闭）
 - 两个原存活均由对应断言杀死，恢复后输入哈希保持。沿用冻结 46 位点的其它分层结论；旧 K 标签、编译无效和 104 原 scope 的超时均保留，没有合并成全数有效 KILLED。
 - 首次全并发 hook 的大文件等待预算和临时价格库锁失败保留；只为大文件用例采用约 90 秒上限，其他用例保持约 15 秒。价格锁首失败未确定实际持锁者，不改价格产品代码。最终代码和合并检查显式 `RUST_TEST_THREADS=4`。
 - 联合定向 51 项通过、3 项默认忽略；真实合并 hook 全部通过，desktop Rust 714 项通过、16 项默认忽略，平台和监督器也通过。迁移和协议没有变化。[整合证据](../deliveries/53-change-batch-baseline/checks/merge-sweep-20261106-1/RESULT.md)。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

@@ -3,16 +3,15 @@
 ID: 64
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed
+State: open
 Assignee: none
 Blocked by: 59
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步独立整合、重开后本地关闭及全部历史证据）
-Updated: 2026-11-06（协调者核对通过，重开后再次本地关闭）
+Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
+Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
 Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；自身会话枚举与安全补测 dea92606；受控自身 session 与 errno 分类 d5c0920e；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -173,3 +172,7 @@ State 保持 open，待独立 merger 与协调者核对。无迁移、协议或�
 59 在本次协调收口中关闭。自身会话非正 PID 过滤、隔离 session 真实自查与两个信号入口共用 errno 分类已独立整合至 c03d483e292c6cfbc6dde3121c6860e1694cd6e4。复用正常完整 hook Rust898／0／22 ignored及当前150份归档、16回执、3个标准 KILLED 和256产品输入核对；既有真实 WebView 终端观察继续按原范围适用。原49旧点的37失败／9存活／3编译INVALID保留，ESRCH存活由共享纯分类有效比较补足，其余8个限定存活解释沿用，不宣称全域等价。没有向缺失PID发信号，原EPERM成员身份仍未知。见 [隔离自查整合](../deliveries/64-interactive-terminal/checks/merge-isolated-session-2026-11-06/RESULT.md)与[本轮范围](../deliveries/64-interactive-terminal/isolated-session-2026-11-06/README.md)。本票五项验收成立，进程组外 setsid 与 debug 原生证据的限制保留。
 
 本次按既有授权设为 closed／completed 并清除认领。历史关闭、重开、首失败及无效运行保持原文。GitHub 待同步，阶段47／76仍由用户接受与关闭。
+
+## 独立评审后续（2026-11-07，候选 7dfd0a07）
+
+本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。

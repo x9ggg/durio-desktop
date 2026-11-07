@@ -1,0 +1,16 @@
+# 固定候选独立双轴评审与修复
+
+候选 `7dfd0a07cd7c141468e624babb418bc1c058b5ee`；产品 `28ef9f08`；协调归档前 INT `bc665cf6d29f8ba9f885119b59f9df0b587ca19c`。独立 [Spec](spec.md) 9 项、[Standards](standards.md) 10 项；存在重叠，不相加成独立缺陷总数。Standards 另 1 项可选查询优化，当前不作阻塞。两份评审均仅静态审查，未新跑检查。
+
+| 修复组 | 责任票 | 对应发现 | 当前状态 |
+| --- | --- | --- | --- |
+| restore | 53, 62, 63 | Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败 | 待修复 |
+| terminal | 59, 64, 65, 66 | Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果 | 待修复 |
+| tool-dispatch | 57, 61 | Spec 2：最终 ToolCall 派发重新核对批准对象 | 待修复 |
+| buffers | 51, 73 | Spec 6：未持久脏状态门控及退出承诺前保留持久草稿 | 待修复 |
+| model | 69, 70, 71 | Spec 7–8；Standards 4：凭证轮换与最终发送顺序、HTTP redirect 重发/采集 | 待修复 |
+| verification | 67, 68 | Spec 9；Standards 5–7：工具链有效性、精确命令、Required skip 失效与输入边界 | 待修复 |
+| prices | 75 | Standards 8：发送后同毫秒修订不得重估 | 待修复 |
+| tier-a | 74 | Standards 9–10：完整资源清单和安全临时下载 | 待修复 |
+
+先修已实现范围的缺陷；74 的既定 Host 剩余工作随后继续。依赖图及 18 行定义不变；重开不抹去既有成果。各组 fresh implementer 独立 worktree，从本归档后的 INT 出发，merger 串行整合；共同实现面按实际冲突协调。尚无修复或新通过结论，47／76 保持用户接受边界。
