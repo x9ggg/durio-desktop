@@ -1,11 +1,11 @@
 //! Change Batch 的结果与改动接受的记录（票 09、票 62）。
 //!
 //! - 批次结果：写入者收束后捕获的代码检查点，与基线同一保护范围；每个批次至多一个。
-//! - 改动接受：对某个路径所展示对象及版本的审阅决定，只追加。读取方核对当前的磁盘对象及版本。
+//! - 改动接受：对所展示对象及版本的审阅决定，只追加。重命名同时记下原路径的观察，读取方核对两侧。
 //! - 用户保存：票 51 的保存记录（意图与实际结果分开），这里只读实际写入了内容的那些。
 
 use durio_protocol::app::{
-    AcceptChanges, Acceptance, ChangeBatchState, ObjectVersion, ProtectionGap,
+    AcceptChanges, Acceptance, ChangeBatchState, ObjectVersion, ProtectionGap, ShownRenameSource,
 };
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -42,9 +42,10 @@ pub(crate) struct RecordedAcceptance {
     pub(crate) path: String,
     pub(crate) acceptance: Acceptance,
     pub(crate) object_identity: Option<String>,
+    pub(crate) rename_source: Option<ShownRenameSource>,
 }
 
-/// 原有版本 JSON 的 `kind` 与版本值保持不变。历史记录没有身份，继续按原文读取。
+/// 原有版本 JSON 的 `kind` 与版本值保持不变。旧记录可能缺对象身份或重命名源。
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct AcceptedVersion {
@@ -52,6 +53,8 @@ struct AcceptedVersion {
     version: ObjectVersion,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     object_identity: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rename_source: Option<ShownRenameSource>,
 }
 
 /// 可审阅：基线完整（批次曾 open），写入者持有或已释放归属。不完整的基线批次从未写入。
@@ -145,6 +148,7 @@ impl CoreStore {
             let version = serde_json::to_string(&AcceptedVersion {
                 version: file.version.clone(),
                 object_identity: file.object_identity.clone(),
+                rename_source: file.rename_source.clone(),
             })
             .expect("版本与对象身份可序列化");
             tx.execute(
@@ -180,6 +184,7 @@ impl CoreStore {
                         accepted_at: r.get(3)?,
                     },
                     object_identity: version.object_identity,
+                    rename_source: version.rename_source,
                 })
             })?
             .collect()

@@ -12,6 +12,7 @@ import type {
   FileDiff,
   ObjectVersion,
   ReviewFile,
+  ReviewRenameSource,
   ReviewState,
   ShownFile,
   StaleFile,
@@ -89,22 +90,48 @@ function reviewText(review: ReviewState): { tone: Tone; label: string } {
 /** 可以接受时，使用卡片所展示的对象及版本。 */
 function acceptable(file: ReviewFile): ShownFile | undefined {
   if (file.change.kind === 'unconfirmed' || file.current.state !== 'read') return undefined;
-  return { path: file.path, version: file.current.version, objectIdentity: file.currentObjectIdentity };
+  if (file.change.kind === 'renamed' && file.renameSource?.path !== file.change.from) return undefined;
+  return shownFile(file.path, file.current.version, file.currentObjectIdentity, file.renameSource);
+}
+
+function shownFile(
+  path: string,
+  version: ObjectVersion,
+  objectIdentity: string | null,
+  renameSource?: ReviewRenameSource,
+): ShownFile | undefined {
+  const shown = { path, version, objectIdentity };
+  if (!renameSource) return shown;
+  if (renameSource.current.state !== 'read') return undefined;
+  return {
+    ...shown,
+    renameSource: {
+      path: renameSource.path,
+      version: renameSource.current.version,
+      objectIdentity: renameSource.objectIdentity,
+    },
+  };
+}
+
+function renameSourceFact(source: ReviewRenameSource): [string, string] {
+  return ['原路径 · 磁盘现在', `${source.path} · ${diskText(source.current)}`];
 }
 
 function fileRow(batchId: string, file: ReviewFile): FileRow {
   const shown = acceptable(file);
   const pending = file.review.state === 'pending';
+  const versions: FileRow['versions'] = [
+    ['基线', versionText(file.baseline)],
+    ['批次结果', file.result ? versionText(file.result) : '未确认'],
+    ['磁盘现在', diskText(file.current)],
+  ];
+  if (file.renameSource) versions.push(renameSourceFact(file.renameSource));
   return {
     path: file.path,
     change: changeText(file.change),
     sources: file.sources.map((s) => SOURCE[s]),
     review: reviewText(file.review),
-    versions: [
-      ['基线', versionText(file.baseline)],
-      ['批次结果', file.result ? versionText(file.result) : '未确认'],
-      ['磁盘现在', diskText(file.current)],
-    ],
+    versions,
     accept: shown && pending ? { batchId, scope: 'file', files: [shown] } : undefined,
   };
 }
@@ -207,24 +234,23 @@ function sideNote(label: string, side: DiffSide): string {
 
 /** 一个改动的 Inline Diff：批次基线对磁盘现在；hunk 只用于导航，接受针对整个文件此刻的版本。 */
 export function diffPane(diff: FileDiff, baselineId: string): DiffPane {
-  const { baseline, current } = diff;
+  const { baseline, current, renameSource } = diff;
   const text =
     baseline.kind === 'text' && current.kind === 'text'
       ? { original: baseline.text, modified: current.text }
       : undefined;
+  const notes = [sideNote('基线', baseline), sideNote('磁盘现在', current)];
+  if (renameSource) notes.push(renameSourceFact(renameSource).join(' · '));
+  const shown =
+    current.kind === 'unreadable'
+      ? undefined
+      : shownFile(diff.path, current.version, diff.currentObjectIdentity, renameSource);
   return {
     title: diff.path,
     compared: `批次基线（检查点 ${baselineId}）→ 磁盘现在`,
     text,
-    notes: [sideNote('基线', baseline), sideNote('磁盘现在', current)],
-    accept:
-      current.kind === 'unreadable'
-        ? undefined
-        : {
-            batchId: diff.batchId,
-            scope: 'file',
-            files: [{ path: diff.path, version: current.version, objectIdentity: diff.currentObjectIdentity }],
-          },
+    notes,
+    accept: shown && { batchId: diff.batchId, scope: 'file', files: [shown] },
   };
 }
 

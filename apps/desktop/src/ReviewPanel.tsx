@@ -233,7 +233,7 @@ function DiffView(props: { pane: DiffPane | undefined; accept: (request: AcceptC
     <div className="mt-3 flex flex-col gap-2 rounded-md border border-line p-3 text-xs">
       <p className="font-mono font-medium break-all text-primary">{pane.title}</p>
       <p className="text-body">{pane.compared}</p>
-      <ul className="font-mono text-muted">
+      <ul className="font-mono break-all text-muted">
         {pane.notes.map((note) => (
           <li key={note}>{note}</li>
         ))}

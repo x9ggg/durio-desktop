@@ -6,7 +6,7 @@
 //! - **审阅**：每项改动展示基线版本、批次结果版本与此刻磁盘上的版本。Inline Diff 比较基线与此刻的磁盘内容，
 //!   不涉及 Git 的 HEAD 或 index。
 //! - **接受**：是对此刻磁盘上某个具体版本的审阅决定，不写任何文件，也不是 Run 结束或 Verification。接受前
-//!   重新读取磁盘核对展示的对象及版本。任何一项已变或整批接受漏了改动时，都不记录。对象或版本之后变化，
+//!   重新读取磁盘核对展示的对象及版本，重命名同时核对原路径。任何一项已变或整批接受漏了改动时，都不记录。对象或版本之后变化，
 //!   旧接受保留为历史，文件重新待审阅。
 //! - **混合来源**：宿主的用户保存记录（票 51）表明批次期间或之后用户保存过该文件时标「含你的修改」；批次结果
 //!   之后内容又变、却没有记录说明来源时标「归属不确定」。没有标示的改动只是批次期间观察到的改动，不据此断言
@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use durio_protocol::app::{
     AcceptChanges, AcceptOutcome, AcceptRefusal, AcceptScope, BatchResult, BatchReview, ChangeKind,
     ChangeSource, DiffSide, DiskObject, FileDiff, GapReason, NotTextReason, ObjectVersion,
-    ProtectionGap, ReviewFile, ReviewState, StaleFile,
+    ProtectionGap, ReviewFile, ReviewRenameSource, ReviewState, ShownRenameSource, StaleFile,
 };
 use rustix::fs::{FileType, Stat};
 use sha2::{Digest, Sha256};
@@ -157,13 +157,15 @@ impl Review {
             .change(path)
             .ok_or_else(|| format!("{path} 不是本批次的改动"))?;
         let baseline = self.baseline_side(&row.baseline_id, change);
-        let (current, current_object_identity) = current_side(&row.root.open(), path);
+        let root = row.root.open();
+        let (current, current_object_identity) = current_side(&root, path);
         Ok(FileDiff {
             batch_id: batch_id.to_owned(),
             path: path.to_owned(),
             baseline,
             current,
             current_object_identity,
+            rename_source: read_rename_source(&root, change),
         })
     }
 
@@ -284,9 +286,8 @@ fn files(row: &ReviewBatch, settled: &Settled) -> Vec<ReviewFile> {
         .iter()
         .zip(&settled.writes)
         .map(|(change, writes)| {
-            let observed = observe(&root, &change.path);
-            let current_object_identity = review_object_identity(observed.stat.as_ref());
-            let current = observed.disk;
+            let (current, current_object_identity) = current_object(&root, &change.path);
+            let rename_source = read_rename_source(&root, change);
             let window = (row.opened_at, settled.captured_at);
             let accepted: Vec<_> = settled
                 .acceptances
@@ -303,10 +304,12 @@ fn files(row: &ReviewBatch, settled: &Settled) -> Vec<ReviewFile> {
                     &accepted,
                     &current,
                     current_object_identity.as_deref(),
+                    rename_source.as_ref(),
                     &writes.restores,
                 ),
                 current,
                 current_object_identity,
+                rename_source,
             }
         })
         .collect()
@@ -319,30 +322,16 @@ fn stale_files(
     settled: &Settled,
     request: &AcceptChanges,
 ) -> Result<Vec<StaleFile>, AcceptRefusal> {
-    for shown in &request.files {
-        accepted_change(settled, &shown.path)?;
-    }
-    let mut stale = Vec::new();
-    if request.scope == AcceptScope::Batch {
-        let shown_paths: BTreeSet<_> = request.files.iter().map(|f| f.path.as_str()).collect();
-        for change in &settled.changes {
-            if !shown_paths.contains(change.path.as_str()) {
-                accepted_change(settled, &change.path)?;
-                let now = disk(root, &change.path);
-                let path = change.path.clone();
-                stale.push(StaleFile {
-                    path,
-                    shown: None,
-                    now,
-                });
-            }
-        }
-    }
-    for shown in &request.files {
-        let observed = observe(root, &shown.path);
-        let object_identity = review_object_identity(observed.stat.as_ref());
+    let shown_changes = request
+        .files
+        .iter()
+        .map(|shown| accepted_change(settled, &shown.path).map(|change| (shown, change)))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut stale = omitted_files(root, settled, request)?;
+    for (shown, change) in shown_changes {
+        let (now, object_identity) = current_object(root, &change.path);
         if !version_matches(
-            &observed.disk,
+            &now,
             object_identity.as_deref(),
             &shown.version,
             shown.object_identity.as_deref(),
@@ -350,12 +339,65 @@ fn stale_files(
             stale.push(StaleFile {
                 path: shown.path.clone(),
                 shown: Some(shown.version.clone()),
-                now: observed.disk,
+                now,
             });
         }
+        stale.extend(stale_rename_source(
+            root,
+            change,
+            shown.rename_source.as_ref(),
+        )?);
     }
     stale.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(stale)
+}
+
+fn omitted_files(
+    root: &io::Result<Directory>,
+    settled: &Settled,
+    request: &AcceptChanges,
+) -> Result<Vec<StaleFile>, AcceptRefusal> {
+    if request.scope != AcceptScope::Batch {
+        return Ok(Vec::new());
+    }
+    let shown: BTreeSet<_> = request
+        .files
+        .iter()
+        .map(|file| file.path.as_str())
+        .collect();
+    settled
+        .changes
+        .iter()
+        .filter(|change| !shown.contains(change.path.as_str()))
+        .map(|change| {
+            accepted_change(settled, &change.path)?;
+            Ok(StaleFile {
+                path: change.path.clone(),
+                shown: None,
+                now: disk(root, &change.path),
+            })
+        })
+        .collect()
+}
+
+fn stale_rename_source(
+    root: &io::Result<Directory>,
+    change: &Change,
+    shown: Option<&ShownRenameSource>,
+) -> Result<Option<StaleFile>, AcceptRefusal> {
+    let current = read_rename_source(root, change);
+    if rename_source_matches(current.as_ref(), shown) {
+        return Ok(None);
+    }
+    let current = current.ok_or(AcceptRefusal::InvalidRequest)?;
+    let shown = shown
+        .filter(|source| source.path == current.path)
+        .map(|source| source.version.clone());
+    Ok(Some(StaleFile {
+        path: current.path,
+        shown,
+        now: current.current,
+    }))
 }
 
 /// 可以接受的改动：属于本批次，且结果版本已确认。
@@ -572,6 +614,7 @@ fn review_state(
     accepted: &[&RecordedAcceptance],
     current: &DiskObject,
     current_object_identity: Option<&str>,
+    rename_source: Option<&ReviewRenameSource>,
     restores: &[RestoredWrite],
 ) -> ReviewState {
     let since = restores.last().map_or(i64::MIN, |r| r.ended_at);
@@ -583,6 +626,7 @@ fn review_state(
                 &recorded.acceptance.version,
                 recorded.object_identity.as_deref(),
             )
+            && rename_source_matches(rename_source, recorded.rename_source.as_ref())
     });
     match matching {
         Some(recorded) => ReviewState::Accepted {
@@ -602,6 +646,43 @@ fn version_matches(
 ) -> bool {
     matches!(current, DiskObject::Read { version } if version == shown
         && current_object_identity == shown_object_identity)
+}
+
+fn rename_source_matches(
+    current: Option<&ReviewRenameSource>,
+    shown: Option<&ShownRenameSource>,
+) -> bool {
+    match (current, shown) {
+        (None, None) => true,
+        (Some(current), Some(shown)) => {
+            current.path == shown.path
+                && version_matches(
+                    &current.current,
+                    current.object_identity.as_deref(),
+                    &shown.version,
+                    shown.object_identity.as_deref(),
+                )
+        }
+        _ => false,
+    }
+}
+
+fn read_rename_source(root: &io::Result<Directory>, change: &Change) -> Option<ReviewRenameSource> {
+    let ChangeKind::Renamed { from } = &change.kind else {
+        return None;
+    };
+    let (current, object_identity) = current_object(root, from);
+    Some(ReviewRenameSource {
+        path: from.clone(),
+        current,
+        object_identity,
+    })
+}
+
+fn current_object(root: &io::Result<Directory>, path: &str) -> (DiskObject, Option<String>) {
+    let observed = observe(root, path);
+    let object_identity = review_object_identity(observed.stat.as_ref());
+    (observed.disk, object_identity)
 }
 
 /// Opaque across IPC. Use the identity from the same observation as the version.

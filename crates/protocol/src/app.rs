@@ -2331,11 +2331,20 @@ pub struct Acceptance {
 pub enum ReviewState {
     /// 待审阅。`superseded` 是无法用于当前磁盘对象及版本的最近一次接受。
     Pending { superseded: Option<Acceptance> },
-    /// 此刻磁盘上的版本已被接受。
+    /// 此刻磁盘上的对象及版本已被接受。
     Accepted { acceptance: Acceptance },
 }
 
-/// 审阅中的一个文件。
+/// 重命名的原路径及其此刻的磁盘对象。身份与版本来自同次读取。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewRenameSource {
+    pub path: String,
+    pub current: DiskObject,
+    pub object_identity: Option<String>,
+}
+
+/// 审阅中的一个文件。重命名也展示原路径的当前状态。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewFile {
@@ -2349,6 +2358,9 @@ pub struct ReviewFile {
     /// 此刻磁盘上的版本。对象身份与它一同读取，缺失或读不到时身份为 None。
     pub current: DiskObject,
     pub current_object_identity: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub rename_source: Option<ReviewRenameSource>,
     pub sources: Vec<ChangeSource>,
     pub review: ReviewState,
 }
@@ -2419,7 +2431,7 @@ pub enum NotTextReason {
 }
 
 /// 批次中一个文件的 Inline Diff：写入前基线对此刻磁盘上的内容。不涉及 Git 的 HEAD 或 index。
-/// 当前对象身份与 Diff 一同读取，缺失或读不到时为 None。
+/// 当前对象身份与 Diff 一同读取，缺失或读不到时为 None。重命名也展示原路径的当前状态。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct FileDiff {
@@ -2429,10 +2441,22 @@ pub struct FileDiff {
     pub baseline: DiffSide,
     pub current: DiffSide,
     pub current_object_identity: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub rename_source: Option<ReviewRenameSource>,
+}
+
+/// 所展示的重命名原路径及其已读到的版本与对象身份。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ShownRenameSource {
+    pub path: String,
+    pub version: ObjectVersion,
+    pub object_identity: Option<String>,
 }
 
 /// 界面展示、用户据此接受的对象及版本。
-/// 宿主给出的对象身份是不透明的。缺失身份时只能核实对象确实不存在。
+/// 宿主给出的对象身份是不透明的。缺失身份时只能核实对象确实不存在。重命名须同时提交所展示的原路径版本。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownFile {
@@ -2440,6 +2464,9 @@ pub struct ShownFile {
     pub version: ObjectVersion,
     #[serde(default)]
     pub object_identity: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub rename_source: Option<ShownRenameSource>,
 }
 
 /// 接受展示中的版本：逐文件（一个文件）或整批（批次的全部改动）。
@@ -2476,7 +2503,7 @@ pub enum AcceptOutcome {
 #[serde(rename_all = "camelCase")]
 pub struct StaleFile {
     pub path: String,
-    /// 请求中展示的版本；整批接受时没有展示的改动为 None。
+    /// 请求中展示的版本；该路径未在接受视图展示时为 None。
     pub shown: Option<ObjectVersion>,
     pub now: DiskObject,
 }

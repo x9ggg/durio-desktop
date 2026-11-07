@@ -52,7 +52,16 @@ test('a settled batch lists each change with its versions, sources and review st
           current: { state: 'read', version: { kind: 'absent' } },
           currentObjectIdentity: null,
         }),
-        reviewFile({ path: 'c.txt', change: { kind: 'renamed', from: 'old.txt' }, baseline: V2 }),
+        reviewFile({
+          path: 'c.txt',
+          change: { kind: 'renamed', from: 'old.txt' },
+          baseline: V2,
+          renameSource: {
+            path: 'old.txt',
+            current: { state: 'read', version: { kind: 'absent' } },
+            objectIdentity: null,
+          },
+        }),
         reviewFile({ path: 'd.txt', sources: ['includesYourEdits'], current: { state: 'read', version: V3 } }),
         reviewFile({
           path: 'e.txt',
@@ -190,6 +199,53 @@ test('whole-batch acceptance sends every change at its current version, and is n
   const done = batchCard(batch({ files: [reviewFile({ review: { state: 'accepted', acceptance: acceptance(V2) } })] }));
   assert.equal(done.acceptAll, undefined);
   assert.deepEqual(done.status, { tone: 'ok', label: '1 项改动 · 全部已接受' });
+});
+
+test('rename review shows the source on disk and sends both sides for every acceptance entry point', () => {
+  const renameSource = {
+    path: 'old.txt',
+    current: { state: 'read', version: V3 },
+    objectIdentity: 'source-now',
+  } as const;
+  const renamed = reviewFile({
+    path: 'new.txt',
+    change: { kind: 'renamed', from: 'old.txt' },
+    currentObjectIdentity: 'target-now',
+    renameSource,
+  });
+  const diff = {
+    batchId: 'b1',
+    path: 'new.txt',
+    baseline: { kind: 'text', version: V2, text: 'moved\n' },
+    current: { kind: 'text', version: V2, text: 'moved\n' },
+    currentObjectIdentity: 'target-now',
+    renameSource,
+  } as const;
+  const card = batchCard(batch({ files: [renamed] }));
+  const pane = diffPane(diff, 'cp-base');
+  const shown = {
+    path: 'new.txt',
+    version: V2,
+    objectIdentity: 'target-now',
+    renameSource: { path: 'old.txt', version: V3, objectIdentity: 'source-now' },
+  };
+
+  assert.deepEqual(
+    [card.files[0]!.accept?.files, card.acceptAll?.files, pane.accept?.files],
+    [[shown], [shown], [shown]],
+  );
+  assert.deepEqual(card.files[0]!.versions.at(-1), ['原路径 · 磁盘现在', `old.txt · ${versionText(V3)}`]);
+  assert.equal(pane.notes.at(-1), `原路径 · 磁盘现在 · old.txt · ${versionText(V3)}`);
+
+  const unreadable = {
+    path: 'old.txt',
+    current: { state: 'unreadable', detail: 'EACCES' },
+    objectIdentity: null,
+  } as const;
+  const blocked = batchCard(batch({ files: [{ ...renamed, renameSource: unreadable }] }));
+  assert.equal(blocked.files[0]!.accept, undefined);
+  assert.equal(blocked.acceptAll, undefined);
+  assert.equal(diffPane({ ...diff, renameSource: unreadable }, 'cp-base').accept, undefined);
 });
 
 test('accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing', () => {

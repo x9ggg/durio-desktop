@@ -822,6 +822,7 @@ fn check_pending_prior_result(owner: &str) {
                                 path: "edit.txt".into(),
                                 version: crate::review::tests::file_version(content),
                                 object_identity: None,
+                                rename_source: None,
                             }],
                         })
                         .unwrap()

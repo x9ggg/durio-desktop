@@ -1739,7 +1739,12 @@ export type Acceptance = { version: ObjectVersion, scope: AcceptScope, acceptedA
 export type ReviewState = { "state": "pending", superseded: Acceptance | null, } | { "state": "accepted", acceptance: Acceptance, };
 
 /**
- * 审阅中的一个文件。
+ * 重命名的原路径及其此刻的磁盘对象。身份与版本来自同次读取。
+ */
+export type ReviewRenameSource = { path: string, current: DiskObject, objectIdentity: string | null, };
+
+/**
+ * 审阅中的一个文件。重命名也展示原路径的当前状态。
  */
 export type ReviewFile = { 
 /**
@@ -1757,7 +1762,7 @@ result: ObjectVersion | null,
 /**
  * 此刻磁盘上的版本。对象身份与它一同读取，缺失或读不到时身份为 None。
  */
-current: DiskObject, currentObjectIdentity: string | null, sources: Array<ChangeSource>, review: ReviewState, };
+current: DiskObject, currentObjectIdentity: string | null, renameSource?: ReviewRenameSource, sources: Array<ChangeSource>, review: ReviewState, };
 
 /**
  * 写入者收束后记下的批次结果：一个与基线同一保护范围的代码检查点。
@@ -1794,19 +1799,24 @@ export type NotTextReason = "notAFile" | "binary" | "tooLarge";
 
 /**
  * 批次中一个文件的 Inline Diff：写入前基线对此刻磁盘上的内容。不涉及 Git 的 HEAD 或 index。
- * 当前对象身份与 Diff 一同读取，缺失或读不到时为 None。
+ * 当前对象身份与 Diff 一同读取，缺失或读不到时为 None。重命名也展示原路径的当前状态。
  */
 export type FileDiff = { batchId: string, path: string, 
 /**
  * 基线一侧（重命名时是原路径的基线内容）。
  */
-baseline: DiffSide, current: DiffSide, currentObjectIdentity: string | null, };
+baseline: DiffSide, current: DiffSide, currentObjectIdentity: string | null, renameSource?: ReviewRenameSource, };
+
+/**
+ * 所展示的重命名原路径及其已读到的版本与对象身份。
+ */
+export type ShownRenameSource = { path: string, version: ObjectVersion, objectIdentity: string | null, };
 
 /**
  * 界面展示、用户据此接受的对象及版本。
- * 宿主给出的对象身份是不透明的。缺失身份时只能核实对象确实不存在。
+ * 宿主给出的对象身份是不透明的。缺失身份时只能核实对象确实不存在。重命名须同时提交所展示的原路径版本。
  */
-export type ShownFile = { path: string, version: ObjectVersion, objectIdentity: string | null, };
+export type ShownFile = { path: string, version: ObjectVersion, objectIdentity: string | null, renameSource?: ShownRenameSource, };
 
 /**
  * 接受展示中的版本：逐文件（一个文件）或整批（批次的全部改动）。
@@ -1817,7 +1827,7 @@ export type AcceptOutcome = { "outcome": "accepted", acceptedAt: number, } | { "
 
 export type StaleFile = { path: string, 
 /**
- * 请求中展示的版本；整批接受时没有展示的改动为 None。
+ * 请求中展示的版本；该路径未在接受视图展示时为 None。
  */
 shown: ObjectVersion | null, now: DiskObject, };
 
