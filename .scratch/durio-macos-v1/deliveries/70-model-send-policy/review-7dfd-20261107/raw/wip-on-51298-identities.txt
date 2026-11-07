@@ -1,0 +1,2 @@
+e2ffc4c6f6ccc3a2fb53dcb5bb09ca4ded6bef0d0d69ac01f968094bbc98eaf3  .scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/raw/wip-on-51298.patch
+1746e2c7a2abb0e208b59ba50bcf2afea6840e66a0469540671033ecd611e521  apps/desktop/src-tauri/src/relay/tests/send_boundary.rs

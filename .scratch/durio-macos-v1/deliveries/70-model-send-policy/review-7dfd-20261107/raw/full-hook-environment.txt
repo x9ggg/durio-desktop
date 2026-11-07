@@ -1,0 +1,7 @@
+TMPDIR=/tmp/d70hook.PU0UGx
+CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
+CARGO_BUILD_JOBS=2
+CARGO_INCREMENTAL=0
+Available before hook KiB=5436400
+Node=v26.13.0
+Rust=rustc 1.99.1 (58cf8f9c3 2026-10-13)

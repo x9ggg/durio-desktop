@@ -1,0 +1,18 @@
+
+running 1 test
+test relay::tests::send_boundary::a_308_to_a_second_https_endpoint_keeps_the_business_body_at_the_configured_endpoint ... FAILED
+
+failures:
+
+---- relay::tests::send_boundary::a_308_to_a_second_https_endpoint_keeps_the_business_body_at_the_configured_endpoint stdout ----
+
+thread 'relay::tests::send_boundary::a_308_to_a_second_https_endpoint_keeps_the_business_body_at_the_configured_endpoint' (713823908) panicked at apps/desktop/src-tauri/src/relay/tests/send_boundary.rs:361:5:
+a second HTTPS endpoint received a redirected "POST" with the business body: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    relay::tests::send_boundary::a_308_to_a_second_https_endpoint_keeps_the_business_body_at_the_configured_endpoint
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 893 filtered out; finished in 0.24s
+

@@ -1,0 +1,5 @@
+TMPDIR=/tmp/d70final.HfbP2k
+LLVM_PROFILES=/tmp/d70prof.iM90sY
+CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
+CARGO_BUILD_JOBS=2
+CARGO_INCREMENTAL=0

@@ -1,0 +1,995 @@
+Updating 51298c75..0f0e1d95
+Fast-forward
+ .scratch/durio-macos-v1/README.md                  |     64 +-
+ .scratch/durio-macos-v1/SYNC.md                    |      4 +
+ .../review-7dfd-20261107/LOG.md                    |      3 +
+ .../review-7dfd-20261107/NATIVE-PLAN.md            |      2 +
+ .../review-7dfd-20261107/QUALITY.md                |      1 +
+ .../review-7dfd-20261107/RESULT.md                 |      8 +-
+ .../late-write-boundary-1/README.md                |     17 +
+ .../late-write-boundary-1/apply-late-site.py       |     26 +
+ .../late-write-boundary-1/commit-product.sh        |     51 +
+ .../complexity-static-2/crapper.txt                |    230 +
+ .../complexity-static-2/stderr.txt                 |      1 +
+ .../complexity-static-3/crapper.txt                |    174 +
+ .../complexity-static-3/stderr.txt                 |      1 +
+ .../complexity-static/crapper.txt                  |    227 +
+ .../complexity-static/stderr.txt                   |      1 +
+ .../coverage-build-1-window/free-after.txt         |      2 +
+ .../coverage-build-1-window/free-before.txt        |      2 +
+ .../coverage-build-1-window/git-before.txt         |     20 +
+ .../coverage-build-1-window/lsof-after.stderr.txt  |      0
+ .../coverage-build-1-window/lsof-after.txt         |      0
+ .../coverage-build-1-window/lsof-before.stderr.txt |      0
+ .../coverage-build-1-window/lsof-before.txt        |      0
+ .../coverage-build-1-window/process-after.txt      |      0
+ .../coverage-build-1-window/process-before.txt     |      0
+ .../coverage-build-1-window/tmpdir.txt             |      1 +
+ .../coverage-build-1/plan.json                     |     33 +
+ .../coverage-build-1/receipt.json                  |    607 +
+ .../coverage-build-1/stderr.txt                    |      2 +
+ .../coverage-build-1/stdout.txt                    |    432 +
+ .../coverage-build-2-window/free-after.txt         |      2 +
+ .../coverage-build-2-window/free-before.txt        |      2 +
+ .../coverage-build-2-window/git-before.txt         |     20 +
+ .../coverage-build-2-window/lsof-after.stderr.txt  |      0
+ .../coverage-build-2-window/lsof-after.txt         |      0
+ .../coverage-build-2-window/lsof-before.stderr.txt |      0
+ .../coverage-build-2-window/lsof-before.txt        |      0
+ .../coverage-build-2-window/process-after.txt      |      0
+ .../coverage-build-2-window/process-before.txt     |      0
+ .../coverage-build-2-window/tmpdir.txt             |      1 +
+ .../coverage-build-2/plan.json                     |     33 +
+ .../coverage-build-2/receipt.json                  |    607 +
+ .../coverage-build-2/stderr.txt                    |      2 +
+ .../coverage-build-2/stdout.txt                    |    432 +
+ .../late-write-boundary-1/coverage-build.plan.json |     33 +
+ .../coverage-executable.sha256                     |      1 +
+ .../coverage-narrow-1-window/free-after.txt        |      2 +
+ .../coverage-narrow-1-window/free-before.txt       |      2 +
+ .../coverage-narrow-1-window/git-before.txt        |     20 +
+ .../coverage-narrow-1-window/lsof-after.stderr.txt |      0
+ .../coverage-narrow-1-window/lsof-after.txt        |      0
+ .../lsof-before.stderr.txt                         |      0
+ .../coverage-narrow-1-window/lsof-before.txt       |      0
+ .../coverage-narrow-1-window/process-after.txt     |      0
+ .../coverage-narrow-1-window/process-before.txt    |      0
+ .../coverage-narrow-1-window/tmpdir.txt            |      1 +
+ .../coverage-narrow-1/artifacts.sha256             |      4 +
+ .../coverage-narrow-1/coverage.lcov                |  73979 ++++++++++
+ .../coverage-narrow-1/export.stderr.txt            |      0
+ .../coverage-narrow-1/merge.stderr.txt             |      0
+ .../coverage-narrow-1/merge.stdout.txt             |      0
+ .../coverage-narrow-1/plan.json                    |     35 +
+ .../coverage-narrow-1/receipt.json                 |    614 +
+ .../coverage-narrow-1/stderr.txt                   |      0
+ .../coverage-narrow-1/stdout.txt                   |      9 +
+ .../coverage-narrow-executable.sha256              |      1 +
+ .../coverage-narrow-profile-directory.txt          |      1 +
+ .../coverage-narrow.plan.json                      |     35 +
+ .../coverage-profile-directory.txt                 |      1 +
+ .../coverage-run-1-window/free-after.txt           |      2 +
+ .../coverage-run-1-window/free-before.txt          |      2 +
+ .../coverage-run-1-window/git-before.txt           |     20 +
+ .../coverage-run-1-window/lsof-after.stderr.txt    |      0
+ .../coverage-run-1-window/lsof-after.txt           |      0
+ .../coverage-run-1-window/lsof-before.stderr.txt   |      0
+ .../coverage-run-1-window/lsof-before.txt          |      0
+ .../coverage-run-1-window/process-after.txt        |      0
+ .../coverage-run-1-window/process-before.txt       |      0
+ .../coverage-run-1-window/tmpdir.txt               |      1 +
+ .../coverage-run-1/artifacts.sha256                |      4 +
+ .../coverage-run-1/coverage.lcov                   |  73979 ++++++++++
+ .../coverage-run-1/export.stderr.txt               |      0
+ .../coverage-run-1/merge.stderr.txt                |      0
+ .../coverage-run-1/merge.stdout.txt                |      0
+ .../late-write-boundary-1/coverage-run-1/plan.json |     48 +
+ .../coverage-run-1/receipt.json                    |    681 +
+ .../coverage-run-1/stderr.txt                      |      0
+ .../coverage-run-1/stdout.txt                      |     63 +
+ .../late-write-boundary-1/coverage-run.plan.json   |     48 +
+ .../late-write-boundary-1/crap-changed.py          |     57 +
+ .../late-write-boundary-1/crapper-final.json       |    555 +
+ .../crapper-protocol-summary.txt                   |      1 +
+ .../crapper-protocol.stderr.txt                    |      0
+ .../crapper-rust-narrow-summary.txt                |      1 +
+ .../crapper-rust-narrow.exit.txt                   |      1 +
+ .../crapper-rust-narrow.stderr.txt                 |      0
+ .../late-write-boundary-1/crapper-rust-summary.txt |      1 +
+ .../late-write-boundary-1/crapper-rust.exit.txt    |      1 +
+ .../late-write-boundary-1/crapper-rust.stderr.txt  |      0
+ .../late-write-boundary-1/docs-1/check.txt         |      1 +
+ .../late-write-boundary-1/docs-1/format.txt        |      1 +
+ .../late-write-boundary-1/first-green.plan.json    |     54 +
+ .../green-1-window/free-after.txt                  |      2 +
+ .../green-1-window/free-before.txt                 |      2 +
+ .../green-1-window/git-before.txt                  |     20 +
+ .../green-1-window/lsof-after.stderr.txt           |      0
+ .../green-1-window/lsof-after.txt                  |      0
+ .../green-1-window/lsof-before.stderr.txt          |      0
+ .../green-1-window/lsof-before.txt                 |      0
+ .../green-1-window/process-after.txt               |      0
+ .../green-1-window/process-before.txt              |      0
+ .../green-1-window/tmpdir.txt                      |      1 +
+ .../late-write-boundary-1/green-1/plan.json        |     54 +
+ .../late-write-boundary-1/green-1/receipt.json     |    628 +
+ .../late-write-boundary-1/green-1/stderr.txt       |    170 +
+ .../late-write-boundary-1/green-1/stdout.txt       |      0
+ .../green-2-window/free-after.txt                  |      2 +
+ .../green-2-window/free-before.txt                 |      2 +
+ .../green-2-window/git-before.txt                  |     20 +
+ .../green-2-window/lsof-after.stderr.txt           |      0
+ .../green-2-window/lsof-after.txt                  |      0
+ .../green-2-window/lsof-before.stderr.txt          |      0
+ .../green-2-window/lsof-before.txt                 |      0
+ .../green-2-window/process-after.txt               |      0
+ .../green-2-window/process-before.txt              |      0
+ .../green-2-window/tmpdir.txt                      |      1 +
+ .../late-write-boundary-1/green-2.binary.json      |      9 +
+ .../late-write-boundary-1/green-2/plan.json        |     54 +
+ .../late-write-boundary-1/green-2/receipt.json     |    640 +
+ .../late-write-boundary-1/green-2/stderr.txt       |      5 +
+ .../late-write-boundary-1/green-2/stdout.txt       |    111 +
+ .../late-write-boundary-1/instrument-protocol.py   |      7 +
+ .../late-write-boundary-1/measure-late-site.sh     |     56 +
+ .../late-write-boundary-1/mutation-comparison.json |     10 +
+ .../mutation-green-1-window/free-after.txt         |      2 +
+ .../mutation-green-1-window/free-before.txt        |      2 +
+ .../mutation-green-1-window/git-before.txt         |     20 +
+ .../mutation-green-1-window/lsof-after.stderr.txt  |      0
+ .../mutation-green-1-window/lsof-after.txt         |      0
+ .../mutation-green-1-window/lsof-before.stderr.txt |      0
+ .../mutation-green-1-window/lsof-before.txt        |      0
+ .../mutation-green-1-window/process-after.txt      |      0
+ .../mutation-green-1-window/process-before.txt     |      0
+ .../mutation-green-1-window/tmpdir.txt             |      1 +
+ .../mutation-green-1/actual-binary.json            |      4 +
+ .../mutation-green-1/plan.json                     |     35 +
+ .../mutation-green-1/receipt.json                  |    611 +
+ .../mutation-green-1/stderr.txt                    |      3 +
+ .../mutation-green-1/stdout.txt                    |     20 +
+ .../late-write-boundary-1/mutation-green.plan.json |     35 +
+ .../mutation-mutant-1-window/free-after.txt        |      2 +
+ .../mutation-mutant-1-window/free-before.txt       |      2 +
+ .../mutation-mutant-1-window/git-before.txt        |     20 +
+ .../mutation-mutant-1-window/lsof-after.stderr.txt |      0
+ .../mutation-mutant-1-window/lsof-after.txt        |      0
+ .../lsof-before.stderr.txt                         |      0
+ .../mutation-mutant-1-window/lsof-before.txt       |      0
+ .../mutation-mutant-1-window/process-after.txt     |      0
+ .../mutation-mutant-1-window/process-before.txt    |      0
+ .../mutation-mutant-1-window/tmpdir.txt            |      1 +
+ .../mutation-mutant-1/actual-binary.json           |      4 +
+ .../mutation-mutant-1/plan.json                    |     35 +
+ .../mutation-mutant-1/receipt.json                 |    611 +
+ .../mutation-mutant-1/stderr.txt                   |      4 +
+ .../mutation-mutant-1/stdout.txt                   |     30 +
+ .../mutation-mutant.plan.json                      |     35 +
+ .../late-write-boundary-1/mutation-restored.sha256 |      1 +
+ .../late-write-boundary-1/mutation-result.json     |     22 +
+ .../late-write-boundary-1/mutation-site.json       |     16 +
+ .../late-write-boundary-1/node-green-1/plan.json   |     32 +
+ .../node-green-1/receipt.json                      |    362 +
+ .../late-write-boundary-1/node-green-1/stderr.txt  |      0
+ .../late-write-boundary-1/node-green-1/stdout.txt  |    930 +
+ .../normal-hook-1/environment.txt                  |      7 +
+ .../late-write-boundary-1/normal-hook-1/exit.txt   |      1 +
+ .../normal-hook-1/free-after.txt                   |      2 +
+ .../normal-hook-1/free-before.txt                  |      2 +
+ .../normal-hook-1/identity-after.txt               |      2 +
+ .../normal-hook-1/index-paths.txt                  |     17 +
+ .../normal-hook-1/index-tree.txt                   |      1 +
+ .../normal-hook-1/lsof-after.stderr.txt            |      0
+ .../normal-hook-1/lsof-after.txt                   |      0
+ .../normal-hook-1/lsof-before.stderr.txt           |      0
+ .../normal-hook-1/lsof-before.txt                  |      0
+ .../normal-hook-1/message.txt                      |      6 +
+ .../late-write-boundary-1/normal-hook-1/parent.txt |      1 +
+ .../normal-hook-1/process-after.txt                |      0
+ .../normal-hook-1/process-before.txt               |      0
+ .../normal-hook-1/status-after.txt                 |     20 +
+ .../late-write-boundary-1/normal-hook-1/stderr.txt |     53 +
+ .../late-write-boundary-1/normal-hook-1/stdout.txt |      0
+ .../normal-hook-2/environment.txt                  |      7 +
+ .../late-write-boundary-1/normal-hook-2/exit.txt   |      1 +
+ .../normal-hook-2/free-after.txt                   |      2 +
+ .../normal-hook-2/free-before.txt                  |      2 +
+ .../normal-hook-2/identity-after.txt               |      2 +
+ .../normal-hook-2/index-paths.txt                  |     17 +
+ .../normal-hook-2/index-tree.txt                   |      1 +
+ .../normal-hook-2/lsof-after.stderr.txt            |      0
+ .../normal-hook-2/lsof-after.txt                   |      0
+ .../normal-hook-2/lsof-before.stderr.txt           |      0
+ .../normal-hook-2/lsof-before.txt                  |      0
+ .../normal-hook-2/message.txt                      |      6 +
+ .../late-write-boundary-1/normal-hook-2/parent.txt |      1 +
+ .../normal-hook-2/process-after.txt                |      0
+ .../normal-hook-2/process-before.txt               |      0
+ .../normal-hook-2/status-after.txt                 |     20 +
+ .../late-write-boundary-1/normal-hook-2/stderr.txt |   1773 +
+ .../late-write-boundary-1/normal-hook-2/stdout.txt |      0
+ .../normal-hook-3/binding.json                     |     63 +
+ .../normal-hook-3/environment.txt                  |      7 +
+ .../late-write-boundary-1/normal-hook-3/exit.txt   |      1 +
+ .../normal-hook-3/free-after.txt                   |      2 +
+ .../normal-hook-3/free-before.txt                  |      2 +
+ .../normal-hook-3/identity-after.txt               |      2 +
+ .../normal-hook-3/index-paths.txt                  |     17 +
+ .../normal-hook-3/index-tree.txt                   |      1 +
+ .../normal-hook-3/lsof-after.stderr.txt            |      0
+ .../normal-hook-3/lsof-after.txt                   |      0
+ .../normal-hook-3/lsof-before.stderr.txt           |      0
+ .../normal-hook-3/lsof-before.txt                  |      0
+ .../normal-hook-3/message.txt                      |      6 +
+ .../late-write-boundary-1/normal-hook-3/parent.txt |      1 +
+ .../normal-hook-3/process-after.txt                |      0
+ .../normal-hook-3/process-before.txt               |      0
+ .../normal-hook-3/status-after.txt                 |      3 +
+ .../late-write-boundary-1/normal-hook-3/stderr.txt |   1846 +
+ .../late-write-boundary-1/normal-hook-3/stdout.txt |      3 +
+ .../protocol-coverage-1-window/free-after.txt      |      2 +
+ .../protocol-coverage-1-window/free-before.txt     |      2 +
+ .../protocol-coverage-1-window/git-before.txt      |     20 +
+ .../lsof-after.stderr.txt                          |      0
+ .../protocol-coverage-1-window/lsof-after.txt      |      0
+ .../lsof-before.stderr.txt                         |      0
+ .../protocol-coverage-1-window/lsof-before.txt     |      0
+ .../protocol-coverage-1-window/process-after.txt   |      0
+ .../protocol-coverage-1-window/process-before.txt  |      0
+ .../protocol-coverage-1-window/tmpdir.txt          |      1 +
+ .../protocol-coverage-1/artifacts.sha256           |      5 +
+ .../protocol-coverage-1/coverage.lcov              |    933 +
+ .../protocol-coverage-1/export.stderr.txt          |      0
+ .../protocol-coverage-1/plan.json                  |     26 +
+ .../protocol-coverage-1/receipt.json               |     86 +
+ .../protocol-coverage-1/stderr.txt                 |      3 +
+ .../protocol-coverage-1/stdout.txt                 |     34 +
+ .../protocol-coverage.plan.json                    |      1 +
+ .../protocol-profile-directory.txt                 |      1 +
+ .../quality-protocol/changed.json                  |     14 +
+ .../quality-protocol/crapper.txt                   |      8 +
+ .../quality-rust-narrow/changed.json               |    506 +
+ .../quality-rust-narrow/crapper.txt                |    298 +
+ .../quality-rust/changed.json                      |    506 +
+ .../late-write-boundary-1/quality-rust/crapper.txt |    298 +
+ .../late-write-boundary-1/quality-static-2/dry.edn |      1 +
+ .../quality-static-2/dryer.stderr.txt              |      1 +
+ .../quality-static-2/dryer.txt                     |      1 +
+ .../quality-static/crap-node.edn                   |    126 +
+ .../quality-static/crapper-node.exit.txt           |      1 +
+ .../quality-static/crapper-node.stderr.txt         |      1 +
+ .../quality-static/crapper-node.txt                |    130 +
+ .../late-write-boundary-1/quality-static/dry.edn   |      8 +
+ .../quality-static/dryer.exit.txt                  |      1 +
+ .../quality-static/dryer.stderr.txt                |      1 +
+ .../late-write-boundary-1/quality-static/dryer.txt |      3 +
+ .../quality-static/mutator-scan.stderr.txt         |      0
+ .../quality-static/mutator-scan.txt                |     21 +
+ .../rebind-platform/actual-binaries.json           |     22 +
+ .../rebind-platform/failed-artifact.json           |     11 +
+ .../positive-1-window/free-after.txt               |      2 +
+ .../positive-1-window/free-before.txt              |      2 +
+ .../positive-1-window/git-before.txt               |     20 +
+ .../positive-1-window/lsof-after.stderr.txt        |      0
+ .../positive-1-window/lsof-after.txt               |      0
+ .../positive-1-window/lsof-before.stderr.txt       |      0
+ .../positive-1-window/lsof-before.txt              |      0
+ .../positive-1-window/process-after.txt            |      0
+ .../positive-1-window/process-before.txt           |      0
+ .../rebind-platform/positive-1-window/tmpdir.txt   |      1 +
+ .../rebind-platform/positive-1/plan.json           |     29 +
+ .../rebind-platform/positive-1/receipt.json        |    101 +
+ .../rebind-platform/positive-1/stderr.txt          |      3 +
+ .../rebind-platform/positive-1/stdout.txt          |      6 +
+ .../positive-workspace-1-window/free-after.txt     |      2 +
+ .../positive-workspace-1-window/free-before.txt    |      2 +
+ .../positive-workspace-1-window/git-before.txt     |     20 +
+ .../lsof-after.stderr.txt                          |      0
+ .../positive-workspace-1-window/lsof-after.txt     |      0
+ .../lsof-before.stderr.txt                         |      0
+ .../positive-workspace-1-window/lsof-before.txt    |      0
+ .../positive-workspace-1-window/process-after.txt  |      0
+ .../positive-workspace-1-window/process-before.txt |      0
+ .../positive-workspace-1-window/tmpdir.txt         |      1 +
+ .../rebind-platform/positive-workspace-1/plan.json |     31 +
+ .../positive-workspace-1/receipt.json              |    109 +
+ .../positive-workspace-1/stderr.txt                |      3 +
+ .../positive-workspace-1/stdout.txt                |      6 +
+ .../rebind-platform/positive-workspace.plan.json   |     31 +
+ .../rebind-platform/positive.plan.json             |     29 +
+ .../rebind-platform/source-after.json              |      5 +
+ .../rebind-protocol/after.sha256                   |      3 +
+ .../rebind-protocol/before.sha256                  |      3 +
+ .../late-write-boundary-1/rebound-coverage.sh      |     54 +
+ .../late-write-boundary-1/rebound-driver.exit.txt  |      1 +
+ .../rebound-driver.stderr.txt                      |      2 +
+ .../rebound-driver.stdout.txt                      |      3 +
+ .../late-write-boundary-1/rebound/artifacts.sha256 |      4 +
+ .../rebound/coverage-artifact.json                 |     37 +
+ .../rebound/coverage-build-1-window/free-after.txt |      2 +
+ .../coverage-build-1-window/free-before.txt        |      2 +
+ .../rebound/coverage-build-1-window/git-before.txt |      3 +
+ .../coverage-build-1-window/lsof-after.stderr.txt  |      0
+ .../rebound/coverage-build-1-window/lsof-after.txt |      0
+ .../coverage-build-1-window/lsof-before.stderr.txt |      0
+ .../coverage-build-1-window/lsof-before.txt        |      0
+ .../coverage-build-1-window/process-after.txt      |      0
+ .../coverage-build-1-window/process-before.txt     |      0
+ .../rebound/coverage-build-1-window/tmpdir.txt     |      1 +
+ .../rebound/coverage-build-1/plan.json             |     33 +
+ .../rebound/coverage-build-1/receipt.json          |    607 +
+ .../rebound/coverage-build-1/stderr.txt            |     25 +
+ .../rebound/coverage-build-1/stdout.txt            |    432 +
+ .../rebound/coverage-run-1-window/free-after.txt   |      2 +
+ .../rebound/coverage-run-1-window/free-before.txt  |      2 +
+ .../rebound/coverage-run-1-window/git-before.txt   |      3 +
+ .../coverage-run-1-window/lsof-after.stderr.txt    |      0
+ .../rebound/coverage-run-1-window/lsof-after.txt   |      0
+ .../coverage-run-1-window/lsof-before.stderr.txt   |      0
+ .../rebound/coverage-run-1-window/lsof-before.txt  |      0
+ .../coverage-run-1-window/process-after.txt        |      0
+ .../coverage-run-1-window/process-before.txt       |      0
+ .../rebound/coverage-run-1-window/tmpdir.txt       |      1 +
+ .../rebound/coverage-run-1/plan.json               |     52 +
+ .../rebound/coverage-run-1/receipt.json            |    687 +
+ .../rebound/coverage-run-1/stderr.txt              |      0
+ .../rebound/coverage-run-1/stdout.txt              |     65 +
+ .../rebound/coverage-run.plan.json                 |     52 +
+ .../late-write-boundary-1/rebound/coverage.lcov    |  73981 ++++++++++
+ .../rebound/crapper-summary.txt                    |      1 +
+ .../late-write-boundary-1/rebound/crapper.exit.txt |      1 +
+ .../rebound/crapper.stderr.txt                     |      0
+ .../rebound/export.stderr.txt                      |      0
+ .../late-write-boundary-1/rebound/merge.stderr.txt |      0
+ .../rebound/mutation-comparison.json               |     10 +
+ .../rebound/mutation-green-1-window/free-after.txt |      2 +
+ .../mutation-green-1-window/free-before.txt        |      2 +
+ .../rebound/mutation-green-1-window/git-before.txt |      5 +
+ .../mutation-green-1-window/lsof-after.stderr.txt  |      0
+ .../rebound/mutation-green-1-window/lsof-after.txt |      0
+ .../mutation-green-1-window/lsof-before.stderr.txt |      0
+ .../mutation-green-1-window/lsof-before.txt        |      0
+ .../mutation-green-1-window/process-after.txt      |      0
+ .../mutation-green-1-window/process-before.txt     |      0
+ .../rebound/mutation-green-1-window/tmpdir.txt     |      1 +
+ .../rebound/mutation-green-1/actual-binary.json    |      5 +
+ .../rebound/mutation-green-1/plan.json             |     35 +
+ .../rebound/mutation-green-1/receipt.json          |    611 +
+ .../rebound/mutation-green-1/stderr.txt            |      3 +
+ .../rebound/mutation-green-1/stdout.txt            |     20 +
+ .../rebound/mutation-green.plan.json               |     35 +
+ .../mutation-mutant-1-window/free-after.txt        |      2 +
+ .../mutation-mutant-1-window/free-before.txt       |      2 +
+ .../mutation-mutant-1-window/git-before.txt        |      8 +
+ .../mutation-mutant-1-window/lsof-after.stderr.txt |      0
+ .../mutation-mutant-1-window/lsof-after.txt        |      0
+ .../lsof-before.stderr.txt                         |      0
+ .../mutation-mutant-1-window/lsof-before.txt       |      0
+ .../mutation-mutant-1-window/process-after.txt     |      0
+ .../mutation-mutant-1-window/process-before.txt    |      0
+ .../rebound/mutation-mutant-1-window/tmpdir.txt    |      1 +
+ .../rebound/mutation-mutant-1/actual-binary.json   |      5 +
+ .../rebound/mutation-mutant-1/plan.json            |     35 +
+ .../rebound/mutation-mutant-1/receipt.json         |    611 +
+ .../rebound/mutation-mutant-1/stderr.txt           |      4 +
+ .../rebound/mutation-mutant-1/stdout.txt           |     30 +
+ .../rebound/mutation-mutant.plan.json              |     35 +
+ .../rebound/mutation-restored.sha256               |      1 +
+ .../rebound/mutation-result.json                   |     22 +
+ .../rebound/mutation-site.json                     |     16 +
+ .../rebound/mutation.stderr.txt                    |      3 +
+ .../rebound/mutation.stdout.txt                    |      3 +
+ .../rebound/profile-directory.txt                  |      1 +
+ .../rebound/quality-rust/changed.json              |    494 +
+ .../rebound/quality-rust/crapper.txt               |    296 +
+ .../reclaim-hook-3.stderr.txt                      |      5 +
+ .../reclaim-hook-3.stdout.txt                      |      0
+ .../reclaim-hook-3/after-recheck.json              |     62 +
+ .../reclaim-hook-3/before.json                     |    270 +
+ .../late-write-boundary-1/reclaim-hook-objects.py  |    101 +
+ .../late-write-boundary-1/reclaim-q1-objects.py    |    130 +
+ .../late-write-boundary-1/reclaim-q1.stderr.txt    |      0
+ .../late-write-boundary-1/reclaim-q1.stdout.txt    |      1 +
+ .../late-write-boundary-1/reclaim-q1/after.json    |    482 +
+ .../late-write-boundary-1/reclaim-q1/before.json   |    930 +
+ .../red-1-window/free-after.txt                    |      2 +
+ .../red-1-window/free-before.txt                   |      2 +
+ .../red-1-window/git-before.txt                    |      4 +
+ .../red-1-window/lsof-after.stderr.txt             |      0
+ .../red-1-window/lsof-after.txt                    |      0
+ .../red-1-window/lsof-before.stderr.txt            |      0
+ .../red-1-window/lsof-before.txt                   |      0
+ .../red-1-window/process-after.txt                 |      0
+ .../red-1-window/process-before.txt                |      0
+ .../late-write-boundary-1/red-1-window/tmpdir.txt  |      1 +
+ .../late-write-boundary-1/red-1.binary.json        |     11 +
+ .../late-write-boundary-1/red-1/plan.json          |     35 +
+ .../late-write-boundary-1/red-1/receipt.json       |    609 +
+ .../late-write-boundary-1/red-1/stderr.txt         |      4 +
+ .../late-write-boundary-1/red-1/stdout.txt         |     30 +
+ .../late-write-boundary-1/red-input.patch          |    179 +
+ .../late-write-boundary-1/red.plan.json            |     35 +
+ .../late-write-boundary-1/source-vs-pin.json       |     11 +
+ .../late-write-boundary-1/typecheck-1/exit.txt     |      1 +
+ .../late-write-boundary-1/typecheck-1/stderr.txt   |      0
+ .../late-write-boundary-1/typecheck-1/stdout.txt   |      0
+ .../late-write-boundary-1/typecheck-2/exit.txt     |      1 +
+ .../late-write-boundary-1/typecheck-2/stderr.txt   |      0
+ .../late-write-boundary-1/typecheck-2/stdout.txt   |      3 +
+ .../late-write-boundary-1/typecheck-3/exit.txt     |      1 +
+ .../late-write-boundary-1/typecheck-3/stderr.txt   |      0
+ .../late-write-boundary-1/typecheck-3/stdout.txt   |      0
+ .../review-7dfd-20261107/native-q2/OBSERVE.md      |      9 +
+ .../native-q2/build-bundle-1.driver.exit.txt       |      1 +
+ .../native-q2/build-bundle-1.driver.stderr.txt     |     13 +
+ .../native-q2/build-bundle-1.driver.stdout.txt     |      0
+ .../native-q2/build-bundle-1/bundle.guard.json     |      6 +
+ .../native-q2/build-guard-1.driver.exit.txt        |      1 +
+ .../native-q2/build-guard-1.driver.stderr.txt      |      0
+ .../native-q2/build-guard-1.driver.stdout.txt      |      0
+ .../native-q2/build-guard-1/frontend.plan.json     |     10 +
+ .../native-q2/build-guard-1/frontend.result.json   |      5 +
+ .../native-q2/build-guard-1/frontend.stderr.txt    |      5 +
+ .../native-q2/build-guard-1/frontend.stdout.txt    |    102 +
+ .../native-q2/build-guard-1/host-guard.guard.json  |      6 +
+ .../native-q2/build-guard-1/host-guard.plan.json   |     15 +
+ .../native-q2/build-guard-1/host-guard.result.json |      5 +
+ .../native-q2/build-guard-1/host-guard.stderr.txt  |      6 +
+ .../native-q2/build-guard-1/host-guard.stdout.txt  |      9 +
+ .../native-q2/build-guard-1/launcher.plan.json     |      9 +
+ .../native-q2/build-guard-1/launcher.result.json   |      5 +
+ .../native-q2/build-guard-1/launcher.stderr.txt    |      8 +
+ .../native-q2/build-guard-1/launcher.stdout.txt    |      0
+ .../native-q2/build-guard-1/typecheck.plan.json    |     11 +
+ .../native-q2/build-guard-1/typecheck.result.json  |      5 +
+ .../native-q2/build-guard-1/typecheck.stderr.txt   |      0
+ .../native-q2/build-guard-1/typecheck.stdout.txt   |      0
+ .../review-7dfd-20261107/native-q2/build.py        |    118 +
+ .../review-7dfd-20261107/native-q2/controller.py   |    171 +
+ .../native-q2/fail_closed_launcher.py              |     73 +
+ .../native-q2/guard-binding.json                   |    126 +
+ .../native-q2/native51_guard.rs.txt                |    187 +
+ .../native-q2/prepare-1/exit.txt                   |      1 +
+ .../native-q2/prepare-1/product.txt                |      2 +
+ .../native-q2/prepare-1/runtime.stderr.txt         |      0
+ .../native-q2/prepare-1/runtime.stdout.txt         |      0
+ .../native-q2/prepare-1/stderr.txt                 |      0
+ .../native-q2/prepare-1/stdout.txt                 |      0
+ .../review-7dfd-20261107/native-q2/prepare.py      |    187 +
+ .../native-q2/reclaim-q2-guard-and-mutant.py       |    146 +
+ .../native-q2/reclaim-two-linked-caches/after.json |    494 +
+ .../reclaim-two-linked-caches/before.json          |    941 +
+ .../native-q2/reclaim-two.exit.txt                 |      1 +
+ .../native-q2/reclaim-two.stderr.txt               |      0
+ .../native-q2/reclaim-two.stdout.txt               |      1 +
+ .../native-q2/release-before-bundle.json           |     39 +
+ .../native-q2/runtime-binding.json                 |     23 +
+ .../native-q2/shell-static/launcher.exit.txt       |      1 +
+ .../native-q2/shell-static/launcher.stderr.txt     |      8 +
+ .../native-q2/shell-static/launcher.stdout.txt     |      0
+ .../native-q2/shell-templates.json                 |     20 +
+ .../native-q2/source-binding.json                  |    355 +
+ .../native-q2/test-shell.patch                     |    190 +
+ .../native-q2/test_launcher.py                     |     58 +
+ .../native-q2/verify-runtime.py                    |     39 +
+ .../handles.stderr                                 |      0
+ .../handles.stdout                                 |      0
+ .../outside-before.json                            | 121596 ++++++++++++++++
+ .../plan.json                                      |  17131 +++
+ .../processes.txt                                  |   1131 +
+ .../protected-before.json                          |   1292 +
+ .../result.json                                    |      8 +
+ .../handles.stderr                                 |      0
+ .../handles.stdout                                 |      0
+ .../outside-before.json                            | 137293 ++++++++++++++++++
+ .../plan.json                                      |   2960 +
+ .../processes.txt                                  |   1133 +
+ .../protected-before.json                          |   1292 +
+ .../result.json                                    |      8 +
+ .../p1-coordinator/coordination-20261107.md        |     50 +
+ .../review-7dfd-20261107/IMPLEMENTER.md            |      6 +
+ .../review-7dfd-20261107/NEXT-REPAIRS.md           |     20 +
+ .../p1-coordinator/review-7dfd-20261107/README.md  |     12 +-
+ .../root-51-late-green-audit.json                  |    118 +
+ .../root-51-q2-prebundle-audit.json                |     47 +
+ .../review-7dfd-20261107/root-67-green-audit.json  |    131 +
+ .../rust-window-67-final-20261107.json             |     13 +
+ .../51-review-buffers-2026-11-07/README.md         |     21 +
+ .../candidate-audit.json                           |    184 +
+ .../51-review-buffers-2026-11-07/docs-check.json   |      1 +
+ .../issues/51-buffer-and-external-changes.md       |      6 +-
+ .../durio-macos-v1/issues/67-verification-plan.md  |      2 +-
+ .../issues/68-verification-and-bounded-repair.md   |      2 +-
+ .../issues/69-model-settings-keychain.md           |      2 +-
+ .../durio-macos-v1/issues/70-model-send-policy.md  |      2 +-
+ .../durio-macos-v1/issues/71-history-and-trace.md  |      2 +-
+ .../durio-macos-v1/issues/73-window-and-quit.md    |      6 +-
+ 504 files changed, 534372 insertions(+), 50 deletions(-)
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/README.md
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/apply-late-site.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/commit-product.sh
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/complexity-static-2/crapper.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/complexity-static-2/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/complexity-static-3/crapper.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/complexity-static-3/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/complexity-static/crapper.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/complexity-static/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build-2/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-build.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-executable.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1/artifacts.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1/coverage.lcov
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1/export.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1/merge.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1/merge.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-executable.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow-profile-directory.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-narrow.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-profile-directory.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1/artifacts.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1/coverage.lcov
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1/export.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1/merge.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1/merge.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/coverage-run.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/crap-changed.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/crapper-final.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/crapper-protocol-summary.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/crapper-protocol.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/crapper-rust-narrow-summary.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/crapper-rust-narrow.exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/crapper-rust-narrow.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/crapper-rust-summary.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/crapper-rust.exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/crapper-rust.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/docs-1/check.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/docs-1/format.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/first-green.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2.binary.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/green-2/stdout.txt
+ create mode 100755 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/instrument-protocol.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/measure-late-site.sh
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1/actual-binary.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-green.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1/actual-binary.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-mutant.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-restored.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/mutation-site.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/node-green-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/node-green-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/node-green-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/node-green-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/environment.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/identity-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/index-paths.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/index-tree.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/message.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/parent.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/status-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/environment.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/identity-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/index-paths.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/index-tree.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/message.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/parent.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/status-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-2/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/binding.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/environment.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/identity-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/index-paths.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/index-tree.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/message.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/parent.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/status-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1/artifacts.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1/coverage.lcov
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1/export.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-coverage.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/protocol-profile-directory.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-protocol/changed.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-protocol/crapper.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-rust-narrow/changed.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-rust-narrow/crapper.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-rust/changed.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-rust/crapper.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static-2/dry.edn
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static-2/dryer.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static-2/dryer.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static/crap-node.edn
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static/crapper-node.exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static/crapper-node.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static/crapper-node.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static/dry.edn
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static/dryer.exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static/dryer.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static/dryer.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static/mutator-scan.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/quality-static/mutator-scan.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/actual-binaries.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/failed-artifact.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive-workspace.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/positive.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-platform/source-after.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-protocol/after.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebind-protocol/before.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound-coverage.sh
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound-driver.exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound-driver.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound-driver.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/artifacts.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-artifact.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-build-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage-run.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/coverage.lcov
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/crapper-summary.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/crapper.exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/crapper.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/export.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/merge.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1/actual-binary.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-green.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1/actual-binary.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-mutant.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-restored.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation-site.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/mutation.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/profile-directory.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/quality-rust/changed.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/rebound/quality-rust/crapper.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-hook-3.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-hook-3.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-hook-3/after-recheck.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-hook-3/before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-hook-objects.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-q1-objects.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-q1.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-q1.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-q1/after.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/reclaim-q1/before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1-window/free-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1-window/free-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1-window/git-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1-window/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1-window/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1-window/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1-window/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1-window/process-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1-window/process-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1-window/tmpdir.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1.binary.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red-input.patch
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/red.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/source-vs-pin.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/typecheck-1/exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/typecheck-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/typecheck-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/typecheck-2/exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/typecheck-2/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/typecheck-2/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/typecheck-3/exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/typecheck-3/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/typecheck-3/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/OBSERVE.md
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-bundle-1.driver.exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-bundle-1.driver.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-bundle-1.driver.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-bundle-1/bundle.guard.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1.driver.exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1.driver.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1.driver.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/frontend.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/frontend.result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/frontend.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/frontend.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/host-guard.guard.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/host-guard.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/host-guard.result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/host-guard.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/host-guard.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/launcher.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/launcher.result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/launcher.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/launcher.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/typecheck.plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/typecheck.result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/typecheck.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-guard-1/typecheck.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/controller.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/fail_closed_launcher.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/guard-binding.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/native51_guard.rs.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/prepare-1/exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/prepare-1/product.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/prepare-1/runtime.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/prepare-1/runtime.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/prepare-1/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/prepare-1/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/prepare.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/reclaim-q2-guard-and-mutant.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/reclaim-two-linked-caches/after.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/reclaim-two-linked-caches/before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/reclaim-two.exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/reclaim-two.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/reclaim-two.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/release-before-bundle.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/runtime-binding.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/shell-static/launcher.exit.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/shell-static/launcher.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/shell-static/launcher.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/shell-templates.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/source-binding.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/test-shell.patch
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/test_launcher.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/verify-runtime.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-final-objects-20261107-1/handles.stderr
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-final-objects-20261107-1/handles.stdout
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-final-objects-20261107-1/outside-before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-final-objects-20261107-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-final-objects-20261107-1/processes.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-final-objects-20261107-1/protected-before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-final-objects-20261107-1/result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-incremental-20261107-1/handles.stderr
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-incremental-20261107-1/handles.stdout
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-incremental-20261107-1/outside-before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-incremental-20261107-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-incremental-20261107-1/processes.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-incremental-20261107-1/protected-before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-incremental-20261107-1/result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/NEXT-REPAIRS.md
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/root-51-late-green-audit.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/root-51-q2-prebundle-audit.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/root-67-green-audit.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/rust-window-67-final-20261107.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/51-review-buffers-2026-11-07/README.md
+ create mode 100644 .scratch/durio-macos-v1/integrations/51-review-buffers-2026-11-07/candidate-audit.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/51-review-buffers-2026-11-07/docs-check.json

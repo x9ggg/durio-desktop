@@ -1,0 +1,12 @@
+fix(relay): order model sends with credential rotation
+
+Bind each dispatched Attempt to the material observed at admission.
+Refresh a stale read and redact the retry record from the effective
+credential. Stop redirects at the configured endpoint and record its
+first HTTP response.
+
+Verified with 91 focused host tests, 73 Node tests, and the ordinary
+pnpm check pre-commit hook.
+
+Make the existing trace-gap fixtures freeze pre-created Blob shards
+and restore their original modes when the test scope unwinds.

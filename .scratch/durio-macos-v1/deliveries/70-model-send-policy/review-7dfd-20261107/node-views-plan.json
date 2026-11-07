@@ -1,0 +1,38 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--experimental-test-coverage",
+    "--test-reporter=tap",
+    "--test-reporter-destination=stdout",
+    "--test-reporter=lcov",
+    "--test-reporter-destination=target/coverage/ts/review-70/lcov.info",
+    "apps/desktop/src/runView.test.ts",
+    "apps/desktop/src/costView.test.ts",
+    "apps/desktop/src/usageView.test.ts",
+    "scripts/fake-upstream/fake-model.test.mjs",
+    "scripts/fake-upstream/serve.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src/runView.ts",
+    "apps/desktop/src/runView.test.ts",
+    "apps/desktop/src/costView.ts",
+    "apps/desktop/src/costView.test.ts",
+    "apps/desktop/src/usageView.ts",
+    "apps/desktop/src/usageView.test.ts",
+    "apps/desktop/src/RunsPanel.tsx",
+    "scripts/fake-upstream",
+    "scripts/agent-checks/evidence.mjs",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "Trace presents the credential observation of the individual Attempt and reports older gaps",
+    "票 75: price scope follows the stable service through a rename and never a deleted namesake",
+    "票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks",
+    "the fake can report a redirect and keep an unauthenticated destination request observable"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; private fixed Node v26.13.0 with built-in test coverage; local synthetic upstream; only view functions and fixture behavior."
+}

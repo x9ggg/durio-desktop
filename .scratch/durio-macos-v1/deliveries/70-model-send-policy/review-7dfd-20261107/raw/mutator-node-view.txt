@@ -1,0 +1,51 @@
++ (/Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop) /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/scripts/mutator-node.sh
+apps/desktop/src/runView.ts:136 ?? -> ||
++ (/Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/target/mutation-workers/run-afcdedfc-4c8a-42f7-8875-d502d725fef1/worker-0) /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/scripts/mutator-node.sh
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.metrics/mutate/runView.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.metrics/mutate/scripts.fake-upstream.fake-model.edn
+SURVIVED  apps/desktop/src/runView.ts:136 ?? -> ||
+Function              Namespace  Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------
+acceptanceOutcome     runView         0         0          0      1    n/a
+attemptLabel          runView         0         0          0      1    n/a
+batchStatus           runView         0         0          0      3    n/a
+bindingFacts          runView         0         0          0      2    n/a
+boundaryFact          runView         0         0          0      3    n/a
+canSend               runView         0         0          0      7    n/a
+collectionFact        runView         0         0          0      5    n/a
+composerTarget        runView         0         0          0      3    n/a
+describeChangeBatch   runView         0         0          0      0    n/a
+describeRun           runView         0         0          0      0    n/a
+describeToolCall      runView         0         0          0      7    n/a
+eventLine             runView         0         0          0      3    n/a
+exitStatus            runView         0         0          0      3    n/a
+gapText               runView         0         0          0      0    n/a
+isolationLine         runView         0         0          0      2    n/a
+lateLine              runView         0         0          0      1    n/a
+latestOnly            runView         0         0          0      2    n/a
+noResponse            runView         0         0          0      1    n/a
+parametersText        runView         0         0          0      1    n/a
+prettyBody            runView         0         0          0      0    n/a
+protectionState       runView         0         0          0      3    n/a
+readinessLine         runView         0         0          0      6    n/a
+recordsText           runView         0         0          0      0    n/a
+requestName           runView         0         0          0      3    n/a
+requestSources        runView         0         0          0      2    n/a
+responseHead          runView         0         0          0      2    n/a
+responseText          runView         0         0          0      1    n/a
+runOutput             runView         0         0          0      5    n/a
+runRow                runView         0         0          0      2    n/a
+sourceText            runView         0         0          0      2    n/a
+stopAnswerLine        runView         0         0          0      0    n/a
+stopView              runView         0         0          0      8    n/a
+submission            runView         0         0          0      2    n/a
+toolRecordsText       runView         0         0          0      5    n/a
+toolStatus            runView         0         0          0      0    n/a
+traceFor              runView         0         0          0      2    n/a
+traceState            runView         0         0          0      5    n/a
+turnSubmission        runView         0         0          0      2    n/a
+usageRows             runView         0         0          0      9    n/a
+usageSource           runView         0         0          0      0    n/a
+credentialVersionLine runView         0         1          0      1   0.0%
+---------------------------------------------------------------------------
+Total                                 0         1          0    105    0.0%

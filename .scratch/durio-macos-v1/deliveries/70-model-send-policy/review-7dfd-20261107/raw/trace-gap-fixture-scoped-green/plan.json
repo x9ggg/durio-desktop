@@ -1,0 +1,43 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--offline",
+    "--",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run",
+    "run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap",
+    "--exact"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/build.rs",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/capabilities",
+    "crates",
+    "scripts/fake-upstream",
+    "scripts/agent-checks/evidence.mjs",
+    "packages/protocol/src",
+    "packages/gateway/src",
+    "packages/gateway/package.json",
+    "apps/desktop/src/runView.ts",
+    ".scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/scripts/coverage-rustc.py",
+    ".scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/scripts/link-rustc.py"
+  ],
+  "expectedTests": [
+    "run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run",
+    "run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64; locked Node v26.13.0/Pi 1.4.0; local synthetic HTTP/HTTPS and CredentialStore; ordinary Rust artifact linkage wrapper, offline shared target, one test thread. Normal hook already-built supervisor binary."
+}

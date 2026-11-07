@@ -1,0 +1,2 @@
+892312b01202fcf4d2917aed14b7d3390509284bf82d6c6fc1a16a701106f24a  /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/raw/red-retry-intermediate-vs-pin.patch
+1746e2c7a2abb0e208b59ba50bcf2afea6840e66a0469540671033ecd611e521  /Users/nineofour/.codex/worktrees/durio-p1-review-fix70-send/Durio-desktop/.scratch/durio-macos-v1/deliveries/70-model-send-policy/review-7dfd-20261107/raw/red-retry-new-send-boundary.rs.txt

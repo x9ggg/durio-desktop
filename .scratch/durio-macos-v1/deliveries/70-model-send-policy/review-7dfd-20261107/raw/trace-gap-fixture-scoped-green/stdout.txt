@@ -1,0 +1,7 @@
+
+running 2 tests
+test run_manager::tests::a_trace_gap_asks_the_gateway_to_stop_the_run ... ok
+test run_manager::tests::when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 929 filtered out; finished in 1.26s
+

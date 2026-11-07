@@ -1,0 +1,112 @@
+diff --git a/apps/desktop/src-tauri/src/relay.rs b/apps/desktop/src-tauri/src/relay.rs
+index 06042d04..bfc87f68 100644
+--- a/apps/desktop/src-tauri/src/relay.rs
++++ b/apps/desktop/src-tauri/src/relay.rs
+@@ -253,9 +253,13 @@ impl Tasks {
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub enum SendSeam {
+     BeforeDecision,
++    /// 第一次实际读取凭证之后，最终发送判定之前。
++    AfterCredentialRead,
+     AfterDecision,
+     /// 一次重试的退避之后、它重读凭证与最终发送判定之前。
+     BeforeRetry,
++    /// 重试的实际凭证读取之后，最终发送判定之前。
++    AfterRetryCredentialRead,
+ }
+ 
+ #[cfg(test)]
+@@ -568,6 +572,8 @@ impl Shared {
+                 );
+             }
+         };
++        #[cfg(test)]
++        self.seam(SendSeam::AfterCredentialRead, &run_id);
+         let redactor = self.redactor().with(&token);
+         let record = RequestRecord {
+             method: method.to_string(),
+@@ -707,6 +713,8 @@ impl Shared {
+     fn retry(&self, call: &Call) -> Option<(Attempt, String)> {
+         let run_id = &call.run_id;
+         let credential = self.credential(&call.upstream).ok()?;
++        #[cfg(test)]
++        self.seam(SendSeam::AfterRetryCredentialRead, run_id);
+         let ids = self
+             .decide(&call.admission, run_id, call.upstream.service_id, |store| {
+                 store.retry_attempt(&call.model_request_id)
+diff --git a/apps/desktop/src-tauri/src/relay/tests.rs b/apps/desktop/src-tauri/src/relay/tests.rs
+index c1c99374..ccf6fd89 100644
+--- a/apps/desktop/src-tauri/src/relay/tests.rs
++++ b/apps/desktop/src-tauri/src/relay/tests.rs
+@@ -8,12 +8,15 @@ use durio_protocol::app::{AttemptView, ProviderBinding, ResponseRecord};
+ use super::*;
+ use crate::data_area::AppDataArea;
+ use crate::model_service::CredentialRef;
++use crate::model_settings::ModelConfig;
+ use crate::store::NewRun;
+ use crate::test_support::{
+     FakeCredentials, FakeUpstream, SYNTHETIC_ROTATED_KEY, SYNTHETIC_UPSTREAM_KEY, all_file_bytes,
+     contains,
+ };
+ 
++mod send_boundary;
++
+ /// 中继读取凭证的命名引用（凭证库替身中，service 固定）。
+ const CREDENTIAL_NAME: &str = "fake-upstream";
+ const KEYCHAIN_SERVICE: &str = "app.durio.desktop.test.model-service";
+@@ -32,6 +35,7 @@ struct Fx {
+     base_url: String,
+     /// 凭证库替身：命名凭证 `fake-upstream`（轮换时改写它）。
+     credentials: Arc<FakeCredentials>,
++    model: Arc<ModelConfig>,
+ }
+ 
+ struct Reply {
+@@ -86,6 +90,7 @@ async fn fx_retrying(
+         credentials: credentials.clone(),
+         keychain_service: KEYCHAIN_SERVICE.into(),
+     });
++    let model = Arc::new(ModelConfig::new(store.clone(), sources.clone()));
+     let base_url = upstream_base_url(&upstream);
+     let relay = Relay::start(RelayDeps {
+         lifecycle: Arc::default(),
+@@ -111,6 +116,7 @@ async fn fx_retrying(
+         workspace_id,
+         base_url,
+         credentials,
++        model,
+     }
+ }
+ 
+@@ -181,6 +187,7 @@ impl Fx {
+         });
+         // 有时限：中继卡住（例如一次退避拉满总时限）时用例失败，而不是一直等下去（票 70 变异复核）。
+         let response = reqwest::Client::builder()
++            .redirect(reqwest::redirect::Policy::none())
+             .timeout(std::time::Duration::from_secs(60))
+             .build()
+             .unwrap()
+diff --git a/scripts/fake-upstream/fake-model.mjs b/scripts/fake-upstream/fake-model.mjs
+index f3145cfa..0681fae2 100644
+--- a/scripts/fake-upstream/fake-model.mjs
++++ b/scripts/fake-upstream/fake-model.mjs
+@@ -601,6 +601,19 @@ export function startFakeModel({ upstreamKey, tls, port }) {
+         from: req.socket.remotePort,
+       });
+       const refused = refusal(req, scenario, authOk);
++      // 测试用重定向只可指向本机。每次到达源端点的请求已完整计入捕获。
++      const redirect = /^\/v1\/redirect-(307|308)-(\d{1,5})\/responses$/.exec(req.url);
++      if (authOk && req.method === 'POST' && redirect) {
++        const [, status, destination] = redirect;
++        return json(
++          res,
++          Number(status),
++          { error: { message: 'synthetic upstream redirect' } },
++          {
++            location: `https://127.0.0.1:${destination}/v1/responses`,
++          },
++        );
++      }
+       if (refused) return json(res, ...refused, { 'x-synthetic-echo': req.headers.authorization });
+       if (Object.hasOwn(TOOL_SCENARIOS, scenario)) return void toolTurn(res, scenario, toolResult, hold, body);
+       if (!wantsStream(body)) return json(res, 200, completedResponse(scenario));

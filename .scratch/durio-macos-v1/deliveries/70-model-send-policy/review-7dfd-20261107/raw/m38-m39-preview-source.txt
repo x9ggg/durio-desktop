@@ -1,0 +1,2 @@
+M1–M38 unchanged against 51298c75, M39 is credential_version TEXT nullable.
+Both schema downgrades remain in the shared test-only fixture.

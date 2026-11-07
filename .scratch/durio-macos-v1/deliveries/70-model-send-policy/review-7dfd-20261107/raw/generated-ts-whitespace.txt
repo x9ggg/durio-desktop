@@ -1,0 +1,4 @@
+packages/protocol/src/index.ts:979: trailing whitespace.
++path: string, state: AttemptState, recordedAt: number, sentAt: number | null, 
+packages/protocol/src/index.ts:983: trailing whitespace.
++credentialVersion: string | null, httpStatus: number | null, endedAt: number | null, 

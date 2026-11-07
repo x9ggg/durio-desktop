@@ -1,0 +1,2 @@
+TMPDIR=/tmp/d70308.sLjb8I
+Node=v26.13.0
