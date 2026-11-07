@@ -948,3 +948,7 @@ Spec 1、Standards 1–2 的修复由来源 `codex/p1-review-fix63`（`7188f154`
 Spec 3–5、Standards 3 的修复从 `5d049b58` 普通快进至 `d0126703`，产品 `aca3edff`。终端最终派发与删规则排序，新建／重启保留原 Workspace 和实例身份，Stop 与 Keep 按真实归属及停止登记排序，未确认的结果继续报告未决。[整合记录](integrations/64-review-lifecycle-2026-11-07/README.md)绑定 191 个传入路径、9 份回执及 27 份计划／stdout／stderr，并注明旧基点变异与组合候选检查各自的适用范围。
 
 四票保持 open，待受影响独立复审。恢复 GitHub 后按最终票据同步重开、修复与整合记录，保留原关闭记录和无效变异原件。
+
+## 票 51／73 缓冲与退出草稿修复整合（2026-11-07）
+
+Spec 6 从来源 `6c3bd019`（产品 `51298c75`）本地整合至 `codex/p1-remaining`。复用正确平台组合的普通 hook、定向 LLVM 和窄变异。历史串用产物按原限制留档。51／73 保持 open，待 q2 隔离原生补验和受影响独立复审。GitHub 恢复后同步重开、修复与整合记录，保留历史验收和首次失败。见[整合报告](integrations/51-review-buffers-2026-11-07/README.md)。

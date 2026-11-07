@@ -1,0 +1,13 @@
+{
+  "at": "2026-11-07T11:28:26.570481+00:00",
+  "owner": "repair67_review_verification",
+  "scope": "exclusive Rust/shared target; combined final LLVM, necessary mutation and normal product commit hook; no native GUI",
+  "shared": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "freeBytes": 4519825408,
+  "processes": [],
+  "handles": [],
+  "lsofStderr": "",
+  "prior51Release": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/reclaim-two-linked-caches/after.json",
+  "prior51ReleaseSha256": "74db3d8035900b19bbddcef86b3b33cf578de38deaac92326c9ca9285cb6dacd",
+  "requirement": "fresh freeBytes >= 4GiB before each new build; preserve binaries/profiles/evidence; release if unavailable"
+}
