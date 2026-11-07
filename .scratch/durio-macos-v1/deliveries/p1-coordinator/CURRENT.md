@@ -41,3 +41,7 @@
 磁盘恢复后root第三轮仅取消旧已整合68-requirement-view/71-usage-metrics/75-service-prices/64-session/59-group-eperm中的重复50归档物化，257/215/257/215/257文件；Git+INT+50-child-report原件保留，每树HEAD/index/clean及范围外tracked元数据不变。首次只读准备因原件0600与Git副本0644不同停止无修改；后续明确保留两者各自模式，不虚称模式相同。卷free最后5,088,223,232B，不当净释放量。原审计 `/private/tmp/durio-sparse-duplicates-20261107-3`，已APFS克隆入本目录 `cache-sparse-duplicates-20261107-3`，待本次纯档案提交。之前两轮见同名-1/-2，独有代码/证据/target均不动。
 
 root RED审计 `/private/tmp/durio-review-fixed-20261107/root-57-red-audit.json` 和 `root-51-final-handoff-red-audit.json` 已交实现者并入delivery。全程本地，未发布或使用真实敏感对象。下一步按当前活动顺序推进并复审已整合修复。
+
+## 2026-11-08：独立复审完成后的修复队列
+
+产品 `1baa4951` 已普通检查并整合，但独立 Spec／Standards 各有 4 项需要修复的问题（各最高 P1）；可选 relay 复制不阻塞。[原始报告与修复表](review-final-20261108/README.md)为最新入口。51／53／61 当前持 Rust 窗口；69／70 与 74 只静态准备；62 重命名源绑定待 fresh 分配。之前“75 持窗口”已结束。所有新树以 `dc1c5ec7` 为基线，原生仍未构建或启动。

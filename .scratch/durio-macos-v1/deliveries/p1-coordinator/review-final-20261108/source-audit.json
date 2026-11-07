@@ -1,0 +1,19 @@
+{
+  "candidate": "1baa4951d3635974d9b87b359541f97ab0001755",
+  "tree": "5ec283fefa06242c1d7239a53e52bf5bf5e23cd4",
+  "base": "ccf3f654d9e9550afb3add8f421b937724541e2b",
+  "files": [
+    {
+      "file": "spec.md",
+      "source": "/private/tmp/durio-p1-final-spec-20261108-QcbWpP/SPEC.md",
+      "sha256": "187f03cca763c8b35a9d1724f634f5a761b3a78dfa8caa01f2745815a9428956",
+      "bytes": 5461
+    },
+    {
+      "file": "standards.md",
+      "source": "/private/tmp/durio-p1-final-standards-20261108-d4IeFjad",
+      "sha256": "4f65ff3da38948b5971db0a0f948e1412150bfbe348956f4a785dc8aee1da90b",
+      "bytes": 2526
+    }
+  ]
+}
