@@ -1,0 +1,7 @@
+head=e900ec295b8a23bd971882ce5700ae39ef6bc18a
+stagedTree=67d838e0b56917f764339135063a3bfb4d529a30
+target=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
+wrapper=/private/tmp/durio74-resume.01Mlpo/rustc-wrapper.sh
+tmp=/private/tmp/d74i.UNX7vd
+profileDir=/private/tmp/d74profile.ezXwNu
+profilePattern=/private/tmp/d74profile.ezXwNu/desktop-%p-%m.profraw
