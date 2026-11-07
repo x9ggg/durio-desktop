@@ -1,0 +1,100 @@
+Q2 native CUA excerpts, app Durio51ReviewQ2. Times are epoch milliseconds on the test host. Only rows for the isolated test are reproduced. Original images were emitted in the CUA results.
+
+[folderPanel]
+Window: "Open", App: Durio51ReviewQ2.
+0 sheet Description: open, ID: open-panel, Secondary Actions: Raise
+						35 text field (settable) URL: file:///private/tmp/d51q2/workspace/durio-marker.txt, Value: durio-marker.txt, Secondary Actions: Open Finder item
+						45 text field (settable) URL: file:///private/tmp/d51q2/workspace/draft.txt, Value: draft.txt, Secondary Actions: Open Finder item
+		62 pop up button Where:, Value: workspace, ID: where popup
+		68 button Open, ID: OKButton
+
+[workspace]
+Window: "durio", App: Durio51ReviewQ2.
+				83 text 已打开并新登记 /private/tmp/d51q2/workspace /private/tmp/d51q2/workspace 可用 文件夹非空
+				120 text 工作目录 · /private/tmp/d51q2/workspace
+
+[dirty]
+						115 tab (selected) 未保存 draft.txt, Help: /private/tmp/d51q2/workspace/draft.txt
+						123 editor (settable) 编辑器：/private/tmp/d51q2/workspace/draft.txt, Value: Q2-DRAFT-A-261107, Secondary Actions: Show Writing Tools
+
+[review 1794053694893]
+Window: "durio", App: Durio51ReviewQ2.
+			3 container 退出 durio
+				7 container /private/tmp/d51q2/workspace/draft.txt 有未保存的修改
+					11 button 不保存
+				12 button 取消
+				13 button 确认退出并停止活动
+
+[reviewDiscard 1794053700775]
+				7 container /private/tmp/d51q2/workspace/draft.txt 已选择不保存当前内容
+					9 text 已选择不保存当前内容
+					11 button 不保存
+				12 button 取消
+				13 button 确认退出并停止活动
+
+[afterCancel 1794053721418]
+clickStartedMs=1794053720832 clickReturnedMs=1794053720915
+						115 tab (selected) 未保存 draft.txt, Help: /private/tmp/d51q2/workspace/draft.txt
+						123 editor (settable) 编辑器：/private/tmp/d51q2/workspace/draft.txt, Value: Q2-DRAFT-A-261107, Secondary Actions: Show Writing Tools
+
+[recoverStartup 1794053823781]
+Window: "durio", App: Durio51ReviewQ2.
+					10 text ! 上次退出 上次未正常退出（退出标记 83816）
+					12 text ✓ 完整性核对 quick_check 通过
+						115 tab (selected) 未保存 draft.txt（未保存的恢复内容）, Help: /private/tmp/d51q2/workspace/draft.txt
+
+[recoverMonaco 1794053830825]
+						115 tab (selected) 未保存 draft.txt（未保存的恢复内容）, Help: /private/tmp/d51q2/workspace/draft.txt
+						123 editor (settable) 编辑器：/private/tmp/d51q2/workspace/draft.txt, Value: Q2-DRAFT-A-261107, Secondary Actions: Show Writing Tools
+
+[recoverFinalChoice 1794053846467]
+				7 container /private/tmp/d51q2/workspace/draft.txt 已选择不保存当前内容
+				12 button 取消
+				13 button 确认退出并停止活动
+finalConfirmStartedMs=1794053859842 finalConfirmReturnedMs=1794053859925
+
+[cleanStartup 1794053893148]
+Window: "durio", App: Durio51ReviewQ2.
+					10 text ✓ 上次退出 正常退出
+					12 text – 完整性核对 上次正常退出，未执行
+					114 tab group (selectable) 打开的文件
+				119 text 工作目录 · /private/tmp/d51q2/workspace
+finalConfirmStartedMs=1794053902765 finalConfirmReturnedMs=1794053902846
+
+[modelInFlight 1794054058436]
+						155 tab (selected) durio-marker.txt, Help: /private/tmp/d51q2/workspace/durio-marker.txt
+				179 container 运行中 第 1 轮 durio-fake:held-gated-write
+sendClickMs=1794054057749
+
+[modelGate 1794054102467]
+inputStartedMs=1794054101648 inputReturnedMs=1794054101658 plannedReleaseMs=1794054101878
+						155 tab (selected) 未保存 durio-marker.txt, Help: /private/tmp/d51q2/workspace/durio-marker.txt
+						163 editor (settable) 编辑器：/private/tmp/d51q2/workspace/durio-marker.txt, Value: z, Secondary Actions: Show Writing Tools
+						168 text Run 01a1b5f4 要写入你正在编辑的文件，你的修改尚未保存：
+						170 button 让 durio 先写，我的缓冲保留待合并
+						171 button 放弃我的修改并继续
+						172 button 保存并继续
+
+[modelFirstChoiceStillOpen 1794054121906]
+choiceClickMs=1794054121187
+						168 text Run 01a1b5f4 要写入你正在编辑的文件，你的修改尚未保存：
+						170 button 让 durio 先写，我的缓冲保留待合并
+
+[modelSecondGateObserved 1794054158659]
+choiceClickMs=1794054157765
+					167 container Run 01a1b5f4 要写入你正在编辑的文件，你的修改尚未保存：
+						170 button 让 durio 先写，我的缓冲保留待合并
+The identities of the two gates and the chronology are in the SQLite snapshots, rather than the repeated visible label.
+
+[modelWritten 1794054222235]
+choiceClickMs=1794054221269
+						155 tab (selected) 未保存 durio-marker.txt（磁盘已改变）, Help: /private/tmp/d51q2/workspace/durio-marker.txt
+						163 text 磁盘上的 durio-marker.txt 已改变（依据版本 cdece965，现在 7019c903；来源未知，可能是外部程序、命令或 Agent）。你的修改仍在编辑器中，未写入磁盘。可以比较两边、用磁盘版本替换，或另存为新文件。
+						168 editor (settable) 编辑器：/private/tmp/d51q2/workspace/durio-marker.txt, Value: z
+				185 container 已完成 第 1 轮 durio-fake:held-gated-write SYNTHETIC_GATED_WRITE_DONE
+
+[modelQuitChoice 1794054286517]
+				7 container /private/tmp/d51q2/workspace/durio-marker.txt 已选择不保存当前内容
+				12 button 取消
+				13 button 确认退出并停止活动
+finalConfirmStartedMs=1794054297499 finalConfirmReturnedMs=1794054297580
