@@ -1,0 +1,253 @@
+{
+  "integrationBefore": {
+    "head": "c090d906f7a93bba0737f1b1b920216b30375a2d",
+    "tree": "94edb6e99eda14df7792ebdb10d0ba743c4851cd"
+  },
+  "sourceBefore": {
+    "head": "0613960bda3848958c3a2bca3d18ce754fdbc53d",
+    "tree": "7d93e5c339f366c305b09232d316e2dfb3c0485f"
+  },
+  "commonAncestor": {
+    "head": "ccf3f654d9e9550afb3add8f421b937724541e2b",
+    "tree": "eba7333e2e5cfadd6264540e406ce4b2f12a56b4"
+  },
+  "testedProduct": {
+    "head": "5b54693f412e68bc4643c8a935c1feb1d80db52b",
+    "tree": "f8de833d7208a2b688e3a8aa9a99d92a18d4b21e"
+  },
+  "combinedBeforeDocumentation": {
+    "head": "6eb25403d3c34d8a4950f045e89a16ca3fbf681e",
+    "tree": "8b3785fe10a9b7bb0f13dec33f3e480fb34df51b"
+  },
+  "parents": [
+    "0613960bda3848958c3a2bca3d18ce754fdbc53d",
+    "c090d906f7a93bba0737f1b1b920216b30375a2d"
+  ],
+  "archiveOnlyIntegrationAdditions": 29,
+  "product": {
+    "matchingPaths": 375,
+    "changedPaths": [
+      "apps/desktop/src-tauri/src/host.rs",
+      "apps/desktop/src-tauri/src/main.rs",
+      "apps/desktop/src-tauri/src/model_service.rs",
+      "apps/desktop/src-tauri/src/model_settings.rs",
+      "apps/desktop/src-tauri/src/relay.rs",
+      "apps/desktop/src-tauri/src/relay/tests.rs",
+      "apps/desktop/src-tauri/src/relay/tests/send_boundary.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/history/unresolved.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs",
+      "apps/desktop/src-tauri/src/store.rs",
+      "apps/desktop/src-tauri/src/store/runs.rs",
+      "apps/desktop/src/RunsPanel.tsx",
+      "apps/desktop/src/costView.test.ts",
+      "apps/desktop/src/runView.test.ts",
+      "apps/desktop/src/runView.ts",
+      "apps/desktop/src/usageView.test.ts",
+      "crates/protocol/src/app.rs",
+      "packages/protocol/src/index.ts",
+      "scripts/fake-upstream/fake-model.mjs",
+      "scripts/fake-upstream/fake-model.test.mjs"
+    ],
+    "manifestSha256": "20752bd562c0ed3047521f78f66e0640d98a491b0b9811a9f72157cd2936045a"
+  },
+  "sourceArchive": {
+    "matchingPaths": 246,
+    "bytes": 2254373,
+    "modes": {
+      "0644": 183,
+      "0600": 56,
+      "0755": 7
+    },
+    "manifestSha256": "ed902320bbb4a6037694e2037985ba8117ae49280c55d9a6617200d33b156af1"
+  },
+  "receipts": {
+    "green-combined": {
+      "head": "b1943e47f548afaa016133c8e558068582750232",
+      "verdict": "PASS",
+      "exitCode": 0,
+      "inputs": 209,
+      "observedTests": {
+        "passed": 91
+      },
+      "receiptSha256": "9c3e1166c2065e49895f35a36f8b4765e52bcadfcb6390ecf38fde0d53f08c5f",
+      "differentCandidateInputs": [
+        "apps/desktop/src-tauri/src/run_manager/tests.rs"
+      ]
+    },
+    "green-standalone": {
+      "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+      "verdict": "TEST_FAILED",
+      "exitCode": 101,
+      "inputs": 190,
+      "observedTests": {
+        "passed": 7,
+        "failed": 1
+      },
+      "receiptSha256": "9ec15c941b2d6abdab21abd4f660d53f3b1c7f6600d4eae06183ad051ccd0670"
+    },
+    "green-standalone-retry": {
+      "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+      "verdict": "PASS",
+      "exitCode": 0,
+      "inputs": 190,
+      "observedTests": {
+        "passed": 1
+      },
+      "receiptSha256": "0afd77dca8067ecc2723cc95d4075878d9c77a729bc5ca791c7626b59bc426fd"
+    },
+    "node-fixtures": {
+      "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+      "verdict": "PASS",
+      "exitCode": 0,
+      "inputs": 7,
+      "observedTests": {
+        "passed": 20
+      },
+      "receiptSha256": "96dfa5d8f42292f3ec7039385b7cdd4c072cc4c96b57cca1f71171fa5770ac13"
+    },
+    "node-fixtures-corrected": {
+      "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+      "verdict": "PASS",
+      "exitCode": 0,
+      "inputs": 7,
+      "observedTests": {
+        "passed": 21
+      },
+      "receiptSha256": "0b210d9ea097395a34f16465fbf036dfa013a56a7abb84837891ecff6c62cedd"
+    },
+    "node-views": {
+      "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+      "verdict": "PASS",
+      "exitCode": 0,
+      "inputs": 14,
+      "observedTests": {
+        "passed": 73
+      },
+      "receiptSha256": "d9742c0b3c67663e158bfc4806d9540926929333ac873156f7828745fa14233e"
+    },
+    "node-views-on-51298": {
+      "head": "51298c75e1afb4eb438a7e4a5754d8d4554f68b9",
+      "verdict": "PASS",
+      "exitCode": 0,
+      "inputs": 14,
+      "observedTests": {
+        "passed": 73
+      },
+      "receiptSha256": "31ef87daec9fa38b39e597df46ed6c03441ac0dc0f4db28af2c613467b7c9e0d"
+    },
+    "node-views-on-b1943": {
+      "head": "b1943e47f548afaa016133c8e558068582750232",
+      "verdict": "PASS",
+      "exitCode": 0,
+      "inputs": 14,
+      "observedTests": {
+        "passed": 73
+      },
+      "receiptSha256": "ec8248863b27d448315eb79ec0d62cf9c97ffcb0c4f099196b9c90163e35311a",
+      "differentCandidateInputs": []
+    },
+    "red": {
+      "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+      "verdict": "TEST_FAILED",
+      "exitCode": 101,
+      "inputs": 190,
+      "observedTests": {
+        "failed": 7,
+        "passed": 1
+      },
+      "receiptSha256": "b3b85cdc4c117ccf5acd5478cddf7b3e86e933302f39b5e75f299b6806f9d14a"
+    },
+    "red-308": {
+      "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+      "verdict": "TEST_FAILED",
+      "exitCode": 101,
+      "inputs": 190,
+      "observedTests": {
+        "failed": 1
+      },
+      "receiptSha256": "8b8898f93737f75fde728bc4149435ad516ecd44fe938e53632587281f7beb34"
+    },
+    "red-retry-record": {
+      "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+      "verdict": "COMPILE_ERROR",
+      "exitCode": 101,
+      "inputs": 190,
+      "observedTests": {},
+      "receiptSha256": "6feab8da7556653a1b31ca71860c12aa4813055978eee9568fb8ff12bef79cd9"
+    },
+    "red-retry-record-2": {
+      "head": "5d049b58bb227e990ed011771d55d10cba99efa2",
+      "verdict": "TEST_FAILED",
+      "exitCode": 101,
+      "inputs": 190,
+      "observedTests": {
+        "failed": 1
+      },
+      "receiptSha256": "ee2b6535a10d77362859b47f98da912e146f7bc94f564c9c9f4856e53e25c2d6"
+    },
+    "trace-gap-fixture-green": {
+      "head": "b1943e47f548afaa016133c8e558068582750232",
+      "verdict": "PASS",
+      "exitCode": 0,
+      "inputs": 209,
+      "observedTests": {
+        "passed": 2
+      },
+      "receiptSha256": "842e233abd0f28380ba25483092e8d47d776149689472c157491b69f8c6eead1"
+    },
+    "trace-gap-fixture-scoped-green": {
+      "head": "b1943e47f548afaa016133c8e558068582750232",
+      "verdict": "PASS",
+      "exitCode": 0,
+      "inputs": 209,
+      "observedTests": {
+        "passed": 2
+      },
+      "receiptSha256": "e4c8bead80d1252f807780d4f960f8018fa0ff357aab1483984492077f199e0d",
+      "differentCandidateInputs": []
+    }
+  },
+  "receiptArtifactsVerified": 42,
+  "fullHook": {
+    "testCounts": {
+      "verdict": "PASS",
+      "rustPassed": 1042,
+      "rustIgnored": 25,
+      "desktopRustPassed": 910,
+      "desktopNodePassed": 405,
+      "gatewayPassed": 48,
+      "nodeFixturesPassed": 131,
+      "ordinaryAccountHomePositiveControl": "PASS"
+    },
+    "logSha256": "c5d0d0e9831c77ceb1b53768910408b1bae1103dcebb98f65187281348ae881c",
+    "ordinaryMacosSourceSha256": "927ceb5df1d22068b30a2d5de751a368079f08a927cfcf5bd5812e8e540a8407",
+    "platformLinkLogRows": {
+      "combined-platform-link.jsonl": 6,
+      "full-hook-2-platform-link.jsonl": 3
+    },
+    "binaryDigestsFromOriginalRun": 7
+  },
+  "documentRuntime": {
+    "method": "APFS clonefile(2)",
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "destination": "/Users/nineofour/.codex/worktrees/durio-p1-merge-70-review-send/Durio-desktop",
+    "pinnedNode": "v26.13.0",
+    "nodeSha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+    "prettier": "3.9.10",
+    "prettierFilesMatched": 57,
+    "prettierManifestSha256": "012b03267aa0b308cf7d9f6caadb47725c42c3313dcb39de40d38746a062b27e"
+  },
+  "archiveMergeHook": {
+    "status": "SKIP",
+    "documents": {
+      "status": "SKIP",
+      "checked": [],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/CURRENT.md"
+      ]
+    },
+    "checks": "no maintained content to check"
+  }
+}

@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加本地发送边界修复交付，待整合与同步）
-Updated: 2026-11-07（本地评审修复待整合及独立复审）
+Sync: pending（追加本地发送边界修复及整合，待同步）
+Updated: 2026-11-07（评审修复已本地整合，待独立复审）
 Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94, d82f351a；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -234,3 +234,7 @@ Codex implementer 在 `codex/p1-fix-71-usage-metrics`、基线 `ed7f19e0789afbab
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 7–8；Standards 4：凭证轮换与最终发送顺序、HTTP redirect 重发/采集。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
 
 2026-11-07 本地修复产品 `5b54693f412e68bc4643c8a935c1feb1d80db52b`。每次已登记发送的 Attempt 保存非秘密观察版本。M39 保留旧 Attempt 的未知版本。重试记录按当时已知凭证重新脱敏，首 HTTP 重定向按真实响应记录。 State 保持 open，等串行整合及受影响独立复审。见[交付与原始证据](../deliveries/70-model-send-policy/review-7dfd-20261107/RESULT.md)。
+
+## 评审修复本地整合（2026-11-07）
+
+产品 `5b54693f` 与来源 `0613960b` 已进入 `codex/p1-remaining`。本票保持 open，待受影响独立复审。[整合记录与复用检查](../integrations/70-review-send-2026-11-07/README.md)
