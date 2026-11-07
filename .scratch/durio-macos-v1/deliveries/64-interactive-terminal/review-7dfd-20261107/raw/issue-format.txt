@@ -1,0 +1,2 @@
+$ node scripts/agent-checks/documents.mjs --write .scratch/durio-macos-v1/issues/64-interactive-terminal.md
+{"status":"PASS","checked":[".scratch/durio-macos-v1/issues/64-interactive-terminal.md"],"failed":[],"excluded":[]}

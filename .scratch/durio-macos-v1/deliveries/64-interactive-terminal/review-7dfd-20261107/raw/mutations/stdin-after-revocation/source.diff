@@ -1,0 +1,10 @@
+--- a/apps/desktop/src-tauri/src/terminal.rs
++++ b/apps/desktop/src-tauri/src/terminal.rs
+@@ -1016,7 +1016,6 @@
+         let live = unpoisoned(&self.live);
+         match live
+             .get(instance_id)
+-            .filter(|entry| entry.stopping.is_none())
+             .map(act)
+         {
+             Some(Ok(())) => TerminalAnswer::Accepted,

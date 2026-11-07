@@ -1,0 +1,28 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop/target/mutation-workers/run-3058c7d7-8599-4fa4-83fa-1c65074d332c/worker-0/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.97s
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a)
+
+running 1 test
+test run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff ... FAILED
+
+failures:
+
+---- run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 43123 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b54a-dc83-731b-b3b3-06a0f77d7f34", pid: 43122, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 43834 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 43122 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff' (710069387) panicked at apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs:276:13:
+the owning Run's actual Stop did not succeed: Exited { exit_code: 1, signal: None }; 实例 01a1b54a-df13-7286-9147-76f07dc9f24e 不是本 Run 启动的开发服务器：dev_server 只能停止或查看本 Run 启动的实例
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 881 filtered out; finished in 1.11s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

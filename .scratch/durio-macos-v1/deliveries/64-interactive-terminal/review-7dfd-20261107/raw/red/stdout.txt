@@ -1,0 +1,140 @@
+
+running 11 tests
+test run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded ... FAILED
+test run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin ... FAILED
+test run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command ... FAILED
+test run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop ... FAILED
+test run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost ... FAILED
+test run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving ... FAILED
+test run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff ... ok
+test run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable ... FAILED
+test terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace ... FAILED
+test terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace ... FAILED
+test terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements ... FAILED
+
+failures:
+
+---- run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 91565 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b515-2ce9-77cc-a571-c114300cdf7c", pid: 91564, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 92731 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 实例 01a1b515-317e-71f0-9a03-8075b6ab555e 的停止请求没能记下，仍按「授权已撤销」停止：synthetic: the stop request cannot be written
+[durio] 执行监督器进程组 92829 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 91564 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded' (702426797) panicked at apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs:177:5:
+new stdin crossed a terminal rule revocation: Accepted; outside bytes Some("after revocation\n")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 93032 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b515-3242-7153-b449-d0618f50e781", pid: 93031, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 93802 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 93901 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 93031 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin' (702430118) panicked at apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs:177:5:
+new stdin crossed a terminal rule revocation: Accepted; outside bytes Some("after revocation\n")
+
+---- run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 94114 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b515-362c-77aa-9217-c79321d14246", pid: 94113, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 94844 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 94942 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 94113 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command' (702432247) panicked at apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs:116:5:
+a terminal handed over a removed grant: outside bytes Some("old rule\n"); access [GrantedAccess { path: "/private/tmp/dr64.y5FfN8/.tmprUaWND/durio-outside", action: Write, source: Rule { rule_id: 1, rule_version: 1 } }]
+
+---- run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95142 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b515-39cc-725b-bf66-8e4ca137349e", pid: 95141, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 95841 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 95141 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop' (702434321) panicked at apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs:407:5:
+Stop falsely reported success for a reported exit with pending collection: Exited { exit_code: 0, signal: None }; dev_server 实例 01a1b515-3c5d-7003-91bb-4a3c37577d14已停止：就绪之前已退出。
+
+---- run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 96159 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b515-3d7f-747d-b973-ee38e26bba3b", pid: 96158, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 96860 收束（应用退出，终端实例的执行监督器已关闭）：OnTerminate
+[durio] gateway 进程组 96158 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost' (702436410) panicked at apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs:301:5:
+Stop falsely reported a known result for a Lost instance: Exited { exit_code: 0, signal: None }; dev_server 实例 01a1b515-400f-77bb-974d-ed953aaf2d4d已停止：未确认：应用退出，终端实例的执行监督器已关闭；命令结果未知。
+
+---- run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 97217 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b515-4149-7109-88b3-8ebd28020d8a", pid: 97214, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 97933 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 97214 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving' (702438535) panicked at apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs:249:13:
+old Agent Stop controlled the already kept Job: Exited { exit_code: 0, signal: None }; dev_server 实例 01a1b515-43d1-7419-8f32-02fbbb79ceb1已停止：就绪之后已退出。; Some("Agent 请求停止"); serving=false
+
+---- run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 99331 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b515-48de-7306-beaf-07ea266ddd6f", pid: 99330, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 191 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 99330 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable' (702442797) panicked at apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs:347:5:
+Stop falsely reported success before an actual result was recorded: Exited { exit_code: 0, signal: None }; dev_server 实例 01a1b515-4b9d-7580-a6ae-97346996be37已停止：未确认：本实例的进程没有在端口 56706 上监听。
+
+---- terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 4729 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 5113 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace' (702452432) panicked at apps/desktop/src-tauri/src/terminal/tests/review_boundaries.rs:86:5:
+terminal dispatch switched away from its original Workspace: original None; newly opened Some("actual cwd\n"); registered in 01a1b515-5bda-77f0-bcd4-e052d316b415
+
+---- terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 5277 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 5672 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 5716 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace' (702453494) panicked at apps/desktop/src-tauri/src/terminal/tests/review_boundaries.rs:86:5:
+terminal dispatch switched away from its original Workspace: original Some("actual cwd\n"); newly opened Some("actual cwd\n"); registered in 01a1b515-5c54-701e-ba71-253761f35676
+
+---- terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 5876 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 6306 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 6373 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 6412 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements' (702454718) panicked at apps/desktop/src-tauri/src/terminal/tests/review_boundaries.rs:146:5:
+two restarts of the same old instance launched more than one replacement: first=Ok(TerminalView { session_id: "01a1b515-5fe4-7362-b8cb-7b8e5524f647", workspace_id: "01a1b515-5e74-7622-89a1-0e892839be37", command: "printf 'ran\\n' >> restart-runs.txt; printf 'READY\\n'; read -r -t 6 line", pty: false, created_at: 1794039439348, instance: TerminalInstanceView { instance_id: "01a1b515-601e-71fd-baf4-d96f56788bc7", seq: 2, state: Starting, started_at: 1794039439463, leader: None, stop_requested_at: None, stop_reason: None, ended_at: None, collection: None, user_release: None, access: [], restart_pending: false, owner: User }, service: None }); second=Ok(TerminalView { session_id: "01a1b515-5fe4-7362-b8cb-7b8e5524f647", workspace_id: "01a1b515-5e74-7622-89a1-0e892839be37", command: "printf 'ran\\n' >> restart-runs.txt; printf 'READY\\n'; read -r -t 6 line", pty: false, created_at: 1794039439348, instance: TerminalInstanceView { instance_id: "01a1b515-603b-77e3-bb86-80d4b901b10c", seq: 3, state: Starting, started_at: 1794039439464, leader: None, stop_requested_at: None, stop_reason: None, ended_at: None, collection: None, user_release: None, access: [], restart_pending: false, owner: User }, service: None }); actual executions="ran\nran\nran\n"
+
+
+failures:
+    run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded
+    run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin
+    run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command
+    run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop
+    run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost
+    run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving
+    run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable
+    terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace
+    terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace
+    terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements
+
+test result: FAILED. 1 passed; 10 failed; 0 ignored; 0 measured; 871 filtered out; finished in 13.51s
+

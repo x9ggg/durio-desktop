@@ -1,0 +1,6 @@
+stale-rule-snapshot: KILLED (check exit 0; compare exit 0)
+stdin-after-revocation: KILLED (check exit 0; compare exit 0)
+current-workspace-at-launch: KILLED (check exit 0; compare exit 0)
+no-restart-cas: KILLED (check exit 0; compare exit 0)
+stop-ignores-owner: KILLED (check exit 0; compare exit 0)
+exit-is-enough-to-stop: KILLED (check exit 0; compare exit 0)

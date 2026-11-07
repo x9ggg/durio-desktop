@@ -1,0 +1,7 @@
+CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
+CARGO_BUILD_JOBS=2
+CARGO_INCREMENTAL=0
+TMPDIR=/tmp/dr64.ORjCKr
+NODE_DISABLE_COMPILE_CACHE=1
+pinned Node: v26.13.0
+test rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)

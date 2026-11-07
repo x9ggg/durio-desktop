@@ -1,0 +1,47 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--offline",
+    "::review_boundaries::",
+    "--",
+    "--color",
+    "never",
+    "--test-threads=1"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/build.rs",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/capabilities",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "scripts/agent-checks/evidence.mjs",
+    "packages/protocol/src",
+    "packages/gateway/package.json"
+  ],
+  "expectedTests": [
+    "run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command",
+    "run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin",
+    "run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded",
+    "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving",
+    "run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff",
+    "run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost",
+    "run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable",
+    "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop",
+    "terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace",
+    "terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace",
+    "terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64; local locked Node v26.13.0/Pi 1.4.0 and synthetic upstream; short private TMPDIR; CARGO_BUILD_JOBS=2, CARGO_INCREMENTAL=0, default debug profile and shared-target serial window; Cargo offline and owned processes only. NODE_DISABLE_COMPILE_CACHE=1."
+}

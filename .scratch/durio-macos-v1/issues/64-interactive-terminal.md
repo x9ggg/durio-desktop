@@ -176,3 +176,9 @@ State 保持 open，待独立 merger 与协调者核对。无迁移、协议或�
 ## 独立评审后续（2026-11-07，候选 7dfd0a07）
 
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
+
+## 本地修复候选（2026-11-07，待独立整合复核）
+
+候选 `aca3edff6cea09cf51a3705742b3c4535b68e74f` 覆盖 Spec 3–5、Standards 3。终端派发与删规则按同一边界排序，开始收束即拒绝新输入；新建／重启绑定原 Workspace，重启只替换指定旧实例。Agent Stop 在最终派发点核对仍属本 Run，和 Keep 互斥；真实退出及收束已确认才返回成功。无迁移及 IPC/Gateway wire 变化。
+
+修复前 10 个业务 RED、1 个正控通过；修复后 11 项通过，组合候选 82 项插桩邻接回归通过。正常提交的 `pnpm check` PASS：前端 402、Gateway 48、脚本夹具 130、Rust 1008 通过／25 ignored。原始回执、所选变异、质量测量及边界见[交付记录](../deliveries/64-interactive-terminal/review-7dfd-20261107/RESULT.md)。本票保留 open，待独立整合和复审；未新增 GUI、真实 Provider 或 Keychain 验收。

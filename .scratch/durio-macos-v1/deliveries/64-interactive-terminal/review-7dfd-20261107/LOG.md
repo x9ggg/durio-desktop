@@ -1,0 +1,17 @@
+# 64 / 59 / 65 / 66：固定候选终端生命周期评审修复
+
+- 协调基点 `9be731f64c6a071ef3530f75191894a29190d11c`（tree `a023ce9872820fa1de0a9afb8cb6c99537a4bf52`），独立分支 `codex/p1-review-fix64`，初始状态干净。范围为 Spec 3–5、Standards 3。
+- 读协调评审、责任票、Workspace / 生命周期边界、仓库检查约定，按 implement-spec、ub-mode、tdd 交付。只物化产品、文档和本地票；依赖和 Node v26.13.0 从同卷现有锁定安装逐文件 APFS clone，未复制 target 或旧档案。
+- RED 前仅提取现有 Tauri 删规则的两步调用到同一宿主入口，未提前改变顺序。测试扣点、有限命令、握手和 Stop 结果证据见 `raw/red-harness.patch`；所有断言针对已观察的顺序和结果，超时只用作等待边界。
+- 修复前 Rust（`raw/red/receipt.json`）：实际 10 项业务失败、1 项正控通过；固定业务断言分别捕获了删规则后旧 grant 写出外部文件、撤销后 stdin 实际写出、两个 Workspace 越界启动、重复新实例、Keep 后被旧 Stop 停掉，以及 Pending / Lost / 尚未入账时错误报 exit 0。Stop 先登记时 Keep 原有拒绝通过。实际 desktop/supervisor 二进制 SHA 见 `raw/red-binary-sha256.txt`，环境见 `raw/red-environment.txt`。使用默认 debug、串行、离线、短 TMPDIR，套件运行 13.51 秒。正常结束 Gateway/上游/监督器和有限子组，核共享 target 无打开句柄；只移除本轮私有 TMPDIR 的 Node compile cache。
+- RED 后实现：终端启动用入口捕获的 Workspace ID，重启另捕获旧实例 ID；后续只按这个旧实例停止/读回。SQL 在同一条 INSERT 检查旧实例仍是会话最后一项，失败不交出新 Spawn。重新核对登记根目录及工具链/当前规则，无迁移或 wire 变化。
+- 同一锁顺序为退出受理 →（Run 路径）工具派发 → 终端实例表 → 核心库。删规则持 Run 派发和终端实例表锁提交撤销并标记依赖实例；终端最终读规则、登记、发送 Spawn、插入 live 在实例表锁内完成。stdin/resize 只作用于 live 且未开始停止的实例；授权已失效时即使停止请求写不下也标记和收束。通知在终端实例表锁释放后发出。
+- Agent Stop 在真实工具派发点并在终端表锁内核对归属和登记/发送 Stop；同一实例的 Keep 先成功则拒绝旧 Stop，Stop 先登记则拒绝 Keep。离开派发锁后等结果，读取到实际退出且已确认收束才用 exit 0；Pending、Lost、尚无结局使用 exit 2，未启动用 exit 1。
+- 静态预检：分离 `launch` 的跟随任务以及 `run_service_tool` 的共同终止处理，CC 分别为 7、8；`dryer --threshold 0.8` 只有 `main.rs` 既有重复。预检并非实际 coverage；后续只插桩 desktop crate 实测。
+- 未插桩 GREEN（`raw/green/receipt.json`）通过全部 11 项，0 ignored，15.04 秒；与 RED 同一行为测试组，新增 `NODE_DISABLE_COMPILE_CACHE=1` 避免临时缓存。实际 desktop SHA 为 `09cef69f576250d8cab6828e1f2e3eeccb9721dbaa15e861f5169ac5b9b7c96f`；supervisor 同 RED。结束后共享 target lsof exit 1、输出空，无本轮残留进程，私有 TMPDIR 已移除。先把唯一窗口交给 63 兼容修复。
+- 为正常全量提交检查，从 74 已验证缓存仅 APFS clone 8 个锁定 Codex 文件和许可证，已用本树固定 Node 重新校验 Node/Codex/font 资产。未执行 Codex，无网络下载或共享依赖写入。
+- 原基点产品 WIP（`raw/product-on-9be.patch`）上以原 GREEN 为基准完成 6 个语义变异。每个 `raw/mutations/<name>/report.json` 均为 canonical KILLED，且失败诊断属于预期测试：提前取规则、撤销后 stdin、错误取当前 Workspace、移除 restart CAS、跳过 Agent Stop 归属、只凭 exit 确认停止。保留原始命令、受影响输入与每次实际 desktop/supervisor SHA；恢复后 200 个输入 SHA 与原 GREEN 一致。
+- 自动 mutator 原执行只选择 4 个位点：INSERT 结果的比较与常量、重启接受条件、Run 归属比较。前三个真实触发“原 Workspace 仍可用却错误拒绝重启”，原输出及 binary SHA 保留于 `raw/mutator-auto-runs/`。第四个虽然工具标为 KILLED，实为旧测试通过同一归属检查寻找 fixture 实例而失败，判 INVALID 并保留。把同一 Stop 正控的实例定位改用真实 Start ToolCall 与工作台列表（只改一份测试文件），单点复跑正常一项 PASS，变异使拥有服务的 Run 实际 Stop 被拒（exit 1），由业务断言捕获。复跑报告显示的第 420 行是工具缓存，未当作复跑的新执行。
+- 保留原产品与测试夹具 WIP patch、两新增测试的原字节、权限和 SHA；测试单独调整的原件保存在 `raw/wip-refinement.json` 所指文件。把自身分支精确恢复至 9be，再快进到协调者提供的 `5d049b58bb227e990ed011771d55d10cba99efa2`／tree `c856b1e8f7ae92f94bdda56ffbf204034403c864`，三方恢复全部 13 路径，无冲突。原变异涉及的三份产品文件 SHA 在组合候选一致，适用范围见 `raw/mutation-combined-binding.json`；未写 INT 或共享 stash。
+- 组合候选的 desktop-only 插桩回归 82／0／0（其中 11 项目标入口），包括既有 terminal、service、job、store、规则删除、有限收束及退出 follow join。实际 desktop SHA `7169a42cc58e3631a1ed70906bdce3cf7d5974ed8bdbf159fdea59777e348c50`。原始回执、工具链导出及 LCOV 见 `raw/coverage/`、`raw/coverage-export.json`、`raw/coverage.lcov.info`。42 个触及函数 CRAP 全低于 10，最高 8.1；dryer ≥0.8 只有 main.rs 的既有重复。
+- 正常产品提交 `aca3edff6cea09cf51a3705742b3c4535b68e74f`／tree `287fe3de43273b665f5a538f34a049965dc86668` 的首次 pre-commit `pnpm check` PASS（前端 402、Gateway 48、脚本夹具 130；Rust workspace 1008 通过／0 失败／25 ignored，desktop Rust 876／0／21）。组合 coverage 和 hook 暂存树都与提交 tree 相同；`raw/product-binding.json` 按 SHA 核对实际覆盖输入与提交内容。共享 target 和本轮私有临时目录无打开句柄、相关进程筛查为空；只清理本轮确切的私有临时根，未用通配删除或信号。完成后即释放 Rust 窗口，纯文档归档在其后。

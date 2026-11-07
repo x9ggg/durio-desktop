@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green/receipt.json",
+    "sha256": "67c73e20a94c32902e2cc2ef967b8074f34b3ebdcc33206867f8e350661c300e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/stop-ignores-owner/evidence/receipt.json",
+    "sha256": "df1ccbd404e674052591985ec6a9c1d2e783741508b5f84831ebf5cb4c092d6f"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/terminal.rs"
+  ],
+  "failureContains": [
+    "old Agent Stop controlled the already kept Job"
+  ],
+  "killedBy": [
+    "run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving"
+  ]
+}

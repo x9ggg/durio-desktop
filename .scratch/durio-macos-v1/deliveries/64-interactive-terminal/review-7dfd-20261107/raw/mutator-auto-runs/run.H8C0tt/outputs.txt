@@ -1,0 +1,19 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.57s
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a)
+
+running 11 tests
+test run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded ... ok
+test run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin ... ok
+test run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command ... ok
+test run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop ... ok
+test run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost ... ok
+test run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving ... ok
+test run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff ... ok
+test run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable ... ok
+test terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace ... ok
+test terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace ... ok
+test terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 871 filtered out; finished in 14.18s
+

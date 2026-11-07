@@ -1,0 +1,32 @@
+{
+  "base": "9be731f64c6a071ef3530f75191894a29190d11c",
+  "tracked": [
+    "apps/desktop/src-tauri/src/main.rs",
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/services.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/jobs.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/task_joins.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/stop.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/stop/bounded.rs",
+    "apps/desktop/src-tauri/src/store/terminals.rs",
+    "apps/desktop/src-tauri/src/terminal.rs",
+    "apps/desktop/src-tauri/src/terminal/tests.rs"
+  ],
+  "patch": "raw/product-on-9be.patch",
+  "patchSha256": "193b5c108f91ecdf2773941730082f9a2822ff4a6dd79fe11ff006a76762b31c",
+  "newFiles": [
+    {
+      "path": "apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs",
+      "snapshot": "raw/wip-new-files/run_manager-review_boundaries.rs.snapshot",
+      "mode": "0644",
+      "sha256": "3fb717418cc2e05c50a8fa283a31ad6f6882dd31f6aeb36b12223edc86d82bda"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/terminal/tests/review_boundaries.rs",
+      "snapshot": "raw/wip-new-files/terminal-review_boundaries.rs.snapshot",
+      "mode": "0644",
+      "sha256": "e98760407c028b0c3259c8a3b183bf1ffe0c140cefeb666b5fff44f1214bea44"
+    }
+  ]
+}

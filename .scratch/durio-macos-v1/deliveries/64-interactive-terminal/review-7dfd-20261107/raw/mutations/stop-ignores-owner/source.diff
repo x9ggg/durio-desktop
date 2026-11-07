@@ -1,0 +1,12 @@
+--- a/apps/desktop/src-tauri/src/terminal.rs
++++ b/apps/desktop/src-tauri/src/terminal.rs
+@@ -554,7 +554,8 @@
+         run_id: &str,
+     ) -> Result<Option<watch::Receiver<bool>>, String> {
+         self.stop_live_checked(instance_id, AGENT_STOP, Unrecorded::Refuse, || {
+-            self.run_record(instance_id, run_id).map(|_| ())
++            let _ = self.run_record(instance_id, run_id);
++            Ok(())
+         })
+     }
+ 

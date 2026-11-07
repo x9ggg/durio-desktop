@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/green/receipt.json",
+    "sha256": "67c73e20a94c32902e2cc2ef967b8074f34b3ebdcc33206867f8e350661c300e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop/.scratch/durio-macos-v1/deliveries/64-interactive-terminal/review-7dfd-20261107/raw/mutations/exit-is-enough-to-stop/evidence/receipt.json",
+    "sha256": "13f37a192f89baea0b86c7614e8db9ece4947622b4ea45014b155a11522f510f"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager/services.rs"
+  ],
+  "failureContains": [
+    "Stop falsely reported success for a reported exit with pending collection"
+  ],
+  "killedBy": [
+    "run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop"
+  ]
+}

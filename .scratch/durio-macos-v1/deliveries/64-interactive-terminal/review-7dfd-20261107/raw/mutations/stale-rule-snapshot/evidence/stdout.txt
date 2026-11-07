@@ -1,0 +1,35 @@
+
+running 11 tests
+test run_manager::tests::review_boundaries::a_dispatched_terminal_refuses_new_stdin_even_when_the_revocation_stop_cannot_be_recorded ... ok
+test run_manager::tests::review_boundaries::a_dispatched_terminal_stops_on_rule_deletion_and_refuses_new_stdin ... ok
+test run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command ... FAILED
+test run_manager::tests::review_boundaries::a_service_exit_with_its_process_collection_still_pending_is_not_a_successful_stop ... ok
+test run_manager::tests::review_boundaries::a_service_stop_cannot_report_success_after_control_was_lost ... ok
+test run_manager::tests::review_boundaries::a_user_keep_committed_before_agent_stop_keeps_the_job_serving ... ok
+test run_manager::tests::review_boundaries::an_agent_stop_registered_before_user_keep_refuses_the_handoff ... ok
+test run_manager::tests::review_boundaries::an_unreceived_service_exit_is_not_success_and_its_late_result_remains_observable ... ok
+test terminal::tests::review_boundaries::a_new_terminal_waiting_for_handshake_keeps_its_original_workspace ... ok
+test terminal::tests::review_boundaries::a_terminal_restart_waiting_for_handshake_runs_only_in_its_sessions_workspace ... ok
+test terminal::tests::review_boundaries::two_restarts_of_the_same_instance_cannot_launch_two_replacements ... ok
+
+failures:
+
+---- run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 39680 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b53f-6800-7082-b32d-d22fe52718a1", pid: 39679, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 40418 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 40513 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 39679 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command' (708467276) panicked at apps/desktop/src-tauri/src/run_manager/tests/review_boundaries.rs:116:5:
+a terminal handed over a removed grant: outside bytes Some("old rule\n"); access [GrantedAccess { path: "/private/tmp/dr64mut.NaGM7g/.tmp4UDNEy/durio-outside", action: Write, source: Rule { rule_id: 1, rule_version: 1 } }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::review_boundaries::a_rule_removed_before_terminal_dispatch_cannot_authorize_its_command
+
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 871 filtered out; finished in 15.33s
+
