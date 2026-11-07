@@ -1,0 +1,97 @@
+{
+  "at": "2026-11-07T00:49:02.303119+00:00",
+  "state": "ACTUAL_INTEGRATION_TREE_AND_BYTES_PASS_PENDING_ROOT_CLOSEOUT",
+  "head": "e85dd0511939f2ba90940699e1cb9885b7811896",
+  "tree": "bb67e2f4c01dec0656c15a185e7870dfbecb65cd",
+  "cleanBeforeIntegrationDocs": true,
+  "actualTreeEqualsPrecomputedUnion": true,
+  "changedPathsExactIncomingUnion": 768,
+  "productCommit": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "allNonScratchEntriesEqualProductCommit": true,
+  "productAndMaintainedMarkdownWhitespaceCheck": {
+    "exitCode": 0,
+    "stdout": "",
+    "rawEvidenceExcludedFromWhitespaceNormalization": true
+  },
+  "sourceWorktrees": {
+    "61": {
+      "head": "2ab9177484ccfd9eef1eac75130bb06310473f42",
+      "clean": true,
+      "branchUnchanged": true,
+      "ancestorOfIntegration": true
+    },
+    "55": {
+      "head": "1927b9d409334eea1315411401b172ce4e8f8b16",
+      "clean": true,
+      "branchUnchanged": true,
+      "ancestorOfIntegration": true
+    },
+    "61map": {
+      "head": "10c21c4b7d388fb1c5117ae15af5a7a5da449641",
+      "clean": true,
+      "branchUnchanged": true,
+      "ancestorOfIntegration": true
+    }
+  },
+  "protectedPathsUnchanged": [
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md",
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md",
+    "docs/acceptance/stages/p1.md",
+    ".scratch/durio-macos-v1/issues/55-authorized-seatbelt-command.md"
+  ],
+  "allOtherInitialEntriesProtectedByExactTreeUnion": 28036,
+  "issue61Header": [
+    "# 61：Pi 完成真实编码工具循环",
+    "",
+    "ID: 61",
+    "Type: task",
+    "Status: ready-for-agent",
+    "State: open",
+    "Resolution: reopened（缓冲写入门控记录失败后未派发ToolCall残留Running；原接受历史保留）",
+    "Assignee: Codex（fresh fix61_gate_record_failure，gpt-6.1-sol max）",
+    "Blocked by: 58, 59, 60",
+    "Parent: 47",
+    "Stage: P1",
+    "GitHub: none",
+    "GitHub last known: not-created",
+    "Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74；缓冲门控记录失败修复候选 01b4ce0d",
+    "Sync: pending（同步原接受/关闭、回归重开、01b4ce0d 修复候选与独立整合核对；未写 GitHub）",
+    "Updated: 2026-11-07（实际写入门控记录失败回归，重新打开并认领修复）",
+    "",
+    "父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。"
+  ],
+  "controller55RuntimeAuthorized": false,
+  "controller55OriginalBindingFileSha256": "493aa17ba55eb25aacf41013418f7e0b989971149200f441cf5a8ef45a573b21",
+  "controller55GateMetadata": {
+    "runtime_authorized": false,
+    "sole_rust_lease": null,
+    "root_authorization_path": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/runtime-authorization.json"
+  },
+  "remainingMapPendingNotResealed": true,
+  "sourceNormalHookReused": {
+    "commit": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+    "tree": "92a759eddfe13f7aabc253112587230b770158af",
+    "rustTotals": {
+      "passed": 931,
+      "failed": 0,
+      "ignored": 25
+    },
+    "nodeCounts": {
+      "desktop": 367,
+      "gateway": 48,
+      "fixtures": 125
+    },
+    "sourceFiles": 292,
+    "runtimeFiles": 22004,
+    "runtimeLinks": 609,
+    "rawStdoutSha256": "5bf16f7c73400af1a62eb19b187eee6c6371bf6f9527c833d6864a3f67fccb6d",
+    "rawStderrSha256": "db0576961b73d3b6f718ec67b11ec81ac3ad423c234768837521285eb939474b",
+    "auditSha256": "6a846f7f9211df93c7c1c42639e5e033d832727d2f9f7b41a510477a20b6704b",
+    "currentRuntimeNotRehashed": true,
+    "applicability": "exact committed product/config/dependency/input tree identity; source full gate and its frozen runtime audit retained; merge introduces only archive/docs after product"
+  },
+  "newFullCargoNativeFixtureRuntimeRuns": 0,
+  "targetAccess": false,
+  "integrationDocsYetToCommit": true,
+  "incomingFilesWithBytesVerifiedAgain": 768
+}

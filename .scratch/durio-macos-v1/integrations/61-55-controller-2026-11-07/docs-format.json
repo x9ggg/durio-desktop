@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "pnpm",
+    "docs:format",
+    ".scratch/durio-macos-v1/integrations/61-55-controller-2026-11-07/README.md"
+  ],
+  "startedAt": "2026-11-07T00:50:05.867599+00:00",
+  "endedAt": "2026-11-07T00:50:06.334330+00:00",
+  "exitCode": 1,
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderrSha256": "3c642b32488327f57820a54b0cedb1535458cbc0cf9c4928d1f6a2bb82d7264e",
+  "readmeSha256": "cb1592c139073e15123f7aa090e4f0fd27fd882cff4138204ae4e0ff831020ab"
+}

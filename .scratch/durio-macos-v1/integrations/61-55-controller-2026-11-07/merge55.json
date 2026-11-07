@@ -1,0 +1,42 @@
+{
+  "state": "ARCHIVE_ONLY_NORMAL_MERGE_COMMIT_PASS",
+  "before": "2ab9177484ccfd9eef1eac75130bb06310473f42",
+  "source": "1927b9d409334eea1315411401b172ce4e8f8b16",
+  "head": "1d6a9e513f596bb62336622a0304db3dd938c0f5",
+  "parents": [
+    "2ab9177484ccfd9eef1eac75130bb06310473f42",
+    "1927b9d409334eea1315411401b172ce4e8f8b16"
+  ],
+  "tree": "b91da9b28a8c4ca221161c26b8cb8fa3e81daedd",
+  "clean": true,
+  "mergeCommand": {
+    "argv": [
+      "git",
+      "merge",
+      "--no-ff",
+      "--no-commit",
+      "1927b9d409334eea1315411401b172ce4e8f8b16"
+    ],
+    "at": "2026-11-07T00:47:41.645447+00:00",
+    "endedAt": "2026-11-07T00:47:41.853808+00:00",
+    "exitCode": 0,
+    "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderrSha256": "96bb6a194a796153cbd0c640642866371219451832063763d544b942a8d97c4e"
+  },
+  "normalCommit": {
+    "argv": [
+      "git",
+      "commit",
+      "-m",
+      "Merge 55 controller v2 static archive into P1 integration"
+    ],
+    "at": "2026-11-07T00:47:42.016934+00:00",
+    "endedAt": "2026-11-07T00:47:42.429549+00:00",
+    "exitCode": 0,
+    "stdoutSha256": "9eb0222e926c7bc928af0fe6e722bde409830c5c4fbce74796f112a5fac4ffd5",
+    "stderrSha256": "1f0beeac0cebe348e4767238ed62591d0655b00857a96d549770fb399adf6757"
+  },
+  "hookStderr": "{\"status\":\"SKIP\",\"documents\":{\"status\":\"SKIP\",\"checked\":[],\"failed\":[],\"excluded\":[\".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/controller-v2-20261107/LOG.md\",\".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/controller-v2-20261107/README.md\"]},\"checks\":\"no maintained content to check\"}\n",
+  "runtimeExecution": false,
+  "productTreeUnchanged": true
+}

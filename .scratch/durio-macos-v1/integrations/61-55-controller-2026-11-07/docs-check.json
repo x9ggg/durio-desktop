@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "scripts/agent-checks/documents.mjs"
+  ],
+  "startedAt": "2026-11-07T00:51:10.743290+00:00",
+  "endedAt": "2026-11-07T00:51:11.121498+00:00",
+  "exitCode": 0,
+  "stdoutSha256": "9dd75325306c1334fffa732934b8c78bc4326233c1ae9732babf251c94fd9d5b",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "readmeSha256": "9ae44b137bc6e23759a43bed26a8e83a53ccda6dbaffd14e7154d7b3d785c1b2"
+}

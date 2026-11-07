@@ -1,0 +1,24 @@
+{
+  "external": "/private/tmp/durio-merge61-55-0i4rmpb5",
+  "integration": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "expectedFinalTree": "bb67e2f4c01dec0656c15a185e7870dfbecb65cd",
+  "base": "49ef6d51b8747cd5f474fe06a66cb97a6af64c74",
+  "product": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "sources": {
+    "61": {
+      "head": "2ab9177484ccfd9eef1eac75130bb06310473f42",
+      "branch": "codex/p1-fix-61-gate-recording",
+      "worktree": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop"
+    },
+    "55": {
+      "head": "1927b9d409334eea1315411401b172ce4e8f8b16",
+      "branch": "codex/p1-55-remaining-measurement",
+      "worktree": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop"
+    },
+    "61map": {
+      "head": "10c21c4b7d388fb1c5117ae15af5a7a5da449641",
+      "branch": "codex/p1-61-remaining-prep-20261107",
+      "worktree": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+Scope: all 4 workspace projects
+✓ Lockfile passes supply-chain policies (verified 8h ago)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+
+devDependencies:
++ @types/node 24.19.2
++ esbuild 0.28.2
+
+Done in 189ms using pnpm v12.16.1
+$ node scripts/agent-checks/documents.mjs --write .scratch/durio-macos-v1/integrations/61-55-controller-2026-11-07/README.md
+no maintained Markdown selected; archived evidence is excluded
+[ELIFECYCLE] Command failed with exit code 1.

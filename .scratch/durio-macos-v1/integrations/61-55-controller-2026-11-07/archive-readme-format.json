@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--input-type=module"
+  ],
+  "startedAt": "2026-11-07T00:51:10.633463+00:00",
+  "endedAt": "2026-11-07T00:51:10.742251+00:00",
+  "exitCode": 0,
+  "stdoutSha256": "c7c15128a9d114dd327fa20d53224b232e9955be8514c2bbd2b11782904b402c",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "readmeSha256": "9ae44b137bc6e23759a43bed26a8e83a53ccda6dbaffd14e7154d7b3d785c1b2",
+  "stdinSha256": "923152639fe4825757cae0a3ac57591cc24637dab22f9d14cb56ff3a54af6f5e"
+}

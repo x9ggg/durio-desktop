@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "git",
+    "merge",
+    "--ff-only",
+    "2ab9177484ccfd9eef1eac75130bb06310473f42"
+  ],
+  "at": "2026-11-07T00:47:19.939275+00:00",
+  "endedAt": "2026-11-07T00:47:21.201569+00:00",
+  "exitCode": 0,
+  "before": "49ef6d51b8747cd5f474fe06a66cb97a6af64c74",
+  "stdoutSha256": "23ad9ce4b48d87380e77de824c6a563e94152b52c5679728778577cc677a02d1",
+  "stderrSha256": "6664d7562f12193bdda1564d479ae76d49efc6b9f91d33bc9010fe8c29402f07",
+  "head": "2ab9177484ccfd9eef1eac75130bb06310473f42",
+  "tree": "06aa05c482508b3f36a689a9ccd9b673b4c5a138",
+  "status": "",
+  "state": "FAST_FORWARD_PRODUCT_AND_ARCHIVE_PASS",
+  "normalSourceProductHookReused": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "noNewCommitOrHookNeeded": true
+}
