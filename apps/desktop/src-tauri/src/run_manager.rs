@@ -2457,7 +2457,7 @@ impl RunManager {
     }
 
     /// 已知尚未派发时必要记录失败：先阻止该 Run 的后续派发，再尽量记下当前操作未执行。
-    /// 审批写入的原错误仍为 gap；ToolCall 结束事实自身也写不下时，沿既有不可靠记录路径拒绝。
+    /// 必要记录的原错误仍为 gap；ToolCall 结束事实自身也写不下时，沿既有不可靠记录路径拒绝。
     fn not_started_for_gap(
         &self,
         key: &ToolKey,

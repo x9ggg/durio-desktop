@@ -122,7 +122,12 @@ pub struct Authorized {
     pub grant: ExecutionGrant,
 }
 
+#[cfg(test)]
+pub(crate) type TestProcesses = Arc<Mutex<Vec<Result<durio_platform::RunningProcess, String>>>>;
+
 pub struct SupervisorHub {
+    #[cfg(test)]
+    test_processes: TestProcesses,
     area: Arc<AppDataArea>,
     launch: SupervisorLaunch,
     socket_path: PathBuf,
@@ -163,6 +168,8 @@ impl SupervisorHub {
             accept,
             home,
             isolation: Mutex::new(IsolationCheck::Pending),
+            #[cfg(test)]
+            test_processes: Default::default(),
         })
     }
 
@@ -334,6 +341,15 @@ impl SupervisorHub {
             }
         };
         let pid = child.id().expect("刚拉起的子进程有 pid");
+        #[cfg(test)]
+        unpoisoned(&self.test_processes).push(
+            platform
+                .running_process(pid)
+                .map_err(|error| error.to_string())
+                .and_then(|process| {
+                    process.ok_or_else(|| format!("owned Supervisor {pid} missing"))
+                }),
+        );
         write_log(
             child.stdout.take().expect("stdout 已设为 piped"),
             child.stderr.take().expect("stderr 已设为 piped"),
@@ -1008,6 +1024,11 @@ fn unidentified() -> ProcessCollection {
 /// 测试参数接缝：在自检、授权之前指定夹具自己的账户目录；生产仍由 Platform 提供。
 #[cfg(test)]
 impl SupervisorHub {
+    /// 只观察正常 owned Child 的启动身份，不控制启动、收束或派发。
+    pub(crate) fn test_processes(&self) -> TestProcesses {
+        self.test_processes.clone()
+    }
+
     pub(crate) fn test_account_home(&mut self, home: PathBuf) {
         self.home = home;
     }

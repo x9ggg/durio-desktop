@@ -137,7 +137,7 @@ async fn capture(fx: &Fx, failure: Failure) -> Observed {
 }
 
 /// 只读本次临时目录登记的正 PID，不枚举系统进程、不发信号或额外清理。
-fn registered_fakes(area: &std::path::Path) -> Result<Vec<(u32, bool)>, String> {
+pub(super) fn registered_fakes(area: &std::path::Path) -> Result<Vec<(u32, bool)>, String> {
     use durio_platform::Platform;
     let entries = match std::fs::read_dir(area.join("test-fakes")) {
         Ok(entries) => entries,
@@ -277,9 +277,9 @@ fn final_detail(
 }
 
 #[derive(Debug)]
-struct OwnedProcess {
-    role: &'static str,
-    identity: durio_platform::ProcessIdentity,
+pub(super) struct OwnedProcess {
+    pub(super) role: &'static str,
+    pub(super) identity: durio_platform::ProcessIdentity,
 }
 
 fn owned_process(role: &'static str, pid: u32) -> Result<OwnedProcess, String> {
@@ -301,7 +301,7 @@ fn owned_process(role: &'static str, pid: u32) -> Result<OwnedProcess, String> {
     })
 }
 
-fn owned_processes(fx: &Fx) -> Result<Vec<OwnedProcess>, String> {
+pub(super) fn owned_processes(fx: &Fx) -> Result<Vec<OwnedProcess>, String> {
     let status = fx.gateway.as_ref().ok_or("Gateway missing")?.status();
     let GatewayStatus::Connected { pid, .. } = status.borrow().status.clone() else {
         return Err("Gateway did not register its connected PID".into());
@@ -316,7 +316,7 @@ fn owned_processes(fx: &Fx) -> Result<Vec<OwnedProcess>, String> {
 }
 
 /// 只读构造时已登记且身份核对的正 PID；共用 5s 预算，不枚举、不清理、不加信号。
-async fn owned_not_live(owned: &[OwnedProcess]) -> Result<Vec<String>, String> {
+pub(super) async fn owned_not_live(owned: &[OwnedProcess]) -> Result<Vec<String>, String> {
     use durio_platform::Platform;
     let platform = durio_platform::current();
     let started = tokio::time::Instant::now();

@@ -96,6 +96,9 @@ impl Fx {
     }
 }
 
+#[path = "file_gate_record_failures.rs"]
+mod gate_record_failures;
+
 fn exited(tool: &ToolCallView) -> i32 {
     match tool.state {
         ToolCallState::Exited { exit_code, .. } => exit_code,

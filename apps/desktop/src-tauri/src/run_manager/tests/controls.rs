@@ -840,32 +840,6 @@ async fn an_edit_whose_read_failed_writes_nothing() {
     table.shutdown().await;
 }
 
-/// 门控记不下来是必要记录失败：Run 按缺口停止，写入步不取得写入归属、不写。
-#[tokio::test]
-async fn when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written() {
-    let table = Table::new().await;
-    let target = table.dirty("gated.txt");
-    table.fx.store.lock().unwrap().inject_failure_for_test(
-        "CREATE TRIGGER fail_gate BEFORE INSERT ON buffer_decision
-         BEGIN SELECT RAISE(ABORT, 'injected gate failure'); END",
-    );
-    let run = table.live_run().await;
-    let injected = table.writer(&run, FileTool::Write, &target, || {}).await;
-    let gap = loop {
-        let detail = table.fx.manager.run_detail(&run.0).unwrap().unwrap();
-        if let Some(gap) = detail.run.trace_gap {
-            break gap;
-        }
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    };
-
-    assert!(gap.contains("injected gate failure"), "{gap}");
-    assert_eq!(table.batches(&run.0), 0);
-    assert_eq!(std::fs::read_to_string(&target).unwrap(), "ON_DISK\n");
-    assert_eq!(table.tool(&injected).unwrap().supervisor_pid, None);
-    table.shutdown().await;
-}
-
 /// Run 结束时还在等下一步的文件工具 ToolCall 记为后续步骤没有执行（Provider 没有请求停止）；另一个 Run 的不受影响。
 #[tokio::test]
 async fn a_call_waiting_for_its_next_step_ends_with_its_run_and_only_its_run() {
