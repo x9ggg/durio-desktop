@@ -83,42 +83,26 @@ impl RunManager {
         approvals::resolve(&request.access, root, denied)
     }
 
-    /// 用户批准保留之后，在派发点接管（暂停时等用户继续）；作业的授权依赖这次批准。已由本 Run 保留时返回原作业。
-    /// 不能再继续（拒绝之外的停止、缺口、撤销）时为原因。
+    /// 在派发点接管；作业的授权依赖本次请求的批准。已由本 Run 保留的实例无需再批准，直接返回原作业。
     async fn keep_approved(
         &self,
         key: &ToolKey,
         instance_id: &str,
+        approval_id: Option<&str>,
     ) -> Result<(i32, String), String> {
-        let granted_by = self.keep_approval(&key.0, instance_id)?;
-        loop {
-            let kept = self.dispatch_with(key, |_| {
+        let kept = self
+            .dispatch_control(key, || {
                 self.terminals.hand_over(
                     instance_id,
                     |run_id| self.still_running(run_id),
-                    granted_by.as_deref(),
+                    approval_id,
                 )
-            });
-            match kept {
-                Ok(Ok(view)) => return Ok(kept_answer(&view)),
-                Ok(Err(why)) => return Ok((FAILED, why)),
-                Err(Undispatched::Halted(why)) => return Err(why),
-                Err(Undispatched::Paused) => self.until_resumed(key).await?,
-            }
-        }
-    }
-
-    /// 本 Run 批准保留这个实例的那次审批；没有时为 None（已保留，无需再批准）。
-    fn keep_approval(&self, run_id: &str, instance_id: &str) -> Result<Option<String>, String> {
-        let identity = format!("instance:{instance_id}");
-        let approved = self
-            .store()?
-            .approved_resources(run_id)
-            .map_err(|e| format!("读取审批失败：{e}"))?;
-        Ok(approved
-            .into_iter()
-            .find(|(_, resources)| resources.iter().any(|r| r.identity == identity))
-            .map(|(approval_id, _)| approval_id))
+            })
+            .await?;
+        Ok(match kept {
+            Ok(view) => kept_answer(&view),
+            Err(why) => (FAILED, why),
+        })
     }
 
     /// `dev_server` 的一次请求成为宿主的请求：启动声明它要监听的 loopback 端口（监听例外，票 57 审批）；
@@ -196,7 +180,10 @@ impl RunManager {
                     Err(refused) => return refused,
                 }
             }
-            ServiceRequest::Keep { instance_id } => self.keep_approved(&key, instance_id).await,
+            ServiceRequest::Keep { instance_id } => {
+                self.keep_approved(&key, instance_id, prepared.approval_id.as_deref())
+                    .await
+            }
             ServiceRequest::Stop { instance_id } | ServiceRequest::Status { instance_id } => {
                 let stop = matches!(request.service, Some(ServiceRequest::Stop { .. }));
                 self.answer_instance(&key, instance_id, stop).await

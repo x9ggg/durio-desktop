@@ -597,6 +597,8 @@ struct PreparedTool {
     spawn_as: String,
     /// 命令声明的资源（票 57），交出前再核对。
     declared: Vec<Resource>,
+    /// 本次 ToolCall 请求并获准的审批；授权已经覆盖声明资源时没有。
+    approval_id: Option<String>,
     write: WriteSlot,
     /// 交给执行监督器的命令：shell 为命令原文，文件动作由宿主生成。
     exec: String,
@@ -2090,7 +2092,7 @@ impl RunManager {
         let key = (request.run_id.clone(), request.call_id.clone());
         let tool_call_id = self.call_of(request, &key, &scope, &redactor).await?;
         self.begin_step(request, &tool_call_id, &redactor)?;
-        let declared = self
+        let (declared, approval_id) = self
             .approve_access(request, &tool_call_id, &redactor, &scope)
             .await?;
         let refuse = |why| self.not_started(&key, &tool_call_id, &redactor, why);
@@ -2110,6 +2112,7 @@ impl RunManager {
             supervisor,
             spawn_as,
             declared,
+            approval_id,
             write,
             exec,
             file_write,
@@ -2339,16 +2342,16 @@ impl RunManager {
     }
 
     /// 命令声明了默认范围之外的资源（票 57）：解析为实际资源（与禁区重叠或无法核对的不执行），超出此刻有效授权的
-    /// 部分登记审批，等用户答复（[`Self::await_decision`]）。返回解析出的全部声明资源，供交出前再核对。
+    /// 部分登记审批，等用户答复（[`Self::await_decision`]）。返回解析出的全部声明资源和本次获准的审批身份。
     async fn approve_access(
         &self,
         request: &ToolRequest,
         tool_call_id: &str,
         redactor: &Redactor,
         scope: &RunScope,
-    ) -> Result<Vec<Resource>, ToolExecResult> {
+    ) -> Result<(Vec<Resource>, Option<String>), ToolExecResult> {
         if request.access.is_empty() {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), None));
         }
         let key = (request.run_id.clone(), request.call_id.clone());
         let refuse = |why: String| self.not_started(&key, tool_call_id, redactor, why);
@@ -2367,21 +2370,25 @@ impl RunManager {
             .filter(|resource| !approvals::covered(&authorized.grant, resource))
             .cloned()
             .collect();
-        if !needed.is_empty() {
-            self.ask_user(request, tool_call_id, redactor, &needed)
-                .await?;
-        }
-        Ok(declared)
+        let approval_id = if needed.is_empty() {
+            None
+        } else {
+            Some(
+                self.ask_user(request, tool_call_id, redactor, &needed)
+                    .await?,
+            )
+        };
+        Ok((declared, approval_id))
     }
 
-    /// 超出有效授权的资源登记审批，等用户答复（[`Self::await_decision`]）。登记失败按缺口停止 Run。
+    /// 超出有效授权的资源登记审批，等用户答复（[`Self::await_decision`]）。批准后返回该审批身份；登记失败按缺口停止 Run。
     async fn ask_user(
         &self,
         request: &ToolRequest,
         tool_call_id: &str,
         redactor: &Redactor,
         needed: &[Resource],
-    ) -> Result<(), ToolExecResult> {
+    ) -> Result<String, ToolExecResult> {
         let key = (request.run_id.clone(), request.call_id.clone());
         let expires_at = crate::shared::now_millis() + self.approval_ttl().as_millis() as i64;
         let new = NewApproval {
@@ -2404,7 +2411,8 @@ impl RunManager {
             })?;
         self.changed(&request.run_id);
         self.await_decision(&key, tool_call_id, redactor, &approval_id)
-            .await
+            .await?;
+        Ok(approval_id)
     }
 
     /// 等用户答复：批准才继续；拒绝、超时、Provider 取消、Run 停止或结束都不交出原操作。到期时仍待批即记为超时

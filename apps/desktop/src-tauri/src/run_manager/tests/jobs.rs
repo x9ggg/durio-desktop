@@ -771,6 +771,94 @@ async fn an_agents_keep_is_approved_by_the_user_and_hands_the_server_over_as_a_j
     fx.shutdown().await;
 }
 
+/// 已批准的接管若没能写下作业，重试须以自己的批准接管同一实例；撤销重试的批准会收束该作业。
+#[tokio::test]
+async fn revoking_the_approval_of_a_keep_retry_collects_its_job() {
+    let fx = fx().await;
+    let asking = Asking::new(&fx);
+    let port = free_port();
+    asking.rule_for(port);
+    let run = asking.live_run().await;
+    let server = started_on(&fx, &asking, &run, port).await;
+    let instance_id = server.instance.instance_id;
+    let leader = server.instance.leader.expect("the server's leader");
+    fx.store
+        .lock()
+        .unwrap()
+        .inject_failure_for_test(REFUSE_JOBS);
+
+    let (first, a) = keep_answered(&fx, &asking, &run, &instance_id, 1, |a| {
+        fx.answer(&a.id, approve());
+    })
+    .await;
+    assert_eq!(a.tool_call_id, first.id);
+    assert!(
+        matches!(first.state, ToolCallState::Exited { exit_code: 1, .. }),
+        "{first:?}"
+    );
+    assert!(
+        asking
+            .output(&first)
+            .await
+            .contains("synthetic: the job cannot be written")
+    );
+    assert_eq!(
+        fx.instance(&instance_id).instance.owner,
+        InstanceOwner::Run {
+            run_id: run.0.clone()
+        }
+    );
+    assert!(serving(port));
+    fx.store
+        .lock()
+        .unwrap()
+        .inject_failure_for_test("DROP TRIGGER refuse_jobs");
+
+    let (retry, b) = keep_answered(&fx, &asking, &run, &instance_id, 2, |b| {
+        fx.answer(&b.id, approve());
+    })
+    .await;
+    assert_ne!(a.id, b.id);
+    assert_eq!(b.tool_call_id, retry.id);
+    assert!(matches!(
+        fx.approval(&run.0, &a.id).state,
+        ApprovalState::Approved { .. }
+    ));
+    assert!(
+        matches!(retry.state, ToolCallState::Exited { exit_code: 0, .. }),
+        "{retry:?}"
+    );
+    let kept = fx.instance(&instance_id);
+    assert!(matches!(kept.instance.owner, InstanceOwner::Job { .. }));
+    assert_eq!(kept.instance.leader, Some(leader));
+    assert!(serving(port));
+
+    let revoked = fx.manager.revoke_approval(&b.id).unwrap();
+    assert!(matches!(
+        revoked,
+        ApprovalAnswer::Applied { approval } if matches!(approval.state, ApprovalState::Revoked { .. })
+    ));
+    let observed = fx.instance(&instance_id);
+    let leader_alive = alive(leader);
+    let listening = serving(port);
+    if observed.instance.stop_reason.is_none() {
+        // RED 时先正常清理，再断言撤销后的观测结果。
+        let _ = fx.terminals.stop(&instance_id);
+    }
+    fx.instance_until(&instance_id, collected).await;
+    assert!(!serving(port));
+    fx.manager.stop_run(&run.0).unwrap();
+    fx.shutdown().await;
+
+    assert_eq!(
+        observed.instance.stop_reason.as_deref(),
+        Some("授权已撤销"),
+        "revoking the retry's approval left job instance {instance_id} without a stop request; first approval {}, retry approval {}; original leader {leader} alive: {leader_alive}, listener on {port} accepting connections: {listening}",
+        a.id,
+        b.id
+    );
+}
+
 /// 拒绝或审批超时：不接管，keep 以未执行结束，服务仍归属原 Run，Run 结束时随之收束。
 #[tokio::test]
 async fn a_denied_or_expired_keep_leaves_the_server_to_its_run() {
