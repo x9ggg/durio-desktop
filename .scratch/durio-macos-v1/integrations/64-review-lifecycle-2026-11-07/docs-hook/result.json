@@ -1,0 +1,66 @@
+{
+  "status": "PASS",
+  "exitCode": 0,
+  "argv": [
+    "git",
+    "commit",
+    "-m",
+    "docs(p1): record terminal lifecycle integration"
+  ],
+  "commitTimestamp": "2026-11-07T17:43:01+08:00",
+  "recoveredFromOriginalGitStreams": true,
+  "collectionNote": "The successful commit emitted its hook status on stderr. The collector initially parsed stdout and stopped after the commit, so exact process start and end timestamps were not persisted. The original two streams and committed tree were verified without replay.",
+  "headBefore": "d0126703945a397fde4d043ea0bf0043e7348013",
+  "verifiedStagedTree": "eca488fc14af2bcefc40d8d3b0ae0fb0cdf01c72",
+  "stagedPaths": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/README.md",
+    ".scratch/durio-macos-v1/integrations/64-review-lifecycle-2026-11-07/README.md",
+    ".scratch/durio-macos-v1/integrations/64-review-lifecycle-2026-11-07/evidence-audit.json",
+    ".scratch/durio-macos-v1/integrations/64-review-lifecycle-2026-11-07/fast-forward-audit.json",
+    ".scratch/durio-macos-v1/integrations/64-review-lifecycle-2026-11-07/fast-forward.stderr.txt",
+    ".scratch/durio-macos-v1/integrations/64-review-lifecycle-2026-11-07/fast-forward.stdout.txt",
+    ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md",
+    ".scratch/durio-macos-v1/issues/64-interactive-terminal.md",
+    ".scratch/durio-macos-v1/issues/65-development-server.md",
+    ".scratch/durio-macos-v1/issues/66-background-job-handoff.md"
+  ],
+  "integrationAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "branch": "codex/p1-remaining",
+    "head": "107e202c6a9522d65800d7ec9640fa8d2dfb9099",
+    "tree": "eca488fc14af2bcefc40d8d3b0ae0fb0cdf01c72",
+    "statusPorcelain": ""
+  },
+  "sourceAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix64/Durio-desktop",
+    "branch": "codex/p1-review-fix64",
+    "head": "d0126703945a397fde4d043ea0bf0043e7348013",
+    "tree": "562a3cda2fd83aac66b90f7859753e5532047359",
+    "statusPorcelain": ""
+  },
+  "hook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/59-revoke-and-stop-tree.md",
+        ".scratch/durio-macos-v1/issues/64-interactive-terminal.md",
+        ".scratch/durio-macos-v1/issues/65-development-server.md",
+        ".scratch/durio-macos-v1/issues/66-background-job-handoff.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/README.md",
+        ".scratch/durio-macos-v1/integrations/64-review-lifecycle-2026-11-07/README.md"
+      ]
+    },
+    "checks": "documents only"
+  },
+  "stdoutSha256": "43fa9bf3cea1586427b2d2730f469d9786166a079b0ece04877088a57fd75ceb",
+  "stderrSha256": "335ee8930733a5dc2f6fbafd41f69afab271fb31de6d6dbf33895974d7514f12",
+  "postFastForwardProductDiffPaths": 0
+}
