@@ -1,0 +1,14 @@
+{
+  "startedAt": "2026-11-07T06:11:12.736823+00:00",
+  "lease": "73 release19 remains in force, root exclusive cache operation",
+  "scope": "Only the exact 32 native73 successful app/guard compiler intermediate .rcgu.o files. App/guard/Supervisor executables, libraries, fingerprints, snapshots, raw records and all other files remain.",
+  "ownerConfirmation": "Implementer confirms ordinary host-only LLVM/controlled-mutation quality does not read these uninstrumented already linked native objects.",
+  "outsideBefore": {
+    "entries": 143841,
+    "sha256": "bd543afcdf9b3c9560c51e49a8835e68b4db5a7440ca8697a8f0095472115b08"
+  },
+  "freeBytesBefore": 4095467520,
+  "logicalBytes": 345071432,
+  "activeProcesses": [],
+  "handleChecks": "Native v2 debug and shared target lsof returned1 with empty stdout/stderr"
+}

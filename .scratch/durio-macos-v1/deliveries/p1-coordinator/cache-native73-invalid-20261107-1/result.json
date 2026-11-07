@@ -1,0 +1,20 @@
+{
+  "finishedAt": "2026-11-07T06:07:39.705235+00:00",
+  "removed": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-1/debug",
+  "fileCount": 7253,
+  "directoryCount": 1236,
+  "logicalBytes": 2908117662,
+  "outsideMetadataBefore": {
+    "entries": 143873,
+    "sha256": "0d43bf5b05287f4bde624d877e638cad89afe017fb5983a9b5ee2781290d7450"
+  },
+  "outsideMetadataAfter": {
+    "entries": 143873,
+    "sha256": "0d43bf5b05287f4bde624d877e638cad89afe017fb5983a9b5ee2781290d7450"
+  },
+  "outsideMetadataEqual": true,
+  "protectedShaCount": 29,
+  "protectedShaMismatches": [],
+  "freeBytesBefore": 3836665856,
+  "freeBytesAfter": 4201840640
+}

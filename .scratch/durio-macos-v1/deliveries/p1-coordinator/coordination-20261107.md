@@ -44,6 +44,18 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 
 原生按 D73/NATIVE-PLAN.md 及 72 事故后 guards：短自有 identifier、data/cache/account-home，Host::launch 前词法拒绝越界，实际 socket 字节预算；NoCredentials，活动 Run 仅固定本地假上游与 synthetic 映射。新 GREEN 重新绑定源码/壳差异/包；旧 RED 与 marker 原件保留。只对仍活的准确受管实例做 CUA；退出后由控制器 wait/PID/合成区回读，不让工具自动启动默认 bundle。debug/native73 证明不能冒称 74 稳定签名 Tier A。
 
+## 73 原生 q2 与质量窗口最新进展
+
+2026-11-07，192 产品源通过 final 实际入口后，执行者在独立快照中完成 q2 的 no-sign 原生测试壳。第一套 `native-green-1` 经静态核对发现仍有旧 q1 identifier；其实际编译因 overlay 的未限定 `Launched` 报 E0433。没有启动 App，原件保留为 fixture/build INVALID，不把旧 ID 的预期启动拒绝写成已执行结果。第二套 `native-green-2` 已核对 config／guard／launcher 均为 `app.durio.t73q2`，App／Supervisor 构建、4 个 Rust guard 与 8 个 launcher 检查通过。构建和运行依赖由该目录的 `source-binding.json`、`runtime-binding.json`、`built-binding.json` 绑定；产品源码与壳 patch 分列，不能冒称 74 Tier A。
+
+执行者报告 `checks/native-green-{clean,active,reopen}-1` 三阶段实际 PID 59386／83790／23395 自然 exit 0 并 wait/reap，启动 marker 均已 disabled、空环境 launcher 拒绝（64）。clean 场景覆盖 dirty Cmd-Q／取消／末次编辑窗口不超过 265 ms／逐文件 Save 与 Discard／菜单退出，实际 exit.marker 清空。active 场景保持同一 Run／Attempt／Terminal／Job，Cmd-W／红钮后零 stop 且服务 HTTP 200；确认后 Job exit 8、Terminal exit 7 均 Collected forced=false，held Attempt 保持无响应，App 先 Pending，再显式“仍然退出”；重开保留异常与未记录、同 DB 身份且无新请求或重放。root 已独立核构建／guard 与标识一致性，三阶段完整原件仍待收口核对。
+
+**Dock 直接操作仍未验证。** Dock app／实际路径的 CUA 读取均 timeout，Control-F3 的 Finder 观察没有 Dock 选择证据；Finder 对确切 bundle 的 Open 不算 Dock。`cmdq-keeps-owned-app.json` 是 SQLite BLOB 序列化中断的首个不完整材料，原件保留；完整后续观察须分别使用新记录，不覆盖或冒称原 JSON 完整。目前无活动原生实例，不得通过 CUA 状态查询自动重开已结束应用。
+
+06:02:06Z `rust-release-20261107-19.json` 交回无 Rust/native／句柄窗口，空间不足 4 GiB。root 经执行者确认和实际前检，仅回收本轮首次 E0433 的 `target/native73-build-green-1/debug` 生成缓存：7253 文件，范围外 143873 条 metadata 摘要及 29 保护 SHA 不变；源快照、失败 raw、全部 v2 成品和普通 target 保留。可用空间仍低于门槛，随后精确回收 v2 已链接 App／guard 的 32 个 `.rcgu.o` 临时对象；范围外 143841 条摘要、117 保护 SHA 不变，App／guard／Supervisor／库／fingerprint／快照／原始日志保留。两份核对在 `cache-native73-invalid-20261107-1/` 与 `cache-native73-objects-20261107-1/`。
+
+06:11:19Z root 明确将持续窗口回交 73，可用空间当时 4440023040B，后续新 build 仍须 fresh ≥4 GiB。执行者可对自己本次构建新生成且已完成链接的纯临时对象，在无活动句柄、精确来源/新增清单和成品前后 SHA 保护下自行回收；不触旧或未知工件。未来变异逐次实际 artifact SHA／source／patch／binding／raw／compare／restore 必须保留；不要求额外永久复制每个中间 binary，已有原件仍保护。Rust 质量与正常 hook 尚未完成，Dock 缺口保留，73 不能因此关闭。
+
 ## 共享资源与后续收口
 
 共享构建缓存：`/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target`。只有已获窗口的 73 可编译/执行相关原生；其他 agent 不碰 target。新 build fresh ≥4 GiB；遇不足先正常释放报告，不删 protected/未知工件。夹具按正常控制结束；额外清理只对已核实本轮拥有的完整正身份逐 PID TERM，不做 pkill/group/KILL 或处理未知孤儿。原两组特殊 orphan 授权不扩展到别的对象。
