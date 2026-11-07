@@ -1694,6 +1694,8 @@ pub struct AttemptView {
     pub recorded_at: i64,
     #[ts(type = "number | null")]
     pub sent_at: Option<i64>,
+    /// 宿主实际发送时使用的非秘密凭证观察版本。旧尝试或未发送时为空。
+    pub credential_version: Option<String>,
     pub http_status: Option<u16>,
     #[ts(type = "number | null")]
     pub ended_at: Option<i64>,

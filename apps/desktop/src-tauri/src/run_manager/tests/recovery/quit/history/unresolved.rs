@@ -106,7 +106,9 @@ fn prior_attempt(data: &std::path::Path, root: &std::path::Path, complete: bool)
         .begin_attempt("r", "POST", "/responses", &request, &[])
         .unwrap()
         .attempt_id;
-    store.mark_attempt_sent(&attempt).unwrap();
+    store
+        .mark_attempt_sent(&attempt, "synthetic-version")
+        .unwrap();
     if complete {
         let response = ResponseRecord {
             status: Some(200),

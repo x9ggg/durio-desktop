@@ -20,6 +20,7 @@ import {
   bindingFacts,
   canSend,
   composerTarget,
+  credentialVersionLine,
   describeChangeBatch,
   describeRun,
   describeToolCall,
@@ -82,12 +83,21 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   state: 'completed',
   recordedAt: 1,
   sentAt: 1,
+  credentialVersion: null,
   httpStatus: 200,
   endedAt: 2,
   usage: { finalReport: null, snapshot: null, late: null },
   error: null,
   hasResponseRecord: true,
   ...over,
+});
+
+test('Trace presents the credential observation of the individual Attempt and reports older gaps', () => {
+  assert.equal(
+    credentialVersionLine(attempt({ credentialVersion: 'observed-a' }).credentialVersion),
+    '凭证观察版本 · observed-a',
+  );
+  assert.equal(credentialVersionLine(attempt().credentialVersion), '凭证观察版本 · 未记录');
 });
 
 test('run status names the stage and detail that the host recorded', () => {

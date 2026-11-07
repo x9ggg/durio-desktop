@@ -120,6 +120,37 @@ test('a wrong key is refused', async () => {
   }
 });
 
+test('the fake can report a redirect and keep an unauthenticated destination request observable', async () => {
+  const fake = await startFakeModel({ upstreamKey: KEY });
+  try {
+    const url = `http://127.0.0.1:${fake.port}/v1`;
+    const body = JSON.stringify(ask('synthetic redirect body'));
+    const redirected = await fetch(`${url}/redirect-308-1/responses`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${KEY}` },
+      redirect: 'manual',
+      body,
+    });
+    assert.equal(redirected.status, 308);
+    assert.equal(redirected.headers.get('location'), 'https://127.0.0.1:1/v1/responses');
+    await redirected.text();
+
+    const refused = await fetch(`${url}/responses`, { method: 'POST', body });
+    assert.equal(refused.status, 401);
+    assert.equal(refused.headers.has('x-synthetic-echo'), false);
+    await refused.text();
+    assert.deepEqual(
+      fake.state.requests.map((request) => [request.method, request.authOk, request.body]),
+      [
+        ['POST', true, body],
+        ['POST', false, body],
+      ],
+    );
+  } finally {
+    await fake.close();
+  }
+});
+
 test('scenario markers in the request select a controlled fault', async () => {
   const fake = await startFakeModel({ upstreamKey: KEY });
   try {

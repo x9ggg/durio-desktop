@@ -132,6 +132,10 @@ export function attemptLabel(attempt: AttemptView): string {
   return `${ATTEMPT[attempt.state]}${status}`;
 }
 
+export function credentialVersionLine(version: AttemptView['credentialVersion']): string {
+  return `凭证观察版本 · ${version ?? '未记录'}`;
+}
+
 /**
  * 运行中显示实时输出；界面重新打开后还没收到新的实时输出时，显示宿主已记录的流式输出。
  * 结束后以宿主核心库里的输出为准。

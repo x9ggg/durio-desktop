@@ -47,6 +47,7 @@ import {
   bindingFacts,
   canSend,
   composerTarget,
+  credentialVersionLine,
   describeChangeBatch,
   DOT,
   describeToolCall,
@@ -814,6 +815,7 @@ function AttemptCard({ attempt, cost }: { attempt: AttemptView; cost: string[] }
         Attempt {attempt.attemptNo} · {attempt.method} {attempt.path} · {attemptLabel(attempt)}
       </p>
       <ErrorLine error={attempt.error ?? undefined} />
+      <p className="mt-1 break-all text-muted">{credentialVersionLine(attempt.credentialVersion)}</p>
       <p className="mt-1 text-muted">usage · {usage.source}</p>
       <Facts facts={usage.rows} />
       <p className="mt-1 break-all text-muted empty:hidden">{usage.late}</p>

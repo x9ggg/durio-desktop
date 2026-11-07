@@ -976,7 +976,11 @@ export type AttemptView = { id: string, attemptNo: number, method: string,
 /**
  * 上游请求路径（相对上游 base URL）。
  */
-path: string, state: AttemptState, recordedAt: number, sentAt: number | null, httpStatus: number | null, endedAt: number | null, 
+path: string, state: AttemptState, recordedAt: number, sentAt: number | null, 
+/**
+ * 宿主实际发送时使用的非秘密凭证观察版本。旧尝试或未发送时为空。
+ */
+credentialVersion: string | null, httpStatus: number | null, endedAt: number | null, 
 /**
  * 服务商返回的 usage：最终报告与之前的累计快照分开保留。
  */

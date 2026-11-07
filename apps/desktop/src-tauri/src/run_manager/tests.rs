@@ -48,6 +48,26 @@ struct Fx {
     credentials: Arc<crate::test_support::FakeCredentials>,
 }
 
+struct ReadOnlyBlobDirectories(Vec<(PathBuf, std::fs::Permissions)>);
+
+impl ReadOnlyBlobDirectories {
+    fn freeze(&mut self, path: PathBuf) {
+        use std::os::unix::fs::PermissionsExt;
+
+        let original = std::fs::metadata(&path).unwrap().permissions();
+        self.0.push((path.clone(), original));
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o500)).unwrap();
+    }
+}
+
+impl Drop for ReadOnlyBlobDirectories {
+    fn drop(&mut self) {
+        for (path, original) in self.0.drain(..).rev() {
+            let _ = std::fs::set_permissions(path, original);
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Model {
     Fake,
@@ -155,11 +175,11 @@ async fn fx_supervised_in_home(
         }
         Model::Unconfigured => Box::new(|_| None),
     };
-    let model = Arc::new(crate::model_service::ModelSources {
+    let model = Arc::new(crate::model_service::ModelSources::new(
         environment,
-        credentials: credentials.clone(),
-        keychain_service: KEYCHAIN_SERVICE.into(),
-    });
+        credentials.clone(),
+        KEYCHAIN_SERVICE.into(),
+    ));
     let frames = Arc::new(Mutex::new(Vec::new()));
     let (frames_tx, frames_rx) = mpsc::unbounded_channel();
     let mut from_gateway = gateway.take_frames().unwrap();
@@ -330,6 +350,20 @@ impl Fx {
                 .put(text.as_bytes(), "text/plain; charset=utf-8")
                 .unwrap();
         }
+    }
+
+    fn read_only_blobs(&self) -> ReadOnlyBlobDirectories {
+        let blobs = self.data.join("blobs");
+        // 已预存 prompt 的分片目录也要禁写。仅禁写根目录时，哈希同前缀的请求仍可写进已有分片。
+        let mut permissions = ReadOnlyBlobDirectories(Vec::new());
+        for entry in std::fs::read_dir(&blobs).unwrap() {
+            let entry = entry.unwrap();
+            if entry.file_type().unwrap().is_dir() {
+                permissions.freeze(entry.path());
+            }
+        }
+        permissions.freeze(blobs);
+        permissions
     }
 
     /// 等 Run 结束（含中继在响应结束后的落盘）。
@@ -698,17 +732,14 @@ async fn upstream_faults_through_real_pi_keep_what_was_received_and_never_claim_
 
 #[tokio::test]
 async fn when_the_trace_cannot_be_recorded_the_run_stops_and_shows_the_gap() {
-    use std::os::unix::fs::PermissionsExt;
     let fx = fx().await;
 
     // 请求阶段：Blob 库不可写 → 请求不发往上游。
-    let blobs = fx.data.join("blobs");
-    std::fs::create_dir_all(&blobs).unwrap();
     fx.keep_prompt("hello");
-    std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o500)).unwrap();
+    let read_only_blobs = fx.read_only_blobs();
     let before_send = fx.start("hello");
     let before_send = fx.finished(&before_send.id).await;
-    std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o700)).unwrap();
+    drop(read_only_blobs);
 
     assert!(
         fx.upstream.captured().await.is_empty(),
@@ -1044,18 +1075,15 @@ fn probing_gateway(area: Arc<AppDataArea>, probe: &std::path::Path, then: &str) 
 
 #[tokio::test]
 async fn a_trace_gap_asks_the_gateway_to_stop_the_run() {
-    use std::os::unix::fs::PermissionsExt;
     let probe_dir = tempfile::tempdir().unwrap();
     let probe = probe_dir.path().join("probe");
     let fx = fx_with(Model::Fake, |area| probing_gateway(area, &probe, "")).await;
-    let blobs = fx.data.join("blobs");
-    std::fs::create_dir_all(&blobs).unwrap();
     fx.keep_prompt("hello");
-    std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o500)).unwrap();
+    let read_only_blobs = fx.read_only_blobs();
 
     let run = fx.start("hello");
     let detail = fx.finished(&run.id).await;
-    std::fs::set_permissions(&blobs, std::fs::Permissions::from_mode(0o700)).unwrap();
+    drop(read_only_blobs);
 
     // 中止可能先于探针写入到达：等探针写完再核对。
     let mut seen = String::new();

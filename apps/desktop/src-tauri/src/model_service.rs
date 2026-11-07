@@ -7,7 +7,8 @@
 //! 不做模型发现、路由或 fallback；选中的来源缺配置、凭证读不到或含敏感值时明确报告，不改用别的来源、
 //! 凭证、账号或服务。
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 use durio_platform::{CredentialFailure, CredentialStore};
 use durio_protocol::app::{
@@ -17,6 +18,7 @@ use durio_protocol::app::{
 use durio_protocol::control::ModelLimits;
 
 use crate::redact::Redactor;
+use crate::shared::unpoisoned;
 
 pub const ENV_BASE_URL: &str = "DURIO_MODEL_BASE_URL";
 pub const ENV_MODEL_ID: &str = "DURIO_MODEL_ID";
@@ -37,32 +39,94 @@ pub type Environment = Box<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// 选用模型服务、读取凭证所需的来源。
 pub struct ModelSources {
-    pub environment: Environment,
+    environment: Environment,
     /// ④ 凭证库接缝。
-    pub credentials: Arc<dyn CredentialStore>,
+    credentials: Arc<dyn CredentialStore>,
     /// 命名凭证在钥匙串中的 service 名（由应用 identifier 派生）。
     pub keychain_service: String,
+    slots: Mutex<HashMap<CredentialRef, CredentialSlot>>,
 }
 
-#[cfg(test)]
+type CredentialSlot = Arc<Mutex<CredentialObservation>>;
+
 impl ModelSources {
-    /// 没有开发接缝、凭证库为空的来源。
-    pub fn unconfigured() -> Self {
+    pub fn new(
+        environment: Environment,
+        credentials: Arc<dyn CredentialStore>,
+        keychain_service: String,
+    ) -> Self {
         Self {
-            environment: Box::new(|_| None),
-            credentials: Arc::new(crate::test_support::FakeCredentials::default()),
-            keychain_service: "app.durio.desktop.test.model-service".into(),
+            environment,
+            credentials,
+            keychain_service,
+            slots: Mutex::default(),
         }
     }
-}
 
-impl ModelSources {
-    /// 按引用读取此刻的凭证（票 70：每次实际发送前重读）；读不到时说明原因，不改用其他凭证。
-    pub fn credential(&self, reference: &CredentialRef) -> Result<String, String> {
+    /// 没有开发接缝、凭证库为空的来源。
+    #[cfg(test)]
+    pub fn unconfigured() -> Self {
+        Self::new(
+            Box::new(|_| None),
+            Arc::new(crate::test_support::FakeCredentials::default()),
+            "app.durio.desktop.test.model-service".into(),
+        )
+    }
+
+    fn slot(&self, reference: &CredentialRef) -> CredentialSlot {
+        unpoisoned(&self.slots)
+            .entry(reference.clone())
+            .or_default()
+            .clone()
+    }
+
+    fn keychain_read(&self, name: &str) -> Result<String, CredentialFailure> {
+        self.credentials.read(&self.keychain_service, name)
+    }
+
+    pub(crate) fn read_named(&self, name: &str) -> Result<String, CredentialFailure> {
+        let slot = self.slot(&CredentialRef::Keychain(name.to_owned()));
+        unpoisoned(&slot)
+            .record(self.keychain_read(name))
+            .map(|observed| observed.secret.clone())
+    }
+
+    /// 从凭证写入开始到设置提交结束，都与同一引用的发送判定有序。写入失败也使之前准备的读取需要重新核对。
+    pub(crate) fn write_named<T>(
+        &self,
+        name: &str,
+        secret: &str,
+        commit: impl FnOnce() -> T,
+    ) -> Result<T, CredentialFailure> {
+        let slot = self.slot(&CredentialRef::Keychain(name.to_owned()));
+        let mut observation = unpoisoned(&slot);
+        observation.current = false;
+        self.credentials
+            .write(&self.keychain_service, name, secret)?;
+        let saved = commit();
+        drop(observation);
+        Ok(saved)
+    }
+
+    /// 读取这个引用的实际材料。准备结果跨过无锁窗口后，须经 `with_current` 核对才可派发。
+    pub(crate) fn prepare_credential<'a>(
+        &'a self,
+        reference: &'a CredentialRef,
+    ) -> Result<PreparedCredential<'a>, String> {
+        let slot = self.slot(reference);
+        let observed = unpoisoned(&slot).record(self.load_credential(reference))?;
+        Ok(PreparedCredential {
+            sources: self,
+            reference,
+            slot,
+            observed,
+        })
+    }
+
+    fn load_credential(&self, reference: &CredentialRef) -> Result<String, String> {
         match reference {
             CredentialRef::Keychain(name) => self
-                .credentials
-                .read(&self.keychain_service, name)
+                .keychain_read(name)
                 .map_err(|failure| unreadable(failure, name, &self.keychain_service)),
             CredentialRef::Environment(var) => (self.environment)(var)
                 .filter(|value| !value.is_empty())
@@ -71,8 +135,68 @@ impl ModelSources {
     }
 }
 
+#[derive(Default)]
+struct CredentialObservation {
+    last: Option<Arc<ObservedCredential>>,
+    current: bool,
+}
+
+impl CredentialObservation {
+    fn record<E>(&mut self, read: Result<String, E>) -> Result<Arc<ObservedCredential>, E> {
+        self.current = read.is_ok();
+        let secret = read?;
+        let observed = self
+            .last
+            .as_ref()
+            .filter(|last| last.secret == secret)
+            .cloned()
+            .unwrap_or_else(|| {
+                Arc::new(ObservedCredential {
+                    secret,
+                    version: uuid::Uuid::now_v7().to_string(),
+                })
+            });
+        self.last = Some(observed.clone());
+        Ok(observed)
+    }
+}
+
+/// 宿主本进程的凭证观察版本。同一引用重复读到同一份材料复用标识，标识独立生成。
+pub(crate) struct ObservedCredential {
+    pub(crate) secret: String,
+    pub(crate) version: String,
+}
+
+pub(crate) struct PreparedCredential<'a> {
+    sources: &'a ModelSources,
+    reference: &'a CredentialRef,
+    slot: CredentialSlot,
+    observed: Arc<ObservedCredential>,
+}
+
+impl PreparedCredential<'_> {
+    pub(crate) fn secret(&self) -> &str {
+        &self.observed.secret
+    }
+
+    /// 与写入互斥直至本地发送登记。期间观察已失效时重新读取，锁在网络交换之前释放。
+    pub(crate) fn with_current<T>(
+        self,
+        use_credential: impl FnOnce(Arc<ObservedCredential>) -> T,
+    ) -> Result<T, String> {
+        let mut observation = unpoisoned(&self.slot);
+        let credential = match &observation.last {
+            Some(last) if observation.current && Arc::ptr_eq(last, &self.observed) => self.observed,
+            _ => observation.record(self.sources.load_credential(self.reference))?,
+        };
+        let result = use_credential(credential);
+        drop(observation);
+        Ok(result)
+    }
+}
+
 /// 凭证引用（票 70）：Run 冻结的是引用而不是值，每次实际发送前按它重读。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CredentialRef {
     /// 登录钥匙串中的命名凭证（generic password 的账户名）。
     Keychain(String),
@@ -288,7 +412,7 @@ impl ModelService {
     fn from_settings(saved: &SavedModelSettings, sources: &ModelSources) -> Result<Self, String> {
         let settings = &saved.settings;
         let reference = CredentialRef::Keychain(settings.credential_name.clone());
-        let credential = sources.credential(&reference)?;
+        let credential = sources.prepare_credential(&reference)?.secret().to_owned();
         if let Some(field) = carrying(settings, &credential) {
             return Err(format!(
                 "设置修订 {} 的{}含有凭证值，已拒绝；凭证只能经命名引用保存在钥匙串中",
@@ -485,15 +609,15 @@ mod tests {
             credentials: &Arc<FakeCredentials>,
             env: &'static [(&'static str, &'static str)],
         ) -> ModelSources {
-            ModelSources {
-                environment: Box::new(move |name| {
+            ModelSources::new(
+                Box::new(move |name| {
                     env.iter()
                         .find(|(k, _)| *k == name)
                         .map(|(_, v)| (*v).to_owned())
                 }),
-                credentials: credentials.clone(),
-                keychain_service: SERVICE.into(),
-            }
+                credentials.clone(),
+                SERVICE.into(),
+            )
         }
 
         fn saved(

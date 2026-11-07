@@ -225,11 +225,18 @@ impl CoreStore {
         Ok(ids)
     }
 
-    /// 登记同一模型调用的下一次 Attempt（票 70 重试）：编号接续，请求记录沿用第一次的（每次发送的正文相同）。
-    pub fn retry_attempt(&mut self, model_request_id: &str) -> Result<AttemptIds, BeginError> {
+    /// 登记同一模型调用的下一次 Attempt。实际请求沿用，新的记录按该次发送已知的凭证脱敏。
+    pub fn retry_attempt(
+        &mut self,
+        model_request_id: &str,
+        path: &str,
+        request: &BlobRef,
+    ) -> Result<AttemptIds, BeginError> {
         let tx = self.conn.transaction()?;
-        let (seq, attempt_no, method, path, request_blob) = tx.query_row(
-            "SELECT q.seq, a.attempt_no + 1, a.method, a.path, a.request_blob
+        let now = now_millis();
+        insert_blob(&tx, request, now)?;
+        let (seq, attempt_no, method) = tx.query_row(
+            "SELECT q.seq, a.attempt_no + 1, a.method
              FROM model_request q JOIN attempt a ON a.model_request_id = q.id
              WHERE q.id = ?1 ORDER BY a.attempt_no DESC LIMIT 1",
             [model_request_id],
@@ -239,7 +246,7 @@ impl CoreStore {
         tx.execute(
             "INSERT INTO attempt (id, model_request_id, attempt_no, method, path, state, request_blob, recorded_at)
              VALUES (?1, ?2, ?3, ?4, ?5, 'inFlight', ?6, ?7)",
-            params![attempt_id, model_request_id, attempt_no, method, path, request_blob, now_millis()],
+            params![attempt_id, model_request_id, attempt_no, method, path, request.id(), now],
         )?;
         tx.commit()?;
         Ok(AttemptIds {
@@ -249,11 +256,15 @@ impl CoreStore {
         })
     }
 
-    /// 中继已开始向上游发送该 Attempt。
-    pub fn mark_attempt_sent(&mut self, attempt_id: &str) -> rusqlite::Result<()> {
+    /// 中继已判定交出该 Attempt。发送时刻与所用的非秘密凭证版本一起入账。
+    pub fn mark_attempt_sent(
+        &mut self,
+        attempt_id: &str,
+        credential_version: &str,
+    ) -> rusqlite::Result<()> {
         self.conn.execute(
-            "UPDATE attempt SET sent_at = ?2 WHERE id = ?1",
-            params![attempt_id, now_millis()],
+            "UPDATE attempt SET sent_at = ?2, credential_version = ?3 WHERE id = ?1",
+            params![attempt_id, now_millis(), credential_version],
         )?;
         Ok(())
     }
@@ -395,7 +406,7 @@ const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, record
     ended_at, usage_raw, usage_source, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens,
     total_tokens, error, response_blob IS NOT NULL, snapshot_raw, snapshot_source, snapshot_input_tokens,
     snapshot_cached_input_tokens, snapshot_output_tokens, snapshot_reasoning_tokens, snapshot_total_tokens,
-    late_usage, abandoned_at IS NOT NULL
+    late_usage, abandoned_at IS NOT NULL, credential_version
     FROM attempt";
 
 fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<RunSummary> {
@@ -482,6 +493,7 @@ fn attempt_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<AttemptView> {
         state: attempt_state(r)?,
         recorded_at,
         sent_at,
+        credential_version: r.get(27)?,
         http_status,
         ended_at,
         usage: attempt_usage(r)?,
@@ -808,9 +820,9 @@ fn parse_status(
 }
 
 /// 列里的枚举文本与协议的 serde 名称一致（camelCase）。
-/// 下一次 Attempt 的依据：调用序号、编号与第一次的方法、路径、请求记录。
-fn next_attempt(r: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, i64, String, String, String)> {
-    Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+/// 下一次 Attempt 的依据：调用序号、编号与实际请求方法。
+fn next_attempt(r: &rusqlite::Row<'_>) -> rusqlite::Result<(i64, i64, String)> {
+    Ok((r.get(0)?, r.get(1)?, r.get(2)?))
 }
 
 /// 记录里的一个结构化值（JSON 文本）。
@@ -851,6 +863,7 @@ pub(super) mod tests {
     use super::*;
     use crate::blob_store::BlobStore;
     use crate::data_area::AppDataArea;
+    use crate::store::MIGRATIONS;
 
     /// 一个已登记 Workspace 的核心库与 Blob 库（[`super::super::batches`] 的测试也用它）。
     pub(in crate::store) struct Fx {
@@ -862,10 +875,16 @@ pub(super) mod tests {
     }
 
     pub(in crate::store) fn fx() -> Fx {
+        fx_with_schema(MIGRATIONS)
+    }
+
+    fn fx_with_schema(migrations: &[&str]) -> Fx {
         let data = tempfile::tempdir().unwrap();
         let project = tempfile::tempdir().unwrap();
         let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
-        let mut store = CoreStore::open(area.clone()).unwrap().0;
+        let mut store = CoreStore::open_migrating(area.clone(), migrations)
+            .unwrap()
+            .0;
         let workspace_id = store
             .register_workspace(project.path().to_str().unwrap())
             .unwrap()
@@ -907,6 +926,51 @@ pub(super) mod tests {
                 binding: &binding(run_id),
             })
             .unwrap()
+    }
+
+    #[test]
+    fn upgrading_an_existing_attempt_preserves_the_send_and_leaves_its_credential_version_unknown()
+    {
+        let before = MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("ALTER TABLE attempt ADD COLUMN credential_version"))
+            .unwrap();
+        assert_eq!(
+            before, 38,
+            "the credential migration follows the quit proof"
+        );
+        let mut fx = fx_with_schema(&MIGRATIONS[..before]);
+        accept(&mut fx, "run-1");
+        let request = fx.blobs.put(b"{}", "application/json").unwrap();
+        let ids = fx
+            .store
+            .begin_attempt("run-1", "POST", "/responses", &request, &[])
+            .unwrap();
+        fx.store
+            .conn
+            .execute(
+                "UPDATE attempt SET sent_at = 42 WHERE id = ?1",
+                [&ids.attempt_id],
+            )
+            .unwrap();
+        let area = fx.store._area.clone();
+        drop(fx.store);
+
+        let (upgraded, _) = CoreStore::open(area).unwrap();
+
+        let run = upgraded.run_detail("run-1").unwrap().unwrap();
+        let [model_request] = run.model_requests.as_slice() else {
+            panic!("the pre-upgrade ModelRequest must survive");
+        };
+        let [attempt] = model_request.attempts.as_slice() else {
+            panic!("the pre-upgrade Attempt must survive");
+        };
+        assert_eq!(
+            (model_request.id.as_str(), attempt.id.as_str()),
+            (ids.model_request_id.as_str(), ids.attempt_id.as_str())
+        );
+        assert_eq!(attempt.sent_at, Some(42));
+        assert_eq!(attempt.credential_version, None);
     }
 
     #[test]
@@ -980,8 +1044,14 @@ pub(super) mod tests {
             .begin_attempt("run-1", "POST", "/responses", &blob, &[])
             .unwrap();
 
-        let retry = fx.store.retry_attempt(&first.model_request_id).unwrap();
-        let again = fx.store.retry_attempt(&first.model_request_id).unwrap();
+        let retry = fx
+            .store
+            .retry_attempt(&first.model_request_id, "/responses", &blob)
+            .unwrap();
+        let again = fx
+            .store
+            .retry_attempt(&first.model_request_id, "/responses", &blob)
+            .unwrap();
 
         assert_eq!(
             (retry.seq, &retry.model_request_id),
@@ -1128,7 +1198,9 @@ pub(super) mod tests {
         fx.store
             .finish_attempt(&ended, &end(AttemptState::Completed))
             .unwrap();
-        fx.store.mark_attempt_sent(&left).unwrap();
+        fx.store
+            .mark_attempt_sent(&left, "synthetic-version")
+            .unwrap();
 
         assert_eq!(
             fx.store.abandon_attempts_left_by_last_run().unwrap(),
@@ -1201,7 +1273,9 @@ pub(super) mod tests {
             total_tokens: None,
         };
 
-        fx.store.mark_attempt_sent(&first.attempt_id).unwrap();
+        fx.store
+            .mark_attempt_sent(&first.attempt_id, "synthetic-version")
+            .unwrap();
         fx.store
             .finish_attempt(
                 &first.attempt_id,

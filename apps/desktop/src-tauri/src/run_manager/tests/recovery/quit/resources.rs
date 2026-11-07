@@ -37,8 +37,8 @@ impl ResourcesFx {
         .unwrap();
         let mut owned = vec![identity(upstream.pid())];
         let base_url = upstream.base_url();
-        let sources = ModelSources {
-            environment: Box::new(move |name| {
+        let sources = ModelSources::new(
+            Box::new(move |name| {
                 Some(match name {
                     "DURIO_MODEL_SERVICE" => "synthetic-73-host".into(),
                     "DURIO_MODEL_BASE_URL" => base_url.clone(),
@@ -48,9 +48,9 @@ impl ResourcesFx {
                     _ => return None,
                 })
             }),
-            credentials: Arc::new(crate::test_support::FakeCredentials::default()),
-            keychain_service: "app.durio.test.synthetic73".into(),
-        };
+            Arc::new(crate::test_support::FakeCredentials::default()),
+            "app.durio.test.synthetic73".into(),
+        );
         let home = exec.path().join("account-home");
         std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
         let area = StdArc::new(AppDataArea::reacquire(data.path()).unwrap());

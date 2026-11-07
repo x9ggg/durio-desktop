@@ -54,9 +54,7 @@ impl ModelConfig {
     }
 
     fn read(&self, name: &str) -> Result<String, CredentialFailure> {
-        self.sources
-            .credentials
-            .read(&self.sources.keychain_service, name)
+        self.sources.read_named(name)
     }
 
     /// 保存一个设置修订；`credential` 非空时先写入钥匙串（引用名为设置里的命名凭证）。
@@ -86,26 +84,25 @@ impl ModelConfig {
         if let Some(field) = secret.and_then(|secret| carrying(&settings, &secret)) {
             return Err(NotSavedReason::CarriesCredential { field });
         }
-        if let Some(secret) = &credential {
-            self.sources
-                .credentials
-                .write(
-                    &self.sources.keychain_service,
-                    &settings.credential_name,
-                    secret,
-                )
-                .map_err(|failure| NotSavedReason::Keychain {
-                    problem: credential_problem(failure),
-                })?;
-        }
         let store_failed = |detail: String| NotSavedReason::Store {
             detail,
             credential_written: credential.is_some(),
         };
-        CoreStore::lock(&self.store)
-            .map_err(store_failed)?
-            .save_model_settings(&settings)
-            .map_err(|e| store_failed(e.to_string()))
+        let commit = || {
+            CoreStore::lock(&self.store)
+                .map_err(store_failed)?
+                .save_model_settings(&settings)
+                .map_err(|e| store_failed(e.to_string()))
+        };
+        match &credential {
+            Some(secret) => self
+                .sources
+                .write_named(&settings.credential_name, secret, commit)
+                .map_err(|failure| NotSavedReason::Keychain {
+                    problem: credential_problem(failure),
+                })?,
+            None => commit(),
+        }
     }
 }
 
@@ -221,11 +218,7 @@ mod tests {
         let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
         let store = Arc::new(Mutex::new(CoreStore::open(area).unwrap().0));
         let credentials = Arc::new(FakeCredentials::default());
-        let sources = ModelSources {
-            environment: Box::new(|_| None),
-            credentials: credentials.clone(),
-            keychain_service: SERVICE.into(),
-        };
+        let sources = ModelSources::new(Box::new(|_| None), credentials.clone(), SERVICE.into());
         let config = ModelConfig::new(store.clone(), Arc::new(sources));
         Fx {
             data,

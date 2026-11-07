@@ -1034,6 +1034,9 @@ const MIGRATIONS: &[&str] = &["
         singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
         quit_id TEXT NOT NULL
     ) STRICT;
+", "
+    -- 票 69／70／71：在实际发送登记上记录非秘密凭证观察版本。旧尝试的版本未知，保留 NULL。
+    ALTER TABLE attempt ADD COLUMN credential_version TEXT;
 "];
 
 pub struct CoreStore {
@@ -1155,6 +1158,7 @@ impl CoreStore {
     #[cfg(test)]
     pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
         assert_eq!(self.row_count_for_test("quit_completion"), 0);
+        self.inject_failure_for_test("ALTER TABLE attempt DROP COLUMN credential_version;");
         self.inject_failure_for_test(
             "DROP TABLE quit_completion; ALTER TABLE checkpoint_entry DROP COLUMN object_identity;",
         );

@@ -713,22 +713,25 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let launched = tauri::async_runtime::block_on(Host::launch(
         app.path().app_data_dir().map_err(|e| e.to_string()),
         app.path().app_cache_dir().map_err(|e| e.to_string()),
-        ModelSources {
+        ModelSources::new(
             // P0 的开发接缝：只在显式设置 DURIO_MODEL_* 时选用；双击启动没有这些变量。
-            environment: Box::new(|name| std::env::var(name).ok()),
-            credentials: std::sync::Arc::new(durio_platform::login_keychain()),
+            Box::new(|name| std::env::var(name).ok()),
+            std::sync::Arc::new(durio_platform::login_keychain()),
             // 票 21：登录钥匙串 generic password，service 名由应用 identifier 派生。
-            keychain_service: format!("{}.model-service", app.config().identifier),
-        },
+            format!("{}.model-service", app.config().identifier),
+        ),
         Box::new(move |event| emit_ui(&handle, event)),
     ))?;
     launched.register(app);
     #[cfg(target_os = "macos")]
     {
         let handle = app.handle().clone();
-        native_quit::install(Box::new(move || request_native_quit(&handle)))?;
+        native_quit::install(Box::new(move || request_native_quit(&handle))).map_err(Into::into)
     }
-    Ok(())
+    #[cfg(not(target_os = "macos"))]
+    {
+        Ok(())
+    }
 }
 
 /// 启动结果登记为 Tauri 的托管状态，供命令与退出处理取用；登记哪些由 `Launched::register` 决定。

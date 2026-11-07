@@ -52,6 +52,7 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   state: 'completed',
   recordedAt: T0 + 10,
   sentAt: T0 + 10,
+  credentialVersion: null,
   httpStatus: 200,
   endedAt: T0 + 20,
   usage: { finalReport: usage(), snapshot: null, late: null },

@@ -3,8 +3,8 @@
 //! 每个 Run 一个本机端点 `http://127.0.0.1:<port>/runs/<run-id>/v1` 与一次性 token。中继校验 token 后：
 //! 1. 把 Provider 发来的请求（脱敏后）先存入 Blob 库，再在核心库登记 ModelRequest／Attempt；
 //! 2. 以宿主持有的上游凭证替换认证头，把原始请求转发给上游；
-//! 3. 把上游响应流给 Provider：响应头与正文里的上游凭证在进入 Gateway 前替换（跨传输块也覆盖），
-//!    其余字节不变；同时按收到顺序与时间记录 SSE 事件；
+//! 3. 把上游响应流给 Provider：响应头与正文里的上游凭证在进入 Gateway 前替换（跨传输块也覆盖），并截住重定向的
+//!    Location；按实际收到的头、状态和响应顺序记录上游事实；
 //! 4. 响应结束后先存响应记录 Blob，再写 Attempt 的结束事实与 usage。
 //!
 //! 票 45：保存响应时登记它提出的工具调用（Responses `function_call` 的 call_id）；登记请求时，请求携带的
@@ -17,9 +17,9 @@
 //! 登记 ModelRequest／Attempt 为发送中；宿主停止 Run 时在这把锁内关闭端点。所以停止之前判定发出的请求照常发往
 //! 上游并记录真实结果，停止之后的请求不登记、不发出（入口的 token 核对之后、正文读完之前停止的也一样）。
 //! 发送边界（票 70）：每个 Run 按受理时冻结的上游（地址、凭证引用、服务身份）发送；每次实际发送前按引用重读凭证
-//! （轮换后的下一次发送即用新值，读不到不改用别的），并在最终发送判定的核心库锁内核对服务的使用状态（停用、撤权、
-//! 删除之后不再发出，含在途 Run 的后续调用与重试）。重试只在连接从未建立时进行，是同一 ModelRequest 的新 Attempt，
-//! 次数与总时限共用（[`RetryPolicy`]）；连接建立之后的失败、部分流、鉴权与参数错误一律不重发。
+//! 并在最终判定内确认它仍然有效，登记所用的非秘密观察版本。凭证写入在该判定前完成时，改用新读取并重建脱敏记录；
+//! 派发在前的 Attempt 照常收尾。最终判定同时核对服务状态（停用、撤权、删除之后不再发出）。上游 HTTP 不跟随跳转；
+//! 重试只在连接从未建立时进行，是同一 ModelRequest 的新 Attempt，次数与总时限共用（[`RetryPolicy`]）。
 //!
 //! 上游凭证只在这里使用，不交给 UI 或 Gateway。记录（路径与查询串、头、事件名与数据、正文）另按
 //! 上游凭证与本 Run token 脱敏。
@@ -36,15 +36,15 @@ use futures_util::{FutureExt, StreamExt};
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Full, Limited, StreamBody};
 use hyper::body::{Frame, Incoming};
-use hyper::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderValue};
+use hyper::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderValue, LOCATION};
 use hyper::{Request, Response, StatusCode};
 use hyper_util::rt::TokioIo;
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 use tokio::task::{JoinError, JoinHandle};
 
-use crate::blob_store::BlobStore;
-use crate::model_service::{ModelSources, Upstream};
+use crate::blob_store::{BlobRef, BlobStore};
+use crate::model_service::{ModelSources, ObservedCredential, PreparedCredential, Upstream};
 use crate::redact::{KnownSecrets, REDACTED, Redactor};
 use crate::shared::{constant_time_eq, now_millis, unpoisoned};
 use crate::store::{AttemptEnd, AttemptIds, BeginError, CoreStore};
@@ -253,9 +253,13 @@ impl Tasks {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SendSeam {
     BeforeDecision,
+    /// 第一次实际读取凭证之后，最终发送判定之前。
+    AfterCredentialRead,
     AfterDecision,
     /// 一次重试的退避之后、它重读凭证与最终发送判定之前。
     BeforeRetry,
+    /// 重试的实际凭证读取之后，最终发送判定之前。
+    AfterRetryCredentialRead,
 }
 
 #[cfg(test)]
@@ -292,6 +296,8 @@ enum Unsent {
     Closed,
     /// 最终发送判定时服务已停用、撤权或删除（票 70）：不是记录缺口。
     Refused(&'static str),
+    /// 冻结的凭证引用读不到当前有效材料。
+    Credential(String),
     /// 必要记录失败：按 Trace 缺口处理。
     Unrecorded(String),
 }
@@ -410,6 +416,7 @@ impl Relay {
 fn upstream_client() -> reqwest::Client {
     let builder = reqwest::Client::builder()
         .retry(reqwest::retry::never())
+        .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(std::time::Duration::from_secs(10));
     #[cfg(test)]
     let builder = builder.tls_certs_merge([reqwest::Certificate::from_pem(
@@ -537,75 +544,71 @@ impl Shared {
             admission,
         };
         let outgoing = Outgoing {
+            method: parts.method,
             headers: parts.headers,
             path,
             body,
         };
-        self.dispatch(run_id, parts.method, permit, outgoing).await
+        self.dispatch(run_id, permit, outgoing).await
     }
 
     async fn dispatch(
         self: Arc<Self>,
         run_id: String,
-        method: hyper::Method,
         permit: AdmittedRequest,
         outgoing: Outgoing,
     ) -> Response<Body> {
-        let AdmittedRequest {
-            token,
-            upstream,
-            admission,
-        } = permit;
         #[cfg(test)]
         self.seam(SendSeam::BeforeDecision, &run_id);
-        // 每次发送前按 Run 冻结的引用重读凭证（票 70）：轮换后的下一次发送就用新值；读不到时不发送、不改用别的。
-        let credential = match self.credential(&upstream) {
-            Ok(credential) => credential,
-            Err(reason) => {
-                return error_response(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    &format!("durio relay: 凭证不可用，请求未发送：{reason}"),
-                );
-            }
-        };
-        let redactor = self.redactor().with(&token);
-        let record = RequestRecord {
-            method: method.to_string(),
-            path: redactor.redact(&outgoing.path),
-            headers: recorded_headers(&outgoing.headers, &redactor),
-            body: redactor.redact(&String::from_utf8_lossy(&outgoing.body)),
-        };
-        let ids = match self.begin(&admission, &run_id, &record, upstream.service_id) {
-            Ok(ids) => ids,
+        let (model_request_id, attempt) = match self.first_attempt(&run_id, &permit, &outgoing) {
+            Ok(admitted) => admitted,
             Err(unsent) => return self.unsent(&run_id, unsent),
         };
         #[cfg(test)]
         self.seam(SendSeam::AfterDecision, &run_id);
-        let attempt = Attempt {
-            run_id: run_id.clone(),
-            id: ids.attempt_id,
-            redactor: redactor.clone(),
-            outgoing: self.redactor(),
-        };
         let call = Call {
-            admission,
+            admission: permit.admission,
             run_id,
-            redactor,
-            model_request_id: ids.model_request_id,
-            upstream,
+            token: permit.token,
+            model_request_id,
+            upstream: permit.upstream,
             started: std::time::Instant::now(),
             #[cfg(test)]
             exit_probe: unpoisoned(&self.exchange_exit).take(),
         };
-        self.start_exchange(call, attempt, credential, outgoing)
-            .await
+        self.start_exchange(call, attempt, outgoing).await
+    }
+
+    fn first_attempt(
+        &self,
+        run_id: &str,
+        permit: &AdmittedRequest,
+        outgoing: &Outgoing,
+    ) -> Result<(String, Attempt), Unsent> {
+        let prepared = self.credential(&permit.upstream)?;
+        #[cfg(test)]
+        self.seam(SendSeam::AfterCredentialRead, run_id);
+        prepared
+            .with_current(|credential| {
+                let (redactor, provider) = self.redactors(&permit.token, &credential);
+                let record = outgoing.record(&redactor);
+                let ids = self.begin(permit, run_id, &record, &credential.version)?;
+                let attempt = Attempt {
+                    run_id: run_id.to_owned(),
+                    id: ids.attempt_id,
+                    redactor,
+                    outgoing: provider,
+                    credential,
+                };
+                Ok((ids.model_request_id, attempt))
+            })
+            .map_err(Unsent::Credential)?
     }
 
     async fn start_exchange(
         self: Arc<Self>,
         call: Call,
         attempt: Attempt,
-        credential: String,
         outgoing: Outgoing,
     ) -> Response<Body> {
         // 已判定发出：与上游的交换和记录放在独立任务里。Provider 中途断开（例如停止后中止）时这里的 future 随连接
@@ -618,7 +621,7 @@ impl Shared {
             let mut exchanges = unpoisoned(&self.exchanges);
             exchanges.reap();
             let exchange = tokio::spawn(async move {
-                let response = shared.exchange(call, attempt, credential, outgoing).await;
+                let response = shared.exchange(call, attempt, outgoing).await;
                 let _ = answer.send(response);
             });
             #[cfg(test)]
@@ -638,10 +641,20 @@ impl Shared {
     }
 
     /// 按 Run 冻结的引用读取此刻的凭证并记为已知秘密；读不到时为原因。
-    fn credential(&self, upstream: &Upstream) -> Result<String, String> {
-        let credential = self.deps.sources.credential(&upstream.credential)?;
-        self.deps.secrets.learn(&credential);
-        Ok(credential)
+    fn credential<'a>(&'a self, upstream: &'a Upstream) -> Result<PreparedCredential<'a>, Unsent> {
+        let prepared = self
+            .deps
+            .sources
+            .prepare_credential(&upstream.credential)
+            .map_err(Unsent::Credential)?;
+        self.deps.secrets.learn(prepared.secret());
+        Ok(prepared)
+    }
+
+    fn redactors(&self, token: &str, credential: &ObservedCredential) -> (Redactor, Redactor) {
+        self.deps.secrets.learn(&credential.secret);
+        let outgoing = self.redactor();
+        (outgoing.with(token), outgoing)
     }
 
     /// 没有发出的请求给 Provider 的答复；记录失败按 Trace 缺口处理。
@@ -654,6 +667,10 @@ impl Shared {
             Unsent::Refused(reason) => error_response(
                 StatusCode::FORBIDDEN,
                 &format!("durio relay: {reason}，请求未发送"),
+            ),
+            Unsent::Credential(reason) => error_response(
+                StatusCode::SERVICE_UNAVAILABLE,
+                &format!("durio relay: 凭证不可用，请求未发送：{reason}"),
             ),
             Unsent::Unrecorded(detail) => {
                 self.trace_gap(run_id, detail);
@@ -672,14 +689,13 @@ impl Shared {
         self: Arc<Self>,
         call: Call,
         mut attempt: Attempt,
-        mut credential: String,
         outgoing: Outgoing,
     ) -> Response<Body> {
         let mut retries = 0;
         let response = loop {
             let (response, connected) = self
                 .clone()
-                .forward(attempt, &call.upstream.base_url, &credential, &outgoing)
+                .forward(attempt, &call.upstream.base_url, &outgoing)
                 .await;
             let Some(wait) = (!connected)
                 .then(|| self.deps.retry.next_wait(retries, call.started.elapsed()))
@@ -690,8 +706,8 @@ impl Shared {
             tokio::time::sleep(wait).await;
             #[cfg(test)]
             self.seam(SendSeam::BeforeRetry, &call.run_id);
-            match self.retry(&call) {
-                Some((next, now)) => (attempt, credential) = (next, now),
+            match self.retry(&call, &outgoing) {
+                Some(next) => attempt = next,
                 None => break response,
             }
             retries += 1;
@@ -704,22 +720,34 @@ impl Shared {
     }
 
     /// 同一 ModelRequest 的下一个 Attempt：重读凭证，再经最终发送判定登记。不能发出时为 None。
-    fn retry(&self, call: &Call) -> Option<(Attempt, String)> {
+    fn retry(&self, call: &Call, request: &Outgoing) -> Option<Attempt> {
         let run_id = &call.run_id;
-        let credential = self.credential(&call.upstream).ok()?;
-        let ids = self
-            .decide(&call.admission, run_id, call.upstream.service_id, |store| {
-                store.retry_attempt(&call.model_request_id)
+        let prepared = self.credential(&call.upstream).ok()?;
+        #[cfg(test)]
+        self.seam(SendSeam::AfterRetryCredentialRead, run_id);
+        prepared
+            .with_current(|credential| {
+                let (redactor, outgoing) = self.redactors(&call.token, &credential);
+                let record = request.record(&redactor);
+                let blob = self.record_request(&record)?;
+                let ids = self.decide(
+                    &call.admission,
+                    run_id,
+                    call.upstream.service_id,
+                    &credential.version,
+                    |store| store.retry_attempt(&call.model_request_id, &record.path, &blob),
+                )?;
+                Ok(Attempt {
+                    run_id: run_id.clone(),
+                    id: ids.attempt_id,
+                    redactor,
+                    outgoing,
+                    credential,
+                })
             })
+            .ok()?
             .map_err(|unsent| self.unsent(run_id, unsent))
-            .ok()?;
-        let attempt = Attempt {
-            run_id: run_id.clone(),
-            id: ids.attempt_id,
-            redactor: call.redactor.with(&credential),
-            outgoing: self.redactor(),
-        };
-        Some((attempt, credential))
+            .ok()
     }
 
     #[cfg(test)]
@@ -756,24 +784,31 @@ impl Shared {
     /// 不得发往上游。
     fn begin(
         &self,
-        admission: &crate::lifecycle::Admission,
+        permit: &AdmittedRequest,
         run_id: &str,
         record: &RequestRecord,
-        service_id: Option<i64>,
+        credential_version: &str,
     ) -> Result<AttemptIds, Unsent> {
-        let json = serde_json::to_vec(record).expect("请求记录可序列化");
-        let blob = self
-            .deps
-            .blobs
-            .put(&json, "application/json")
-            .map_err(|e| Unsent::Unrecorded(format!("请求记录保存失败：{e}")))?;
+        let blob = self.record_request(record)?;
         let carried: Vec<String> = tool_results(&record.body)
             .into_iter()
             .map(|(call_id, _)| call_id)
             .collect();
-        self.decide(admission, run_id, service_id, |store| {
-            store.begin_attempt(run_id, &record.method, &record.path, &blob, &carried)
-        })
+        self.decide(
+            &permit.admission,
+            run_id,
+            permit.upstream.service_id,
+            credential_version,
+            |store| store.begin_attempt(run_id, &record.method, &record.path, &blob, &carried),
+        )
+    }
+
+    fn record_request(&self, record: &RequestRecord) -> Result<BlobRef, Unsent> {
+        let json = serde_json::to_vec(record).expect("请求记录可序列化");
+        self.deps
+            .blobs
+            .put(&json, "application/json")
+            .map_err(|e| Unsent::Unrecorded(format!("请求记录保存失败：{e}")))
     }
 
     /// 最终发送判定：在端点表的锁内核对端点仍开放，在同一把核心库锁内核对服务的使用状态、登记 Attempt 并标记为发送
@@ -784,6 +819,7 @@ impl Shared {
         admission: &crate::lifecycle::Admission,
         run_id: &str,
         service_id: Option<i64>,
+        credential_version: &str,
         register: impl FnOnce(&mut CoreStore) -> Result<AttemptIds, BeginError>,
     ) -> Result<AttemptIds, Unsent> {
         admission
@@ -798,7 +834,7 @@ impl Shared {
                 }
                 let ids = register(&mut store).map_err(unrecorded_begin)?;
                 store
-                    .mark_attempt_sent(&ids.attempt_id)
+                    .mark_attempt_sent(&ids.attempt_id, credential_version)
                     .map_err(|e| Unsent::Unrecorded(format!("模型调用发送状态写入失败：{e}")))?;
                 drop((store, open));
                 self.notify(RelayEvent::Recorded {
@@ -814,11 +850,13 @@ impl Shared {
         self: Arc<Self>,
         attempt: Attempt,
         base_url: &str,
-        credential: &str,
         outgoing: &Outgoing,
     ) -> (Response<Body>, bool) {
         let url = format!("{}{}", base_url.trim_end_matches('/'), outgoing.path);
-        let mut request = self.client.post(url).bearer_auth(credential);
+        let mut request = self
+            .client
+            .post(url)
+            .bearer_auth(&attempt.credential.secret);
         for (name, value) in &outgoing.headers {
             if !is_credential(name.as_str()) && !HOP_HEADERS.contains(&name.as_str()) {
                 request = request.header(name, value);
@@ -850,6 +888,9 @@ impl Shared {
         let status = upstream.status();
         let mut builder = Response::builder().status(status.as_u16());
         for (name, value) in upstream.headers() {
+            if status.is_redirection() && name == LOCATION {
+                continue;
+            }
             // 头名不能放替换标记（方括号不是合法 token）：名字含上游凭证的头不转发。
             let name_carries_secret = attempt.outgoing.redact(name.as_str()) != name.as_str();
             if !HOP_HEADERS.contains(&name.as_str()) && !name_carries_secret {
@@ -1007,14 +1048,15 @@ struct Attempt {
     redactor: Redactor,
     /// 只含上游凭证的脱敏器：流向 Provider 的响应头与正文。
     outgoing: Redactor,
+    credential: Arc<ObservedCredential>,
 }
 
-/// 一次逻辑调用（ModelRequest）：所属 Run、记录用的脱敏器（含本 Run token）、Run 冻结的上游与第一次登记的时刻
+/// 一次逻辑调用（ModelRequest）：所属 Run、用于脱敏的 Run token、冻结的上游与第一次登记的时刻
 /// （总时限由此算起）。
 struct Call {
     admission: crate::lifecycle::Admission,
     run_id: String,
-    redactor: Redactor,
+    token: String,
     model_request_id: String,
     upstream: Upstream,
     started: std::time::Instant,
@@ -1024,9 +1066,21 @@ struct Call {
 
 /// 发往上游的请求：Provider 发来的头、路径与正文（每次 Attempt 相同）。
 struct Outgoing {
+    method: hyper::Method,
     headers: HeaderMap,
     path: String,
     body: Bytes,
+}
+
+impl Outgoing {
+    fn record(&self, redactor: &Redactor) -> RequestRecord {
+        RequestRecord {
+            method: self.method.to_string(),
+            path: redactor.redact(&self.path),
+            headers: recorded_headers(&self.headers, redactor),
+            body: redactor.redact(&String::from_utf8_lossy(&self.body)),
+        }
+    }
 }
 
 /// `/runs/<run-id>/v1<rest>` → (run-id, rest＋查询串)。

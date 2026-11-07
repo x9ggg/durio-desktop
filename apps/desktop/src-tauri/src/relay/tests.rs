@@ -8,11 +8,14 @@ use durio_protocol::app::{AttemptView, ProviderBinding, ResponseRecord};
 use super::*;
 use crate::data_area::AppDataArea;
 use crate::model_service::CredentialRef;
+use crate::model_settings::ModelConfig;
 use crate::store::NewRun;
 use crate::test_support::{
     FakeCredentials, FakeUpstream, SYNTHETIC_ROTATED_KEY, SYNTHETIC_UPSTREAM_KEY, all_file_bytes,
     contains,
 };
+
+mod send_boundary;
 
 /// 中继读取凭证的命名引用（凭证库替身中，service 固定）。
 const CREDENTIAL_NAME: &str = "fake-upstream";
@@ -32,6 +35,7 @@ struct Fx {
     base_url: String,
     /// 凭证库替身：命名凭证 `fake-upstream`（轮换时改写它）。
     credentials: Arc<FakeCredentials>,
+    model: Arc<ModelConfig>,
 }
 
 struct Reply {
@@ -81,11 +85,12 @@ async fn fx_retrying(
         CREDENTIAL_NAME,
         Ok(SYNTHETIC_UPSTREAM_KEY),
     );
-    let sources = Arc::new(ModelSources {
-        environment: Box::new(|_| None),
-        credentials: credentials.clone(),
-        keychain_service: KEYCHAIN_SERVICE.into(),
-    });
+    let sources = Arc::new(ModelSources::new(
+        Box::new(|_| None),
+        credentials.clone(),
+        KEYCHAIN_SERVICE.into(),
+    ));
+    let model = Arc::new(ModelConfig::new(store.clone(), sources.clone()));
     let base_url = upstream_base_url(&upstream);
     let relay = Relay::start(RelayDeps {
         lifecycle: Arc::default(),
@@ -111,6 +116,7 @@ async fn fx_retrying(
         workspace_id,
         base_url,
         credentials,
+        model,
     }
 }
 
@@ -181,6 +187,7 @@ impl Fx {
         });
         // 有时限：中继卡住（例如一次退避拉满总时限）时用例失败，而不是一直等下去（票 70 变异复核）。
         let response = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
             .timeout(std::time::Duration::from_secs(60))
             .build()
             .unwrap()

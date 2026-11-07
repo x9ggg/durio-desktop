@@ -810,11 +810,7 @@ mod tests {
         }
         let credentials = Arc::new(crate::test_support::FakeCredentials::default());
         credentials.set(KEYCHAIN_SERVICE, "opendesign", credential);
-        let sources = ModelSources {
-            environment: Box::new(|_| None),
-            credentials,
-            keychain_service: KEYCHAIN_SERVICE.into(),
-        };
+        let sources = ModelSources::new(Box::new(|_| None), credentials, KEYCHAIN_SERVICE.into());
         let Launched::Ready(host) = Host::start(
             Arc::new(AppDataArea::reacquire(data).unwrap()),
             GatewayLaunch::development,
@@ -1046,7 +1042,9 @@ mod tests {
             let ids = store
                 .begin_attempt("r", "POST", "/responses", &request, &[])
                 .unwrap();
-            store.mark_attempt_sent(&ids.attempt_id).unwrap();
+            store
+                .mark_attempt_sent(&ids.attempt_id, "synthetic-version")
+                .unwrap();
             drop(store);
             area.exit_cleanly().unwrap();
         }
