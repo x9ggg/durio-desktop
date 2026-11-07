@@ -14,6 +14,7 @@ const reviewFile = (over: Partial<ReviewFile> = {}): ReviewFile => ({
   baseline: V1,
   result: V2,
   current: { state: 'read', version: V2 },
+  currentObjectIdentity: 'object-from-row',
   sources: [],
   review: { state: 'pending', superseded: null },
   ...over,
@@ -49,6 +50,7 @@ test('a settled batch lists each change with its versions, sources and review st
           change: { kind: 'deleted' },
           result: { kind: 'absent' },
           current: { state: 'read', version: { kind: 'absent' } },
+          currentObjectIdentity: null,
         }),
         reviewFile({ path: 'c.txt', change: { kind: 'renamed', from: 'old.txt' }, baseline: V2 }),
         reviewFile({ path: 'd.txt', sources: ['includesYourEdits'], current: { state: 'read', version: V3 } }),
@@ -83,8 +85,11 @@ test('a settled batch lists each change with its versions, sources and review st
   assert.deepEqual(card.files[3]!.accept, {
     batchId: 'b1',
     scope: 'file',
-    files: [{ path: 'd.txt', version: V3 }],
+    files: [{ path: 'd.txt', version: V3, objectIdentity: 'object-from-row' }],
   });
+  assert.deepEqual(card.files[1]!.accept?.files, [
+    { path: 'b.txt', version: { kind: 'absent' }, objectIdentity: null },
+  ]);
   assert.equal(card.files[4]!.accept, undefined, 'an accepted version is not accepted again');
   assert.equal(card.files[4]!.review.tone, 'ok');
   assert.equal(card.files[0]!.review.tone, 'active');
@@ -98,6 +103,7 @@ test('versions name the object: a file by its digest and size, a link by its tar
   const deleted = reviewFile({
     result: { kind: 'absent' },
     current: { state: 'read', version: { kind: 'absent' } },
+    currentObjectIdentity: null,
     review: { state: 'accepted', acceptance: acceptance({ kind: 'absent' }) },
   });
   assert.equal(batchCard(batch({ files: [deleted] })).files[0]!.review.label, '已接受 · 不存在');
@@ -132,9 +138,9 @@ test('an acceptance whose version is no longer on disk shows the file pending ag
   ).files;
 
   assert.equal(row!.review.tone, 'err');
-  assert.equal(row!.review.label, '待审阅 · 旧接受不作用于新内容，已刷新为待审阅');
+  assert.equal(row!.review.label, '待审阅 · 请重新确认当前磁盘版本');
   assert.deepEqual(row!.sources, ['归属不确定']);
-  assert.deepEqual(row!.accept?.files, [{ path: 'src/app.ts', version: V3 }]);
+  assert.deepEqual(row!.accept?.files, [{ path: 'src/app.ts', version: V3, objectIdentity: 'object-from-row' }]);
 });
 
 test('an unconfirmed result or an unreadable file cannot be accepted', () => {
@@ -142,7 +148,11 @@ test('an unconfirmed result or an unreadable file cannot be accepted', () => {
     batch({
       files: [
         reviewFile({ path: 'a', change: { kind: 'unconfirmed', reason: { kind: 'secretContent' } }, result: null }),
-        reviewFile({ path: 'b', current: { state: 'unreadable', detail: 'Permission denied' } }),
+        reviewFile({
+          path: 'b',
+          current: { state: 'unreadable', detail: 'Permission denied' },
+          currentObjectIdentity: null,
+        }),
       ],
     }),
   );
@@ -158,10 +168,11 @@ test('whole-batch acceptance sends every change at its current version, and is n
   const card = batchCard(
     batch({
       files: [
-        reviewFile({ path: 'a' }),
+        reviewFile({ path: 'a', currentObjectIdentity: 'object-a' }),
         reviewFile({
           path: 'b',
           current: { state: 'read', version: V3 },
+          currentObjectIdentity: 'object-b',
           review: { state: 'accepted', acceptance: acceptance(V3) },
         }),
       ],
@@ -171,8 +182,8 @@ test('whole-batch acceptance sends every change at its current version, and is n
     batchId: 'b1',
     scope: 'batch',
     files: [
-      { path: 'a', version: V2 },
-      { path: 'b', version: V3 },
+      { path: 'a', version: V2, objectIdentity: 'object-a' },
+      { path: 'b', version: V3, objectIdentity: 'object-b' },
     ],
   });
 
@@ -197,7 +208,7 @@ test('accept outcomes say what was recorded: acceptance is only a review decisio
   assert.equal(stale.tone, 'err');
   assert.equal(
     stale.text,
-    `展示的版本已过时，没有记录接受：a.txt（现在：${versionText(V3)}）；b.txt（不在所接受的视图中）。已刷新，请重新审阅。`,
+    `展示的磁盘对象或版本已过时，没有记录接受：a.txt（现在：${versionText(V3)}）；b.txt（不在所接受的视图中）。已刷新，请重新审阅。`,
   );
 
   const refusals = [
@@ -218,6 +229,7 @@ test('the inline diff compares the batch baseline with the disk now; non-text si
     path: 'src/app.ts',
     baseline: { kind: 'text', version: V1, text: 'one\n' },
     current: { kind: 'text', version: V2, text: 'two\n' },
+    currentObjectIdentity: 'object-from-diff',
     ...over,
   });
 
@@ -226,7 +238,11 @@ test('the inline diff compares the batch baseline with the disk now; non-text si
   assert.equal(pane.compared, '批次基线（检查点 cp-base）→ 磁盘现在');
   assert.deepEqual(pane.text, { original: 'one\n', modified: 'two\n' });
   assert.deepEqual(pane.notes, [`基线 · ${versionText(V1)}`, `磁盘现在 · ${versionText(V2)}`]);
-  assert.deepEqual(pane.accept, { batchId: 'b1', scope: 'file', files: [{ path: 'src/app.ts', version: V2 }] });
+  assert.deepEqual(pane.accept, {
+    batchId: 'b1',
+    scope: 'file',
+    files: [{ path: 'src/app.ts', version: V2, objectIdentity: 'object-from-diff' }],
+  });
 
   const binary = diffPane(diff({ current: { kind: 'notText', version: V3, reason: 'binary' } }), 'cp-base');
   assert.equal(binary.text, undefined, 'no text diff against a binary side');
@@ -234,7 +250,7 @@ test('the inline diff compares the batch baseline with the disk now; non-text si
     `基线 · ${versionText(V1)}`,
     `磁盘现在 · ${versionText(V3)}（不是文本，按完整文件审阅）`,
   ]);
-  assert.deepEqual(binary.accept?.files, [{ path: 'src/app.ts', version: V3 }]);
+  assert.deepEqual(binary.accept?.files, [{ path: 'src/app.ts', version: V3, objectIdentity: 'object-from-diff' }]);
 
   const large = diffPane(diff({ baseline: { kind: 'notText', version: V1, reason: 'tooLarge' } }), 'cp-base');
   assert.equal(large.notes[0], `基线 · ${versionText(V1)}（超过 Inline Diff 上限，只比较版本）`);
@@ -244,7 +260,10 @@ test('the inline diff compares the batch baseline with the disk now; non-text si
   );
   assert.equal(dir.notes[1], '磁盘现在 · 目录');
 
-  const unreadable = diffPane(diff({ current: { kind: 'unreadable', detail: 'EACCES' } }), 'cp-base');
+  const unreadable = diffPane(
+    diff({ current: { kind: 'unreadable', detail: 'EACCES' }, currentObjectIdentity: null }),
+    'cp-base',
+  );
   assert.equal(unreadable.text, undefined);
   assert.equal(unreadable.notes[1], '磁盘现在 · 读不到：EACCES');
   assert.equal(unreadable.accept, undefined);
@@ -261,6 +280,7 @@ test('the review never claims a Git HEAD or index', () => {
           path: 'a',
           baseline: { kind: 'text', version: V1, text: '' },
           current: { kind: 'text', version: V2, text: '' },
+          currentObjectIdentity: 'object-from-diff',
         },
         'cp',
       ),
