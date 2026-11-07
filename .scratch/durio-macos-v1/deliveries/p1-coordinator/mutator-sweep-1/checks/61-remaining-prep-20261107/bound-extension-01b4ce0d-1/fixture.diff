@@ -1,0 +1,1248 @@
+--- a/apps/desktop/src-tauri/src/buffers.rs
++++ b/apps/desktop/src-tauri/src/buffers.rs
+@@ -219,3 +219,11 @@
+ 
+ #[cfg(test)]
+ mod tests;
++
++// Measurement-only, read-only release audit; never chooses/withdraws a gate.
++#[cfg(test)]
++impl Buffers {
++    pub(crate) fn measurement_pending(&self) -> usize {
++        unpoisoned(&self.pending).len()
++    }
++}
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -258,6 +258,12 @@
+     runtime: tokio::runtime::Handle,
+     /// 收束未确认、又没有可核对进程组（身份不明）的命令持有的写入归属：一直保持（票 59）。
+     unsettled: Mutex<Vec<WriteSlot>>,
++    #[cfg(test)]
++    measurement_file_executions: Arc<Mutex<Vec<MeasurementFileExecution>>>,
++    #[cfg(test)]
++    measurement_receives: Arc<Mutex<Vec<MeasurementReceive>>>,
++    #[cfg(test)]
++    measurement_result_ends: Arc<Mutex<Vec<ToolKey>>>,
+     /// 原宿主遗留且身份不足的 writer，按具体对象保留占用；只有可靠的用户裁定能逐项移除。
+     recovered_holds: Mutex<HashMap<crate::store::Holder, Vec<WriteSlot>>>,
+     /// 确定性交错：用户裁定事务已提交、内存 lease 尚未释放。仅供崩溃/并发验证。
+@@ -287,6 +293,25 @@
+ 
+ #[cfg(test)]
+ type BaselineAfterRead = Arc<dyn Fn(&std::path::Path) + Send + Sync>;
++
++#[cfg(test)]
++#[derive(Debug, Clone)]
++struct MeasurementReceive {
++    key: ToolKey,
++    step: Option<u32>,
++    accepted: Option<bool>,
++}
++
++#[cfg(test)]
++#[derive(Debug, Clone)]
++struct MeasurementFileExecution {
++    key: ToolKey,
++    tool_call_id: String,
++    step: Option<(u32, bool)>,
++    command: String,
++    supervisor_pid: u32,
++    outcome: Option<ExecOutcome>,
++}
+ 
+ /// 继续的 Task：它的身份与准备历史时读到的最后一个 Turn（票 60）。
+ struct Continued {
+@@ -690,6 +715,12 @@
+             notify: Arc::from(deps.notify),
+             runtime: tokio::runtime::Handle::current(),
+             unsettled: Mutex::default(),
++            #[cfg(test)]
++            measurement_file_executions: Default::default(),
++            #[cfg(test)]
++            measurement_receives: Default::default(),
++            #[cfg(test)]
++            measurement_result_ends: Default::default(),
+             recovered_holds: Mutex::default(),
+             #[cfg(test)]
+             release_committed: Default::default(),
+@@ -1697,6 +1728,13 @@
+             Some(step) => tools.get_mut(&key).map(|tool| tool.take_step(step)),
+         };
+         drop(tools);
++        // Measurement-only observation of the actual consumer result; does not block or select it.
++        #[cfg(test)]
++        unpoisoned(&self.measurement_receives).push(MeasurementReceive {
++            key: (request.run_id.clone(), request.call_id.clone()),
++            step: request.file.as_ref().map(|step| step.step),
++            accepted,
++        });
+         match accepted {
+             Some(true) => drop(tokio::spawn(self.clone().answer_tool(request))),
+             Some(false) => eprintln!("[durio] 忽略仍在处理中的同一 ToolCall 的重复请求"),
+@@ -2689,7 +2727,23 @@
+             };
+             let why = match self.dispatch_check(request, &prepared, &key, &ready) {
+                 Ok((check, outcome)) => {
++                    #[cfg(test)]
++                    let measurement_dispatched = MeasurementFileExecution {
++                        key: key.clone(),
++                        tool_call_id: ready.tool_call_id.clone(),
++                        step: self.step_of(&key),
++                        command: prepared.exec.clone(),
++                        supervisor_pid: ready.supervisor.pid(),
++                        outcome: None,
++                    };
++                    #[cfg(test)]
++                    unpoisoned(&self.measurement_file_executions).push(measurement_dispatched.clone());
+                     let outcome = outcome.await;
++                    #[cfg(test)]
++                    unpoisoned(&self.measurement_file_executions).push(MeasurementFileExecution {
++                        outcome: Some(outcome.clone()),
++                        ..measurement_dispatched
++                    });
+                     let process = process_of(&outcome);
+                     let (end, output) = tool_state(outcome);
+                     let checked = check.map(|check| (check, execution_of(&end)));
+--- a/apps/desktop/src-tauri/src/run_manager/pause.rs
++++ b/apps/desktop/src-tauri/src/run_manager/pause.rs
+@@ -238,6 +238,8 @@
+             .await;
+         if let Some((tool_call_id, why, cancelled)) = unfinished {
+             self.end_file_call(&key.0, &tool_call_id, &why, cancelled);
++            #[cfg(test)]
++            unpoisoned(&self.measurement_result_ends).push(key.clone());
+         }
+     }
+ 
+--- a/apps/desktop/src-tauri/src/run_manager/tests.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests.rs
+@@ -44,6 +44,7 @@
+     terminals: Arc<crate::terminal::Terminals>,
+     /// 凭证库替身：`Model::Keychain` 的命名凭证 `fake-upstream`（票 70 轮换时改写它）。
+     credentials: Arc<crate::test_support::FakeCredentials>,
++    measurement_controls: measurement_file_controls::Controls,
+     /// 有限记录失败夹具仅用正常 OwnedChild 收束，禁用额外的裸 PID 清理。
+     extra_cleanup: bool,
+ }
+@@ -235,6 +236,7 @@
+     .await
+     .expect("gateway settles")
+     .unwrap();
++    let measurement_controls = measurement_file_controls::Controls::new(data.path());
+     Fx {
+         data: data.path().to_path_buf(),
+         workspace: project.path().canonicalize().unwrap(),
+@@ -254,6 +256,7 @@
+         terminals,
+         credentials,
+         extra_cleanup: true,
++        measurement_controls,
+     }
+ }
+ 
+@@ -3733,3 +3736,9 @@
+ mod verification;
+ 
+ mod approval_record_failures;
++
++// Measurement-only finite #61 groups; exact FQNs only.
++mod measurement_file_resources;
++mod measurement_file_remaining;
++mod measurement_file_controls;
++mod measurement_file_extension;
+--- a/apps/desktop/src-tauri/src/run_manager/tests/files.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/files.rs
+@@ -70,7 +70,7 @@
+     }
+ 
+     /// 为 Workspace 里的文件留下一份未保存缓冲的草稿（依据此刻的磁盘内容）。
+-    fn leave_draft(&self, name: &str, text: &str) -> String {
++    pub(super) fn leave_draft(&self, name: &str, text: &str) -> String {
+         let target = self.workspace.join(name);
+         let disk = std::fs::read(&target).unwrap();
+         let sha = {
+--- a/apps/desktop/src-tauri/src/run_manager/tests/measurement_file_controls.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/measurement_file_controls.rs
+@@ -0,0 +1,130 @@
++//! Measurement controls own only natural FIFO writers and explicit Gateway peer command files.
++//! They never write ToolLife, invent ToolCall rows, call receive_tool, or send process signals.
++
++use std::collections::HashMap;
++use std::io::Write;
++use std::os::unix::fs::OpenOptionsExt;
++use std::path::{Path, PathBuf};
++use std::sync::Mutex;
++use std::time::Duration;
++
++use crate::shared::unpoisoned;
++
++struct Fifo {
++    path: PathBuf,
++    content: Vec<u8>,
++    writer: Option<std::fs::File>,
++    reader_seen: bool,
++    release: Option<Result<(), String>>,
++}
++
++pub(super) struct Controls {
++    root: PathBuf,
++    fifos: Mutex<HashMap<String, Fifo>>,
++}
++
++impl Controls {
++    pub(super) fn new(area: &Path) -> Self {
++        Self { root: area.join("measurement-wire"), fifos: Mutex::default() }
++    }
++
++    /// Register release content before starting the real Run, including paths whose reader has
++    /// not opened yet. The outer catcher retains the guard even when the test body panics.
++    pub(super) fn fifo(&self, name: &str, path: &Path, content: &str) {
++        assert!(content.len() < 512, "measurement_61_fixture_invalid: FIFO release must fit PIPE_BUF");
++        let status = std::process::Command::new("/usr/bin/mkfifo").arg(path).status().unwrap();
++        assert!(status.success(), "measurement_61_fixture_invalid: mkfifo failed");
++        let old = unpoisoned(&self.fifos).insert(name.to_owned(), Fifo {
++            path: path.to_owned(), content: content.as_bytes().to_vec(), writer: None,
++            reader_seen: false, release: None,
++        });
++        assert!(old.is_none(), "measurement_61_fixture_invalid: duplicate FIFO control");
++    }
++
++    pub(super) async fn reader(&self, name: &str) {
++        for _ in 0..400 {
++            {
++                let mut fifos = unpoisoned(&self.fifos);
++                let fifo = fifos.get_mut(name).unwrap();
++                if fifo.writer.is_some() { return; }
++                if let Ok(file) = std::fs::OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open(&fifo.path) {
++                    fifo.writer = Some(file);
++                    fifo.reader_seen = true;
++                    return;
++                }
++            }
++            tokio::time::sleep(Duration::from_millis(25)).await;
++        }
++        panic!("measurement_61_fixture_invalid: no real FIFO reader arrived");
++    }
++
++    pub(super) fn release_fifo(&self, name: &str) -> Result<(), String> {
++        let mut fifos = unpoisoned(&self.fifos);
++        let fifo = fifos.get_mut(name).ok_or("unknown FIFO")?;
++        if let Some(result) = &fifo.release { return result.clone(); }
++        if fifo.writer.is_none() {
++            match std::fs::OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open(&fifo.path) {
++                Ok(file) => { fifo.writer = Some(file); fifo.reader_seen = true; }
++                Err(error) => {
++                    let result = Err(format!("FIFO has no observable reader at normal release: {error}"));
++                    fifo.release = Some(result.clone());
++                    return result;
++                }
++            }
++        }
++        let result = {
++            let mut writer = fifo.writer.take().unwrap();
++            writer.write_all(&fifo.content).map_err(|error| error.to_string())
++            // writer closes here even if write failed; cleanup never keeps a blocked read alive.
++        };
++        fifo.release = Some(result.clone());
++        result
++    }
++
++    pub(super) fn signal(&self, name: &str) -> Result<(), String> {
++        if name.contains('/') || name.contains("..") { return Err("invalid actor command".into()); }
++        std::fs::create_dir_all(&self.root).map_err(|error| error.to_string())?;
++        std::fs::write(self.root.join(name), []).map_err(|error| error.to_string())
++    }
++
++    pub(super) fn journal(&self, run_id: &str) -> Option<serde_json::Value> {
++        std::fs::read(self.root.join(format!("{run_id}.json"))).ok()
++            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
++    }
++
++    pub(super) async fn until_journal(&self, run_id: &str, predicate: impl Fn(&serde_json::Value) -> bool) -> serde_json::Value {
++        for _ in 0..400 {
++            if let Some(value) = self.journal(run_id) && predicate(&value) { return value; }
++            tokio::time::sleep(Duration::from_millis(25)).await;
++        }
++        panic!("measurement_61_fixture_invalid: explicit wire actor did not reach its causal barrier");
++    }
++
++    pub(super) async fn release(&self, wire: bool) -> serde_json::Value {
++        let names: Vec<_> = unpoisoned(&self.fifos).keys().cloned().collect();
++        let released: Vec<_> = names.iter().map(|name| {
++            let result = self.release_fifo(name);
++            serde_json::json!({"name": name, "ok": result.is_ok(), "result": format!("{result:?}")})
++        }).collect();
++        let mut lanes = serde_json::json!({"enabled": wire, "complete": !wire});
++        if wire {
++            let signal = self.signal("release-all");
++            if signal.is_ok() {
++                for _ in 0..400 {
++                    let state = std::fs::read(self.root.join("state.json")).ok()
++                        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
++                    if let Some(state) = state && state["lanes"].as_array().is_some_and(|items| items.iter()
++                        .all(|lane| lane["held"].as_u64() == Some(0) && lane["released"].as_bool() == Some(true))) {
++                        lanes = serde_json::json!({"enabled": true, "complete": true, "state": state});
++                        break;
++                    }
++                    tokio::time::sleep(Duration::from_millis(25)).await;
++                }
++            } else { lanes["error"] = format!("{signal:?}").into(); }
++        }
++        let fifos = unpoisoned(&self.fifos);
++        let fifo_complete = fifos.values().all(|fifo| fifo.reader_seen && fifo.writer.is_none() && fifo.release.as_ref().is_some_and(Result::is_ok));
++        serde_json::json!({"complete": fifo_complete && lanes["complete"] == true, "fifo_writers_closed": fifo_complete,
++            "fifo_releases": released, "frame_lanes": lanes, "no_fixture_processes_created": true})
++    }
++}
+--- a/apps/desktop/src-tauri/src/run_manager/tests/measurement_file_extension.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/measurement_file_extension.rs
+@@ -0,0 +1,266 @@
++//! Remaining #61 candidates. These are finite real-entry scenarios, not executed evidence.
++//! The three wire robustness cases deliberately exceed Pi 1.4's serial Operations behavior.
++
++use durio_protocol::app::{BufferGateEvent, GateChoice, RunPause, ToolCallView};
++
++use super::*;
++use super::measurement_file_resources::{run, run_configured};
++use crate::run_manager::MeasurementReceive;
++
++const REPEAT: &str = "61 repeated first wire request does not create another step or stop the Run";
++const OVERLAP: &str = "61 overlapping next wire step is not accepted while the original read is in flight";
++const NONREAD: &str = "61 an edit without a successful read cannot write using another operation output";
++const PAUSE: &str = "61 a recorded real FIFO read stays at its pause boundary before resume";
++const ISOLATION: &str = "61 only the ending Run closes its real waiting file call";
++const NOTIFY: &str = "61 a halted edit result announces the originating Run identity";
++
++async fn received(fx: &Fx, run_id: &str, step: u32, occurrence: usize) -> MeasurementReceive {
++    for _ in 0..400 {
++        let item = unpoisoned(&fx.manager.measurement_receives).iter()
++            .filter(|seen| seen.key.0 == run_id && seen.step == Some(step)).nth(occurrence).cloned();
++        if let Some(item) = item { return item; }
++        tokio::time::sleep(Duration::from_millis(25)).await;
++    }
++    panic!("measurement_61_fixture_invalid: precise wire consumption did not arrive");
++}
++
++async fn command_ended(fx: &Fx, run_id: &str) {
++    for _ in 0..400 {
++        if unpoisoned(&fx.manager.measurement_file_executions).iter()
++            .any(|event| event.key.0 == run_id && event.outcome.is_some()) { return; }
++        tokio::time::sleep(Duration::from_millis(25)).await;
++    }
++    panic!("measurement_61_fixture_invalid: real command did not end after natural FIFO release");
++}
++
++async fn finished(fx: &Fx, run_id: &str) -> RunDetail {
++    for _ in 0..600 {
++        let detail = fx.manager.run_detail(run_id).unwrap().unwrap();
++        if !matches!(detail.run.status, RunStatus::Accepted | RunStatus::Running)
++            && Fx::attempts(&detail).iter().all(|attempt| attempt.state != AttemptState::InFlight) { return detail; }
++        tokio::time::sleep(Duration::from_millis(25)).await;
++    }
++    panic!("measurement_61_fixture_invalid: normal Run ending did not settle");
++}
++
++fn only_tool(detail: &RunDetail) -> &ToolCallView {
++    let [tool] = &detail.tool_calls[..] else {
++        panic!("measurement_61_fixture_invalid: expected one real ToolCall: {:?}", detail.tool_calls);
++    };
++    tool
++}
++
++async fn asked(fx: &Fx, run_id: &str) -> durio_protocol::app::BufferGateRequest {
++    for _ in 0..400 {
++        let request = unpoisoned(&fx.events).iter().find_map(|event| match event {
++            UiEvent::BufferGate(BufferGateEvent::Asked { request }) if request.run_id.as_deref() == Some(run_id) => Some(request.clone()),
++            _ => None,
++        });
++        if let Some(request) = request { return request; }
++        tokio::time::sleep(Duration::from_millis(25)).await;
++    }
++    panic!("measurement_61_fixture_invalid: no actual originating buffer gate arrived");
++}
++
++fn snapshot(fx: &Fx, case: &str, run_ids: &[&str], facts: serde_json::Value) {
++    let details: Vec<_> = run_ids.iter().map(|id| fx.manager.run_detail(id).unwrap().unwrap()).collect();
++    let frames: Vec<_> = unpoisoned(&fx.frames).iter().filter(|frame| matches!(frame,
++        GatewayFrame::RunEvent { run_id, .. } if run_ids.contains(&run_id.as_str()))).cloned().collect();
++    let journals: Vec<_> = run_ids.iter().map(|id| fx.measurement_controls.journal(id)).collect();
++    println!("measurement_61_business_snapshot: {}", serde_json::json!({
++        "case": case, "run": details[0].run, "runs": details.iter().map(|detail| &detail.run).collect::<Vec<_>>(),
++        "details": details, "file_request_frames": frames, "wire_actor_journals": journals, "facts": facts,
++    }));
++}
++
++#[tokio::test]
++async fn a_duplicate_first_request_over_the_real_control_socket_does_not_restart_the_call() {
++    let (seen, detail, before, after) = run_configured("wire-repeat-first", 1, true, |fx| Box::pin(async move {
++        let target = fx.leave_draft("durio-marker.txt", "MY_UNSAVED_TEXT\n");
++        let accepted = fx.start("durio-fake:gated-write durio-measurement-mode=repeat-first");
++        let asked = asked(fx, &accepted.id).await;
++        let before = std::fs::read_to_string(&target);
++        fx.measurement_controls.signal(&format!("inject-{}", accepted.id)).unwrap();
++        let seen = received(fx, &accepted.id, 0, 1).await;
++        fx.measurement_controls.until_journal(&accepted.id, |journal| journal["injected"] == true).await;
++        // Baseline releases the actual unsaved-buffer gate and completes one real write. A mutant's
++        // synchronous duplicate-record failure may have already withdrawn it; keep that refusal.
++        let answer = fx.buffers.answer(&asked.id, GateChoice::WriteFirst);
++        let detail = finished(fx, &accepted.id).await;
++        let after = std::fs::read_to_string(&target);
++        snapshot(fx, "wire-repeat-first", &[&accepted.id], serde_json::json!({
++            "wire_scope": "explicit synthetic replay on actual control socket; not Pi-natural", "seen": format!("{seen:?}"),
++            "actual_gate": asked, "normal_gate_answer": format!("{answer:?}"), "disk_before": format!("{before:?}"), "disk_after": format!("{after:?}"),
++        }));
++        (seen, detail, before, after)
++    })).await;
++    assert_eq!(seen.accepted, Some(false), "{REPEAT}");
++    assert_eq!(detail.tool_calls.len(), 1, "{REPEAT}");
++    assert_eq!(detail.run.trace_gap, None, "{REPEAT}");
++    assert_eq!(before.unwrap(), "DURIO_WORKSPACE_MARKER\n", "{REPEAT}");
++    assert_eq!(after.unwrap(), "WRITTEN_BY_DURIO\n", "{REPEAT}");
++}
++
++#[tokio::test]
++async fn an_overlapping_next_step_over_the_real_control_socket_is_not_taken_mid_read() {
++    let (seen, detail) = run_configured("wire-overlap", 1, true, |fx| Box::pin(async move {
++        let marker = fx.workspace.join("durio-marker.txt");
++        std::fs::remove_file(&marker).unwrap();
++        fx.measurement_controls.fifo("overlap", &marker, "DURIO_WORKSPACE_MARKER\n");
++        let accepted = fx.start("durio-fake:edit-unmatched durio-measurement-mode=overlap");
++        fx.measurement_controls.reader("overlap").await;
++        let pause = super::pause::pausing(fx.pause(&accepted.id));
++        fx.measurement_controls.signal(&format!("inject-{}", accepted.id)).unwrap();
++        let seen = received(fx, &accepted.id, 1, 0).await;
++        // A real pause, requested before injection, keeps either accepted request from replying to
++        // Pi early. Release the sole real read naturally before resuming or normal stopping.
++        fx.measurement_controls.release_fifo("overlap").unwrap();
++        command_ended(fx, &accepted.id).await;
++        let resume = fx.resume(&accepted.id, &pause);
++        let detail = finished(fx, &accepted.id).await;
++        snapshot(fx, "wire-overlap", &[&accepted.id], serde_json::json!({
++            "wire_scope": "explicit synthetic step1 before Pi's step0 reply; not Pi-natural", "seen": format!("{seen:?}"), "normal_resume": resume,
++        }));
++        (seen, detail)
++    })).await;
++    assert_eq!(seen.accepted, Some(false), "{OVERLAP}");
++    assert!(matches!(only_tool(&detail).state, ToolCallState::NotStarted { .. }), "{OVERLAP}: {:?}", detail.tool_calls);
++    assert!(detail.run.trace_gap.is_none(), "{OVERLAP}");
++}
++
++#[tokio::test]
++async fn an_edit_cannot_use_a_successful_nonread_control_step_as_its_read_identity() {
++    let (before, after, detail, dispatched) = run_configured("wire-nonread-edit", 1, true, |fx| Box::pin(async move {
++        let listing = fx.workspace.join("measurement-list");
++        std::fs::create_dir(&listing).unwrap();
++        std::fs::write(listing.join("DURIO_WORKSPACE_MARKER"), []).unwrap();
++        let marker = fx.workspace.join("durio-marker.txt");
++        let before = std::fs::read_to_string(&marker);
++        let accepted = fx.start(&format!("durio-fake:edit-conflict durio-measurement-mode=nonread-edit durio-measurement-list={}", listing.display()));
++        let detail = finished(fx, &accepted.id).await;
++        let after = std::fs::read_to_string(&marker);
++        let dispatched: Vec<_> = unpoisoned(&fx.manager.measurement_file_executions).iter()
++            .filter(|event| event.key.0 == accepted.id && event.outcome.is_none()).map(|event| event.step).collect();
++        snapshot(fx, "wire-nonread-edit", &[&accepted.id], serde_json::json!({
++            "wire_scope": "synthetic successful non-Read nonlast step on actual control socket; not Pi-natural",
++            "disk_before": format!("{before:?}"), "disk_after": format!("{after:?}"), "actual_dispatch_steps": dispatched,
++            "records": format!("{:?}", fx.manager.tool_call_records(&only_tool(&detail).id)),
++        }));
++        (before, after, detail, dispatched)
++    })).await;
++    assert_eq!(before.unwrap(), "DURIO_WORKSPACE_MARKER\n", "{NONREAD}");
++    assert_eq!(after.unwrap(), "DURIO_WORKSPACE_MARKER\n", "{NONREAD}");
++    assert!(matches!(only_tool(&detail).state, ToolCallState::NotStarted { .. }), "{NONREAD}: {:?}", detail.tool_calls);
++    assert_eq!(dispatched, [Some((0, false))], "{NONREAD}");
++}
++
++#[tokio::test]
++async fn a_real_fifo_read_result_waits_at_the_requested_pause_before_any_next_model_request() {
++    let (pause, requests, ended) = run("F3-pause-result", |fx| Box::pin(async move {
++        let fifo = fx.workspace.join("durio-fifo");
++        fx.measurement_controls.fifo("last-read", &fifo, "DURIO_FIFO_CONTENT\n");
++        let accepted = fx.start("durio-fake:fifo-read");
++        fx.measurement_controls.reader("last-read").await;
++        let pause_id = super::pause::pausing(fx.pause(&accepted.id));
++        fx.measurement_controls.release_fifo("last-read").unwrap();
++        command_ended(fx, &accepted.id).await;
++        let mut boundary = None;
++        for _ in 0..400 {
++            let pause = fx.pause_now(&accepted.id);
++            let requests = fx.upstream.captured().await.len();
++            let detail = fx.manager.run_detail(&accepted.id).unwrap().unwrap();
++            if matches!(pause, Some(RunPause::Paused { .. })) || requests > 1
++                || !matches!(detail.run.status, RunStatus::Accepted | RunStatus::Running) {
++                boundary = Some((pause, requests, detail));
++                break;
++            }
++            tokio::time::sleep(Duration::from_millis(25)).await;
++        }
++        let (pause, requests, ended) = boundary.expect("measurement_61_fixture_invalid: neither actual Paused nor actual next request arrived");
++        snapshot(fx, "F3-pause-result", &[&accepted.id], serde_json::json!({"pause_at_boundary": pause, "requests_before_resume": requests}));
++        let _ = fx.resume(&accepted.id, &pause_id);
++        finished(fx, &accepted.id).await;
++        (pause, requests, ended)
++    })).await;
++    assert!(matches!(pause, Some(RunPause::Paused { .. })), "{PAUSE}");
++    assert_eq!(requests, 1, "{PAUSE}");
++    assert!(matches!(only_tool(&ended).state, ToolCallState::Exited { exit_code: 0, .. }), "{PAUSE}");
++}
++
++#[tokio::test]
++async fn ending_one_real_edit_run_while_both_wait_for_their_next_step_preserves_the_other() {
++    let (ended, other) = run_configured("F4-two-edit-runs", 2, true, |fx| Box::pin(async move {
++        let first = fx.start("durio-fake:edit-unmatched durio-measurement-mode=hold-next");
++        let second = fx.start("durio-fake:edit-unmatched durio-measurement-mode=hold-next");
++        for id in [&first.id, &second.id] {
++            fx.measurement_controls.until_journal(id, |journal| journal["held"].as_array().is_some_and(|frames| frames.iter()
++                .any(|frame| frame["event"]["type"] == "fileOpRequested" && frame["event"]["step"] == 1))).await;
++        }
++        // Each held raw step1 proves Pi received its own real step0 output. No seq/frame is changed.
++        fx.manager.stop_run(&first.id).unwrap();
++        let ended = finished(fx, &first.id).await;
++        let other = fx.manager.run_detail(&second.id).unwrap().unwrap();
++        snapshot(fx, "F4-two-edit-runs", &[&first.id, &second.id], serde_json::json!({
++            "first_after_product_stop": ended, "second_still_live": other,
++            "real_first_read_records": format!("{:?}", fx.manager.tool_call_records(&only_tool(&ended).id)),
++            "real_second_read_records": format!("{:?}", fx.manager.tool_call_records(&only_tool(&other).id)),
++        }));
++        fx.measurement_controls.signal("release-all").unwrap();
++        for id in [&first.id, &second.id] {
++            fx.measurement_controls.until_journal(id, |journal| journal["released"] == true && journal["held"].as_array().is_some_and(Vec::is_empty)).await;
++        }
++        finished(fx, &second.id).await;
++        (ended, other)
++    })).await;
++    assert!(matches!(ended.run.status, RunStatus::Aborted { .. }), "{ISOLATION}");
++    assert!(matches!(only_tool(&ended).state, ToolCallState::NotStarted { .. }), "{ISOLATION}: {:?}", ended.tool_calls);
++    assert!(matches!(other.run.status, RunStatus::Running), "{ISOLATION}");
++    assert!(matches!(only_tool(&other).state, ToolCallState::Running), "{ISOLATION}: {:?}", other.tool_calls);
++}
++
++#[tokio::test]
++async fn a_real_paused_nonlast_edit_read_ending_after_stop_notifies_its_originating_run() {
++    let (run_id, notices, detail) = run("F5-halted-edit-result", |fx| Box::pin(async move {
++        let marker = fx.workspace.join("durio-marker.txt");
++        std::fs::remove_file(&marker).unwrap();
++        fx.measurement_controls.fifo("nonlast-read", &marker, "DURIO_WORKSPACE_MARKER\n");
++        let accepted = fx.start("durio-fake:edit-unmatched");
++        fx.measurement_controls.reader("nonlast-read").await;
++        let _pause = super::pause::pausing(fx.pause(&accepted.id));
++        fx.measurement_controls.release_fifo("nonlast-read").unwrap();
++        command_ended(fx, &accepted.id).await;
++        fx.until_paused(&accepted.id).await;
++        let cursor = unpoisoned(&fx.events).len();
++        fx.manager.stop_run(&accepted.id).unwrap();
++        let mut observed = false;
++        for _ in 0..400 {
++            if unpoisoned(&fx.manager.measurement_result_ends).iter().any(|key| key.0 == accepted.id) { observed = true; break; }
++            tokio::time::sleep(Duration::from_millis(25)).await;
++        }
++        if !observed { panic!("measurement_61_fixture_invalid: real stopped nonlast result never completed its ending callback"); }
++        let detail = finished(fx, &accepted.id).await;
++        let notices: Vec<_> = unpoisoned(&fx.events)[cursor..].iter().filter_map(|event| match event {
++            UiEvent::RunChanged(changed) => Some(changed.run_id.clone()), _ => None,
++        }).collect();
++        snapshot(fx, "F5-halted-edit-result", &[&accepted.id], serde_json::json!({
++            "run_changed_after_stop": notices, "real_nonlast_ending_callback_seen": observed,
++            "records": format!("{:?}", fx.manager.tool_call_records(&only_tool(&detail).id)),
++        }));
++        (accepted.id, notices, detail)
++    })).await;
++    assert!(!notices.is_empty() && notices.iter().all(|id| id == &run_id), "{NOTIFY}: {notices:?}");
++    assert!(matches!(only_tool(&detail).state, ToolCallState::NotStarted { .. }), "{NOTIFY}");
++}
++
++/// rm56/rm57 only: actual compilation is expected to reject the non-exhaustive match.
++/// A compiler failure is INVALID, never a killed mutant. This baseline is merely a total entry.
++#[tokio::test]
++async fn the_first_real_file_request_has_a_total_control_dispatch_decision() {
++    let detail = run("wire-total-decision", |fx| Box::pin(async move {
++        let accepted = fx.start("durio-fake:read-path durio-path=durio-marker.txt");
++        let detail = finished(fx, &accepted.id).await;
++        snapshot(fx, "wire-total-decision", &[&accepted.id], serde_json::json!({"compiler_controls_only": true}));
++        detail
++    })).await;
++    assert_eq!(detail.run.status, RunStatus::Completed, "61 first file control decision is total");
++}
+--- a/apps/desktop/src-tauri/src/run_manager/tests/measurement_file_remaining.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/measurement_file_remaining.rs
+@@ -0,0 +1,137 @@
++//! Measurement-only candidates. Every stimulus is a real Manager -> Gateway -> Pi request.
++//! The receive barrier observes consumption, never inserts proposals or returns Provider results.
++
++use durio_protocol::app::{BufferGateEvent, GateChoice};
++
++use super::*;
++use super::measurement_file_resources::run;
++use crate::run_manager::MeasurementReceive;
++
++const GATE_RUN: &str = "61 F2 buffer gate belongs to its originating Run before overwrite";
++const FIRST: &str = "61 wire first real file step is accepted as new work";
++const SECOND: &str = "61 wire real second edit step is accepted after its first result";
++const OUTPUT: &str = "61 wire Pi receives the recorded output of its actual read";
++async fn consumed(fx: &Fx, run_id: &str, step: u32) -> MeasurementReceive {
++    for _ in 0..400 {
++        let found = unpoisoned(&fx.manager.measurement_receives).iter()
++            .find(|seen| seen.key.0 == run_id && seen.step == Some(step)).cloned();
++        if let Some(found) = found {
++            return found;
++        }
++        tokio::time::sleep(Duration::from_millis(25)).await;
++    }
++    panic!("measurement_61_fixture_invalid: actual receive_tool consumption barrier was not reached");
++}
++
++async fn asked_or_ended(fx: &Fx, run_id: &str) -> Option<durio_protocol::app::BufferGateRequest> {
++    for _ in 0..400 {
++        let asked = unpoisoned(&fx.events).iter().find_map(|event| match event {
++            UiEvent::BufferGate(BufferGateEvent::Asked { request }) => Some(request.clone()),
++            _ => None,
++        });
++        if asked.is_some() {
++            return asked;
++        }
++        let detail = fx.manager.run_detail(run_id).unwrap().unwrap();
++        if !matches!(detail.run.status, RunStatus::Accepted | RunStatus::Running) {
++            return None;
++        }
++        tokio::time::sleep(Duration::from_millis(25)).await;
++    }
++    panic!("measurement_61_fixture_invalid: neither an actual buffer gate nor a terminal Run arrived");
++}
++
++fn snapshot(fx: &Fx, case: &str, run_id: &str, facts: serde_json::Value) {
++    let detail = fx.manager.run_detail(run_id).unwrap().unwrap();
++    let frames: Vec<_> = unpoisoned(&fx.frames).iter().filter(|frame| matches!(
++        frame, GatewayFrame::RunEvent { run_id: id, .. } if id == run_id
++    )).cloned().collect();
++    println!("measurement_61_business_snapshot: {}", serde_json::json!({
++        "case": case, "run": detail.run, "tool_calls": detail.tool_calls,
++        "file_request_frames": frames, "facts": facts,
++    }));
++}
++
++#[tokio::test]
++async fn a_real_pi_dirty_buffer_gate_keeps_its_originating_run_identity() {
++    let (run_id, asked, target, before, busy, detail, after) = run("F2-choice", |fx| Box::pin(async move {
++        let target = fx.leave_draft("durio-marker.txt", "MY_UNSAVED_TEXT\n");
++        let accepted = fx.start("durio-fake:gated-write");
++        let asked = asked_or_ended(fx, &accepted.id).await;
++        let before = std::fs::read_to_string(&target);
++        let busy = fx.manager.busy_files(&fx.workspace_id);
++        if let Some(request) = &asked {
++            // Use the actual id even when the mutated request associates it with the wrong Run.
++            fx.buffers.answer(&request.id, GateChoice::WriteFirst)
++                .expect("measurement_61_fixture_invalid: actual gate must release through Buffers::answer");
++        }
++        let detail = fx.finished(&accepted.id).await;
++        let after = std::fs::read_to_string(&target);
++        snapshot(fx, "F2-choice", &accepted.id, serde_json::json!({
++            "asked": asked, "disk_before_choice": format!("{before:?}"), "busy": busy,
++            "disk_after": format!("{after:?}"),
++        }));
++        (accepted.id, asked, target, before, busy, detail, after)
++    })).await;
++
++    assert_eq!(asked.as_ref().and_then(|request| request.run_id.as_deref()), Some(run_id.as_str()), "{GATE_RUN}");
++    assert_eq!(asked.unwrap().files[0].target, target, "{GATE_RUN}");
++    assert_eq!(before.unwrap(), "DURIO_WORKSPACE_MARKER\n", "{GATE_RUN}");
++    assert_eq!(busy, ["durio-marker.txt"], "{GATE_RUN}");
++    assert_eq!(after.unwrap(), "WRITTEN_BY_DURIO\n", "{GATE_RUN}");
++    assert_eq!(detail.run.output.as_deref(), Some("SYNTHETIC_GATED_WRITE_DONE"), "{GATE_RUN}");
++}
++
++#[tokio::test]
++async fn the_first_real_pi_file_step_is_consumed_as_new_work_before_stopping() {
++    let (seen, registered) = run("wire-first", |fx| Box::pin(async move {
++        let marker = fx.workspace.join("durio-marker.txt");
++        let accepted = fx.start(&format!("durio-fake:read-path durio-path={}", marker.display()));
++        let seen = consumed(fx, &accepted.id, 0).await;
++        // A genuine accepted read ends naturally. Rejection is a concrete consumed decision, not an elapsed wait.
++        if seen.accepted == Some(true) {
++            fx.finished(&accepted.id).await;
++        }
++        let detail = fx.manager.run_detail(&accepted.id).unwrap().unwrap();
++        let registered = detail.tool_calls.iter().any(|tool| tool.provider_call_id == seen.key.1);
++        snapshot(fx, "wire-first", &accepted.id, serde_json::json!({"consumed": format!("{seen:?}"), "tool_registered": registered}));
++        (seen, registered)
++    })).await;
++
++    assert_eq!(seen.accepted, Some(true), "{FIRST}");
++    assert!(registered, "{FIRST}");
++}
++
++#[tokio::test]
++async fn the_real_pi_second_edit_step_is_consumed_before_stopping() {
++    let seen = run("wire-second", |fx| Box::pin(async move {
++        let accepted = fx.start("durio-fake:edit-unmatched");
++        let seen = consumed(fx, &accepted.id, 1).await;
++        snapshot(fx, "wire-second", &accepted.id, serde_json::json!({
++            "consumed": format!("{seen:?}"),
++            "step0_records": format!("{:?}", fx.manager.run_detail(&accepted.id).unwrap().unwrap().tool_calls.iter().map(|tool| fx.manager.tool_call_records(&tool.id)).collect::<Vec<_>>()),
++        }));
++        // Both baseline and mutant now go through normal stop/shutdown. An ignored second step never
++        // has to produce a fake reply or complete a wait; the actual consumer decision above is frozen.
++        seen
++    })).await;
++
++    assert_eq!(seen.accepted, Some(true), "{SECOND}");
++}
++
++#[tokio::test]
++async fn a_real_pi_read_fetches_its_recorded_output_over_the_gateway_socket() {
++    let (detail, requests) = run("wire-output", |fx| Box::pin(async move {
++        let marker = fx.workspace.join("durio-marker.txt");
++        let accepted = fx.start(&format!("durio-fake:read-path durio-path={}", marker.display()));
++        let detail = fx.finished(&accepted.id).await;
++        let requests = fx.upstream.captured().await.len();
++        snapshot(fx, "wire-output", &accepted.id, serde_json::json!({"upstream_requests": requests,
++            "actual_tool_records": format!("{:?}", detail.tool_calls.iter().map(|tool| fx.manager.tool_call_records(&tool.id)).collect::<Vec<_>>())}));
++        (detail, requests)
++    })).await;
++
++    assert_eq!(detail.run.status, RunStatus::Completed, "{OUTPUT}");
++    assert!(detail.run.output.as_deref().unwrap_or_default().contains("DURIO_WORKSPACE_MARKER"), "{OUTPUT}: {:?}", detail.run);
++    assert_eq!(requests, 2, "{OUTPUT}");
++}
+--- a/apps/desktop/src-tauri/src/run_manager/tests/measurement_file_resources.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/measurement_file_resources.rs
+@@ -0,0 +1,381 @@
++//! 61 remaining measurement-only：冻结真实 edit 事实，完整 Fx shutdown／资源 proof 后才断言。
++//! 只观察本次 owned Child／真实 outcome 身份；不发信号、不重写业务状态、不延长 Child 所有权。
++
++use std::future::Future;
++use std::path::Path;
++use std::pin::Pin;
++use std::sync::{Arc, Mutex};
++use std::time::Duration;
++
++use durio_platform::{Platform, RunningProcess};
++use durio_protocol::app::{AttemptState, RunStatus};
++use durio_protocol::supervisor::{ExecExit, ProcessCollection};
++use futures_util::FutureExt;
++
++use super::Fx;
++use crate::run_manager::MeasurementFileExecution;
++use crate::shared::unpoisoned;
++use crate::store::CoreStore;
++use crate::supervisor::ExecOutcome;
++
++fn observe_owned(pid: u32) -> Result<RunningProcess, String> {
++    if pid == 0 {
++        return Err("owned Child has nonpositive PID".into());
++    }
++    durio_platform::current()
++        .running_process(pid)
++        .map_err(|error| error.to_string())?
++        .ok_or_else(|| format!("owned Child PID {pid} has no initial running identity"))
++}
++
++fn process_snapshot(process: &RunningProcess) -> serde_json::Value {
++    serde_json::json!({
++        "pid": process.identity.pid,
++        "started_micros": process.identity.started_micros,
++        "group": process.group,
++    })
++}
++
++fn ended_process(pid: u32, started_micros: u64) -> Result<(), String> {
++    if pid == 0 || started_micros == 0 {
++        return Err("owned process lacks a positive PID/start identity".into());
++    }
++    match durio_platform::current().running_process(pid) {
++        Ok(None) => Ok(()),
++        Ok(Some(process)) => Err(format!(
++            "owned PID still running or conservatively reused: expected {pid}/{started_micros}, observed {process:?}"
++        )),
++        Err(error) => Err(format!("cannot observe owned PID {pid}: {error}")),
++    }
++}
++
++fn ended_owned(
++    role: &str,
++    pid: u32,
++    observed: &Result<RunningProcess, String>,
++) -> Result<serde_json::Value, String> {
++    let process = observed.as_ref().map_err(Clone::clone)?;
++    if process.identity.pid != pid || process.group == 0 {
++        return Err(format!("{role} owned Child identity differs: {pid}, {process:?}"));
++    }
++    ended_process(pid, process.identity.started_micros)?;
++    Ok(serde_json::json!({"role": role, "initial": process_snapshot(process), "ended": true}))
++}
++
++fn registered_fakes(area: &Path) -> Result<Vec<(u32, Option<RunningProcess>)>, String> {
++    let entries = match std::fs::read_dir(area.join("test-fakes")) {
++        Ok(entries) => entries,
++        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
++        Err(error) => return Err(error.to_string()),
++    };
++    let mut observed = Vec::new();
++    for entry in entries {
++        let entry = entry.map_err(|error| error.to_string())?;
++        let pid = entry
++            .file_name()
++            .to_str()
++            .and_then(|name| name.parse::<u32>().ok())
++            .filter(|pid| *pid > 0)
++            .ok_or("registry contains a nonpositive or invalid PID")?;
++        let process = durio_platform::current()
++            .running_process(pid)
++            .map_err(|error| error.to_string())?;
++        // 只读本次合成 data 的登记；这些 PID 永不传给信号或清理入口。
++        observed.push((pid, process));
++    }
++    observed.sort_by_key(|(pid, _)| *pid);
++    Ok(observed)
++}
++
++fn ended_registered_fakes(
++    before: &[(u32, Option<RunningProcess>)],
++    after: &[(u32, Option<RunningProcess>)],
++) -> Result<serde_json::Value, String> {
++    let mut identities = Vec::new();
++    for (pid, process) in before {
++        let process = process.as_ref().ok_or_else(|| format!("registered fake PID {pid} lacks initial identity"))?;
++        if process.identity.pid != *pid {
++            return Err(format!("registered fake PID identity differs: {pid}, {process:?}"));
++        }
++        ended_process(*pid, process.identity.started_micros)?;
++        identities.push(process_snapshot(process));
++    }
++    for (pid, process) in after {
++        if !before.iter().any(|(known, _)| known == pid) || process.is_some() {
++            return Err(format!("unknown, live or reused registered fake after Fx shutdown: {pid}, {process:?}"));
++        }
++    }
++    Ok(serde_json::json!({"initial_identities": identities, "after_positive_pids": after.iter().map(|(pid, _)| pid).collect::<Vec<_>>(), "none_running": true}))
++}
++
++fn finished_executions(
++    events: &[MeasurementFileExecution],
++    supervisor_pids: &[u32],
++) -> Result<Vec<serde_json::Value>, String> {
++    if events.len() % 2 != 0 {
++        return Err(format!("missing dispatched/finished file outcome pair: {events:?}"));
++    }
++    let mut leaders = Vec::new();
++    let mut pending: Vec<&MeasurementFileExecution> = Vec::new();
++    for finished in events {
++        if finished.outcome.is_none() {
++            pending.push(finished);
++            continue;
++        }
++        let matching: Vec<_> = pending.iter().enumerate().filter(|(_, sent)|
++            sent.key == finished.key && sent.tool_call_id == finished.tool_call_id
++                && sent.step == finished.step && sent.command == finished.command
++                && sent.supervisor_pid == finished.supervisor_pid).map(|(index, _)| index).collect();
++        if matching.len() != 1 {
++            return Err(format!("missing or ambiguous dispatch/outcome identity: {finished:?}"));
++        }
++        let sent = pending.remove(matching[0]);
++        if sent.step.is_none() || sent.supervisor_pid == 0 || !supervisor_pids.contains(&sent.supervisor_pid) {
++            return Err(format!("file outcome lacks its owned Supervisor: {sent:?}"));
++        }
++        match &finished.outcome {
++            Some(ExecOutcome::Finished {
++                exit: Some(ExecExit::Code { .. }),
++                collection: ProcessCollection::Collected { forced: false },
++                process: Some(process),
++                ..
++            }) if process.leader > 0 => {
++                let started_micros = process.started_micros.ok_or("file command lacks actual process start identity")?;
++                ended_process(process.leader, started_micros)?;
++                leaders.push(serde_json::json!({"pid": process.leader, "started_micros": started_micros, "ended": true}));
++            }
++            other => return Err(format!("file command did not finish naturally and collect: {other:?}")),
++        }
++    }
++    if !pending.is_empty() {
++        return Err(format!("uncollected real dispatch identities: {pending:?}"));
++    }
++    Ok(leaders)
++}
++
++fn settled_store(
++    store: &Arc<Mutex<CoreStore>>,
++    workspace_id: &str,
++    expected_runs: usize,
++) -> Result<serde_json::Value, String> {
++    let store = store.lock().map_err(|_| "store lock poisoned")?;
++    let mut runs = Vec::new();
++    let mut tools = Vec::new();
++    let mut attempts = 0;
++    for run in store.runs().map_err(|error| error.to_string())? {
++        if matches!(&run.status, RunStatus::Accepted | RunStatus::Running) {
++            return Err(format!("accepted Run still active after Fx shutdown: {}", run.id));
++        }
++        let detail = store
++            .run_detail(&run.id)
++            .map_err(|error| error.to_string())?
++            .ok_or_else(|| format!("run disappeared: {}", run.id))?;
++        for attempt in detail.model_requests.iter().flat_map(|request| &request.attempts) {
++            if attempt.state == AttemptState::InFlight {
++                return Err(format!("actual Attempt still in flight: {}", run.id));
++            }
++            attempts += 1;
++        }
++        // ToolCall 的终态是独立业务事实；r32/r33/r34 留下 Running 不跳过后置业务断言。
++        tools.extend(detail.tool_calls.iter().map(|tool| {
++            serde_json::json!({"id": tool.id, "state": tool.state, "supervisor_pid": tool.supervisor_pid})
++        }));
++        runs.push(serde_json::json!({"id": run.id, "status": run.status}));
++    }
++    if runs.len() != expected_runs {
++        return Err(format!("61 remaining expected {expected_runs} accepted Runs; observed {}", runs.len()));
++    }
++    if !store.terminals(workspace_id).map_err(|error| error.to_string())?.is_empty()
++        || !store.unended_terminal_leaders_for_test().is_empty()
++    {
++        return Err("61 remaining unexpectedly created a Terminal".into());
++    }
++    Ok(serde_json::json!({"runs": runs, "tools_business_snapshot": tools, "attempts": attempts}))
++}
++
++fn empty_exec_tmp(exec_area: &Path) -> Result<(), String> {
++    match std::fs::read_dir(exec_area.join("tmp")) {
++        Ok(mut entries) => match entries.next() {
++            None => Ok(()),
++            Some(Ok(entry)) => Err(format!("supervisor run tmp remains after normal channel collection: {}", entry.path().display())),
++            Some(Err(error)) => Err(error.to_string()),
++        },
++        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
++        Err(error) => Err(error.to_string()),
++    }
++}
++
++/// All requests come from this Fx's actual event sink. Already answered/withdrawn requests may refuse
++/// a second answer; the independent pending count below determines whether release completed.
++async fn release_normal_controls(fx: &Fx) -> serde_json::Value {
++    let asked: Vec<_> = unpoisoned(&fx.events)
++        .iter()
++        .filter_map(|event| match event {
++            super::UiEvent::BufferGate(durio_protocol::app::BufferGateEvent::Asked { request }) => {
++                Some(request.id.clone())
++            }
++            _ => None,
++        })
++        .collect();
++    let answers: Vec<_> = asked.iter().map(|id| {
++        let answer = fx.buffers.answer(id, durio_protocol::app::GateChoice::WriteFirst);
++        serde_json::json!({"id": id, "answer": format!("{answer:?}")})
++    }).collect();
++    let active: Vec<_> = fx.store.lock().unwrap().runs().unwrap().into_iter()
++        .filter(|run| matches!(run.status, RunStatus::Accepted | RunStatus::Running))
++        .map(|run| run.id).collect();
++    let stops: Vec<_> = active.iter().map(|id| {
++        let answer = fx.manager.stop_run(id);
++        serde_json::json!({"run_id": id, "answer": format!("{answer:?}")})
++    }).collect();
++    for _ in 0..400 {
++        let active = fx.store.lock().unwrap().runs().unwrap().into_iter()
++            .any(|run| matches!(run.status, RunStatus::Accepted | RunStatus::Running));
++        let executing = unpoisoned(&fx.manager.gate.tools).values().any(|tool| tool.exec.is_some());
++        if !active && !executing && unpoisoned(&fx.manager.unsettled).is_empty()
++            && fx.buffers.measurement_pending() == 0
++        {
++            return serde_json::json!({"complete": true, "buffer_answers": answers, "normal_stop_requests": stops});
++        }
++        tokio::time::sleep(Duration::from_millis(25)).await;
++    }
++    serde_json::json!({"complete": false, "buffer_answers": answers, "normal_stop_requests": stops,
++        "reason": "normal release did not settle; deadline is INVALID, never K"})
++}
++
++fn fx_release_invalid(release: &serde_json::Value) -> bool {
++    release.get("complete").and_then(serde_json::Value::as_bool) != Some(true)
++}
++
++async fn natural_commands_ended(fx: &Fx) -> bool {
++    for _ in 0..400 {
++        let settled = {
++            let events = unpoisoned(&fx.manager.measurement_file_executions);
++            events.iter().filter(|event| event.outcome.is_none()).count()
++                == events.iter().filter(|event| event.outcome.is_some()).count()
++        };
++        if settled { return true; }
++        tokio::time::sleep(Duration::from_millis(25)).await;
++    }
++    false
++}
++
++pub(super) async fn run<T>(
++    case: &str,
++    body: impl for<'a> FnOnce(&'a Fx) -> Pin<Box<dyn Future<Output = T> + 'a>>,
++) -> T {
++    run_configured(case, 1, false, body).await
++}
++
++pub(super) async fn run_configured<T>(
++    case: &str,
++    expected_runs: usize,
++    wire: bool,
++    body: impl for<'a> FnOnce(&'a Fx) -> Pin<Box<dyn Future<Output = T> + 'a>>,
++) -> T {
++    let mut fx = if wire {
++        super::fx_with(super::Model::Fake, |area| {
++            let root = area.root().join("measurement-wire");
++            let mut launch = super::GatewayLaunch::development(area);
++            let entry = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packages/gateway/src/measurementMain.ts");
++            launch.args[0] = entry.into_os_string();
++            launch.args.push(root.into_os_string());
++            launch
++        }).await
++    } else { super::fx().await };
++    fx.extra_cleanup = false;
++    let gateway_pid = fx.gateway_pid();
++    let gateway_identity = observe_owned(gateway_pid);
++    let upstream_pid = fx.upstream.owned_pid();
++    let upstream_identity = upstream_pid.ok_or_else(|| "owned fake upstream lost its PID".to_owned()).and_then(observe_owned);
++    // 只延长合成目录、只读 store 与观察 Vec，不延长任何 Child／Manager／Hub。
++    let audit_data = std::mem::replace(&mut fx._data, tempfile::tempdir().unwrap());
++    let audit_exec = std::mem::replace(&mut fx.exec_area, tempfile::tempdir().unwrap());
++    let store = fx.store.clone();
++    let workspace_id = fx.workspace_id.clone();
++    let supervisor_processes = fx.manager.supervisors.test_processes();
++    let executions = fx.manager.measurement_file_executions.clone();
++    let registered_before = registered_fakes(audit_data.path());
++    let observed = std::panic::AssertUnwindSafe(body(&fx)).catch_unwind().await;
++    // The same release runs after body success and panic. Natural FIFO EOF and each independent
++    // original-sequence lane flush precede normal product stop/shutdown and all business assertions.
++    let fixture_controls = fx.measurement_controls.release(wire).await;
++    let natural_commands_ended_before_stop = natural_commands_ended(&fx).await;
++    let release = release_normal_controls(&fx).await;
++    let active_exec_before_drop = unpoisoned(&fx.manager.gate.tools)
++        .values()
++        .filter(|tool| tool.exec.is_some())
++        .count();
++    let unsettled_before_drop = unpoisoned(&fx.manager.unsettled).len();
++    fx.shutdown().await;
++    // 正常 owned Child shutdown 已发起；只读等待异步收束，不请求 stop、不发送信号。
++    let mut proof = Err("resource audit did not run".to_owned());
++    for _ in 0..320 {
++        proof = (|| -> Result<serde_json::Value, String> {
++            if fixture_controls["complete"] != true || !natural_commands_ended_before_stop || fx_release_invalid(&release) || active_exec_before_drop != 0 || unsettled_before_drop != 0 {
++                return Err(format!("61 normal release incomplete ({release}), active execs={active_exec_before_drop} unsettled={unsettled_before_drop}"));
++            }
++            let store_snapshot = settled_store(&store, &workspace_id, expected_runs)?;
++            let supervisors = unpoisoned(&supervisor_processes).clone();
++            if supervisors.is_empty() {
++                return Err("no actual owned Supervisor identity was observed".into());
++            }
++            let mut supervisor_identities = Vec::new();
++            for identity in &supervisors {
++                let process = identity.as_ref().map_err(Clone::clone)?;
++                supervisor_identities.push(ended_owned("Supervisor", process.identity.pid, identity)?);
++            }
++            let pids = supervisors.iter().map(|identity|
++                identity.as_ref().map(|process| process.identity.pid).map_err(Clone::clone)
++            ).collect::<Result<Vec<_>, String>>()?;
++            let events = unpoisoned(&executions).clone();
++            let leaders = finished_executions(&events, &pids)?;
++            let gateway = ended_owned("Gateway", gateway_pid, &gateway_identity)?;
++            let upstream = ended_owned("FakeUpstream", upstream_pid.ok_or("owned fake upstream lost its PID")?, &upstream_identity)?;
++            empty_exec_tmp(audit_exec.path())?;
++            let before = registered_before.as_ref().map_err(Clone::clone)?;
++            let after = registered_fakes(audit_data.path())?;
++            let registered = ended_registered_fakes(before, &after)?;
++            Ok(serde_json::json!({
++                "case": case,
++                "expected_runs": expected_runs,
++                "natural_fixture_controls": fixture_controls,
++                "natural_commands_ended_before_stop": natural_commands_ended_before_stop,
++                "normal_release": release,
++                "buffer_gates_released": true,
++                "after_fx_shutdown": true,
++                "all_runs_terminal": true,
++                "no_inflight_attempts": true,
++                "all_dispatched_file_commands_naturally_collected": true,
++                "owned_supervisor_identities_ended": supervisor_identities,
++                "file_process_identities_ended": leaders,
++                "gateway_identity_ended": gateway,
++                "upstream_identity_ended": upstream,
++                "supervisor_tmp_empty": true,
++                "no_terminals": true,
++                "registered_fakes": registered,
++                "extra_pid_cleanup": false,
++                "resource_snapshot": store_snapshot,
++                "actual_execution_events": format!("{events:?}"),
++            }))
++        })();
++        if proof.is_ok() {
++            break;
++        }
++        tokio::time::sleep(Duration::from_millis(25)).await;
++    }
++    match &proof {
++        Ok(snapshot) => println!("measurement_61_fixture_complete: {snapshot}"),
++        Err(error) => println!("measurement_61_fixture_invalid: {error}"),
++    }
++    drop(store);
++    drop(audit_exec);
++    drop(audit_data);
++    match observed {
++        Err(panic) => std::panic::resume_unwind(panic),
++        Ok(value) => match proof {
++            Ok(_) => value,
++            Err(error) => panic!("measurement_61_fixture_invalid: {error}"),
++        },
++    }
++}
+--- a/packages/gateway/src/measurementMain.ts
++++ b/packages/gateway/src/measurementMain.ts
+@@ -0,0 +1,27 @@
++// Measurement-only Gateway entry. Pi and the authenticated control socket are unchanged.
++// The explicit input marker enables a protocol robustness peer or a FIFO frame lane.
++import { ENV_TOKEN, type Capabilities } from '@durio/protocol';
++import { readControlConfig, runControlChannel } from './control.ts';
++import { createPiRuns, piSdkProvider } from './piRuns.ts';
++import { measurementWire } from './measurementWire.ts';
++
++const config = readControlConfig(process.env);
++delete process.env[ENV_TOKEN];
++const capabilities: Capabilities = { agentProviders: [piSdkProvider()] };
++const runs = createPiRuns({
++  home: process.env.HOME ?? process.cwd(),
++  host: { socketPath: config.socketPath, instanceId: config.instanceId },
++});
++const wire = measurementWire(process.argv[2]!);
++try {
++  const outcome = await runControlChannel(config, capabilities, {
++    onCommand: (command, send) => {
++      const mapped = wire.command(command, send);
++      runs.handle(mapped, (event) => wire.event(event, send));
++    },
++  });
++  console.log(`measurement control ended: ${outcome.kind}`);
++} finally {
++  wire.close();
++}
++process.exit();
+--- a/packages/gateway/src/measurementWire.ts
++++ b/packages/gateway/src/measurementWire.ts
+@@ -0,0 +1,125 @@
++// Measurement-only control socket peer. Malformed/replayed requests are explicitly synthetic;
++// Pi 1.4 Operations do not naturally produce these inputs. No host internals or replies are used.
++import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
++import { isAbsolute, join } from 'node:path';
++import type { GatewayFrame } from '@durio/protocol';
++import type { GatewayEvent, RunCommand, SendEvent } from './control.ts';
++
++type RunFrame = Extract<GatewayFrame, { type: 'runEvent' }>;
++type FileFrame = RunFrame & { event: Extract<RunFrame['event'], { type: 'fileOpRequested' }> };
++type Mode = 'repeat-first' | 'overlap' | 'nonread-edit' | 'hold-next';
++type Lane = {
++  runId: string; mode: Mode; listPath?: string;
++  originals: RunFrame[]; sent: RunFrame[]; synthetic: RunFrame[]; held: RunFrame[];
++  mappings: { wire: number; original: number }[]; shifted: number; lastOriginal: number;
++  first?: FileFrame; holding: boolean; released: boolean; injected: boolean;
++  incoming: RunCommand[]; send: SendEvent;
++};
++
++export function measurementWire(root: string) {
++  if (!root || !isAbsolute(root)) throw new Error('measurement directory must be absolute');
++  mkdirSync(root, { recursive: true, mode: 0o700 });
++  const lanes = new Map<string, Lane>();
++  let closed = false;
++  const save = (lane: Lane) => {
++    const { send: _send, ...journal } = lane;
++    const target = join(root, `${lane.runId}.json`);
++    writeFileSync(`${target}.new`, JSON.stringify(journal));
++    renameSync(`${target}.new`, target);
++  };
++  const transmit = (lane: Lane, original: RunFrame, synthetic = false) => {
++    const frame = { ...original, seq: synthetic ? lane.lastOriginal + lane.shifted : original.seq + lane.shifted };
++    lane.mappings.push({ wire: frame.seq, original: synthetic ? lane.lastOriginal : original.seq });
++    lane.sent.push(frame);
++    if (synthetic) lane.synthetic.push(frame);
++    lane.send(frame); // runControlChannel writes this exact JSON frame to its actual Unix socket.
++  };
++  const release = (lane: Lane) => {
++    lane.released = true;
++    lane.holding = false;
++    for (const frame of lane.held.splice(0)) transmit(lane, frame);
++    save(lane);
++  };
++  const inject = (lane: Lane) => {
++    if (!lane.first || lane.injected || !['repeat-first', 'overlap'].includes(lane.mode)) return;
++    lane.injected = true;
++    lane.shifted += 1;
++    const frame = structuredClone(lane.first);
++    if (lane.mode === 'overlap') {
++      frame.event.step = 1;
++      frame.event.last = true;
++      frame.event.op = { kind: 'abandon', detail: 'measurement explicit overlapping control request' };
++    }
++    transmit(lane, frame, true);
++    save(lane);
++  };
++  // Each lane is synchronous and independent. Holding one Run never awaits or blocks another Run.
++  const tick = () => {
++    if (closed) return;
++    for (const lane of lanes.values()) {
++      if (existsSync(join(root, `inject-${lane.runId}`))) inject(lane);
++      if (!lane.released && (existsSync(join(root, 'release-all')) || existsSync(join(root, `release-${lane.runId}`)))) release(lane);
++    }
++    const state = { closed: false, lanes: [...lanes.values()].map(({ runId, held, injected, released }) => ({ runId, held: held.length, injected, released })) };
++    writeFileSync(join(root, 'state.json.new'), JSON.stringify(state));
++    renameSync(join(root, 'state.json.new'), join(root, 'state.json'));
++  };
++  const timer = setInterval(tick, 10);
++  return {
++    command(command: RunCommand, send: SendEvent): RunCommand {
++      if (command.type === 'startRun') {
++        const matched = /(?:^|\s)durio-measurement-mode=(repeat-first|overlap|nonread-edit|hold-next)(?:\s|$)/.exec(command.input);
++        if (matched) {
++          if (!/^[a-zA-Z0-9-]+$/.test(command.runId)) throw new Error('invalid measurement Run identity');
++          const listPath = /(?:^|\s)durio-measurement-list=([^\s]+)/.exec(command.input)?.[1];
++          if (matched[1] === 'nonread-edit' && (!listPath || !isAbsolute(listPath))) throw new Error('missing synthetic list directory');
++          const lane: Lane = { runId: command.runId, mode: matched[1] as Mode, listPath,
++            originals: [], sent: [], synthetic: [], held: [], mappings: [], shifted: 0, lastOriginal: 0,
++            holding: false, released: false, injected: false, incoming: [], send };
++          lanes.set(command.runId, lane);
++          save(lane);
++        }
++        return command;
++      }
++      const lane = lanes.get(command.runId);
++      if (!lane) return command;
++      lane.incoming.push(structuredClone(command));
++      if (command.type === 'runEventsAcked') {
++        const original = lane.mappings.filter((entry) => entry.wire <= command.seq).at(-1)?.original ?? 0;
++        save(lane);
++        return { ...command, seq: original };
++      }
++      save(lane);
++      return command;
++    },
++    event(event: GatewayEvent, send: SendEvent) {
++      if (event.type !== 'runEvent') return send(event);
++      const lane = lanes.get(event.runId);
++      if (!lane) return send(event);
++      lane.originals.push(structuredClone(event));
++      lane.lastOriginal = event.seq;
++      if (event.event.type === 'fileOpRequested' && event.event.step === 0 && !lane.first) lane.first = structuredClone(event) as FileFrame;
++      if (lane.mode === 'hold-next' && !lane.released && (lane.holding || (event.event.type === 'fileOpRequested' && event.event.step > 0))) {
++        lane.holding = true;
++        lane.held.push(structuredClone(event));
++        save(lane);
++        return;
++      }
++      if (lane.mode === 'nonread-edit' && event.event.type === 'fileOpRequested' && event.event.step === 0) {
++        const changed = structuredClone(event) as FileFrame;
++        changed.event.op = { kind: 'list', path: lane.listPath! };
++        // Deliberately not a Read: this input probes the host protocol contract, not Pi's Operations.
++        lane.synthetic.push(structuredClone(changed));
++        transmit(lane, changed);
++      } else transmit(lane, event);
++      save(lane);
++    },
++    close() {
++      clearInterval(timer);
++      closed = true;
++      // A valid test requests release-all and waits for every lane before normal Gateway shutdown.
++      // close does not conceal a held frame: its count remains in the final journal.
++      writeFileSync(join(root, 'closed.json'), JSON.stringify({ closed: true, held: [...lanes.values()].reduce((n, lane) => n + lane.held.length, 0) }));
++    },
++  };
++}

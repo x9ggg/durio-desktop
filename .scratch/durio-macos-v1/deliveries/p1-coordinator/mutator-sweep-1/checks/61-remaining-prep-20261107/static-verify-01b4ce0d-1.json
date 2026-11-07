@@ -1,0 +1,43 @@
+{
+  "state": "STATIC_PASS_NOT_COMPILED_OR_RUN",
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "source_files_verified": 339,
+  "active_points": 19,
+  "retired_not_k": [
+    "r29"
+  ],
+  "single_point_forward_reverse_patch_checks": [
+    "rm52",
+    "rm53",
+    "rm54",
+    "rm55",
+    "rm56",
+    "rm57",
+    "rm88",
+    "rm89",
+    "r27",
+    "r28",
+    "r31",
+    "r35",
+    "r36",
+    "r37",
+    "r38",
+    "r39",
+    "r40",
+    "r41",
+    "r42"
+  ],
+  "same_parameter_plans": 49,
+  "exact_fqns": 11,
+  "runtime_reused_by_manifest_reference": true,
+  "fresh_full_runtime_scan": false,
+  "runtime_tree_copied": false,
+  "original_runtime_manifest_sha_verified": "e78822e9014e5cd484fdd31e72113e9aaa5c5dfb4f055d4dfcd839bc748e776d",
+  "limited_protocol_files_verified": 2,
+  "new_worker_links_verified": 3,
+  "regular_canonical_runner_paths_verified": true,
+  "native_test_processes_reused": true,
+  "global_fx_drop_preserved_local_extra_cleanup_false": true,
+  "no_rust_native_parser_fixture_guard_ps_or_shared_target_access": true,
+  "runtime_authorized": false
+}

@@ -1,0 +1,11 @@
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -1717,7 +1717,7 @@
+     fn receive_tool(self: &Arc<Self>, request: ToolRequest) {
+         let key = (request.run_id.clone(), request.call_id.clone());
+         let mut tools = unpoisoned(&self.gate.tools);
+-        let accepted = match request.file.as_ref().filter(|f| f.step > 0) {
++        let accepted = match request.file.as_ref().filter(|f| f.step > 1) {
+             None => match tools.entry(key) {
+                 std::collections::hash_map::Entry::Vacant(slot) => {
+                     slot.insert(ToolLife::default());

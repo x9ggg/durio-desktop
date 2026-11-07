@@ -1,0 +1,34 @@
+{
+  "state": "STATIC_CONTROLLER_METADATA_PASS_NOT_EXECUTED",
+  "source_pin": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "source_files_reused": 339,
+  "source_files_copied_or_edited": 0,
+  "source_static_report_reused": "/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/static-verify-01b4ce0d-1.json",
+  "old_source_archive_and49plans_preserved": true,
+  "old_metadata_preserved": true,
+  "new_exact_fqns": 11,
+  "new_same_parameter_plans": 49,
+  "fixed_semantic_scope_files": [
+    "wire-first",
+    "wire-second",
+    "wire-repeat-first",
+    "wire-total-decision",
+    "wire-output",
+    "wire-overlap",
+    "F2-choice",
+    "wire-nonread-edit",
+    "F4-two-edit-runs",
+    "F3-pause-result",
+    "F5-halted-edit-result"
+  ],
+  "dynamic_lease_raw_snapshot_sha_and_post_drift_audit_statically_wired": true,
+  "only_nonce_time_fields_ignored_for_semantic_comparison": [
+    "window_id",
+    "issued_at_utc",
+    "expires_at_utc"
+  ],
+  "regular_canonical_runner_paths": true,
+  "runtime_tree_copied_or_rewritten": false,
+  "rust_native_parser_fixture_guard_ps_shared_target_accessed": false,
+  "runtime_authorized": false
+}
