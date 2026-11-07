@@ -1748,6 +1748,9 @@ pub struct AttemptView {
     pub sent_at: Option<i64>,
     /// 宿主实际发送时使用的非秘密凭证观察版本。旧尝试或未发送时为空。
     pub credential_version: Option<String>,
+    /// 宿主登记发送时已提交的价格簿修订号。旧尝试或未发送时为空。
+    #[ts(type = "number | null")]
+    pub price_book_revision: Option<i64>,
     pub http_status: Option<u16>,
     #[ts(type = "number | null")]
     pub ended_at: Option<i64>,
@@ -2883,6 +2886,9 @@ pub struct PriceRule {
     pub note: String,
     #[ts(type = "number")]
     pub saved_at: i64,
+    /// 保存此版本时的价格簿修订号。旧版本为空。
+    #[ts(type = "number | null")]
+    pub price_book_revision: Option<i64>,
 }
 
 /// 一条汇率的一个版本：1 单位原币种 = `rate` 单位目标币种。来源为用户录入，只追加。
@@ -2899,6 +2905,9 @@ pub struct ExchangeRate {
     pub note: String,
     #[ts(type = "number")]
     pub saved_at: i64,
+    /// 保存此版本时的价格簿修订号。旧版本为空。
+    #[ts(type = "number | null")]
+    pub price_book_revision: Option<i64>,
 }
 
 /// 全部价格规则与汇率版本（按保存顺序）。

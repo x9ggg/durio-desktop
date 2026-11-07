@@ -84,6 +84,7 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   recordedAt: 1,
   sentAt: 1,
   credentialVersion: null,
+  priceBookRevision: null,
   httpStatus: 200,
   endedAt: 2,
   usage: { finalReport: null, snapshot: null, late: null },

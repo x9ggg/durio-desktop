@@ -13,7 +13,8 @@ export interface CostScope {
 }
 
 /** 换算到一个币种：有适用汇率时的金额，否则未知（两者都为 null）。 */
-export type Conversion = { to: string; rate: ExchangeRate; amount: number } | { to: string; rate: null; amount: null };
+export type Conversion =
+  { to: string; rate: ExchangeRate; amount: number } | { to: string; rate: null; amount: null; reason: string };
 
 export type AttemptCost =
   | { kind: 'unknown'; reason: string }
@@ -28,18 +29,38 @@ export type AttemptCost =
 
 const NOT_ZERO = '（不计为 0，不按订阅月费分摊）';
 const ESTIMATE = '参考费用（估算，非实际扣款）';
+const UNCONFIRMED = Symbol();
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
 /** 金额至多 8 位小数，去掉末尾的 0。 */
 const money = (amount: number) => amount.toFixed(8).replace(/\.?0+$/, '');
 
-/** 按时刻 `at` 生效的版本：生效时刻不晚于它的版本中，生效最晚的；同一时刻取版本号大的。 */
-function inEffect<T extends { effectiveAt: number; version: number }>(versions: T[], at: number): T | undefined {
-  return versions
-    .filter((v) => v.effectiveAt <= at)
+type PricingVersion = Pick<PriceRule, 'effectiveAt' | 'version' | 'savedAt' | 'priceBookRevision'>;
+type PricingSend = Pick<AttemptView, 'priceBookRevision'> & { sentAt: number };
+
+function couldApply(version: PricingVersion, send: PricingSend): boolean {
+  if (version.effectiveAt > send.sentAt) return false;
+  if (version.version === 1) return true; // 首版可填补历史缺口。
+  if (version.priceBookRevision === null) {
+    return send.priceBookRevision !== null || version.savedAt <= send.sentAt;
+  }
+  return send.priceBookRevision !== null && version.priceBookRevision <= send.priceBookRevision;
+}
+
+/** 在发送时已保存且生效的版本中，取生效最晚的。同一时刻生效时取版本号最大的。 */
+function inEffect<T extends PricingVersion>(
+  versions: T[],
+  send: PricingSend,
+  legacySaveClock: 'underLock' | 'beforeLock',
+): T | typeof UNCONFIRMED | undefined {
+  const version = versions
+    .filter((v) => couldApply(v, send))
     .sort((a, b) => a.effectiveAt - b.effectiveAt || a.version - b.version)
     .at(-1);
+  if (!version || version.version === 1 || send.priceBookRevision !== null) return version;
+  // 旧汇率在等待核心库锁前取时，旧价格则仅在同毫秒时无法确认先后。
+  return legacySaveClock === 'beforeLock' || version.savedAt === send.sentAt ? UNCONFIRMED : version;
 }
 
 export function attemptCost(attempt: AttemptView, scope: CostScope, book: PriceBook): AttemptCost {
@@ -49,8 +70,10 @@ export function attemptCost(attempt: AttemptView, scope: CostScope, book: PriceB
   const versions = book.rules.filter(
     (r) => r.serviceId === scope.serviceId && r.modelId === scope.modelId && r.protocol === scope.protocol,
   );
-  const rule = inEffect(versions, tokens.sentAt);
-  if (!rule) return { kind: 'unknown', reason: '没有在发送时生效的价格规则' };
+  const rule = inEffect(versions, tokens, 'underLock');
+  if (!rule || rule === UNCONFIRMED) {
+    return { kind: 'unknown', reason: rule ? '无法确认发送时适用的价格规则版本' : '没有在发送时生效的价格规则' };
+  }
   const amount =
     ((tokens.input - tokens.cached) * Number(rule.inputPerMtok) +
       tokens.cached * Number(rule.cachedInputPerMtok) +
@@ -63,14 +86,14 @@ export function attemptCost(attempt: AttemptView, scope: CostScope, book: PriceB
     amount,
     rule,
     revisedTo: latest > rule.version ? latest : null,
-    conversions: convert(amount, rule.currency, book.rates, tokens.sentAt),
+    conversions: convert(amount, rule.currency, book.rates, tokens),
   };
 }
 
 /** 计价所需的事实：最终 usage 报告中的输入、缓存输入、输出与发送时刻；缺一项时说明原因。 */
 function billable(
   attempt: AttemptView,
-): { reason: string } | { input: number; cached: number; output: number; sentAt: number } {
+): { reason: string } | ({ input: number; cached: number; output: number } & PricingSend) {
   const final = attempt.usage.finalReport;
   if (!final) return { reason: '最终 usage 未知' };
   const { inputTokens: input, cachedInputTokens: cached, outputTokens: output } = final;
@@ -78,18 +101,23 @@ function billable(
     return { reason: 'usage 缺少计价所需的字段（输入、缓存输入、输出）' };
   }
   if (attempt.sentAt === null) return { reason: '没有发送时刻' };
-  return { input, cached, output, sentAt: attempt.sentAt };
+  return { input, cached, output, sentAt: attempt.sentAt, priceBookRevision: attempt.priceBookRevision };
 }
 
 /** 换算到汇率中出现过的每个其他币种：按发送时刻适用的版本；没有适用汇率时为未知。 */
-function convert(amount: number, from: string, rates: ExchangeRate[], at: number): Conversion[] {
+function convert(amount: number, from: string, rates: ExchangeRate[], send: PricingSend): Conversion[] {
   const targets = [...new Set(rates.map((r) => r.toCurrency))].filter((t) => t !== from);
   return targets.map((to) => {
     const rate = inEffect(
       rates.filter((r) => r.fromCurrency === from && r.toCurrency === to),
-      at,
+      send,
+      'beforeLock',
     );
-    return rate ? { to, rate, amount: amount * Number(rate.rate) } : { to, rate: null, amount: null };
+    if (!rate || rate === UNCONFIRMED) {
+      const reason = rate ? '无法确认发送时适用的汇率版本' : `没有在发送时适用的 ${from}→${to} 汇率`;
+      return { to, rate: null, amount: null, reason };
+    }
+    return { to, rate, amount: amount * Number(rate.rate) };
   });
 }
 
@@ -103,7 +131,7 @@ export function attemptCostLines(cost: AttemptCost): string[] {
     ...(cost.revisedTo === null ? [] : [`此后价格已修订为 v${cost.revisedTo}，未重估`]),
     ...cost.conversions.map((c) =>
       c.rate === null
-        ? `换算为 ${c.to}：未知（没有在发送时适用的 ${cost.currency}→${c.to} 汇率）`
+        ? `换算为 ${c.to}：未知（${c.reason}）`
         : `换算（参考估算）：${c.to} ${money(c.amount)} · 汇率 v${c.rate.version}：1 ${cost.currency} = ${c.rate.rate} ${c.to}（适用于 ${iso(c.rate.effectiveAt)}，来源说明：${c.rate.note}）`,
     ),
   ];

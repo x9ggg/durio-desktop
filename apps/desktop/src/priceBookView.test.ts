@@ -80,10 +80,20 @@ test('票 75: every saved version is listed with its scope, unit prices, time an
         effectiveAt: T0,
         note: '',
         savedAt: T0,
+        priceBookRevision: null,
       },
     ],
     rates: [
-      { fromCurrency: 'USD', toCurrency: 'CNY', version: 2, rate: '7.1', effectiveAt: T0, note: 'bank', savedAt: T0 },
+      {
+        fromCurrency: 'USD',
+        toCurrency: 'CNY',
+        version: 2,
+        rate: '7.1',
+        effectiveAt: T0,
+        note: 'bank',
+        savedAt: T0,
+        priceBookRevision: null,
+      },
     ],
   };
   assert.deepEqual(priceBookLines(book), {

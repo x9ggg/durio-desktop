@@ -1038,6 +1038,16 @@ const MIGRATIONS: &[&str] = &["
 ", "
     -- 票 69／70／71：在实际发送登记上记录非秘密凭证观察版本。旧尝试的版本未知，保留 NULL。
     ALTER TABLE attempt ADD COLUMN credential_version TEXT;
+", "
+    -- 票 75：同一价格簿修订序列串联价格与汇率，Attempt 在发送登记时读取。旧数据无此顺序，保留 NULL。
+    CREATE TABLE price_book_clock (
+        singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+        revision INTEGER NOT NULL CHECK (revision >= 0)
+    ) STRICT;
+    INSERT INTO price_book_clock VALUES (1, 0);
+    ALTER TABLE price_rule ADD COLUMN price_book_revision INTEGER;
+    ALTER TABLE exchange_rate ADD COLUMN price_book_revision INTEGER;
+    ALTER TABLE attempt ADD COLUMN price_book_revision INTEGER;
 "];
 
 pub struct CoreStore {
@@ -1159,7 +1169,13 @@ impl CoreStore {
     #[cfg(test)]
     pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
         assert_eq!(self.row_count_for_test("quit_completion"), 0);
-        self.inject_failure_for_test("ALTER TABLE attempt DROP COLUMN credential_version;");
+        self.inject_failure_for_test(
+            "ALTER TABLE attempt DROP COLUMN price_book_revision;
+             ALTER TABLE exchange_rate DROP COLUMN price_book_revision;
+             ALTER TABLE price_rule DROP COLUMN price_book_revision;
+             DROP TABLE price_book_clock;
+             ALTER TABLE attempt DROP COLUMN credential_version;",
+        );
         self.inject_failure_for_test(
             "DROP TABLE quit_completion; ALTER TABLE checkpoint_entry DROP COLUMN object_identity;",
         );

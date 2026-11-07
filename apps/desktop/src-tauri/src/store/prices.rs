@@ -2,7 +2,7 @@
 //! ID + 协议；汇率：币种对）内递增，旧版本不改写。
 
 use durio_protocol::app::{ExchangeRate, PriceBook, PriceRule};
-use rusqlite::{Row, params};
+use rusqlite::{Row, Transaction, params};
 
 use super::CoreStore;
 
@@ -13,7 +13,8 @@ impl CoreStore {
             .conn
             .prepare(
                 "SELECT model_service, model_id, protocol, version, currency, input_per_mtok,
-                        cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at, service_id
+                        cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at, service_id,
+                        price_book_revision
                  FROM price_rule ORDER BY seq",
             )?
             .query_map([], rule_row)?
@@ -21,7 +22,7 @@ impl CoreStore {
         let rates = self
             .conn
             .prepare(
-                "SELECT from_currency, to_currency, version, rate, effective_at, note, saved_at
+                "SELECT from_currency, to_currency, version, rate, effective_at, note, saved_at, price_book_revision
                  FROM exchange_rate ORDER BY seq",
             )?
             .query_map([], rate_row)?
@@ -29,7 +30,7 @@ impl CoreStore {
         Ok(PriceBook { rules, rates })
     }
 
-    /// 追加一条价格规则（已校验）；版本取该作用范围已有的最大版本加一，`rule.version` 不被采用。返回记下的版本。
+    /// 追加一条价格规则（已校验）；版本和价格簿修订号均由核心库分配。返回记下的版本。
     pub fn append_price_rule(&mut self, rule: &PriceRule) -> rusqlite::Result<PriceRule> {
         let tx = self.conn.transaction()?;
         let version: u32 = tx.query_row(
@@ -38,10 +39,11 @@ impl CoreStore {
             params![rule.service_id, rule.model_id, rule.protocol],
             |r| r.get(0),
         )?;
+        let price_book_revision = Some(advance_price_book(&tx)?);
         tx.execute(
             "INSERT INTO price_rule (model_service, model_id, protocol, version, currency, input_per_mtok,
-                 cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at, service_id)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                 cached_input_per_mtok, output_per_mtok, effective_at, note, saved_at, service_id, price_book_revision)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
             params![
                 rule.model_service,
                 rule.model_id,
@@ -54,12 +56,14 @@ impl CoreStore {
                 rule.effective_at,
                 rule.note,
                 rule.saved_at,
-                rule.service_id
+                rule.service_id,
+                price_book_revision
             ],
         )?;
         tx.commit()?;
         Ok(PriceRule {
             version,
+            price_book_revision,
             ..rule.clone()
         })
     }
@@ -73,9 +77,10 @@ impl CoreStore {
             params![rate.from_currency, rate.to_currency],
             |r| r.get(0),
         )?;
+        let price_book_revision = Some(advance_price_book(&tx)?);
         tx.execute(
-            "INSERT INTO exchange_rate (from_currency, to_currency, version, rate, effective_at, note, saved_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT INTO exchange_rate (from_currency, to_currency, version, rate, effective_at, note, saved_at, price_book_revision)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 rate.from_currency,
                 rate.to_currency,
@@ -83,15 +88,25 @@ impl CoreStore {
                 rate.rate,
                 rate.effective_at,
                 rate.note,
-                rate.saved_at
+                rate.saved_at,
+                price_book_revision
             ],
         )?;
         tx.commit()?;
         Ok(ExchangeRate {
             version,
+            price_book_revision,
             ..rate.clone()
         })
     }
+}
+
+fn advance_price_book(tx: &Transaction<'_>) -> rusqlite::Result<i64> {
+    tx.query_row(
+        "UPDATE price_book_clock SET revision = revision + 1 RETURNING revision",
+        [],
+        |r| r.get(0),
+    )
 }
 
 type RuleColumns = (
@@ -106,6 +121,7 @@ type RuleColumns = (
     i64,
     String,
     i64,
+    Option<i64>,
     Option<i64>,
 );
 
@@ -124,6 +140,7 @@ fn rule_row(row: &Row) -> rusqlite::Result<PriceRule> {
         note,
         saved_at,
         service_id,
+        price_book_revision,
     ): RuleColumns = row.try_into()?;
     Ok(PriceRule {
         service_id,
@@ -138,13 +155,22 @@ fn rule_row(row: &Row) -> rusqlite::Result<PriceRule> {
         effective_at,
         note,
         saved_at,
+        price_book_revision,
     })
 }
 
 /// `exchange_rate` 的一行（列序同 [`CoreStore::price_book`] 的查询）。
 fn rate_row(row: &Row) -> rusqlite::Result<ExchangeRate> {
-    let (from_currency, to_currency, version, rate, effective_at, note, saved_at) =
-        row.try_into()?;
+    let (
+        from_currency,
+        to_currency,
+        version,
+        rate,
+        effective_at,
+        note,
+        saved_at,
+        price_book_revision,
+    ) = row.try_into()?;
     Ok(ExchangeRate {
         from_currency,
         to_currency,
@@ -153,6 +179,7 @@ fn rate_row(row: &Row) -> rusqlite::Result<ExchangeRate> {
         effective_at,
         note,
         saved_at,
+        price_book_revision,
     })
 }
 

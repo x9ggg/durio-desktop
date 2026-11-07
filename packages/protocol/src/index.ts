@@ -987,7 +987,11 @@ path: string, state: AttemptState, recordedAt: number, sentAt: number | null,
 /**
  * 宿主实际发送时使用的非秘密凭证观察版本。旧尝试或未发送时为空。
  */
-credentialVersion: string | null, httpStatus: number | null, endedAt: number | null, 
+credentialVersion: string | null, 
+/**
+ * 宿主登记发送时已提交的价格簿修订号。旧尝试或未发送时为空。
+ */
+priceBookRevision: number | null, httpStatus: number | null, endedAt: number | null, 
 /**
  * 服务商返回的 usage：最终报告与之前的累计快照分开保留。
  */
@@ -2122,7 +2126,11 @@ version: number, currency: string, inputPerMtok: string, cachedInputPerMtok: str
 /**
  * 用户附的依据说明；可为空。
  */
-note: string, savedAt: number, };
+note: string, savedAt: number, 
+/**
+ * 保存此版本时的价格簿修订号。旧版本为空。
+ */
+priceBookRevision: number | null, };
 
 /**
  * 一条汇率的一个版本：1 单位原币种 = `rate` 单位目标币种。来源为用户录入，只追加。
@@ -2131,7 +2139,11 @@ export type ExchangeRate = { fromCurrency: string, toCurrency: string,
 /**
  * 同一币种对内的版本，从 1 开始。
  */
-version: number, rate: string, effectiveAt: number, note: string, savedAt: number, };
+version: number, rate: string, effectiveAt: number, note: string, savedAt: number, 
+/**
+ * 保存此版本时的价格簿修订号。旧版本为空。
+ */
+priceBookRevision: number | null, };
 
 /**
  * 全部价格规则与汇率版本（按保存顺序）。

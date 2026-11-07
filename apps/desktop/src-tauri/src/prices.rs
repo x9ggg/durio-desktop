@@ -2,7 +2,7 @@
 //!
 //! - 只追加：保存即成为该作用范围的新版本，旧版本不改写。来源是用户配置，不是服务商账单。
 //! - 生效时刻：第一个版本可以从过去的某一时刻生效（此前的 Attempt 原本没有价格）；之后的版本只能从保存时刻或
-//!   之后生效，已按旧版本计价的 Attempt 因此不会被改写（Q3：不重估）。
+//!   之后生效。发送与保存使用同一价格簿修订序列，区分同毫秒的先后（Q3：不重估）。
 //! - 输入只在这里校验（用户输入是系统边界）：币种为三位大写字母，单价与汇率为十进制数。
 
 use std::sync::{Arc, Mutex};
@@ -48,6 +48,7 @@ impl Prices {
             effective_at: new.effective_at.unwrap_or(saved_at),
             note: new.note.trim().to_owned(),
             saved_at,
+            price_book_revision: None,
         };
         if let Some(reason) = rule_problem(&rule) {
             return refused(reason);
@@ -67,6 +68,7 @@ impl Prices {
 
     /// 追加一条汇率版本；不成立时拒绝，什么都不写。
     pub fn save_rate(&self, new: &NewExchangeRate) -> Result<PriceBookAnswer, String> {
+        let mut store = CoreStore::lock(&self.store)?;
         let saved_at = now_millis();
         let rate = ExchangeRate {
             from_currency: new.from_currency.trim().to_owned(),
@@ -76,11 +78,11 @@ impl Prices {
             effective_at: new.effective_at.unwrap_or(saved_at),
             note: new.note.trim().to_owned(),
             saved_at,
+            price_book_revision: None,
         };
         if let Some(reason) = rate_problem(&rate) {
             return refused(reason);
         }
-        let mut store = CoreStore::lock(&self.store)?;
         let earlier = store.price_book().map_err(unread)?.rates.iter().any(|r| {
             (&r.from_currency, &r.to_currency) == (&rate.from_currency, &rate.to_currency)
         });

@@ -256,17 +256,23 @@ impl CoreStore {
         })
     }
 
-    /// 中继已判定交出该 Attempt。发送时刻与所用的非秘密凭证版本一起入账。
+    /// 中继已判定交出该 Attempt。发送时刻、非秘密凭证版本和当时的价格簿修订号一起入账。
     pub fn mark_attempt_sent(
         &mut self,
         attempt_id: &str,
         credential_version: &str,
     ) -> rusqlite::Result<()> {
-        self.conn.execute(
-            "UPDATE attempt SET sent_at = ?2, credential_version = ?3 WHERE id = ?1",
+        let marked = self.conn.execute(
+            "UPDATE attempt SET sent_at = ?2, credential_version = ?3, price_book_revision = book.revision
+             FROM price_book_clock book
+             WHERE attempt.id = ?1 AND sent_at IS NULL AND state = 'inFlight' AND abandoned_at IS NULL",
             params![attempt_id, now_millis(), credential_version],
         )?;
-        Ok(())
+        if marked == 1 {
+            Ok(())
+        } else {
+            Err(rusqlite::Error::QueryReturnedNoRows)
+        }
     }
 
     /// 记录 Attempt 的结束事实；只对进行中的 Attempt 生效。
@@ -406,7 +412,7 @@ const ATTEMPT_SELECT: &str = "SELECT id, attempt_no, method, path, state, record
     ended_at, usage_raw, usage_source, input_tokens, cached_input_tokens, output_tokens, reasoning_tokens,
     total_tokens, error, response_blob IS NOT NULL, snapshot_raw, snapshot_source, snapshot_input_tokens,
     snapshot_cached_input_tokens, snapshot_output_tokens, snapshot_reasoning_tokens, snapshot_total_tokens,
-    late_usage, abandoned_at IS NOT NULL, credential_version
+    late_usage, abandoned_at IS NOT NULL, credential_version, price_book_revision
     FROM attempt";
 
 fn run_summary(conn: &rusqlite::Connection, run_id: &str) -> rusqlite::Result<RunSummary> {
@@ -494,6 +500,7 @@ fn attempt_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<AttemptView> {
         recorded_at,
         sent_at,
         credential_version: r.get(27)?,
+        price_book_revision: r.get(28)?,
         http_status,
         ended_at,
         usage: attempt_usage(r)?,
@@ -971,6 +978,7 @@ pub(super) mod tests {
         );
         assert_eq!(attempt.sent_at, Some(42));
         assert_eq!(attempt.credential_version, None);
+        assert_eq!(attempt.price_book_revision, None);
     }
 
     #[test]

@@ -17,6 +17,7 @@ const priceRule = (over: Partial<PriceRule> = {}): PriceRule => ({
   effectiveAt: T0,
   note: 'pricing page',
   savedAt: T0,
+  priceBookRevision: null,
   ...over,
 });
 
@@ -28,6 +29,7 @@ const exchangeRate = (over: Partial<ExchangeRate> = {}): ExchangeRate => ({
   effectiveAt: T0,
   note: 'bank notice',
   savedAt: T0,
+  priceBookRevision: null,
   ...over,
 });
 
@@ -53,6 +55,7 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   recordedAt: T0 + 10,
   sentAt: T0 + 10,
   credentialVersion: null,
+  priceBookRevision: null,
   httpStatus: 200,
   endedAt: T0 + 20,
   usage: { finalReport: usage(), snapshot: null, late: null },
@@ -156,6 +159,59 @@ test('票 75: a late usage report is never priced and does not change the cost o
     book([priceRule()]),
   );
   assert.equal(attemptCostLines(cost)[0], PRICED);
+});
+
+test('票 75: a same-millisecond revision only prices attempts sent after it was saved', () => {
+  const at = T0 + 10;
+  const prices = book(
+    [
+      priceRule({ priceBookRevision: 1 }),
+      priceRule({ version: 2, inputPerMtok: '4', effectiveAt: at, savedAt: at, priceBookRevision: 3 }),
+      priceRule({ version: 3, inputPerMtok: '9', effectiveAt: at + 1, savedAt: at, priceBookRevision: 5 }),
+    ],
+    [
+      exchangeRate({ priceBookRevision: 2 }),
+      exchangeRate({ version: 2, rate: '8', effectiveAt: at, savedAt: at, priceBookRevision: 4 }),
+    ],
+  );
+  const estimates = [2, 3, 5].map((priceBookRevision) => {
+    const cost = attemptCost(attempt({ sentAt: at, priceBookRevision }), scope, prices);
+    return attemptCostLines(cost).filter((line) => line.startsWith('参考费用') || line.startsWith('换算'));
+  });
+  const cny = (amount: string, version: number, rate: number, time: number) =>
+    `换算（参考估算）：CNY ${amount} · 汇率 v${version}：1 USD = ${rate} CNY（适用于 ${iso(time)}，来源说明：bank notice）`;
+  const revisedPrice = '参考费用（估算，非实际扣款）：USD 0.0041';
+  assert.deepEqual(estimates, [
+    [PRICED, cny('0.0175', 1, 7, T0)],
+    [revisedPrice, cny('0.0287', 1, 7, T0)],
+    [revisedPrice, cny('0.0328', 2, 8, at)],
+  ]);
+});
+
+test('票 75: the first price and rate may fill a historical gap while legacy same-millisecond revisions stay unknown', () => {
+  const at = T0 + 10;
+  const original = attempt({ sentAt: at, priceBookRevision: null });
+  const first = priceRule({ savedAt: at + 5, priceBookRevision: 1 });
+  const firstRate = exchangeRate({ savedAt: at + 6, priceBookRevision: 2 });
+  const later = priceRule({ version: 2, inputPerMtok: '4', effectiveAt: at, savedAt: at, priceBookRevision: 3 });
+  const backfilled = attemptCost(original, scope, book([first, later], [firstRate]));
+  assert.equal(attemptCostLines(backfilled)[0], PRICED, 'post-upgrade revisions cannot reprice pre-upgrade sends');
+  assert.equal(backfilled.kind === 'priced' && backfilled.conversions[0]?.rate?.version, 1);
+
+  const legacyRule = priceRule({ priceBookRevision: null });
+  const ambiguousRule = priceRule({ version: 2, effectiveAt: at, savedAt: at, priceBookRevision: null });
+  const ambiguousRate = exchangeRate({ version: 2, effectiveAt: at - 1, savedAt: at - 1, priceBookRevision: null });
+  assert.match(
+    attemptCostLines(attemptCost(original, scope, book([legacyRule, ambiguousRule])))[0] ?? '',
+    /未知.*无法确认发送时适用的价格规则版本/,
+  );
+  const legacyBook = book([legacyRule], [exchangeRate(), ambiguousRate]);
+  assert.match(
+    attemptCostLines(attemptCost(original, scope, legacyBook)).at(-1) ?? '',
+    /未知.*无法确认发送时适用的汇率版本/,
+  );
+  const afterUpgrade = attemptCost({ ...original, priceBookRevision: 0 }, scope, legacyBook);
+  assert.equal(afterUpgrade.kind === 'priced' && afterUpgrade.conversions[0]?.rate?.version, 2);
 });
 
 test('票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect', () => {
