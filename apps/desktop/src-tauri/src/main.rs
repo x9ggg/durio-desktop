@@ -794,15 +794,27 @@ fn tool_call_records(
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let primary = match claim_instance(app) {
-        Ok(instance::Instance::Primary(primary)) => Ok(primary),
+    match claim_instance(app) {
+        Ok(instance::Instance::Primary(primary)) => {
+            let boot = app.state::<Boot>().inner().clone();
+            primary.area.logs().host.install_panic_hook();
+            app.manage(primary.area.clone());
+            setup_window(app, false)?;
+            start_application(app.handle().clone(), primary, boot);
+        }
         Ok(instance::Instance::Forwarded) => std::process::exit(0),
-        Err(detail) => Err(detail),
-    };
-    if let Ok(primary) = &primary {
-        primary.area.logs().host.install_panic_hook();
-        app.manage(primary.area.clone());
+        Err(detail) => {
+            setup_window(app, true)?;
+            failed_startup(app.handle(), format!("单实例核对失败（{detail}）"));
+        }
     }
+    Ok(())
+}
+
+fn setup_window(
+    app: &tauri::App,
+    diagnostics_only: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
     let config = app
         .config()
         .app
@@ -812,7 +824,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("缺少主窗口配置")?;
     let window = tauri::WebviewWindowBuilder::from_config(app, config)?;
     // 被阻止的实例只显示诊断。使用非持久 WebView，避免与原实例共用网站数据。
-    let window = if primary.is_err() {
+    let window = if diagnostics_only {
         window.title("durio · 启动诊断").incognito(true)
     } else {
         window
@@ -822,13 +834,6 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     {
         let handle = app.handle().clone();
         native_quit::install(Box::new(move || request_native_quit(&handle)))?;
-    }
-    match primary {
-        Ok(primary) => {
-            let boot = app.state::<Boot>().inner().clone();
-            start_application(app.handle().clone(), primary, boot);
-        }
-        Err(detail) => failed_startup(app.handle(), format!("单实例核对失败（{detail}）")),
     }
     Ok(())
 }
