@@ -1,0 +1,7 @@
+3709666f5e50fd1b3fa885057bbd14e1ba68ca80e33ef8341431f3c7335467ff  apps/desktop/src-tauri/src/model_service.rs
+93f0c3e0f6f6ba475407c99c5e3ceb3e66559545895718076e561e87e06a71cb  apps/desktop/src-tauri/src/model_settings.rs
+fd1553bcf672e728400f6f2fbb3dee03e1ea05e921257d7207ceeb3d64565c09  apps/desktop/src-tauri/src/relay.rs
+18b6b2a255019bf384b6244e9a3e59264fa0dce6bb1b8dff114ad31e211e9927  apps/desktop/src-tauri/src/redact.rs
+080cac8a1466c605e10b4979ca14f1c8c35436787d0bbe74b60f3b11334828f3  apps/desktop/src-tauri/src/store/model_settings.rs
+1ca648a8940d8043b6d26b62889f7e277734f68c7e263fdb58a8cf99256fb645  apps/desktop/src-tauri/src/host.rs
+0c2217f4529e17925d833f00076b49be43d5872e731674160a4b116960621852  apps/desktop/src-tauri/src/run_manager.rs

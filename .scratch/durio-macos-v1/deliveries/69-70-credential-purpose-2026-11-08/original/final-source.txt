@@ -1,0 +1,13 @@
+c1d5e72dc4866004564d4f6d440acc72ffa1acfd 639afe5b07e31dddffb5687cd3f69973a3952ee6 745a80d0c41961f62b3aa79c276ccdd3b296c850 fix(model): bind named credentials to their authentication purpose
+639afe5b07e31dddffb5687cd3f69973a3952ee6 453b7826271bbdd2a3210067ffb587c0bc2ee907 6b10678dd59304e8cb2d9656e42e24d7f277ca82 docs(p1): retain save-as target and baseline repair evidence
+6d8f9a1adbe089bcd8b172245ecfce961f8cce38 639afe5b07e31dddffb5687cd3f69973a3952ee6 def438f586324b94b07b4553fc5ec9e2c49128d0 docs(p1): integrate save-as target and first-write baseline repair
+ .scratch/durio-macos-v1/README.md                  | 66 +++++++++++-----------
+ .scratch/durio-macos-v1/SYNC.md                    |  4 ++
+ .../deliveries/p1-coordinator/CURRENT.md           |  6 +-
+ .../p1-coordinator/review-final-20261108/README.md |  8 +--
+ .../51-53-61-save-as-target-2026-11-08/README.md   | 17 ++++++
+ .../issues/51-buffer-and-external-changes.md       | 10 +++-
+ .../issues/53-change-batch-baseline.md             | 10 +++-
+ .../durio-macos-v1/issues/61-pi-coding-tools.md    | 10 +++-
+ 8 files changed, 85 insertions(+), 46 deletions(-)
+## codex/p1-repair70-credential-purpose

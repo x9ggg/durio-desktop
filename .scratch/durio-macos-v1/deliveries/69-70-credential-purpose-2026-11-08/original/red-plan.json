@@ -1,0 +1,40 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "a_saved_credential_for_a_second_endpoint_cannot_be_sent_to_the_frozen_endpoint",
+    "a_credential_written_for_another_endpoint_cannot_pair_with_settings_reopened_after_failure",
+    "a_save_without_a_new_key_cannot_commit_settings_containing_a_concurrently_saved_key",
+    "rotating_a_reference_refuses_non_secret_settings_containing_a_previously_observed_key",
+    "saving_without_a_credential_keeps_the_one_already_in_the_keychain"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "relay::tests::send_boundary::a_saved_credential_for_a_second_endpoint_cannot_be_sent_to_the_frozen_endpoint",
+    "relay::tests::send_boundary::a_credential_written_for_another_endpoint_cannot_pair_with_settings_reopened_after_failure",
+    "model_settings::tests::a_save_without_a_new_key_cannot_commit_settings_containing_a_concurrently_saved_key",
+    "model_settings::tests::rotating_a_reference_refuses_non_secret_settings_containing_a_previously_observed_key",
+    "model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64, cargo offline and shared build window, pinned Node v26.13.0, host relay/SQLite and two loopback HTTPS fixtures, ephemeral test-only CA, in-memory CredentialStore, test-owned TempDir"
+}

@@ -1,0 +1,84 @@
+{
+  "integrationStart": {
+    "head": "4a30d04e2e104bdbe27a0af0da2494f61032230a",
+    "tree": "bce3164eaeb07be12f447dd2f8a4bc7ff18584f0"
+  },
+  "source": {
+    "head": "c78fe0e1c618c552ae8027d3aa70bb34d1bcbd8b",
+    "tree": "7947ca3aba1f0148a13666790ed36782cc66f7b3"
+  },
+  "mergeBase": "c1d5e72dc4866004564d4f6d440acc72ffa1acfd",
+  "mergeTreeBeforeNewRecords": "8de36f433185761aa62d1e19d9e6a507a2c17564",
+  "stagedProductMatches": "af5b1966515abf2cf148853dc91db44514e32b63",
+  "newSqlOrMigrations": [],
+  "74": {
+    "product": "4b4e0db9665178d3529c825ed0016d114ee3eaf7",
+    "tree": "6f9b29e03fb71a47050c2b2044a29c676a4bbbb9",
+    "archiveSha256": "5c3fce3f99d3030746721bf9d086de8acc54b672e7dcf62707cc5a0dd7388d5c",
+    "archivedMembersVerified": 80,
+    "privateAssetsHashed": 157,
+    "productFilesReadBack": {
+      "apps/desktop/src-tauri/src/diagnostics.rs": "02b3758b880d91150f7394fb8fe71203b3d0d40a99831cbbf76fffd0ada95c8a",
+      "apps/desktop/src-tauri/src/host.rs": "b03389ffda189da94a01c3db31d89ad496afdc10b7390c5e7ab0764945182942",
+      "apps/desktop/src-tauri/src/run_manager/tests.rs": "5f6ee48143a86052180564b85dd00fa0b8b0498c352baae2853860457a0dc503",
+      "apps/desktop/src-tauri/src/supervisor.rs": "2ffbffccd351cd05952445c9c2d1c4f64a2bccf95393d49d15f75ec6dca4085e",
+      "apps/desktop/src-tauri/src/supervisor/tests/quit.rs": "d0584d7ccdbae0f0f3eac93e10e89123b78367a61889a6ba6646014bc02ae7db",
+      "apps/desktop/src-tauri/src/terminal/tests.rs": "62e2b231f1273347719cff595edebcd894822ffb79c02a8f9e7453167c1c1193",
+      "scripts/tier-a/stage.test.ts": "26977fcae7b77f6984b63fbf18daedd695e8c123c2a3547e5c264cbe0fa7da28",
+      "scripts/tier-a/stage.ts": "560dcd05c95ed77bfa92d6613edbfdd46c2dd6411f2058d53b3bca74ab26508b"
+    },
+    "sourceHook": {
+      "rust": [
+        1083,
+        0,
+        26
+      ],
+      "node": [
+        418,
+        48,
+        136
+      ]
+    },
+    "receiptArtifactsVerified": [
+      "stage-red",
+      "stage-green",
+      "host-red",
+      "host-green"
+    ],
+    "finalHookHostCases": [
+      "host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation",
+      "host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs",
+      "host::tests::the_host_checks_isolation_once_at_startup_through_its_supervisor"
+    ]
+  },
+  "62": {
+    "product": "af5b1966515abf2cf148853dc91db44514e32b63",
+    "tree": "a9113f75fa89fb39f5607a33fedceaee92b2c3e8",
+    "archiveSha256": "a0701865e3c940a44fd4e79302d62088f9155a66f77d4a02235bc73c52ebfac8",
+    "receiptArtifactsVerified": [
+      "host-red",
+      "host-green",
+      "node-red",
+      "node-green",
+      "node-final"
+    ],
+    "privateOrArchivedCoverageHashesVerified": 5,
+    "sourceHook": {
+      "rust": [
+        1086,
+        0,
+        26
+      ],
+      "node": [
+        419,
+        48,
+        136
+      ]
+    },
+    "finalHookHostCases": [
+      "review::tests::rename_review_does_not_infer_a_missing_source_for_legacy_acceptances",
+      "review::tests::rename_review_rechecks_the_source_version_and_identity_of_a_saved_acceptance",
+      "review::tests::rename_review_rejects_open_views_after_the_source_is_recreated"
+    ]
+  }
+}

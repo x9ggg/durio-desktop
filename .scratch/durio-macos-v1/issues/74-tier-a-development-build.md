@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（Host、资源校验与无锁启动诊断已本地整合，待受影响独立复审及原生验收）
-Updated: 2026-11-08（Host 与资源校验、无锁启动诊断已整合，待原生验收）
+Sync: pending（隔离失败降级、实际入包映射和运行期旧日志清理已本地整合，待受影响独立复审及原生核验）
+Updated: 2026-11-08（隔离降级、入包来源及运行期保留修复已整合）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -103,3 +103,9 @@ Standards 9–10 已在独立分支修复，产品提交 `16a6f9f7b8960ff6e5da0f
 最终组合产品 `bf9015da753424f5e53476bfb003e4c6621b5cde` 已整合。数据区取得或转交失败时，未持锁的进程显示非持久诊断窗，允许经系统保存面板将当次故障元数据导出到数据区之外。原实例持锁路径继续提供脱敏日志导出。资源入口和 staged 固定运行时校验随同交付。[整合报告](../integrations/62-74-host-review-2026-11-08/README.md)
 
 最终组合普通产品门槛通过，Rust 1072 通过、26 ignored，Desktop／Gateway／脚本分别 416／48／135 通过。四个 Tauri 入口的 unit CRAP 仍超过 10，待最终原生核验同次取得 LLVM 覆盖。待受影响独立复审、隔离壳原生核验，以及稳定签名重建和真实 Keychain／TCC 的具体候选与当次授权。[组合验证和覆盖范围](../deliveries/74-tier-a-development-build/host-and-assets-20261107/blocked-startup-20261108/RESULT.md)
+
+## 隔离降级、入包来源及运行期日志保留整合（2026-11-08，保持 open）
+
+产品 `4b4e0db9665178d3529c825ed0016d114ee3eaf7` 随 62 的组合产品 `af5b1966` 整合。监督器控制入口建立失败时，工作台与诊断仍注册，已有 Run 可查询、用户文件可保存，隔离门控拒绝新 Run 和 Terminal。Stage 校验核对实际 bundle source 映射；就绪宿主每小时清理 mtime 超过七天的诊断日志。
+
+Stage 1 RED → 1 GREEN，Host 2 RED → 3 GREEN，含实际 Supervisor 自检正控。原首轮 Clippy、早期 Stage 输入变化和日志保留 RED 的 helper 缺失诊断留档。来源普通 hook Rust 1083 通过、26 ignored，Desktop／Gateway／脚本 418／48／136 通过。同次 `Host::start_in_account` CC 8、CRAP 8.0。四个 Tauri 回调的 unit 覆盖缺口仍需同一次最终原生 LLVM 采集；待受影响 Spec／Standards 独立复审和原生核验。[整合报告](../integrations/62-74-final-repairs-2026-11-08/README.md) · [交付原件](../deliveries/74-tier-a-development-build/final-repairs-20261108/RESULT.md)

@@ -1,0 +1,12 @@
+{
+  "rust": {
+    "passed": 1081,
+    "failed": 0,
+    "ignored": 26
+  },
+  "node": {
+    "desktop": 418,
+    "gateway": 48,
+    "fixtures": 135
+  }
+}

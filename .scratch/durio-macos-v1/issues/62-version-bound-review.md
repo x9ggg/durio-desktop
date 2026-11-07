@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（恢复边界与展示对象身份修复均已本地整合，保留既有评审、重开和交付历史）
-Updated: 2026-11-08（展示对象身份已整合，待受影响独立复审与最终原生核验）
+Sync: pending（恢复边界、展示对象身份及重命名双侧绑定已本地整合，保留既有评审、重开和交付历史）
+Updated: 2026-11-08（重命名双侧绑定已整合，待受影响独立复审与最终原生核验）
 Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3；2026-11-07 恢复边界修复产品 `bf9a9d4f`。2026-11-08 展示对象身份产品 `c627f2c1`，来源档案 `b8daa5b6`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -126,3 +126,9 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 批次卡片和 Inline Diff 传递宿主读取时的对象身份和版本。同名目录或同字节文件被替换时，旧视图的接受请求整体过时。已接受对象被替换后，当前对象回到待审阅，旧决定仍可查。旧记录缺身份且对象仍存在时需要重新审阅，原版本 JSON 保留。[交付原件](../deliveries/62-version-bound-review/review-object-identity-20261108/RESULT.md)
 
 已随 74 组合产品整合。源候选有五项宿主业务 RED、八项宿主 GREEN 和十项界面 GREEN。首轮 `SOURCE_CHANGED` 及旧 TypeScript 夹具的 `TS2741` 均留档。待受影响独立复审和最终原生核验。[整合报告](../integrations/62-74-host-review-2026-11-08/README.md)
+
+## 重命名双侧绑定整合（2026-11-08，保持 open）
+
+卡片、整批接受和 Inline Diff 带上登记 Workspace 根中重命名源和目标的当前对象身份及版本。任一侧变化都会使旧视图过时。接受版本 JSON 增加可选的源观察，旧目标单侧记录继续可读作历史，当前接受状态需要两侧匹配。
+
+组合产品 `af5b1966515abf2cf148853dc91db44514e32b63` 已本地整合。宿主 3 项、前端 11 项最终回归通过，来源普通 hook Rust 1086 通过、26 ignored，Desktop／Gateway／脚本 419／48／136 通过。外层 zsh 在提交后报 `read-only variable: status`，原始 hook PASS、暂存树和实际提交读回均留档。继续等待受影响 Spec／Standards 独立复审和最终原生核验。[整合报告](../integrations/62-74-final-repairs-2026-11-08/README.md) · [交付原件](../deliveries/62-version-bound-review/rename-pair-20261108/RESULT.md)

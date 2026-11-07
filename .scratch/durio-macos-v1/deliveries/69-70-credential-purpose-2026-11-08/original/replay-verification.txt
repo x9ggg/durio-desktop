@@ -1,0 +1,112 @@
+13 non-overlap 51 product paths retained byte for byte
+11 non-overlap 70 WIP paths retained byte for byte
+51 overlap diff:
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index 026646f9..4d17745f 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -283,6 +283,9 @@ pub struct RunManager {
+     /// 测试接缝：写前基线读取文件后、复核版本前调用，复用 capture 的 after_read 窗口。
+     #[cfg(test)]
+     baseline_after_read: std::sync::OnceLock<BaselineAfterRead>,
++    /// 测试接缝：文件写入已采集基线，尚未核对和封存。
++    #[cfg(test)]
++    file_baseline_captured: std::sync::OnceLock<FileBaselineCaptured>,
+     #[cfg(test)]
+     drive_exit: Arc<crate::test_support::ExitTaskState>,
+     #[cfg(test)]
+@@ -295,6 +298,9 @@ type DispatchChecked = Box<dyn Fn(&ToolKey) + Send + Sync>;
+ #[cfg(test)]
+ type BaselineAfterRead = Arc<dyn Fn(&std::path::Path) + Send + Sync>;
+ 
++#[cfg(test)]
++type FileBaselineCaptured = Box<dyn Fn(&baseline::Capture) + Send + Sync>;
++
+ /// 继续的 Task：它的身份与准备历史时读到的最后一个 Turn（票 60）。
+ struct Continued {
+     task_id: String,
+@@ -748,6 +754,8 @@ impl RunManager {
+             #[cfg(test)]
+             baseline_after_read: Default::default(),
+             #[cfg(test)]
++            file_baseline_captured: Default::default(),
++            #[cfg(test)]
+             drive_exit: Arc::default(),
+             #[cfg(test)]
+             answer_exit: Mutex::new(None),
+@@ -2214,7 +2222,7 @@ impl RunManager {
+         Ok(ready)
+     }
+ 
+-    /// 基线已就绪之后、交出命令之前（票 55）：按现状确认隔离与工具链仍可用，取得本 Run 的执行监督器，以此刻的
++    /// 交出命令之前（票 55）：按现状确认隔离与工具链仍可用，取得本 Run 的执行监督器，以此刻的
+     /// 有效授权（[`Self::effective`]）形成该命令的环境与授权，并与监督器、补充授权的来源一同记为该 ToolCall 的
+     /// 执行身份。命令声明的资源（票 57）须仍是解析时的同一对象并在最终授权内，否则资源已变化、命令不执行。
+     /// 不可用时命令不执行；执行身份记不下来是必要记录失败，按缺口停止 Run。监听只放行该命令声明并核对过的端口
+rebased 70 overlap diff:
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index 4d17745f..da8ba1c9 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -65,7 +65,7 @@ use crate::gateway::{GatewayLink, ToolOutputRead, answer_tool_read, mint_token};
+ use crate::model_service::{
+     ADAPTER_LIMITS, ENV_BASE_URL, ENV_CREDENTIAL_VAR, ENV_MODEL_ID, ModelService, ModelSources,
+ };
+-use crate::redact::{KnownSecrets, Redactor};
++use crate::redact::Redactor;
+ use crate::relay::{Relay, RelayDeps, RelayEvent, tool_results};
+ use crate::restore;
+ use crate::review;
+@@ -239,8 +239,6 @@ pub struct RunManager {
+     relay: Relay,
+     drive: Mutex<Option<tokio::task::JoinHandle<()>>>,
+     gateway: GatewayLink,
+-    /// 宿主已知的上游凭证（与中继共用，票 70：轮换后读到的新值也在其中）。
+-    secrets: KnownSecrets,
+     live: Mutex<HashMap<String, LiveRun>>,
+     /// 派发资格（与中继共用）。
+     gate: Arc<DispatchGate>,
+@@ -701,13 +699,11 @@ impl RunManager {
+         let left = recovery::last_records(&deps.store)?;
+         let (relay_tx, relay_events) = mpsc::unbounded_channel();
+         let gate = Arc::new(DispatchGate::default());
+-        let secrets = deps.supervisors.known_secrets();
+         let relay = Relay::start(RelayDeps {
+             lifecycle: deps.supervisors.lifecycle.clone(),
+             store: deps.store.clone(),
+             blobs: deps.blobs.clone(),
+             sources: deps.model.clone(),
+-            secrets: secrets.clone(),
+             events: relay_tx,
+             halt: {
+                 let gate = gate.clone();
+@@ -725,7 +721,6 @@ impl RunManager {
+             relay,
+             drive: Mutex::new(None),
+             gateway: deps.gateway,
+-            secrets,
+             live: Mutex::new(HashMap::new()),
+             gate,
+             supervisors: deps.supervisors,
+@@ -893,11 +888,7 @@ impl RunManager {
+         let saved = self
+             .store()
+             .and_then(|s| s.model_settings().map_err(|e| e.to_string()));
+-        let service = crate::model_service::select(&self.sources, saved).service;
+-        if let Ok(Some(service)) = &service {
+-            self.secrets.learn(service.credential());
+-        }
+-        service
++        crate::model_service::select(&self.sources, saved).service
+     }
+ 
+     /// 用户变更模型服务的使用状态（票 70）。状态先记入核心库：中继的最终发送判定在同一把核心库锁内读它，所以
+@@ -3299,7 +3290,7 @@ impl RunManager {
+ 
+     /// 宿主此刻已知全部上游凭证的脱敏器。
+     pub(crate) fn redactor(&self) -> Redactor {
+-        self.secrets.redactor()
++        self.sources.known_secrets().redactor()
+     }
+ 
+     fn write(&self, run_id: &str, op: impl FnOnce(&mut CoreStore) -> rusqlite::Result<()>) {
