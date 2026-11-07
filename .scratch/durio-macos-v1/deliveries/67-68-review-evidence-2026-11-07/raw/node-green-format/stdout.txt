@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: the heading names the task and the plan version with where it came from
+ok 1 - the heading names the task and the plan version with where it came from
+  ---
+  duration_ms: 0.785042
+  type: 'test'
+  ...
+# Subtest: each item shows its sources, necessity, selection, adjustment and latest evidence
+ok 2 - each item shows its sources, necessity, selection, adjustment and latest evidence
+  ---
+  duration_ms: 0.675708
+  type: 'test'
+  ...
+# Subtest: outcomes keep infrastructure, missing output, zero tests and required skips apart from a pass
+ok 3 - outcomes keep infrastructure, missing output, zero tests and required skips apart from a pass
+  ---
+  duration_ms: 0.373792
+  type: 'test'
+  ...
+# Subtest: unsaved buffers and inputs that changed during the check are spelled out
+ok 4 - unsaved buffers and inputs that changed during the check are spelled out
+  ---
+  duration_ms: 0.115375
+  type: 'test'
+  ...
+# Subtest: problems name their command and tested version, and only current ones count in the badge
+ok 5 - problems name their command and tested version, and only current ones count in the badge
+  ---
+  duration_ms: 0.239875
+  type: 'test'
+  ...
+# Subtest: an adjustment preserves exact command bytes, uses the version shown and needs a reason
+ok 6 - an adjustment preserves exact command bytes, uses the version shown and needs a reason
+  ---
+  duration_ms: 0.117792
+  type: 'test'
+  ...
+# Subtest: submitting an adjustment shows why it was not made and nothing once the host adjusted
+ok 7 - submitting an adjustment shows why it was not made and nothing once the host adjusted
+  ---
+  duration_ms: 0.1445
+  type: 'test'
+  ...
+# Subtest: requirement plan rows follow the current confirmation judgment and its invalidation reasons
+ok 8 - requirement plan rows follow the current confirmation judgment and its invalidation reasons
+  ---
+  duration_ms: 0.28825
+  type: 'test'
+  ...
+# Subtest: requirement plan rows without a current judgment do not infer confirmation from a passing command
+ok 9 - requirement plan rows without a current judgment do not infer confirmation from a passing command
+  ---
+  duration_ms: 0.11325
+  type: 'test'
+  ...
+# Subtest: the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done
+ok 10 - the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done
+  ---
+  duration_ms: 0.222458
+  type: 'test'
+  ...
+# Subtest: each judgment shows its conclusion, basis, why older evidence no longer applies and why a rerun is held
+ok 11 - each judgment shows its conclusion, basis, why older evidence no longer applies and why a rerun is held
+  ---
+  duration_ms: 0.11625
+  type: 'test'
+  ...
+# Subtest: the repair budget shows use against the limit, why it stopped and what can be done next
+ok 12 - the repair budget shows use against the limit, why it stopped and what can be done next
+  ---
+  duration_ms: 0.143
+  type: 'test'
+  ...
+# Subtest: ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver
+ok 13 - ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver
+  ---
+  duration_ms: 0.125333
+  type: 'test'
+  ...
+# Subtest: only the decisions that hold are offered
+ok 14 - only the decisions that hold are offered
+  ---
+  duration_ms: 0.114083
+  type: 'test'
+  ...
+# Subtest: decisions are based on the plan version shown and need text; the host refusal is shown
+ok 15 - decisions are based on the plan version shown and need text; the host refusal is shown
+  ---
+  duration_ms: 0.391958
+  type: 'test'
+  ...
+# Subtest: 票 75: the result rate is passes over passes and failures, with its scope, numerator, denominator and gaps
+ok 16 - 票 75: the result rate is passes over passes and failures, with its scope, numerator, denominator and gaps
+  ---
+  duration_ms: 1.354292
+  type: 'test'
+  ...
+# Subtest: 票 75: with no task that has a verdict the rate says there is no usable result, never 0% or 100%
+ok 17 - 票 75: with no task that has a verdict the rate says there is no usable result, never 0% or 100%
+  ---
+  duration_ms: 0.169292
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 105.153042

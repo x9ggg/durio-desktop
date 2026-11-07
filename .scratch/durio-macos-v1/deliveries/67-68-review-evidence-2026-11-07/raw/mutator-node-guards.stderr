@@ -1,0 +1,6 @@
++ (/Users/nineofour/.codex/worktrees/durio-p1-review-fix67-verification/Durio-desktop) /Users/nineofour/.codex/worktrees/durio-p1-review-fix67-verification/Durio-desktop/apps/desktop/sidecars/node/bin/node --test --test-reporter=tap apps/desktop/src/verificationView.test.ts
+apps/desktop/src/verificationView.ts:260 delete !
++ (/Users/nineofour/.codex/worktrees/durio-p1-review-fix67-verification/Durio-desktop/target/mutation-workers/run-7e23e702-e283-46ff-aedc-49a8fc5c9ad9/worker-0) /Users/nineofour/.codex/worktrees/durio-p1-review-fix67-verification/Durio-desktop/apps/desktop/sidecars/node/bin/node --test --test-reporter=tap apps/desktop/src/verificationView.test.ts
+apps/desktop/src/verificationView.ts:262 delete !
++ (/Users/nineofour/.codex/worktrees/durio-p1-review-fix67-verification/Durio-desktop/target/mutation-workers/run-7e23e702-e283-46ff-aedc-49a8fc5c9ad9/worker-0) /Users/nineofour/.codex/worktrees/durio-p1-review-fix67-verification/Durio-desktop/apps/desktop/sidecars/node/bin/node --test --test-reporter=tap apps/desktop/src/verificationView.test.ts
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-review-fix67-verification/Durio-desktop/.metrics/mutate/verificationView.edn

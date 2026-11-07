@@ -1,0 +1,223 @@
+{
+  "fixed-pin-red": {
+    "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-b959a74dbc7cfee6",
+    "savedSha256": "a448b25785425149b5c926ee141a2a71dfaf2a484a8fffbf6c170497b9b4caef",
+    "currentSha256": "c4e5ed281efa71dfab6e17d8c621b5ea6aed091c8d014ea5fd2339e096fbcc0e",
+    "window": [
+      1794046420.338,
+      1794046487.095
+    ],
+    "candidates": [],
+    "noOpenHandles": null,
+    "totalPhysicalBytes": 0
+  },
+  "standalone-coverage": {
+    "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b",
+    "savedSha256": "8c96aa330bbc6192eedca0d05bfbf6a903885e7e09adac0e4c5bd861c077daf1",
+    "currentSha256": "8c96aa330bbc6192eedca0d05bfbf6a903885e7e09adac0e4c5bd861c077daf1",
+    "window": [
+      1794048104.307,
+      1794048159.866
+    ],
+    "candidates": [
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.11.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137594,
+        "birth": 1794048128.0493312,
+        "mtimeNs": 1794048128979738438,
+        "physicalBytes": 13254656
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.03.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137585,
+        "birth": 1794048125.8338075,
+        "mtimeNs": 1794048126824997445,
+        "physicalBytes": 9089024
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.01.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137553,
+        "birth": 1794048122.8389602,
+        "mtimeNs": 1794048123792034494,
+        "physicalBytes": 11849728
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.13.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137578,
+        "birth": 1794048124.8562496,
+        "mtimeNs": 1794048125882288198,
+        "physicalBytes": 17993728
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.09.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137601,
+        "birth": 1794048131.2890766,
+        "mtimeNs": 1794048132189207367,
+        "physicalBytes": 14200832
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.05.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137596,
+        "birth": 1794048129.3697803,
+        "mtimeNs": 1794048130298029952,
+        "physicalBytes": 10833920
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.07.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137605,
+        "birth": 1794048132.2129598,
+        "mtimeNs": 1794048133146251312,
+        "physicalBytes": 9527296
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.15.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137549,
+        "birth": 1794048121.4903667,
+        "mtimeNs": 1794048122286203157,
+        "physicalBytes": 9588736
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.10.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137597,
+        "birth": 1794048129.893381,
+        "mtimeNs": 1794048130701751536,
+        "physicalBytes": 15790080
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.02.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137577,
+        "birth": 1794048124.3159966,
+        "mtimeNs": 1794048125299602985,
+        "physicalBytes": 8667136
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.00.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137548,
+        "birth": 1794048121.0939503,
+        "mtimeNs": 1794048122162154714,
+        "physicalBytes": 18989056
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.12.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137589,
+        "birth": 1794048126.4274125,
+        "mtimeNs": 1794048127390329145,
+        "physicalBytes": 11214848
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.08.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137608,
+        "birth": 1794048132.9147239,
+        "mtimeNs": 1794048133870404022,
+        "physicalBytes": 17743872
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.04.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137593,
+        "birth": 1794048127.584294,
+        "mtimeNs": 1794048128730650599,
+        "physicalBytes": 16953344
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.06.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137600,
+        "birth": 1794048130.813781,
+        "mtimeNs": 1794048131710163272,
+        "physicalBytes": 10330112
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-7ec65207e14b447b.durio_desktop.1feaa1b142fc6d79-cgu.14.rcgu.o",
+        "uid": 501,
+        "nlink": 1,
+        "device": 16777230,
+        "inode": 223137564,
+        "birth": 1794048123.2378428,
+        "mtimeNs": 1794048124079339626,
+        "physicalBytes": 10854400
+      }
+    ],
+    "noOpenHandles": true,
+    "totalPhysicalBytes": 206880768
+  },
+  "final-combination-coverage": {
+    "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4",
+    "savedSha256": "428ddb4dd02e3388495b1269bbaf765b75703110d6f11d851c3dfe2621b3f0ae",
+    "currentSha256": "b91c0ec0786a29bf30be7696e375d6f08a9e01b7688095e407860bf7e93a0494",
+    "window": [
+      1794050958.93,
+      1794051022.332
+    ],
+    "candidates": [],
+    "noOpenHandles": null,
+    "totalPhysicalBytes": 0
+  },
+  "skip-mutation": {
+    "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4",
+    "savedSha256": "b91c0ec0786a29bf30be7696e375d6f08a9e01b7688095e407860bf7e93a0494",
+    "currentSha256": "b91c0ec0786a29bf30be7696e375d6f08a9e01b7688095e407860bf7e93a0494",
+    "window": [
+      1794051191.247,
+      1794051221.966
+    ],
+    "candidates": [],
+    "noOpenHandles": null,
+    "totalPhysicalBytes": 0
+  },
+  "ordinary-hook": {
+    "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-dac4800e6a5211ca",
+    "savedSha256": "9c9d5993f735439d8e3ada1d47522fa1fe13196414a3a5730ad51598d41ae5c7",
+    "currentSha256": "9c9d5993f735439d8e3ada1d47522fa1fe13196414a3a5730ad51598d41ae5c7",
+    "window": [
+      1794051293.0,
+      1794051563.3434777
+    ],
+    "candidates": [],
+    "noOpenHandles": null,
+    "totalPhysicalBytes": 0
+  }
+}

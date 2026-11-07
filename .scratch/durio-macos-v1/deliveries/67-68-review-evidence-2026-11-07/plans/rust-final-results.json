@@ -1,0 +1,44 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "--test-threads=1",
+    "--color",
+    "never",
+    "run_manager::tests::verification::review_evidence::replaced_and_reregistered_tools_cannot_keep_a_historical_pass_in_reports_or_results",
+    "verification::tests::every_task_of_the_workspace_is_counted_once_by_its_verification_never_by_its_runs",
+    "run_manager::tests::verification::review_evidence::a_supplementary_skip_stays_historical_when_the_same_check_becomes_required"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "scripts/agent-checks/evidence.mjs",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/build.rs",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/capabilities",
+    "apps/desktop/package.json",
+    "packages/gateway/package.json",
+    ".scratch/durio-macos-v1/deliveries/67-68-review-evidence-2026-11-07/scripts/coverage-rustc.py"
+  ],
+  "expectedTests": [
+    "run_manager::tests::verification::review_evidence::replaced_and_reregistered_tools_cannot_keep_a_historical_pass_in_reports_or_results",
+    "verification::tests::every_task_of_the_workspace_is_counted_once_by_its_verification_never_by_its_runs",
+    "run_manager::tests::verification::review_evidence::a_supplementary_skip_stays_historical_when_the_same_check_becomes_required"
+  ],
+  "timeoutMs": 420000,
+  "environment": "macOS arm64, private Node 26.13.0/Pi SDK 1.4.0, actual Seatbelt/Execution Supervisor, isolated temporary Workspace/app data/exec home and loopback synthetic model, exclusive shared CARGO_TARGET_DIR; RUSTC_WORKSPACE_WRAPPER instruments the desktop crate only; independent LLVM profile directory"
+}

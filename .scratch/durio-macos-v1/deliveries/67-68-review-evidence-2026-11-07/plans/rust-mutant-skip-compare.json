@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/67-68-review-evidence-2026-11-07/raw/mutant-base/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/67-68-review-evidence-2026-11-07/raw/mutant-skip/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/verification/judge.rs"
+  ],
+  "failureContains": [
+    "a skip counted in a supplementary result cannot pass the newly required check"
+  ]
+}

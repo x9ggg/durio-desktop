@@ -1,0 +1,1693 @@
+diff --git a/apps/desktop/src-tauri/src/host.rs b/apps/desktop/src-tauri/src/host.rs
+index defe5635..eb6dd06d 100644
+--- a/apps/desktop/src-tauri/src/host.rs
++++ b/apps/desktop/src-tauri/src/host.rs
+@@ -269,7 +269,11 @@ impl Host {
+         supervisors.self_check().await;
+         let blobs = Arc::new(BlobStore::new(area.clone()));
+         let review = Arc::new(Review::new(store.clone(), blobs.clone()));
+-        let verification = Arc::new(Verification::new(store.clone(), blobs.clone()));
++        let verification = Arc::new(Verification::new(
++            store.clone(),
++            blobs.clone(),
++            toolchain.clone(),
++        ));
+         let prices = Arc::new(Prices::new(store.clone()));
+         let terminals = Terminals::new(TerminalDeps {
+             store: store.clone(),
+diff --git a/apps/desktop/src-tauri/src/run_manager.rs b/apps/desktop/src-tauri/src/run_manager.rs
+index 6768b8f0..4609294d 100644
+--- a/apps/desktop/src-tauri/src/run_manager.rs
++++ b/apps/desktop/src-tauri/src/run_manager.rs
+@@ -45,7 +45,7 @@ use durio_protocol::app::{
+     GatewayStatusUpdate, GrantedAccess, IsolationCheck, ModelParameters, ModelServiceChange,
+     ModelViewRecord, ParameterSource, ProviderBinding, RunAcceptance, RunChanged, RunDetail,
+     RunFailureStage, RunOutputUpdate, RunReadiness, RunStatus, RunSummary, StopAnswer,
+-    ToolCallRecords, ToolCheck, TurnSubmission, WorkspaceRuleView, WorkspaceRules,
++    ToolCallRecords, ToolCandidate, TurnSubmission, WorkspaceRuleView, WorkspaceRules,
+ };
+ use durio_protocol::control::{
+     AccessAction, AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, PriorTurn,
+@@ -618,6 +618,8 @@ struct ReadyTool {
+     supervisor: Arc<Supervisor>,
+     /// 宿主为该命令构造的环境与有效授权。
+     authorized: Authorized,
++    /// 与实际授权来自同一次工具链核对。
++    tools: Vec<ToolCandidate>,
+     /// 其中默认范围之外的部分及来源。
+     access: Vec<GrantedAccess>,
+     /// 命令执行期间持有本 Run 的写入归属；收束未确认时一直持有到核对为止。
+@@ -2175,26 +2177,12 @@ impl RunManager {
+         key: &ToolKey,
+         prepared: &PreparedTool,
+     ) -> Result<ReadyTool, ToolExecResult> {
+-        let PreparedTool {
+-            tool_call_id,
+-            scope,
+-            redactor,
+-            ..
+-        } = prepared;
+-        let (supervisor, authorized, access) = self.authorize_tool(key, prepared).await?;
++        let ready = self.authorize_tool(key, prepared).await?;
+         #[cfg(test)]
+         if let Some(seam) = self.authorized_seam.get() {
+             seam(key);
+         }
+-        Ok(ReadyTool {
+-            tool_call_id: tool_call_id.clone(),
+-            workspace_root: scope.workspace_root.clone(),
+-            redactor: redactor.clone(),
+-            supervisor,
+-            authorized,
+-            access,
+-            write: prepared.write.clone(),
+-        })
++        Ok(ready)
+     }
+ 
+     /// 基线已就绪之后、交出命令之前（票 55）：按现状确认隔离与工具链仍可用，取得本 Run 的执行监督器，以此刻的
+@@ -2206,7 +2194,7 @@ impl RunManager {
+         &self,
+         key: &ToolKey,
+         prepared: &PreparedTool,
+-    ) -> Result<(Arc<Supervisor>, Authorized, Vec<GrantedAccess>), ToolExecResult> {
++    ) -> Result<ReadyTool, ToolExecResult> {
+         let PreparedTool {
+             tool_call_id,
+             scope,
+@@ -2216,7 +2204,7 @@ impl RunManager {
+         } = prepared;
+         let slot = prepared.supervisor.clone();
+         let run_id = &key.0;
+-        let basis = self.execution_basis().map_err(|why| {
++        let (basis, tools) = self.execution_toolchain().map_err(|why| {
+             self.not_started(key, tool_call_id, redactor, format!("{why}，命令未执行"))
+         })?;
+         // 等监督器握手期间停止、取消或缺口也立即生效：不等握手完成或超时。两者同时可见时以停止为准（先核对它）：
+@@ -2266,7 +2254,16 @@ impl RunManager {
+                     .map_err(|e| e.to_string())
+             })
+             .map_err(|e| self.refuse_for_gap(run_id, &format!("ToolCall 执行者写入失败：{e}")))?;
+-        Ok((supervisor, authorized, access))
++        Ok(ReadyTool {
++            tool_call_id: tool_call_id.clone(),
++            workspace_root: scope.workspace_root.clone(),
++            redactor: redactor.clone(),
++            supervisor,
++            authorized,
++            tools,
++            access,
++            write: prepared.write.clone(),
++        })
+     }
+ 
+     /// 本 Run 此刻的有效授权（票 08、票 57）：默认范围（Workspace、执行侧数据区、登记的工具链）＋本 Run 批准过且
+@@ -2471,6 +2468,10 @@ impl RunManager {
+     /// 能否执行项目命令（票 55）：本次启动的隔离自检已通过，且登记的项目工具链此刻与登记一致。
+     /// 返回构造环境与授权的依据；否则为不开始新 Run／不交出命令的原因。读文件系统与核心库。
+     fn execution_basis(&self) -> Result<ExecutionBasis, String> {
++        self.execution_toolchain().map(|(basis, _)| basis)
++    }
++
++    fn execution_toolchain(&self) -> Result<(ExecutionBasis, Vec<ToolCandidate>), String> {
+         match self.supervisors.isolation() {
+             IsolationCheck::Passed => {}
+             IsolationCheck::Pending => return Err("隔离自检尚未完成".into()),
+@@ -2478,20 +2479,7 @@ impl RunManager {
+                 return Err(format!("隔离自检未通过（{detail}）"));
+             }
+         }
+-        let view = self.toolchain.view()?;
+-        if let Some(basis) = view.execution {
+-            return Ok(basis);
+-        }
+-        if view.tools.is_empty() {
+-            return Err("项目工具链未登记（需要 Node 与包管理器）".into());
+-        }
+-        let problems: Vec<String> = view
+-            .tools
+-            .iter()
+-            .filter(|tool| tool.check != ToolCheck::Matches)
+-            .map(|tool| format!("{}：{:?}", tool.registered.command, tool.check))
+-            .collect();
+-        Err(format!("项目工具链与登记不一致（{}）", problems.join("；")))
++        self.toolchain.checked_execution()
+     }
+ 
+     /// 受管写入者共用的写入归属协调者（票 63 的恢复与 Run 的写入串行）。
+@@ -2948,11 +2936,6 @@ impl RunManager {
+             return Ok(None);
+         }
+         let redactor = &ready.redactor;
+-        let tools = self
+-            .toolchain
+-            .view()
+-            .map(|view| view.tools)
+-            .unwrap_or_default();
+         let environment = CheckEnvironment {
+             variables: ready
+                 .authorized
+@@ -2960,17 +2943,14 @@ impl RunManager {
+                 .iter()
+                 .map(|(name, value)| (name.clone(), redactor.redact(value)))
+                 .collect(),
+-            tools: tools
+-                .iter()
+-                .map(|t| verification::tool_line(&t.registered))
+-                .collect(),
++            tools: verification::tool_lines(&ready.tools),
+         };
+         verification::start(
+             &self.store,
+             &self.blobs,
+             &request.run_id,
+             &prepared.scope.workspace_id,
+-            std::path::Path::new(&ready.workspace_root),
++            &ready.workspace_root,
+             &request.command,
+             environment,
+         )
+@@ -2987,10 +2967,8 @@ impl RunManager {
+             return;
+         };
+         let output = output.map(|o| ready.redactor.redact(o));
+-        let root = std::path::Path::new(&ready.workspace_root);
+         verification::finish(
+             &self.store,
+-            root,
+             check,
+             &ready.tool_call_id,
+             execution,
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests/verification.rs b/apps/desktop/src-tauri/src/run_manager/tests/verification.rs
+index 7648e24e..43de9ed6 100644
+--- a/apps/desktop/src-tauri/src/run_manager/tests/verification.rs
++++ b/apps/desktop/src-tauri/src/run_manager/tests/verification.rs
+@@ -34,7 +34,11 @@ impl Fx {
+     }
+ 
+     fn verification(&self) -> Verification {
+-        Verification::new(self.store.clone(), self.manager.blobs.clone())
++        Verification::new(
++            self.store.clone(),
++            self.manager.blobs.clone(),
++            self.manager.toolchain.clone(),
++        )
+     }
+ 
+     /// 放行停在开头的模型响应（`verify-held`）；请求还没到假上游时稍后再试。
+@@ -822,3 +826,5 @@ async fn repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_t
+     assert_eq!(test.conclusion, Conclusion::Passed, "{test:?}");
+     fx.shutdown().await;
+ }
++
++mod review_evidence;
+diff --git a/apps/desktop/src-tauri/src/run_manager/tests/verification/review_evidence.rs b/apps/desktop/src-tauri/src/run_manager/tests/verification/review_evidence.rs
+new file mode 100644
+index 00000000..3cdfc0bd
+--- /dev/null
++++ b/apps/desktop/src-tauri/src/run_manager/tests/verification/review_evidence.rs
+@@ -0,0 +1,391 @@
++//! 通过真实 Pi bash、用户调整与报告入口核对证据的适用范围。
++
++use std::ffi::CString;
++use std::os::unix::fs::{PermissionsExt, symlink};
++
++use durio_protocol::app::{RegisterToolchain, ToolCheck, ToolKind, ToolProblem};
++use durio_protocol::verification::{ConfirmRequirement, DecisionOutcome, TaskOutcome};
++
++use super::*;
++
++const ONE_SPACE: &str = r#"echo checked; test -f "a b""#;
++const TWO_SPACES: &str = r#"echo checked; test -f "a  b""#;
++
++async fn project() -> Fx {
++    let mut fx = fx().await;
++    fx.extra_cleanup = false;
++    fx.put("package.json", NPM_PROJECT);
++    fx.put("package-lock.json", "{}");
++    fx
++}
++
++async fn close(mut fx: Fx) {
++    fx.manager.close_supervisors();
++    let gateway = fx.gateway.take().unwrap().shutdown().await;
++    let supervisors = fx.manager.supervisor_completion().await;
++    let upstream = fx.upstream.shutdown().await;
++    assert!(gateway.problems().is_empty(), "{gateway:?}");
++    assert!(supervisors.problems().is_empty(), "{supervisors:?}");
++    upstream.expect("the owned fake upstream shut down normally");
++}
++
++fn adjust_test(
++    fx: &Fx,
++    run: &RunSummary,
++    based_on: u32,
++    necessity: Necessity,
++    command: Option<&str>,
++) {
++    let outcome = fx
++        .verification()
++        .adjust(&AdjustPlan {
++            task_id: run.task_id.clone(),
++            based_on,
++            item_key: "script:test".into(),
++            necessity,
++            command: command.map(str::to_owned),
++            reason: "the user changed this test's acceptance condition".into(),
++        })
++        .unwrap();
++    assert!(
++        matches!(outcome, AdjustOutcome::Adjusted { .. }),
++        "{outcome:?}"
++    );
++}
++
++async fn quoted_check(fx: &Fx, method: &str) -> RunSummary {
++    fx.put("a b", "only the one-space argument exists");
++    let run = fx.start("durio-fake:verify-shell-spaces");
++    adjust_test(fx, &run, 1, Necessity::Required, Some(method));
++    fx.release_held().await;
++    let detail = fx.finished(&run.id).await;
++    let [call] = detail.tool_calls.as_slice() else {
++        panic!("expected one actual bash call: {:?}", detail.tool_calls);
++    };
++    assert_eq!(call.command, ONE_SPACE);
++    assert_eq!(
++        call.state,
++        ToolCallState::Exited {
++            exit_code: 0,
++            signal: None
++        },
++        "{call:?}"
++    );
++    run
++}
++
++#[tokio::test]
++async fn a_successful_pi_bash_call_with_different_quoted_spaces_is_not_required_evidence() {
++    let fx = project().await;
++    let run = quoted_check(&fx, TWO_SPACES).await;
++    let checks = fx.checks(&run.task_id);
++    let judged = fx.judged("script:test");
++    close(fx).await;
++
++    assert!(
++        checks.is_empty() && judged.conclusion == Conclusion::Unverified,
++        "the successful one-space command cannot satisfy the two-space method: {checks:?}; {judged:?}"
++    );
++}
++
++#[tokio::test]
++async fn changing_a_quoted_shell_argument_invalidates_the_previous_actual_check() {
++    let fx = project().await;
++    let run = quoted_check(&fx, ONE_SPACE).await;
++    let historical = fx.checks(&run.task_id);
++    let matched = fx.judged("script:test");
++    adjust_test(&fx, &run, 2, Necessity::Required, Some(TWO_SPACES));
++    let changed = fx.judged("script:test");
++    let retained = fx.checks(&run.task_id);
++    close(fx).await;
++
++    assert_eq!(historical.len(), 1);
++    assert_eq!(matched.conclusion, Conclusion::Passed, "{matched:?}");
++    assert_eq!(
++        matched.evidence.as_deref(),
++        Some(historical[0].tool_call_id.as_str())
++    );
++    assert_eq!(
++        changed.conclusion,
++        Conclusion::Unverified,
++        "changing the quoted shell argument must invalidate the prior result: {changed:?}"
++    );
++    assert!(
++        changed
++            .stale
++            .iter()
++            .any(|reason| reason.contains("检查方法已变")),
++        "{changed:?}"
++    );
++    assert_eq!(retained, historical);
++}
++
++#[tokio::test]
++async fn the_adjusted_method_preserves_a_shell_arguments_escaped_trailing_space() {
++    let fx = project().await;
++    fx.put("file ", "only the escaped trailing space exists");
++    let command = r"echo checked; test -f file\ ";
++    let run = fx.start("durio-fake:verify-escaped-trailing-space");
++    adjust_test(&fx, &run, 1, Necessity::Required, Some(command));
++    fx.release_held().await;
++    let detail = fx.finished(&run.id).await;
++    let view = fx.verification().view(&fx.workspace_id).unwrap().unwrap();
++    close(fx).await;
++
++    let [call] = detail.tool_calls.as_slice() else {
++        panic!("{:?}", detail.tool_calls)
++    };
++    assert_eq!(call.command, command);
++    assert_eq!(
++        call.state,
++        ToolCallState::Exited {
++            exit_code: 0,
++            signal: None
++        }
++    );
++    let test = view
++        .plan
++        .unwrap()
++        .items
++        .into_iter()
++        .find(|item| item.key == "script:test")
++        .unwrap();
++    assert_eq!(
++        test.command.as_deref(),
++        Some(command),
++        "the adjusted method must preserve the executed shell argument"
++    );
++    assert_eq!(view.latest[0].result.conclusion, Conclusion::Passed);
++}
++
++#[tokio::test]
++async fn a_supplementary_skip_stays_historical_when_the_same_check_becomes_required() {
++    let fx = project().await;
++    fx.put(
++        "durio-check.sh",
++        "printf '%s\\n' 'TAP version 13' 'ok 1 - runs' 'ok 2 - optional # SKIP' '1..2' '# tests 2' '# pass 1' '# skipped 1'\n",
++    );
++    let run = fx.start("durio-fake:verify-held");
++    adjust_test(
++        &fx,
++        &run,
++        1,
++        Necessity::Supplementary,
++        Some("sh durio-check.sh"),
++    );
++    fx.release_held().await;
++    fx.finished(&run.id).await;
++    let historical = fx.checks(&run.task_id);
++    let supplementary = fx.judged("script:test");
++    adjust_test(&fx, &run, 2, Necessity::Required, None);
++    let required = fx.judged("script:test");
++    let retained = fx.checks(&run.task_id);
++    close(fx).await;
++
++    let [check] = historical.as_slice() else {
++        panic!("{historical:?}")
++    };
++    assert_eq!(check.necessity, Necessity::Supplementary);
++    assert!(
++        matches!(&check.result.outcome, CheckOutcome::Passed { counts: Some(counts) } if counts.skipped == 1),
++        "{check:?}"
++    );
++    assert_eq!(supplementary.conclusion, Conclusion::Passed);
++    assert_eq!(required.necessity, Necessity::Required);
++    assert_eq!(
++        required.conclusion,
++        Conclusion::Unverified,
++        "a skip counted in a supplementary result cannot pass the newly required check: {required:?}"
++    );
++    assert!(
++        required.basis.contains("跳过") || required.stale.iter().any(|r| r.contains("跳过")),
++        "{required:?}"
++    );
++    assert_eq!(retained, historical);
++}
++
++fn confirm(fx: &Fx, run: &RunSummary) {
++    let result = fx
++        .verification()
++        .confirm_requirement(&ConfirmRequirement {
++            task_id: run.task_id.clone(),
++            based_on: fx.report().plan_version,
++            item_key: "requirement".into(),
++            note: "verified the synthetic task's requirement".into(),
++        })
++        .unwrap();
++    assert_eq!(result, DecisionOutcome::Recorded);
++}
++
++fn task_result(fx: &Fx) -> TaskOutcome {
++    let results = fx.verification().task_results(&fx.workspace_id).unwrap();
++    let [task] = results.tasks.as_slice() else {
++        panic!("{results:?}")
++    };
++    task.outcome
++}
++
++#[tokio::test]
++async fn replaced_and_reregistered_tools_cannot_keep_a_historical_pass_in_reports_or_results() {
++    let fx = project().await;
++    let run = fx.start("durio-fake:verify-npm");
++    fx.finished(&run.id).await;
++    confirm(&fx, &run);
++    let historical = fx.checks(&run.task_id);
++    let matching = (fx.report(), task_result(&fx));
++    let toolchain = &fx.manager.toolchain;
++    let mut selection: Vec<_> = toolchain
++        .view()
++        .unwrap()
++        .tools
++        .into_iter()
++        .map(|t| t.registered)
++        .collect();
++    let npm = selection
++        .iter_mut()
++        .find(|tool| tool.kind == ToolKind::Npm)
++        .unwrap();
++    let npm_command = npm.command.clone();
++    let path = std::path::Path::new(&npm.real_path);
++    let replacement = path.with_extension("replacement");
++    let marker = fx.tools.path().join("replacement-ran");
++    std::fs::write(
++        &replacement,
++        format!("#!/bin/sh\nprintf ran > '{}'\n", marker.display()),
++    )
++    .unwrap();
++    std::fs::set_permissions(&replacement, std::fs::Permissions::from_mode(0o755)).unwrap();
++    std::fs::rename(&replacement, path).unwrap();
++
++    let unavailable = toolchain.view().unwrap();
++    let replaced = (fx.report(), task_result(&fx));
++    *npm = toolchain
++        .candidate_for_test(ToolKind::Npm, std::path::Path::new(&npm_command))
++        .unwrap();
++    let registered = toolchain.register(&selection);
++    let reregistered = (fx.report(), task_result(&fx));
++    let retained = fx.checks(&run.task_id);
++    let ran_replacement = marker.exists();
++    close(fx).await;
++
++    assert!(
++        !ran_replacement,
++        "reading reports must never execute a replacement tool"
++    );
++    assert_eq!(historical.len(), 1);
++    assert_eq!(historical[0].result.conclusion, Conclusion::Passed);
++    assert_eq!(matching.0.conclusion, Conclusion::Passed, "{matching:?}");
++    assert_eq!(matching.1, TaskOutcome::Passed);
++    assert!(unavailable.execution.is_none());
++    assert!(unavailable.tools.iter().any(|tool| tool.check
++        == (ToolCheck::Problem {
++            problem: ToolProblem::Replaced
++        })));
++    assert!(
++        matches!(registered, RegisterToolchain::Registered { .. }),
++        "{registered:?}"
++    );
++    for (report, result) in [replaced, reregistered] {
++        assert_eq!(
++            (report.conclusion, result),
++            (Conclusion::Unverified, TaskOutcome::Unverified),
++            "the original command's toolchain changed: {report:?}"
++        );
++        let check = report
++            .items
++            .iter()
++            .find(|item| item.item_key == "script:test")
++            .unwrap();
++        assert!(
++            check.stale.iter().any(|reason| reason.contains("工具链")),
++            "{check:?}"
++        );
++    }
++    assert_eq!(retained, historical);
++}
++
++#[tokio::test]
++async fn verification_manifests_never_take_versions_or_ignore_rules_from_external_links() {
++    let fx = project().await;
++    let outside = tempfile::tempdir().unwrap();
++    let external = outside.path().join("payload");
++    std::fs::write(&external, "external-ignores-must-not-hide.js\n").unwrap();
++    std::fs::create_dir(outside.path().join("info")).unwrap();
++    std::fs::write(
++        outside.path().join("info/exclude"),
++        "external-git-must-not-hide.js\n",
++    )
++    .unwrap();
++    symlink(&external, fx.workspace.join("linked.js")).unwrap();
++    symlink(&external, fx.workspace.join(".gitignore")).unwrap();
++    symlink(outside.path(), fx.workspace.join(".git")).unwrap();
++    fx.put(
++        "external-ignores-must-not-hide.js",
++        "export const ignored = false;",
++    );
++    fx.put(
++        "external-git-must-not-hide.js",
++        "export const excluded = false;",
++    );
++    fx.put("durio-check.sh", PASSING_TAP);
++
++    let run = fx.checked_run("durio-fake:verify-held").await;
++    let [evidence] = fx.checks(&run.task_id).try_into().unwrap();
++    let readable = [
++        fx.tested(&evidence, "external-ignores-must-not-hide.js"),
++        fx.tested(&evidence, "external-git-must-not-hide.js"),
++    ];
++    let external_versions = [
++        fx.tested(&evidence, "linked.js"),
++        fx.tested(&evidence, ".gitignore"),
++    ];
++    let judged = fx.judged("script:test");
++    close(fx).await;
++
++    assert_eq!(
++        evidence.execution,
++        CheckExecution::Exited {
++            exit_code: 0,
++            signal: None
++        }
++    );
++    assert!(
++        external_versions.iter().all(Option::is_none) && readable.iter().all(Option::is_some),
++        "external link bytes became versions or ignore rules: {external_versions:?}; {readable:?}"
++    );
++    for path in ["linked.js", ".gitignore"] {
++        assert!(
++            evidence.inputs.unreadable.iter().any(|p| p.contains(path)),
++            "{evidence:?}"
++        );
++    }
++    assert_eq!(judged.conclusion, Conclusion::Unverified, "{judged:?}");
++}
++
++#[tokio::test]
++async fn confirmation_cannot_establish_coverage_over_an_oversize_file_or_fifo() {
++    let fx = project().await;
++    let run = fx.start("durio-fake:reply-only");
++    fx.finished(&run.id).await;
++    // A finite sparse regular file and a private unopened FIFO. Neither is passed to a shell tool.
++    let big = std::fs::File::create(fx.workspace.join("large.bin")).unwrap();
++    big.set_len(crate::baseline::MAX_FILE_BYTES + 1).unwrap();
++    let fifo = fx.workspace.join("fixture.fifo");
++    let fifo = CString::new(fifo.as_os_str().as_encoded_bytes()).unwrap();
++    assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
++    confirm(&fx, &run);
++    let requirement = fx.judged("requirement");
++    close(fx).await;
++
++    assert_eq!(
++        requirement.conclusion,
++        Conclusion::Unverified,
++        "a confirmation cannot cover unreadable inputs: {requirement:?}"
++    );
++    for path in ["fixture.fifo", "large.bin"] {
++        assert!(
++            requirement.stale.iter().any(|r| r.contains(path)),
++            "{requirement:?}"
++        );
++    }
++}
+diff --git a/apps/desktop/src-tauri/src/store/verification.rs b/apps/desktop/src-tauri/src/store/verification.rs
+index 7425603f..07a73f04 100644
+--- a/apps/desktop/src-tauri/src/store/verification.rs
++++ b/apps/desktop/src-tauri/src/store/verification.rs
+@@ -11,11 +11,12 @@ use durio_protocol::verification::{
+ };
+ use rusqlite::{Connection, OptionalExtension, params};
+ 
+-use super::CoreStore;
+ use super::runs::{enum_text, insert_blob, parse_enum};
+ use super::terminals::{json, parsed};
++use super::{CoreStore, checkpoint_root};
+ use crate::blob_store::BlobRef;
+ use crate::shared::now_millis;
++use crate::workspace_files::RegisteredRoot;
+ 
+ /// 一份检查证据的写入形式。
+ pub struct NewCheck<'a> {
+@@ -153,7 +154,8 @@ impl CoreStore {
+     pub fn workspace_tasks(&self, workspace_id: &str) -> rusqlite::Result<Vec<WorkspaceTask>> {
+         let mut stmt = self.conn.prepare(
+             "SELECT t.id, t.created_at, w.root_path, count(r.id),
+-                    coalesce(max(r.status IN ('accepted', 'running')), 0)
++                    coalesce(max(r.status IN ('accepted', 'running')), 0),
++                    w.root_volume, w.root_object
+              FROM task t JOIN workspace w ON w.id = t.workspace_id
+              LEFT JOIN run r ON r.task_id = t.id
+              WHERE t.workspace_id = ?1 GROUP BY t.id ORDER BY t.created_at, t.rowid",
+@@ -162,7 +164,7 @@ impl CoreStore {
+             Ok(WorkspaceTask {
+                 id: r.get(0)?,
+                 created_at: r.get(1)?,
+-                root: r.get(2)?,
++                root: checkpoint_root(r, 2, 5)?,
+                 runs: r.get(3)?,
+                 active: r.get(4)?,
+             })
+@@ -175,7 +177,7 @@ impl CoreStore {
+ pub struct WorkspaceTask {
+     pub id: String,
+     pub created_at: i64,
+-    pub root: String,
++    pub root: RegisteredRoot,
+     pub runs: u32,
+     pub active: bool,
+ }
+diff --git a/apps/desktop/src-tauri/src/toolchain.rs b/apps/desktop/src-tauri/src/toolchain.rs
+index a3881a8e..0b00fbd1 100644
+--- a/apps/desktop/src-tauri/src/toolchain.rs
++++ b/apps/desktop/src-tauri/src/toolchain.rs
+@@ -606,6 +606,27 @@ impl Toolchain {
+         })
+     }
+ 
++    /// 同一次当前核对的执行依据及工具身份。只查询文件身份，不运行或发现新工具。
++    pub(crate) fn checked_execution(&self) -> Result<(ExecutionBasis, Vec<ToolCandidate>), String> {
++        let view = self.view()?;
++        if let Some(basis) = view.execution {
++            return Ok((
++                basis,
++                view.tools.into_iter().map(|t| t.registered).collect(),
++            ));
++        }
++        if view.tools.is_empty() {
++            return Err("项目工具链未登记（需要 Node 与包管理器）".into());
++        }
++        let problems: Vec<String> = view
++            .tools
++            .iter()
++            .filter(|tool| tool.check != ToolCheck::Matches)
++            .map(|tool| format!("{}：{:?}", tool.registered.command, tool.check))
++            .collect();
++        Err(format!("项目工具链与登记不一致（{}）", problems.join("；")))
++    }
++
+     fn basis(&self, registered: &[(Inspected, i64)]) -> ExecutionBasis {
+         let text = |path: &Path| path.display().to_string();
+         let mut path: Vec<String> = vec![];
+diff --git a/apps/desktop/src-tauri/src/verification.rs b/apps/desktop/src-tauri/src/verification.rs
+index 7808832b..59412d14 100644
+--- a/apps/desktop/src-tauri/src/verification.rs
++++ b/apps/desktop/src-tauri/src/verification.rs
+@@ -22,7 +22,8 @@ mod outcome;
+ mod plan;
+ mod repair;
+ 
+-pub use inputs::{Manifest, drift, manifest};
++pub use inputs::{Manifest, drift};
++use inputs::{file_version, manifest};
+ pub use judge::{Confirmation, Current, report, stale};
+ pub use outcome::{classify, conclusion, located};
+ pub use plan::{Impact, adjust, brief, discover, matching, select};
+@@ -45,10 +46,14 @@ use durio_protocol::verification::{
+     TaskResult, TaskResults, VerificationPlan, VerificationProblem, VerificationView, VerifyReport,
+ };
+ 
+-use crate::blob_store::{BlobRef, BlobStore};
++use sha2::{Digest, Sha256};
++
++use crate::blob_store::{BlobRef, BlobStore, hex};
+ use crate::redact::Redactor;
+ use crate::shared::now_millis;
+ use crate::store::{CoreStore, NewCheck};
++use crate::toolchain::Toolchain;
++use crate::workspace_files::{Directory, RegisteredRoot};
+ 
+ /// 受理一个 Turn 前的计划条目：该 Task 的需求（此前各 Turn 的输入与这次的输入）与上一版本（沿用用户调整）。
+ pub fn draft(
+@@ -94,7 +99,7 @@ pub fn save(store: &Mutex<CoreStore>, task_id: &str, turn_id: &str, items: &[Pla
+ pub struct Started {
+     plan_id: String,
+     item: PlanItem,
+-    cwd: String,
++    root: RegisteredRoot,
+     environment: CheckEnvironment,
+     before: Manifest,
+     inputs_blob: BlobRef,
+@@ -111,7 +116,7 @@ pub fn start(
+     blobs: &BlobStore,
+     run_id: &str,
+     workspace_id: &str,
+-    root: &Path,
++    root: &str,
+     command: &str,
+     environment: CheckEnvironment,
+ ) -> Result<Option<Started>, String> {
+@@ -119,9 +124,10 @@ pub fn start(
+         let store = CoreStore::lock(store)?;
+         let plan = store.plan_for_run(run_id).map_err(|e| e.to_string())?;
+         let drafts = store.drafts(workspace_id).map_err(|e| e.to_string())?;
+-        Ok((plan, drafts))
++        let root = registered_root(&store, workspace_id, root)?;
++        Ok((plan, drafts, root))
+     };
+-    let Some((plan, drafts)) = read()
++    let Some((plan, drafts, root)) = read()
+         .map_err(|e| eprintln!("[durio] 读取 Run {run_id} 的 Verification Plan 失败：{e}"))
+         .ok()
+     else {
+@@ -134,7 +140,7 @@ pub fn start(
+         return Ok(None);
+     };
+     let started_at = now_millis();
+-    let before = manifest(root);
++    let before = manifest(&root);
+     if let Some(why) = gate(
+         store,
+         blobs,
+@@ -171,7 +177,7 @@ fn gate(
+         .ok()?;
+     let current = Current {
+         manifest: now,
+-        tools: &environment.tools,
++        tools: Ok(&environment.tools),
+         restored: &facts.restored,
+     };
+     let latest = facts.checks.iter().rev().find(|c| c.item_key == item.key);
+@@ -197,7 +203,7 @@ impl Opening {
+     fn keep(
+         self,
+         blobs: &BlobStore,
+-        root: &Path,
++        root: RegisteredRoot,
+         drafts: Vec<crate::store::StoredDraft>,
+     ) -> Option<Started> {
+         let Opening {
+@@ -219,7 +225,7 @@ impl Opening {
+             .filter_map(|d| {
+                 Some(
+                     Path::new(&d.target)
+-                        .strip_prefix(root)
++                        .strip_prefix(&root.path)
+                         .ok()?
+                         .to_string_lossy()
+                         .into_owned(),
+@@ -229,7 +235,7 @@ impl Opening {
+         Some(Started {
+             plan_id,
+             item,
+-            cwd: root.to_string_lossy().into_owned(),
++            root,
+             environment,
+             inputs: InputManifest {
+                 blob_id: inputs_blob.id().to_owned(),
+@@ -281,25 +287,41 @@ fn tested(blobs: &BlobStore, blob_id: &str) -> Option<Manifest> {
+         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+ }
+ 
+-/// 登记工具在检查环境描述中的写法：种类、命令路径与实际文件。
+-pub fn tool_line(tool: &ToolCandidate) -> String {
+-    format!("{:?} {} → {}", tool.kind, tool.command, tool.real_path)
++/// 来自同一次工具链核对的执行环境。工具和只读目录的身份一并绑定，路径相同的替换也会失效。
++pub fn tool_lines(tools: &[ToolCandidate]) -> Vec<String> {
++    tools
++        .iter()
++        .map(|tool| {
++            let identity = serde_json::to_vec(tool).expect("工具身份可序列化");
++            let digest = hex(&Sha256::digest(identity));
++            format!(
++                "{:?} {} → {} [sha256:{digest}]",
++                tool.kind, tool.command, tool.real_path
++            )
++        })
++        .collect()
+ }
+ 
+ /// 命令有结局之后：按执行事实与输出（已脱敏）分类，连同检查期间输入的变化记为该 ToolCall 的检查证据。
+ pub fn finish(
+     store: &Mutex<CoreStore>,
+-    root: &Path,
+     started: Started,
+     tool_call_id: &str,
+     execution: CheckExecution,
+     output: Option<&str>,
+ ) {
+-    let (changed_during, created_during) = drift(&started.before, &manifest(root));
++    let after = manifest(&started.root);
++    let (changed_during, created_during) = drift(&started.before, &after);
+     let item = &started.item;
+     let outcome = classify(item.kind, item.necessity, &execution, output);
++    let conclusion = if started.before.unreadable.is_empty() && after.unreadable.is_empty() {
++        conclusion(&outcome, &changed_during)
++    } else {
++        Conclusion::Unverified
++    };
++    let root = Path::new(&started.root.path);
+     let result = CheckResult {
+-        conclusion: conclusion(&outcome, &changed_during),
++        conclusion,
+         outcome,
+         changed_during,
+         created_during,
+@@ -310,7 +332,7 @@ pub fn finish(
+         plan_id: &started.plan_id,
+         item_key: &item.key,
+         necessity: item.necessity,
+-        cwd: &started.cwd,
++        cwd: &started.root.path,
+         environment: &started.environment,
+         inputs_blob: &started.inputs_blob,
+         inputs: &started.inputs,
+@@ -330,11 +352,20 @@ pub fn finish(
+ pub struct Verification {
+     store: Arc<Mutex<CoreStore>>,
+     blobs: Arc<BlobStore>,
++    toolchain: Arc<Toolchain>,
+ }
+ 
+ impl Verification {
+-    pub fn new(store: Arc<Mutex<CoreStore>>, blobs: Arc<BlobStore>) -> Self {
+-        Self { store, blobs }
++    pub fn new(
++        store: Arc<Mutex<CoreStore>>,
++        blobs: Arc<BlobStore>,
++        toolchain: Arc<Toolchain>,
++    ) -> Self {
++        Self {
++            store,
++            blobs,
++            toolchain,
++        }
+     }
+ 
+     /// Workspace 最近一个 Run 所属 Task 的 Verification；还没有 Run 时为 None。
+@@ -344,6 +375,7 @@ impl Verification {
+         else {
+             return Ok(None);
+         };
++        let root = registered_root(&store, workspace_id, &root)?;
+         let plan = store.latest_plan(&task_id).map_err(unread)?;
+         let checks = store.checks(&task_id).map_err(unread)?;
+         let impact = impact(&store, workspace_id, &run_id);
+@@ -354,7 +386,6 @@ impl Verification {
+             .map(|d| d.target)
+             .collect();
+         drop(store);
+-        let root = Path::new(&root);
+         let selection = plan
+             .as_ref()
+             .map(|p| select(&p.items, &impact))
+@@ -362,12 +393,15 @@ impl Verification {
+         let facts = Facts::read(&self.store, &task_id, workspace_id)?;
+         let report = plan
+             .as_ref()
+-            .map(|plan| self.report(plan, &facts, root, &unsaved))
++            .map(|plan| self.report(plan, &facts, &root, &unsaved))
+             .transpose()?;
+         let latest = latest(checks);
++        let dir = root.open().ok();
+         let problems = latest
+             .iter()
+-            .flat_map(|evidence| self.problems(evidence, plan.as_ref(), root, &unsaved))
++            .flat_map(|evidence| {
++                self.problems(evidence, plan.as_ref(), &root.path, dir.as_ref(), &unsaved)
++            })
+             .collect();
+         Ok(Some(VerificationView {
+             task_id,
+@@ -387,22 +421,18 @@ impl Verification {
+         &self,
+         plan: &VerificationPlan,
+         facts: &Facts,
+-        root: &Path,
++        root: &RegisteredRoot,
+         unsaved: &HashSet<String>,
+     ) -> Result<VerifyReport, String> {
+-        let store = self.store()?;
+-        let tools: Vec<String> = store
+-            .toolchain()
+-            .map_err(unread)?
+-            .iter()
+-            .map(|(tool, _)| tool_line(&tool.candidate()))
+-            .collect();
+-        let confirmations = store.confirmations(&plan.task_id).map_err(unread)?;
+-        drop(store);
++        let confirmations = self.store()?.confirmations(&plan.task_id).map_err(unread)?;
++        let tools = self
++            .toolchain
++            .checked_execution()
++            .map(|(_, tools)| tool_lines(&tools));
+         let now = manifest(root);
+         let current = Current {
+             manifest: &now,
+-            tools: &tools,
++            tools: tools.as_deref().map_err(String::as_str),
+             restored: &facts.restored,
+         };
+         let checks: Vec<(CheckEvidence, Option<Manifest>)> = facts
+@@ -425,7 +455,7 @@ impl Verification {
+             .filter_map(|target| {
+                 Some(
+                     Path::new(target)
+-                        .strip_prefix(root)
++                        .strip_prefix(&root.path)
+                         .ok()?
+                         .to_string_lossy()
+                         .into_owned(),
+@@ -468,7 +498,7 @@ impl Verification {
+             return refused("Run 仍在进行：等它结束或停止之后再结束任务");
+         }
+         let facts = Facts::read(&self.store, &plan.task_id, &workspace_id)?;
+-        let report = self.report(&plan, &facts, Path::new(&root), &HashSet::new())?;
++        let report = self.report(&plan, &facts, &root, &HashSet::new())?;
+         if report.gaps.is_empty() {
+             return refused("所有必需条件都已通过，没有缺口可以接受");
+         }
+@@ -520,7 +550,7 @@ impl Verification {
+         if note.is_empty() {
+             return refused("确认需要说明确认了什么");
+         }
+-        let now = manifest(Path::new(&root));
++        let now = manifest(&root);
+         let blob = self
+             .blobs
+             .put(
+@@ -577,6 +607,7 @@ impl Verification {
+                 plan.version
+             )));
+         }
++        let root = registered_root(&store, &workspace_id, &root)?;
+         Ok(Ok((plan, workspace_id, root, active)))
+     }
+ 
+@@ -585,7 +616,8 @@ impl Verification {
+         &self,
+         evidence: &CheckEvidence,
+         plan: Option<&VerificationPlan>,
+-        root: &Path,
++        root: &str,
++        dir: Option<&Directory>,
+         unsaved: &HashSet<String>,
+     ) -> Vec<VerificationProblem> {
+         let tested = tested(&self.blobs, &evidence.inputs.blob_id).unwrap_or_default();
+@@ -598,16 +630,14 @@ impl Verification {
+             .iter()
+             .map(|problem| {
+                 let version = tested.files.get(&problem.path).cloned();
+-                let path = root.join(&problem.path);
++                let path = Path::new(root).join(&problem.path);
+                 let state = if unsaved.contains(path.to_string_lossy().as_ref()) {
+                     ProblemState::Unsaved
+                 } else {
+-                    match std::fs::read(&path) {
+-                        Err(_) => ProblemState::Removed,
+-                        Ok(bytes) if Some(crate::editor::version(&bytes)) == version => {
+-                            ProblemState::Current
+-                        }
+-                        Ok(_) => ProblemState::Changed,
++                    match dir.and_then(|dir| file_version(dir, &problem.path)) {
++                        None => ProblemState::Removed,
++                        Some(now) if version.as_ref() == Some(&now) => ProblemState::Current,
++                        Some(_) => ProblemState::Changed,
+                     }
+                 };
+                 VerificationProblem {
+@@ -673,7 +703,7 @@ impl Verification {
+             let facts = Facts::read(&self.store, &task.id, workspace_id)?;
+             let report = plan
+                 .as_ref()
+-                .map(|plan| self.report(plan, &facts, Path::new(&task.root), &unsaved))
++                .map(|plan| self.report(plan, &facts, &task.root, &unsaved))
+                 .transpose()?;
+             results.push(TaskResult {
+                 outcome: task_outcome(task.active, report.as_ref()),
+@@ -708,7 +738,23 @@ fn task_outcome(active: bool, report: Option<&VerifyReport>) -> TaskOutcome {
+ }
+ 
+ /// 用户决定所针对的：计划、Workspace、根目录、是否有 Run 在进行。
+-type Decided = (VerificationPlan, String, String, bool);
++type Decided = (VerificationPlan, String, RegisteredRoot, bool);
++
++fn registered_root(
++    store: &CoreStore,
++    workspace_id: &str,
++    path: &str,
++) -> Result<RegisteredRoot, String> {
++    let identity = store
++        .workspace_root(workspace_id)
++        .map_err(unread)?
++        .filter(|(registered, _)| registered == path)
++        .and_then(|(_, identity)| identity);
++    Ok(RegisteredRoot {
++        path: path.to_owned(),
++        identity,
++    })
++}
+ 
+ fn refused(reason: &str) -> Result<DecisionOutcome, String> {
+     Ok(DecisionOutcome::Refused {
+diff --git a/apps/desktop/src-tauri/src/verification/inputs.rs b/apps/desktop/src-tauri/src/verification/inputs.rs
+index 1e04a519..c92e28ad 100644
+--- a/apps/desktop/src-tauri/src/verification/inputs.rs
++++ b/apps/desktop/src-tauri/src/verification/inputs.rs
+@@ -1,47 +1,207 @@
+-//! 被测输入清单：Workspace 中按快速打开同一规则列出的文件（Workspace 内的忽略规则与 `node_modules` 不在其中，
+-//! 票 52）及其磁盘版本。只读取，不写 Workspace。
++//! Verification 输入从已登记的 Workspace 目录句柄读取。忽略规则也只从普通的本地文件加载。
+ 
+ use std::collections::BTreeMap;
++use std::ffi::{CStr, OsStr};
++use std::io;
++use std::os::unix::ffi::OsStrExt;
+ use std::path::Path;
+ 
+-use durio_protocol::app::{FileVersion, ListFiles};
++use durio_protocol::app::FileVersion;
++use ignore::gitignore::{Gitignore, GitignoreBuilder};
++use rustix::fs::{FileType, Stat};
+ use serde::{Deserialize, Serialize};
+ 
++use crate::baseline::MAX_FILE_BYTES;
+ use crate::editor::version;
+-use crate::project_files::{FILE_LIST_LIMIT, files};
++use crate::project_files::FILE_LIST_LIMIT;
++use crate::workspace_files::{Directory, RegisteredRoot, missing_parent, require_version};
+ 
+-/// 一次清单：路径（相对根目录）→ 磁盘版本，以及读不到的路径（清单超出上限时另有一条说明）。
++/// 与快速打开相同的优先级。Git 管理目录的间接路径不在 Workspace 清单范围。
++const RULE_FILES: [&str; 3] = [".ignore", ".gitignore", ".git/info/exclude"];
++const MAX_RULE_BYTES: u64 = 1024 * 1024;
++
++/// 一次清单：相对路径的磁盘版本和无法安全核实的路径。超过枚举上限时另记缺口。
+ #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+ pub struct Manifest {
+     pub files: BTreeMap<String, FileVersion>,
+     pub unreadable: Vec<String>,
+ }
+ 
+-/// 此刻 `root` 的清单。
+-pub fn manifest(root: &Path) -> Manifest {
+-    let mut out = Manifest::default();
+-    let ListFiles::Listed {
+-        files: listed,
+-        truncated,
+-        unreadable,
+-    } = files(root, FILE_LIST_LIMIT)
+-    else {
+-        unreachable!("files 只列出，不拒绝");
++pub(super) fn manifest(root: &RegisteredRoot) -> Manifest {
++    capture(root).unwrap_or_else(|_| Manifest {
++        unreadable: vec![".".into()],
++        ..Manifest::default()
++    })
++}
++
++fn capture(root: &RegisteredRoot) -> io::Result<Manifest> {
++    let dir = root.open()?;
++    let mut walk = Walk {
++        root: Path::new(&root.path),
++        out: Manifest::default(),
++        listed: 0,
++        truncated: false,
+     };
+-    out.unreadable = unreadable.into_iter().map(|u| u.path).collect();
+-    if truncated {
+-        out.unreadable
++    walk.directory(Path::new(""), &dir, None)?;
++    root.open()?;
++    if walk.truncated {
++        walk.out
++            .unreadable
+             .push(format!("（超过 {FILE_LIST_LIMIT} 个文件，其余未列入）"));
+     }
+-    for path in listed {
+-        match std::fs::read(root.join(&path)) {
+-            Ok(bytes) => {
+-                out.files.insert(path, version(&bytes));
++    walk.out.unreadable.sort();
++    walk.out.unreadable.dedup();
++    Ok(walk.out)
++}
++
++struct Walk<'a> {
++    root: &'a Path,
++    out: Manifest,
++    listed: usize,
++    truncated: bool,
++}
++
++impl Walk<'_> {
++    fn directory(
++        &mut self,
++        path: &Path,
++        dir: &Directory,
++        parent: Option<&Rules<'_>>,
++    ) -> io::Result<()> {
++        path.to_str().ok_or(io::ErrorKind::InvalidData)?;
++        let before = dir.stat()?;
++        let rules = Rules {
++            parent,
++            matchers: RULE_FILES.map(|name| self.rules(path, dir, name)),
++        };
++        for name in dir.entries()? {
++            if self.truncated {
++                break;
++            }
++            let relative = path.join(OsStr::from_bytes(name.to_bytes()));
++            if self.entry(dir, &name, &relative, &rules).is_err() {
++                self.out
++                    .unreadable
++                    .push(relative.to_string_lossy().into_owned());
+             }
+-            Err(_) => out.unreadable.push(path),
+         }
++        require_version(&before, Some(&dir.stat()?))
++    }
++
++    fn rules(&mut self, path: &Path, dir: &Directory, name: &str) -> Gitignore {
++        match ignore_rules(self.root.join(path).as_path(), dir, name) {
++            Ok(matcher) => matcher,
++            Err(_) => {
++                self.out
++                    .unreadable
++                    .push(path.join(name).to_string_lossy().into_owned());
++                Gitignore::empty()
++            }
++        }
++    }
++
++    fn entry(
++        &mut self,
++        dir: &Directory,
++        name: &CStr,
++        path: &Path,
++        rules: &Rules<'_>,
++    ) -> io::Result<()> {
++        if matches!(name.to_bytes(), b".git" | b"node_modules") {
++            return Ok(());
++        }
++        let stat = dir.entry_stat(name)?.ok_or(io::ErrorKind::NotFound)?;
++        let is_dir = FileType::from_raw_mode(stat.st_mode) == FileType::Directory;
++        if rules.excludes(&self.root.join(path), is_dir) {
++            return Ok(());
++        }
++        if is_dir {
++            let child = dir.child(name)?;
++            require_version(&stat, Some(&child.stat()?))?;
++            self.directory(path, &child, Some(rules))
++        } else {
++            self.record_file(dir, name, path, &stat)
++        }
++    }
++
++    fn record_file(
++        &mut self,
++        dir: &Directory,
++        name: &CStr,
++        path: &Path,
++        stat: &Stat,
++    ) -> io::Result<()> {
++        if self.listed == FILE_LIST_LIMIT {
++            self.truncated = true;
++            return Ok(());
++        }
++        self.listed += 1;
++        let relative = path.to_str().ok_or(io::ErrorKind::InvalidData)?;
++        let bytes = regular_bytes(dir, name, stat, MAX_FILE_BYTES)?;
++        self.out.files.insert(relative.to_owned(), version(&bytes));
++        Ok(())
++    }
++}
++
++struct Rules<'a> {
++    parent: Option<&'a Rules<'a>>,
++    matchers: [Gitignore; RULE_FILES.len()],
++}
++
++impl Rules<'_> {
++    fn excludes(&self, path: &Path, is_dir: bool) -> bool {
++        (0..RULE_FILES.len())
++            .find_map(|index| {
++                std::iter::successors(Some(self), |rules| rules.parent)
++                    .map(|rules| rules.matchers[index].matched(path, is_dir))
++                    .find(|decision| !decision.is_none())
++            })
++            .is_some_and(|decision| decision.is_ignore())
++    }
++}
++
++fn ignore_rules(root: &Path, dir: &Directory, name: &str) -> io::Result<Gitignore> {
++    let Some(bytes) = path_bytes(dir, name, MAX_RULE_BYTES)? else {
++        return Ok(Gitignore::empty());
++    };
++    let text = std::str::from_utf8(&bytes).map_err(io::Error::other)?;
++    let mut builder = GitignoreBuilder::new(root);
++    for line in text.trim_start_matches('\u{feff}').lines() {
++        builder.add_line(None, line).map_err(io::Error::other)?;
++    }
++    builder.build().map_err(io::Error::other)
++}
++
++/// 问题面板读取当前文件版本时也用同一文件类型、身份和读取上限。
++pub(super) fn file_version(dir: &Directory, path: &str) -> Option<FileVersion> {
++    path_bytes(dir, path, MAX_FILE_BYTES)
++        .ok()
++        .flatten()
++        .map(|bytes| version(&bytes))
++}
++
++fn path_bytes(dir: &Directory, path: &str, limit: u64) -> io::Result<Option<Vec<u8>>> {
++    let at = match dir.at(path) {
++        Ok(at) => at,
++        Err(error) if missing_parent(&error) => return Ok(None),
++        Err(error) => return Err(error),
++    };
++    at.stat()?
++        .map(|stat| regular_bytes(&at.parent, at.name, &stat, limit))
++        .transpose()
++}
++
++fn regular_bytes(
++    dir: &Directory,
++    name: impl rustix::path::Arg,
++    stat: &Stat,
++    limit: u64,
++) -> io::Result<Vec<u8>> {
++    if FileType::from_raw_mode(stat.st_mode) != FileType::RegularFile || stat.st_size as u64 > limit
++    {
++        return Err(io::ErrorKind::InvalidData.into());
+     }
+-    out
++    dir.read_file(name, stat, limit)
+ }
+ 
+ /// 两次清单之间：内容改变或消失的路径，以及新出现的路径（各按路径排序）。
+diff --git a/apps/desktop/src-tauri/src/verification/judge.rs b/apps/desktop/src-tauri/src/verification/judge.rs
+index bc0599e6..01822259 100644
+--- a/apps/desktop/src-tauri/src/verification/judge.rs
++++ b/apps/desktop/src-tauri/src/verification/judge.rs
+@@ -12,16 +12,16 @@ use durio_protocol::verification::{
+ };
+ 
+ use super::inputs::{Manifest, drift};
+-use super::plan::{is_document, normalized};
++use super::plan::is_document;
+ use crate::turn_context::{LOCKFILES, PACKAGE_JSON};
+ 
+ /// 原因中至多列出的路径数。
+ const LISTED: usize = 5;
+ 
+-/// 此刻的对象：磁盘清单、登记的工具链（与检查证据的 `environment.tools` 同一写法）、恢复写入过的路径及时刻。
++/// 此刻的对象：磁盘清单、重新核对的工具链（或不可用原因）、恢复写入过的路径及时刻。
+ pub struct Current<'a> {
+     pub manifest: &'a Manifest,
+-    pub tools: &'a [String],
++    pub tools: Result<&'a [String], &'a str>,
+     pub restored: &'a [(String, i64)],
+ }
+ 
+@@ -46,7 +46,7 @@ pub fn stale(
+ ) -> Vec<String> {
+     let relevant = |path: &str| !is_document(path);
+     let mut reasons = Vec::new();
+-    if item.command.as_deref().map(normalized) != Some(normalized(&evidence.command)) {
++    if item.command.as_deref() != Some(evidence.command.as_str()) {
+         reasons.push(match &item.command {
+             Some(command) => format!(
+                 "检查方法已变：证据运行的是 `{}`，当前计划是 `{command}`",
+@@ -59,8 +59,23 @@ pub fn stale(
+         });
+     }
+     reasons.extend(changes(tested, now, &relevant));
+-    if evidence.environment.tools != now.tools {
+-        reasons.push("工具链已变：登记的工具命令或实际文件与检查时不同".into());
++    match now.tools {
++        Ok(tools) if tools != evidence.environment.tools.as_slice() => {
++            reasons.push("工具链已变或证据缺少工具身份，无法核实与检查时一致".into());
++        }
++        Err(reason) => reasons.push(format!("无法核实工具链：{reason}")),
++        Ok(_) => {}
++    }
++    if item.necessity == Necessity::Required
++        && let CheckOutcome::Passed {
++            counts: Some(counts),
++        } = &evidence.result.outcome
++        && counts.skipped > 0
++    {
++        reasons.push(format!(
++            "当前是必需项，历史检查跳过了 {} 个用例",
++            counts.skipped
++        ));
+     }
+     reasons.extend(restored(now, evidence.started_at, &relevant));
+     reasons
+@@ -100,15 +115,11 @@ fn changes(
+         return vec!["被测输入清单读不到，无法核实证据覆盖的版本".into()];
+     };
+     let mut reasons = Vec::new();
+-    let unreadable: Vec<String> = now
+-        .manifest
+-        .unreadable
+-        .iter()
+-        .filter(|p| relevant(p))
+-        .cloned()
+-        .collect();
+-    if !unreadable.is_empty() {
+-        reasons.push(format!("无法核实：此刻读不到 {}", listed(&unreadable)));
++    let unreadable = &now.manifest.unreadable;
++    for (when, paths) in [("取证时", &tested.unreadable), ("此刻", unreadable)] {
++        if !paths.is_empty() {
++            reasons.push(format!("无法核实：{when}读不到 {}", listed(paths)));
++        }
+     }
+     let (changed, created) = drift(tested, now.manifest);
+     let changed: Vec<String> = changed
+@@ -300,9 +311,17 @@ fn checked(
+             )
+         };
+     }
+-    let uncertain = match evidence.result.changed_during.is_empty() {
+-        true => "",
+-        false => "；检查期间被测输入有变化，覆盖的版本不确定",
++    let uncertain = if !evidence.result.changed_during.is_empty() {
++        "；检查期间被测输入有变化，覆盖的版本不确定"
++    } else if evidence.result.conclusion == Conclusion::Unverified
++        && matches!(
++            &evidence.result.outcome,
++            CheckOutcome::Passed { .. } | CheckOutcome::AssertionFailed { .. }
++        )
++    {
++        "；检查前后有无法核实的被测输入"
++    } else {
++        ""
+     };
+     ItemJudgment {
+         evidence: Some(evidence.tool_call_id.clone()),
+diff --git a/apps/desktop/src-tauri/src/verification/judgment_tests.rs b/apps/desktop/src-tauri/src/verification/judgment_tests.rs
+index 275c36ee..480ce914 100644
+--- a/apps/desktop/src-tauri/src/verification/judgment_tests.rs
++++ b/apps/desktop/src-tauri/src/verification/judgment_tests.rs
+@@ -170,7 +170,7 @@ fn has(reasons: &[String], parts: &[&str]) -> bool {
+ #[test]
+ fn evidence_is_reused_while_its_inputs_method_and_toolchain_match_and_documents_do_not_count() {
+     let item = test_item("pnpm run test");
+-    let evidence = evidence("script:test", "pnpm  run test", passed(), 10, 0);
++    let evidence = evidence("script:test", "pnpm run test", passed(), 10, 0);
+     let tools = tools();
+     let tested = project();
+     let mut readme = with("README.md", Some("# todo, now with notes"));
+@@ -180,7 +180,7 @@ fn evidence_is_reused_while_its_inputs_method_and_toolchain_match_and_documents_
+     for (what, now) in [("unchanged", project()), ("only documents", readme)] {
+         let current = Current {
+             manifest: &now,
+-            tools: &tools,
++            tools: Ok(&tools),
+             restored: &[("README.md".into(), 20)],
+         };
+         assert_eq!(
+@@ -311,7 +311,7 @@ fn file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evi
+     for (what, item, tested, now, tools, restored, words) in cases {
+         let current = Current {
+             manifest: &now,
+-            tools,
++            tools: Ok(tools),
+             restored,
+         };
+         let reasons = stale(&item, &evidence, tested, &current);
+@@ -322,7 +322,7 @@ fn file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evi
+         let restored = [("src/a.js".to_owned(), at)];
+         let current = Current {
+             manifest: &now,
+-            tools: &tools,
++            tools: Ok(&tools),
+             restored: &restored,
+         };
+         assert!(
+@@ -341,7 +341,7 @@ fn changed_inputs_are_named_by_kind_and_long_lists_are_cut_short() {
+     let reason = |now: Manifest| {
+         let current = Current {
+             manifest: &now,
+-            tools: &tools,
++            tools: Ok(&tools),
+             restored: &[],
+         };
+         stale(&item, &evidence, Some(&tested), &current)
+@@ -394,7 +394,7 @@ fn a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_rest
+     let now = project();
+     let current = Current {
+         manifest: &now,
+-        tools: &tools,
++        tools: Ok(&tools),
+         restored: &[],
+     };
+     assert!(confirmation_stale(&same, &confirmation, &current).is_empty());
+@@ -409,7 +409,7 @@ fn a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_rest
+     let docs = with("README.md", Some("# todo v2"));
+     let current = Current {
+         manifest: &docs,
+-        tools: &tools,
++        tools: Ok(&tools),
+         restored: &[],
+     };
+     assert!(
+@@ -422,7 +422,7 @@ fn a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_rest
+     let restored = [("src/a.js".to_owned(), 11)];
+     let current = Current {
+         manifest: &now,
+-        tools: &tools,
++        tools: Ok(&tools),
+         restored: &restored,
+     };
+     assert!(has(
+@@ -483,7 +483,7 @@ fn the_report_passes_only_when_every_required_item_has_applicable_passing_eviden
+     let now = project();
+     let current = Current {
+         manifest: &now,
+-        tools: &tools,
++        tools: Ok(&tools),
+         restored: &[],
+     };
+     let confirmed = Confirmation {
+@@ -596,7 +596,7 @@ fn the_report_passes_only_when_every_required_item_has_applicable_passing_eviden
+     let changed = with("src/a.js", Some("export const a = 2;"));
+     let later = Current {
+         manifest: &changed,
+-        tools: &tools,
++        tools: Ok(&tools),
+         restored: &[],
+     };
+     let stale_pass = report(
+diff --git a/apps/desktop/src-tauri/src/verification/plan.rs b/apps/desktop/src-tauri/src/verification/plan.rs
+index 86686e5b..1a133d4e 100644
+--- a/apps/desktop/src-tauri/src/verification/plan.rs
++++ b/apps/desktop/src-tauri/src/verification/plan.rs
+@@ -541,10 +541,14 @@ pub fn adjust(
+     if reason.is_empty() {
+         return Err("调整需要理由".into());
+     }
+-    let command = match request.command.as_deref().map(str::trim) {
+-        Some("") => return Err("改用的命令不能为空".into()),
+-        command => command.map(str::to_owned),
+-    };
++    if request
++        .command
++        .as_deref()
++        .is_some_and(|command| command.trim().is_empty())
++    {
++        return Err("改用的命令不能为空".into());
++    }
++    let command = request.command.clone();
+     let mut adjusted = items.to_vec();
+     let item = adjusted
+         .iter_mut()
+@@ -624,18 +628,9 @@ pub(super) fn is_document(path: &str) -> bool {
+         .is_some_and(|e| DOCUMENTS.contains(&e.to_ascii_lowercase().as_str()))
+ }
+ 
+-/// 命令对应的计划条目：未排除、有命令且与 `command` 相同（只比较去掉首尾空白、连续空白视为一个的形式）。
++/// 命令身份使用原文。引号、转义或换行中的空白会改变 shell 的实际参数或行为。
+ pub fn matching<'a>(items: &'a [PlanItem], command: &str) -> Option<&'a PlanItem> {
+-    let wanted = normalized(command);
+     items.iter().find(|item| {
+-        item.necessity != Necessity::Excluded
+-            && item
+-                .command
+-                .as_deref()
+-                .is_some_and(|c| normalized(c) == wanted)
++        item.necessity != Necessity::Excluded && item.command.as_deref() == Some(command)
+     })
+ }
+-
+-pub(super) fn normalized(command: &str) -> String {
+-    command.split_whitespace().collect::<Vec<_>>().join(" ")
+-}
+diff --git a/apps/desktop/src-tauri/src/verification/tests.rs b/apps/desktop/src-tauri/src/verification/tests.rs
+index 17789329..25531022 100644
+--- a/apps/desktop/src-tauri/src/verification/tests.rs
++++ b/apps/desktop/src-tauri/src/verification/tests.rs
+@@ -2,6 +2,7 @@
+ 
+ use std::path::{Path, PathBuf};
+ 
++use durio_platform::Platform;
+ use durio_protocol::verification::{
+     AdjustPlan, CheckExecution, CheckKind, CheckOutcome, Conclusion, LocatedProblem, Necessity,
+     PlanAdjustment, PlanItem, ReportFormat, TestCounts,
+@@ -469,7 +470,7 @@ fn a_command_matches_the_plan_item_with_the_same_command_only() {
+     let items = todo_sample().plan(&[("Turn 1 输入", "go")]);
+     let key = |command: &str| matching(&items, command).map(|i| i.key.clone());
+     assert_eq!(key("pnpm run test").as_deref(), Some("script:test"));
+-    assert_eq!(key("  pnpm   run\ttest \n").as_deref(), Some("script:test"));
++    assert_eq!(key("  pnpm   run\ttest \n"), None);
+     assert_eq!(key("pnpm run test && rm -rf src"), None);
+     assert_eq!(
+         key("pnpm test"),
+@@ -885,23 +886,61 @@ fn problems_are_located_in_workspace_files_from_common_output_formats() {
+ #[test]
+ fn the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from_created() {
+     let s = sample();
+-    s.write(".gitignore", "dist\n")
++    s.write(".gitignore", "dist\n*.generated.js\n")
++        .write(".ignore", "!important.generated.js\n")
++        .write(".git/info/exclude", "*.cache\n")
++        .write("local.cache", "excluded by Git\n")
++        .write("important.generated.js", "kept by .ignore\n")
++        .write("src/.gitignore", "!checked.generated.js\n/nested-dist/\n")
++        .write(
++            "src/checked.generated.js",
++            "kept by the closer .gitignore\n",
++        )
++        .write(
++            "src/nested-dist/out.js",
++            "excluded by the closer .gitignore\n",
++        )
++        .write(
++            "nested-dist/main.js",
++            "outside the closer rule's directory\n",
++        )
+         .write("src/a.ts", "a\n")
+         .write("src/b.ts", "b\n")
+         .write("dist/out.js", "built\n")
+         .write("node_modules/x/index.js", "dep\n");
+-    let before = manifest(&s.root);
++    let metadata = std::fs::metadata(&s.root).unwrap();
++    let durio_platform::Identified::Directory(identity) = durio_platform::current()
++        .directory_identity(&s.root, &metadata)
++        .unwrap()
++    else {
++        panic!("the synthetic Workspace must be identifiable");
++    };
++    let root = RegisteredRoot {
++        path: s.root.to_str().unwrap().to_owned(),
++        identity: Some(identity),
++    };
++    let before = manifest(&root);
+     assert_eq!(
+         before.files.keys().map(String::as_str).collect::<Vec<_>>(),
+-        [".gitignore", "src/a.ts", "src/b.ts"]
++        [
++            ".gitignore",
++            ".ignore",
++            "important.generated.js",
++            "nested-dist/main.js",
++            "src/.gitignore",
++            "src/a.ts",
++            "src/b.ts",
++            "src/checked.generated.js",
++        ]
+     );
++    assert!(before.unreadable.is_empty(), "{before:?}");
+     assert_eq!(before.files["src/a.ts"], crate::editor::version(b"a\n"));
+ 
+     s.write("src/a.ts", "changed\n")
+         .write("src/c.ts", "new\n")
+         .write("dist/out.js", "rebuilt\n");
+     std::fs::remove_file(s.root.join("src/b.ts")).unwrap();
+-    let after = manifest(&s.root);
++    let after = manifest(&root);
+     assert_eq!(
+         drift(&before, &after),
+         (
+@@ -965,11 +1004,18 @@ fn service() -> Service {
+         .unwrap()
+         .id;
+     let store = std::sync::Arc::new(std::sync::Mutex::new(store));
++    let locations = crate::toolchain::Locations::system(
++        data.path().join("synthetic-home"),
++        area.root(),
++        crate::test_support::pinned_node(),
++        data.path().join("exec-home"),
++    );
++    let toolchain = Arc::new(Toolchain::new(store.clone(), locations));
+     let blobs = std::sync::Arc::new(crate::blob_store::BlobStore::new(area));
+     Service {
+         _data: data,
+         project,
+-        verification: Verification::new(store.clone(), blobs),
++        verification: Verification::new(store.clone(), blobs, toolchain),
+         store,
+         workspace_id,
+     }
+diff --git a/apps/desktop/src/verificationView.test.ts b/apps/desktop/src/verificationView.test.ts
+index 2b6ab2f7..a5f4d7a9 100644
+--- a/apps/desktop/src/verificationView.test.ts
++++ b/apps/desktop/src/verificationView.test.ts
+@@ -297,7 +297,7 @@ test('problems name their command and tested version, and only current ones coun
+   );
+ });
+ 
+-test('an adjustment is based on the version shown and needs a reason', () => {
++test('an adjustment preserves exact command bytes, uses the version shown and needs a reason', () => {
+   assert.deepEqual(
+     adjustRequest(view(), 'script:lint', { necessity: 'excluded', command: ' ', reason: 'broken upstream' }),
+     {
+@@ -309,17 +309,15 @@ test('an adjustment is based on the version shown and needs a reason', () => {
+       reason: 'broken upstream',
+     },
+   );
+-  assert.deepEqual(
+-    adjustRequest(view(), 'script:lint', { necessity: 'required', command: ' npm run lint:ci ', reason: 'x' }),
+-    {
+-      taskId: 'task-12345678',
+-      basedOn: 2,
+-      itemKey: 'script:lint',
+-      necessity: 'required',
+-      command: 'npm run lint:ci',
+-      reason: 'x',
+-    },
+-  );
++  const command = 'echo checked; test -f file\\ ';
++  assert.deepEqual(adjustRequest(view(), 'script:lint', { necessity: 'required', command, reason: 'x' }), {
++    taskId: 'task-12345678',
++    basedOn: 2,
++    itemKey: 'script:lint',
++    necessity: 'required',
++    command,
++    reason: 'x',
++  });
+   assert.deepEqual(adjustRequest(view(), 'script:lint', { necessity: 'excluded', command: '', reason: '  ' }), {
+     error: '调整需要理由',
+   });
+diff --git a/apps/desktop/src/verificationView.ts b/apps/desktop/src/verificationView.ts
+index 506c7c36..9f2d9810 100644
+--- a/apps/desktop/src/verificationView.ts
++++ b/apps/desktop/src/verificationView.ts
+@@ -260,13 +260,12 @@ export function adjustRequest(
+   if (!view.plan) return { error: '还没有 Verification Plan' };
+   const reason = form.reason.trim();
+   if (!reason) return { error: '调整需要理由' };
+-  const command = form.command.trim();
+   return {
+     taskId: view.taskId,
+     basedOn: view.plan.version,
+     itemKey,
+     necessity: form.necessity,
+-    command: command || null,
++    command: form.command.trim() ? form.command : null,
+     reason,
+   };
+ }
+diff --git a/scripts/fake-upstream/fake-model.mjs b/scripts/fake-upstream/fake-model.mjs
+index fda426e5..2deb918a 100644
+--- a/scripts/fake-upstream/fake-model.mjs
++++ b/scripts/fake-upstream/fake-model.mjs
+@@ -321,6 +321,18 @@ export const TOOL_SCENARIOS = {
+   // 开头，测试在此期间把计划中的命令调整为它提出的命令。
+   'verify-npm': { command: 'npm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },
+   'verify-pnpm': { command: 'pnpm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },
++  'verify-shell-spaces': {
++    command: 'echo checked; test -f "a b"',
++    accepts: () => true,
++    reply: 'SYNTHETIC_VERIFIED',
++    held: true,
++  },
++  'verify-escaped-trailing-space': {
++    command: 'echo checked; test -f file\\ ',
++    accepts: () => true,
++    reply: 'SYNTHETIC_VERIFIED',
++    held: true,
++  },
+   'verify-held': { command: 'sh durio-check.sh', accepts: () => true, reply: 'SYNTHETIC_VERIFIED', held: true },
+   // 票 68：有限修复。`repair-held` 先停在开头（测试在此期间把计划中的测试命令调整为 `sh durio-check.sh`），之后：检查
+   // （失败）→ 在相同输入上再查一次（宿主不运行）→ 三次「改 src/a.js 再复验」，失败一直没有减少，第三次复验宿主不运行。

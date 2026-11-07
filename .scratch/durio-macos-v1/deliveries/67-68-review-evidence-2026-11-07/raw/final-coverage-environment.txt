@@ -1,0 +1,7 @@
+head=51298c75e1afb4eb438a7e4a5754d8d4554f68b9
+index=d424d26a4c988ca6fcbcd47e21d8a9c92d0def15
+free_kib=4425840
+CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target
+RUSTC_WORKSPACE_WRAPPER=/Users/nineofour/.codex/worktrees/durio-p1-review-fix67-verification/Durio-desktop/.scratch/durio-macos-v1/deliveries/67-68-review-evidence-2026-11-07/scripts/candidate-coverage-rustc.sh
+LLVM_PROFILE_FILE=/Users/nineofour/.codex/worktrees/durio-p1-review-fix67-verification/Durio-desktop/target/coverage/67-combined-profiles/%m-%p.profraw
+TMPDIR=/private/tmp/dv67-final.lhvgEK

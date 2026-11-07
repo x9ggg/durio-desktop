@@ -1,0 +1,173 @@
+{
+  "createdWithinReceipt": [
+    "2026-11-07T11:33:11.247Z",
+    "2026-11-07T11:33:41.966Z"
+  ],
+  "successfulBinaryStems": [
+    "durio_desktop-53a48a96dfd23fe4"
+  ],
+  "previousRcguEntries": 2121,
+  "candidates": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.01.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261578,
+      "birth": 1794051210.2987437,
+      "mtimeNs": 1794051211160586331,
+      "physicalBytes": 10997760
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.13.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261581,
+      "birth": 1794051211.793377,
+      "mtimeNs": 1794051212887270661,
+      "physicalBytes": 13373440
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.11.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261587,
+      "birth": 1794051213.9000483,
+      "mtimeNs": 1794051214850593533,
+      "physicalBytes": 9138176
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.03.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261582,
+      "birth": 1794051212.313331,
+      "mtimeNs": 1794051213352314500,
+      "physicalBytes": 10334208
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.07.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261592,
+      "birth": 1794051216.2251039,
+      "mtimeNs": 1794051217211866900,
+      "physicalBytes": 20942848
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.15.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261573,
+      "birth": 1794051209.83028,
+      "mtimeNs": 1794051210820800852,
+      "physicalBytes": 10231808
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.09.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261591,
+      "birth": 1794051215.6479537,
+      "mtimeNs": 1794051216745860735,
+      "physicalBytes": 9703424
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.05.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261588,
+      "birth": 1794051214.3533397,
+      "mtimeNs": 1794051215323467244,
+      "physicalBytes": 15601664
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.00.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261571,
+      "birth": 1794051209.3166304,
+      "mtimeNs": 1794051210478358429,
+      "physicalBytes": 19501056
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.12.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261583,
+      "birth": 1794051212.806186,
+      "mtimeNs": 1794051213732954798,
+      "physicalBytes": 14565376
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.10.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261589,
+      "birth": 1794051214.8454041,
+      "mtimeNs": 1794051215870672259,
+      "physicalBytes": 9408512
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.02.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261580,
+      "birth": 1794051211.2284625,
+      "mtimeNs": 1794051212180181852,
+      "physicalBytes": 9842688
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.06.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261590,
+      "birth": 1794051215.161016,
+      "mtimeNs": 1794051216021606519,
+      "physicalBytes": 8032256
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.14.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261579,
+      "birth": 1794051210.907567,
+      "mtimeNs": 1794051212076049504,
+      "physicalBytes": 13942784
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.08.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261595,
+      "birth": 1794051216.877369,
+      "mtimeNs": 1794051218050116118,
+      "physicalBytes": 17104896
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4.durio_desktop.a2ed1773c0486f92-cgu.04.rcgu.o",
+      "uid": 501,
+      "nlink": 1,
+      "device": 16777230,
+      "inode": 223261585,
+      "birth": 1794051213.4984267,
+      "mtimeNs": 1794051214628428620,
+      "physicalBytes": 16875520
+    }
+  ],
+  "totalPhysicalBytes": 209596416
+}

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/67-68-review-evidence-2026-11-07/raw/node-green-format/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/67-68-review-evidence-2026-11-07/raw/node-mutant-trim/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/verificationView.ts"
+  ],
+  "failureContains": [
+    "command: 'echo checked; test -f file"
+  ]
+}

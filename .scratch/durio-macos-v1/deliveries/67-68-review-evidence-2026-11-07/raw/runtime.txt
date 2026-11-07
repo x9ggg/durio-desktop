@@ -1,0 +1,10 @@
+cloned 22007 private regular files via clonefile, checked 609 local symlinks
+rewrote 0 private pnpm shims
+d36bcb57ae189d113ba6265ea2d4e255d3a32c2ac42c6250bbc3494303f9d5c6 pnpm-lock.yaml
+ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec node_modules/.pnpm/lock.yaml
+533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4 apps/desktop/sidecars/node/bin/node
+39acf979729dd290f9a24ee38b2914e036c91b65952872e28ae2a6b88a7db7c1 apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+df6883685382d6a914e5797232744c26579fe7db5576ea0e9c859d018ca2d54e packages/gateway/node_modules/@earendil-works/pi-coding-agent/package.json
+36df91142c18a5912eafab0f2783bb4d88cdd101c5c5e7fd9173d4387cc5cced packages/gateway/node_modules/@earendil-works/pi-ai/package.json
+v26.13.0
+1.4.0

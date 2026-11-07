@@ -122,3 +122,7 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 ## 独立评审后续（2026-11-07，候选 7dfd0a07）
 
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 9；Standards 5–7：工具链有效性、精确命令、Required skip 失效与输入边界。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
+
+## 评审修复验证（2026-11-07）
+
+产品提交 `3febaaadfcb3d71f1766295cd732d5d9be2c9945` 修复 Spec 9、Standards 5–7。真实入口取得 7 项业务 RED 与 85 项组合 GREEN，实际平台库链接身份已核对，普通 `pnpm check` 通过。旧检查记录保留，当前结论按精确命令、可核实的工具与输入、当前必需性重算。保持 open，待最终整合及独立复审。[交付与证据](../deliveries/67-68-review-evidence-2026-11-07/RESULT.md)。

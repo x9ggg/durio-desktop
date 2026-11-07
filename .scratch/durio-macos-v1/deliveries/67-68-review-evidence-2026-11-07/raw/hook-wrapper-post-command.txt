@@ -1,0 +1,4 @@
+Post-commit shell error: zsh:24: read-only variable: status
+First artifact readback used Apple's older Python, which lacked hashlib.file_digest.
+The raw ordinary hook reports PASS and exitCode 0. Git created the expected tree.
+Artifact readback using the same controlled /opt/homebrew/bin PATH completed separately.

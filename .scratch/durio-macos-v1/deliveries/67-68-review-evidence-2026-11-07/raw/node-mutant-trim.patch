@@ -1,0 +1,11 @@
+--- a/apps/desktop/src/verificationView.ts
++++ b/apps/desktop/src/verificationView.ts
+@@ -265,7 +265,7 @@
+     basedOn: view.plan.version,
+     itemKey,
+     necessity: form.necessity,
+-    command: form.command.trim() ? form.command : null,
++    command: form.command.trim() ? form.command.trim() : null,
+     reason,
+   };
+ }

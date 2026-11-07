@@ -1,0 +1,21 @@
+{
+  "platformArtifactsFromThisWorktree": 4,
+  "desktop": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-53a48a96dfd23fe4",
+    "sha256": "428ddb4dd02e3388495b1269bbaf765b75703110d6f11d851c3dfe2621b3f0ae",
+    "platform": [
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-d21eb22a5398038b.rlib",
+      "d780855e61d5b235ea0e414020cf65b1ecc5b76d24a7bbcced374c896811d8d2"
+    ]
+  },
+  "supervisor": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor",
+    "sha256": "ec3201cace0c06c30ea34dce3fb5238c496e4b366d2723a701476e712f4f72ed",
+    "platform": [
+      [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-6edb4eae0cab6927.rlib",
+        "c5bf34dcda04d849da51ffe8c6274618116c86f0988672fe86a12447bca70d4a"
+      ]
+    ]
+  }
+}
