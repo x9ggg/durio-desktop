@@ -4,15 +4,15 @@ ID: 69
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: Codex（fresh repair70_review_send_boundary，gpt-6.1-sol max）
+Assignee: Codex（fresh repair70_credential_purpose，gpt-6.1-sol max；待独立复审）
 Blocked by: 48, 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加本地发送边界修复及整合，待同步）
-Updated: 2026-11-07（评审修复已本地整合，待独立复审）
-Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交；真实执行后修复 5fa5da57；修正口径变异修复 54b2a734
+Sync: pending（追加凭证用途与设置提交修复及整合，待同步）
+Updated: 2026-11-08（用途绑定修复已本地整合，待独立复审）
+Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交；真实执行后修复 5fa5da57；修正口径变异修复 54b2a734；凭证用途修复 c1d5e72d
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -296,3 +296,9 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 ## 评审修复本地整合（2026-11-07）
 
 产品 `5b54693f` 与来源 `0613960b` 已进入 `codex/p1-remaining`。本票保持 open，待受影响独立复审。[整合记录与复用检查](../integrations/70-review-send-2026-11-07/README.md)
+
+## 凭证用途与设置提交修复本地整合（2026-11-08）
+
+新值在原 Keychain service/account 的同一项内保存规范化 Base URL、Responses／Bearer 和秘密。设置核对、凭证更新和 SQLite 提交与同名凭证的发送登记有序。最终设置提交对新值、当前可读旧值和宿主已知秘密继续保守拒绝。旧纯 token 只可沿同引用最近持久地址兼容，无法追溯修复前的部分写入。
+
+`c1d5e72dc4866004564d4f6d440acc72ffa1acfd` 已本地整合。五项业务 RED 使用合成本机 HTTPS、隔离 SQLite 和内存 CredentialStore。普通 hook 在同轮覆盖率采集中还覆盖真实 Pi 的冻结与续发行为。本轮真实 Keychain／设置面板验收未执行。原有验收和关闭记录保留，本票仍 open，等待受影响独立 Spec／Standards 复审。[整合记录](../integrations/69-70-credential-purpose-2026-11-08/README.md) · [原始交付结果](../deliveries/69-70-credential-purpose-2026-11-08/original/RESULT.md)

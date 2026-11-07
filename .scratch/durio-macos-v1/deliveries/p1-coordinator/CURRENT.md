@@ -1,10 +1,10 @@
-# P1 当前接续（2026-11-08，75 已整合，Spec 复审后待修）
+# P1 当前接续（2026-11-08，69／70 已整合，三组复审修复推进）
 
 总任务仍在进行：用户要求 implement-spec＋ub-mode 完成 P1 50–76，并指定所有子 agent fresh context、gpt-6.1-sol、max。不要把局部修复当总任务结束。完整按事件记录见[协调日志](coordination-20261107.md)；早前本文件可从 Git `65a8695f` 读取。
 
 ## 范围与固定入口
 
-- INT `/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分支 `codex/p1-remaining`。本次从 `70eec08b06740e35439b608e6b8c1e0fa6d22a6c`（tree `301bc87ca309f9e17f7dc731bd83707eab8bebb7`）整合。75 修复已合入，普通产品门槛通过的固定产品为 `1baa4951d3635974d9b87b359541f97ab0001755`（tree `5ec283fefa06242c1d7239a53e52bf5bf5e23cd4`），75 来源档案 `ede720a1dd7018bdd2fda7341778980f6d398600`。INT 的 HEAD 与 tree 以 Git 回读为准。默认 cwd `/Users/nineofour/Durio-desktop` 是独立 checkout。
+- INT `/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分支 `codex/p1-remaining`。69／70 从 `6d8f9a1adbe089bcd8b172245ecfce961f8cce38` 本地整合，普通产品门槛通过的固定产品为 `c1d5e72dc4866004564d4f6d440acc72ffa1acfd`（tree `745a80d0c41961f62b3aa79c276ccdd3b296c850`）。INT 的档案 HEAD 与 tree 以 Git 回读为准。默认 cwd `/Users/nineofour/Durio-desktop` 是独立 checkout。
 - 授权实现、固定依赖、合成本机服务、正常本地提交、子分支及INT本地合并，50–75满足条件后技术关闭。禁止push/main/GitHub、真实Provider/Keychain、其他证书/签名/TCC、默认App数据；本轮临时合成HTTPS证书仅测试客户端信任已授权。47/76接受与关闭交用户。具体敏感验收先把候选和动作表准备可审阅，再请求当次授权。
 - 初始交接 `/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-p1-handoff-2026-11-06.md`；当前用户的模型要求覆盖其旧opus指示。实现与fresh merger各自独立树，INT单写；实施简报 [IMPLEMENTER](review-7dfd-20261107/IMPLEMENTER.md)。
 
@@ -26,9 +26,9 @@
 
 ## 当前活动子任务与顺序
 
-1. 固定产品 `1baa4951` 的独立 Spec 复审只读核对 77 个产品路径，报告 4 项待修。P1 为 51／61 另存为绕过目标写入保护、69／70 旧端点可能收到新端点凭证。P2 为 62 重命名源路径遗漏、74 隔离控制入口失败使工作台无法降级使用。报告原件 `/private/tmp/durio-p1-final-spec-20261108-QcbWpP/SPEC.md`。Standards 复审仍独立进行。协调者从当前 INT 派发修复，按改动验证并更新受影响复审；75 保持 open。
-2. 75 的产品验证窗口已释放。`prepare_final_native` 已做脚本小修，普通 unsigned Tier A 与 NoCredentials、无签名隔离壳均处于构建前准备。后续固定适用候选再核验 51／63 长 IPC、74 正常启动／二次聚焦／导出和无锁失败诊断／导出。同次原生运行采集 Tauri 入口 LLVM，四个回调的 CRAP 待映射。
-3. 74 稳定签名重建、真实 Keychain／TCC 和 76 真实模型执行等待具体候选及当次授权。76 依既有 18 行验收和用户接受流程推进，47／76 的接受与关闭交用户。
+1. 51／53／61 的 `453b7826` 已修同目标另存与首次写前正常保存，受影响 Spec 复审仍发现跨目标另存空占位进入全 Workspace 基线的 P1。原报告 `/private/tmp/durio-p1-spec51-recheck-20261108-ZgpH63/SPEC.md`。fresh `repair53_publication_capture` 按实际根重叠准备发布与捕获边界，当前为静态准备。51／53／61 保持 open。
+2. 62 的重命名源观察身份修复已静态就绪，等最终组合验证。74 以 `c1d5e72d` 为底验证隔离控制降级、实际打包映射及七天旧归档保留，当前持有串行验证窗口。69／70 已整合，等待受影响独立 Spec／Standards 复审。其余队列见[原始报告与修复队列](review-final-20261108/README.md)。
+3. `prepare_final_native` 已做脚本小修。普通 unsigned Tier A 与 NoCredentials、无签名隔离壳均处于构建前准备。待固定最终适用候选，验证 51／63 长 IPC、74 正常启动／二次聚焦／导出和无锁失败诊断／导出，同次采集四个 Tauri 回调 LLVM。稳定签名重建、真实 Keychain／TCC 和 76 真实模型执行等待具体候选及当次授权。76 沿用既有 18 行验收，47／76 的接受与关闭交用户。
 
 ## 原生既有范围
 
@@ -44,4 +44,8 @@ root RED审计 `/private/tmp/durio-review-fixed-20261107/root-57-red-audit.json`
 
 ## 2026-11-08：独立复审完成后的修复队列
 
-产品 `1baa4951` 已普通检查并整合，但独立 Spec／Standards 各有 4 项需要修复的问题（各最高 P1）；可选 relay 复制不阻塞。[原始报告与修复表](review-final-20261108/README.md)为最新入口。51／53／61 当前持 Rust 窗口；69／70 与 74 只静态准备；62 重命名源绑定待 fresh 分配。之前“75 持窗口”已结束。所有新树以 `dc1c5ec7` 为基线，原生仍未构建或启动。
+51／53／61 [另存为目标与首次写前基线修复](../../integrations/51-53-61-save-as-target-2026-11-08/README.md)已从 `c84e0ce3` 快进整合。固定产品 `453b7826271bbdd2a3210067ffb587c0bc2ee907`，tree `5f332a8875662ae9294a0d9636c80212d2b2d279`。来源普通 hook Rust 1077／0／26 ignored、Desktop／Gateway／脚本 418／48／135 及 4 项定向 GREEN 按产品字节绑定复用。三票保持 open，待受影响独立复审及 51／63 最终原生长 IPC。当前无该组 Rust 窗口占用，后续组窗口由协调者串行调度。最终原生候选仍处于构建前。
+
+## 2026-11-08：69／70 凭证用途修复整合
+
+合并保留 `c1d5e72d` 的全部产品字节及 M1–40。五项业务 RED、普通 hook Rust 1081／0／26 ignored（桌面 949／0／22 ignored）、Desktop／Gateway／脚本 418／48／135 和同轮 LLVM／V8 已归档。修复的行为函数 CRAP 最高 8.0，`Host::start_in_account` 继承 CC 12，同轮 CRAP 12.0，交 74 的相关 Host 工作处理。合并只走文档 hook。两票保持 open，待独立双轴复审。[整合记录](../../integrations/69-70-credential-purpose-2026-11-08/README.md)

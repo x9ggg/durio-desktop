@@ -11,8 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74；缓冲门控记录失败修复候选 01b4ce0d
-Sync: pending（追加固定候选评审、重开与最终派发修复整合，保留既有交付历史）
-Updated: 2026-11-07（最终派发对象修复已整合，仍 open 待独立复审）
+Sync: pending（追加另存为目标及首次写前基线复审修复，保留既有交付历史）
+Updated: 2026-11-08（另存为目标与首次写前基线修复已本地整合，open 待复审）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -187,3 +187,9 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 2026-11-07：[最终对象核对候选](../deliveries/57-61-review-dispatch-2026-11-07/RESULT.md) `b4b4dd72` 已完成。Pi 文件写入在最终核对发现父对象被替换时，不写入、不封存首次基线；真实 SQLite COMMIT 失败、暂停／停止／撤销、Save 及 Verification 对照通过。此次证据不替代 51／63 瞬时探测与交出间隙的另组修复。本票仍 open，待本地整合和受影响复审。
 
 2026-11-07：`b4b4dd72` 已由 fresh merger [本地整合](../integrations/57-final-dispatch-2026-11-07/README.md)，本票仍 open，待受影响独立复审。
+
+## 另存为目标与首次写前基线修复整合（2026-11-08）
+
+真实 Pi 同目标交接持有至首次基线采集、封存和实际写入。缺失目标通过现有 Bash noclobber 保护另存的普通占位。源证据另记符号链接、悬空链接的拒绝与 FIFO 的可写行为。
+
+产品 `453b7826271bbdd2a3210067ffb587c0bc2ee907` 与来源档案 `639afe5b` 已本地整合。沿用来源业务 RED、最终 4 项 GREEN 和普通产品 hook。当前保持 open，待受影响独立复审及适用的 51／63 最终原生长 IPC 核验。[整合报告](../integrations/51-53-61-save-as-target-2026-11-08/README.md)

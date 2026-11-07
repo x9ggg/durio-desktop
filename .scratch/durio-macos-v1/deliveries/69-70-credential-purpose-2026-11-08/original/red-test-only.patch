@@ -1,0 +1,320 @@
+diff --git a/apps/desktop/src-tauri/src/model_settings.rs b/apps/desktop/src-tauri/src/model_settings.rs
+index bf9890f3..713c5210 100644
+--- a/apps/desktop/src-tauri/src/model_settings.rs
++++ b/apps/desktop/src-tauri/src/model_settings.rs
+@@ -19,11 +19,18 @@ use crate::store::CoreStore;
+ pub struct ModelConfig {
+     store: Arc<Mutex<CoreStore>>,
+     sources: Arc<ModelSources>,
++    #[cfg(test)]
++    before_persist: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+ }
+ 
+ impl ModelConfig {
+     pub fn new(store: Arc<Mutex<CoreStore>>, sources: Arc<ModelSources>) -> Self {
+-        Self { store, sources }
++        Self {
++            store,
++            sources,
++            #[cfg(test)]
++            before_persist: Mutex::default(),
++        }
+     }
+ 
+     /// 最新的设置修订、其命名凭证此刻的状态与新 Run 此刻会选用的服务。
+@@ -84,6 +91,8 @@ impl ModelConfig {
+         if let Some(field) = secret.and_then(|secret| carrying(&settings, &secret)) {
+             return Err(NotSavedReason::CarriesCredential { field });
+         }
++        #[cfg(test)]
++        self.before_persist();
+         let store_failed = |detail: String| NotSavedReason::Store {
+             detail,
+             credential_written: credential.is_some(),
+@@ -104,6 +113,14 @@ impl ModelConfig {
+             None => commit(),
+         }
+     }
++
++    #[cfg(test)]
++    fn before_persist(&self) {
++        let hook = self.before_persist.lock().unwrap().take();
++        if let Some(hook) = hook {
++            hook();
++        }
++    }
+ }
+ 
+ fn invalid(field: ModelSettingsField, detail: impl Into<String>) -> NotSavedReason {
+@@ -325,6 +342,114 @@ mod tests {
+             fx.credentials.stored(SERVICE, "opendesign").as_deref(),
+             Some(SECRET)
+         );
++
++        let same_purpose = ModelSettings {
++            base_url: "https://API.example.test:443/v1/".into(),
++            ..trimmed()
++        };
++        let saved = saved_view(fx.config.save(same_purpose, None));
++        let another_endpoint = ModelSettings {
++            base_url: "https://other.example.test/v1".into(),
++            ..trimmed()
++        };
++        let result = fx.config.save(another_endpoint, None);
++        assert!(
++            matches!(
++                result,
++                SaveModelSettings::NotSaved {
++                    reason: NotSavedReason::Invalid {
++                        field: ModelSettingsField::Credential,
++                        ..
++                    }
++                }
++            ),
++            "a legacy key reference was transferred to another authentication purpose without an explicit credential"
++        );
++        assert_eq!(fx.config.view().unwrap(), saved);
++    }
++
++    const ROTATED: &str = "sk-synthetic-replacement-secret";
++
++    #[test]
++    fn a_save_without_a_new_key_cannot_commit_settings_containing_a_concurrently_saved_key() {
++        let fx = fx();
++        let config = Arc::new(fx.config);
++        saved_view(config.save(input(), Some(SECRET.into())));
++        let competing = config.clone();
++        *config.before_persist.lock().unwrap() = Some(Box::new(move || {
++            saved_view(competing.save(input(), Some(ROTATED.into())));
++        }));
++
++        let result = config.save(
++            ModelSettings {
++                label: format!("Service {ROTATED}"),
++                ..trimmed()
++            },
++            None,
++        );
++
++        assert!(
++            matches!(
++                result,
++                SaveModelSettings::NotSaved {
++                    reason: NotSavedReason::CarriesCredential {
++                        field: ModelSettingsField::Label
++                    }
++                }
++            ),
++            "a metadata save validated against a superseded key and published its replacement"
++        );
++        let stored = config.view().unwrap();
++        assert_eq!(stored.saved.unwrap().settings, trimmed());
++        for (path, bytes) in all_file_bytes(fx.data.path()) {
++            assert!(
++                !contains(&bytes, ROTATED),
++                "credential in {}",
++                path.display()
++            );
++        }
++    }
++
++    #[test]
++    fn rotating_a_reference_refuses_non_secret_settings_containing_a_previously_observed_key() {
++        let fx = fx();
++        let first = saved_view(fx.config.save(input(), Some(SECRET.into())));
++        let stored = fx.credentials.stored(SERVICE, "opendesign");
++        let edited = ModelSettings {
++            label: format!("Service {SECRET}"),
++            ..trimmed()
++        };
++
++        let result = fx.config.save(edited.clone(), Some(ROTATED.into()));
++
++        assert!(
++            matches!(
++                result,
++                SaveModelSettings::NotSaved {
++                    reason: NotSavedReason::CarriesCredential {
++                        field: ModelSettingsField::Label
++                    }
++                }
++            ),
++            "validating the replacement alone allowed the existing key into a non-secret field"
++        );
++        assert_eq!(fx.config.view().unwrap(), first);
++        assert_eq!(fx.credentials.stored(SERVICE, "opendesign"), stored);
++
++        let rotated = saved_view(fx.config.save(input(), Some(ROTATED.into())));
++        let retry = fx.config.save(edited, None);
++        assert!(
++            matches!(
++                retry,
++                SaveModelSettings::NotSaved {
++                    reason: NotSavedReason::CarriesCredential {
++                        field: ModelSettingsField::Label
++                    }
++                }
++            ),
++            "rotation discarded an already known secret from the settings boundary"
++        );
++        assert_eq!(fx.config.view().unwrap(), rotated);
+     }
+ 
+     #[test]
+diff --git a/apps/desktop/src-tauri/src/relay/tests/send_boundary.rs b/apps/desktop/src-tauri/src/relay/tests/send_boundary.rs
+index 3435eeac..97e0a3bb 100644
+--- a/apps/desktop/src-tauri/src/relay/tests/send_boundary.rs
++++ b/apps/desktop/src-tauri/src/relay/tests/send_boundary.rs
+@@ -113,6 +113,152 @@ async fn a_saved_rotation_after_the_first_read_changes_the_credential_sent() {
+     }
+ }
+ 
++#[tokio::test]
++async fn a_saved_credential_for_a_second_endpoint_cannot_be_sent_to_the_frozen_endpoint() {
++    let mut fx = fx_upstream(FakeUpstream::https_base_url).await;
++    let destination = FakeUpstream::start().await;
++    let (token, previous) = fx.configured_run();
++    assert_eq!(
++        fx.ask(RUN, &token, "admitted at the first endpoint")
++            .await
++            .0,
++        200
++    );
++    let admitted = fx.settled(RUN).await;
++    let config = fx.model.clone();
++    let replacement = ModelSettings {
++        base_url: destination.https_base_url(),
++        ..previous.settings
++    };
++    let first_service = previous.service_id;
++    fx.relay.set_send_seam(
++        SendSeam::AfterCredentialRead,
++        Box::new(move |_| {
++            let saved = save(&config, replacement.clone(), SYNTHETIC_ROTATED_KEY);
++            assert_eq!(saved.service_id, first_service);
++        }),
++    );
++
++    let (blocked, reason) = fx.ask(RUN, &token, "keep the frozen destination").await;
++    let old_posts = fx.upstream.captured().await;
++    let replacement_bearer = format!("Bearer {SYNTHETIC_ROTATED_KEY}");
++    assert!(
++        !old_posts
++            .iter()
++            .any(|post| post["headers"]["authorization"] == replacement_bearer),
++        "the first HTTPS endpoint received the second endpoint's Bearer credential (reply {blocked})",
++    );
++    assert_eq!(
++        old_posts.len(),
++        1,
++        "another request reached the first endpoint after the configured purpose changed",
++    );
++    assert_auth(&old_posts, &[SYNTHETIC_UPSTREAM_KEY], "admitted request");
++    assert_eq!(blocked, 503, "{reason}");
++    assert_eq!(
++        fx.attempts(RUN),
++        admitted,
++        "the refused send has no Attempt"
++    );
++    assert!(
++        destination.captured().await.is_empty(),
++        "the old Run was retargeted"
++    );
++
++    let sources = &fx.relay.shared.deps.sources;
++    let current = fx.store.lock().unwrap().model_settings().unwrap();
++    let model = crate::model_service::select(sources, Ok(current))
++        .service
++        .unwrap()
++        .unwrap();
++    let new_run = "run-after-endpoint-change";
++    fx.run_record(new_run);
++    let new_token = fx.relay.open_run(new_run, model.upstream().clone());
++    assert_eq!(
++        fx.ask(new_run, &new_token, "explicitly saved destination")
++            .await
++            .0,
++        200
++    );
++    assert_auth(
++        &destination.captured().await,
++        &[SYNTHETIC_ROTATED_KEY],
++        "the next Run sends to its newly admitted endpoint",
++    );
++}
++
++#[tokio::test]
++async fn a_credential_written_for_another_endpoint_cannot_pair_with_settings_reopened_after_failure()
++ {
++    let fx = fx_upstream(FakeUpstream::https_base_url).await;
++    let destination = FakeUpstream::start().await;
++    let (token, previous) = fx.configured_run();
++    fx.store.lock().unwrap().inject_failure_for_test(
++        "CREATE TEMP TRIGGER no_settings BEFORE INSERT ON model_settings
++         BEGIN SELECT RAISE(ABORT, 'synthetic settings write failure'); END;",
++    );
++    let replacement = ModelSettings {
++        base_url: destination.https_base_url(),
++        ..previous.settings.clone()
++    };
++    let save_failed = fx
++        .model
++        .save(replacement.clone(), Some(SYNTHETIC_ROTATED_KEY.into()));
++    assert!(matches!(
++        save_failed,
++        SaveModelSettings::NotSaved {
++            reason: NotSavedReason::Store {
++                credential_written: true,
++                ..
++            }
++        }
++    ));
++    let (blocked, _) = fx.ask(RUN, &token, "settings write failed").await;
++    let sent = fx.upstream.captured().await.len();
++    assert!(fx.relay.close(false).await.is_empty());
++    let (data, credentials) = {
++        let Fx {
++            _data,
++            credentials,
++            store,
++            blobs,
++            relay,
++            model,
++            ..
++        } = fx;
++        drop((store, blobs, relay, model));
++        (_data, credentials)
++    };
++    let area = Arc::new(AppDataArea::reacquire(data.path()).unwrap());
++    let store = Arc::new(Mutex::new(CoreStore::open(area).unwrap().0));
++    let sources = Arc::new(ModelSources::new(
++        Box::new(|_| None),
++        credentials,
++        KEYCHAIN_SERVICE.into(),
++    ));
++    let config = ModelConfig::new(store, sources);
++    let reopened = config.view().unwrap();
++    assert_eq!(reopened.saved, Some(previous));
++    assert!(
++        matches!(
++            reopened.active,
++            durio_protocol::app::ActiveModel::Unusable { .. }
++        ),
++        "reopening made the old endpoint ready with the replacement credential; the old Run got {blocked} and the first endpoint received {sent} requests"
++    );
++    assert_eq!(
++        (blocked, sent),
++        (503, 0),
++        "the open Run also refused the mismatched credential"
++    );
++    assert!(destination.captured().await.is_empty());
++    let recovered = config.save(replacement, None);
++    assert!(
++        matches!(recovered, SaveModelSettings::Saved { view } if matches!(view.active, durio_protocol::app::ActiveModel::Ready { .. })),
++        "an explicit save of the matching endpoint can complete the prior partial save"
++    );
++}
++
+ #[tokio::test]
+ async fn a_saved_rotation_after_the_retry_read_changes_only_the_retry_credential() {
+     let port = closed_port();

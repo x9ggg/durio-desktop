@@ -10,9 +10,9 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加写入交接复审修复与整合，保留 q2 及既有交付历史）
+Sync: pending（追加另存为目标及首次写前基线复审修复，保留既有交付历史）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-07（编辑器与实际写入交接已本地整合，待独立复审及本轮原生交接核验）
+Updated: 2026-11-08（另存为目标与首次写前基线修复已本地整合，open 待复审）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -178,3 +178,9 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 本地产品 `8301138226cbfc1a89b77c69ccbabf085e866073`。两个宿主 RED 已复现，最终宿主定向 20/20，正常完整 hook 通过。真实浏览器验证限 Monaco，原生 App 和真人 IME 未复测。修复已整合，保持 open，待独立复审。[整合与原始证据](../integrations/51-editor-handoff-2026-11-07/README.md)
 
 真实 Tauri/WebView 长 IPC 待最终适用 74 候选原生核验。旧 q2 对应此前的交接。核验方案见[最小原生复核](../deliveries/51-63-editor-handoff-2026-11-07/NATIVE-PLAN.md)。
+
+## 另存为目标与首次写前基线修复整合（2026-11-08）
+
+另存为与原位重建会为实际目标取得写入交接。真实 Pi 占用目标时返回可重试的 Busy，保留源标签和草稿，独立目标仍可保存。定向证据覆盖实际 Node 编辑器入口和大小写别名。Tauri 回调与反向竞争中已打开异名分支未被本次覆盖命中。
+
+产品 `453b7826271bbdd2a3210067ffb587c0bc2ee907` 与来源档案 `639afe5b` 已本地整合。沿用来源业务 RED、最终 4 项 GREEN 和普通产品 hook。当前保持 open，待受影响独立复审及适用的 51／63 最终原生长 IPC 核验。[整合报告](../integrations/51-53-61-save-as-target-2026-11-08/README.md)

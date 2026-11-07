@@ -1,0 +1,46 @@
+
+running 5 tests
+test model_settings::tests::a_save_without_a_new_key_cannot_commit_settings_containing_a_concurrently_saved_key ... FAILED
+test model_settings::tests::rotating_a_reference_refuses_non_secret_settings_containing_a_previously_observed_key ... FAILED
+test model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain ... FAILED
+test relay::tests::send_boundary::a_credential_written_for_another_endpoint_cannot_pair_with_settings_reopened_after_failure ... FAILED
+test relay::tests::send_boundary::a_saved_credential_for_a_second_endpoint_cannot_be_sent_to_the_frozen_endpoint ... FAILED
+
+failures:
+
+---- model_settings::tests::a_save_without_a_new_key_cannot_commit_settings_containing_a_concurrently_saved_key stdout ----
+
+thread 'model_settings::tests::a_save_without_a_new_key_cannot_commit_settings_containing_a_concurrently_saved_key' (859266) panicked at apps/desktop/src-tauri/src/model_settings.rs:391:9:
+a metadata save validated against a superseded key and published its replacement
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- model_settings::tests::rotating_a_reference_refuses_non_secret_settings_containing_a_previously_observed_key stdout ----
+
+thread 'model_settings::tests::rotating_a_reference_refuses_non_secret_settings_containing_a_previously_observed_key' (859267) panicked at apps/desktop/src-tauri/src/model_settings.rs:425:9:
+validating the replacement alone allowed the existing key into a non-secret field
+
+---- model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain stdout ----
+
+thread 'model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain' (859268) panicked at apps/desktop/src-tauri/src/model_settings.rs:356:9:
+a legacy key reference was transferred to another authentication purpose without an explicit credential
+
+---- relay::tests::send_boundary::a_credential_written_for_another_endpoint_cannot_pair_with_settings_reopened_after_failure stdout ----
+
+thread 'relay::tests::send_boundary::a_credential_written_for_another_endpoint_cannot_pair_with_settings_reopened_after_failure' (859269) panicked at apps/desktop/src-tauri/src/relay/tests/send_boundary.rs:242:5:
+reopening made the old endpoint ready with the replacement credential; the old Run got 200 and the first endpoint received 1 requests
+
+---- relay::tests::send_boundary::a_saved_credential_for_a_second_endpoint_cannot_be_sent_to_the_frozen_endpoint stdout ----
+
+thread 'relay::tests::send_boundary::a_saved_credential_for_a_second_endpoint_cannot_be_sent_to_the_frozen_endpoint' (859292) panicked at apps/desktop/src-tauri/src/relay/tests/send_boundary.rs:145:5:
+the first HTTPS endpoint received the second endpoint's Bearer credential (reply 200)
+
+
+failures:
+    model_settings::tests::a_save_without_a_new_key_cannot_commit_settings_containing_a_concurrently_saved_key
+    model_settings::tests::rotating_a_reference_refuses_non_secret_settings_containing_a_previously_observed_key
+    model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain
+    relay::tests::send_boundary::a_credential_written_for_another_endpoint_cannot_pair_with_settings_reopened_after_failure
+    relay::tests::send_boundary::a_saved_credential_for_a_second_endpoint_cannot_be_sent_to_the_frozen_endpoint
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 962 filtered out; finished in 0.61s
+
