@@ -1,0 +1,19 @@
+head=dc1c5ec721864aa20ad4f5ea53d4cb59f3a1ede9
+stagedTree=65855d6f59850c8b4dad88586ec5c21f27b71d1d
+branch=codex/p1-review-fix51-save-as-target
+M  apps/desktop/src-tauri/src/buffers.rs
+M  apps/desktop/src-tauri/src/buffers/live.rs
+M  apps/desktop/src-tauri/src/buffers/tests.rs
+M  apps/desktop/src-tauri/src/editor.rs
+M  apps/desktop/src-tauri/src/editor/tests.rs
+M  apps/desktop/src-tauri/src/main.rs
+M  apps/desktop/src-tauri/src/run_manager.rs
+M  apps/desktop/src-tauri/src/run_manager/files/write.rs
+M  apps/desktop/src-tauri/src/run_manager/tests/files.rs
+M  apps/desktop/src/editorView.ts
+M  apps/desktop/src/fixtures/editorBridge.fixture.ts
+M  crates/protocol/src/app.rs
+M  packages/protocol/src/index.ts
+started=2026-11-07T19:33:03Z
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s1   460Gi   398Gi    37Gi    92%     27M  384M    7%   /System/Volumes/Data

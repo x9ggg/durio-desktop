@@ -1,0 +1,10 @@
+GNU bash, version 3.2.57(1)-release (arm64-apple-darwin26)
+UserFile.txt exit= 1 stderr= 'probe: UserFile.txt: cannot overwrite existing file\n'
+userfile.txt exit= 1 stderr= 'probe: userfile.txt: cannot overwrite existing file\n'
+link.txt exit= 1 stderr= 'probe: link.txt: cannot overwrite existing file\n'
+dangling.txt exit= 1 stderr= 'probe: dangling.txt: cannot overwrite existing file\n'
+dir exit= 1 stderr= 'probe: dir: Is a directory\n'
+absent.txt exit= 0 stderr= ''
+fifo exit= 0 stderr= ''
+fifo received= b'agent'
+regular= user new= agent dangling-target-created= False

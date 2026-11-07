@@ -1,0 +1,56 @@
+{
+  "commit": "453b7826271bbdd2a3210067ffb587c0bc2ee907",
+  "tree": "5f332a8875662ae9294a0d9636c80212d2b2d279",
+  "desktop": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-0c71724afc77adb7",
+    "sha256": "ada95e5733af62cb1cfb47adaf99dd92074e3563d0a5c7923a13f338799e2dce",
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-save-as-target/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+    "instrumentationFlags": [
+      "-C",
+      "instrument-coverage"
+    ],
+    "durio_platform": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-0f38698eb35c286d.rlib",
+      "sha256": "d1637dd3f3befdf6b5bacfa37c6d2c543efb1682475ae019a2fb0fc07d538d9a",
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-save-as-target/Durio-desktop/crates/platform/src/lib.rs"
+    },
+    "durio_protocol": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_protocol-81864e53feeb2d3f.rlib",
+      "sha256": "3d40090eaa9ead944bebd176a0c5b7dc3c2eba4d5237e4e9f1562212ab9fb944",
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-save-as-target/Durio-desktop/crates/protocol/src/lib.rs"
+    }
+  },
+  "supervisor": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor",
+    "sha256": "9df9816eb4833672fc25fbc91ba35a5286a5d8617e2bf2c80c9a9c9fbef2c24c",
+    "source": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-save-as-target/Durio-desktop/crates/supervisor/src/main.rs",
+    "instrumentationFlags": [],
+    "durio_platform": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-d7d498fff702812f.rlib",
+      "sha256": "1935338ae63c9ef29d4e5a7c27624b27ad1eaa7a6abd432deab2a2c8b10df9a7",
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-save-as-target/Durio-desktop/crates/platform/src/lib.rs"
+    },
+    "durio_protocol": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_protocol-4504d233f9a01670.rlib",
+      "sha256": "223a6d149a743be7b83ad83d933b5e9631b3ac8b72d3ad9248b5520c49b7d4de",
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-save-as-target/Durio-desktop/crates/protocol/src/lib.rs"
+    }
+  },
+  "rust": {
+    "passed": 1077,
+    "failed": 0,
+    "ignored": 26
+  },
+  "node": {
+    "desktop": 418,
+    "gateway": 48,
+    "scripts": 135
+  },
+  "artifacts": {
+    "final-hook.stdout.txt": "2267090e4b921431d98d92a28a71328405ef241fe8e6877063d6c21d8fc7d334",
+    "final-hook.stderr.txt": "78493f3e219c7afa8113e1e99337caede85096bfcff043ef3fd23e344ce955de",
+    "final-hook.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "final-hook-rustc.jsonl": "de3156cfdb62c1ba698e9c67577a58beaade7dab129788d97c48afc75454b11e",
+    "final-hook-input.txt": "a4ae7c17970debfed2adef6c1184d53ce8960cad81dd2d5a78e94354165a756c"
+  }
+}

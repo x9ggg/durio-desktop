@@ -1,0 +1,40 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--",
+    "--color",
+    "never",
+    "--test-threads=1",
+    "--exact",
+    "run_manager::tests::files::save_as_keeps_the_source_draft_while_the_real_pi_target_is_held",
+    "run_manager::tests::files::a_save_during_supervisor_start_is_in_the_first_pi_write_baseline"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "apps/desktop/src",
+    "crates",
+    "packages/gateway/src",
+    "packages/protocol/src",
+    "scripts/fake-upstream",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/build.rs",
+    "apps/desktop/src-tauri/tauri.conf.json"
+  ],
+  "expectedTests": [
+    "run_manager::tests::files::save_as_keeps_the_source_draft_while_the_real_pi_target_is_held",
+    "run_manager::tests::files::a_save_during_supervisor_start_is_in_the_first_pi_write_baseline"
+  ],
+  "timeoutMs": 360000,
+  "environment": "macOS arm64, bundled Node v26.13.0, real local Pi and execution supervisor, local synthetic upstream and credentials, one Rust test thread"
+}
