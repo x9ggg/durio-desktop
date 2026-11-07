@@ -4,15 +4,15 @@ ID: 51
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: Codex（fresh repair51_review_buffer_gates，gpt-6.1-sol max）
+Assignee: Codex（fresh repair51_final_editor_handoff，gpt-6.1-sol max）
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审、重开、修复及 q2 原生档案，保留既有交付历史）
+Sync: pending（追加写入交接复审修复与结果，保留 q2 及既有交付历史）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-07（Spec 6 修复与 q2 原生档案已整合，待受影响独立复审）
+Updated: 2026-11-07（编辑器与实际写入交接已本地验证，待整合与独立复审）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -170,3 +170,9 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 [固定产品 `51298c75` 的 q2 原生档案](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/OBSERVED.md)已本地整合。真实 Pi 通过合成 HTTPS 上游请求写入；同一份读回显示 SQLite 门控待选择、目标尚无草稿，磁盘仍是旧字节。门控比首个持久草稿修订早 202 ms。两条 `writeFirst` 决议后监督器实际交出，写入退出 `0`，磁盘变成 Agent 内容，Monaco 仍保留 `z` 并显示磁盘已改变。未记录实时模型 token，第二次门控的原因未判定。
 
 本票保持 open，待受影响独立复审。原生观察范围、失败原件和合入核对见[整合报告](../integrations/51-review-buffers-2026-11-07/README.md)。
+
+## 编辑器写入交接复审修复（2026-11-07）
+
+受管 Pi write／edit 在实际写入结束前持有目标编辑器交接。宿主选择依然绑定具体未保存版本，等待用户选择时目标可编辑。测试覆盖 clean 回执后的真正派发、同路径重开、Workspace owner、保存与行尾、重挂和 IPC 异常。真实 Monaco 0.57 浏览器还证明跨文件重命名在任一目标保护时整组等待。
+
+本地产品 `8301138226cbfc1a89b77c69ccbabf085e866073`。两个宿主 RED 已复现，最终宿主定向 20/20，正常完整 hook 通过。真实浏览器验证限 Monaco，原生 App 和真人 IME 未复测。待协调者整合与独立复审。[交付与原始证据](../deliveries/51-63-editor-handoff-2026-11-07/RESULT.md)。

@@ -4,14 +4,14 @@ ID: 63
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: Codex（fresh repair63_review_boundaries，gpt-6.1-sol max）
+Assignee: Codex（fresh repair51_final_editor_handoff，gpt-6.1-sol max）
 Blocked by: 59, 62
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（固定候选评审、重开、恢复边界修复与本地整合，保留既有交付历史）
-Updated: 2026-11-07（恢复边界修复已整合，待受影响独立复审；open）
+Sync: pending（追加编辑器交接与 Restore 实际写入复审修复，保留既有交付历史）
+Updated: 2026-11-07（编辑器交接修复已本地验证，待整合与独立复审）
 Implementation commits: fa5887a9（宿主＋界面）、9b826429（原实施补测）、48e10572（独立版本／恢复记录补测与测试接缝）；记录见各轮交付；2026-11-07 恢复边界修复产品 `bf9a9d4f`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -138,3 +138,9 @@ Spec 1 和 Standards 1–2 的修复已在独立分支 `codex/p1-review-fix63` �
 第 37 条迁移追加可空对象身份，历史 NULL 保留。自动恢复核对对象身份和内容版本，CleanOnly 子项须绑定父项实际恢复出的目录。保留只查找权限兼容，以及票 09 所述同父目录最后一次叶对象核验到写入之间的外部竞争。
 
 [整合记录与证据](../integrations/63-review-boundaries-2026-11-07/README.md)记录最终产品 `bf9a9d4f` 及快进来源 `7188f154`。实现已整合，待受影响独立复审；原关闭记录、失败原件和验收边界保留。
+
+## 编辑器写入交接复审修复（2026-11-07）
+
+Restore 每次选择后重新预检，并在实际批量写入结束前持有整组可写目标的编辑器交接。等待 A 期间的新 B 修改触发自己的选择。另经真实 before_write 证实在首个副作用前目标仍受保护。原冲突策略、按项结局和已登记根边界继续适用。
+
+本地产品 `8301138226cbfc1a89b77c69ccbabf085e866073`。两个宿主 RED 已复现，最终宿主定向 20/20，正常完整 hook 通过。真实浏览器验证限 Monaco，原生 App 和真人 IME 未复测。待协调者整合与独立复审。[交付与原始证据](../deliveries/51-63-editor-handoff-2026-11-07/RESULT.md)。

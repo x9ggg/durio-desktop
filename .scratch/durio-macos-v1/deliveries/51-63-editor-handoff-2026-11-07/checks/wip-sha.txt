@@ -1,0 +1,3 @@
+a1d9a082a0d676b7c16f06cfa40edc31904203857b7ad806e949a8f25f05bb9a  /private/tmp/d51-wip.FdFMjn/tracked.patch
+220cb47a1c077a4304608d96ef0b33d59bfc86e96c443a9d97f5c1367b5ee859  apps/desktop/src/editorBulkEdits.ts
+ac8b55b69d19cc380d6dac958434e7adf6047cb82f72d96dd36de905dc0bc7d8  apps/desktop/src/monacoServices.d.ts

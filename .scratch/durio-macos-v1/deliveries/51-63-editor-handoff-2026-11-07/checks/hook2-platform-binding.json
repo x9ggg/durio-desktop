@@ -1,0 +1,31 @@
+{
+  "compiledPlatformArtifacts": 4,
+  "desktop": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-4d3dbb7abe180b8a",
+    "sha256": "ef3b44d6c92d549e4f47120cc45e413f820addf7efbd09f0fe2d6b47ea27fc7f",
+    "compilerOutputs": [
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-4d3dbb7abe180b8a"
+    ],
+    "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+    "sourceCount": 146,
+    "externPlatform": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-06452e441d20a1a4.rlib",
+      "sha256": "79384df2dd827c161ba02191ec9d65fce68e97130403e760a1f30a7969c27e46"
+    },
+    "platformCompilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/crates/platform/src/lib.rs"
+  },
+  "supervisor": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor",
+    "sha256": "648bb038a177e9a204207ce5d1fefddf6c6e7f61d30262fcd8e6eeeb749b818d",
+    "compilerOutputs": [
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_supervisor-f80fd198fba6a4c3"
+    ],
+    "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/crates/supervisor/src/main.rs",
+    "sourceCount": 4,
+    "externPlatform": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-4da7ef9f28533605.rlib",
+      "sha256": "b1c6b26cad62b681398063a2af6f244519b08848de9b3ef9a0689e9712e43508"
+    },
+    "platformCompilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/crates/platform/src/lib.rs"
+  }
+}

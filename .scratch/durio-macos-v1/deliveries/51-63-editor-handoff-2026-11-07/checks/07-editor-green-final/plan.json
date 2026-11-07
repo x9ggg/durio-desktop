@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/monacoBinding.test.ts",
+    "apps/desktop/src/editorView.test.ts",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "parser": "tap",
+  "expectedTests": [
+    "a live host write protects a target even when its tab is opened after the reply",
+    "a lost probe response keeps both editor surfaces protected until the host confirms completion",
+    "a reloaded editor waits for existing host writes before accepting input or a recovered draft",
+    "a handoff waits for an already submitted save before reporting the target",
+    "a multi-file Monaco edit waits as a unit if one target is protected",
+    "a delayed multi-file edit refuses to apply to a replacement model"
+  ],
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64 / pinned Node 26.13.0 / temporary fixtures, no real credentials or default App data"
+}

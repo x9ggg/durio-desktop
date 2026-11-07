@@ -1,0 +1,8 @@
+### Result
+{
+  "ready": false
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({ready: Boolean(globalThis.handoffFixture), state: globalThis.handoffFixture?.read()})');
+```

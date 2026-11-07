@@ -1,0 +1,23 @@
+### Result
+{
+  "events": [
+    {
+      "probe": {
+        "kind": "checked",
+        "files": []
+      }
+    },
+    {
+      "bulk": [
+        "/synthetic-handoff/a.ts",
+        "/synthetic-handoff/b.ts"
+      ]
+    }
+  ],
+  "a": "export const beta = 1;\n",
+  "b": "import { beta } from \"./a\";\nconsole.log(beta);\n"
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => globalThis.handoffFixture.read()');
+```

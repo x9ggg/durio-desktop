@@ -1,0 +1,60 @@
+   Compiling objc2-exception-helper v0.1.1
+   Compiling ring v0.17.14
+   Compiling libsqlite3-sys v0.35.0
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/crates/protocol)
+   Compiling objc2 v0.6.5
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling dispatch2 v0.3.1
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-core-services v0.3.2
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/crates/platform)
+   Compiling rusqlite v0.37.0
+   Compiling notify v8.2.1
+   Compiling rcgen v0.14.10
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/apps/desktop/src-tauri)
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/crates/supervisor)
+   Compiling objc2-web-kit v0.3.2
+   Compiling tao v0.37.2
+   Compiling muda v0.20.0
+   Compiling tauri-runtime v2.12.2
+   Compiling wry v0.57.1
+   Compiling window-vibrancy v0.8.1
+   Compiling rfd v0.17.2
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling tauri v2.12.5
+error[E0382]: borrow of moved value: `target`
+    --> apps/desktop/src-tauri/src/restore/tests.rs:1266:47
+     |
+1248 |     let target = fx.r.ws.join("a.txt").to_str().unwrap().to_owned();
+     |         ------ move occurs because `target` has type `std::string::String`, which does not implement the `Copy` trait
+...
+1254 |         [target],
+     |          ------ value moved here
+...
+1266 |     fx.buffers.drop_draft(&fx.r.workspace_id, &target).unwrap();
+     |                                               ^^^^^^^ value borrowed here after move
+     |
+     = note: borrow occurs due to deref coercion to `str`
+help: consider cloning the value if the performance cost is acceptable
+     |
+1254 |         [target.clone()],
+     |                ++++++++
+
+error[E0502]: cannot borrow `test` as mutable because it is also borrowed as immutable
+    --> apps/desktop/src-tauri/src/run_manager/tests/files.rs:998:5
+     |
+ 991 |     let mut reconnecting = Box::pin(test.fx.buffers.await_editor_writes());
+     |                                     --------------- immutable borrow occurs here
+...
+ 998 |     test.finished().await;
+     |     ^^^^^^^^^^^^^^^ mutable borrow occurs here
+...
+1013 | }
+     | - immutable borrow might be used here, when `reconnecting` is dropped and runs the destructor for type `Pin<Box<impl futures_util::Future<Output = ()>>>`
+
+Some errors have detailed explanations: E0382, E0502.
+For more information about an error, try `rustc --explain E0382`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 2 previous errors

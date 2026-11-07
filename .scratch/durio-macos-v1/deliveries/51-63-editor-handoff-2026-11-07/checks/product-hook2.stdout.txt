@@ -1,0 +1,4 @@
+[codex/p1-repair51-final-handoff 83011382] fix(editor): hold target models through coordinated writes
+ 18 files changed, 986 insertions(+), 186 deletions(-)
+ create mode 100644 apps/desktop/src/editorBulkEdits.ts
+ create mode 100644 apps/desktop/src/monacoServices.d.ts

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/51-63-editor-handoff-2026-11-07/checks/10-path-guard-green/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/51-63-editor-handoff-2026-11-07/checks/10-path-guard-mutant/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/editorView.ts"
+  ],
+  "failureContains": [
+    "newly opened target accepted typing before the host released it"
+  ]
+}

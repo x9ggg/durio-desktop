@@ -1,0 +1,33 @@
+
+running 2 tests
+test restore::tests::restore_asks_about_a_second_target_edited_during_the_first_choice ... FAILED
+test run_manager::tests::files::a_clean_editor_handoff_orders_typing_after_the_pi_write ... FAILED
+
+failures:
+
+---- restore::tests::restore_asks_about_a_second_target_edited_during_the_first_choice stdout ----
+
+thread 'restore::tests::restore_asks_about_a_second_target_edited_during_the_first_choice' (744769533) panicked at apps/desktop/src-tauri/src/restore/tests.rs:1783:35:
+Restore wrote the second newly edited target without a choice: Ok(Done { restore: RestoreRecord { id: "01a1b63f-c881-7139-8f11-27ada109a476", batch_id: "01a1b63f-c728-7562-8012-8288ee2728fc", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1b63f-c740-7744-9229-361595e63cfd", requested_at: 1794058995841, ended_at: Some(1794058995846), state: Restored, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "ae3a34637248346a38bb2798377746429731b1068467d81e5ee4ea643ef5914e", size: 11 }, before: Read { version: File { sha256: "60fe6250a515a20b87c990c35c53e8e0168e4e911a137d0812cc5493fcb45d95", size: 8 } }, outcome: Some(Restored) }, RestoreItem { path: "b.txt", change: Modified, target: File { sha256: "1896468176c48ad4ec287394037bc8d4eb1704cfa0f3059305b8d6bf7a1799db", size: 11 }, before: Read { version: File { sha256: "f0c76c5f43c5199570173d7a1d25d1cda0f841dcca13d8cb2e57959529bbf0d5", size: 8 } }, outcome: Some(Restored) }] } }); B=Some([111, 114, 105, 103, 105, 110, 97, 108, 32, 98, 10])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- run_manager::tests::files::a_clean_editor_handoff_orders_typing_after_the_pi_write stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 72897 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b63f-f0dd-719a-a670-92bca94e581a", pid: 72898, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 74322 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 72898 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::files::a_clean_editor_handoff_orders_typing_after_the_pi_write' (744770433) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:983:5:
+assertion `left == right` failed: the actual editor accepted typing after its clean reply and before the unapproved overwrite
+  left: String("TYPED_AT_DISPATCH\n")
+ right: "DURIO_WORKSPACE_MARKER\n"
+
+
+failures:
+    restore::tests::restore_asks_about_a_second_target_edited_during_the_first_choice
+    run_manager::tests::files::a_clean_editor_handoff_orders_typing_after_the_pi_write
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 931 filtered out; finished in 12.17s
+

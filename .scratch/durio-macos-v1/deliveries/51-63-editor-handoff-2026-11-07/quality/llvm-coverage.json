@@ -1,0 +1,40 @@
+{
+  "desktop": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-f5c9ccff40eeed7b",
+    "sha256": "c3e9b5809861237f63b11e2c777bb63111d697650549a91c5e31603d2f088624",
+    "compilerOutputs": [
+      "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-f5c9ccff40eeed7b"
+    ],
+    "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+    "sourceCount": 146,
+    "externPlatform": {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-401ad1083133fbb5.rlib",
+      "sha256": "95647fcec5b3e9595b57d107f8a89e32fc8516bf152521795098516e4b52e10c"
+    },
+    "platformCompilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/crates/platform/src/lib.rs"
+  },
+  "rawProfiles": 1,
+  "mergeArgv": [
+    "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-profdata",
+    "merge",
+    "-sparse",
+    "target/coverage/green3/13999543499593588451_0-67008.profraw",
+    "-o",
+    "target/coverage/green3/desktop.profdata"
+  ],
+  "exportArgv": [
+    "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/llvm-cov",
+    "export",
+    "--format=lcov",
+    "--instr-profile",
+    "target/coverage/green3/desktop.profdata",
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-f5c9ccff40eeed7b"
+  ],
+  "sources": [
+    "apps/desktop/src-tauri/src/buffers.rs",
+    "apps/desktop/src-tauri/src/buffers/live.rs",
+    "apps/desktop/src-tauri/src/main.rs",
+    "apps/desktop/src-tauri/src/restore.rs",
+    "apps/desktop/src-tauri/src/run_manager/files/write.rs"
+  ]
+}

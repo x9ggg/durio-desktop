@@ -1,0 +1,13 @@
+- generic [ref=e1]:
+  - main [ref=e2]:
+    - code [ref=e3]:
+      - generic [ref=e4]:
+        - textbox "编辑器：/synthetic-handoff/a.ts" [active]
+        - textbox [aria-hidden] [ref=e5]
+        - generic [aria-hidden] [ref=e7]:
+          - generic [ref=e8]: "1"
+          - generic [ref=e11]: "2"
+        - generic [ref=e13]: export const alpha = 1;
+  - generic [ref=e22]:
+    - alert
+    - alert

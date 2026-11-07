@@ -1,0 +1,44 @@
+{
+  "held": {
+    "events": [
+      {
+        "probe": {
+          "kind": "checked",
+          "files": []
+        }
+      },
+      {
+        "bulk": [
+          "/synthetic-handoff/a.ts",
+          "/synthetic-handoff/b.ts"
+        ]
+      }
+    ],
+    "a": "export const alpha = 1;\n",
+    "b": "import { alpha } from \"./a\";\nconsole.log(alpha);\n"
+  },
+  "resumed": {
+    "events": [
+      {
+        "probe": {
+          "kind": "checked",
+          "files": []
+        }
+      },
+      {
+        "bulk": [
+          "/synthetic-handoff/a.ts",
+          "/synthetic-handoff/b.ts"
+        ]
+      }
+    ],
+    "a": "export const beta = 1;\n",
+    "b": "import { beta } from \"./a\";\nconsole.log(beta);\n"
+  },
+  "canceled": {
+    "events": [],
+    "a": "export const alpha = 1;\n",
+    "b": "import { alpha } from \"./a\";\nconsole.log(alpha);\n"
+  },
+  "verdict": "PASS"
+}

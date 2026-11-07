@@ -1,0 +1,1 @@
+Playwright session closed. Cached Chromium daemon and dedicated Vite PID absent. Kept raw snapshots, deleted only the assigned synthetic Vite/cache directory. Vite launcher wait returned 143 after intentional TERM.

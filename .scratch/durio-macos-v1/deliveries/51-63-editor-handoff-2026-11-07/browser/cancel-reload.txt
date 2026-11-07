@@ -1,0 +1,9 @@
+### Ran Playwright code
+```js
+await page.reload();
+```
+### Page
+- Page URL: http://127.0.0.1:5173/__editor-handoff.html
+- Page Title: Monaco host handoff fixture
+### Snapshot
+- [Snapshot](.playwright-cli/page-2026-11-07T14-13-15-703Z.yml)

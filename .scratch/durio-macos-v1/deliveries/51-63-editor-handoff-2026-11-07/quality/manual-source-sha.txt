@@ -1,0 +1,2 @@
+46e6e4f4c77fbe33fad8284550686628755455245d61e9f844decdb7ef3bab16  apps/desktop/src/editorView.ts
+c17fde02f7056fd2cd45642399e5e9dd3a8d7b382f29565015ca79cd4fecf2e6  apps/desktop/src-tauri/src/restore.rs

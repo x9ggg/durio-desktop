@@ -1,0 +1,13 @@
+### Result
+{
+  "ready": true,
+  "state": {
+    "events": [],
+    "a": "export const alpha = 1;\n",
+    "b": "import { alpha } from \"./a\";\nconsole.log(alpha);\n"
+  }
+}
+### Ran Playwright code
+```js
+await page.evaluate('() => ({ready: Boolean(globalThis.handoffFixture), state: globalThis.handoffFixture?.read()})');
+```

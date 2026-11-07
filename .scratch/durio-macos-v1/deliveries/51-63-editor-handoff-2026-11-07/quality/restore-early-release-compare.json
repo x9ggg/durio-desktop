@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-63-editor-handoff-2026-11-07/checks/06-host-green-final-receipt/receipt.json",
+    "sha256": "ec214c1ac798c3dbc09ffc9a1fcd402d8cbd748af76d3c2beab1618b587c066e"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-63-editor-handoff-2026-11-07/checks/09-restore-early-release-mutant/receipt.json",
+    "sha256": "0f6fdbc7d1920631c2c4399870791ace622f93e7397356f3ff2b9f66d0296f76"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/restore.rs"
+  ],
+  "failureContains": [
+    "Restore allowed typing before the protected write ended"
+  ],
+  "killedBy": [
+    "restore::tests::a_clean_editor_handoff_orders_typing_after_restore_writes"
+  ]
+}
