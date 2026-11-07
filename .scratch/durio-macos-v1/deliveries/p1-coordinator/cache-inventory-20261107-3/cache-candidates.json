@@ -1,0 +1,266 @@
+{
+  "schema": "durio-p1-cache-candidates-v1",
+  "mode": "read-only review input",
+  "reportedAt": "2026-11-07T05:26:26.136310+00:00",
+  "integrationHeadAtStart": "eaf0f150bd86e3460b36d6154f8dccec71d98622",
+  "integrationWorktree": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "sharedTarget": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "lease": "73 holds the Rust/shared-target/native lease. This inventory grants no action. No current process or handle assertion is made.",
+  "cacheSnapshot": {
+    "observedFrom": "2026-11-07T05:19:26.192790+00:00",
+    "observedThrough": "2026-11-07T05:19:26.345438+00:00",
+    "previousExcludedDeletedPathsCount": 4,
+    "remainingTopLevelMetadataAndTotalsAgree": true,
+    "birthDatesUtc": {
+      "2026-11-05": 53,
+      "2026-11-04": 27,
+      "2026-11-07": 2
+    },
+    "directories": 82,
+    "regularFiles": 7995,
+    "logicalBytesEstimate": 1156565517,
+    "allocatedBytesEstimate": 1172287488,
+    "fileEntriesWithOutsideHardlinks": 644
+  },
+  "preconditionsForRoot": [
+    "73 expressly releases the shared target, then root has the exclusive window and verifies no Cargo/Rust/native process or target handles.",
+    "Confirm current downstream plans and explicit root selection. Reserve the existing shared incremental caches for reuse when space is adequate.",
+    "Reverify the exact no-symlink ancestry, device, inode, uid, mode, birth/mtime/ctime, descendant types and owner, external hardlink count, and descendant metadata digest. Treat drift as a new assessment.",
+    "Capture fresh protected binary, coverage, fingerprint, and outside metadata facts; preserve every path outside any separately approved exact cache path.",
+    "Read volume availability again immediately before any build and apply the existing 4 GiB floor."
+  ],
+  "recommendedDeletionPaths": [],
+  "reviewablePathsIfRequestedAfterRelease": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/build_script_build-28gyq1inspfa6",
+      "directory": {
+        "device": 16777230,
+        "inode": 222332534,
+        "uid": 501,
+        "gid": 20,
+        "mode": "0o40755",
+        "nlink": 4,
+        "size": 128,
+        "blocks512": 0,
+        "birthUtc": "2026-11-07T02:27:09.696716+00:00",
+        "birthEpoch": 1794018429.6967156,
+        "modifiedNs": 1794018430094769128,
+        "modifiedUtc": "2026-11-07T02:27:10.094769+00:00",
+        "changedNs": 1794018430094769128
+      },
+      "files": 9,
+      "logicalBytesEstimate": 219079,
+      "allocatedBytesEstimate": 241664,
+      "childUids": [
+        501
+      ],
+      "foreignDevices": [],
+      "cacheFileExtensions": {
+        ".o": 5,
+        ".bin": 3,
+        ".lock": 1
+      },
+      "fileEntriesWithOutsideHardlinks": 0,
+      "outsideHardlinkExamples": [],
+      "unexpectedEntriesOrRaces": [],
+      "childMetadataSha256": "d4ad454ad342b2d70195e1a631e371a8b762ca7f69a77af8340c7c586f84a093",
+      "generations": [
+        {
+          "name": "s-hnxcosuwc4-1z0d6tj-7cgi8pgfawtfrcaech4u4zghg",
+          "directory": {
+            "device": 16777230,
+            "inode": 222332536,
+            "uid": 501,
+            "gid": 20,
+            "mode": "0o40755",
+            "nlink": 10,
+            "size": 320,
+            "blocks512": 0,
+            "birthUtc": "2026-11-07T02:27:09.696916+00:00",
+            "birthEpoch": 1794018429.696916,
+            "modifiedNs": 1794018430094531921,
+            "modifiedUtc": "2026-11-07T02:27:10.094532+00:00",
+            "changedNs": 1794018430094769086
+          },
+          "files": 8,
+          "allocatedBytesEstimate": 241664,
+          "oldestFileBirthUtc": "2026-11-07T02:27:09.697118+00:00",
+          "newestFileBirthUtc": "2026-11-07T02:27:10.094528+00:00",
+          "newestFileModifiedUtc": "2026-11-07T02:27:10.094618+00:00"
+        }
+      ],
+      "disposition": "defer; insufficient gain for native/full planning",
+      "attribution": {
+        "ticket": 55,
+        "purpose": "55 probe coverage build script incremental cache",
+        "exclusiveBuildStartedUtc": "2026-11-07T02:26:55.467928+00:00",
+        "exclusiveBuildFinishedUtc": "2026-11-07T02:27:55.358128+00:00",
+        "releaseUtc": "2026-11-07T02:39:28.701124+00:00",
+        "cargoSourceFile": "/Users/nineofour/.codex/worktrees/durio-p1-55-probe-nonblocking/Durio-desktop/apps/desktop/src-tauri/build.rs",
+        "compiledExecutableToPreserve": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/build/durio-desktop-a57b012a2cdf628a/build-script-build",
+        "matchedPriorSnapshot": true,
+        "matchedAllNonFreshCrateUnitsInWindow": true,
+        "evidence": [
+          {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/build.process.json",
+            "sha256": "a73ba0161d887e00421bf9c8b2da10abaee05ba83658540df8b5bb816ee537e1"
+          },
+          {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/build.stderr.txt",
+            "sha256": "1eb42a0bfa81b9560209e4457b778337c8b8b282eebaf6e66136dd9d044dc45c"
+          },
+          {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/build.stdout.jsonl",
+            "sha256": "2ccdb24010664320980af08bab048bf8b8e736c0f1aee036e1b7771368a018fa"
+          },
+          {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/RUST-RELEASE.json",
+            "sha256": "964d4eaf90e9dcad4c7e8c8055e638e3ca4ab26c60d6de06a8f2f5c4b5d70f49"
+          },
+          {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/55-authorized-seatbelt-command/probe-nonblocking-20261107/coverage-1/RESULT.json",
+            "sha256": "bc0d3e680274d198226ef064f8f8fdc3e11d9ee26afa19ab636900d851a15124"
+          },
+          {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/cache-reclamation-20261107-2/inventory-before.json",
+            "sha256": "f4ea438d17abd5fe77300224f1a5307d96005ce30510236743205dd5021149b6"
+          },
+          {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md",
+            "sha256": "52c365854bfa790c516d0eda7ee23b03f9f3c63240a05f2afa9ccfe27369c5d7"
+          }
+        ]
+      },
+      "continuedUseAndRisk": "55 coverage finished and archives separate outputs. The directory contains compiler objects, incremental databases and a lock only. Later compile may regenerate the cache. No removal or material physical space gain is claimed."
+    }
+  ],
+  "retained": {
+    "externalHardlinks": {
+      "directories": 17,
+      "regularFiles": 2482,
+      "logicalBytesEstimate": 730198293,
+      "allocatedBytesEstimate": 735162368,
+      "fileEntriesWithOutsideHardlinks": 644,
+      "paths": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-08wb7sxh7n8zx",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-0cunmpoxij4kl",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-0xea91izff4tk",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-0xx0snlh4j3kx",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-1drix1wfz23p4",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-1twgdy7ah4u6v",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-31g6rgezbing3",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-3pxdu4mx4qqp5",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_protocol-0o7slenii4hh9",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_protocol-27mmar0gppky1",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-036ny3ztrlv2o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-0ng6rdbjszyk1",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-0nif5tvp9nrj9",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-0rygnnzaxkwss",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-1bwadnxpgjd06",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-1ocl8ohlrqpdr",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-3d2v5td6rswd6"
+      ],
+      "reason": "Outside aliases and some observed recent shared reuse. Preserve both sides of every alias."
+    },
+    "noExactBuildAttribution": {
+      "directories": 64,
+      "regularFiles": 5504,
+      "logicalBytesEstimate": 426148145,
+      "allocatedBytesEstimate": 436883456,
+      "fileEntriesWithOutsideHardlinks": 0,
+      "paths": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/account-08heladkoay86",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/account-26rljvexx78o2",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/account-3ia0ypjqr6wa1",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/account-3m2dogqpeekbt",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/account-3uaq26xyumhpl",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/build_script_build-39d53fbnf3nxb",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-0x2stl08cgg8j",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-2y8so31kj5243",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-3508krp3mittr",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-354jh1w1m8a47",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_platform-3mycpjrgwkps4",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_protocol-18guclhw4ij6x",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-121rg6dde9n7a",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-163px6alpizwy",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-1wvdocrmkfuiu",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-2md41h3d4kj4a",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-3cr7r4i1kxtm0",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-3opy435meri6g",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/durio_supervisor-3v8icgj4vo1nk",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/file_operations-042yow7rkhlny",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/file_operations-12wrn9x4g22zc",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/file_operations-1izmdj8k54n1w",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/file_operations-2ad03eae68568",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/file_operations-2hq1oc8w9b1z3",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/file_operations-3ayzrjk5sl0tw",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/gen_ts-15zsoec0ftg0u",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/gen_ts-1z30jp7a05unp",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/gen_ts-29hbjzdp6dusk",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/keychain-1rszzhwumhkb8",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/keychain-1tg8osxpegxnu",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/keychain-3767pzjlwenj9",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/keychain-3qkqvsnjk4z4w",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/keychain-3upzw8tfvf6dq",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/listening-045zhpybr9pez",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/listening-1fdgu1mjz9af0",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/listening-3ghaqrhnxrsrr",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/listening-3my2ruvi8w4fj",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/open_externally-1b4l1lw60f5ci",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/open_externally-1i33cjheaqg4i",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/open_externally-1mwtoiu8mxbgr",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/open_externally-376wqj1zn3le9",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/open_externally-3mzsqx4wher9y",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/process_group-0yez36czwncth",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/process_group-16kwpq5gaowaf",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/process_group-1fyuu35nrovkn",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/process_group-23ssluwlne9gn",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/process_group-3epw9hpyuzi99",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/session-1i3qzynkgmwif",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/session-1ocj282hbth38",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/session-2oqsb1i605frd",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/session-3ntzstm232pym",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/session-3s7x5qd8xp9k3",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/supervisor-1umtpj6l1gzw2",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/supervisor-3e44w2l7m3w7d",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/terminal-0ylr5rbg0ptkx",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/terminal-1sirii0dy4o3l",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/terminal-3dpawo85cuaky",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/terminal-3jhic8y5cqnfk",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/terminal-3ka55pp8wfxm2",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/workspace_roots-0h58649ni21k6",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/workspace_roots-0ndefvzftq7p8",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/workspace_roots-2uheltwfch51o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/workspace_roots-3bslmltedijoh",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/incremental/workspace_roots-3g1ir19pbtj7u"
+      ],
+      "reason": "Birth time and crate labels alone are insufficient. The checked dated receipts do not uniquely bind these directories."
+    },
+    "localNonemptyRoots": [
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-72-user-release/Durio-desktop/target/debug/incremental",
+        "directories": 3,
+        "regularFiles": 298,
+        "logicalBytesEstimate": 170866946,
+        "allocatedBytesEstimate": 171462656,
+        "fileEntriesWithOutsideHardlinks": 286
+      },
+      {
+        "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/target/debug/incremental",
+        "directories": 57,
+        "regularFiles": 1435,
+        "logicalBytesEstimate": 328937861,
+        "allocatedBytesEstimate": 331599872,
+        "fileEntriesWithOutsideHardlinks": 1322
+      }
+    ],
+    "localRetentionReason": "INT is the active integration tree. All three 72 local crate directories contain outside hardlinks and remain alongside source native evidence.",
+    "otherProtected": "Source, worktrees, binaries, packages, native builds, profiles, coverage, fingerprints, raw outputs, receipts, first failures, fixed dependencies and other unknown paths."
+  },
+  "freeVolumeObservation": {
+    "at": "2026-11-07T05:26:26.136310+00:00",
+    "availableBytesFromDfKiB": 5627940864
+  },
+  "sizeQualification": "Logical/allocated sums cover regular file entries only. Hard links, APFS clones, and concurrent volume changes prevent inference of actual physical reclamation.",
+  "mutationsPerformed": []
+}

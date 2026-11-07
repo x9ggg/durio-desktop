@@ -1,0 +1,32 @@
+{
+  "source": "/private/tmp/durio-p1-cache-inventory-UecU1gp3",
+  "files": [
+    {
+      "name": "scan-incremental.py",
+      "source": "/private/tmp/durio-p1-cache-inventory-UecU1gp3/scan-incremental.py",
+      "sha256": "45bce571d2411704e71887d9402de43ae32f8733354e8a1fab30115f9ecb0595"
+    },
+    {
+      "name": "REPORT.md",
+      "source": "/private/tmp/durio-p1-cache-inventory-UecU1gp3/REPORT.md",
+      "sha256": "a93d7412e0d2361b020a38fdbf2661cca24b861fc7cb14dee695cd7460f18aeb"
+    },
+    {
+      "name": "shared-incremental.json",
+      "source": "/private/tmp/durio-p1-cache-inventory-UecU1gp3/shared-incremental.json",
+      "sha256": "a6504a5b38beefebb25b64933145a2d4495efa2aa6c4467b1601cb8a6aa0c8d4"
+    },
+    {
+      "name": "local-incremental.json",
+      "source": "/private/tmp/durio-p1-cache-inventory-UecU1gp3/local-incremental.json",
+      "sha256": "4483a393dac43ec83c50e5619972c919c1d81070203535784721c3ff67b4c6c9"
+    },
+    {
+      "name": "cache-candidates.json",
+      "source": "/private/tmp/durio-p1-cache-inventory-UecU1gp3/cache-candidates.json",
+      "sha256": "560fe25135dd37717bf1f0a98b4fe862028f78d186bb1a365b23b51004dbd177"
+    }
+  ],
+  "recommendedDeletionPaths": [],
+  "rootDecision": "Keep all remaining candidates; no cleanup executed from this inventory. Shared target remains under73 lease. Original report absolute links retained, companion files archived adjacent with exact bytes."
+}
