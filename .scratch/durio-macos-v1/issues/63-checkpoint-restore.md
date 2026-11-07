@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Sync: pending（追加编辑器交接与 Restore 实际写入复审修复，保留既有交付历史）
-Updated: 2026-11-07（编辑器交接修复已本地验证，待整合与独立复审）
+Updated: 2026-11-07（编辑器交接修复已本地验证，待整合、独立复审及本轮原生交接核验）
 Implementation commits: fa5887a9（宿主＋界面）、9b826429（原实施补测）、48e10572（独立版本／恢复记录补测与测试接缝）；记录见各轮交付；2026-11-07 恢复边界修复产品 `bf9a9d4f`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -144,3 +144,5 @@ Spec 1 和 Standards 1–2 的修复已在独立分支 `codex/p1-review-fix63` �
 Restore 每次选择后重新预检，并在实际批量写入结束前持有整组可写目标的编辑器交接。等待 A 期间的新 B 修改触发自己的选择。另经真实 before_write 证实在首个副作用前目标仍受保护。原冲突策略、按项结局和已登记根边界继续适用。
 
 本地产品 `8301138226cbfc1a89b77c69ccbabf085e866073`。两个宿主 RED 已复现，最终宿主定向 20/20，正常完整 hook 通过。真实浏览器验证限 Monaco，原生 App 和真人 IME 未复测。待协调者整合与独立复审。[交付与原始证据](../deliveries/51-63-editor-handoff-2026-11-07/RESULT.md)。
+
+真实 Tauri/WebView 异步 IPC 仍待组合候选原生验证。旧 q2 对应此前的交接。核验方案见[最小原生复核](../deliveries/51-63-editor-handoff-2026-11-07/NATIVE-PLAN.md)。

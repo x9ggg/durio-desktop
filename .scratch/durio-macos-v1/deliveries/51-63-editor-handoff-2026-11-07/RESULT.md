@@ -27,3 +27,5 @@ Pi 文件写入与 Checkpoint Restore 在实际覆盖前取得按真实目标的
 普通提交 hook 的 `pnpm check` 已通过。Rust 1051 通过、25 项既有 ignored；Desktop 412、Gateway 48、脚本夹具 131 通过。协议生成一致性、格式、类型和 Clippy 通过。第一次 hook 在夹具克隆触发 Clippy，原始输出保留。第二次完整通过后用实际 compiler 及 supervisor 链接补证；首个读绑定命令引用了不存在的第一次 compiler 日志，随后只读第二次原始日志即完成核验。见 [完整 hook](checks/product-hook2.stderr.txt) 与 [平台绑定](checks/hook2-platform-binding.json)。
 
 51／63 维持 open，交协调者独立整合与复审。完整操作与证据适用范围见 [LOG](LOG.md)。
+
+真实 Chromium 的 Monaco 观察与已绑定的 Rust／Node 夹具覆盖各自入口。实际 Tauri/WebView 的长 IPC 回执还需要新候选上的原生回读。旧 q2 绑定 `51298c75`，其验收范围止于旧交接。51／63 在整合、独立复审与该项原生验证完成前保持 open。最小真实 Restore 方案已准备，见 [原生复核方案](NATIVE-PLAN.md)。
