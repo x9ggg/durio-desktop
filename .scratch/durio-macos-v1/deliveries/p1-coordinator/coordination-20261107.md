@@ -186,3 +186,13 @@ root 随后只在已完成且已整合的52／54旧工作树取消重复50归档
 74从7a2c356f在fresh `durio-p1-74-host-and-assets` 实施，3个资源业务RED→初始GREEN，实际Vite构建完成。其3并行Mutator stage fixture物化副本导致可用从4.65GB快速降至不足0.5GB；57在首个变异前被4GiB守卫拦住且源码finally恢复，51的153行为通过但覆盖写盘ENOSPC（runner error，不计覆盖通过）。74停止继续派发，等自有子进程正常finally清理后按精确PID结束自有协调器，exit143与21份部分run保留。空间回升约4.64GB，无旧材料删除。密集Node同样纳入root唯一窗口，stage改为逐例回收、单worker；未完成项不得计K。
 
 当前57重新持密集窗口做变异/full；51静态与轻量Node、Rust GREEN排后；74静态Host及部分变异归类，密集Node／Host Rust排51之后。62、66、75待fresh实施。INT当前纯文档7a2c356f，产品仍5b54693f。总任务继续，47/76用户接受边界不变。
+
+### 2026-11-07 14:06 UTC 后：57交付、第三轮重复归档物化去重
+
+57产品 `b4b4dd72` 的普通hook通过：Rust1048／25ignored、Desktop405／Gateway48／scripts131。fresh merger已无产品变化快进INT `18bb585c`，产品375路径与实测身份一致，来源124原件、6回执／18产物核对，见57-final-dispatch整合记录。57/61仍open待受影响复审。51先从来源f42b7d49保存／重放WIP做20入口组合GREEN；最终INT仅8份档案差异，不使这些输入失效。66新fresh repair66_current_keep_approval从18bb开始静态回归准备，唯一密集窗口顺序为51→74→66。
+
+57 full释放时free 3,933,814,784 B，低于后续4GiB门槛。root采用先前已用的重复归档去重，只对五个clean、HEAD为INT祖先的旧任务树取消同一50目录物化：68-requirement-view、71-usage-metrics、75-service-prices、64-session、59-group-eperm。分别257/215/257/215/257文件。只读准备逐Git blob、SHA核对INT和原50-child-report的完整物理副本；首次准备因源原件0600与Git物化0644不同而停止，未改变任何树。重核证明INT保留目标字节和0644模式，原来源保留原始0600模式，两者各自metadata前后不变；未把二者模式声称相同。
+
+每树预清单已fsync回读、无目标句柄，采用明确sparse规则排除该目录。之后逐一核HEAD/index tree/clean不变、所有范围外tracked元数据不变、两份原字节及各自权限不变；不动target、binary/profile/raw独有证据或其他代码。操作后卷free 5,088,223,232 B，不把卷差值当精确释放量。原件、前置失败、脚本和逐文件审计以APFS clone存入 `cache-sparse-duplicates-20261107-3/`，原 `/private/tmp/durio-sparse-duplicates-20261107-3/` 保留。
+
+51的真实缓存Chromium+Monaco0.57验证了F2多目标Rename：B交接持有时A/B都不修改，释放后一起更新；不是Tauri原生证据。其实际包只有前端固定源，后续Rust基于f42组合，不扩大浏览器证据到新宿主。Lost/Pending仍沿用59未决事实：UI释放不等于物理写入已终止，保留WriteSlot和缓冲冲突语义。74资源3RED→初始GREEN、真实Vite已完成；启动/Gateway前端17/17、11K，Host实际Rust六项目标尚未运行，不能算验收通过。

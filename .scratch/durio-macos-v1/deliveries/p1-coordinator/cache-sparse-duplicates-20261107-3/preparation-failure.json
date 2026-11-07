@@ -1,0 +1,24 @@
+{
+  "action": "read-only preparation",
+  "exitCode": 1,
+  "failedInvariant": "both preserved copies must have identical modes",
+  "diagnosis": [
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-68-requirement-view/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/receipt.json",
+      "mode": "0o644",
+      "size": 34668
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/receipt.json",
+      "mode": "0o644",
+      "size": 34668
+    },
+    {
+      "path": "/Users/nineofour/.codex/worktrees/durio-p1-fix-50-child-report/Durio-desktop/.scratch/durio-macos-v1/deliveries/50-edit-and-save/checks/child-report-2026-11-06/green-threads-1/receipt.json",
+      "mode": "0o600",
+      "size": 34668
+    }
+  ],
+  "mutationsPerformed": false,
+  "revisedInvariant": "INT copy must preserve target bytes and mode; original source preserves its own stricter raw mode and identical bytes; record and verify both metadata sets unchanged"
+}
