@@ -999,3 +999,7 @@ Spec 2 修复产品 `b4b4dd72` 及来源档案 `f42b7d49` 已从 `65a8695f` 本�
 ## 票 69／70 凭证用途与设置提交修复整合（2026-11-08）
 
 产品 `c1d5e72d` 已从 `6d8f9a1a` 本地整合。五项业务 RED、普通产品 hook、同轮 LLVM／V8 与质量报告按候选绑定复用。两票保持 open，待受影响独立 Spec／Standards 复审。恢复 GitHub 后同步修复、原始证据及适用范围，保留既有真实 Keychain／原生验收、关闭和重开的历史，再按实际状态回读。[凭证用途与设置提交整合](integrations/69-70-credential-purpose-2026-11-08/README.md)
+
+## 62／74 重命名审阅和 Tier A 后续修复整合（2026-11-08）
+
+组合产品 `af5b1966` 已从 `4a30d04e` 本地整合，包含 74 产品 `4b4e0db9`。保留两组 RED／GREEN、普通产品 hook、实际编译绑定、覆盖与首轮失败。两票保持 open，等待受影响独立 Spec／Standards 复审和最终原生核验。恢复 GitHub 后同步修复、兼容边界与证据范围，保留原关闭和重开历史，按实际状态回读。[整合报告](integrations/62-74-final-repairs-2026-11-08/README.md)
