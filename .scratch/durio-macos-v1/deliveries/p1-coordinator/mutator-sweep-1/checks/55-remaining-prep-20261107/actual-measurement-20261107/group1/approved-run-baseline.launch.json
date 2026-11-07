@@ -1,0 +1,18 @@
+{
+  "case": "approved-run",
+  "stage": "baseline",
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/scripts/agent-checks/evidence.mjs",
+    "run",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4/plans/approved-run/baseline.json",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4/runs/approved-run/baseline-1"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+  "exit": 1,
+  "started": 1794013964.6029272,
+  "finished": 1794013999.46241,
+  "free_before": 8735518720,
+  "free_after": 8733442048,
+  "output": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4/runs/approved-run/baseline-1"
+}

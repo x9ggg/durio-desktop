@@ -1,0 +1,13 @@
+{
+  "state": "RELEASED_NO_RUST_OR_TARGET_USE_FOLLOWS",
+  "time": 1794014874.5927758,
+  "lease": "root-55-a66-a79-v2-20261107-1",
+  "post_audit": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/post-audit-before-release.json",
+  "post_audit_sha256": "24902625525da97faf5e39800020a4a26ca1a039aa472ab2fc69905995627c92",
+  "binding_false_sha256": "aa9dad73db6b745f7be9c2b79895523d5b0c1f2c1cd021aaa350359930615e96",
+  "authorization_false_sha256": "b46f70127995defede3f88bacff42f549850768362560cbe142e702bb7698281",
+  "refusal_exit": 125,
+  "refusal_stdout": "{\"measurement55_controller\": \"execution_refused\", \"reason\": \"static preparation is not root authorization or a sole Rust lease\"}\n",
+  "refusal_stderr": "",
+  "free": 8367034368
+}

@@ -1,0 +1,711 @@
+{
+  "copied": [
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/approved-run-baseline.launch.json",
+      "archived": "group1/approved-run-baseline.launch.json",
+      "sha256": "71e6ef594c24a51489474b025a6a3aeb38510d1832083203270a2664adfc2f2a",
+      "bytes": 1397
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/approved-run-baseline.outer.stderr",
+      "archived": "group1/approved-run-baseline.outer.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/approved-run-baseline.outer.stdout",
+      "archived": "group1/approved-run-baseline.outer.stdout",
+      "sha256": "73a38ff12c7ce6b33467edd574f33bd220df4c2175b9f6736edfd749c8d66646",
+      "bytes": 264
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/authorization-seal.json",
+      "archived": "group1/authorization-seal.json",
+      "sha256": "4404095f483d40143ef479f9e53911c865d5ecf6ff8257b917ff77164cb64eae",
+      "bytes": 828
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/binding.authorized.json",
+      "archived": "group1/binding.authorized.json",
+      "sha256": "9ee9110647f08b944c0928f04641711a4b7dbb350ff3d79cb1fa2e1d5ddfb048",
+      "bytes": 4263
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/cache-layout.json",
+      "archived": "group1/cache-layout.json",
+      "sha256": "4a949b25ef015dfb60089ebbf114a94bac0f6ccb41c2883da0bcac7364dfb2fd",
+      "bytes": 9516
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/cache-preflight.json",
+      "archived": "group1/cache-preflight.json",
+      "sha256": "ae0be71620314e041d0000508708c4549dbb78ff447c55e46f39f96e0f6819a7",
+      "bytes": 4899
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/cache61-binary-binding.json",
+      "archived": "group1/cache61-binary-binding.json",
+      "sha256": "d7157e80d81fe0acd5df6fe6b5adb62b345d0c32364757686fd14aea7606d53f",
+      "bytes": 1009
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/cache61-normal-code-full-audit-1.json",
+      "archived": "group1/cache61-normal-code-full-audit-1.json",
+      "sha256": "6a846f7f9211df93c7c1c42639e5e033d832727d2f9f7b41a510477a20b6704b",
+      "bytes": 8827
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/first-preflight-failure.json",
+      "archived": "group1/first-preflight-failure.json",
+      "sha256": "f81e756dd5106fc40c319e9f60c3e139374bae68b9728da2308c2c40430b97ae",
+      "bytes": 339
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/ordinary-cache-inspection.json",
+      "archived": "group1/ordinary-cache-inspection.json",
+      "sha256": "b97dab8af4d2be81691f10bf7c2825cda40bd0637a2e51964ed73685e040259b",
+      "bytes": 16547
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/preflight-2.json",
+      "archived": "group1/preflight-2.json",
+      "sha256": "80d9f70cce7bc13d728d490d4179fe3fb9e05cbfe00ba9f896695e3585729df1",
+      "bytes": 274170
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/previous-false-metadata/binding.json",
+      "archived": "group1/previous-false-metadata/binding.json",
+      "sha256": "4e5c3363c318951e9d3535b76a6ec59baef78805d9cd83ff18cafe33a4307dd6",
+      "bytes": 3159
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/previous-false-metadata/runtime-authorization.json",
+      "archived": "group1/previous-false-metadata/runtime-authorization.json",
+      "sha256": "06823e2856c6b9f365745c29de2b3e4523fafd4e09c2dad0b1acec22ec245c94",
+      "bytes": 562
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/runtime-authorization.authorized.json",
+      "archived": "group1/runtime-authorization.authorized.json",
+      "sha256": "a257a4320fef74a5998f0bdbecf9693d55c029110039751296246f46f7d0572d",
+      "bytes": 1014
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/stopped-compile-invalid-post.json",
+      "archived": "group1/stopped-compile-invalid-post.json",
+      "sha256": "1a058076a3bf9da323e8d7cc67c127e1094ed88174fb750ec31da8831b8a18e3",
+      "bytes": 7668
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/a66.compare.launch.json",
+      "archived": "group2/a66.compare.launch.json",
+      "sha256": "dcff13aebc138bf55cef1eee9717f7e9424e34720adad51afa147926b15d8ec9",
+      "bytes": 1134
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/a66.compare.stderr",
+      "archived": "group2/a66.compare.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/a66.compare.stdout",
+      "archived": "group2/a66.compare.stdout",
+      "sha256": "ed2f6867f95ce293e1060a194d3d70287196b5e1e22880df8db4ef5da5a6939c",
+      "bytes": 398
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/a79.compare.launch.json",
+      "archived": "group2/a79.compare.launch.json",
+      "sha256": "3064c0356ae515df9bca5904dbc33172de75925568c749b7127b8844d3cb2efd",
+      "bytes": 1134
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/a79.compare.stderr",
+      "archived": "group2/a79.compare.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/a79.compare.stdout",
+      "archived": "group2/a79.compare.stdout",
+      "sha256": "d3e7e00737a95cbcf0b337d4881bb72a8376db81fe91d5da073010e726b879c1",
+      "bytes": 398
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-a66.apply.json",
+      "archived": "group2/approved-run-a66.apply.json",
+      "sha256": "5a554a9d1394feed99e454fe88a477a3f5530a1eb64ebdca42e35b43ad8be3ae",
+      "bytes": 905
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-a66.launch.json",
+      "archived": "group2/approved-run-a66.launch.json",
+      "sha256": "5a841d83b7be78868c83e48ad6215743041180569195c3eaae0df94196709083",
+      "bytes": 1718
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-a66.outer.stderr",
+      "archived": "group2/approved-run-a66.outer.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-a66.outer.stdout",
+      "archived": "group2/approved-run-a66.outer.stdout",
+      "sha256": "2837038e8deebfc1c1de48510238435d5b6d009afaa88274cc6a612437acbb06",
+      "bytes": 257
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-a66.restore.json",
+      "archived": "group2/approved-run-a66.restore.json",
+      "sha256": "335ccd3ab1334bd6999dfe698cddb557af1359934f5e1f12021878fb2354f00c",
+      "bytes": 909
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-baseline.launch.json",
+      "archived": "group2/approved-run-baseline.launch.json",
+      "sha256": "456ea3ea98549491d0799839507ab341e6fd89fe712fdc1e57bd572948541b0d",
+      "bytes": 1398
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-baseline.outer.stderr",
+      "archived": "group2/approved-run-baseline.outer.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-baseline.outer.stdout",
+      "archived": "group2/approved-run-baseline.outer.stdout",
+      "sha256": "907a65f93682ce3422aa0e6306b705682ae7e6b43afb6508316721a00f284433",
+      "bytes": 255
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-restored-a66.launch.json",
+      "archived": "group2/approved-run-restored-a66.launch.json",
+      "sha256": "a834e0c0076394f9a431a9d4cb6cc857b8faa00b83be3f8b2871723d8189e4cd",
+      "bytes": 1759
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-restored-a66.outer.stderr",
+      "archived": "group2/approved-run-restored-a66.outer.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/approved-run-restored-a66.outer.stdout",
+      "archived": "group2/approved-run-restored-a66.outer.stdout",
+      "sha256": "47d25b82a821488c5213bd1779f6f7f766a657ad72c88edd03b3392f460ce5a1",
+      "bytes": 259
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-a66/audit.stderr",
+      "archived": "group2/artifacts/approved-run-a66/audit.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-a66/audit.stdout",
+      "archived": "group2/artifacts/approved-run-a66/audit.stdout",
+      "sha256": "c93e4aa2940fd3cbc97ba0622f153255d05c978949e46301a4435c7f1a95c35a",
+      "bytes": 298
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-a66/stage-binding.json",
+      "archived": "group2/artifacts/approved-run-a66/stage-binding.json",
+      "sha256": "b1d9befcb4f1bf9a929289d77b20046ef3c21e313afe4a20fd382f0434f05db2",
+      "bytes": 6610
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-baseline/audit.stderr",
+      "archived": "group2/artifacts/approved-run-baseline/audit.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-baseline/audit.stdout",
+      "archived": "group2/artifacts/approved-run-baseline/audit.stdout",
+      "sha256": "e8ef114921aa8cc589eca629119e36a127911c5a4aadabd866ca6d1c0ffb220f",
+      "bytes": 303
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-baseline/stage-binding.json",
+      "archived": "group2/artifacts/approved-run-baseline/stage-binding.json",
+      "sha256": "4bbeb178a9c48bfdfbb62abc08a53db742ab80df690bd930d6a31cebd3b38d2e",
+      "bytes": 6633
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-restored-a66/audit.stderr",
+      "archived": "group2/artifacts/approved-run-restored-a66/audit.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-restored-a66/audit.stdout",
+      "archived": "group2/artifacts/approved-run-restored-a66/audit.stdout",
+      "sha256": "957350ea8cfd36d72573b3427d99c0ed7ec3f520c1106edc98f464cf87d89f84",
+      "bytes": 307
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-restored-a66/stage-binding.json",
+      "archived": "group2/artifacts/approved-run-restored-a66/stage-binding.json",
+      "sha256": "08a275b0607be840a11f64ed3bb730f05f99fe596977d82bef20d8b546a5c35d",
+      "bytes": 6669
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-a79/audit.stderr",
+      "archived": "group2/artifacts/missing-node-a79/audit.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-a79/audit.stdout",
+      "archived": "group2/artifacts/missing-node-a79/audit.stdout",
+      "sha256": "cfb0ccbda504f29f7987354390ce3e2c9a28d041faf6fc7cec6d9f3f7188355c",
+      "bytes": 298
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-a79/stage-binding.json",
+      "archived": "group2/artifacts/missing-node-a79/stage-binding.json",
+      "sha256": "3665d232afa3fef0debee072579c5dd316bf57303151e736e94686cf141483da",
+      "bytes": 6610
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-baseline/audit.stderr",
+      "archived": "group2/artifacts/missing-node-baseline/audit.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-baseline/audit.stdout",
+      "archived": "group2/artifacts/missing-node-baseline/audit.stdout",
+      "sha256": "31001e21df084e6a116c79b5221f0a499feb8d7bba7386dfa4dcd35ad68e2549",
+      "bytes": 303
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-baseline/stage-binding.json",
+      "archived": "group2/artifacts/missing-node-baseline/stage-binding.json",
+      "sha256": "a6bbb23d126e71e65b4bb85f17512079949d9fda8aa43e9ec5389fedeffc22d1",
+      "bytes": 6632
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-restored-a79/audit.stderr",
+      "archived": "group2/artifacts/missing-node-restored-a79/audit.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-restored-a79/audit.stdout",
+      "archived": "group2/artifacts/missing-node-restored-a79/audit.stdout",
+      "sha256": "1b1e5c43a64101fd5c7770cf86886cdd3d27f9d54035c78b6c1a600d0f57a9ad",
+      "bytes": 307
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-restored-a79/stage-binding.json",
+      "archived": "group2/artifacts/missing-node-restored-a79/stage-binding.json",
+      "sha256": "ac28fa66c41d259157a1653c6519d6fdeb618ff3654499318092776a37a20c21",
+      "bytes": 6670
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/authorization-seal.json",
+      "archived": "group2/authorization-seal.json",
+      "sha256": "bea94d6295a3277256034455e845aa19c830ebddbc4aa1ed9c99f8df2eed3290",
+      "bytes": 672
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/binding.authorized.json",
+      "archived": "group2/binding.authorized.json",
+      "sha256": "e3145f605533a451aff41b67ab49ff442c211bbd013208e59d2e90cd59ec97f7",
+      "bytes": 4402
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/binding.released.json",
+      "archived": "group2/binding.released.json",
+      "sha256": "aa9dad73db6b745f7be9c2b79895523d5b0c1f2c1cd021aaa350359930615e96",
+      "bytes": 3828
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/completed-group2-metadata/binding.json",
+      "archived": "group2/completed-group2-metadata/binding.json",
+      "sha256": "e3145f605533a451aff41b67ab49ff442c211bbd013208e59d2e90cd59ec97f7",
+      "bytes": 4402
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/completed-group2-metadata/runtime-authorization.json",
+      "archived": "group2/completed-group2-metadata/runtime-authorization.json",
+      "sha256": "729b0fc68a66a09fd892476c57be62aa929e42fefb32daf99addfd875dbc58bb",
+      "bytes": 1039
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-a79.apply.json",
+      "archived": "group2/missing-node-a79.apply.json",
+      "sha256": "bd15cd2601ef1fc6d7a39bf95515a90ad44474e1c1bd79fb06de6f46934f8971",
+      "bytes": 905
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-a79.launch.json",
+      "archived": "group2/missing-node-a79.launch.json",
+      "sha256": "ca7685d1902cf8f43bb9f7d18b8d1cb39d864b36766df0f57499b3ed66d35e29",
+      "bytes": 1718
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-a79.outer.stderr",
+      "archived": "group2/missing-node-a79.outer.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-a79.outer.stdout",
+      "archived": "group2/missing-node-a79.outer.stdout",
+      "sha256": "e4aecc044e9a289cf9999455281e94998683663556ac2a482fb18215d6772f3b",
+      "bytes": 257
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-a79.restore.json",
+      "archived": "group2/missing-node-a79.restore.json",
+      "sha256": "a6901ae9643b2cb0912a0849e85445762cc9037e8084ff2890c3ecb734196ba9",
+      "bytes": 909
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-baseline.launch.json",
+      "archived": "group2/missing-node-baseline.launch.json",
+      "sha256": "c93aee96bd8a38c85b92fc9e6e1bd4b9cb3545c51bea534b589dd151f624434a",
+      "bytes": 1743
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-baseline.outer.stderr",
+      "archived": "group2/missing-node-baseline.outer.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-baseline.outer.stdout",
+      "archived": "group2/missing-node-baseline.outer.stdout",
+      "sha256": "485d837e58bbecb7b03e4c82c444731664940a8adea090d840bae2cdde77a4db",
+      "bytes": 255
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-restored-a79.launch.json",
+      "archived": "group2/missing-node-restored-a79.launch.json",
+      "sha256": "2c767a894ce0d82ac76bfc12c0aa06f05d293f782f0640bbf8f36595f9b16612",
+      "bytes": 1760
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-restored-a79.outer.stderr",
+      "archived": "group2/missing-node-restored-a79.outer.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/missing-node-restored-a79.outer.stdout",
+      "archived": "group2/missing-node-restored-a79.outer.stdout",
+      "sha256": "80bd769b73dc6026c116c2aee07144f41b0af134bed58cedb201505d5426063f",
+      "bytes": 259
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/post-audit-before-release.json",
+      "archived": "group2/post-audit-before-release.json",
+      "sha256": "24902625525da97faf5e39800020a4a26ca1a039aa472ab2fc69905995627c92",
+      "bytes": 12275
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/preflight.json",
+      "archived": "group2/preflight.json",
+      "sha256": "1dc6a9397ff0aa87ef29c7cc9c0888b949d5bfad1f35ccbeb468b51c787e5e8b",
+      "bytes": 2518
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/audit.py",
+      "archived": "group2/previous-group1-metadata/audit.py",
+      "sha256": "e37c355ea1ee3dfe50ac56353f4df09b1cf0718b04f9cf10e079ca4a3f295c27",
+      "bytes": 10634
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/binding.json",
+      "archived": "group2/previous-group1-metadata/binding.json",
+      "sha256": "9ee9110647f08b944c0928f04641711a4b7dbb350ff3d79cb1fa2e1d5ddfb048",
+      "bytes": 4263
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/command.py",
+      "archived": "group2/previous-group1-metadata/command.py",
+      "sha256": "5ea8a1752cfe86390abcf79bda48989b28d7fd98209c9fdff1d22025dcac1b1a",
+      "bytes": 13488
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/environment.json",
+      "archived": "group2/previous-group1-metadata/environment.json",
+      "sha256": "5c0d81d3cccc15e811589c946dedad127a425bec04cb2022c63d16a55fc82cda",
+      "bytes": 518
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/runtime-authorization.json",
+      "archived": "group2/previous-group1-metadata/runtime-authorization.json",
+      "sha256": "a257a4320fef74a5998f0bdbecf9693d55c029110039751296246f46f7d0572d",
+      "bytes": 1014
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/runtime-manifest.json",
+      "archived": "group2/previous-group1-metadata/runtime-manifest.json",
+      "sha256": "d75868d523b4af38224a1da0663791720f15b6376a2742d1154dcb59ffbb1b4b",
+      "bytes": 5737597
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/short-tmp-identity.json",
+      "archived": "group2/previous-group1-metadata/short-tmp-identity.json",
+      "sha256": "ff7af4ab445b20e2ffb2018a3ae3ec449c4d72e8e2e312d7a1af5f7ab80fde8d",
+      "bytes": 220
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/source-manifest.json",
+      "archived": "group2/previous-group1-metadata/source-manifest.json",
+      "sha256": "33f5a50cdc7404b86366af7d132d840478fd0be041e4d0e3a8d26ad2e273f73c",
+      "bytes": 111440
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/source-map.json",
+      "archived": "group2/previous-group1-metadata/source-map.json",
+      "sha256": "019465dfcf7445ca140ecfc1e1903d9e8a27b785bc09cf67eeb9a8af5e8ccc03",
+      "bytes": 3097
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/tool-manifest.json",
+      "archived": "group2/previous-group1-metadata/tool-manifest.json",
+      "sha256": "bbcab9bca7a28285712763ff46708bf6bed33de1d58855b1de223e12380bfabf",
+      "bytes": 1827
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group1-metadata/variant.py",
+      "archived": "group2/previous-group1-metadata/variant.py",
+      "sha256": "710b2e31dfba5fedad49175b6f7915a6f315bcab470aa2d1c4a45810e3ac5817",
+      "bytes": 1569
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group2-default-metadata/binding.json",
+      "archived": "group2/previous-group2-default-metadata/binding.json",
+      "sha256": "935736fd3d1108382e14f8b7249cc2331a825ff465a324160a3843d18d9d37ca",
+      "bytes": 3414
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/previous-group2-default-metadata/runtime-authorization.json",
+      "archived": "group2/previous-group2-default-metadata/runtime-authorization.json",
+      "sha256": "6a0b1179c58790917d5d86079bec7d18adb067976c9e17d5ae6d733da67029a9",
+      "bytes": 562
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/release.json",
+      "archived": "group2/release.json",
+      "sha256": "983857e981a9b2c1a6998bf11c3ef788eac7ca2c6e723e9f4a7009ff125c78d1",
+      "bytes": 822
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/runtime-authorization.authorized.json",
+      "archived": "group2/runtime-authorization.authorized.json",
+      "sha256": "729b0fc68a66a09fd892476c57be62aa929e42fefb32daf99addfd875dbc58bb",
+      "bytes": 1039
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/runtime-authorization.released.json",
+      "archived": "group2/runtime-authorization.released.json",
+      "sha256": "b46f70127995defede3f88bacff42f549850768362560cbe142e702bb7698281",
+      "bytes": 880
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/61-buffer-gate-impact-20261107-2/README.md",
+      "archived": "61-narrow-binding-context/README.md",
+      "sha256": "af139170ea0451dd136b7709e019ec6d8e9fcdc3e9622082eaa9f2a69b75a7ca",
+      "bytes": 5443
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/61-buffer-gate-impact-20261107-2/impact.json",
+      "archived": "61-narrow-binding-context/impact.json",
+      "sha256": "0cd253df6e1dffcc900a9e0387cd415210b43389b7883297e35c54dc84ba87c6",
+      "bytes": 18976
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/61-buffer-gate-impact-20261107-2/final-01b4ce0d-root.json",
+      "archived": "61-narrow-binding-context/final-01b4ce0d-root.json",
+      "sha256": "b2f33d05dd06a803730baab71c8bed98060d44fd95533b9beef876a5e8efb899",
+      "bytes": 474
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/61-buffer-gate-impact-20261107-2/verify-final-pin.py",
+      "archived": "61-narrow-binding-context/verify-final-pin.py",
+      "sha256": "d27fb545b183b694b664c74a6cac627fe9927a794929dd214eb1519193dd6fa2",
+      "bytes": 2307
+    }
+  ],
+  "excluded_binary_copies": [
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/ordinary-cache-before/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/ordinary-cache-before/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/ordinary-cache-before/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/ordinary-cache-before/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/ordinary-cache-before/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/ordinary-cache-before/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-a66/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-a66/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-a66/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-a66/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-a66/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-a66/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-baseline/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-baseline/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-baseline/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-baseline/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-baseline/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-baseline/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-restored-a66/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-restored-a66/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-restored-a66/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-restored-a66/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-restored-a66/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/approved-run-restored-a66/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-a79/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-a79/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-a79/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-a79/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-a79/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-a79/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-baseline/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-baseline/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-baseline/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-baseline/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-baseline/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-baseline/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-restored-a79/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-restored-a79/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-restored-a79/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-restored-a79/preserved/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-restored-a79/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    },
+    {
+      "source": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/artifacts/missing-node-restored-a79/preserved/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "reason": "actual compiler artifact APFS copies retained in private ignored directory; hashes/paths in bound stage/cache manifests"
+    }
+  ],
+  "runtime_or_worker_copied_again": false,
+  "method": "small file APFS cp -c -p; no fallback; selected61context small raw files copied directly",
+  "no_target_access_during_archive": true
+}

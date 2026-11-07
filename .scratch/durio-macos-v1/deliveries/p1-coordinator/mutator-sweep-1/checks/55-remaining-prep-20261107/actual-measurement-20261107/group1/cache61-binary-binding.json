@@ -1,0 +1,17 @@
+{
+  "executable": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+  "sha256": "141ca965c8d9c800fa2e570a0356e28ee50dc81eef06a22e165ec0f0f0c813cf",
+  "archive": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/.scratch/durio-macos-v1/deliveries/61-pi-coding-tools/gate-record-failure-20261107/fix/binaries/141ca965c8d9c800fa2e570a0356e28ee50dc81eef06a22e165ec0f0f0c813cf.gz",
+  "archiveSha256": "9e7f34985a9e14d27ab9bdf1c7ebfd431f1a5174dd3d336408a8222338716e03",
+  "manifestDir": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/src-tauri",
+  "srcPath": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+  "fresh": false,
+  "profile": {
+    "opt_level": "0",
+    "debuginfo": 2,
+    "debug_assertions": true,
+    "overflow_checks": true,
+    "test": true
+  },
+  "features": []
+}

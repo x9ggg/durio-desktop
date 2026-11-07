@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/baseline-1/receipt.json",
+    "sha256": "61c008bd9684b209b0b3c244bd9147b74e13145e73693a4c2544dbba9f56e578"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79-1/receipt.json",
+    "sha256": "ea5f4b8a45d6dbcc9160eb8c42b72ae7eb963e4a6226d71a76d70c2ce3acb5da"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "the refused real ToolCall names its missing registered node path and Missing diagnosis"
+  ],
+  "killedBy": [
+    "run_manager::tests::measurement55::an_admitted_run_names_the_missing_registered_node_before_any_dispatch"
+  ]
+}
