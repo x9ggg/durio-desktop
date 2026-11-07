@@ -79,17 +79,11 @@ async fn fx_in_home(
         program,
         exec_area: exec_area.path().to_path_buf(),
     };
-    let hub = Arc::new(
-        match home.as_ref() {
-            Some(home) => SupervisorHub::start_with_home(area.clone(), launch, home.clone()),
-            None => SupervisorHub::start(area.clone(), launch),
-        }
-        .unwrap(),
-    );
+    let home = home.unwrap_or_else(|| durio_platform::current().user_home().unwrap());
+    let hub = Arc::new(SupervisorHub::start(area.clone(), launch, home.clone()));
     if self_check {
         assert_eq!(hub.self_check().await, IsolationCheck::Passed);
     }
-    let home = home.unwrap_or_else(|| durio_platform::current().user_home().unwrap());
     let workbench = Arc::new(Workbench::new(
         store.clone(),
         ProtectedDirs::new(&home, area.root()),

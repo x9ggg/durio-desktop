@@ -6,17 +6,14 @@ fn isolated_hub(dirs: &Dirs, program: PathBuf) -> Arc<SupervisorHub> {
     let home = dirs.exec_area.path().join("account-home");
     std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
     let area = Arc::new(AppDataArea::acquire(dirs.data.path()).unwrap());
-    Arc::new(
-        SupervisorHub::start_with_home(
-            area,
-            SupervisorLaunch {
-                program,
-                exec_area: dirs.exec_area.path().to_path_buf(),
-            },
-            home,
-        )
-        .unwrap(),
-    )
+    Arc::new(SupervisorHub::start(
+        area,
+        SupervisorLaunch {
+            program,
+            exec_area: dirs.exec_area.path().to_path_buf(),
+        },
+        home,
+    ))
 }
 
 #[tokio::test]

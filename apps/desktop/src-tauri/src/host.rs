@@ -257,7 +257,7 @@ impl Host {
         let store = Arc::new(Mutex::new(store));
         let model_config = Arc::new(ModelConfig::new(store.clone(), model.clone()));
         // 禁区按账户记录中的主目录与本数据区核对（票 49），不受 HOME 环境变量影响。
-        let home = test_home.clone().map(Ok).unwrap_or_else(|| {
+        let home = test_home.map(Ok).unwrap_or_else(|| {
             durio_platform::current()
                 .user_home()
                 .map_err(|e| format!("无法确定用户主目录：{e}"))
@@ -268,7 +268,7 @@ impl Host {
         let toolchain = Arc::new(Toolchain::new(
             store.clone(),
             Locations::system(
-                home,
+                home.clone(),
                 area.root(),
                 gateway_launch.program.clone(),
                 crate::supervisor::substitute_home(&supervisor.exec_area),
@@ -278,13 +278,7 @@ impl Host {
         let buffers = Buffers::new(store.clone(), notify.clone());
         let files = Arc::new(FileWatch::new(notify.clone()));
         boot.step(StartupPhase::Isolation);
-        let supervisors = match test_home {
-            #[cfg(test)]
-            Some(home) => SupervisorHub::start_with_home(area.clone(), supervisor, home),
-            _ => SupervisorHub::start(area.clone(), supervisor),
-        }
-        .map(Arc::new)
-        .map_err(|e| format!("无法建立执行监督器控制 socket：{e}"))?;
+        let supervisors = Arc::new(SupervisorHub::start(area.clone(), supervisor, home));
         let lifecycle = supervisors.lifecycle.clone();
         // 启动时一次隔离自检（票 25）：未通过时照常进入工作台，只是不开始新 Run、不执行命令。
         startup.isolation = Some(supervisors.self_check().await);
@@ -339,21 +333,9 @@ impl Host {
         .await;
         let runs = match runs {
             Ok(runs) => runs,
-            Err(error) => {
-                // 宿主无法开放时先收回已经启动的子进程，之后才向 UI 发布失败。
-                supervisors.close();
-                let gateway = gateway.shutdown();
-                let supervisor = supervisors.wait_completion();
-                let (gateway, supervisor) = tokio::join!(gateway, supervisor);
-                let problems = gateway.problems().into_iter().chain(supervisor.problems());
-                let mut detail = format!("无法启动执行管理：{error}");
-                for problem in problems {
-                    detail.push('；');
-                    detail.push_str(&problem);
-                }
-                return Err(detail);
-            }
+            Err(error) => return Err(fail_run_startup(&supervisors, gateway, error).await),
         };
+        crate::diagnostics::maintain_retention(&area);
         Ok(Launched::Ready(Box::new(Self {
             lifecycle,
             startup,
@@ -394,6 +376,23 @@ impl Host {
             quit_after_refresh: Mutex::new(None),
         })))
     }
+}
+
+/// 宿主无法开放时先收回已经启动的子进程，之后才向 UI 发布失败。
+async fn fail_run_startup(
+    supervisors: &SupervisorHub,
+    gateway: Gateway,
+    error: std::io::Error,
+) -> String {
+    supervisors.close();
+    let (gateway, supervisor) = tokio::join!(gateway.shutdown(), supervisors.wait_completion());
+    let problems = gateway.problems().into_iter().chain(supervisor.problems());
+    let mut detail = format!("无法启动执行管理：{error}");
+    for problem in problems {
+        detail.push('；');
+        detail.push_str(&problem);
+    }
+    detail
 }
 
 /// 每次启动的结果追加一行到宿主日志（票 21：JSON Lines），不改写之前的记录。
@@ -754,6 +753,193 @@ mod tests {
             &PreviousExit::Clean,
             "an orderly exit leaves no abnormal-exit marker"
         );
+    }
+
+    #[tokio::test]
+    async fn an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs() {
+        use durio_protocol::app::{
+            GatewayStartup, IsolationCheck, LineEnding, ModelSettings, OpenFile, OpenWorkspace,
+            ProviderBinding, RunStatus, SaveFile, SaveOutcome, TurnSubmission,
+        };
+
+        let data = tempfile::tempdir().unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().canonicalize().unwrap();
+        std::fs::write(root.join("notes.txt"), "before\n").unwrap();
+        let settings = ModelSettings {
+            label: "Synthetic".into(),
+            base_url: "http://127.0.0.1:1/v1".into(),
+            model_id: "fixture".into(),
+            credential_name: "fixture".into(),
+        };
+        let workspace = {
+            let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+            let (mut store, _) = CoreStore::open(area.clone()).unwrap();
+            let workspace = store.register_workspace(root.to_str().unwrap()).unwrap();
+            let binding = ProviderBinding {
+                agent_provider: "pi-sdk".into(),
+                sdk_package: "fixture".into(),
+                sdk_version: "1".into(),
+                adapter_version: "1".into(),
+                service_id: None,
+                model_service: settings.label.clone(),
+                model_id: settings.model_id.clone(),
+                protocol: "openai-responses".into(),
+                upstream_base_url: settings.base_url.clone(),
+                relay_endpoint: "http://127.0.0.1:2/runs/prior/v1".into(),
+                credential_source: None,
+                model_source: None,
+                parameters: None,
+            };
+            store
+                .accept_run(crate::store::NewRun {
+                    run_id: "prior",
+                    workspace_id: &workspace.id,
+                    input: "existing history",
+                    binding: &binding,
+                })
+                .unwrap();
+            store
+                .finish_run("prior", &RunStatus::Completed, Some("existing reply"))
+                .unwrap();
+            store.save_model_settings(&settings).unwrap();
+            area.exit_cleanly().unwrap();
+            workspace
+        };
+        let socket = data.path().join("run/supervisor.sock");
+        std::fs::create_dir_all(&socket).unwrap();
+        let credentials = Arc::new(crate::test_support::FakeCredentials::default());
+        credentials.set(KEYCHAIN_SERVICE, &settings.credential_name, Ok(SECRET));
+        let registered = Registered::default();
+        Host::start(
+            Arc::new(AppDataArea::reacquire(data.path()).unwrap()),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(cache.path().join("exec")),
+            ModelSources::new(Box::new(|_| None), credentials, KEYCHAIN_SERVICE.into()),
+            Box::new(|_| {}),
+        )
+        .await
+        .map_err(|detail| {
+            format!("the failed control socket must keep the workbench available: {detail}")
+        })
+        .unwrap()
+        .register(&registered);
+
+        let host = registered
+            .hosts
+            .into_inner()
+            .unwrap()
+            .pop()
+            .expect("workbench registered");
+        let Some(IsolationCheck::Failed { detail }) = &host.startup.isolation else {
+            panic!("startup must report failed isolation");
+        };
+        assert!(detail.contains("执行监督器控制 socket"), "{detail}");
+        assert!(matches!(
+            host.startup.gateway,
+            Some(GatewayStartup::Connected { .. })
+        ));
+        assert_eq!(
+            registered.startup.into_inner().unwrap(),
+            std::slice::from_ref(&host.startup)
+        );
+        assert!(registered.blocked.into_inner().unwrap().is_empty());
+        let prior = host.runs.run_detail("prior").unwrap().unwrap();
+        assert_eq!(prior.run.status, RunStatus::Completed);
+        assert_eq!(prior.run.output.as_deref(), Some("existing reply"));
+        let opened = host.workbench.open(async { Ok(Some(root.clone())) }).await;
+        assert!(
+            matches!(opened, OpenWorkspace::Opened { view, .. } if view.workspace.id == workspace.id)
+        );
+        let OpenFile::Opened { file } = host.editor.open("notes.txt", false).unwrap() else {
+            panic!("the editor must open workspace files in degraded mode");
+        };
+        let saved = host
+            .editor
+            .save(&SaveFile {
+                path: file.path,
+                target: file.target,
+                base: file.version.sha256,
+                text: "after\n".into(),
+                eol: LineEnding::Lf,
+                decision: None,
+            })
+            .unwrap();
+        assert!(matches!(saved, SaveOutcome::Saved { .. }), "{saved:?}");
+        assert_eq!(
+            std::fs::read_to_string(root.join("notes.txt")).unwrap(),
+            "after\n"
+        );
+        let refused = host
+            .runs
+            .start_run(&TurnSubmission {
+                workspace_id: workspace.id,
+                task_id: None,
+                input: "must remain unaccepted".into(),
+                attachments: Vec::new(),
+                gate_decision: None,
+                idempotency_key: "degraded-launch".into(),
+            })
+            .unwrap_err();
+        assert!(refused.contains("隔离自检未通过"), "{refused}");
+        assert_eq!(host.runs.runs().unwrap(), [prior.run]);
+        let shutdown = host.shutdown().await;
+        assert!(shutdown.supervisors.exits.is_empty(), "{shutdown:?}");
+        assert!(shutdown.problems.is_empty(), "{shutdown:?}");
+        assert!(
+            socket.is_dir(),
+            "shutdown does not own the obstructing directory"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_running_host_expires_old_log_archives_without_waiting_for_rotation() {
+        use std::time::{Duration, SystemTime};
+
+        let data = tempfile::tempdir().unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let Launched::Ready(host) = Host::start(
+            Arc::new(AppDataArea::acquire(data.path()).unwrap()),
+            GatewayLaunch::development,
+            SupervisorLaunch::development(cache.path().join("exec")),
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+        )
+        .await
+        .unwrap() else {
+            panic!("a fresh data area starts the host");
+        };
+        let logs = data.path().join("logs");
+        let expired =
+            ["host.log.1", "gateway.log.1", "supervisor.log.1"].map(|name| logs.join(name));
+        for path in &expired {
+            let file = std::fs::File::create(path).unwrap();
+            file.set_modified(SystemTime::now() - Duration::from_secs(8 * 86_400))
+                .unwrap();
+        }
+        let current = logs.join("host.log");
+        let before = std::fs::read(&current).unwrap();
+        let recent = logs.join("host.log.2");
+        std::fs::write(&recent, b"recent archive\n").unwrap();
+
+        // The host is already running. Only the scheduler advances; the expired mtime is on disk.
+        tokio::time::pause();
+        tokio::time::advance(Duration::from_secs(2 * 3_600)).await;
+        let cleaned = tokio::time::timeout(Duration::from_secs(1), async {
+            while expired.iter().any(|path| path.exists()) {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await;
+        tokio::time::resume();
+        let current_after = std::fs::read(&current);
+        let recent_after = std::fs::read(&recent);
+        host.shutdown().await;
+
+        cleaned.expect("expired archives were still present while the host was running");
+        assert_eq!(current_after.unwrap(), before);
+        assert_eq!(recent_after.unwrap(), b"recent archive\n");
     }
 
     /// 启动时经真实监督器做一次隔离自检；结果随就绪状态给出，监督器不可用时如实失败而不是悬而未决。
