@@ -64,20 +64,57 @@ impl CoreStore {
         root_path: &str,
         capture: &Capture,
     ) -> rusqlite::Result<String> {
+        self.seal_baseline(batch_id, root_path, capture, None)
+    }
+
+    /// 新文件写入的基线与交出记录一同提交；任何一项失败都不能留下已打开的空批次。
+    pub(crate) fn record_baseline_for_handoff(
+        &mut self,
+        batch_id: &str,
+        root_path: &str,
+        capture: &Capture,
+        tool_call_id: &str,
+    ) -> rusqlite::Result<()> {
+        self.seal_baseline(batch_id, root_path, capture, Some(tool_call_id))
+            .map(drop)
+    }
+
+    fn seal_baseline(
+        &mut self,
+        batch_id: &str,
+        root_path: &str,
+        capture: &Capture,
+        handoff: Option<&str>,
+    ) -> rusqlite::Result<String> {
         let tx = self.conn.transaction()?;
         let checkpoint_id = insert_checkpoint(&tx, batch_id, root_path, capture)?;
         settle_batch(&tx, batch_id, &checkpoint_id, capture.complete())?;
+        if let Some(tool_call_id) = handoff
+            && super::tools::mark_tool_handoff(&tx, tool_call_id, true)? != 1
+        {
+            return Err(rusqlite::Error::QueryReturnedNoRows);
+        }
         tx.commit()?;
         Ok(checkpoint_id)
     }
 
+    /// 只结束这一次还未封存基线的准备；已有写入批次及其结果不受影响。
+    pub(crate) fn release_unsealed_capture(&mut self, batch_id: &str) -> rusqlite::Result<()> {
+        self.release_matching(batch_id, "id = ?1 AND state = 'capturing'")
+    }
+
     /// 写入者已收束：Run 仍在捕获或已打开的批次释放写入归属。
     pub fn release_change_batches(&mut self, run_id: &str) -> rusqlite::Result<()> {
+        self.release_matching(run_id, "run_id = ?1 AND state IN ('capturing', 'open')")
+    }
+
+    fn release_matching(&mut self, id: &str, fixed_filter: &'static str) -> rusqlite::Result<()> {
         self.conn
             .execute(
-                "UPDATE change_batch SET state = 'released', ended_at = ?2
-                 WHERE run_id = ?1 AND state IN ('capturing', 'open')",
-                params![run_id, now_millis()],
+                &format!(
+                    "UPDATE change_batch SET state = 'released', ended_at = ?2 WHERE {fixed_filter}"
+                ),
+                params![id, now_millis()],
             )
             .map(drop)
     }

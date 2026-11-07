@@ -339,6 +339,7 @@ function newGeneration(s: Session): number {
 
 /** 编辑器状态的唯一写入处：宿主替身或 Tauri 调用由 `host` 提供，每次变化交给 `render`。 */
 type Session = {
+  probeSession: string;
   host: EditorHost;
   state: EditorState;
   render: (state: EditorState) => void;
@@ -576,6 +577,7 @@ function loaded(s: Session, key: string, generation: number, mark: BufferMark) {
 export function followEditor(host: EditorHost, render: (state: EditorState) => void) {
   const s: Session = {
     host,
+    probeSession: globalThis.crypto.getRandomValues(new Uint32Array(4)).join('-'),
     render,
     state: { tabs: [], opening: false },
     workspaceEpoch: 0,
@@ -1353,7 +1355,7 @@ async function reportDirtyBuffers(s: Session, { id, workspaceId, targets }: Edit
   const foreign = dirty.find((tab) => tab.workspaceId !== workspaceId);
   const answer: EditorProbeAnswer = foreign
     ? { kind: 'otherOwner', target: foreign.key }
-    : { kind: 'checked', files: dirty.map((tab) => ({ target: tab.key, base: tab.base.sha256 })) };
+    : { kind: 'checked', files: dirty.map((tab) => liveGateFile(s.probeSession, tab)) };
   try {
     await s.host.answerProbe(id, workspaceId, answer);
   } catch (error) {
@@ -1364,6 +1366,14 @@ async function reportDirtyBuffers(s: Session, { id, workspaceId, targets }: Edit
       },
     });
   }
+}
+
+function liveGateFile(session: string, tab: Tab) {
+  return {
+    target: tab.key,
+    base: tab.base.sha256,
+    model: `${session}:${tab.generation}:${tab.current?.revision}:${tab.current?.eol}`,
+  };
 }
 
 function gateFor(s: Session, workspaceId: string | undefined): EditorState['hostGate'] {

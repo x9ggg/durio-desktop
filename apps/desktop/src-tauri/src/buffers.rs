@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use durio_protocol::app::{
     BufferDraft, BufferGateEvent, BufferGateRequest, CheckFile, DraftContent, EditorProbeAnswer,
-    FileContent, GateChoice, GateDecision, GateFile, OpenedFile, RecoveredDraft,
+    FileContent, GateChoice, GateDecision, GateFile, LiveGateFile, OpenedFile, RecoveredDraft,
 };
 use durio_protocol::lifecycle::QuitDiscard;
 use tokio::sync::oneshot;
@@ -31,6 +31,22 @@ pub type Notify = Arc<dyn Fn(UiEvent) + Send + Sync>;
 pub enum OverwriteFailure {
     Refused(String),
     Unrecorded(String),
+}
+
+/// 这一次写入中用户明确允许保留的模型或持久草稿。新编辑不继承同名文件的许可。
+#[derive(Default)]
+pub(crate) struct OverwritePermit(BTreeMap<String, DirtyFile>);
+
+#[derive(PartialEq, Eq)]
+struct DirtyFile {
+    base: String,
+    revision: DirtyRevision,
+}
+
+#[derive(PartialEq, Eq)]
+enum DirtyRevision {
+    Live(String),
+    Draft(i64),
 }
 
 impl From<OverwriteFailure> for String {
@@ -140,29 +156,109 @@ impl Buffers {
         run_id: Option<&str>,
         targets: &[String],
     ) -> Result<Option<GateChoice>, OverwriteFailure> {
+        self.recheck_overwrite(
+            workspace_id,
+            run_id,
+            targets,
+            &mut OverwritePermit::default(),
+        )
+        .await
+    }
+
+    /// 在写入实际交出前重新读取。不因已选择“让 durio 先写”就准许后来才出现的新脏版本。
+    pub(crate) async fn recheck_overwrite(
+        self: &Arc<Self>,
+        workspace_id: &str,
+        run_id: Option<&str>,
+        targets: &[String],
+        permit: &mut OverwritePermit,
+    ) -> Result<Option<GateChoice>, OverwriteFailure> {
         if targets.is_empty() {
             return Ok(None);
         }
-        let live = match self.editor.get() {
-            Some(editor) => editor
-                .ask(&self.notify, workspace_id, targets)
-                .await
-                .map_err(OverwriteFailure::Refused)?,
-            None => Vec::new(),
+        let live = self.live_dirty_files(workspace_id, targets).await?;
+        let current = self.dirty_files(workspace_id, targets, live)?;
+        if current
+            .iter()
+            .all(|(target, version)| permit.0.get(target) == Some(version))
+        {
+            return Ok(None);
+        }
+        let files = current
+            .iter()
+            .map(|(target, file)| GateFile {
+                target: target.clone(),
+                base: file.base.clone(),
+            })
+            .collect();
+        let choice = self.wait_for_choice(workspace_id, run_id, files).await?;
+        permit.0 = if choice == GateChoice::WriteFirst {
+            current
+        } else {
+            BTreeMap::new()
         };
-        let failed = |e: rusqlite::Error| {
-            OverwriteFailure::Unrecorded(format!("没能登记宿主写入前的门控：{e}"))
+        Ok(Some(choice))
+    }
+
+    async fn live_dirty_files(
+        &self,
+        workspace_id: &str,
+        targets: &[String],
+    ) -> Result<Vec<LiveGateFile>, OverwriteFailure> {
+        let Some(editor) = self.editor.get() else {
+            return Ok(Vec::new());
         };
+        editor
+            .ask(&self.notify, workspace_id, targets)
+            .await
+            .map_err(OverwriteFailure::Refused)
+    }
+
+    fn dirty_files(
+        &self,
+        workspace_id: &str,
+        targets: &[String],
+        live: Vec<LiveGateFile>,
+    ) -> Result<BTreeMap<String, DirtyFile>, OverwriteFailure> {
+        let drafts = CoreStore::lock(&self.store)
+            .map_err(OverwriteFailure::Unrecorded)?
+            .drafted(workspace_id, targets)
+            .map_err(gate_record_failed)?;
+        // 恢复材料可独立存在；有实时脏缓冲时以当前模型和磁盘依据为准。
+        Ok(drafts
+            .into_iter()
+            .map(|(file, revision)| {
+                (
+                    file.target,
+                    DirtyFile {
+                        base: file.base,
+                        revision: DirtyRevision::Draft(revision),
+                    },
+                )
+            })
+            .chain(live.into_iter().map(|file| {
+                (
+                    file.target,
+                    DirtyFile {
+                        base: file.base,
+                        revision: DirtyRevision::Live(file.model),
+                    },
+                )
+            }))
+            .collect())
+    }
+
+    async fn wait_for_choice(
+        self: &Arc<Self>,
+        workspace_id: &str,
+        run_id: Option<&str>,
+        files: Vec<GateFile>,
+    ) -> Result<GateChoice, OverwriteFailure> {
         let (id, files) = {
             let mut store = CoreStore::lock(&self.store).map_err(OverwriteFailure::Unrecorded)?;
-            let drafts = store.drafted(workspace_id, targets).map_err(failed)?;
-            let files = dirty_files(drafts, live);
-            if files.is_empty() {
-                return Ok(None);
-            }
             let id = store
                 .record_decision(workspace_id, Occasion::HostWrite, run_id, &files, None)
-                .map_err(failed)?;
+                .map_err(gate_record_failed)?;
             (id, files)
         };
         let (answer, chosen) = oneshot::channel();
@@ -184,7 +280,7 @@ impl Buffers {
             .map_err(|_| OverwriteFailure::Refused("门控已关闭".to_owned()));
         // 已答复的请求不在等待表中，丢弃 `waiting` 不会撤回它。
         drop(waiting);
-        choice.map(Some)
+        choice
     }
 
     /// UI 交回用户对宿主写入门控的选择（保存并继续／放弃我的修改／让 durio 先写）。选择先记下，
@@ -226,15 +322,8 @@ impl Buffers {
     }
 }
 
-/// 恢复材料可以独立存在；若有实时缓冲，则用它当前所依据的磁盘版本。
-fn dirty_files(drafts: Vec<GateFile>, live: Vec<GateFile>) -> Vec<GateFile> {
-    drafts
-        .into_iter()
-        .chain(live)
-        .map(|file| (file.target.clone(), file))
-        .collect::<BTreeMap<_, _>>()
-        .into_values()
-        .collect()
+fn gate_record_failed(error: rusqlite::Error) -> OverwriteFailure {
+    OverwriteFailure::Unrecorded(format!("没能登记宿主写入前的门控：{error}"))
 }
 
 /// 等待中的宿主写入门控；写入方丢弃等待时撤回。

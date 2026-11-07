@@ -105,6 +105,12 @@ const FILE_SCENARIOS = {
   // 覆盖写入一个文件（测试事先为它留下未保存的缓冲，宿主写入前门控）。
   'gated-write': GATED_WRITE,
   'held-gated-write': { ...GATED_WRITE, held: true },
+  'two-file-writes': step(
+    'write',
+    { path: 'first-effect.txt', content: 'FIRST_AGENT_EFFECT\n' },
+    has('Successfully wrote'),
+    'held-gated-write',
+  ),
   // 读取用户消息里 `durio-path=<路径>` 给出的路径（到引号或反斜杠为止，路径放在消息末尾）；任何结果都接受，最终回复原样带回
   // Pi 收到的结果，供比较不同磁盘状态下模型看到的是否相同。
   'read-path': {

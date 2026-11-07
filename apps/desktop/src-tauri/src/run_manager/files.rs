@@ -5,8 +5,8 @@
 //!   （[`crate::store::NewToolStep`]），再走同一条路径：审批（Workspace 之外的路径）、暂停、写入保护、派发点核对、
 //!   记录；最后一步的结局即 ToolCall 的结局。
 //! - 写入步：先显示该文件 durio 正在修改（[`Busy`]，直到这一步有结局），再经未保存缓冲的门控（等用户选择、不超时，
-//!   等待期间停在可继续边界上），然后取得写入归属并在首次写入前捕获基线。edit 的写入核对文件仍是读取时交给 Provider
-//!   的内容。
+//!   等待期间停在可继续边界上）。授权准备、写入归属、基线采集都可能等待，最终交出前重新核对实际脏缓冲；
+//!   如有新选择，未封存的基线重新捕获。edit 核对文件仍是读取时交给 Provider 的内容。
 //! - Run 结束时还在等下一步的 ToolCall 记为后续步骤没有执行；Provider 放弃（abandon）同样以未执行结束它。
 
 use std::collections::HashMap;
@@ -16,15 +16,15 @@ use std::sync::{Arc, Mutex};
 use durio_protocol::app::BusyFiles;
 use durio_protocol::control::{FileOp, FileTool, ToolExecResult};
 
-use super::{
-    Notify, Parked, RunManager, RunScope, ToolKey, ToolLife, ToolRequest, UiEvent, WriteSlot,
-    failed,
-};
+use super::{Notify, RunManager, ToolKey, ToolLife, ToolRequest, UiEvent};
 use crate::blob_store::BlobRef;
 use crate::file_tools;
 use crate::redact::Redactor;
 use crate::shared::unpoisoned;
 use crate::store::{NewToolStep, ToolCallEnd, ToolEnd};
+
+mod write;
+pub(super) use write::FileWrite;
 
 /// Provider 交来的文件工具 ToolCall 的一步。
 pub(super) struct FileStep {
@@ -228,62 +228,6 @@ impl RunManager {
         self.store()
             .and_then(|mut s| s.begin_tool_step(&new).map_err(|e| e.to_string()))
             .map_err(|e| self.refuse_for_gap(&request.run_id, &format!("文件动作登记失败：{e}")))
-    }
-
-    /// 准备好交出之前：写入步先标出该文件正在修改、经未保存缓冲的门控，再取得写入归属与基线；其他步骤沿用本 Run 的
-    /// 写入归属（不另取）。
-    pub(super) async fn file_write(
-        &self,
-        request: &ToolRequest,
-        step: &FileStep,
-        tool_call_id: &str,
-        redactor: &Redactor,
-        scope: &RunScope,
-    ) -> Result<(WriteSlot, Option<Busy>), ToolExecResult> {
-        let key = (request.run_id.clone(), request.call_id.clone());
-        let root = Path::new(&scope.workspace_root);
-        match &step.op {
-            FileOp::Write { .. } => {
-                let (target, rel) = file_tools::written(&step.op, root).expect("写入步有目标");
-                let busy =
-                    rel.map(|rel| Busy::new(&self.busy, &self.notify, &scope.workspace_id, rel));
-                self.buffer_gate(&key, tool_call_id, redactor, scope, target)
-                    .await?;
-                let write = self.write_batch(request, tool_call_id, redactor).await?;
-                Ok((write, busy))
-            }
-            _ => {
-                let slot = unpoisoned(&self.live)
-                    .get(&request.run_id)
-                    .map(|run| run.write.clone())
-                    .ok_or_else(|| failed("Run 不在执行中，命令未执行"))?;
-                Ok((slot, None))
-            }
-        }
-    }
-
-    /// 覆盖写入前的未保存门控（票 51）：目标有未保存缓冲时等用户选择（不超时；等待期间停在可继续边界上）。
-    /// 该 ToolCall 不能再继续时不再等（门控撤回）、不写入；门控记不下来是必要记录失败。
-    async fn buffer_gate(
-        &self,
-        key: &ToolKey,
-        tool_call_id: &str,
-        redactor: &Redactor,
-        scope: &RunScope,
-        target: String,
-    ) -> Result<(), ToolExecResult> {
-        let _parked = Parked::new(self, key);
-        let targets = [target];
-        tokio::select! {
-            chosen = self.buffers.before_overwrite(&scope.workspace_id, Some(&key.0), &targets) => {
-                use crate::buffers::OverwriteFailure;
-                chosen.map(drop).map_err(|error| match error {
-                    OverwriteFailure::Refused(why) => self.not_started(key, tool_call_id, redactor, format!("{why}，没有写入")),
-                    OverwriteFailure::Unrecorded(why) => self.not_started_for_gap(key, tool_call_id, redactor, &format!("{why}，没有写入")),
-                })
-            }
-            why = self.until_halted(key) => Err(self.not_started(key, tool_call_id, redactor, why)),
-        }
     }
 
     /// 交给执行监督器的命令：shell 为命令原文；文件动作由宿主生成，edit 的写入带上读取时交给 Provider 的内容标识。

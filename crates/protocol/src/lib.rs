@@ -141,6 +141,7 @@ pub fn typescript() -> String {
         decl::<app::BufferGateEvent>(&cfg),
         decl::<app::BufferGateRequest>(&cfg),
         decl::<app::EditorBufferProbe>(&cfg),
+        decl::<app::LiveGateFile>(&cfg),
         decl::<app::EditorProbeAnswer>(&cfg),
         decl::<app::BusyFiles>(&cfg),
         decl::<app::StartupReport>(&cfg),

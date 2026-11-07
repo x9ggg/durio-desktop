@@ -2,7 +2,15 @@
 import { createInterface } from 'node:readline';
 import { mock } from 'node:test';
 import { strict as assert } from 'node:assert';
-import type { BufferDraft, BufferGateEvent, EditorProbeAnswer, OpenedFile } from '@durio/protocol';
+import type {
+  BufferDraft,
+  BufferGateEvent,
+  EditorProbeAnswer,
+  GateChoice,
+  OpenedFile,
+  SaveFile,
+  SaveOutcome,
+} from '@durio/protocol';
 import { followEditor, isDirty, type EditorState } from '../editorView.ts';
 import { made } from './monaco.fixture.ts';
 import { MonacoBinding } from './monacoBinding.fixture.ts';
@@ -10,16 +18,22 @@ import { MonacoBinding } from './monacoBinding.fixture.ts';
 type Ipc =
   | { kind: 'put'; draft: BufferDraft }
   | { kind: 'drop'; workspaceId: string; target: string }
+  | { kind: 'save'; request: SaveFile }
+  | { kind: 'answer'; id: string; choice: GateChoice }
   | { kind: 'probe'; id: string; workspaceId: string; answer: EditorProbeAnswer };
 type Command =
   | { kind: 'edit'; text: string; revision: number }
   | { kind: 'flushDrafts' }
   | { kind: 'chooseQuitDiscard'; id: string }
   | { kind: 'cancelQuit' }
+  | { kind: 'startGateSave' }
+  | { kind: 'finishGateSave'; result: SaveOutcome }
   | { kind: 'gate'; event: BufferGateEvent };
 
 const { workspaceId, file }: { workspaceId: string; file: OpenedFile } = JSON.parse(process.argv[2]!);
 const outgoing: Ipc[] = [];
+let saveReply: ((result: SaveOutcome) => void) | undefined;
+let saving: Promise<void | false> | undefined;
 let state: EditorState = { tabs: [], opening: false };
 const unexpected = async (): Promise<never> => {
   throw new Error('unexpected editor IPC');
@@ -27,7 +41,12 @@ const unexpected = async (): Promise<never> => {
 const editor = followEditor(
   {
     open: async () => ({ outcome: 'opened', file }),
-    save: unexpected,
+    save: (request) => {
+      outgoing.push({ kind: 'save', request });
+      return new Promise((resolve) => {
+        saveReply = resolve;
+      });
+    },
     saveAs: unexpected,
     check: async () => [],
     recover: async () => [],
@@ -39,7 +58,9 @@ const editor = followEditor(
       outgoing.push({ kind: 'drop', workspaceId: owner, target });
     },
     recordDecision: unexpected,
-    answerGate: unexpected,
+    answerGate: async (id, choice) => {
+      outgoing.push({ kind: 'answer', id, choice });
+    },
     answerProbe: async (id, workspaceId, answer) => {
       outgoing.push({ kind: 'probe', id, workspaceId, answer });
     },
@@ -77,6 +98,18 @@ for await (const line of createInterface({ input: process.stdin })) {
     case 'cancelQuit':
       editor.cancelQuit();
       binding.resume();
+      break;
+    case 'startGateSave':
+      assert.equal(saving, undefined);
+      saving = editor.resolveHostGate('save', (key) => binding.snapshot(key));
+      assert.ok(saveReply, 'the real controller issued its save before answering');
+      break;
+    case 'finishGateSave':
+      assert.ok(saveReply && saving);
+      saveReply(command.result);
+      await saving;
+      saveReply = undefined;
+      saving = undefined;
       break;
     case 'gate':
       await editor.gateEvent(command.event);

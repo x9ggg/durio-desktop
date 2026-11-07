@@ -689,7 +689,10 @@ async fn an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft() {
         fx.buffers
             .answer(&request.id, GateChoice::WriteFirst)
             .unwrap();
-        fx.finished(&run.id).await;
+        tokio::select! {
+            next = frontend.drive_gate(&fx.buffers, observed) => panic!("the exact permitted model should not ask again: {next:?}"),
+            _ = fx.finished(&run.id) => (),
+        }
     }
     let after_choice = std::fs::read_to_string(&file.target).unwrap();
     frontend.close().await;
@@ -711,6 +714,439 @@ async fn an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft() {
         before_choice, "DURIO_WORKSPACE_MARKER\n",
         "the disk stayed intact before the user chose"
     );
+}
+
+const CAPTURE_EDIT: &str = "EDITED_WHILE_CAPTURING\n";
+
+fn real_gate_events(fx: &Fx) -> Vec<BufferGateEvent> {
+    fx.events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|event| match event {
+            UiEvent::BufferGate(event) => Some(event.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+async fn actual_probe(fx: &Fx, index: usize) -> BufferGateEvent {
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if let Some(event) = real_gate_events(fx)
+                .into_iter()
+                .filter(|e| matches!(e, BufferGateEvent::Probe { .. }))
+                .nth(index)
+            {
+                return event;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("fixture INVALID: the real Pi write never reached its editor probe")
+}
+
+struct LateWrite {
+    fx: Fx,
+    editor: crate::editor::Editor,
+    frontend: crate::test_support::editor_bridge::EditorBridge,
+    file: durio_protocol::app::OpenedFile,
+    run: RunSummary,
+}
+
+impl LateWrite {
+    async fn at_capture(edit_before_release: bool) -> Self {
+        use crate::test_support::editor_bridge::EditorBridge;
+        use durio_protocol::app::{EditorProbeAnswer, OpenFile};
+
+        let fx = fx().await;
+        fx.buffers.bind_editor();
+        let editor = crate::editor::Editor::new(Arc::new(crate::workspace::Workbench::new(
+            fx.store.clone(),
+            crate::workspace::ProtectedDirs::new(&fx.data.join("synthetic-account-home"), &fx.data),
+        )));
+        let OpenFile::Opened { file } = editor.open("durio-marker.txt", false).unwrap() else {
+            panic!("fixture INVALID: the workspace marker must open");
+        };
+        let mut frontend = EditorBridge::start(&fx.workspace_id, &file);
+        let (reached, captured) = tokio::sync::oneshot::channel();
+        let (release, proceed) = std::sync::mpsc::channel();
+        let hold = std::sync::Mutex::new(Some((reached, proceed)));
+        let target = std::path::PathBuf::from(&file.target);
+        assert!(
+            fx.manager
+                .baseline_after_read
+                .set(Arc::new(move |path| {
+                    if path == target
+                        && let Some((reached, proceed)) = hold.lock().unwrap().take()
+                    {
+                        reached.send(()).unwrap();
+                        proceed
+                            .recv_timeout(Duration::from_secs(10))
+                            .expect("fixture INVALID: never released actual baseline capture");
+                    }
+                }))
+                .is_ok()
+        );
+
+        let run = fx.start("durio-fake:gated-write");
+        let first = actual_probe(&fx, 0).await;
+        assert_eq!(
+            frontend.answer_probe(&fx.buffers, &first).await,
+            EditorProbeAnswer::Checked { files: vec![] },
+            "fixture INVALID: the first real reply is clean"
+        );
+        tokio::time::timeout(Duration::from_secs(5), captured)
+            .await
+            .expect("fixture INVALID: no real baseline after the clean reply")
+            .unwrap();
+        if edit_before_release {
+            frontend.edit_without_a_draft(CAPTURE_EDIT).await;
+        }
+        assert!(
+            fx.buffers
+                .recover(&fx.workspace_id, &editor)
+                .unwrap()
+                .is_empty()
+        );
+        release.send(()).unwrap();
+        Self {
+            fx,
+            editor,
+            frontend,
+            file,
+            run,
+        }
+    }
+
+    async fn ask(&mut self) -> Option<durio_protocol::app::BufferGateRequest> {
+        let fx = &self.fx;
+        tokio::select! {
+            gate = self.frontend.drive_gate(&fx.buffers, || real_gate_events(fx)) => Some(gate),
+            finished = fx.finished(&self.run.id) => {
+                assert_eq!(finished.run.output.as_deref(), Some("SYNTHETIC_GATED_WRITE_DONE"), "fixture INVALID: Pi did not receive the real file result");
+                None
+            }
+        }
+    }
+
+    async fn finished(&mut self) -> RunDetail {
+        let fx = &self.fx;
+        tokio::select! {
+            next = self.frontend.drive_gate(&fx.buffers, || real_gate_events(fx)) => panic!("the exact permitted model should not ask again: {next:?}"),
+            done = fx.finished(&self.run.id) => done,
+        }
+    }
+
+    fn disk(&self) -> String {
+        std::fs::read_to_string(&self.file.target).unwrap()
+    }
+
+    async fn shutdown(self) {
+        self.frontend.close().await;
+        self.fx.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured() {
+    let mut test = LateWrite::at_capture(true).await;
+    let asked = test.ask().await;
+    let before_choice = test.disk();
+    if let Some(request) = &asked {
+        test.fx
+            .buffers
+            .answer(&request.id, GateChoice::WriteFirst)
+            .unwrap();
+        test.finished().await;
+    }
+    let after_choice = test.disk();
+    let target = test.file.target.clone();
+    test.shutdown().await;
+
+    assert_eq!(
+        before_choice, "DURIO_WORKSPACE_MARKER\n",
+        "a clean answer from before the baseline must not authorize the later dirty overwrite"
+    );
+    let asked = asked.expect("the actual write waits for a choice about the newly edited file");
+    assert_eq!(asked.files[0].target, target);
+    assert_eq!(after_choice, "WRITTEN_BY_DURIO\n");
+}
+
+#[tokio::test]
+async fn a_late_save_and_continue_is_in_the_first_batch_baseline() {
+    use durio_protocol::app::{SaveFile, SaveOutcome};
+    use serde_json::json;
+
+    let mut test = LateWrite::at_capture(true).await;
+    let asked = test
+        .ask()
+        .await
+        .expect("the newer model requires the real gate");
+    assert_eq!(test.disk(), "DURIO_WORKSPACE_MARKER\n");
+    let outgoing = test
+        .frontend
+        .invoke(json!({ "kind": "startGateSave" }))
+        .await;
+    let request: SaveFile =
+        serde_json::from_value(outgoing["outgoing"][0]["request"].clone()).unwrap();
+    assert_eq!(request.decision.as_deref(), Some(asked.id.as_str()));
+    assert_eq!(request.text, CAPTURE_EDIT);
+    let result = test.editor.save(&request).unwrap();
+    assert!(matches!(result, SaveOutcome::Saved { .. }));
+    assert_eq!(
+        test.disk(),
+        CAPTURE_EDIT,
+        "the actual user save preceded the Agent handoff"
+    );
+    let finished = test
+        .frontend
+        .invoke(json!({ "kind": "finishGateSave", "result": result }))
+        .await;
+    assert_eq!(finished["dirty"], false);
+    assert_eq!(
+        finished["outgoing"],
+        json!([{ "kind":"answer", "id":asked.id, "choice":"save" }])
+    );
+    test.fx.buffers.answer(&asked.id, GateChoice::Save).unwrap();
+    let detail = test.finished().await;
+    assert_eq!(test.disk(), "WRITTEN_BY_DURIO\n");
+    let [batch] = detail.change_batches.as_slice() else {
+        panic!("one real first batch: {detail:?}")
+    };
+    assert_eq!(
+        test.fx.baseline_file(batch, "durio-marker.txt").as_deref(),
+        Some(CAPTURE_EDIT.as_bytes())
+    );
+    test.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_stop_at_the_final_probe_never_seals_or_writes_the_new_batch() {
+    let mut test = LateWrite::at_capture(false).await;
+    let final_probe = actual_probe(&test.fx, 1).await;
+    let opened = test.fx.manager.run_detail(&test.run.id).unwrap().unwrap();
+    assert_eq!(opened.change_batches.len(), 1);
+    assert!(opened.change_batches[0].baseline.is_none());
+    test.fx.manager.stop_run(&test.run.id).unwrap();
+    test.frontend
+        .answer_probe(&test.fx.buffers, &final_probe)
+        .await;
+    let detail = test.fx.finished(&test.run.id).await;
+    assert_eq!(test.disk(), "DURIO_WORKSPACE_MARKER\n");
+    assert!(matches!(
+        detail.tool_calls[0].state,
+        ToolCallState::NotStarted { .. }
+    ));
+    let [batch] = detail.change_batches.as_slice() else {
+        panic!("one prepared batch: {detail:?}")
+    };
+    assert_eq!(batch.id, opened.change_batches[0].id);
+    assert_eq!(batch.state, durio_protocol::app::ChangeBatchState::Released);
+    assert!(
+        batch.baseline.is_none(),
+        "no baseline was sealed for a never handed over writer"
+    );
+    test.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_actual_handoff_commit_failure_neither_seals_nor_sends_the_write() {
+    let mut test = LateWrite::at_capture(false).await;
+    let final_probe = actual_probe(&test.fx, 1).await;
+    test.fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TABLE test_handoff_parent (id INTEGER PRIMARY KEY);
+         CREATE TABLE test_handoff_child (id INTEGER REFERENCES test_handoff_parent(id)
+                                          DEFERRABLE INITIALLY DEFERRED);
+         CREATE TRIGGER reject_file_handoff_commit AFTER UPDATE OF handed_over_at ON tool_call
+         WHEN NEW.handed_over_at IS NOT NULL
+         BEGIN INSERT INTO test_handoff_child VALUES (1); END;",
+    );
+    test.frontend
+        .answer_probe(&test.fx.buffers, &final_probe)
+        .await;
+    let detail = test.fx.finished(&test.run.id).await;
+    assert_eq!(test.disk(), "DURIO_WORKSPACE_MARKER\n");
+    assert!(matches!(
+        detail.tool_calls[0].state,
+        ToolCallState::NotStarted { .. }
+    ));
+    assert!(
+        detail
+            .run
+            .trace_gap
+            .as_deref()
+            .unwrap()
+            .contains("FOREIGN KEY constraint failed")
+    );
+    let [batch] = detail.change_batches.as_slice() else {
+        panic!("one prepared batch: {detail:?}")
+    };
+    assert!(
+        batch.baseline.is_none(),
+        "the failed COMMIT rolled back the first checkpoint"
+    );
+    assert_eq!(batch.state, durio_protocol::app::ChangeBatchState::Released);
+    test.shutdown().await;
+}
+
+#[tokio::test]
+async fn resuming_a_write_paused_at_its_final_probe_rechecks_the_new_edit() {
+    let mut test = LateWrite::at_capture(false).await;
+    let final_probe = actual_probe(&test.fx, 1).await;
+    let pause = pausing(test.fx.pause(&test.run.id));
+    test.fx.until_paused(&test.run.id).await;
+    let mut progress = test.fx.manager.progress.subscribe();
+    test.frontend
+        .answer_probe(&test.fx.buffers, &final_probe)
+        .await;
+    tokio::time::timeout(Duration::from_secs(5), progress.changed())
+        .await
+        .expect("the clean final reply parks again while still paused")
+        .unwrap();
+    let before = test.fx.manager.run_detail(&test.run.id).unwrap().unwrap();
+    assert!(before.change_batches[0].baseline.is_none());
+    assert_eq!(test.disk(), "DURIO_WORKSPACE_MARKER\n");
+
+    test.frontend
+        .edit_without_a_draft("AFTER_PAUSE_CHECK\n")
+        .await;
+    assert_eq!(
+        test.fx.resume(&test.run.id, &pause).outcome,
+        durio_protocol::app::RunControlOutcome::Applied
+    );
+    let gate = test
+        .ask()
+        .await
+        .expect("the resume rechecks the new editor revision");
+    assert_eq!(test.disk(), "DURIO_WORKSPACE_MARKER\n");
+    test.fx
+        .buffers
+        .answer(&gate.id, GateChoice::WriteFirst)
+        .unwrap();
+    let detail = test.finished().await;
+    let [batch] = detail.change_batches.as_slice() else {
+        panic!("one batch before and after pause")
+    };
+    assert_eq!(batch.id, before.change_batches[0].id);
+    assert_eq!(test.disk(), "WRITTEN_BY_DURIO\n");
+    test.shutdown().await;
+}
+
+#[tokio::test]
+async fn stopping_a_rechecked_second_write_preserves_the_existing_batch_and_first_effect() {
+    use crate::test_support::editor_bridge::EditorBridge;
+    use durio_protocol::app::{EditorProbeAnswer, OpenFile};
+
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    let editor = crate::editor::Editor::new(Arc::new(crate::workspace::Workbench::new(
+        fx.store.clone(),
+        crate::workspace::ProtectedDirs::new(&fx.data.join("synthetic-account-home"), &fx.data),
+    )));
+    let OpenFile::Opened { file } = editor.open("durio-marker.txt", false).unwrap() else {
+        panic!("fixture INVALID: the workspace marker must open");
+    };
+    let mut frontend = EditorBridge::start(&fx.workspace_id, &file);
+    let run = fx.start("durio-fake:two-file-writes");
+    let first_events = || {
+        real_gate_events(&fx)
+            .into_iter()
+            .filter(|event| match event {
+                BufferGateEvent::Probe { request } => request
+                    .targets
+                    .iter()
+                    .any(|target| target.ends_with("/first-effect.txt")),
+                _ => true,
+            })
+            .collect()
+    };
+    tokio::select! {
+        ask = frontend.drive_gate(&fx.buffers, first_events) => panic!("fixture INVALID: first write had no dirty target: {ask:?}"),
+        held = tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                if fx.upstream.release().await == 1 {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        }) => held.expect("fixture INVALID: second actual write was not held after the first"),
+    }
+    let first = fx.manager.run_detail(&run.id).unwrap().unwrap();
+    let [batch] = first.change_batches.as_slice() else {
+        panic!("one batch after the actual first write")
+    };
+    let first_effect = fx.workspace.join("first-effect.txt");
+    assert_eq!(
+        std::fs::read_to_string(&first_effect).unwrap(),
+        "FIRST_AGENT_EFFECT\n"
+    );
+    let first_probe = actual_probe(&fx, 2).await;
+    let BufferGateEvent::Probe { request } = &first_probe else {
+        unreachable!()
+    };
+    assert_eq!(
+        request.targets.as_slice(),
+        std::slice::from_ref(&file.target)
+    );
+    assert_eq!(
+        frontend.answer_probe(&fx.buffers, &first_probe).await,
+        EditorProbeAnswer::Checked { files: vec![] }
+    );
+    frontend
+        .edit_without_a_draft("NEW_DIRTY_BEFORE_SECOND_WRITE\n")
+        .await;
+    let gate = frontend
+        .drive_gate(&fx.buffers, || real_gate_events(&fx))
+        .await;
+    assert_eq!(gate.files[0].target, file.target);
+    fx.manager.stop_run(&run.id).unwrap();
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(
+        std::fs::read_to_string(&file.target).unwrap(),
+        "DURIO_WORKSPACE_MARKER\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&first_effect).unwrap(),
+        "FIRST_AGENT_EFFECT\n"
+    );
+    let [after] = detail.change_batches.as_slice() else {
+        panic!("the earlier batch remains the only batch")
+    };
+    assert_eq!(after.id, batch.id);
+    assert_eq!(after.baseline, batch.baseline);
+    assert!(matches!(
+        detail.tool_calls[1].state,
+        ToolCallState::NotStarted { .. }
+    ));
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let review = fx
+                .store
+                .lock()
+                .unwrap()
+                .review_batch(&batch.id)
+                .unwrap()
+                .unwrap();
+            if let Some((checkpoint, _)) = review.result {
+                let bytes = crate::baseline::file_content(
+                    &fx.store,
+                    &fx.manager.blobs,
+                    &checkpoint,
+                    "first-effect.txt",
+                )
+                .unwrap();
+                assert_eq!(bytes.as_deref(), Some(b"FIRST_AGENT_EFFECT\n".as_slice()));
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("the actual first effect remains in the original batch result");
+    frontend.close().await;
+    fx.shutdown().await;
 }
 
 #[tokio::test]

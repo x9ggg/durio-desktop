@@ -25,6 +25,8 @@ pub(crate) struct EditorBridge {
     child: Child,
     input: ChildStdin,
     output: Lines<BufReader<ChildStdout>>,
+    answered: HashSet<String>,
+    gates: HashSet<String>,
 }
 
 impl EditorBridge {
@@ -44,6 +46,8 @@ impl EditorBridge {
             child,
             input,
             output,
+            answered: HashSet::new(),
+            gates: HashSet::new(),
         }
     }
 
@@ -72,6 +76,27 @@ impl EditorBridge {
         );
     }
 
+    pub(crate) async fn answer_probe(
+        &mut self,
+        buffers: &Buffers,
+        event: &BufferGateEvent,
+    ) -> EditorProbeAnswer {
+        let BufferGateEvent::Probe { request } = event else {
+            panic!("fixture INVALID: expected an editor probe");
+        };
+        let result = self.invoke(json!({ "kind": "gate", "event": event })).await;
+        let [reply]: [ProbeReply; 1] = serde_json::from_value(result["outgoing"].clone())
+            .expect("fixture INVALID: expected a single current editor reply");
+        assert_eq!(reply.kind, "probe");
+        assert_eq!(reply.id, request.id);
+        assert_eq!(reply.workspace_id, request.workspace_id);
+        buffers
+            .answer_probe(&reply.id, &reply.workspace_id, reply.answer.clone())
+            .unwrap();
+        self.answered.insert(reply.id);
+        reply.answer
+    }
+
     /// 转发产品 Host 发出的实时询问；测试仍必须另行选择，收到询问不等于许可。
     pub(crate) async fn drive_gate(
         &mut self,
@@ -79,27 +104,20 @@ impl EditorBridge {
         observed: impl Fn() -> Vec<BufferGateEvent>,
     ) -> BufferGateRequest {
         tokio::time::timeout(Duration::from_secs(10), async {
-            let mut answered = HashSet::new();
             loop {
                 for event in observed() {
                     match &event {
                         BufferGateEvent::Probe { request }
-                            if answered.insert(request.id.clone()) =>
+                            if !self.answered.contains(&request.id) =>
                         {
-                            let result =
-                                self.invoke(json!({ "kind": "gate", "event": event })).await;
-                            let [reply]: [ProbeReply; 1] = serde_json::from_value(
-                                result["outgoing"].clone(),
-                            )
-                            .expect("fixture INVALID: expected a single current editor reply");
-                            assert_eq!(reply.kind, "probe");
-                            assert_eq!(reply.id, request.id);
-                            assert_eq!(reply.workspace_id, request.workspace_id);
-                            buffers
-                                .answer_probe(&reply.id, &reply.workspace_id, reply.answer)
-                                .unwrap();
+                            self.answer_probe(buffers, &event).await;
                         }
-                        BufferGateEvent::Asked { request } => return request.clone(),
+                        BufferGateEvent::Asked { request }
+                            if self.gates.insert(request.id.clone()) =>
+                        {
+                            self.invoke(json!({ "kind": "gate", "event": event })).await;
+                            return request.clone();
+                        }
                         _ => {}
                     }
                 }
@@ -112,9 +130,7 @@ impl EditorBridge {
 
     pub(crate) async fn close(self) {
         let Self {
-            mut child,
-            input,
-            output: _,
+            mut child, input, ..
         } = self;
         drop(input);
         assert!(

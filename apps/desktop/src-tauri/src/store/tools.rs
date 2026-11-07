@@ -7,7 +7,7 @@
 
 use durio_protocol::app::{GrantedAccess, ToolCallState, ToolCallView};
 use durio_protocol::supervisor::{ExecutionGrant, ProcessCollection};
-use rusqlite::{ErrorCode, OptionalExtension, params};
+use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
 
 use super::CoreStore;
 use super::runs::insert_blob;
@@ -74,6 +74,18 @@ pub struct ToolCallBlobs {
     pub model_call_id: String,
     pub output_blob: Option<String>,
     pub result_request: Option<ResultRequest>,
+}
+
+pub(super) fn mark_tool_handoff(
+    conn: &Connection,
+    tool_call_id: &str,
+    handed: bool,
+) -> rusqlite::Result<usize> {
+    conn.execute(
+        "UPDATE tool_call SET handed_over_at = CASE WHEN ?2 THEN ?3 END
+         WHERE id = ?1 AND state = 'running'",
+        params![tool_call_id, handed, now_millis()],
+    )
 }
 
 impl CoreStore {
@@ -154,12 +166,7 @@ impl CoreStore {
         tool_call_id: &str,
         handed: bool,
     ) -> rusqlite::Result<()> {
-        self.conn.execute(
-            "UPDATE tool_call SET handed_over_at = CASE WHEN ?2 THEN ?3 END
-             WHERE id = ?1 AND state = 'running'",
-            params![tool_call_id, handed, now_millis()],
-        )?;
-        Ok(())
+        mark_tool_handoff(&self.conn, tool_call_id, handed).map(drop)
     }
 
     /// 票 72：启动回报到达：记下命令进程的组长与它的启动时刻（微秒；读不到为 None）；只对执行中的 ToolCall。

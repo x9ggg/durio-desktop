@@ -339,14 +339,38 @@ test('a host probe follows the dirty model owner across Workspace switches witho
     kind: 'probe',
     request: { id: 'check-nested-owner', workspaceId: 'w2', targets: [target] },
   });
-  assert.deepEqual(b.probes, [
-    {
-      id: 'check-original-owner',
-      workspaceId: 'w1',
-      answer: { kind: 'checked', files: [{ target, base: 'OLD_MODEL_TEXT\n' }] },
-    },
-    { id: 'check-nested-owner', workspaceId: 'w2', answer: { kind: 'otherOwner', target } },
-  ]);
+  assert.deepEqual(
+    b.probes.map(({ answer, ...probe }) => ({
+      ...probe,
+      answer:
+        answer.kind === 'checked'
+          ? { ...answer, files: answer.files.map(({ target, base }) => ({ target, base })) }
+          : answer,
+    })),
+    [
+      {
+        id: 'check-original-owner',
+        workspaceId: 'w1',
+        answer: { kind: 'checked', files: [{ target, base: 'OLD_MODEL_TEXT\n' }] },
+      },
+      { id: 'check-nested-owner', workspaceId: 'w2', answer: { kind: 'otherOwner', target } },
+    ],
+  );
+  const first = b.probes[0]?.answer;
+  assert.ok(first?.kind === 'checked');
+  assert.match(first.files[0]?.model ?? '', /^[0-9-]+:\d+:\d+:lf$/);
+  b.old.edit('SECOND LIVE EDIT\n', 3);
+  await b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'new-revision-same-model', workspaceId: 'w1', targets: [target] },
+  });
+  const latest = b.probes[2]?.answer;
+  assert.ok(latest?.kind === 'checked');
+  assert.notEqual(
+    latest.files[0]?.model,
+    first.files[0]?.model,
+    'the previous edit approval cannot cover a newer revision',
+  );
   assert.equal(b.puts.length, 0, 'the check must work before any debounce write');
 
   const request = {

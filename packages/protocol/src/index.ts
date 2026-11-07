@@ -507,7 +507,12 @@ export type BufferGateRequest = { id: string, workspaceId: string, runId: string
 
 export type EditorBufferProbe = { id: string, workspaceId: string, targets: Array<string>, };
 
-export type EditorProbeAnswer = { "kind": "checked", files: Array<GateFile>, } | { "kind": "otherOwner", target: string, };
+/**
+ * 尚未保存的实际模型：本地编辑器实例、模型和修订的身份，只用于重新核对这次写入。
+ */
+export type LiveGateFile = { target: string, base: string, model: string, };
+
+export type EditorProbeAnswer = { "kind": "checked", files: Array<LiveGateFile>, } | { "kind": "otherOwner", target: string, };
 
 /**
  * 某个 Workspace 里此刻正被受管写入的文件（相对根目录）：从写入步开始（含等待未保存缓冲的选择）到它有结局。

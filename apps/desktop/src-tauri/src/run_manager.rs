@@ -586,7 +586,7 @@ enum Waited {
     Unrecorded(String),
 }
 
-/// 已登记、已批准、持有写入批次，等待交出的 ToolCall。
+/// 已登记、已批准，等待交出的 ToolCall。文件写入最后才封存新基线。
 struct PreparedTool {
     tool_call_id: String,
     scope: RunScope,
@@ -599,8 +599,7 @@ struct PreparedTool {
     write: WriteSlot,
     /// 交给执行监督器的命令：shell 为命令原文，文件动作由宿主生成。
     exec: String,
-    /// 写入步期间该文件显示为 durio 正在修改（票 52）；随这一步结束撤下。
-    _busy: Option<files::Busy>,
+    file_write: Option<files::FileWrite>,
 }
 
 /// 派发点没有交出命令的原因。
@@ -2072,7 +2071,7 @@ impl RunManager {
         let exec = self
             .exec_command(&key, request)
             .map_err(|why| refuse(redactor.redact(&why)))?;
-        let (write, busy) = self
+        let (write, file_write) = self
             .write_slot(request, &tool_call_id, &redactor, &scope)
             .await?;
         let (supervisor, spawn_as) = services::supervisor_for(request, slot);
@@ -2085,7 +2084,7 @@ impl RunManager {
             declared,
             write,
             exec,
-            _busy: busy,
+            file_write,
         })
     }
 
@@ -2110,14 +2109,14 @@ impl RunManager {
     }
 
     /// 命令执行期间持有的写入归属：shell 命令都按受管写入处理（[`Self::write_batch`]）；文件工具按这一步
-    /// （[`Self::file_write`]）。
+    /// （[`Self::prepare_file_write`]）。
     async fn write_slot(
         &self,
         request: &ToolRequest,
         tool_call_id: &str,
         redactor: &Redactor,
         scope: &RunScope,
-    ) -> Result<(WriteSlot, Option<files::Busy>), ToolExecResult> {
+    ) -> Result<(WriteSlot, Option<files::FileWrite>), ToolExecResult> {
         match &request.file {
             None if services::writes(request) => Ok((
                 self.write_batch(request, tool_call_id, redactor).await?,
@@ -2125,7 +2124,7 @@ impl RunManager {
             )),
             None => Ok((self.run_write_slot(&request.run_id)?, None)),
             Some(step) => {
-                self.file_write(request, step, tool_call_id, redactor, scope)
+                self.prepare_file_write(request, step, tool_call_id, redactor, scope)
                     .await
             }
         }
@@ -2553,45 +2552,69 @@ impl RunManager {
             .and_then(|mut s| s.begin_change_batch(run_id).map_err(|e| e.to_string()))
             .map_err(|e| unrecorded(format!("Change Batch 登记失败：{e}")))?;
         self.changed(run_id);
-        let root = scope.registered_root();
-        let (capture_root, secrets, blobs) = (root.clone(), redactor.clone(), self.blobs.clone());
-        #[cfg(test)]
-        let after_read = self.baseline_after_read.get().cloned();
         let captured = self
-            .blocking_work("写入前基线捕获", move || {
-                baseline::capture_workspace(&capture_root, &secrets, &blobs, &|_path| {
-                    #[cfg(test)]
-                    if let Some(after_read) = &after_read {
-                        after_read(_path);
-                    }
-                })
-            })
+            .capture_baseline(scope, redactor)
             .await
-            .expect("捕获基线的任务不会 panic")
             .map_err(|e| unrecorded(format!("写入前基线内容保存失败：{e}")))?;
         self.store()
             .and_then(|mut s| {
-                s.record_baseline(&batch, &root.path, &captured)
+                s.record_baseline(&batch, &scope.registered_root().path, &captured)
                     .map_err(|e| e.to_string())
             })
             .map_err(|e| unrecorded(format!("写入前基线写入失败：{e}")))?;
         self.changed(run_id);
         if captured.complete() {
-            return Ok(HeldBatch(Some(Settle {
-                completion: self.completion.clone(),
-                lease,
-                store: self.store.clone(),
-                blobs: self.blobs.clone(),
-                batch_id: batch,
-                run_id: run_id.clone(),
-                secrets: redactor.clone(),
-                notify: self.notify.clone(),
-            })));
+            return Ok(HeldBatch(Some(
+                self.batch_owner(run_id, batch, redactor, lease),
+            )));
         }
         drop(lease);
         let gaps = captured.gaps.len();
         let detail = format!("写入前基线不完整（{gaps} 项未能保护），未开始写入，命令未执行");
         Err(self.not_started(key, tool_call_id, redactor, detail))
+    }
+
+    async fn capture_baseline(
+        &self,
+        scope: &WriteScope,
+        redactor: &Redactor,
+    ) -> std::io::Result<baseline::Capture> {
+        let (root, secrets, blobs) = (
+            scope.registered_root(),
+            redactor.clone(),
+            self.blobs.clone(),
+        );
+        #[cfg(test)]
+        let after_read = self.baseline_after_read.get().cloned();
+        self.blocking_work("写入前基线捕获", move || {
+            baseline::capture_workspace(&root, &secrets, &blobs, &|_path| {
+                #[cfg(test)]
+                if let Some(after_read) = &after_read {
+                    after_read(_path);
+                }
+            })
+        })
+        .await
+        .expect("捕获基线的任务不会 panic")
+    }
+
+    fn batch_owner(
+        &self,
+        run_id: &str,
+        batch_id: String,
+        redactor: &Redactor,
+        lease: WriteLease,
+    ) -> Settle {
+        Settle {
+            completion: self.completion.clone(),
+            lease,
+            store: self.store.clone(),
+            blobs: self.blobs.clone(),
+            batch_id,
+            run_id: run_id.to_owned(),
+            secrets: redactor.clone(),
+            notify: self.notify.clone(),
+        }
     }
 
     /// 等到该 ToolCall 不能再继续（Provider 取消、Run 缺口或结束），返回原因。
@@ -2713,7 +2736,6 @@ impl RunManager {
         ready: &ReadyTool,
         command: &str,
     ) -> Result<impl Future<Output = ExecOutcome> + use<>, Undispatched> {
-        let supervisor = &ready.supervisor;
         let tool_call_id = &ready.tool_call_id;
         // 票 72：交出之前记下交出，重开后据此区分「确定未执行」与「已交出、结局未知」；记不下时不交出。
         self.store()
@@ -2724,8 +2746,28 @@ impl RunManager {
             .map_err(|e| {
                 Undispatched::Halted(format!("交出记录没能写入核心库，命令未执行：{e}"))
             })?;
+        let dispatched = self.dispatch_after_record(key, ready, command, &mut || Ok(()));
+        // 暂停而没有交出：清除交出记录（继续之后重新交出时再记）。
+        if matches!(&dispatched, Err(Undispatched::Paused))
+            && let Ok(mut s) = self.store()
+        {
+            let _ = s.mark_tool_handed_over(tool_call_id, false);
+        }
+        dispatched.map(|outcome| outcome.expect("交出记录已完成"))
+    }
+
+    /// 只在真正交出时执行必要的短提交；错误交回锁外记录，不在持锁期间等待。
+    fn dispatch_after_record(
+        &self,
+        key: &ToolKey,
+        ready: &ReadyTool,
+        command: &str,
+        record: &mut dyn FnMut() -> Result<(), String>,
+    ) -> Result<Result<impl Future<Output = ExecOutcome> + use<>, String>, Undispatched> {
+        let supervisor = &ready.supervisor;
         let (started, process) = tokio::sync::oneshot::channel();
         let dispatched = self.dispatch_with(key, |tool| {
+            record()?;
             let exec_id = supervisor.next_exec_id();
             let outcome = supervisor.exec_observed(
                 exec_id,
@@ -2735,19 +2777,12 @@ impl RunManager {
                 Some(started),
             );
             tool.exec = Some((supervisor.clone(), exec_id));
-            outcome
-        });
-        match &dispatched {
-            Ok(_) => self.record_process(tool_call_id, process),
-            // 暂停而没有交出：清除交出记录（继续之后重新交出时再记）。
-            Err(Undispatched::Paused) => {
-                if let Ok(mut s) = self.store() {
-                    let _ = s.mark_tool_handed_over(tool_call_id, false);
-                }
-            }
-            Err(Undispatched::Halted(_)) => {}
+            Ok(outcome)
+        })?;
+        if dispatched.is_ok() {
+            self.record_process(&ready.tool_call_id, process);
         }
-        dispatched
+        Ok(dispatched)
     }
 
     /// 票 72：监督器回报命令进程启动时记下它的身份（组长与启动时刻），重开后据此核对遗留的进程组。
@@ -2836,8 +2871,11 @@ impl RunManager {
     }
 
     /// 交出并等命令的结局。暂停在最后一次等待之后才生效时派发点不交出，等用户继续后重新核对授权再交出（票 58）。
-    async fn run_tool(&self, request: &ToolRequest, prepared: PreparedTool) -> ToolExecResult {
+    async fn run_tool(&self, request: &ToolRequest, mut prepared: PreparedTool) -> ToolExecResult {
         let key = (request.run_id.clone(), request.call_id.clone());
+        if let Some(file) = prepared.file_write.take() {
+            return self.run_file_write(&key, &prepared, file).await;
+        }
         loop {
             let ready = match self.ready_tool(&key, &prepared).await {
                 Ok(ready) => ready,
@@ -2845,25 +2883,36 @@ impl RunManager {
             };
             let why = match self.dispatch_check(request, &prepared, &key, &ready) {
                 Ok((check, outcome)) => {
-                    let outcome = outcome.await;
-                    let process = process_of(&outcome);
-                    let (end, output) = tool_state(outcome);
-                    let checked = check.map(|check| (check, execution_of(&end)));
-                    let result =
-                        self.finish_tool(&key, &ready.as_done(), end, output.as_deref(), &process);
-                    self.check_finished(checked, &ready, output.as_deref());
-                    self.hold_if_unsettled(&key, &ready, process);
-                    return result;
+                    return self.finish_dispatched(&key, &ready, check, outcome).await;
                 }
                 Err(Undispatched::Halted(why)) => why,
-                Err(Undispatched::Paused) => match self.until_resumed(&key).await {
-                    Ok(()) => continue,
-                    Err(why) => why,
-                },
+                Err(Undispatched::Paused) => {
+                    let Err(why) = self.until_resumed(&key).await else {
+                        continue;
+                    };
+                    why
+                }
             };
             let end = ToolEnd::NotStarted { detail: why };
             return self.finish_tool(&key, &ready.as_done(), end, None, &None);
         }
+    }
+
+    async fn finish_dispatched(
+        &self,
+        key: &ToolKey,
+        ready: &ReadyTool,
+        check: Option<verification::Started>,
+        outcome: impl Future<Output = ExecOutcome>,
+    ) -> ToolExecResult {
+        let outcome = outcome.await;
+        let process = process_of(&outcome);
+        let (end, output) = tool_state(outcome);
+        let checked = check.map(|check| (check, execution_of(&end)));
+        let result = self.finish_tool(key, &ready.as_done(), end, output.as_deref(), &process);
+        self.check_finished(checked, ready, output.as_deref());
+        self.hold_if_unsettled(key, ready, process);
+        result
     }
 
     /// 票 67／68：记下检查开端（这次复验此刻不应运行时不交出，原因同派发点之前的停止），再交出命令。

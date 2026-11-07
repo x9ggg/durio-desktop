@@ -897,6 +897,15 @@ pub struct EditorBufferProbe {
     pub targets: Vec<String>,
 }
 
+/// 尚未保存的实际模型：本地编辑器实例、模型和修订的身份，只用于重新核对这次写入。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveGateFile {
+    pub target: String,
+    pub base: String,
+    pub model: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "kind",
@@ -904,7 +913,7 @@ pub struct EditorBufferProbe {
     rename_all_fields = "camelCase"
 )]
 pub enum EditorProbeAnswer {
-    Checked { files: Vec<GateFile> },
+    Checked { files: Vec<LiveGateFile> },
     OtherOwner { target: String },
 }
 

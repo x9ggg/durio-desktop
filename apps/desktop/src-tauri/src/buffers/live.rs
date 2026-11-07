@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use durio_protocol::app::{BufferGateEvent, EditorBufferProbe, EditorProbeAnswer, GateFile};
+use durio_protocol::app::{BufferGateEvent, EditorBufferProbe, EditorProbeAnswer, LiveGateFile};
 use tokio::sync::oneshot;
 
 use super::Notify;
@@ -29,7 +29,7 @@ impl EditorProbes {
         notify: &Notify,
         workspace_id: &str,
         targets: &[String],
-    ) -> Result<Vec<GateFile>, String> {
+    ) -> Result<Vec<LiveGateFile>, String> {
         let id = uuid::Uuid::now_v7().to_string();
         let (reply, received) = oneshot::channel();
         let pending = PendingProbe {
@@ -85,9 +85,11 @@ impl PendingProbe {
         match answer {
             EditorProbeAnswer::Checked { files } => {
                 let mut seen = HashSet::new();
-                files
-                    .iter()
-                    .all(|file| self.targets.contains(&file.target) && seen.insert(&file.target))
+                files.iter().all(|file| {
+                    self.targets.contains(&file.target)
+                        && !file.model.is_empty()
+                        && seen.insert(&file.target)
+                })
             }
             EditorProbeAnswer::OtherOwner { target } => self.targets.contains(target),
         }

@@ -203,20 +203,25 @@ impl CoreStore {
         &self,
         workspace_id: &str,
         targets: &[String],
-    ) -> rusqlite::Result<Vec<GateFile>> {
+    ) -> rusqlite::Result<Vec<(GateFile, i64)>> {
         let mut statement = self.conn.prepare(
-            "SELECT base_sha256 FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
+            "SELECT base_sha256, saved_at FROM buffer_draft WHERE workspace_id = ?1 AND target = ?2",
         )?;
         let mut found = vec![];
         for target in targets {
-            if let Some(base) = statement
-                .query_row(params![workspace_id, target], |row| row.get(0))
+            if let Some((base, revision)) = statement
+                .query_row(params![workspace_id, target], |row| {
+                    Ok((row.get(0)?, row.get(1)?))
+                })
                 .optional()?
             {
-                found.push(GateFile {
-                    target: target.clone(),
-                    base,
-                });
+                found.push((
+                    GateFile {
+                        target: target.clone(),
+                        base,
+                    },
+                    revision,
+                ));
             }
         }
         Ok(found)
