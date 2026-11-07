@@ -1,0 +1,148 @@
+{
+  "at": "2026-11-07T05:37:40.175207+00:00",
+  "rows": [
+    {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-final-verified-1/behavior-1/receipt.json",
+      "sha256": "f18ed47edb3b763bef4c7160f3fe41adc335e2bb05aa9338fb8b4f50d0791130",
+      "raw": {
+        "plan.json": "d203d1a3263d903c9bfb1ce35473d57cdd8c7597e9ac7f0e9d8b0f8e60894f1d",
+        "stdout.txt": "eafa65eedb6fe7044f1b7fa6407eb131c98dc72c767542ded21f9fa18e1a6979",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::record_failure::a_real_quit_capture_read_failure_stays_pending_and_can_return_to_the_live_host": "passed"
+      },
+      "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+      "inputCount": 192
+    },
+    {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-final-verified-1/control-1/receipt.json",
+      "sha256": "8dd7c3c1bb7c469637e85c4f82ad54c400e83eb9adca7b70d0ba1d5da5caf8ba",
+      "raw": {
+        "plan.json": "4114a283fe616e9e0daec12d107f11f291ed28a756c5f4a4a8513f11e84ff303",
+        "stdout.txt": "7d24d43892ab05095d8c4811e1c418ec48c63f094635901d6ec75dd95c912199",
+        "stderr.txt": "917eea6624576613d4e0ff1a4562e893a9f20f87bfd559c77694b654ceef991c"
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::final_commit::cancel_before_the_commit_gate_does_not_shutdown_the_current_host": "passed"
+      },
+      "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+      "inputCount": 192
+    },
+    {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-final-verified-1/control-2/receipt.json",
+      "sha256": "737c928242fb11a647769275f55df6311432fbf598562e322a6ea7abb91c58af",
+      "raw": {
+        "plan.json": "d42dbb86054479d1a0a09f56093eb7c8e1e7a9f0f5e160fa0ca9c2826f60feab",
+        "stdout.txt": "9fa975842e0664e1ec817491dd5830e76b13b50727ee3762a5908d1ca91e3f26",
+        "stderr.txt": "6455f1908090acb626c366e70c7ad7f66401449cd281416a9856fa96f47df4f2"
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::final_commit::a_registered_final_commit_refuses_cancel_and_finishes_without_the_original_waiter": "passed"
+      },
+      "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+      "inputCount": 192
+    },
+    {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-final-verified-1/control-3/receipt.json",
+      "sha256": "ac43180cab6d875dd0a17627c0d81fd56a3174bc8422b99813450bf2176b9019",
+      "raw": {
+        "plan.json": "e8efb852f256e174141ab192e1a202f5c49c0b13eced885cadd11f01b0db7d89",
+        "stdout.txt": "654d731634d7cdb719496d00faa022a704272152ee5ed96e7090438931725eff",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::final_commit::a_late_final_record_failure_stays_pending_until_an_explicit_force_of_the_same_attempt": "passed"
+      },
+      "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+      "inputCount": 192
+    },
+    {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-final-verified-1/control-4/receipt.json",
+      "sha256": "aa46c817ba786adada98a77897485a0f463c3a927df5900fb75d83391a1cc576",
+      "raw": {
+        "plan.json": "a0e89822555ca185ca4d2e3d477c2f031f3e51081b093704585721a19b80cd44",
+        "stdout.txt": "92242f982b6fe1db93f8a3f631faaed8889a3f33b06e322dfb681f1c71a4fb1b",
+        "stderr.txt": "917eea6624576613d4e0ff1a4562e893a9f20f87bfd559c77694b654ceef991c"
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::force_held::explicit_force_exits_while_a_sent_model_response_is_held_and_reopen_keeps_the_unknown_result": "passed"
+      },
+      "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+      "inputCount": 192
+    },
+    {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-final-verified-1/control-5/receipt.json",
+      "sha256": "db8e654e6a4889da87538b1cdff5aea0f08eddce408e456416741c2e4921669f",
+      "raw": {
+        "plan.json": "e2cbe18e4c422bdcc74a78702e52cb67cd2cbaafba796100e513dbf9c694c47f",
+        "stdout.txt": "4a3bffcc1ff06fe7023ecf93538ff50364599e70e27b10b62011c1a0f38c03dd",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::a_canceled_shutdown_wait_keeps_the_owned_gateway_result_and_its_actual_log_failure": "passed"
+      },
+      "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+      "inputCount": 192
+    },
+    {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-final-verified-1/control-6/receipt.json",
+      "sha256": "41fc4737ea896692acdbaa99ed1ee663daccd9b9156cda0baeca0679774d9dd5",
+      "raw": {
+        "plan.json": "bb1558d3bb9cdf35e82c6affbc77d85993bd820e58244103ae803744477c8503",
+        "stdout.txt": "312290efff7404e3b0804bacafc6140f6acac2f3b83ec6ad62442f45ba120d2e",
+        "stderr.txt": "226a0f50032319774129a74bfeeace98223b7a4ca85d3e3adfc623a6b07ba122"
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::pump_join::a_recorded_response_does_not_let_clean_host_shutdown_skip_its_actual_relay_pump_join": "passed"
+      },
+      "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+      "inputCount": 192
+    },
+    {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-final-verified-1/control-7/receipt.json",
+      "sha256": "cf9e53d4ab0d5f9b16e5856f156e904d9dd77fdb4af656c051f68315b8c1d455",
+      "raw": {
+        "plan.json": "853097d536ee41118080b19eb173a85b26a19b1c3a87856a68aa661616b275a6",
+        "stdout.txt": "1166f35dfb3ba1be2515f85ec2cbfffc79ea84b4e1f01ec79bf8f37a39cccccd",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::partial_failure::a_failed_run_stop_record_preserves_the_actual_stop_and_still_attempts_the_independent_terminal": "passed"
+      },
+      "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+      "inputCount": 192
+    },
+    {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-final-verified-1/control-8/receipt.json",
+      "sha256": "fabd2930f003d1ada8ff794e9a3cb23ffaf26f2c37052f90baa670a2a3ffebc3",
+      "raw": {
+        "plan.json": "93bf7951d47fa19fb887fa055906ff3ad47f2df7d53a4921df693a17413e6246",
+        "stdout.txt": "f9ec1194a5e5de44128b5abb2990a6ab919ce208456ad0fbc0a63065c4a2f376",
+        "stderr.txt": "917eea6624576613d4e0ff1a4562e893a9f20f87bfd559c77694b654ceef991c"
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::availability::returning_after_a_real_late_shutdown_failure_keeps_files_available_and_rejects_new_execution": "passed"
+      },
+      "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+      "inputCount": 192
+    },
+    {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-final-verified-1/list-1/receipt.json",
+      "sha256": "b21807f866225fbb3b5af498aaf531244117b61b38c14bd7f2c6aa7c961536d0",
+      "raw": {
+        "plan.json": "8ac93d5abd74bb54e0abca3f27942fd35be002d8348bfd9bcbfc74004517203f",
+        "stdout.txt": "81c5a9d4ce3c958f974bab598b05814e77d61a9e938ae6be9cf65b37ba312fd0",
+        "stderr.txt": "509121a2ea9a36be60513ceab54e76b57f8edc1dfd78c58fdda12906d5842f86"
+      },
+      "tests": {},
+      "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+      "inputCount": 192
+    }
+  ],
+  "receiptCount": 10,
+  "rawCount": 30,
+  "behaviorPassCount": 9,
+  "rootInspection": "Read Host shutdown/Lifecycle gate and actual final_commit/force_held cases. Both atomic orders, owned task state publication before repeat caller, pending late persistence failure and second explicit force, held response prior to fixture release, old Host runtime ended before fixture reaping, same-data recovery preserves original request and unknown response. Checked current three key implementation/test files against receipt input SHA at review.",
+  "qualification": "New final APIs have no honest pre-existing runnable business RED. Tests were authored first; no knowingly broken baseline introduced. Earlier real-entry persistence/capture/read/availability/Join RED remain separate. This is offline inspection, not new execution or full/native/whole73 acceptance."
+}
