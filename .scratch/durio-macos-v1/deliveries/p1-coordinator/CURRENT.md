@@ -13,8 +13,8 @@
 - 第一轮固定 `7dfd0a07` 的[双轴评审与修复图](review-7dfd-20261107/README.md)，以及[后续57/75范围](review-7dfd-20261107/NEXT-REPAIRS.md)。53/62/63恢复、59/64/65/66生命周期、51/73缓冲退出、67/68 Verification、74资源首修都已整合。
 - 第二轮只读固定 `ccf3f654`、tree `eba7333e`、80产品路径：[原始两轴与聚合](review-fixed-20261107/README.md)。Standards3／Spec4有重叠，全部静态；新缺口是51/63最终编辑交接、62展示对象身份、66再次Keep绑定旧批准、74HTML入口和staged固定运行时复核。非必需smell单列，不阻塞。
 - 73退出修复无剩余发现，已在 `7a2c356f` 再次closed/completed，74 Host前置恢复。其余票按未完成发现/依赖保持open，未据本轮无新发现擅自关闭全组。
-- 70模型发送来源 `0613960b` 已在 `63573bb5` 整合，产品 `5b54693f`，M39 credential_version。1042Rust/25ignored、584Node、91LLVM及test-only权限夹具2/2等按[整合报告](../../../integrations/70-review-send-2026-11-07/README.md)适用；69/70/71待受影响独立复审。
-- 57最终资源身份来源 `f42b7d49e8c12f09e5a6d5131a4144999649dc24`，tree `c91daec0`；产品 `b4b4dd72`。已由fresh merger整合18bb，375产品路径字节和执行位一致；[整合与审计](../../../integrations/57-final-dispatch-2026-11-07/README.md)。5业务RED、22GREEN、4窄K，CRAP最高9、dryer>=.8无重复；普通hook Rust1048/25ignored、Desktop405/Gateway48/scripts131。57/61仍open待复审。
+- 70模型发送来源 `0613960b` 已在 `63573bb5` 整合，产品 `5b54693f`，M39 credential_version。1042Rust/25ignored、584Node、91LLVM及test-only权限夹具2/2等按[整合报告](../../integrations/70-review-send-2026-11-07/README.md)适用；69/70/71待受影响独立复审。
+- 57最终资源身份来源 `f42b7d49e8c12f09e5a6d5131a4144999649dc24`，tree `c91daec0`；产品 `b4b4dd72`。已由fresh merger整合18bb，375产品路径字节和执行位一致；[整合与审计](../../integrations/57-final-dispatch-2026-11-07/README.md)。5业务RED、22GREEN、4窄K，CRAP最高9、dryer>=.8无重复；普通hook Rust1048/25ignored、Desktop405/Gateway48/scripts131。57/61仍open待复审。
 - GREEN曾链接51编出的同名平台产物；实际源码/manifest/lock/features/flags一致且无编译路径行为，已作跨树等价绑定并复用，未重跑22。初始仅支持“本树路径”的审计脚本失败保留，不误写成业务失败。
 
 ## 当前活动子任务与顺序
