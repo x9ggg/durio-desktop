@@ -1,0 +1,9 @@
+{
+  "accountHome": "/private/tmp/d51q2/account-home",
+  "appCache": "/private/tmp/d51q2/home/Library/Caches/app.durio.t51q2",
+  "appData": "/private/tmp/d51q2/home/Library/Application Support/app.durio.t51q2",
+  "appSha256": "4a334ba21b5d8040a5703f28c199298be4db4c932ce5a592e8c66a34c9ba9075",
+  "enabled": false,
+  "supervisorSha256": "55f9d5686a07df83d6850a32abf7075b047b371b5db11a98267c3cb474bb91c8",
+  "testMarker": "durio-51-review-native-261107-q2"
+}

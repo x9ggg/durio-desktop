@@ -1,0 +1,7 @@
+[native51] before Host checked actual data=/private/tmp/d51q2/home/Library/Application Support/app.durio.t51q2 cache=/private/tmp/d51q2/home/Library/Caches/app.durio.t51q2 account=/private/tmp/d51q2/account-home
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 98553 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b5f0-75ba-767b-a9e7-c1373f54ccdb", pid: 98554, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+2026-11-07 20:17:25.418 durio-desktop-native51q2[98105:733507003] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+[durio] gateway 进程组 98554 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }

@@ -87,6 +87,20 @@ assert proof["runtimeBindingSha256"] == sha(HERE / "runtime-binding.json")
 assert proof["frontendAssets"] == frontend_assets()
 assert proof["binarySha256"] == sha(Path(proof["binary"]))
 assert all(sha(Path(proof["raw"]) / name) == digest for name, digest in proof["rawSha256"].items())
+# The shared top-level name can be replaced by later builds. The retained alias
+# is byte-identical to the executable the ordinary product hook actually used.
+hook_path = HERE.parent / "late-write-boundary-1/normal-hook-3/binding.json"
+hook = json.loads(hook_path.read_text())
+assert (hook["productHead"], hook["productTree"]) == (plan["productHead"], plan["productTree"])
+historical_worker = SHARED / "debug/durio-supervisor"
+worker_source = SHARED / "debug/deps/durio_supervisor-95be9194dfcfffcc"
+worker_sha = hook["artifactSha256"][str(historical_worker)]
+assert worker_source.resolve(strict=True) == worker_source and sha(worker_source) == worker_sha
+worker_binding = {"path": str(worker_source), "sha256": worker_sha,
+                  "ordinaryHookBinding": str(hook_path), "ordinaryHookBindingSha256": sha(hook_path),
+                  "ordinaryHookArtifactPath": str(historical_worker),
+                  "productHead": hook["productHead"], "productTree": hook["productTree"]}
+bind(OUT / "worker-source.json", worker_binding)
 run("bundle", [SNAP / "apps/desktop/node_modules/.bin/tauri", "build", "--debug", "--bundles", "app",
                "--no-sign", "--config", '{"build":{"beforeBuildCommand":""}}'], SNAP / "apps/desktop", build=True)
 built = SHARED / "debug/bundle/macos" / (APP + ".app")
@@ -94,8 +108,9 @@ bundle = BASE / (APP + ".app")
 owned_clone(built, bundle)
 binary = bundle / "Contents/MacOS" / BINARY
 worker = bundle / "Contents/MacOS/durio-supervisor"
-# The ordinary tested product Supervisor is a sibling of the host in the development topology.
-owned_clone(SHARED / "debug/durio-supervisor", worker)
+assert sha(worker_source) == worker_sha
+owned_clone(worker_source, worker)
+assert sha(worker) == worker_sha
 plist = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
 assert plist["CFBundleIdentifier"] == IDENT and plist["CFBundleExecutable"] == BINARY
 files = {str(p.relative_to(bundle)): sha(p) for p in bundle.rglob("*") if p.is_file()}
@@ -111,6 +126,7 @@ assert rejected.returncode == 64 and b"disabled" in rejected.stderr, rejected
 (OUT / "disabled-launcher.stderr.txt").write_bytes(rejected.stderr)
 bind(HERE / "built-binding.json", {
     "bundle": str(bundle), "appSha256": sha(binary), "supervisorSha256": sha(worker),
+    "supervisorSource": worker_binding,
     "nodeSha256": sha(NODE), "bundleFiles": files, "sourceBindingSha256": sha(HERE / "source-binding.json"),
     "runtimeBindingSha256": sha(HERE / "runtime-binding.json"),
     "frontendAssets": frontend_assets(), "guardBindingSha256": sha(guard_proof_path),

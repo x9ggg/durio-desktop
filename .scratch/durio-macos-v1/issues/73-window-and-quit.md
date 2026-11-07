@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审、重开、修复及本地整合，保留既有交付历史）
-Updated: 2026-11-07（Spec 6 修复已整合，待 q2 原生补验与受影响独立复审）
+Sync: pending（追加固定候选评审、重开、修复及 q2 原生档案，保留既有交付历史）
+Updated: 2026-11-07（Spec 6 修复与 q2 原生档案已整合，待受影响独立复审）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -79,4 +79,10 @@ Updated: 2026-11-07（Spec 6 修复已整合，待 q2 原生补验与受影响�
 
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 6：未持久脏状态门控及退出承诺前保留持久草稿。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
 
-[Spec 6 修复交付](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/RESULT.md) 固定产品 `51298c75e1afb4eb438a7e4a5754d8d4554f68b9`，退出修复在首修 `12face33b36b69d2ce7449d6bd435d62522ba4f2` 中。“不保存”在退出仍可取消时保留已持久草稿；最终仅按所选持久修订事务删除。M38 的同次 SQLite 证明解决普通退出迟发 COMMIT 失败误判干净的问题；显式“仍然退出”仍按 73-A 结束，实际未删材料保留。原始失败、相关质量和完整普通 hook 证据已保留；退出审阅期间保留持久草稿，M38 将最终提交证明与删除放在同一事务。固定 q2 已通过隔离 guard，打包守卫停在应用生成前。本票仍 open，待 q2 隔离原生补验及受影响独立复审。见[本地整合报告](../integrations/51-review-buffers-2026-11-07/README.md)。
+[Spec 6 修复交付](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/RESULT.md) 固定产品 `51298c75e1afb4eb438a7e4a5754d8d4554f68b9`，退出修复在首修 `12face33b36b69d2ce7449d6bd435d62522ba4f2` 中。“不保存”在退出仍可取消时保留已持久草稿；最终仅按所选持久修订事务删除。M38 的同次 SQLite 证明解决普通退出迟发 COMMIT 失败误判干净的问题；显式“仍然退出”仍按 73-A 结束，实际未删材料保留。原始失败、相关质量和完整普通 hook 证据已保留；退出审阅期间保留持久草稿，M38 将最终提交证明与删除放在同一事务。固定 q2 已通过隔离 guard，打包守卫停在应用生成前。该次整合时 q2 仍待隔离原生补验。见[本地整合报告](../integrations/51-review-buffers-2026-11-07/README.md)。
+
+## q2 隔离原生补验（2026-11-07）
+
+[固定产品 `51298c75` 的 q2 原生档案](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/OBSERVED.md)已本地整合。Cmd-Q Review 选“不保存”后仍可取消，原草稿修订和旧磁盘字节保留；取消后同内容重存为新修订，首次“整行相同”比较失败保留。约 32 秒后对自有 App 发 SIGKILL，同库重开恢复草稿；再次 Review 并确认后正常退出，草稿删除，SQLite 保留同次提交证明，随后真实重开报告正常退出。400 ms 内的取消／强退由既有自动回归覆盖。
+
+本票保持 open，待受影响独立复审。原生观察范围、失败原件和合入核对见[整合报告](../integrations/51-review-buffers-2026-11-07/README.md)。

@@ -13,6 +13,6 @@
 
 最终产品 `51298c75e1afb4eb438a7e4a5754d8d4554f68b9`／tree `2c09455553cb1815cc11898178d300034728fb77` 补齐[最后交出窗口](late-write-boundary-1/README.md)。从第一次干净回复开始扣住真实基线，尚未落库的新编辑使旧产品实际覆盖；后续覆盖真实用户保存后的基线内容、晚暂停继续、晚停止、实际 SQLite COMMIT 错误和保留已有批次结果。最终普通 [hook-3](late-write-boundary-1/normal-hook-3/binding.json) 完整通过：桌面 404、Gateway 48、工具夹具 130、Rust 1026 passed／0 failed／25 ignored。实际 20 个测试目标及监督器均核对不含 q1 合成账户路径；先前串用 q1 平台产物的运行留作历史，并由正确绑定的运行补证。
 
-旧 [q1 隔离原生候选](native/built-binding.json) 的源码、壳、包、监督器、Node／Pi、guard 和拒绝原件已冻结且未启动；它不用于最终原生行为。当前 q2 使用[独立原生壳](native-q2/OBSERVE.md)，其包身份与正常产品分开。q2 [源码／运行时及实际 guard](native-q2/release-before-bundle.json)已绑定，guard 4/4、launcher 3/3。首次打包前低于 4 GiB 的共享资源守卫，打包进程未启动，marker 仍 disabled；保留已完成检查，等待可用空间和协调窗口后单独接续打包。
+旧 [q1 隔离原生候选](native/built-binding.json) 保持冻结且未启动。最终 q2 在同一 guard 4/4、launcher 3/3 的绑定下完成独立打包，普通产品监督器与实际 hook-3 工件字节一致。真实 Tauri／Monaco 操作确认 Review 仍可取消时原草稿仍在、取消后强退能从同库恢复，最终退出才清除草稿并留下 SQLite proof，随后真实重开报告正常退出。取消到强退约 32 秒，400 ms 窗口由自动回归补足。合成 HTTPS 与真实 Pi 的原生 file-write 在目标草稿落库前触发门控，最终选择后真正落盘并保留用户缓冲。见[原生观测与范围](native-q2/OBSERVED.md)。
 
 本交付只修评审 Spec 6。51／73 继续 open，待合流及受影响复审；未宣告父票或 P1 验收。原有原生观察、失败原件、历史归档和边界仍保留。见[过程日志](LOG.md)和[隔离原生方案](NATIVE-PLAN.md)。

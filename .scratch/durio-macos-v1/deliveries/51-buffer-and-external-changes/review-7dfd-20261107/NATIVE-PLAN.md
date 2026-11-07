@@ -10,3 +10,5 @@
 - 若 root 给合成模型窗口：真实 Pi 已在途且受控释放一个待覆盖文件的写入，在记录时刻输入新 dirty 编辑，看到门控前读取磁盘未变；选“让 durio 先写”后核对新磁盘内容与保留的 dirty 模型。只在观测证实门控时还没有该草稿时算作原生 pre-debounce 回归；单次体验若未命中该时序，明确为有限观察。停止所有已登记合成工作，正常 quit 后禁用 marker；空环境 launcher 验证被拒。仅处理本轮确切拥有的对象。
 
 以上是历史 q1 方案和未启动候选，保留其所有输入和构建对照。真实原生操作改用 [q2 入口](native-q2/OBSERVE.md)：`/private/tmp/d51q2/Durio51ReviewQ2.app`，`app.durio.t51q2`，对应最终产品 `51298c75…`。壳独立重命名 Host、平台和依赖该平台的 Supervisor library Cargo 包；仍在包内放普通产品 hook 已核对的 `durio-supervisor` 可执行文件。构建分 guard 与打包，任一步遇共享空间守卫就先保留已经完成的原件，后续只接续必要阶段。真实 GUI 仍须协调者在核对最终绑定后安排。
+
+实际结果见 [q2 原生观察](native-q2/OBSERVED.md)。复用通过的 guard 与实际 51 hook 监督器，未重新打包 q1。合成 TLS 仅配置信任本轮证书的客户端，未写系统信任设置。候选和回环夹具均已结束，marker 已恢复 disabled。

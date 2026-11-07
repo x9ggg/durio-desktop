@@ -153,3 +153,20 @@ q2 打包前的 fresh 空间 4100235264 字节小于 4 GiB，守卫在生成 `bu
 11:28:26 UTC，root fresh 核 free 4519825408 字节、无相应进程和 shared/q1/q2 句柄后，将[唯一持续 Rust 窗口](review-7dfd-20261107/rust-window-67-final-20261107.json)交给 67：最终组合的覆盖、窄变异和普通 hook。本轮 67 已静态快进到 `51298c75` 后重放自己的 15 产品路径，无冲突，组合 tree `d424d26a4c988ca6fcbcd47e21d8a9c92d0def15`；51 M38／协议／写入模块字节保持。51 现只保留 q2 静态接续，70 亦不使用 Rust；67 释放后优先续 q2 打包。
 
 已验证的 51 产品可由 fresh merger 先作本地代码整合，但 51／73 保持 open；原生补验、受影响独立复审与技术关闭不能提前记成完成。
+
+## 当前执行：51 原生已交付、70 最终窗口、57／61 回归准备
+
+51／73 产品与阶段证据已整合为 `0f0e1d95`；67／68 来源 `f6508c1a`（产品 `3febaaad`）由另一 fresh merger 整合为 `7b25a64c`。67 最终组合实际 LLVM 85 项、完整 hook 的 Rust 1033 项通过／25 ignored，前端404／Gateway48／脚本130；desktop与Supervisor的真实平台库链接明确绑定。旧 Node 定向记录有9个输入后来改变，保留为历史，最终完整hook确实再次执行相应断言。两组仍 open，等待受影响独立复审。
+
+51 的 q2 已在固定产品 `51298c75` 上完成四轮真实原生操作，纯档案来源最终为 `ebe207944ab075fb8be3731b085fbb9e61225325`（包含 GUI 提交 `ce91fb9d`），尚待本次档案 merger。root [最终包核对](review-7dfd-20261107/root-51-q2-built-audit.json)核对源码、壳、运行时、App及普通51 Supervisor的原始别名；[原生机器记录核对](review-7dfd-20261107/root-51-q2-native-audit.json)另核17份SQL／控制器／AX原件。
+
+- 退出 Review 选“不保存”后，原持久行和修订仍在。Cancel 后同内容重存为新修订，原“整行完全一致”断言过强，首次失败保留。精确自有 App SIGKILL 后同库重开恢复内容；正常确认退出才清除草稿，后续真实 UI 报正常退出。取消到强退约32秒，不称为原生400ms命中。
+- 合成 HTTPS／真实 Pi 写入轮，在同次只读事务中看到待选 hostWrite、空目标草稿和旧磁盘；门控登记比首草稿修订早202ms。两条实际 writeFirst 决议之后真实 write exit0，磁盘成为Agent内容，Monaco仍保留`z`并标外部变化。没有保存实时模型token，不能把二次门控原因从saved_at推断出来。
+- 首合成TLS因缺AKI在App启动前被严格校验拒绝，修夹具SKI/AKI后才成功；90秒观察器先于第二次人为选择超时，最终写入来自后段独立事务和AX，原exit1保留。四轮App和两只合成服务均wait/reap，已观察子进程消失，marker禁用且无模型端口，空环境launcher拒绝64。
+- 八张原始CUA JPEG保留在实际操作记录；Git档案含字节SHA／时间索引与AX原始行摘录，root未独立查看原始像素。不用未记载API或重拍代替旧画面。本证据限定缓冲／退出修复，不覆盖后来整棵INT、Tier A或真实Provider/Keychain/签名/TCC。
+
+q2 后的已授权维护只回收本轮已链接临时对象并保留成品/profile/raw。最后32项为q2包16项及64旧owner-mutant16项，2855保护SHA与19751范围外元数据不变；首辅助字符串类型错误在任何unlink前，原件保留。原件位于51来源 `native-q2/reclaim-q2-and-owner-link-objects-2/`，维护后仍低于4GiB，没有直接启动下一构建。
+
+root 随后只在已完成且已整合的52／54旧工作树取消重复50归档的物化，各215个文件。先用Git check-rules确认范围，逐项核对Git blob与INT及原50两个实体副本，保存权限和完整前后记录。两棵树HEAD/index tree/clean不变，范围外12114／12716个tracked实体元数据不变，target和自身52／54交付未动。原始Git对象、INT与50实体均保留；可用sparse-checkout disable恢复。见[去重复记录](cache-sparse-duplicates-20261107-1/result.json)；卷free变化不当作净回收量。
+
+12:52:24 UTC，root fresh核free 4629299200字节、无shared/q2句柄和相关进程后，将[唯一持续Rust窗口](review-7dfd-20261107/rust-window-70-final-20261107.json)交给70，完成M39组合、真实发送/重试/redirect/升级、链接绑定、质量和普通hook。无新的原生窗口。57／61的fresh执行者在 `codex/p1-review-fix57-dispatch`、从 `b1943e47` 只准备测试；生产原字节，私有依赖尚未物化。五个实际RED计划覆盖明确/继承的临时批准、首文件写入、等待后Workspace根替换及Node同路径替换后重新登记；已确认真实Start同一最终锁同步enqueue。70之后再按资源窗口取得RED并实施，不用静态推断替代实际失败。

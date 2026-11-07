@@ -1,0 +1,35 @@
+{
+  "childImagesAfter": {
+    "88097": null
+  },
+  "data": {
+    "at": 1794053753455385000,
+    "drafts": [
+      [
+        "01a1b5ee-4335-707e-a933-cf0fa46032d8",
+        "/private/tmp/d51q2/workspace/draft.txt",
+        "Q2-DRAFT-A-261107",
+        1794053721323
+      ]
+    ],
+    "marker": "83816",
+    "proof": null,
+    "workspace": {
+      "draft.txt": "native51 disk baseline\n",
+      "durio-marker.txt": "native51 agent disk baseline\n"
+    }
+  },
+  "exitAt": 1794053753453505000,
+  "kill": true,
+  "launcherRefusal": 64,
+  "observedReady": true,
+  "originalImageAfter": null,
+  "pid": 83816,
+  "seenChildren": {
+    "88097": {
+      "image": "/private/tmp/d51q2/source/apps/desktop/sidecars/node/bin/node",
+      "started": "Sat Nov  7 20:10:40 2026"
+    }
+  },
+  "status": -9
+}

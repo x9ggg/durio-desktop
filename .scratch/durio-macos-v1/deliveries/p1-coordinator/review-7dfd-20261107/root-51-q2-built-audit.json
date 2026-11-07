@@ -1,0 +1,40 @@
+{
+  "at": "2026-11-07T12:09:53.646640+00:00",
+  "kind": "read-only concrete bundle audit before first native launch",
+  "productHead": "51298c75e1afb4eb438a7e4a5754d8d4554f68b9",
+  "productTree": "2c09455553cb1815cc11898178d300034728fb77",
+  "source": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2",
+  "bundle": "/private/tmp/d51q2/Durio51ReviewQ2.app",
+  "identifier": "app.durio.t51q2",
+  "executable": "durio-desktop-native51q2",
+  "builtBindingSha256": "a0a3d6bdc8714bf2e10246269f6c5fc89df8c4be175821cc344d1d8874649885",
+  "bundleFilesVerified": {
+    "Contents/Info.plist": "f88741ba241aa47bc0059926cc53ab6120f9158899e528e26e4587b53e173692",
+    "Contents/MacOS/durio-desktop-native51q2": "4a334ba21b5d8040a5703f28c199298be4db4c932ce5a592e8c66a34c9ba9075",
+    "Contents/MacOS/durio-supervisor": "55f9d5686a07df83d6850a32abf7075b047b371b5db11a98267c3cb474bb91c8",
+    "Contents/Resources/icon.icns": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1"
+  },
+  "sourceFilesVerified": 328,
+  "overlayCount": 9,
+  "frontendAssetsVerified": 98,
+  "workerOrigin": {
+    "ordinaryHookArtifactPath": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor",
+    "ordinaryHookBinding": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix51-buffers/Durio-desktop/.scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/late-write-boundary-1/normal-hook-3/binding.json",
+    "ordinaryHookBindingSha256": "843d54e50d5100b9341ccabd6123424fa9aff4be49a257ca094c9e1dfc301467",
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_supervisor-95be9194dfcfffcc",
+    "productHead": "51298c75e1afb4eb438a7e4a5754d8d4554f68b9",
+    "productTree": "2c09455553cb1815cc11898178d300034728fb77",
+    "sha256": "55f9d5686a07df83d6850a32abf7075b047b371b5db11a98267c3cb474bb91c8"
+  },
+  "rawBuildFilesVerified": 7,
+  "noSignObservedInArgv": true,
+  "markerEnabled": false,
+  "modelTlsPort": null,
+  "processes": [],
+  "scopeNext": "controlled existing q2 controller; first no-model cancel-crash, recover-finish, clean-reopen; model fixture reviewed separately",
+  "limits": [
+    "No native observation has happened yet",
+    "No stable signing, real Provider, real Keychain, TCC or default application data acceptance",
+    "This candidate remains product51298, not the entire later integration tree"
+  ]
+}

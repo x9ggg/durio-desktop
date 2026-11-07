@@ -1,0 +1,5 @@
+{"line":"[supervisor] Run self-check-01a1b5eb-0303-76de-90d2-8f842866378e 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令","pid":88098,"stream":"stderr","ts":1794053440357}
+{"line":"[supervisor] Run self-check-01a1b5f0-75b9-708d-bace-214b024bd3f0 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令","pid":98553,"stream":"stderr","ts":1794053797417}
+{"line":"[supervisor] Run self-check-01a1b5f1-aeff-7042-b5ac-a717ab13c1e2 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令","pid":91842,"stream":"stderr","ts":1794053877596}
+{"line":"[supervisor] Run self-check-01a1b5f3-6612-7794-800a-1af00363279f 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令","pid":23457,"stream":"stderr","ts":1794053990000}
+{"line":"[supervisor] Run 01a1b5f4-6f8a-751e-a8ec-29b986d37aa6 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令","pid":19162,"stream":"stderr","ts":1794054221583}

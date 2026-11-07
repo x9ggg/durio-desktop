@@ -1,0 +1,136 @@
+{
+  "preflight": {
+    "intHead": "1c36db9744d64046cbc5f288067a0023b6c3d668",
+    "intTree": "38d4721ba47cc625a237f1bde98abc983db09b42",
+    "intProduct": "3febaaadfcb3d71f1766295cd732d5d9be2c9945",
+    "source": "ebe207944ab075fb8be3731b085fbb9e61225325",
+    "sourceTree": "f6a295c9276bdfa192fca90475749cf6aecb3b77",
+    "q2Product": "51298c75e1afb4eb438a7e4a5754d8d4554f68b9",
+    "guiCommit": "ce91fb9df4a7ff2b2ff1faa23a9d80fa28ffb3c4",
+    "mergeBase": "6c3bd019522f6b64e64889137ddebb6c0aa8d4ce",
+    "incomingPaths": 140,
+    "guiPaths": 128,
+    "maintenancePaths": 13,
+    "productPaths": 374,
+    "acceptance": {
+      "rows": 18,
+      "sha256": "1f27f8b898a2fdcfd023b07a27f6b41d4291fbc926cbfd293050675a69128c6f"
+    }
+  },
+  "archiveMergeCommit": "291ec8cf55d6f26df4fac667d651ecffe51a7086",
+  "mergeReadback": {
+    "time": "2026-11-07T13:05:13.499635+00:00",
+    "stagedTree": "dde38bd10b0b20d4f9a0ed8b19be0a009cede324",
+    "productPaths": 374,
+    "archive": {
+      "paths": 140,
+      "fileModes": {
+        "0644": 117,
+        "0600": 23
+      },
+      "directories": 11,
+      "directoryModes": {
+        "0755": 10,
+        "0700": 1
+      },
+      "restoredFileModes": 117,
+      "restoredDirectoryModes": 9,
+      "sourceFileAndDirectoryMetadataUnchanged": true,
+      "sha256OfOrderedSourceManifest": "79f137838b02da75b3cd92915a3cd711cd336b7190be77c07bc5b47c1c48786c"
+    },
+    "bound": {
+      "rootCoreHashes": 17,
+      "releaseRawHashBindings": 80,
+      "screenshotIndexEntries": 8,
+      "appWaits": [
+        -9,
+        0,
+        0,
+        0
+      ],
+      "fakeWaits": [
+        0,
+        0
+      ],
+      "disabledLauncher": 64
+    },
+    "acceptance": {
+      "rows": 18,
+      "sha256": "1f27f8b898a2fdcfd023b07a27f6b41d4291fbc926cbfd293050675a69128c6f"
+    }
+  },
+  "nonDefaultSourceModes": {
+    "files": {
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/controller.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/data.before.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/disabled-launch.stderr.txt": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/exit.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/gateway.log": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/host.log": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/marker.after.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/marker.before.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/ready.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/stderr.txt": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/stdout.txt": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write/supervisor.log": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model-2/certificate.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model-2/exit.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model-2/listeners.txt": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model-2/ready.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model-2/upstream.ready.txt": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model-2/upstream.stderr.txt": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model/certificate.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model/exit.json": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model/listeners.txt": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model/upstream.ready.txt": "0600",
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/synthetic-model/upstream.stderr.txt": "0600"
+    },
+    "directories": {
+      ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/observed-model-write": "0700"
+    }
+  },
+  "checks": {
+    "archiveHook": {
+      "status": "SKIP",
+      "documents": {
+        "status": "SKIP",
+        "checked": [],
+        "failed": [],
+        "excluded": [
+          ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/LOG.md",
+          ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/NATIVE-PLAN.md",
+          ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/RESULT.md",
+          ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/OBSERVE.md",
+          ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/OBSERVED.md"
+        ]
+      },
+      "checks": "no maintained content to check"
+    },
+    "rawWhitespaceCheck": {
+      "exitCode": 2,
+      "originalWarning": ".scratch/durio-macos-v1/deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/build-bundle-2/bundle.stderr.txt:33: new blank line at EOF.",
+      "allOtherPathsExitCode": 0
+    },
+    "maintainedDocuments": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/51-buffer-and-external-changes.md",
+        ".scratch/durio-macos-v1/issues/73-window-and-quit.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/README.md",
+        ".scratch/durio-macos-v1/integrations/51-review-buffers-2026-11-07/README.md"
+      ]
+    },
+    "runtime": {
+      "nodeSha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+      "prettierVersion": "3.9.10",
+      "clonedPackageFiles": 57,
+      "method": "APFS clonefile; no fallback, no pnpm install"
+    }
+  },
+  "scope": "Read-only comparison of the frozen evidence, not another build or native run; screenshot index checked without viewing JPEGs. Source maintenance free bytes are historical."
+}

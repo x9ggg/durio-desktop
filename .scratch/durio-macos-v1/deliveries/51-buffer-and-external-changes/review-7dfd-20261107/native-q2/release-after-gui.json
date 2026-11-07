@@ -1,0 +1,145 @@
+{
+  "atNs": 1794054336576774000,
+  "appSha256": "4a334ba21b5d8040a5703f28c199298be4db4c932ce5a592e8c66a34c9ba9075",
+  "builtBindingSha256": "a0a3d6bdc8714bf2e10246269f6c5fc89df8c4be175821cc344d1d8874649885",
+  "rounds": {
+    "cancel-crash": {
+      "pid": 83816,
+      "wait": -9,
+      "guardRefusal": 64,
+      "raw": {
+        "after-cancel.json": "228c33d3e7b5091b8d74d46e31ca47ac1e1320aa98a3cfb01e18958cc87a7814",
+        "before-signal.json": "9df77f770136caf7448f47aee4f1bf8eaa15704345766ec40b15e0e6ef5c503b",
+        "controller.json": "f4b99976d5fbfcdea9b65bd782524405e5f2491dbe24892242db96b48e6651f1",
+        "data.before.json": "6b1c2cc233e4d5f8d530a644ef05ab4ea244603abeb065cb52258330047f9d9c",
+        "disabled-launch.stderr.txt": "ff3b8b1112868f40c112b02073fd0e8046de02f8320572c9227954e820a48027",
+        "durable.json": "ca7ec9694a567b29df1b4dcc13aa6347b694fb7969923918625b93fc8bbd368e",
+        "exit.json": "c740e51aa6145ffcafad977f263bef23fcb36640743480739d5b4ce00960f6d1",
+        "gateway.log": "164277d8f648ee284708cc746a54a68b14810732b298322659446968ee73d043",
+        "host.log": "63eb9d6a0acaf3b3f78de57a12a3ec18953ee780b55094dc27a88e2f1be52159",
+        "marker.after.json": "1df875b63b9831f9d734c68a9bdd24a0e1c7c5b857019a687acd77350870c86c",
+        "marker.before.json": "1df875b63b9831f9d734c68a9bdd24a0e1c7c5b857019a687acd77350870c86c",
+        "ready.json": "19523be9a81732550b839c2ac63b01cde475e8819c052aea0670dc148c18bd7a",
+        "request-kill.json": "4fb09a16cfd69cec08d676f53aad306a01e3a4e544782a23aa1aa96af2179fc6",
+        "review-discard.json": "5123d4cce492a6c02682b77c83d360dd66daea1a048f31f3e8b91e866df11f56",
+        "startup.json": "970c5dfdea31e062d6efc70748f0bdee0fe1c7ce9a963a0977d75c1b4471607e",
+        "stderr.txt": "9f424f4fcf4be14ab1d4cbe98a1fef965b448521718d6d681a647a7e6c86c5ad",
+        "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "supervisor.log": "834a671a200d3d15c973699c565003c3c0261a05e72cd1e96fe9e3ff6f7983cc"
+      }
+    },
+    "recover-finish": {
+      "pid": 98105,
+      "wait": 0,
+      "guardRefusal": 64,
+      "raw": {
+        "before-finish.json": "bb61201b93e633b059aba83e5d55c4ef1588703b60dbbd2d7c01c13ea75205a4",
+        "controller.json": "ccc1d2525bed4cb4f7a7ef97fa3cfa8276a9f417db7731e1e76aa5a6564fd2b8",
+        "data.before.json": "cd1fa20f452376651320a0c62dc5998add27d38dc2b2c67723fd4c13c8e5060c",
+        "disabled-launch.stderr.txt": "ff3b8b1112868f40c112b02073fd0e8046de02f8320572c9227954e820a48027",
+        "exit.json": "3b9a9e8b762ea6c7e41bf93de0fb3a330fb29dd76ef7b15cab6329be933ca242",
+        "gateway.log": "e67cf548a03cf61c60b98b68247d4b00f0a89c594b01bcd2af2a82b6bdcd3ffe",
+        "host.log": "bfdd918dd45b80be3d917a06259c41f5ba1be218c3ea390ec72454397d663fa6",
+        "marker.after.json": "1df875b63b9831f9d734c68a9bdd24a0e1c7c5b857019a687acd77350870c86c",
+        "marker.before.json": "1df875b63b9831f9d734c68a9bdd24a0e1c7c5b857019a687acd77350870c86c",
+        "ready.json": "f4b5026b1bb116e00e44ffa69cf0a483c3b0eda24f3d1ddccc7cf9e11c4f096b",
+        "recovered.json": "d99dbd63dc7cffa47f7ce30d7e693b87b2d16a852965134442f3c4ef538c8744",
+        "startup.json": "83a3075d97c16fc672e1c3332878fa8bd6dfca317f421590ea13fd593da79b6e",
+        "stderr.txt": "2d3f65c9519b241d3f096e569911842bd9cba2c55f900d751e7063875afd4aa2",
+        "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "supervisor.log": "688e025365664f730ad8ae72ed64acbfcf3a0c2f7bb3ab6ef359a7127e8c572e"
+      }
+    },
+    "clean-reopen": {
+      "pid": 91389,
+      "wait": 0,
+      "guardRefusal": 64,
+      "raw": {
+        "controller.json": "bccf1e94351f9be5a5768ff31814933b4db7ee096ea9e0e8d7f77bee1ba131ee",
+        "data.before.json": "b859e30063b5e4465b5b562eb1194e39f1099ba5c45362d692a458fdc76adcc4",
+        "disabled-launch.stderr.txt": "ff3b8b1112868f40c112b02073fd0e8046de02f8320572c9227954e820a48027",
+        "exit.json": "8207f28b559a2e63b0edf4624777b662c64639fb7373681482f90c0b40042d9c",
+        "gateway.log": "88a8a852f6eb8f088c95743bd4f495b0332f315d3c22f99bcc408b95c320a3e0",
+        "host.log": "6f021ae49bf4b152ca5cd9abe523dafc87e02d54e1ac9a69b9acbed415981eaf",
+        "marker.after.json": "1df875b63b9831f9d734c68a9bdd24a0e1c7c5b857019a687acd77350870c86c",
+        "marker.before.json": "1df875b63b9831f9d734c68a9bdd24a0e1c7c5b857019a687acd77350870c86c",
+        "ready.json": "db3f959a09475fcc56b37a09c83fcdc5d3f030e7e3fb053509fe17cb25666e2c",
+        "startup.json": "8688432ae4c1012596986434c281a3eace76100cafc1dcefede77c200ba994d2",
+        "stderr.txt": "dc12ad38200ea8569f651451de6c5a506d9ca50647fe3fca3295c57930f773f4",
+        "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "supervisor.log": "a53cf58552df5bc6d9705074e3917996335eb26962e9bd060b42237ca0f3fd96"
+      }
+    },
+    "model-write": {
+      "pid": 22994,
+      "wait": 0,
+      "guardRefusal": 64,
+      "raw": {
+        "after-write.json": "871cf1d04befbfba1371e6546278b028ff51e9f77b70c0a2be9e1e88da33ede2",
+        "before-finish.json": "ff41280069a25fc7266bf56576e9f5a65adcb62c3079b99fc05817396a6e2556",
+        "controller.json": "14c32f7c51a16d11bb5b63d37345696da4c7470fd732022e5b55159e56f0ece8",
+        "data.before.json": "7c80ca9773a307753ce0291c3d847840ab023ec138701f31f64debfb58b3fa2e",
+        "disabled-launch.stderr.txt": "ff3b8b1112868f40c112b02073fd0e8046de02f8320572c9227954e820a48027",
+        "exit.json": "7e2986839e64f35a7d91b1484a068730eb39f048262950a33c54ee86c4fcc4cd",
+        "gate.json": "ce58d382cfacb1c5abb8d154d902f45769bec3e385044defd682c72af3e0efbb",
+        "gateway.log": "0811ac380852f9e893a022fe70775c304c3ef7bab6e3a872223b44de93df7dd5",
+        "host.log": "7ac3ddcea54e7240426ec02f07e35685661d15db228c8b3ed0a334a1f5858a7e",
+        "marker.after.json": "bda2be41b7c20089cab1b46c468a82cebead40166e1f33ec985f72cd083ccde6",
+        "marker.before.json": "bda2be41b7c20089cab1b46c468a82cebead40166e1f33ec985f72cd083ccde6",
+        "ready.json": "bb4d06acd9b3f0f1fa4cb2faf0ac70db04b3490d92a01bf46c7b0cd51c58f309",
+        "startup.json": "64bac8a87fe4aba1dc57007d9626b880226c52cc1fa82f2f13d511dc160f1ae2",
+        "stderr.txt": "3d44967991159a8af62f651cae6962bf4a0588b9b960ad67def72a84d99fe282",
+        "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "supervisor.log": "43d236c6cba3398c85f135e1f50aceddb7e884fae72986c600ae87dcefea24c1"
+      }
+    }
+  },
+  "fakeExit": {
+    "fixtureDrainError": null,
+    "imageAfter": null,
+    "markerEnabled": false,
+    "pid": 22498,
+    "started": "Sat Nov  7 20:19:49 2026",
+    "status": 0
+  },
+  "firstFakeExit": {
+    "fixtureDrainError": null,
+    "imageAfter": null,
+    "markerEnabled": false,
+    "pid": 64608,
+    "started": "Sat Nov  7 20:18:59 2026",
+    "status": 0
+  },
+  "disabledLauncher": 64,
+  "markerEnabled": false,
+  "modelPortPresent": false,
+  "freeBytes": 4042010624,
+  "resourceScope": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+    "/private/tmp/d51n.u3wuuwje",
+    "/private/tmp/d51q2",
+    "/private/tmp/d51q1"
+  ],
+  "targetHandles": [],
+  "ownedProcessesRemaining": [],
+  "syntheticFinalRaw": {
+    "certificate.json": "2cc3e63608373e1726a94f105a038cccb9a8c68f1462407a72fbdf45bee5f612",
+    "exit.json": "70e0c9c4f81db956019f174811d862dd6902e5d3d88a2c0ccfc264609dc3f9f8",
+    "final.json": "ccd33a55fa6550d696bc1ff9f15a2e7e748637c4ac88244e329e855dff927058",
+    "gate-timeline.jsonl": "b874039797309c1816886ba7575259f11bade3e8a3dc8d425f087904145e6673",
+    "held.json": "16d2c5a5206d0b8aa91290230afba3328b4208a4b064ce9ad9d66123b2407b45",
+    "listeners.txt": "e90dec3735f83cfa667723fdd7c76ec8b49740143bc9027a6cbed252e8f20a5d",
+    "observe.exit.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "observe.stderr.txt": "2e25116abb77e91905afe1be2ec24b4b7fd7dbc810d0f7b8228b9b03d1c2b16b",
+    "observe.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "planned-release-ms.txt": "b680ae721ec014bafe75704d0972e2eb7f9246c56d0490d169aa2ef975d99e60",
+    "post-write-readback.json": "b668add4869dffd9ff3545bb096da93823561f9584f056cf7e0f1b2378f9666e",
+    "ready.json": "2e65c397229ca0359993f8bad81921318f0de1c2223f66bf43ca57724aa5f2f5",
+    "release.exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "release.json": "a49cdae135d0067c1c4576338ed5ec7b3eb439628485b0b96b0021c119f97235",
+    "release.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "release.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "upstream.ready.txt": "ef3d143f1f4c317bdd21cbc49cc68d25a1d3302151a664049cd3f74c2e381247",
+    "upstream.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

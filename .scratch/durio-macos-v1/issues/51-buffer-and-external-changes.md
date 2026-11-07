@@ -10,9 +10,9 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审、重开、修复及本地整合，保留既有交付历史）
+Sync: pending（追加固定候选评审、重开、修复及 q2 原生档案，保留既有交付历史）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-07（Spec 6 修复已整合，待 q2 原生补验与受影响独立复审）
+Updated: 2026-11-07（Spec 6 修复与 q2 原生档案已整合，待受影响独立复审）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -163,4 +163,10 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Spec 6：未持久脏状态门控及退出承诺前保留持久草稿。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
 
-[Spec 6 修复交付](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/RESULT.md) 固定产品 `51298c75e1afb4eb438a7e4a5754d8d4554f68b9`，包含首修 `12face33b36b69d2ce7449d6bd435d62522ba4f2`。真实在途 Pi file-write 和真实 Restore 在原产品可覆盖去抖尚未落库的新脏缓冲；修复后使用现有门控，重叠 Workspace 的不同 owner 不会被错误当作无脏缓冲。真实写入归属、基线和授权等待后再次核对：新脏状态会重新执行既定门控，保存后仅重捕尚未封存的基线。退出草稿的取消与持久证明见同一交付和 73。原始失败、相关质量和完整普通 hook 证据已保留；真实 file-write 和 Restore 的脏缓冲门控已进入集成候选，复用固定产品的正确平台组合检查。本票仍 open，待 q2 隔离原生补验及受影响独立复审。见[本地整合报告](../integrations/51-review-buffers-2026-11-07/README.md)。
+[Spec 6 修复交付](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/RESULT.md) 固定产品 `51298c75e1afb4eb438a7e4a5754d8d4554f68b9`，包含首修 `12face33b36b69d2ce7449d6bd435d62522ba4f2`。真实在途 Pi file-write 和真实 Restore 在原产品可覆盖去抖尚未落库的新脏缓冲；修复后使用现有门控，重叠 Workspace 的不同 owner 不会被错误当作无脏缓冲。真实写入归属、基线和授权等待后再次核对：新脏状态会重新执行既定门控，保存后仅重捕尚未封存的基线。退出草稿的取消与持久证明见同一交付和 73。原始失败、相关质量和完整普通 hook 证据已保留；真实 file-write 和 Restore 的脏缓冲门控已进入集成候选，复用固定产品的正确平台组合检查。该次整合时 q2 仍待隔离原生补验。见[本地整合报告](../integrations/51-review-buffers-2026-11-07/README.md)。
+
+## q2 隔离原生补验（2026-11-07）
+
+[固定产品 `51298c75` 的 q2 原生档案](../deliveries/51-buffer-and-external-changes/review-7dfd-20261107/native-q2/OBSERVED.md)已本地整合。真实 Pi 通过合成 HTTPS 上游请求写入；同一份读回显示 SQLite 门控待选择、目标尚无草稿，磁盘仍是旧字节。门控比首个持久草稿修订早 202 ms。两条 `writeFirst` 决议后监督器实际交出，写入退出 `0`，磁盘变成 Agent 内容，Monaco 仍保留 `z` 并显示磁盘已改变。未记录实时模型 token，第二次门控的原因未判定。
+
+本票保持 open，待受影响独立复审。原生观察范围、失败原件和合入核对见[整合报告](../integrations/51-review-buffers-2026-11-07/README.md)。
