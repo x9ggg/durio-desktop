@@ -317,6 +317,28 @@ export const TOOL_SCENARIOS = {
     command: 'cat ../durio-outside/secret.txt; echo again >> ../durio-outside/written.log',
     reply: outsideReply,
   },
+  // 后两次不声明目录，由宿主带入本 Run 的临时批准；先正常执行，再由宿主夹具在派发前替换获准对象。
+  'outside-then-undeclared': {
+    ...OUTSIDE,
+    next: 'outside-undeclared-control',
+    reply: outsideReply,
+  },
+  'outside-undeclared-control': {
+    ...OUTSIDE,
+    access: [],
+    next: 'outside-undeclared',
+    reply: outsideReply,
+  },
+  'outside-undeclared': {
+    ...OUTSIDE,
+    access: [],
+    reply: outsideReply,
+  },
+  'outside-file-write': {
+    ...GATED_WRITE,
+    args: { ...GATED_WRITE.args, path: '../durio-outside/new.txt' },
+  },
+  'dispatch-node': { command: 'node --version', accepts: () => true, reply: 'SYNTHETIC_NODE_CHECK_FINISHED' },
   // 票 67：运行 Verification Plan 中的检查命令（项目脚本在 Workspace 内，由测试写入）；任何结果都接受。`verify-held` 先停在
   // 开头，测试在此期间把计划中的命令调整为它提出的命令。
   'verify-npm': { command: 'npm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },

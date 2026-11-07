@@ -16,8 +16,8 @@
 //! - 写入者收束（票 62，[`HeldBatch`]）：最后一个在途命令有结局之后，先捕获并记下批次结果，再释放写入归属。
 //! - 越界访问（票 57，[`RunManager::approve_access`]）：命令声明的资源超出本 Run 的有效授权（默认范围、本 Run 的批准、
 //!   重验通过的 Workspace 规则）时，登记审批并等用户答复；只有批准了仍在等待的那个操作才继续。拒绝、超时、Provider
-//!   取消、Run 停止或结束都不交出它。答复与停止都在派发锁内生效，派发时再核对一次；执行前声明的资源须仍是批准时的
-//!   同一对象并在最终授权内。
+//!   取消、Run 停止或结束都不交出它。最终派发时在同一把锁内重验生命周期、登记的 Workspace 和工具链，以及这次声明
+//!   或随授权带入的临时批准对象。
 //! - 暂停与明确继续（票 58，[`pause`]）：暂停受理后不再开启新步骤（不交出命令、不交还结果），在途的模型调用或命令到达
 //!   可继续边界才显示已暂停；暂停期间的批准只更新审批，继续须用户明确操作并重新核对。
 //! - 交还 Provider 的只有完整输出的 Blob 引用；Gateway 凭本 Run 的读取 token 经读取短连接取回字节
@@ -82,6 +82,7 @@ use crate::supervisor::{
 use crate::toolchain::Toolchain;
 use crate::turn_context;
 use crate::verification;
+use crate::workspace_files::RegisteredRoot;
 use crate::write_lease::{WriteCoordinator, WriteLease, WriteScope};
 
 /// 等待中继记下提出该工具调用的响应的上限。
@@ -613,13 +614,15 @@ enum Undispatched {
 /// 已登记、可以执行的 ToolCall。
 struct ReadyTool {
     tool_call_id: String,
-    workspace_root: String,
+    workspace_root: RegisteredRoot,
     redactor: Redactor,
     supervisor: Arc<Supervisor>,
     /// 宿主为该命令构造的环境与有效授权。
     authorized: Authorized,
-    /// 与实际授权来自同一次工具链核对。
-    tools: Vec<ToolCandidate>,
+    /// 与实际授权、Verification 证据来自同一次工具链核对。
+    toolchain: CheckedToolchain,
+    /// 声明的对象及随这份授权带入的临时批准对象，含未重新声明的资源。
+    resources: Vec<Resource>,
     /// 其中默认范围之外的部分及来源。
     access: Vec<GrantedAccess>,
     /// 命令执行期间持有本 Run 的写入归属；收束未确认时一直持有到核对为止。
@@ -639,6 +642,22 @@ impl ReadyTool {
             redactor: &self.redactor,
         }
     }
+
+    fn check_resources(&self) -> Result<(), String> {
+        drop(self.workspace_root.open().map_err(|why| why.to_string())?);
+        let root = std::path::Path::new(&self.workspace_root.path);
+        if let Some(changed) = self
+            .resources
+            .iter()
+            .find(|r| !approvals::still_same(r, root))
+        {
+            return Err(format!(
+                "资源 {} 已变化",
+                self.redactor.redact(&changed.requested)
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// 收束未确认的一条命令：所属 Run、ToolCall、可核对的进程组（身份不明时为 None），以及是否已强制终止过。
@@ -652,13 +671,20 @@ struct Unsettled {
 /// 准备中的 ToolCall 所属 Run 的范围：形成授权与核对资源所需。
 struct RunScope {
     workspace_id: String,
-    workspace_root: String,
+    workspace_root: RegisteredRoot,
+}
+
+#[derive(PartialEq, Eq)]
+struct CheckedToolchain {
+    basis: ExecutionBasis,
+    tools: Vec<ToolCandidate>,
 }
 
 /// 此刻的有效授权：命令的环境与授权，以及其中默认范围之外的部分及来源。
 struct Effective {
     authorized: Authorized,
     access: Vec<GrantedAccess>,
+    approved: Vec<Resource>,
 }
 
 impl RunManager {
@@ -2101,7 +2127,7 @@ impl RunManager {
             .ok_or_else(|| failed("Run 不在执行中，命令未执行"))?;
         let scope = RunScope {
             workspace_id: run.workspace_id.clone(),
-            workspace_root: run.workspace_root.clone(),
+            workspace_root: run.write_scope.registered_root(),
         };
         Ok((
             scope,
@@ -2168,7 +2194,7 @@ impl RunManager {
                 Waited::Halted(why) => failed(&why),
                 Waited::Unrecorded(detail) => self.refuse_for_gap(&request.run_id, &detail),
             })?;
-        self.register_tool(request, &scope.workspace_root, redactor, &proposed_by)
+        self.register_tool(request, &scope.workspace_root.path, redactor, &proposed_by)
     }
 
     /// 交出前按此刻的有效授权核对（[`Self::authorize_tool`]），得到可以交出的 ToolCall。
@@ -2204,7 +2230,7 @@ impl RunManager {
         } = prepared;
         let slot = prepared.supervisor.clone();
         let run_id = &key.0;
-        let (basis, tools) = self.execution_toolchain().map_err(|why| {
+        let toolchain = self.execution_toolchain().map_err(|why| {
             self.not_started(key, tool_call_id, redactor, format!("{why}，命令未执行"))
         })?;
         // 等监督器握手期间停止、取消或缺口也立即生效：不等握手完成或超时。两者同时可见时以停止为准（先核对它）：
@@ -2225,14 +2251,15 @@ impl RunManager {
         let Effective {
             mut authorized,
             access,
+            approved,
         } = self
-            .effective(run_id, scope, &basis)
+            .effective(run_id, scope, &toolchain.basis)
             .map_err(|e| self.refuse_for_gap(run_id, &e))?;
         // 记下这份授权依赖的来源：此后的撤销在派发锁内据此拦下它（[`Self::halted`]）。
         if let Some(tool) = unpoisoned(&self.gate.tools).get_mut(key) {
             tool.sources = access.iter().map(|a| source_key(&a.source)).collect();
         }
-        let root = std::path::Path::new(&scope.workspace_root);
+        let root = std::path::Path::new(&scope.workspace_root.path);
         if let Some(changed) = declared.iter().find(|resource| {
             !approvals::still_same(resource, root)
                 || !approvals::covered(&authorized.grant, resource)
@@ -2260,7 +2287,8 @@ impl RunManager {
             redactor: redactor.clone(),
             supervisor,
             authorized,
-            tools,
+            toolchain,
+            resources: declared.iter().cloned().chain(approved).collect(),
             access,
             write: prepared.write.clone(),
         })
@@ -2276,7 +2304,7 @@ impl RunManager {
     ) -> Result<Effective, String> {
         let mut authorized = self
             .supervisors
-            .authorize(run_id, &scope.workspace_root, basis);
+            .authorize(run_id, &scope.workspace_root.path, basis);
         let (approved, (rule_version, rules)) = {
             let store = self.store()?;
             let read = || -> rusqlite::Result<_> {
@@ -2287,8 +2315,8 @@ impl RunManager {
             };
             read().map_err(|e| format!("读取有效授权失败：{e}"))?
         };
-        let root = std::path::Path::new(&scope.workspace_root);
-        let mut access = approved_access(approved, root);
+        let root = std::path::Path::new(&scope.workspace_root.path);
+        let (approved, mut access) = approved_access(approved, root);
         let denied = authorized.grant.denied.clone();
         for rule in rules
             .into_iter()
@@ -2303,7 +2331,11 @@ impl RunManager {
         for extra in &access {
             approvals::extend(&mut authorized.grant, &extra.path, extra.action);
         }
-        Ok(Effective { authorized, access })
+        Ok(Effective {
+            authorized,
+            access,
+            approved,
+        })
     }
 
     /// 命令声明了默认范围之外的资源（票 57）：解析为实际资源（与禁区重叠或无法核对的不执行），超出此刻有效授权的
@@ -2326,7 +2358,7 @@ impl RunManager {
         let Effective { authorized, .. } = self
             .effective(&request.run_id, scope, &basis)
             .map_err(|e| self.not_started_for_gap(&key, tool_call_id, redactor, &e))?;
-        let root = std::path::Path::new(&scope.workspace_root);
+        let root = std::path::Path::new(&scope.workspace_root.path);
         let declared = self
             .declared(request, root, &authorized.grant.denied)
             .map_err(|why| refuse(files::unopenable(request, why)))?;
@@ -2468,10 +2500,10 @@ impl RunManager {
     /// 能否执行项目命令（票 55）：本次启动的隔离自检已通过，且登记的项目工具链此刻与登记一致。
     /// 返回构造环境与授权的依据；否则为不开始新 Run／不交出命令的原因。读文件系统与核心库。
     fn execution_basis(&self) -> Result<ExecutionBasis, String> {
-        self.execution_toolchain().map(|(basis, _)| basis)
+        self.execution_toolchain().map(|checked| checked.basis)
     }
 
-    fn execution_toolchain(&self) -> Result<(ExecutionBasis, Vec<ToolCandidate>), String> {
+    fn execution_toolchain(&self) -> Result<CheckedToolchain, String> {
         match self.supervisors.isolation() {
             IsolationCheck::Passed => {}
             IsolationCheck::Pending => return Err("隔离自检尚未完成".into()),
@@ -2479,7 +2511,8 @@ impl RunManager {
                 return Err(format!("隔离自检未通过（{detail}）"));
             }
         }
-        self.toolchain.checked_execution()
+        let (basis, tools) = self.toolchain.checked_execution()?;
+        Ok(CheckedToolchain { basis, tools })
     }
 
     /// 受管写入者共用的写入归属协调者（票 63 的恢复与 Run 的写入串行）。
@@ -2716,32 +2749,23 @@ impl RunManager {
             })
     }
 
-    /// 唯一的派发点：在同一把锁内核对生命周期并把命令排入执行监督器的控制通道。
-    /// 被拒绝时返回原因（命令未交出）。
+    /// 普通命令也只在通过最终核对后记录交出意图；记不下或拒绝时命令未交出。
     fn dispatch(
         &self,
         key: &ToolKey,
         ready: &ReadyTool,
         command: &str,
     ) -> Result<impl Future<Output = ExecOutcome> + use<>, Undispatched> {
-        let tool_call_id = &ready.tool_call_id;
-        // 票 72：交出之前记下交出，重开后据此区分「确定未执行」与「已交出、结局未知」；记不下时不交出。
-        self.store()
-            .and_then(|mut s| {
-                s.mark_tool_handed_over(tool_call_id, true)
-                    .map_err(|e| e.to_string())
-            })
-            .map_err(|e| {
-                Undispatched::Halted(format!("交出记录没能写入核心库，命令未执行：{e}"))
-            })?;
-        let dispatched = self.dispatch_after_record(key, ready, command, &mut || Ok(()));
-        // 暂停而没有交出：清除交出记录（继续之后重新交出时再记）。
-        if matches!(&dispatched, Err(Undispatched::Paused))
-            && let Ok(mut s) = self.store()
-        {
-            let _ = s.mark_tool_handed_over(tool_call_id, false);
-        }
-        dispatched.map(|outcome| outcome.expect("交出记录已完成"))
+        // 票 72：重开时据此区分「确定未执行」与「已交出、结局未知」。
+        self.dispatch_after_record(key, ready, command, &mut || {
+            self.store()
+                .and_then(|mut s| {
+                    s.mark_tool_handed_over(&ready.tool_call_id, true)
+                        .map_err(|e| e.to_string())
+                })
+                .map_err(|e| format!("交出记录没能写入核心库，命令未执行：{e}"))
+        })?
+        .map_err(Undispatched::Halted)
     }
 
     /// 只在真正交出时执行必要的短提交；错误交回锁外记录，不在持锁期间等待。
@@ -2754,13 +2778,13 @@ impl RunManager {
     ) -> Result<Result<impl Future<Output = ExecOutcome> + use<>, String>, Undispatched> {
         let supervisor = &ready.supervisor;
         let (started, process) = tokio::sync::oneshot::channel();
-        let dispatched = self.dispatch_with(key, |tool| {
+        let dispatched = self.dispatch_ready_with(key, ready, |tool| {
             record()?;
             let exec_id = supervisor.next_exec_id();
             let outcome = supervisor.exec_observed(
                 exec_id,
                 command,
-                &ready.workspace_root,
+                &ready.workspace_root.path,
                 &ready.authorized,
                 Some(started),
             );
@@ -2771,6 +2795,27 @@ impl RunManager {
             self.record_process(&ready.tool_call_id, process);
         }
         Ok(dispatched)
+    }
+
+    /// 只有启动进程的派发携带 profile。生命周期通过后，在同一锁内重验实际对象，再同步记录和入队。
+    fn dispatch_ready_with<T>(
+        &self,
+        key: &ToolKey,
+        ready: &ReadyTool,
+        act: impl FnOnce(&mut ToolLife) -> T,
+    ) -> Result<T, Undispatched> {
+        self.dispatch_with(key, |tool| {
+            self.check_handoff(ready)
+                .map_err(|why| Undispatched::Halted(format!("{why}，命令未执行")))?;
+            Ok(act(tool))
+        })?
+    }
+
+    fn check_handoff(&self, ready: &ReadyTool) -> Result<(), String> {
+        if self.execution_toolchain()? != ready.toolchain {
+            return Err("项目工具链在形成授权后已变化".into());
+        }
+        ready.check_resources()
     }
 
     /// 票 72：监督器回报命令进程启动时记下它的身份（组长与启动时刻），重开后据此核对遗留的进程组。
@@ -2943,14 +2988,14 @@ impl RunManager {
                 .iter()
                 .map(|(name, value)| (name.clone(), redactor.redact(value)))
                 .collect(),
-            tools: verification::tool_lines(&ready.tools),
+            tools: verification::tool_lines(&ready.toolchain.tools),
         };
         verification::start(
             &self.store,
             &self.blobs,
             &request.run_id,
             &prepared.scope.workspace_id,
-            &ready.workspace_root,
+            &ready.workspace_root.path,
             &request.command,
             environment,
         )
@@ -3324,13 +3369,12 @@ fn answer_of((decided, approval): (Decided, durio_protocol::app::ApprovalView)) 
     }
 }
 
-/// 一项补充授权及其来源。
-/// 本 Run 批准过、仍是同一对象的资源，各记其批准为来源。保留为作业的批准（票 66 裁定 Q1）只是那个作业的授权，
-/// 不进入本 Run 之后命令的授权。
+/// 本 Run 批准过、仍是同一对象的资源及其授权来源。将实际加入 profile 的对象保留到最终派发时重验。
+/// 保留为作业的批准（票 66 裁定 Q1）只是那个作业的授权，不进入本 Run 之后命令的授权。
 fn approved_access(
     approved: Vec<(String, Vec<approvals::Resource>)>,
     root: &std::path::Path,
-) -> Vec<GrantedAccess> {
+) -> (Vec<Resource>, Vec<GrantedAccess>) {
     approved
         .into_iter()
         .flat_map(|(approval_id, resources)| {
@@ -3341,10 +3385,11 @@ fn approved_access(
                     let source = AccessSource::Approval {
                         approval_id: approval_id.clone(),
                     };
-                    granted(r.resolved, r.action, source)
+                    let access = granted(r.resolved.clone(), r.action, source);
+                    (r, access)
                 })
         })
-        .collect()
+        .unzip()
 }
 
 fn granted(

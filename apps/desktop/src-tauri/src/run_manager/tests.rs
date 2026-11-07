@@ -3272,6 +3272,73 @@ async fn workspace_boundary_baseline_does_not_capture_a_replacement_after_run_ad
 }
 
 #[tokio::test]
+async fn a_workspace_replaced_after_authorization_is_not_used_by_the_command() {
+    let mut fx = fx().await;
+    fx.extra_cleanup = false;
+    let displaced = tempfile::tempdir().unwrap();
+    let original = displaced.path().join("original");
+    let moved = original.clone();
+    let workspace = fx.workspace.clone();
+    let replacement = "DURIO_WORKSPACE_MARKER_REPLACEMENT\n";
+    assert!(
+        fx.manager
+            .authorized_seam
+            .set(Box::new(move |_| {
+                std::fs::rename(&workspace, &moved).unwrap();
+                std::fs::create_dir(&workspace).unwrap();
+                std::fs::write(workspace.join("durio-marker.txt"), replacement).unwrap();
+            }))
+            .is_ok()
+    );
+
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+    let current = std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap();
+    let effects = (
+        fx.workspace.join("durio-ran.log").exists(),
+        original.join("durio-ran.log").exists(),
+    );
+    fx.shutdown().await;
+
+    assert_eq!(current, replacement, "the registered root was swapped");
+    assert_eq!(
+        effects,
+        (false, false),
+        "a command must not write in a replacement Workspace: {:?}",
+        detail.tool_calls[0].state
+    );
+    assert!(matches!(
+        &detail.tool_calls[0].state,
+        ToolCallState::NotStarted { detail } if detail.contains("Workspace 根目录")
+    ));
+}
+
+#[tokio::test]
+async fn a_shell_handoff_that_cannot_be_recorded_is_never_sent_to_the_supervisor() {
+    let mut fx = fx().await;
+    fx.extra_cleanup = false;
+    fx.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TRIGGER fail_shell_handoff BEFORE UPDATE OF handed_over_at ON tool_call
+         WHEN NEW.handed_over_at IS NOT NULL
+         BEGIN SELECT RAISE(ABORT, 'synthetic shell handoff failure'); END;",
+    );
+    let run = fx.start("durio-fake:shell-ok");
+    let detail = fx.finished(&run.id).await;
+    let ran = fx.workspace.join("durio-ran.log").exists();
+    fx.shutdown().await;
+
+    assert!(
+        !ran,
+        "a shell command ran even though its handoff could not be recorded: {:?}",
+        detail.tool_calls[0].state
+    );
+    assert!(matches!(
+        &detail.tool_calls[0].state,
+        ToolCallState::NotStarted { detail } if detail.contains("synthetic shell handoff failure")
+    ));
+}
+
+#[tokio::test]
 async fn a_run_in_an_overlapping_workspace_waits_for_write_ownership_then_takes_the_first_runs_result_as_its_baseline()
  {
     let fx = fx().await;
@@ -3622,6 +3689,62 @@ async fn a_toolchain_that_stops_matching_after_the_run_began_keeps_its_command_f
     assert_eq!(tool.grant, None);
     assert!(!fx.workspace.join("durio-ran.log").exists());
     fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_toolchain_program_replaced_after_authorization_is_not_executed() {
+    use durio_protocol::app::RegisterToolchain;
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut fx = fx().await;
+    fx.extra_cleanup = false;
+    let node = fx.tools.path().join("brew/Cellar/node/26.1.0/bin/node");
+    let old = node.with_extension("old");
+    let staged = node.with_extension("next");
+    let replaced = node.clone();
+    let replacement = "#!/bin/sh\necho replacement > durio-replacement-node-ran.log\n";
+    let toolchain = fx.manager.toolchain.clone();
+    // 先发现替换文件的候选，再把原登记对象还原。实际派发接缝内才切换并登记新对象。
+    std::fs::rename(&node, &old).unwrap();
+    std::fs::write(&node, replacement).unwrap();
+    std::fs::set_permissions(&node, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let selection = toolchain.discover().await.candidates;
+    std::fs::rename(&node, &staged).unwrap();
+    std::fs::rename(&old, &node).unwrap();
+    assert!(
+        fx.manager
+            .authorized_seam
+            .set(Box::new(move |_| {
+                std::fs::rename(&replaced, &old).unwrap();
+                std::fs::rename(&staged, &replaced).unwrap();
+                let registered = toolchain.register(&selection);
+                assert!(
+                    matches!(registered, RegisterToolchain::Registered { toolchain } if toolchain.execution.is_some()),
+                    "the current registration is usable, but this command's snapshot is no longer current"
+                );
+            }))
+            .is_ok()
+    );
+
+    let run = fx.start("durio-fake:dispatch-node");
+    let detail = fx.finished(&run.id).await;
+    let current = std::fs::read_to_string(node).unwrap();
+    let ran = fx.workspace.join("durio-replacement-node-ran.log").exists();
+    fx.shutdown().await;
+
+    assert_eq!(
+        current, replacement,
+        "the registered executable was swapped"
+    );
+    assert!(
+        !ran,
+        "a replacement toolchain program must not run: {:?}",
+        detail.tool_calls[0].state
+    );
+    assert!(matches!(
+        &detail.tool_calls[0].state,
+        ToolCallState::NotStarted { detail } if detail.contains("项目工具链")
+    ));
 }
 
 #[tokio::test]

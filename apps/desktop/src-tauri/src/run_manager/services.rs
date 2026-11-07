@@ -241,7 +241,7 @@ impl RunManager {
         let instance_id = &prepared.spawn_as;
         loop {
             let ready = self.ready_tool(key, prepared).await?;
-            let launched = self.dispatch_with(key, |_| {
+            let launched = self.dispatch_ready_with(key, &ready, |_| {
                 let service = run_service(key, prepared, &ready, command, port);
                 self.terminals
                     .launch_for_run(instance_id, service, ready.supervisor.clone())
@@ -382,7 +382,7 @@ fn run_service(
     RunService {
         run_id: key.0.clone(),
         workspace_id: prepared.scope.workspace_id.clone(),
-        root: ready.workspace_root.clone(),
+        root: ready.workspace_root.path.clone(),
         command: command.to_owned(),
         port,
         authorized: ready.authorized.clone(),

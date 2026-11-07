@@ -105,8 +105,8 @@ impl RunManager {
             redactor,
             scope,
         };
-        let (target, rel) =
-            file_tools::written(&step.op, Path::new(&scope.workspace_root)).expect("写入步有目标");
+        let (target, rel) = file_tools::written(&step.op, Path::new(&scope.workspace_root.path))
+            .expect("写入步有目标");
         let mut write = FileWrite {
             requested: path.clone(),
             targets: [target],
