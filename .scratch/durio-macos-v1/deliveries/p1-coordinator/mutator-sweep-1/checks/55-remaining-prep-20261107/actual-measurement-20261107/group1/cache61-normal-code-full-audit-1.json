@@ -1,0 +1,188 @@
+{
+  "at": "2026-11-07T00:31:55.032905+00:00",
+  "state": "NORMAL_CODE_COMMIT_HOOK_FULL_PASS",
+  "commit": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "base": "49ef6d51b8747cd5f474fe06a66cb97a6af64c74",
+  "indexTree": "92a759eddfe13f7aabc253112587230b770158af",
+  "beforeIndexSha256": "9e32eea8beeb31e897c23792feae27db503af195ada2a30dc7103c3a7fc84d69",
+  "afterIndexSha256": "9e32eea8beeb31e897c23792feae27db503af195ada2a30dc7103c3a7fc84d69",
+  "hookResultSha256": "c97ec3ed63b34bb49eef5475204868f62f7bc60d1d3a5e5a248dd2814574886a",
+  "stdoutSha256": "5bf16f7c73400af1a62eb19b187eee6c6371bf6f9527c833d6864a3f67fccb6d",
+  "stderrSha256": "db0576961b73d3b6f718ec67b11ec81ac3ad423c234768837521285eb939474b",
+  "sourceFilesBeforeAfter": 292,
+  "sourceInputsStable": true,
+  "runtimeFilesVerified": 22004,
+  "runtimeLinksVerified": 609,
+  "runtimeMetadataAfter": {
+    "node_modules/.modules.yaml": "99baab0ce044e80afc72e239a18b5dd7ea1057644608af7a16e9913b6fa8d052",
+    "node_modules/.pnpm-workspace-state-v1.json": "f87cdc0ce67f49e3bfbcc23c8e4073009ba32632b3e00eca434df53179de0670",
+    "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+  },
+  "rustSummaryEntries": [
+    {
+      "passed": 799,
+      "failed": 0,
+      "ignored": 21
+    },
+    {
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 11,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "rustTotals": {
+    "passed": 931,
+    "failed": 0,
+    "ignored": 25
+  },
+  "nodeTestSummaryCounts": [],
+  "actualTestBinary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+  "binarySha256": "141ca965c8d9c800fa2e570a0356e28ee50dc81eef06a22e165ec0f0f0c813cf",
+  "frozenBinarySha256": "141ca965c8d9c800fa2e570a0356e28ee50dc81eef06a22e165ec0f0f0c813cf",
+  "binaryArchiveSha256": "9e7f34985a9e14d27ab9bdf1c7ebfd431f1a5174dd3d336408a8222338716e03",
+  "depInfoSha256": "47d27798fd58b941df8d040ad85e409431ad0379aaeeab9edcf16ccece6b5c2a",
+  "desktopFingerprints": {
+    "debug/.fingerprint/durio-desktop-0e216f1798488595/build-script-build-script-build": "822679f3b28808bbe1c29ddeccfded3c5a21215d28790dfe6951384c8f4438c2",
+    "debug/.fingerprint/durio-desktop-0e216f1798488595/build-script-build-script-build.json": "6701076529959c0e17a8377ded866b64954251d03c24697afccc0b354b8767c1",
+    "debug/.fingerprint/durio-desktop-0e216f1798488595/dep-build-script-build-script-build": "a71f952e7f3252ef5608298951fd55b25f3590c98bc0765ae4145e623604ee7d",
+    "debug/.fingerprint/durio-desktop-0e216f1798488595/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-1e580715ec768a04/bin-durio-desktop": "b44e388e8b4d1fabec159ac4c91cd986df249914f0c0ce9272c411b42f1c6bf5",
+    "debug/.fingerprint/durio-desktop-1e580715ec768a04/bin-durio-desktop.json": "3c12fcd358951e5c5affe24a4b8cb167e5263f06a1eb8b45c4a718bd467dbe81",
+    "debug/.fingerprint/durio-desktop-1e580715ec768a04/dep-bin-durio-desktop": "e1edb9935cbd5d84a6489816509f351d60d7eeda0cdd4b2311f3f82f30823be4",
+    "debug/.fingerprint/durio-desktop-1e580715ec768a04/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop": "2fc9cecb3e23bf4cf1db44f8c610602faab542a866ee64796fa9f97c33e237b8",
+    "debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop": "6f9847ffc2d161bf1f0a7d655d27c3c609dc9d196974cade4a1893659d65ef4d",
+    "debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json": "1c99da792f195dda60b6e0d04fe53b67cb77f3e249e4c0cb378dfb64bf065014",
+    "debug/.fingerprint/durio-desktop-5cfeeb9c232f68c8/dep-test-bin-durio-desktop": "8ea2e6da05034e2e4da5217582197ad9501b7c0d7c8f102c0db0e47f8fb562b0",
+    "debug/.fingerprint/durio-desktop-5cfeeb9c232f68c8/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-5cfeeb9c232f68c8/test-bin-durio-desktop": "c2e66f642ef0526cac8d6866a72e2eb7897b2ebb6298b57fbd985d1f8382b1e7",
+    "debug/.fingerprint/durio-desktop-5cfeeb9c232f68c8/test-bin-durio-desktop.json": "6c5a0c747c289635b39853da1f05767fb76c7d813c14ab1f1369df8c8aa74067",
+    "debug/.fingerprint/durio-desktop-62382eb2261511fc/build-script-build-script-build": "1c826192321c8eb12032d145d656aae0aa14503188f74ac4fb7127745bb19d3d",
+    "debug/.fingerprint/durio-desktop-62382eb2261511fc/build-script-build-script-build.json": "86597a21ae02d26f78a718f4f632bcfaae837d9234402a3e402be7e53374ec7d",
+    "debug/.fingerprint/durio-desktop-62382eb2261511fc/dep-build-script-build-script-build": "a71f952e7f3252ef5608298951fd55b25f3590c98bc0765ae4145e623604ee7d",
+    "debug/.fingerprint/durio-desktop-62382eb2261511fc/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-9e748b1eb7ccfc5d/dep-test-bin-durio-desktop": "3913c9032a0bfcced7f24daa39a8ce72998ac3c74fc7bbbf12be3ea6a5061ebf",
+    "debug/.fingerprint/durio-desktop-9e748b1eb7ccfc5d/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+    "debug/.fingerprint/durio-desktop-9e748b1eb7ccfc5d/test-bin-durio-desktop": "a806c22798082ddedb8d1b90c4dbec5d6ce9ce3dc262e82c7d81be7d4373d6a2",
+    "debug/.fingerprint/durio-desktop-9e748b1eb7ccfc5d/test-bin-durio-desktop.json": "aea01e7a2f20d8598cd20d97737ae5a4832141319c5c0a4400f89dc9db3a16ff",
+    "debug/.fingerprint/durio-desktop-b0c5816da81d8f52/run-build-script-build-script-build": "52b56224756ce98efc1ffbb6c2805930269c833313a6d0aaaa8c9833b8bd35c7",
+    "debug/.fingerprint/durio-desktop-b0c5816da81d8f52/run-build-script-build-script-build.json": "6f46eef3bc6580efb33cb252983aa65192cc0a2b15cbf46e19c309f6447fe0cf",
+    "debug/.fingerprint/durio-desktop-ba998d4805a0e8bd/run-build-script-build-script-build": "26b34cf9ad476ff5a2db786cbee5361e7b79f16b15db7e99f1bdd6d5ca8b3f29",
+    "debug/.fingerprint/durio-desktop-ba998d4805a0e8bd/run-build-script-build-script-build.json": "04fe22f66dac4a2a19f59dafeccf6a0f0e072797364c10a89af88625a8c63e0a",
+    "debug/.fingerprint/durio-desktop-d4b7c7a4714ff2d7/run-build-script-build-script-build": "c1b51665b4dda6f2a9af41e9566025dd15993a79a5bfc175a47efbe1fbd0afe0",
+    "debug/.fingerprint/durio-desktop-d4b7c7a4714ff2d7/run-build-script-build-script-build.json": "f7406b9e8a24bc6d87336da0e8da4b95df0094f541785dcb0bb547b9eb653454",
+    "debug/.fingerprint/durio-desktop-f34dee8ce762ca71/build-script-build-script-build": "16d2f61a2b5b8abe1d9b8e94eeb260ab3500b943efbec69ff8489d60eb2286a4",
+    "debug/.fingerprint/durio-desktop-f34dee8ce762ca71/build-script-build-script-build.json": "22d2ebd0f75564545dff7d548d8b72c9ea440cb9b91914bd24be6efa62a38df3",
+    "debug/.fingerprint/durio-desktop-f34dee8ce762ca71/dep-build-script-build-script-build": "aa8e1e82b46e14dee4ad91e5d49e3434c9fe78296c5574d2c3be116bf40cce37",
+    "debug/.fingerprint/durio-desktop-f34dee8ce762ca71/invoked.timestamp": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3"
+  },
+  "manualPreFull": false,
+  "normalHookExactlyOneFull": true,
+  "noNativeOrRealProviderKeychainSigningTcc": true
+}

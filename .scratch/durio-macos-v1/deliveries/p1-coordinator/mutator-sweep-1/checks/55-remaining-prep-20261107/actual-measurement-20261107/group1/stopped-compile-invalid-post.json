@@ -1,0 +1,193 @@
+{
+  "state": "STOPPED_INVALID_BASELINE_COMPILE_ERROR",
+  "time": 1794014061.705756,
+  "source_variant": "baseline",
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4/runs/approved-run/baseline-1/receipt.json",
+  "receipt_sha256": "4372e6e4757e82a21edfa3c4bb47582d6369f169daf037985e78e50c62ac6bab",
+  "verdict": "COMPILE_ERROR",
+  "tests": {},
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "controller_events": [
+    {
+      "measurement55_controller": "source_bound",
+      "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+      "receipt_head": "1927b9d409334eea1315411401b172ce4e8f8b16",
+      "variant": "baseline",
+      "fqn": "run_manager::tests::measurement55::one_time_approval_reaches_the_actual_run_grant_and_writes_once",
+      "authorization_sha256": "a257a4320fef74a5998f0bdbecf9693d55c029110039751296246f46f7d0572d"
+    },
+    {
+      "measurement55_controller": "command_started",
+      "pid": 31908,
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+      "limit_seconds": 900,
+      "initial": {
+        "pid": 31908,
+        "ppid": 30025,
+        "start": "Sat Nov 7 09:12:46 2026",
+        "stat": "R",
+        "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+        "depth": 0
+      },
+      "wrapper_anchor": {
+        "pid": 30025,
+        "ppid": 29841,
+        "start": "Sat Nov 7 09:12:44 2026",
+        "stat": "Ss"
+      },
+      "identity_source": "ps lstart; fresh parent/start/cwd is required for any TERM"
+    },
+    {
+      "measurement55_controller": "command_complete",
+      "fqn": "run_manager::tests::measurement55::one_time_approval_reaches_the_actual_run_grant_and_writes_once",
+      "source_variant": "baseline",
+      "exit_code": 101,
+      "signals_sent": 0,
+      "command_seconds": 31.05970750004053,
+      "elapsed_seconds": 32.78538129106164,
+      "captured_positive_pids": [
+        31908,
+        32649,
+        32683,
+        33822,
+        33823,
+        34043,
+        34276,
+        34300,
+        34547,
+        34573,
+        34724,
+        35085,
+        35496,
+        35643,
+        36036,
+        36105,
+        36137,
+        36896,
+        37089,
+        38658,
+        38974,
+        40422,
+        40845,
+        41863,
+        42878,
+        43687,
+        44434,
+        45127,
+        45713,
+        45811,
+        46294,
+        47423,
+        47955,
+        48075,
+        48269,
+        48844,
+        53779
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "reason": "compiler-message",
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/apps/desktop/src-tauri#durio-desktop@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/apps/desktop/src-tauri/Cargo.toml",
+      "target": {
+        "kind": [
+          "bin"
+        ],
+        "crate_types": [
+          "bin"
+        ],
+        "name": "durio-desktop",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/apps/desktop/src-tauri/src/main.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": false,
+        "test": true
+      },
+      "message": {
+        "rendered": "error[E0433]: cannot find type `SendSeam` in this scope\n   --> apps/desktop/src-tauri/src/run_manager/tests/measurement55.rs:107:36\n    |\n107 |     fx.manager.relay.set_send_seam(SendSeam::BeforeDecision, Box::new(move |run_id| {\n    |                                    ^^^^^^^^ use of undeclared type `SendSeam`\n    |\nhelp: consider importing this enum\n    |\n  2 + use crate::relay::SendSeam;\n    |\n\n",
+        "$message_type": "diagnostic",
+        "children": [
+          {
+            "children": [],
+            "code": null,
+            "level": "help",
+            "message": "consider importing this enum",
+            "rendered": null,
+            "spans": [
+              {
+                "byte_end": 101,
+                "byte_start": 101,
+                "column_end": 1,
+                "column_start": 1,
+                "expansion": null,
+                "file_name": "apps/desktop/src-tauri/src/run_manager/tests/measurement55.rs",
+                "is_primary": true,
+                "label": null,
+                "line_end": 2,
+                "line_start": 2,
+                "suggested_replacement": "use crate::relay::SendSeam;\n",
+                "suggestion_applicability": "MaybeIncorrect",
+                "text": [
+                  {
+                    "highlight_end": 1,
+                    "highlight_start": 1,
+                    "text": "use std::future::Future;"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "level": "error",
+        "message": "cannot find type `SendSeam` in this scope",
+        "spans": [
+          {
+            "byte_end": 4586,
+            "byte_start": 4578,
+            "column_end": 44,
+            "column_start": 36,
+            "expansion": null,
+            "file_name": "apps/desktop/src-tauri/src/run_manager/tests/measurement55.rs",
+            "is_primary": true,
+            "label": "use of undeclared type `SendSeam`",
+            "line_end": 107,
+            "line_start": 107,
+            "suggested_replacement": null,
+            "suggestion_applicability": null,
+            "text": [
+              {
+                "highlight_end": 44,
+                "highlight_start": 36,
+                "text": "    fx.manager.relay.set_send_seam(SendSeam::BeforeDecision, Box::new(move |run_id| {"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "code": "E0433",
+          "explanation": "An undeclared crate, module, or type was used.\n\nErroneous code example:\n\n```compile_fail,E0433\nlet map = HashMap::new();\n// error: failed to resolve: use of undeclared type `HashMap`\n```\n\nPlease verify you didn't misspell the type/module's name or that you didn't\nforget to import it:\n\n```\nuse std::collections::HashMap; // HashMap has been imported.\nlet map: HashMap<u32, u32> = HashMap::new(); // So it can be used!\n```\n\nIf you've expected to use a crate name:\n\n```compile_fail\nuse ferris_wheel::BigO;\n// error: failed to resolve: use of undeclared module or unlinked crate\n```\n\nMake sure the crate has been added as a dependency in `Cargo.toml`.\n\nTo use a module from your current crate, add the `crate::` prefix to the path.\n"
+        }
+      }
+    }
+  ],
+  "desktop_test_compiler_artifacts": [],
+  "fixture_never_started": true,
+  "no_K_S_or_RED": true,
+  "a66_mutant_not_run": true,
+  "a79_not_run_same_compile_unit": "missing SendSeam import",
+  "binding_sha256": "9ee9110647f08b944c0928f04641711a4b7dbb350ff3d79cb1fa2e1d5ddfb048",
+  "authorization_sha256": "a257a4320fef74a5998f0bdbecf9693d55c029110039751296246f46f7d0572d",
+  "active_rust": [],
+  "target_worker_open_files": [],
+  "free": 8744402944,
+  "tracked_status": "?? .scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4/runs/\n",
+  "shared_target_cleanup": "none",
+  "signals": "actual wrapper normal exit101 signals0; no cleanup path"
+}

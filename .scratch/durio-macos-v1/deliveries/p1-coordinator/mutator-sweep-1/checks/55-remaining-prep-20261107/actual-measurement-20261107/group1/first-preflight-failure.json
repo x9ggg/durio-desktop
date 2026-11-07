@@ -1,0 +1,9 @@
+{
+  "state": "PREFLIGHT_INCOMPLETE_NOT_RUNTIME",
+  "time": 1794013814.092779,
+  "error": "AssertionError: expected ordinary 141ca965 desktop cache missing",
+  "exit": 1,
+  "cause_location": "initial helper searched target/debug only; no Cargo/fixture was launched",
+  "initial_helper_report_written": false,
+  "raw_tool_chunk": "3294be"
+}

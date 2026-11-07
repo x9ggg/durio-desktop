@@ -1,0 +1,50 @@
+{
+  "time": 1794014307.404258,
+  "state": "FRESH_GROUP2_PREFLIGHT_PASS",
+  "lease": "root-55-a66-a79-v2-20261107-1",
+  "group": "bound5-import-only",
+  "free_before": 8737615872,
+  "head": "1927b9d409334eea1315411401b172ce4e8f8b16",
+  "fresh_source_runtime_tools_verified": {
+    "source": 293,
+    "runtime": 22000,
+    "links": 595,
+    "variant": "baseline",
+    "source_manifest_sha256": "23a9cf089c9cee8b40409267e6a7a2a17ba47a6ec5224a555104f35a1d3c334a",
+    "fixture_sha256": "73e563636e5e6d7200cea62321df06bcae43893fd66d0679cbb3a2e9d281bb25"
+  },
+  "versions": {
+    "cargo": {
+      "exit": 0,
+      "stdout": "cargo 1.99.1 (5f94df478 2026-08-27)\nrelease: 1.99.1\ncommit-hash: 5f94df4789f005f9a352888e8355ffc645b7ed0e\ncommit-date: 2026-08-27\nhost: aarch64-apple-darwin\nlibgit2: 1.9.6 (sys:0.21.0 vendored)\nlibcurl: 8.7.1 (sys:0.4.90+curl-8.21.0 system ssl:(SecureTransport) LibreSSL/3.3.6)\nssl: OpenSSL 3.6.3 9 Jun 2026\nos: Mac OS 27.2.0 [64-bit]\n",
+      "stderr": "",
+      "actual_executable": "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+      "actual_sha256": "6d576d8058f8ca643e8fce55b64ee3c614ba64c9da2e536bae843e6a2e1f3951"
+    },
+    "rustc": {
+      "exit": 0,
+      "stdout": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1\n",
+      "stderr": "",
+      "actual_executable": "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+      "actual_sha256": "1ba7bb8e273bd64125f4048d2ecce530e0a6470e565ab1b3aecf0b82b532f7b1"
+    },
+    "node": {
+      "exit": 0,
+      "stdout": "v26.13.0\n",
+      "stderr": ""
+    }
+  },
+  "active_rust": [],
+  "open_files": {
+    "lsof_exit": 0,
+    "matches": []
+  },
+  "forbidden_env_present": [],
+  "ordinary_test_hash_missing_after_failed_compile": true,
+  "ordinary_binary_sha256": "141ca965c8d9c800fa2e570a0356e28ee50dc81eef06a22e165ec0f0f0c813cf",
+  "cov_sha256": "2f9f2e9187bccd770896580d125805b4c9fcc909167d8fd9ef21b8c6604df8e2",
+  "cache_preservation": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/cache-preflight.json",
+  "cache_preservation_sha256": "ae0be71620314e041d0000508708c4549dbb78ff447c55e46f39f96e0f6819a7",
+  "additional_cache_deletion": "none; necessary desktop compiler hash remains absent after first failed compile",
+  "free_after": 8737550336
+}

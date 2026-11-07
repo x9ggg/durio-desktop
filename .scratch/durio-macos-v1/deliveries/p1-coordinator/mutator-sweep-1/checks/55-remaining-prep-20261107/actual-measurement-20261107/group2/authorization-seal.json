@@ -1,0 +1,12 @@
+{
+  "time": 1794014309.5676548,
+  "lease": "root-55-a66-a79-v2-20261107-1",
+  "source_manifest_sha256": "23a9cf089c9cee8b40409267e6a7a2a17ba47a6ec5224a555104f35a1d3c334a",
+  "fixture_module_sha256": "73e563636e5e6d7200cea62321df06bcae43893fd66d0679cbb3a2e9d281bb25",
+  "fixture_patch_sha256": "4b8707360252e9d5821d16c4a63b42ae89bb878124d5b6604029aabd505d87f6",
+  "binding_sha256": "e3145f605533a451aff41b67ab49ff442c211bbd013208e59d2e90cd59ec97f7",
+  "authorization_sha256": "729b0fc68a66a09fd892476c57be62aa929e42fefb32daf99addfd875dbc58bb",
+  "receipt_head": "1927b9d409334eea1315411401b172ce4e8f8b16",
+  "group": "bound5-import-only-20261107-2",
+  "free": 8737513472
+}

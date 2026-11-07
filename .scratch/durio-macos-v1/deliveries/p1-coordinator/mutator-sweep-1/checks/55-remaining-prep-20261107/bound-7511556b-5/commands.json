@@ -1,0 +1,228 @@
+{
+  "automatic_queue": false,
+  "runtime_authorized": false,
+  "controller_version": 2,
+  "checks": [
+    {
+      "case": "approved-run",
+      "stage": "baseline",
+      "variant": "baseline",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+      "plan": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/approved-run/baseline.json",
+      "output": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/baseline-1",
+      "command": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/scripts/agent-checks/evidence.mjs",
+        "run",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/approved-run/baseline.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/baseline-1"
+      ],
+      "audit": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/audit.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+        "approved-run",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/baseline-1/receipt.json",
+        "baseline",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/baseline.audit.json"
+      ]
+    },
+    {
+      "case": "approved-run",
+      "stage": "a66",
+      "variant": "a66",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+      "plan": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/approved-run/a66.json",
+      "output": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66-1",
+      "command": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/scripts/agent-checks/evidence.mjs",
+        "run",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/approved-run/a66.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66-1"
+      ],
+      "audit": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/audit.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+        "approved-run",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66-1/receipt.json",
+        "a66",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66.audit.json"
+      ],
+      "apply_single_point": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/variant.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+        "apply",
+        "a66"
+      ]
+    },
+    {
+      "case": "approved-run",
+      "stage": "restored-a66",
+      "variant": "baseline",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+      "plan": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/approved-run/restored-a66.json",
+      "output": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/restored-a66-1",
+      "command": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/scripts/agent-checks/evidence.mjs",
+        "run",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/approved-run/restored-a66.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/restored-a66-1"
+      ],
+      "audit": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/audit.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+        "approved-run",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/restored-a66-1/receipt.json",
+        "baseline",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/restored-a66.audit.json"
+      ],
+      "restore_exact_bytes": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/variant.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+        "restore",
+        "a66"
+      ]
+    },
+    {
+      "case": "missing-node",
+      "stage": "baseline",
+      "variant": "baseline",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+      "plan": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/missing-node/baseline.json",
+      "output": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/baseline-1",
+      "command": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/scripts/agent-checks/evidence.mjs",
+        "run",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/missing-node/baseline.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/baseline-1"
+      ],
+      "audit": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/audit.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+        "missing-node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/baseline-1/receipt.json",
+        "baseline",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/baseline.audit.json"
+      ]
+    },
+    {
+      "case": "missing-node",
+      "stage": "a79",
+      "variant": "a79",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+      "plan": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/missing-node/a79.json",
+      "output": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79-1",
+      "command": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/scripts/agent-checks/evidence.mjs",
+        "run",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/missing-node/a79.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79-1"
+      ],
+      "audit": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/audit.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+        "missing-node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79-1/receipt.json",
+        "a79",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79.audit.json"
+      ],
+      "apply_single_point": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/variant.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+        "apply",
+        "a79"
+      ]
+    },
+    {
+      "case": "missing-node",
+      "stage": "restored-a79",
+      "variant": "baseline",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+      "plan": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/missing-node/restored-a79.json",
+      "output": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/restored-a79-1",
+      "command": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/scripts/agent-checks/evidence.mjs",
+        "run",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/plans/missing-node/restored-a79.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/restored-a79-1"
+      ],
+      "audit": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/audit.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+        "missing-node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/restored-a79-1/receipt.json",
+        "baseline",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/restored-a79.audit.json"
+      ],
+      "restore_exact_bytes": [
+        "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+        "-B",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/variant.py",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+        "restore",
+        "a79"
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "case": "approved-run",
+      "point": "a66",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+      "command": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/scripts/agent-checks/evidence.mjs",
+        "compare",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/comparisons/a66.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66.comparison.json"
+      ],
+      "preconditions": [
+        "baseline PASS plus resource/artifact audit",
+        "single-point normal resource/artifact audit",
+        "exact bytes restored, same-case restored PASS plus audit",
+        "root review of same-target business failure"
+      ]
+    },
+    {
+      "case": "missing-node",
+      "point": "a79",
+      "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+      "command": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/scripts/agent-checks/evidence.mjs",
+        "compare",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/comparisons/a79.json",
+        "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/missing-node/a79.comparison.json"
+      ],
+      "preconditions": [
+        "baseline PASS plus resource/artifact audit",
+        "single-point normal resource/artifact audit",
+        "exact bytes restored, same-case restored PASS plus audit",
+        "root review of same-target business failure"
+      ]
+    }
+  ],
+  "order": "For each case: new baseline PASS and resource/artifact audit -> apply exact single point -> mutant and audit -> restore recorded bytes and touch -> restored same-case PASS and audit -> project compare and root failure-cause review. Stop the case at baseline failure or INVALID; preserve every attempt. No p01 execution plan."
+}

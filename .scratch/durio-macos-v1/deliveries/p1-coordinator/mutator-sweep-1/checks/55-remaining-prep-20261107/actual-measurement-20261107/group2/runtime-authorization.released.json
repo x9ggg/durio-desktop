@@ -1,0 +1,14 @@
+{
+  "runtime_authorized": false,
+  "exclusive_target_window": false,
+  "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "receipt_head": "1927b9d409334eea1315411401b172ce4e8f8b16",
+  "sole_rust_lease": null,
+  "source_manifest_sha256": "23a9cf089c9cee8b40409267e6a7a2a17ba47a6ec5224a555104f35a1d3c334a",
+  "runtime_manifest_sha256": "d75868d523b4af38224a1da0663791720f15b6376a2742d1154dcb59ffbb1b4b",
+  "authorized_fqns": [],
+  "authorized_variants": [],
+  "note": "Root explicitly authorized only the missing SendSeam import adaptation after bound4 COMPILE_ERROR. New group exact two cases baseline→single→restore/compare. No probe/full/native/real action. Seal unchanged across six commands.",
+  "group": "bound5-import-only-20261107-2",
+  "release_note": "Sole Rust window released after restored source/full resource audit; this metadata grants no execution."
+}

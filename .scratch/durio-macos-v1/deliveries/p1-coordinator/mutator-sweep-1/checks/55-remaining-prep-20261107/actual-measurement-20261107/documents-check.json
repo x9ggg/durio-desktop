@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2/apps/desktop/sidecars/node/bin/node",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/scripts/agent-checks/documents.mjs"
+  ],
+  "exit_code": 0,
+  "result": {
+    "status": "SKIP",
+    "checked": [],
+    "failed": [],
+    "excluded": [
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/actual-measurement-20261107/61-narrow-binding-context/README.md",
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/actual-measurement-20261107/LOG.md",
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/actual-measurement-20261107/README.md"
+    ]
+  },
+  "post_release_Rust_or_target": false,
+  "limit": "Archived Markdown is explicitly excluded; SKIP is not maintained-document PASS."
+}

@@ -1,0 +1,46 @@
+{
+  "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "receipt_head": "1927b9d409334eea1315411401b172ce4e8f8b16",
+  "worker": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2",
+  "bound": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+  "runtime": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/runtime-7511556b-2",
+  "target_dir": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "short_tmp": "/private/tmp/d55m-7xhzqgx3",
+  "source_manifest_sha256": "23a9cf089c9cee8b40409267e6a7a2a17ba47a6ec5224a555104f35a1d3c334a",
+  "runtime_manifest_sha256": "d75868d523b4af38224a1da0663791720f15b6376a2742d1154dcb59ffbb1b4b",
+  "tool_manifest_sha256": "bbcab9bca7a28285712763ff46708bf6bed33de1d58855b1de223e12380bfabf",
+  "source_map_sha256": "019465dfcf7445ca140ecfc1e1903d9e8a27b785bc09cf67eeb9a8af5e8ccc03",
+  "environment_sha256": "5c0d81d3cccc15e811589c946dedad127a425bec04cb2022c63d16a55fc82cda",
+  "fixture_sha256": "4b8707360252e9d5821d16c4a63b42ae89bb878124d5b6604029aabd505d87f6",
+  "exact_fqns": {
+    "approved-run": "run_manager::tests::measurement55::one_time_approval_reaches_the_actual_run_grant_and_writes_once",
+    "missing-node": "run_manager::tests::measurement55::an_admitted_run_names_the_missing_registered_node_before_any_dispatch"
+  },
+  "runtime_authorized": true,
+  "sole_rust_lease": "root-55-a66-a79-v2-20261107-1",
+  "compiler_cache_preflight": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-2/preflight.json",
+    "sha256": "1dc6a9397ff0aa87ef29c7cc9c0888b949d5bfad1f35ccbeb468b51c787e5e8b",
+    "ordinary_cache_preservation": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/execution-20261107-1/cache-preflight.json",
+    "ordinary_cache_preservation_sha256": "ae0be71620314e041d0000508708c4549dbb78ff447c55e46f39f96e0f6819a7",
+    "necessary_desktop_test_hash_already_missing": true,
+    "cache_origin_limit": "Existing dependencies from full61 source compared35 source files to751; normalCargo chooses necessary rebuilds. No independent fresh dependency claim."
+  },
+  "cache_note": "Shared target string only. Last owner 56 on 017b; before any execution root must bind current cache provenance, preserve binary/dep-info/compiler fingerprints, invalidate only necessary desktop test fingerprint, and let normal Cargo rebuild this worker. No target clean.",
+  "shared_target_accessed_during_preparation": false,
+  "runner_files": {
+    "command.py": "5ea8a1752cfe86390abcf79bda48989b28d7fd98209c9fdff1d22025dcac1b1a",
+    "audit.py": "e37c355ea1ee3dfe50ac56353f4df09b1cf0718b04f9cf10e079ca4a3f295c27",
+    "variant.py": "710b2e31dfba5fedad49175b6f7915a6f315bcab470aa2d1c4a45810e3ac5817"
+  },
+  "controller_version": 2,
+  "controller_template_dir": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/controller-v2-20261107",
+  "outer_evidence_timeout_ms": 2147483647,
+  "inner_timeout_seconds": 900,
+  "inherited_bound": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-4",
+  "root_authorization_path": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/runtime-authorization.json",
+  "runner_python": "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+  "fixture_module_sha256": "73e563636e5e6d7200cea62321df06bcae43893fd66d0679cbb3a2e9d281bb25",
+  "adaptation_note": "Root-authorized missing SendSeam import only after bound4 first COMPILE_ERROR; no business assertion/controller/product/runtime change.",
+  "execution_scope_note": "Root authorizes missing-import adaptation only, newbound5/group2; original751 a66/a79 narrow binding retained after final61diff review; not whole01b4 measurement."
+}

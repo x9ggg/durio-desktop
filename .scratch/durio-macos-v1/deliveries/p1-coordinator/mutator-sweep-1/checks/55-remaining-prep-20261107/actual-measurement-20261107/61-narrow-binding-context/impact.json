@@ -1,0 +1,544 @@
+{
+  "state": "PENDING_FIX61_BUFFER_GATE_BEHAVIOR_UNREACHABLE_FROM_BOTH_55_SCOPES",
+  "at": "2026-11-07T00:00:53.080092+00:00",
+  "source_binding_retained": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "heads": {
+    "own": "1927b9d409334eea1315411401b172ce4e8f8b16",
+    "fix_before": "49ef6d51b8747cd5f474fe06a66cb97a6af64c74",
+    "fix_after": "49ef6d51b8747cd5f474fe06a66cb97a6af64c74"
+  },
+  "fix61_source_root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-61-gate-recording/Durio-desktop",
+  "fix61_not_yet_committed": true,
+  "pending_source_stable_during_read": true,
+  "pending_files": {
+    "apps/desktop/src-tauri/src/run_manager.rs": {
+      "sha256": "ef86f13d6f6cb6f42902ded69f57398dba76a0455e29b5196a1a2d21d2cf50cc",
+      "bytes": 144001
+    },
+    "apps/desktop/src-tauri/src/run_manager/files.rs": {
+      "sha256": "73867f4b337f417478f7e487822ee7d1c089991cc0bc36cea734707f5189ba67",
+      "bytes": 15638
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs": {
+      "sha256": "c84507398094dd772aa9c8c6d399e6764e77bfba2c5104dadb9a119812a5e6b4",
+      "bytes": 15225
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/controls.rs": {
+      "sha256": "8b4a005868e17cb0a362aa9d31af913f73092422ffca290152ae4778dde41e84",
+      "bytes": 31825
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/files.rs": {
+      "sha256": "ea08fd241bef601c97bde41ced3d5aa74da451d732cca06cdf72612c5a72492b",
+      "bytes": 22833
+    },
+    "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs": {
+      "sha256": "a27ad48a35fc4a8d500e9d72fc7f03ad4b92f5b97cc72ddf6e2e1f4f399c6724",
+      "bytes": 11428
+    },
+    "apps/desktop/src-tauri/src/supervisor.rs": {
+      "sha256": "09e9fd838e6ec9d9ab4dce11010ff66bd7a0ff6236fc208a051a82933b765946",
+      "bytes": 62441
+    }
+  },
+  "pending_tracked_product_diff_sha256": "3ae5f514852416b976a419b30e20c0e636cda0fa3d00e3430963166e519e87bd",
+  "function_comparison_method": "plain formatted method declaration through its 4-space closing line, selected spans reviewed against source; not AST/typechecking",
+  "function_comparison": [
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "tool_request",
+      "product_751": {
+        "sha256": "f6692fd483f5e362999b06459ea8ff24ff9b4e324cb15902338154770c883799",
+        "line": 1639,
+        "end_line": 1681
+      },
+      "pending_fix61": {
+        "sha256": "f6692fd483f5e362999b06459ea8ff24ff9b4e324cb15902338154770c883799",
+        "line": 1639,
+        "end_line": 1681
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "execute_tool",
+      "product_751": {
+        "sha256": "1dcd63657689787e2c41cc734c6a595d392085d37bfae0d4392983ce49bce6b3",
+        "line": 1898,
+        "end_line": 1906
+      },
+      "pending_fix61": {
+        "sha256": "1dcd63657689787e2c41cc734c6a595d392085d37bfae0d4392983ce49bce6b3",
+        "line": 1898,
+        "end_line": 1906
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "prepare_tool",
+      "product_751": {
+        "sha256": "dbf23d85d013f97e772982ee2f017c7b49e6d5f6b5f6f0a74f96483a6d27cb03",
+        "line": 1908,
+        "end_line": 1937
+      },
+      "pending_fix61": {
+        "sha256": "dbf23d85d013f97e772982ee2f017c7b49e6d5f6b5f6f0a74f96483a6d27cb03",
+        "line": 1908,
+        "end_line": 1937
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "run_scope",
+      "product_751": {
+        "sha256": "f47b558677368acbd45884096faf2cf25e531348926e7ab035731aeb48033040",
+        "line": 1940,
+        "end_line": 1957
+      },
+      "pending_fix61": {
+        "sha256": "f47b558677368acbd45884096faf2cf25e531348926e7ab035731aeb48033040",
+        "line": 1940,
+        "end_line": 1957
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "write_slot",
+      "product_751": {
+        "sha256": "0c237a228b654cc3d46a5bdc2bd7d6c2b1005fb09b900c53457a5978ffe192ed",
+        "line": 1961,
+        "end_line": 1979
+      },
+      "pending_fix61": {
+        "sha256": "0c237a228b654cc3d46a5bdc2bd7d6c2b1005fb09b900c53457a5978ffe192ed",
+        "line": 1961,
+        "end_line": 1979
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "ready_tool",
+      "product_751": {
+        "sha256": "caac98dfaf0dbbb1d5444aa308550f99f70a2862a2ec4c0e927a82eececbc8de",
+        "line": 2021,
+        "end_line": 2046
+      },
+      "pending_fix61": {
+        "sha256": "caac98dfaf0dbbb1d5444aa308550f99f70a2862a2ec4c0e927a82eececbc8de",
+        "line": 2021,
+        "end_line": 2046
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "authorize_tool",
+      "product_751": {
+        "sha256": "ab1e2c3f2761bb74ae0e0a0862b2a0b10f9de598caaead4bd1a2d9758dd76716",
+        "line": 2053,
+        "end_line": 2118
+      },
+      "pending_fix61": {
+        "sha256": "ab1e2c3f2761bb74ae0e0a0862b2a0b10f9de598caaead4bd1a2d9758dd76716",
+        "line": 2053,
+        "end_line": 2118
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "effective",
+      "product_751": {
+        "sha256": "43adb3bab915e47a14b0de8f17610d7b1c4600f538c1fa4a4eaa4d1cef628ea6",
+        "line": 2122,
+        "end_line": 2158
+      },
+      "pending_fix61": {
+        "sha256": "43adb3bab915e47a14b0de8f17610d7b1c4600f538c1fa4a4eaa4d1cef628ea6",
+        "line": 2122,
+        "end_line": 2158
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "approve_access",
+      "product_751": {
+        "sha256": "c1f07ba2c106d6082908724e0b917ff28e31aa761cf89af6c8fd0602ccca7ecd",
+        "line": 2162,
+        "end_line": 2194
+      },
+      "pending_fix61": {
+        "sha256": "c1f07ba2c106d6082908724e0b917ff28e31aa761cf89af6c8fd0602ccca7ecd",
+        "line": 2162,
+        "end_line": 2194
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "ask_user",
+      "product_751": {
+        "sha256": "611306f464025ecb547fc9c0502fb25df21707daaa1c2c6f62a87baab8645dc9",
+        "line": 2197,
+        "end_line": 2227
+      },
+      "pending_fix61": {
+        "sha256": "611306f464025ecb547fc9c0502fb25df21707daaa1c2c6f62a87baab8645dc9",
+        "line": 2197,
+        "end_line": 2227
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "await_decision",
+      "product_751": {
+        "sha256": "94416aa4ffc483588993cc174f186362bb6fc001a53a1f98ef6e5d251a9359f5",
+        "line": 2231,
+        "end_line": 2276
+      },
+      "pending_fix61": {
+        "sha256": "94416aa4ffc483588993cc174f186362bb6fc001a53a1f98ef6e5d251a9359f5",
+        "line": 2231,
+        "end_line": 2276
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "execution_basis",
+      "product_751": {
+        "sha256": "d5d08d7c4ee41624627cfed92b650c906b580a95c1db21870818e599119dfac5",
+        "line": 2321,
+        "end_line": 2343
+      },
+      "pending_fix61": {
+        "sha256": "d5d08d7c4ee41624627cfed92b650c906b580a95c1db21870818e599119dfac5",
+        "line": 2321,
+        "end_line": 2343
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "write_batch",
+      "product_751": {
+        "sha256": "0dbd9a9db51fd5b4a14de9a3888d0b0c424eb6c0e68757f3db70a246685d33cc",
+        "line": 2352,
+        "end_line": 2381
+      },
+      "pending_fix61": {
+        "sha256": "0dbd9a9db51fd5b4a14de9a3888d0b0c424eb6c0e68757f3db70a246685d33cc",
+        "line": 2352,
+        "end_line": 2381
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "open_batch",
+      "product_751": {
+        "sha256": "95b248f2af4f0f838dba84da559086073ae7617741185fba09f70f3719e78c6b",
+        "line": 2385,
+        "end_line": 2445
+      },
+      "pending_fix61": {
+        "sha256": "95b248f2af4f0f838dba84da559086073ae7617741185fba09f70f3719e78c6b",
+        "line": 2385,
+        "end_line": 2445
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "not_started_for_gap",
+      "product_751": {
+        "sha256": "f798bf715f9789ba94fb7b90500ce057064e71ddb17e4cf8b35b4a3420940de8",
+        "line": 2461,
+        "end_line": 2476
+      },
+      "pending_fix61": {
+        "sha256": "f798bf715f9789ba94fb7b90500ce057064e71ddb17e4cf8b35b4a3420940de8",
+        "line": 2461,
+        "end_line": 2476
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "not_started",
+      "product_751": {
+        "sha256": "193f47399518b3a300a9e233e94a7d5252cb57423a4ad6f9a6e39982f5c25cdb",
+        "line": 2479,
+        "end_line": 2499
+      },
+      "pending_fix61": {
+        "sha256": "193f47399518b3a300a9e233e94a7d5252cb57423a4ad6f9a6e39982f5c25cdb",
+        "line": 2479,
+        "end_line": 2499
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "owner": "RunManager",
+      "method": "run_tool",
+      "product_751": {
+        "sha256": "7bf6fbad3e4cf72e01838348cea0e1833dcd2078e4bb00d51c2903e9658de2ff",
+        "line": 2683,
+        "end_line": 2711
+      },
+      "pending_fix61": {
+        "sha256": "7bf6fbad3e4cf72e01838348cea0e1833dcd2078e4bb00d51c2903e9658de2ff",
+        "line": 2683,
+        "end_line": 2711
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "owner": "RunManager",
+      "method": "begin_step",
+      "product_751": {
+        "sha256": "b0c1f175132de3a0ad5068fe64492b8fceb038058a7fb96ebf321f09dbc25f18",
+        "line": 209,
+        "end_line": 231
+      },
+      "pending_fix61": {
+        "sha256": "b0c1f175132de3a0ad5068fe64492b8fceb038058a7fb96ebf321f09dbc25f18",
+        "line": 209,
+        "end_line": 231
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "owner": "RunManager",
+      "method": "file_write",
+      "product_751": {
+        "sha256": "e772d39dd0aaf28da8fc696987e8935b387893fe6db2da8a3fe3ef0194bd2a6e",
+        "line": 235,
+        "end_line": 263
+      },
+      "pending_fix61": {
+        "sha256": "e772d39dd0aaf28da8fc696987e8935b387893fe6db2da8a3fe3ef0194bd2a6e",
+        "line": 235,
+        "end_line": 263
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "owner": "RunManager",
+      "method": "buffer_gate",
+      "product_751": {
+        "sha256": "0cef0d301d4693b13e739d97658236f775731e556daa37f18698778704f3f562",
+        "line": 267,
+        "end_line": 283
+      },
+      "pending_fix61": {
+        "sha256": "d8846aaf952081c84c15bfcd6600e7099445cd1a1d2f2e9d11d6cd5ee7b8e74c",
+        "line": 267,
+        "end_line": 285
+      },
+      "function_bytes_identical": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "owner": "RunManager",
+      "method": "exec_command",
+      "product_751": {
+        "sha256": "6e996bc122f830c458b027b09663e1761188cb54e0f5b4bed716df6e97abbd65",
+        "line": 287,
+        "end_line": 305
+      },
+      "pending_fix61": {
+        "sha256": "6e996bc122f830c458b027b09663e1761188cb54e0f5b4bed716df6e97abbd65",
+        "line": 289,
+        "end_line": 307
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "owner": "SupervisorHub",
+      "method": "start",
+      "product_751": {
+        "sha256": "ad2316e505863939d4311af6f509dcb0dc9e108167614b5b91bb8f49909a4442",
+        "line": 145,
+        "end_line": 167
+      },
+      "pending_fix61": {
+        "sha256": "056b009ab17ed94412fd604865d735f6cef814b7395e08d2521240a9bd223933",
+        "line": 150,
+        "end_line": 174
+      },
+      "function_bytes_identical": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "owner": "SupervisorHub",
+      "method": "launch_supervisor",
+      "product_751": {
+        "sha256": "25d3a851c641c0a4d81b2a4eaad1af40b5d967c734ed8c57981408cd780bbfb6",
+        "line": 303,
+        "end_line": 373
+      },
+      "pending_fix61": {
+        "sha256": "2fbae13fccddfef2ea1bbc81bbd5a9f36245b664f4bcb6afc7e4f79cce6f963c",
+        "line": 310,
+        "end_line": 389
+      },
+      "function_bytes_identical": false
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "owner": "SupervisorHub",
+      "method": "self_check",
+      "product_751": {
+        "sha256": "1393605d301be7536e98649a354499ebec2d987ef4681ea13d6a4c9d06456a41",
+        "line": 176,
+        "end_line": 191
+      },
+      "pending_fix61": {
+        "sha256": "1393605d301be7536e98649a354499ebec2d987ef4681ea13d6a4c9d06456a41",
+        "line": 183,
+        "end_line": 198
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "owner": "SupervisorHub",
+      "method": "probe",
+      "product_751": {
+        "sha256": "67c8d6c063211209ddcff750e46824fcd115b9eff8769c33e0ba8dd28fb1ef04",
+        "line": 194,
+        "end_line": 228
+      },
+      "pending_fix61": {
+        "sha256": "67c8d6c063211209ddcff750e46824fcd115b9eff8769c33e0ba8dd28fb1ef04",
+        "line": 201,
+        "end_line": 235
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "owner": "SupervisorHub",
+      "method": "authorize",
+      "product_751": {
+        "sha256": "d8415fa99796dc5f97ef453752c500261ce566c0882516c7879c9d61787b07c5",
+        "line": 235,
+        "end_line": 273
+      },
+      "pending_fix61": {
+        "sha256": "d8415fa99796dc5f97ef453752c500261ce566c0882516c7879c9d61787b07c5",
+        "line": 242,
+        "end_line": 280
+      },
+      "function_bytes_identical": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "owner": "SupervisorHub",
+      "method": "spawn",
+      "product_751": {
+        "sha256": "bf95ad6b2a2666addd534bbeca953ebcbb782cb42cde64e200f680851af855b9",
+        "line": 293,
+        "end_line": 301
+      },
+      "pending_fix61": {
+        "sha256": "bf95ad6b2a2666addd534bbeca953ebcbb782cb42cde64e200f680851af855b9",
+        "line": 300,
+        "end_line": 308
+      },
+      "function_bytes_identical": true
+    }
+  ],
+  "unchanged_wiring_files": [
+    {
+      "file": "packages/gateway/src/piRuns.ts",
+      "sha256": "fa21dac4c04b40b80f55ecaef1e9abf6f612e32310660e89217d76b177177b62",
+      "identical_to_product_751": true
+    },
+    {
+      "file": "packages/gateway/src/hostCall.ts",
+      "sha256": "51c2ee5d94ef5c05c8280c71ab6879c88888b1edecd57fb9dfe298e0ac6a2ab8",
+      "identical_to_product_751": true
+    },
+    {
+      "file": "packages/gateway/src/fileTools.ts",
+      "sha256": "f1d5fe9d6a878d2255925178102b519da9a41df9a607fc0076ab3cef2121a499",
+      "identical_to_product_751": true
+    },
+    {
+      "file": "crates/protocol/src/control.rs",
+      "sha256": "f57aa7271bc820dd78137f3e2d8febde1f229f362d866ba8bf48c1f724112668",
+      "identical_to_product_751": true
+    },
+    {
+      "file": "scripts/fake-upstream/fake-model.mjs",
+      "sha256": "54041755e9e80bb9951688755529c55fc3a583c9fabb179957741225bb4a1737",
+      "identical_to_product_751": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/services.rs",
+      "sha256": "f91cf7d6350c9c53b7b43e2bc237564bcb4a6c5b73cd3cca8b2eaaad7ab8641d",
+      "identical_to_product_751": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "sha256": "462391e4f69ba6dc54528f34bb298b81980e635676db1916fc85cbbbd9b1df5f",
+      "identical_to_product_751": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/tests/approvals.rs",
+      "sha256": "4b54648483b19b1355c0f256ba30e0b0b5a90fb79b10766968dad9dd71248207",
+      "identical_to_product_751": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/test_support.rs",
+      "sha256": "c5203991509a9a1c8faa9915815357d7b88d5f0c04821a2748d0e30494930b71",
+      "identical_to_product_751": true
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/toolchain.rs",
+      "sha256": "6a9b856166fba71fb8ee93d7e420196be9a1d4d8836182b58fe741c34ee5b1d7",
+      "identical_to_product_751": true
+    }
+  ],
+  "changed_reachable_test_observation": [
+    "SupervisorHub::start allocates independent TestProcesses Vec under cfg(test)",
+    "SupervisorHub::launch_supervisor reads running_process(pid) and stores Result in independent Vec; no ?/return/control/Child ownership change"
+  ],
+  "scope_conclusion": "751 remains a valid narrow source binding for a66/a79. Both are bash -> ToolExecRequested -> file=None -> write_slot(None) -> write_batch; buffer_gate is never called, and neither mutation changes request.file. This is not whole-tree equality or proof for the future 61 source pin.",
+  "final_pin_condition": "Verify final 61 diff matches these seven file bytes and contains no extra product/config changes; otherwise redo the focused review or rebind.",
+  "prior_analyzer_failure": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/61-buffer-gate-impact-20261107-1/first-analyzer-failure.json",
+  "runtime_authorized": false,
+  "binding_sha256": "4e5c3363c318951e9d3535b76a6ec59baef78805d9cd83ff18cafe33a4307dd6",
+  "authorization_sha256": "06823e2856c6b9f365745c29de2b3e4523fafd4e09c2dad0b1acec22ec245c94",
+  "cargo_rustc_rustfmt_fixture_run": false,
+  "shared_target_accessed": false,
+  "scope_or_metadata_updated": false
+}

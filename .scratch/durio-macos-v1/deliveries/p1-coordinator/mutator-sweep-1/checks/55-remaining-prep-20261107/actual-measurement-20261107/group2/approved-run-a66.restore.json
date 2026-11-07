@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/share/uv/tools/mutator/bin/python",
+    "-B",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2/.measurement55/variant.py",
+    "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5",
+    "restore",
+    "a66"
+  ],
+  "exit": 0,
+  "stdout": "{\"action\": \"restore\", \"point\": \"a66\", \"worker\": \"/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.metrics/measurement55/worker-7511556b-2\", \"file\": \"apps/desktop/src-tauri/src/run_manager.rs\", \"sha256\": \"1c93c8886e4444eca0ae622e11471f634f2c144b50a74a65c8b877b45df57d03\", \"mtime_ns\": 1794014544981345000, \"rust_run\": false}\n",
+  "stderr": ""
+}

@@ -1,0 +1,86 @@
+{
+  "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "free": 8869072896,
+  "top": [
+    {
+      "name": ".rustc_info.json",
+      "is_dir": false,
+      "is_symlink": false
+    },
+    {
+      "name": "CACHEDIR.TAG",
+      "is_dir": false,
+      "is_symlink": false
+    },
+    {
+      "name": "tmp",
+      "is_dir": true,
+      "is_symlink": false
+    },
+    {
+      "name": "debug",
+      "is_dir": true,
+      "is_symlink": false
+    }
+  ],
+  "candidates": {
+    "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug": {
+      "deps": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-9e748b1eb7ccfc5d.d",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.06.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.14.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.00.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.12.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.08.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.04.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.10.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.02.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.06.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.14.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.00.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.12.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.08.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.04.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.10.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.02.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.01.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.13.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.07.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.15.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.11.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.03.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.09.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.d",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.05.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.01.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-1e580715ec768a04.d",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.13.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.07.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.15.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.11.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-5cfeeb9c232f68c8.durio_desktop.e29f4670678dd1f0-cgu.03.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.09.rcgu.o",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a.durio_desktop.38198b5a987008da-cgu.05.rcgu.o"
+      ],
+      "fingerprints": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-5cfeeb9c232f68c8",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-b0c5816da81d8f52",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-d4b7c7a4714ff2d7",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-ba998d4805a0e8bd",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-f34dee8ce762ca71",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-0e216f1798488595",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-9e748b1eb7ccfc5d",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-62382eb2261511fc",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-1e580715ec768a04",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a"
+      ],
+      "supervisor": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor.d",
+        "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/durio-supervisor"
+      ]
+    }
+  }
+}

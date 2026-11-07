@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/baseline-1/receipt.json",
+    "sha256": "eb519c919ac783374cc934b8790cabed5cb7c8207aa048d4a13d806d759c1cac"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-55-remaining-measurement/Durio-desktop/.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/55-remaining-prep-20261107/bound-7511556b-5/runs/approved-run/a66-1/receipt.json",
+    "sha256": "a8f249c8a6af26af90646abffeac929e11d9ebd6815e786c69c83307d77f4b95"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "a one-time approved outside write executes exactly once with its actual Run grant"
+  ],
+  "killedBy": [
+    "run_manager::tests::measurement55::one_time_approval_reaches_the_actual_run_grant_and_writes_once"
+  ]
+}
