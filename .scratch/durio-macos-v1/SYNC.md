@@ -1,11 +1,11 @@
 # GitHub 恢复后的同步清单
 
-当前续记（2026-11-07）：[第二轮固定候选独立双轴复审](deliveries/p1-coordinator/review-fixed-20261107/README.md)已归档，Standards 3／Spec 4 有重叠，均静态；51／63、62、66、74 按已确认缺口继续。73 退出修复无本票剩余发现，沿用已绑定检查与 q2 原生边界再次本地 closed／completed，清除认领，解除74 Host前置。此前“73重开／待复审”为历史状态；GitHub未写入。69／70／71 模型发送边界与 57／61 的[最终派发对象修复](integrations/57-final-dispatch-2026-11-07/README.md)已整合，相关票仍 open，待受影响独立复审。
+当前续记（2026-11-07）：[第二轮固定候选独立双轴复审](deliveries/p1-coordinator/review-fixed-20261107/README.md)已归档，Standards 3／Spec 4 有重叠，均静态；62、66、74 按已确认缺口继续。51／63 的[写入交接修复](integrations/51-editor-handoff-2026-11-07/README.md)已整合，保持 open，待独立复审及最终适用 74 候选的原生长 IPC 核验。73 退出修复无本票剩余发现，沿用已绑定检查与 q2 原生边界再次本地 closed／completed，清除认领，解除74 Host前置。此前“73重开／待复审”为历史状态；GitHub未写入。69／70／71 模型发送边界与 57／61 的[最终派发对象修复](integrations/57-final-dispatch-2026-11-07/README.md)已整合，相关票仍 open，待受影响独立复审。
 状态：待执行。当前没有后台同步或自动重试。**2026-11-01 收口（票 40）后的补充见文末「收口补充」；本地基线 commit `8f35b97`（收口前），收口改动在后续 commit。不启用备用 GitHub 账号，等原账号恢复。**目标仓库为 `nineofoursyrup/durio-desktop`；现有票已有 GitHub 映射，不重复创建。
 
 当前本地活动：票 48／49 已本地 accepted／completed 关闭。用户接受票 49 的整合候选 `f97abc15`（代码 `495c27f0`），按已披露边界关闭并清除认领；独立分支 `codex/p1-48-49-integration` 保留全部记录。在本轮独立评审前，P1 50–73 及 75 曾本地关闭；57 修复产品 `7511556b`／归档 `c96c8733` 与 56 两点档案已串行整合并再次关闭，见[整合记录](integrations/57-56-2026-11-07/README.md)。61 的修复产品 `01b4ce0d` 已由 fresh merger 整合至 `f9732820` 并经协调者核对再次关闭；61 与 55 的[测量／准备归档](integrations/61-55-archives-2026-11-07/README.md)已独立核对并本地整合。55 两点实际测量、probe 构造与 61 静态准备均已整合；61 十九点最终档案现已[独立整合](integrations/61-final-measurements-2026-11-07/README.md)，新增 17 行为 K 与 2 实际 E0004 compile INVALID。原 62 点当前为 51 个原位点有效 K／4 retired／6 实际 compile INVALID／1 个 m11 历史 timeout／0 待测，共 62；同一共享 helper 为 1 site／3 scopes，另计且本轮 0 新 site。实测产品仍为 `01b4ce0d`、receipt HEAD `03e330fe`，不替换为归档或当前 INT 身份。73 曾[本地技术关闭](integrations/73-window-quit-2026-11-07/README.md)并清除认领，74 资源切片已整合，当前先修缺陷，Host 仍待完成，整票 partial/open。47／76 接受与关闭交用户；不推送、不合并主线。GitHub 尚未同步，本地关闭不代表远端关闭。
 
-当前更正（2026-11-07）：固定候选独立双轴评审后，51、53、57、59、61–71、73、75 已重开，74 保持 open；实际逐票元数据为准。待同步[评审原件及修复索引](deliveries/p1-coordinator/review-7dfd-20261107/README.md)，原关闭与适用证据保留为历史。票 74 的 Standards 9–10 资源修复已从 `fe807a39` [本地整合](integrations/74-review-assets-2026-11-07/README.md)，待同步修复与整合记录，受影响复审及 Host／实际候选验收仍待完成。53／62／63 的 Workspace 恢复边界修复已[本地整合](integrations/63-review-boundaries-2026-11-07/README.md)，三票保持 open，待受影响独立复审。59／64／65／66 的[终端与服务生命周期修复](integrations/64-review-lifecycle-2026-11-07/README.md)已本地整合，四票保持 open，待受影响独立复审。51／73 的[修复与 q2 隔离原生档案](integrations/51-review-buffers-2026-11-07/README.md)已本地整合，两票保持 open，待受影响独立复审。74 保持 open；47／76 的接受和关闭交用户。
+当前更正（2026-11-07）：固定候选独立双轴评审后，51、53、57、59、61–71、73、75 已重开，74 保持 open；实际逐票元数据为准。待同步[评审原件及修复索引](deliveries/p1-coordinator/review-7dfd-20261107/README.md)，原关闭与适用证据保留为历史。票 74 的 Standards 9–10 资源修复已从 `fe807a39` [本地整合](integrations/74-review-assets-2026-11-07/README.md)，待同步修复与整合记录，受影响复审及 Host／实际候选验收仍待完成。53／62／63 的 Workspace 恢复边界修复已[本地整合](integrations/63-review-boundaries-2026-11-07/README.md)，三票保持 open，待受影响独立复审。59／64／65／66 的[终端与服务生命周期修复](integrations/64-review-lifecycle-2026-11-07/README.md)已本地整合，四票保持 open，待受影响独立复审。51／73 的[修复与 q2 隔离原生档案](integrations/51-review-buffers-2026-11-07/README.md)已本地整合。51 保持 open，73 已再次本地 closed／completed。74 保持 open；47／76 的接受和关闭交用户。
 
 历史记录（2026-11-01，保留当时口径）：「第二轮交互原型」已于 2026-11-01 由用户裁定解决（七组场景），同步时发布 Answer 为 resolution 并关闭。任务票「向 Apple 申请 `com.apple.developer.endpoint-security.client` entitlement 并记录结果」曾于同日认领并备好 Submission kit，随后用户放弃 E′：票 34／36 关闭出范围、35 归档、路线票 25 第三次修订，见下表「E′ 出范围」行。README 计数为 37 已解决或关闭／1 未解决（进行中）。同日讨论票 38 关闭出范围：用户裁定 Codebase Intelligence 模块整体移出初版（Core 降为 13 个），票 02 追加范围修订，票 17／26／27／37／12／19／22／23 追加评论，ADR 0005 superseded，`docs/acceptance/` 与 GLOSSARY 同步修订；见下表「代码智能模块出范围」行。
 
@@ -969,3 +969,7 @@ Spec 7–8、Standards 4 从来源 `0613960b`（产品 `5b54693f`）本地整合
 ## 票 57／61 最终 ToolCall 对象修复整合（2026-11-07）
 
 Spec 2 修复产品 `b4b4dd72` 及来源档案 `f42b7d49` 已从 `65a8695f` 本地快进整合。五项业务 RED、22 项 GREEN、四个定向 KILLED 与普通完整 hook 按实测输入复用；[整合记录](integrations/57-final-dispatch-2026-11-07/README.md)保留适用边界。两票仍 open，待受影响独立复审。恢复后同步修复和整合记录，按当时实际状态回读。
+
+## 票 51／63 编辑器写入交接修复整合（2026-11-07）
+
+产品 `83011382`、来源 `5ab6e1a5` 已从 `868b2d11` 快进整合。两项宿主业务 RED、组合 20 项 GREEN、Node 覆盖矩阵、真实 Chromium F2 与普通产品 hook 按已核对的输入复用。两票保持 open。等待受影响独立复审及最终适用 74 候选的真实 Tauri/WebView 长 IPC 核验。恢复 GitHub 后同步修复和整合记录，保留旧 q2 的限定观察与失败原件，再按实际状态回读。[整合报告](integrations/51-editor-handoff-2026-11-07/README.md)
