@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "exitCode": 0,
+  "startedAt": "2026-11-07T07:27:27.592855+00:00",
+  "endedAt": "2026-11-07T07:27:30.701756+00:00",
+  "headBefore": "7dfd0a07cd7c141468e624babb418bc1c058b5ee",
+  "integrationAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "gitCommonDir": "/Users/nineofour/Durio-desktop/.git",
+    "head": "c6a229e9347dfaa456878b9a7aec52804cf20d70",
+    "tree": "a1d0cb706a11fe1865c78f09d5a1b90e86cb5633",
+    "branch": "codex/p1-remaining",
+    "statusPorcelain": ""
+  },
+  "sourceAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop",
+    "gitCommonDir": "/Users/nineofour/Durio-desktop/.git",
+    "head": "7dfd0a07cd7c141468e624babb418bc1c058b5ee",
+    "tree": "faeb9686915a6f4af004a1e02164dcfde173f040",
+    "branch": "codex/p1-73-window-quit",
+    "statusPorcelain": ""
+  },
+  "verifiedStagedTree": "a1d0cb706a11fe1865c78f09d5a1b90e86cb5633",
+  "stagedPathCount": 19,
+  "allStagedBlobModeAndRawBytesMatched": true,
+  "hookOutputStream": "stderr",
+  "hook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/73-window-and-quit.md",
+        ".scratch/durio-macos-v1/issues/74-tier-a-development-build.md",
+        ".scratch/durio-macos-v1/map.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md",
+        ".scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/README.md"
+      ]
+    },
+    "checks": "documents only"
+  },
+  "stdoutSha256": "8ffc0a70dd127f2a5ccd985b4c37508dc1a460d2aca1efacf0dee9c5cbc7c63c",
+  "stderrSha256": "f66301af0904d1fa648dd5d8bc4c4d3f3c28dab0a302e21ce86d522972a70662",
+  "postFastForwardProductDiffPaths": 0,
+  "preservedSpecs": {
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md": "579dec2fc3cd993d7df305c0b357e9ca089d7176",
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": "388176ac6e5f279b2cebd0614301ebb983ccc002",
+    "docs/acceptance": "b0fa48be304a392352937ba846bf250fec71e2b6"
+  }
+}

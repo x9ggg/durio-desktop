@@ -1,0 +1,15 @@
+[codex/p1-remaining c6a229e] docs(p1): close out window and quit coordination
+ 19 files changed, 67865 insertions(+), 33 deletions(-)
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/README.md
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/fast-forward-audit.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/fast-forward.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/fast-forward.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/incoming-manifest.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/native-retention-and-node-counts.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/preflight.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/source-docs-hook/commit.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/source-docs-hook/commit.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/source-docs-hook/postcheck-invalid-1.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/source-docs-hook/postcheck-invalid-2.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/source-docs-hook/result.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/73-window-quit-2026-11-07/source-local-evidence-audit.json
