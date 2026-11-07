@@ -5,7 +5,7 @@
 | 修复组 | 责任票 | 对应发现 | 当前状态 |
 | --- | --- | --- | --- |
 | restore | 53, 62, 63 | Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败 | 首修已整合。第二轮发现的 51／63 写入交接修复亦已整合，等待独立复审及新原生核验。62 接受对象身份缺口待修，相关票保持 open。[51／63 整合](../../../integrations/51-editor-handoff-2026-11-07/README.md) |
-| terminal | 59, 64, 65, 66 | Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果 | 首修已整合；第二轮复审发现66重试Keep绑定旧审批，待fresh修复，四票暂保留open |
+| terminal | 59, 64, 65, 66 | Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果 | 首修和第二轮发现的 66 重试 Keep 批准修复均已整合，四票保持 open，待受影响独立复审。[66 整合](../../../integrations/66-current-keep-approval-2026-11-08/README.md) |
 | tool-dispatch | 57, 61 | Spec 2：最终 ToolCall 派发重新核对批准对象 | 产品 `b4b4dd72` 已[本地整合](../../../integrations/57-final-dispatch-2026-11-07/README.md)；五项真实 RED、22 项 GREEN、四个定向 KILLED 与普通完整 hook，两票仍 open，待受影响独立复审 |
 | buffers | 51, 73 | Spec 6：未持久脏状态门控及退出承诺前保留持久草稿 | 73 已再次技术关闭，q2 仍绑定旧候选。51 的写入交接修复已整合，保持 open，待受影响独立复审及新原生长 IPC 核验。[51／63 整合](../../../integrations/51-editor-handoff-2026-11-07/README.md) |
 | model | 69, 70, 71 | Spec 7–8；Standards 4：凭证轮换与最终发送顺序、HTTP redirect 重发/采集 | 已实现并[本地整合](../../../integrations/70-review-send-2026-11-07/README.md)。M39、实际发送顺序与首响应记录已合入。复用组合 91 项 LLVM 和普通完整 hook；三票仍 open，待受影响独立复审 |

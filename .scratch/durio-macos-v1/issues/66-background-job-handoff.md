@@ -4,15 +4,15 @@ ID: 66
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: Codex（fresh repair64_review_lifecycle，gpt-6.1-sol max）
+Assignee: Codex（协调者，待安排受影响独立复审）
 Blocked by: 65
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（固定候选评审、重开、终端生命周期修复及本地整合，保留既有交付历史）
-Updated: 2026-11-07（终端生命周期修复已整合，待受影响独立复审，保持 open）
-Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce22, 6979bcff；记录见本票 Delivery record 与[交付 README](../deliveries/66-background-job-handoff/README.md)；2026-11-07 终端生命周期修复产品 `aca3edff`
+Sync: pending（固定候选评审、重开、终端生命周期和重试 Keep 批准修复及本地整合，保留既有交付历史）
+Updated: 2026-11-08（重试 Keep 批准修复已整合，待受影响独立复审，保持 open）
+Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce22, 6979bcff；记录见本票 Delivery record 与[交付 README](../deliveries/66-background-job-handoff/README.md)；2026-11-07 终端生命周期修复产品 `aca3edff`；重试 Keep 批准修复产品 `1cfe57ac`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -188,3 +188,9 @@ Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce2
 用户 Keep 与 Agent Stop 按实例归属和实际停止登记排序。Keep 先提交时同一 Background Job 继续应答，旧 Stop 被拒。Stop 先登记时 Keep 被拒，服务按实际结果收束。
 
 产品 `aca3edff` 随来源 `d0126703` 快进进入本地集成分支。实现已整合，待受影响独立复审。[整合记录与验证原件](../integrations/64-review-lifecycle-2026-11-07/README.md)
+
+## 重试 Keep 批准修复整合（2026-11-08，保持 open）
+
+第一次 Keep 获批后若作业登记失败，服务仍归原 Run。重试的 ToolCall 获得独立批准并完成接管，作业绑定这次批准。撤销它会停止该作业。作业停止后，来源 Run 持有的 Workspace 写入归属才释放。已成功接管的重复 Keep 返回原作业。
+
+产品 `1cfe57ac` 随来源 `63cd55a5` 进入本地集成分支。宿主回归的 RED 和恢复旧选择的变体均观察到撤销后 PID 存活、TCP 可连接，修复后后台作业 16 项通过。普通产品 hook 首轮既有重复 Keep 夹具失败，同一产物单例通过，第二轮完整通过。待受影响独立复审。[整合报告与原件](../integrations/66-current-keep-approval-2026-11-08/README.md)
