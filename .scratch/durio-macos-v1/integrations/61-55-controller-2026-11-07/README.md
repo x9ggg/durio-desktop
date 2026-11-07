@@ -32,7 +32,9 @@ INT 起点为 clean `49ef6d51b8747cd5f474fe06a66cb97a6af64c74`，工作树为 `/
 
 [首次显式格式化结果](docs-format.json) 为 exit1：`integrations/` 不在 maintained Markdown 范围，入口拒绝零选中；不是格式断言或 hook 失败。该次 `pnpm` 还自动进行了依赖校验并报告 Already up to date／189ms，未产生跟踪文件差异。原输出保留，后续用现有 pinned Node 直接运行项目自动文档入口，避免重复包管理准备。只有本轮新写的整合 README 可按 Prettier API 明确格式化；历史归档和 raw 继续保持原字节。
 
-产品七文件及两份导入维护文档的 `git diff --check` 通过。原始证据 `.diff` 与 stderr 不做空白重写；来源首次 blanket whitespace preflight 的拒绝保留，不能改称 hook 失败。本轮没有 Cargo／full／native／fixture 执行，未需要新增运行验证；产品输入未改变。
+[依赖后验记录](dependency-post-pnpm-audit.json) 单列该次自动准备的实际影响与边界：INT 根／desktop／Gateway 的 `node_modules` 当前为本树实体目录，protocol 下不存在该目录；607 条模块 symlink 当前均解析在 INT 内，未发现指向 main、其他工作树或外部的链接。根 `.modules.yaml`、`.pnpm-workspace-state-v1.json` 与 `.pnpm/lock.yaml` 的 mtime 均落在该命令窗口，记录保留其当前哈希和时间。没有执行前 runtime／metadata 清单，不能凭 Git clean 证明 ignored 依赖原字节未变，也未核定 regular package 文件此前是否与别树共享 hardlink。后验只读，没有补跑安装／修复；后续 pnpm／普通 hook 使用 `PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=error`。
+
+产品七文件及两份导入维护文档的 `git diff --check` 通过。原始证据 `.diff` 与 stderr 不做空白重写；来源首次 blanket whitespace preflight 的拒绝保留，不能改称 hook 失败。本轮没有 Cargo／full／native／fixture 执行，未需要新增产品运行验证；Git 中的产品／配置／锁文件输入未改变，当前 ignored 依赖不在本次运行通过声明内。
 
 57 既有共享 helper 仍为同一 site，本次 gate 是第 3 个 scope，site 增量 0；旧 r29 caller retired，不计原位点新 K。原 62 点当前口径留给 root 维护：32 原位点 K、3 retired、21 Fx（61 十九＋55 二）、probe 1、既有 4 compile INVALID 和 m11 历史 timeout；pending-map 不新增测量结论。
 
