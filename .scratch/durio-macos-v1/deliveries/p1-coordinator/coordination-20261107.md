@@ -87,3 +87,15 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 ## 固定候选独立评审后的当前更正
 
 此前 50–73／75 关闭和 74 前置解除是当时状态。现在按[评审修复索引](review-7dfd-20261107/README.md)重开相关票，保留原件。Spec 9、Standards 10 有重叠；尚未修复，不重跑旧测量来替代新失效序。当前无 Rust／原生执行者；新 Rust 构建仍需空间 ≥4 GiB 与独占窗口。
+
+## 本轮评审修复资源窗口
+
+恢复、终端、74 资源三个 fresh 执行者从 `9be731f6` 出发。63 主组获得独占 Rust/shared target 窗口，可完成真实 RED、最小修复、相关 GREEN、ub-mode 质量及普通提交 hook；64 保持静态/独立 Node，74 仅 Node。下一条 CoreStore 迁移由 63 添加 object_identity，其他新增迁移须在其后整合，既有迁移不改。
+
+73 已完成并整合，root 在无 Rust/native/句柄时回收其私有 target 下可重建的静态库、编译元数据及旧对象缓存。保留全部实际执行 binary、原生包、profile、源码快照、fingerprint、首次失败与原始回执，shared target 没有改动。这些缓存不能直接再用于历史重编译，后续可按来源重新生成。
+
+- `cache-native73-completed-libraries-20261107-1`：删除 1227 个编译缓存文件，逻辑字节 2152317713；其余文件按该目录记录的元数据／SHA 核对不变。
+- `cache-native73-snapshot-libraries-20261107-1`：删除 1265 个编译缓存文件，逻辑字节 2233225849；其余文件按该目录记录的元数据／SHA 核对不变。
+- `cache-native73-completed-objects-20261107-1`：删除 25037 个编译缓存文件，逻辑字节 8270121681；其余文件按该目录记录的元数据／SHA 核对不变。
+
+三轮 df 观测期间存在 APFS 共享和其他卷活动；74 新树曾短暂物化历史档案后正确 sparse reapply，不将卷空间变化当作回收净量。最后 fresh 可用为 5,143,781,376 字节，达到既有 4 GiB 新构建守卫。后续仍逐次核对。

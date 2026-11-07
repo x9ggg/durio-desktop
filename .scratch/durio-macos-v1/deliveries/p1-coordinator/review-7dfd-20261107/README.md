@@ -14,3 +14,7 @@
 | tier-a | 74 | Standards 9–10：完整资源清单和安全临时下载 | 待修复 |
 
 先修已实现范围的缺陷；74 的既定 Host 剩余工作随后继续。依赖图及 18 行定义不变；重开不抹去既有成果。各组 fresh implementer 独立 worktree，从本归档后的 INT 出发，merger 串行整合；共同实现面按实际冲突协调。尚无修复或新通过结论，47／76 保持用户接受边界。
+
+首批已分配 repair63_review_boundaries、repair64_review_lifecycle、repair74_review_assets，均从 `9be731f6` 的 fresh 独立树开始；恢复组持唯一 Rust 窗口，终端静态准备，74 仅独立 Node 检查。后续模型、Verification、缓冲、ToolCall 与价格修复仍待分配。
+
+63 已在未改产品代码上取得 10 项真实业务 RED；[协调者核对](root-63-red-audit.json)确认 192 输入前后稳定，仅 3 个测试文件不同于 pin，3 份原始产物 SHA 一致。首编译错误独立保留，不算 RED。63 已释放 Rust 窗口进行实现，74 完成 Node 24 项与质量测量后使用窗口执行普通 hook；64 的真实入口回归准备就绪，尚未执行。
