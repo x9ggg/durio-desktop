@@ -44,3 +44,5 @@ bound4 首次缺 SendSeam import 的 COMPILE_ERROR／INVALID 和最初 artifact 
 [提交前原件核对](pre-maintenance-verification.json)确认 427 份 incoming 的 Git blob／mode、实体 SHA／mode 与两份 clean 来源相同；旧票据和地图共 76 份未改，README／SYNC 历史保护见 [history-protection](history-protection.json)。从起点到两个合并提交恰为 427 份新增归档，非 `.scratch` 树与产品 pin 相同。
 
 [实体权限记录](incoming-posix-permissions.json)单列 30 份 receipt/raw 类文件：Git 只记录非可执行的 `100644`，普通 checkout 的 `0644` 已在 INT 副本同步为来源 `0600`；内容和 Git mode 未变。初次完整 POSIX mode 断言所见差异保留，不冒称 Git 能存储全部 POSIX 权限。
+
+维护提交 `7e446b4965fb054dfe912a1d5e2a9b5ac3f104a3` 的[普通 hook 原件](commit-current-state.json)与 stdout／stderr 已保存；[回读](maintenance-commit-verification.json)为 PASS，checked 仅 README／SYNC 两份、checks 为 documents only。整合 README 仍为 excluded。[限定空白检查](whitespace-scoped.json) exit 0，仅涉及本轮两份维护文档和新整合 README，没有改写 raw／旧归档。最后一次收据提交仅归档这些输出及本段；最终 HEAD／clean／来源核对在交接回报与外部最终回执中给出。

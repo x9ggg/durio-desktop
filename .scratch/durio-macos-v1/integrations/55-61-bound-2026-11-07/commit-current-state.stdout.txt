@@ -1,0 +1,34 @@
+[codex/p1-remaining 7e446b4] Record 55 actual measurements and 61 static binding integration
+ 34 files changed, 4114 insertions(+), 14 deletions(-)
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/55-root-review.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/README.md
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/commit55.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/commit55.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/commit55.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/commit61.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/commit61.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/commit61.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/documents-check.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/documents-check.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/documents-check.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/documents-format.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/documents-format.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/documents-format.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/history-protection.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/incoming-posix-permissions.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/maintenance-scope.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/merge55-verification.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/merge55.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/merge55.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/merge55.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/merge61-prediction.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/merge61-verification.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/merge61.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/merge61.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/merge61.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/pre-maintenance-verification.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/preflight.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/provenance-readback.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/whitespace-scoped.json
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/whitespace-scoped.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/whitespace-scoped.stdout.txt

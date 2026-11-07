@@ -1,0 +1,23 @@
+{
+  "head": "7e446b4965fb054dfe912a1d5e2a9b5ac3f104a3",
+  "tree": "efddc0913d3be5a95e349a5f4e01028dd8735146",
+  "parent": "65a0e442ef594fe7a3aa66854acbb7277332b2c2",
+  "ordinary_hook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/integrations/55-61-bound-2026-11-07/README.md"
+      ]
+    },
+    "checks": "documents only"
+  },
+  "scoped_whitespace_exit": 0,
+  "product_unchanged": true,
+  "next": "Archive this ordinary documentation commit receipt with a normal archive-only commit; no product check rerun."
+}
