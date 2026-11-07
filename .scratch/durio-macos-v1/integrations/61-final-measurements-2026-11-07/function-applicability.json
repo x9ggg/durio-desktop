@@ -1,0 +1,250 @@
+{
+  "state": "PASS",
+  "method": "Read-only function/token and archive-byte applicability; no compile, fixture, worker or runtime execution.",
+  "functions": [
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "function": "receive_tool",
+      "INT_line": 1686,
+      "INT_product_function_sha256": "9a755369338d9b9fc6f9920e0ac745a45e9401be33fd4e956fd0385e66b81d2f",
+      "measurement_function_sha256": "034127b022fb798874a9e9a3119c881cbb66be32d7650b8f46f2371bcead2899",
+      "exact_function_equal": false,
+      "measurement_observer_diff": "--- INT-product-function\n+++ measurement-cfg-test-function\n@@ -12,6 +12,13 @@\n             Some(step) => tools.get_mut(&key).map(|tool| tool.take_step(step)),\n         };\n         drop(tools);\n+        // Measurement-only observation of the actual consumer result; does not block or select it.\n+        #[cfg(test)]\n+        unpoisoned(&self.measurement_receives).push(MeasurementReceive {\n+            key: (request.run_id.clone(), request.call_id.clone()),\n+            step: request.file.as_ref().map(|step| step.step),\n+            accepted,\n+        });\n         match accepted {\n             Some(true) => drop(tokio::spawn(self.clone().answer_tool(request))),\n             Some(false) => eprintln!(\"[durio] 忽略仍在处理中的同一 ToolCall 的重复请求\"),\n",
+      "INT_entire_file_equals_product_pin": true,
+      "measurement_source_from_archive": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-1/sources/after/apps/desktop/src-tauri/src/run_manager.rs"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "function": "owns_output",
+      "INT_line": 3030,
+      "INT_product_function_sha256": "fdb6a3b6434d88378753a5353da52df846cd116ec8a8668600b9d556fd8b4ad3",
+      "measurement_function_sha256": "fdb6a3b6434d88378753a5353da52df846cd116ec8a8668600b9d556fd8b4ad3",
+      "exact_function_equal": true,
+      "measurement_observer_diff": "",
+      "INT_entire_file_equals_product_pin": true,
+      "measurement_source_from_archive": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-1/sources/after/apps/desktop/src-tauri/src/run_manager.rs"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "track_file_call",
+      "INT_line": 183,
+      "INT_product_function_sha256": "31e121be8029787249a023f9ad52da4356dc581461b9ffe8576a4fcb9231a21a",
+      "measurement_function_sha256": "31e121be8029787249a023f9ad52da4356dc581461b9ffe8576a4fcb9231a21a",
+      "exact_function_equal": true,
+      "measurement_observer_diff": "",
+      "INT_entire_file_equals_product_pin": true,
+      "measurement_source_from_archive": "unchanged 01b4ce0d593543a70d7c121e54b92dca05ebcc98:apps/desktop/src-tauri/src/run_manager/files.rs"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "buffer_gate",
+      "INT_line": 267,
+      "INT_product_function_sha256": "f9240fe0d001962e9d374c47fd0079bb3d08542257d48a2dd258ec50aad0a9c0",
+      "measurement_function_sha256": "f9240fe0d001962e9d374c47fd0079bb3d08542257d48a2dd258ec50aad0a9c0",
+      "exact_function_equal": true,
+      "measurement_observer_diff": "",
+      "INT_entire_file_equals_product_pin": true,
+      "measurement_source_from_archive": "unchanged 01b4ce0d593543a70d7c121e54b92dca05ebcc98:apps/desktop/src-tauri/src/run_manager/files.rs"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "remember_read",
+      "INT_line": 310,
+      "INT_product_function_sha256": "5fdde7d5eef079c8f163f6dad6fbd546a4fc5714fe5a68c5944dc88ee37e63d1",
+      "measurement_function_sha256": "5fdde7d5eef079c8f163f6dad6fbd546a4fc5714fe5a68c5944dc88ee37e63d1",
+      "exact_function_equal": true,
+      "measurement_observer_diff": "",
+      "INT_entire_file_equals_product_pin": true,
+      "measurement_source_from_archive": "unchanged 01b4ce0d593543a70d7c121e54b92dca05ebcc98:apps/desktop/src-tauri/src/run_manager/files.rs"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "hand_back",
+      "INT_line": 323,
+      "INT_product_function_sha256": "80854af8d6cce4a4c27ec818c2edc09eb7d159830f2dc79c25f090249ae4fb50",
+      "measurement_function_sha256": "80854af8d6cce4a4c27ec818c2edc09eb7d159830f2dc79c25f090249ae4fb50",
+      "exact_function_equal": true,
+      "measurement_observer_diff": "",
+      "INT_entire_file_equals_product_pin": true,
+      "measurement_source_from_archive": "unchanged 01b4ce0d593543a70d7c121e54b92dca05ebcc98:apps/desktop/src-tauri/src/run_manager/files.rs"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "end_waiting_file_calls",
+      "INT_line": 350,
+      "INT_product_function_sha256": "3f02080a7b950be65d5c6f9137ebcd27e144d18399ceb20651862a4d1744e644",
+      "measurement_function_sha256": "3f02080a7b950be65d5c6f9137ebcd27e144d18399ceb20651862a4d1744e644",
+      "exact_function_equal": true,
+      "measurement_observer_diff": "",
+      "INT_entire_file_equals_product_pin": true,
+      "measurement_source_from_archive": "unchanged 01b4ce0d593543a70d7c121e54b92dca05ebcc98:apps/desktop/src-tauri/src/run_manager/files.rs"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "function": "until_result_may_go",
+      "INT_line": 233,
+      "INT_product_function_sha256": "9c4f614d19b09e8c28b6ddb11b3ac1fab945ff937c1479b29380394789e1ef36",
+      "measurement_function_sha256": "be380c80bf5160b6eb9c3451385f7dab3b046f23819f8c5652d5c8f8fc4764ab",
+      "exact_function_equal": false,
+      "measurement_observer_diff": "--- INT-product-function\n+++ measurement-cfg-test-function\n@@ -6,5 +6,7 @@\n             .await;\n         if let Some((tool_call_id, why, cancelled)) = unfinished {\n             self.end_file_call(&key.0, &tool_call_id, &why, cancelled);\n+            #[cfg(test)]\n+            unpoisoned(&self.measurement_result_ends).push(key.clone());\n         }\n     }\n",
+      "INT_entire_file_equals_product_pin": true,
+      "measurement_source_from_archive": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-1/sources/after/apps/desktop/src-tauri/src/run_manager/pause.rs"
+    }
+  ],
+  "active_points": [
+    {
+      "point": "rm52",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "function": "receive_tool",
+      "measurement_function_sha256": "f4d816c584302e04e321861ab091c2b333eedd5fe85f2205b4dddce6fed2a99e",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "85e807064efb1391fe92129e7ff786accf5361bd300923f48bd4143377e07dfa"
+    },
+    {
+      "point": "rm53",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "function": "receive_tool",
+      "measurement_function_sha256": "f4d816c584302e04e321861ab091c2b333eedd5fe85f2205b4dddce6fed2a99e",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "a6dacb972c84901cae4241090d69e75a411f7907e2968b6f6d37463c4439eac1"
+    },
+    {
+      "point": "rm54",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "function": "receive_tool",
+      "measurement_function_sha256": "f4d816c584302e04e321861ab091c2b333eedd5fe85f2205b4dddce6fed2a99e",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "bf4538619e7d4c63b3da0561caab0a7f298b97f68a1075a17a19ba9e927124bb"
+    },
+    {
+      "point": "rm55",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "function": "receive_tool",
+      "measurement_function_sha256": "f4d816c584302e04e321861ab091c2b333eedd5fe85f2205b4dddce6fed2a99e",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "ba5ada5e513070931516befbba42660fd54e843861d6a1b1563be040c07c4710"
+    },
+    {
+      "point": "rm56",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "function": "receive_tool",
+      "measurement_function_sha256": "f4d816c584302e04e321861ab091c2b333eedd5fe85f2205b4dddce6fed2a99e",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "782a6114635ebe5241382ddb0d4206e9a89293783d1dea5f4bba7bbce8f36c87"
+    },
+    {
+      "point": "rm57",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "function": "receive_tool",
+      "measurement_function_sha256": "f4d816c584302e04e321861ab091c2b333eedd5fe85f2205b4dddce6fed2a99e",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "cdf6f0b61ca5098d840096fb853f96c2623226d99387a8062d0c06b1d07705c9"
+    },
+    {
+      "point": "rm88",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "function": "owns_output",
+      "measurement_function_sha256": "7b72052a06aeb077623466d74d467dce3060d589b5e3d56dd9a3f8e4069dbf3a",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "6759d5dad2345daba15ddc40446ff970faf9312235c8fbc39121fe723cbba777"
+    },
+    {
+      "point": "rm89",
+      "file": "apps/desktop/src-tauri/src/run_manager.rs",
+      "function": "owns_output",
+      "measurement_function_sha256": "7b72052a06aeb077623466d74d467dce3060d589b5e3d56dd9a3f8e4069dbf3a",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "d5b90f1e2f6cdfdce7c9f9b078b8d045e748f39968628ccfcf2073de546c1439"
+    },
+    {
+      "point": "r27",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "track_file_call",
+      "measurement_function_sha256": "e06f3d657b95948d54171426ff0327d07b8806233c646a5363d075f7379f32ad",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "5432f47f93a62f96f66936c15b97860c4e31e5cf968c8735a93b4cba263b0d53"
+    },
+    {
+      "point": "r28",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "buffer_gate",
+      "measurement_function_sha256": "86c9153de583abc95d0358cc41ea9ab27b234babbf06d7c30ee675c439b7c368",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "86d0ac54d6adc148588a8bffaa8b3ac43ac182e6f730a42ef7d49b231cadf16a"
+    },
+    {
+      "point": "r31",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "remember_read",
+      "measurement_function_sha256": "ae51e80bd2ab0edcc2d30cd654522a9e73cdbe7096dee7a06b9689fa5493840a",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "6772456845ca357ecec4aaca4c1fa780ddcebf360d79173557a89640ac52b2fd"
+    },
+    {
+      "point": "r35",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "hand_back",
+      "measurement_function_sha256": "816f117f0508f2f250c2da676ef31939a6222f2e3834c338d58af6e762828d1a",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "2a9e59b7e91fe105fdb02a63623bb488d56a6191eeee07436221f5439bbf4b1b"
+    },
+    {
+      "point": "r36",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "end_waiting_file_calls",
+      "measurement_function_sha256": "9f261c7142eee7a3339db9950b87e5313a362efa1f5df36b1083506569603636",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "61079aa3cf097dd04cc3d553256507e29d5f682d60f3cd2d162ff08d212d3c1c"
+    },
+    {
+      "point": "r37",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "end_waiting_file_calls",
+      "measurement_function_sha256": "9f261c7142eee7a3339db9950b87e5313a362efa1f5df36b1083506569603636",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "79e1ce2c3af93edac255d81d1f4a9cdb899c8df4e8ff15f67cdbb3539310de15"
+    },
+    {
+      "point": "r38",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "end_waiting_file_calls",
+      "measurement_function_sha256": "9f261c7142eee7a3339db9950b87e5313a362efa1f5df36b1083506569603636",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "0abf995532afd2a770b3cf6df12f0466dfcc4a5bf75e6645c884910196b43711"
+    },
+    {
+      "point": "r39",
+      "file": "apps/desktop/src-tauri/src/run_manager/files.rs",
+      "function": "end_waiting_file_calls",
+      "measurement_function_sha256": "9f261c7142eee7a3339db9950b87e5313a362efa1f5df36b1083506569603636",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "eeeabe7296980b4f05aebce9f5f396b1c1f2daa9a61d4b51567ffdb01d6c1e23"
+    },
+    {
+      "point": "r40",
+      "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "function": "until_result_may_go",
+      "measurement_function_sha256": "4aa3761d9f22619d6c77810adc1cadb0e4d42305a9b1b7b716a0c9858506ad17",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "403616275ba5e67399012d3e1e71ff0fe426fad819ce96cb7616af65eec50f10"
+    },
+    {
+      "point": "r41",
+      "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "function": "until_result_may_go",
+      "measurement_function_sha256": "4aa3761d9f22619d6c77810adc1cadb0e4d42305a9b1b7b716a0c9858506ad17",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "856ea93cab80c13bbc59ff4e4083f9ee855b8d5461b673db442cd12cc301209b"
+    },
+    {
+      "point": "r42",
+      "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+      "function": "until_result_may_go",
+      "measurement_function_sha256": "4aa3761d9f22619d6c77810adc1cadb0e4d42305a9b1b7b716a0c9858506ad17",
+      "single_token_mutation_matches_frozen_variants": true,
+      "diff_sha256": "56868d14cb3094b7483bb35095d07856399f7520504b5113861733298e21ad6c"
+    }
+  ],
+  "independent_point_count": 19,
+  "limit": "The production target files remain exactly at 01b4ce0d. Measurement adds cfg(test) read-only observers in receive_tool/until_result_may_go and file-result capture outside these target functions. The separate 55 probe change has its own accepted BEFORE/AFTER/full evidence; this does not measure the complete newer INT tree."
+}

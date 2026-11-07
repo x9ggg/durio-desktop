@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "git",
+    "diff",
+    "--cached",
+    "--check"
+  ],
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "exit_code": 0,
+  "started_at": 1794026782.385196,
+  "finished_at": 1794026782.4155462,
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

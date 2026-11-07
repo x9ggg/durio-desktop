@@ -1,0 +1,15 @@
+{
+  "authority": "Root-provided current coordination snapshot, not acceptance or independent verification",
+  "source_path": "/private/tmp/durio-p1-coordination-20261107.md",
+  "source_sha256": "6f099e4ab6b26d168c4424dee7affab74a7327f4abfd7fec5ca2cb53c94d4b62",
+  "source_bytes": 9961,
+  "destination_path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md",
+  "destination_sha256": "6eb142f3fbcabac8d80a13979f135e418ec2ea58056bfbc336918a78473b40c4",
+  "destination_bytes": 10734,
+  "incoming_source_archive_count_unchanged": 587,
+  "additional_coordination_maintenance_files": 1,
+  "updates": [
+    "Actual d1a0d4d merge identity; final maintenance HEAD must be read back, not predicted",
+    "73 current 185 inputs / Tool result consumer and Job watcher; 184 is prior GREEN; exclusive Rust/native remains"
+  ]
+}

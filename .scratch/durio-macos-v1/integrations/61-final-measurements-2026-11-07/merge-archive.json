@@ -1,0 +1,723 @@
+{
+  "argv": [
+    "git",
+    "merge",
+    "--no-ff",
+    "--no-commit",
+    "1bb1ac27296fdddb26f6e23f18d294706138245c"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "exit_code": 0,
+  "started_at": 1794026339.088316,
+  "finished_at": 1794026339.399662,
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "96bb6a194a796153cbd0c640642866371219451832063763d544b942a8d97c4e",
+  "pre_head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+  "source_head": "1bb1ac27296fdddb26f6e23f18d294706138245c",
+  "staged_tree": "54f79c2aa5ff0e2978d7d72c45e22288eb7fbcff",
+  "incoming_files": 587,
+  "incoming_commit_counts": {
+    "03e330fe": 106,
+    "1bb1ac27": 481
+  },
+  "restored_checkout_permissions": [
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F2-choice/r28.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r40-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r40-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r40-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r40-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r40.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r41-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r41-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r41-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r41-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F3-pause-result/r41.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r36-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r36-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r36-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r36-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r36.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r37-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r37-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r37-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r37-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r37.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r38-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r38-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r38-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r38-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r38.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r39-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r39-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r39-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r39-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F4-two-edit-runs/r39.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F5-halted-edit-result/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F5-halted-edit-result/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F5-halted-edit-result/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F5-halted-edit-result/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F5-halted-edit-result/r42-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F5-halted-edit-result/r42-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F5-halted-edit-result/r42-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F5-halted-edit-result/r42-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/F5-halted-edit-result/r42.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm52-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm52-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm52-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm52-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm52.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm54-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm54-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm54-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm54-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/rm54.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/r31-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/r31-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/r31-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/r31-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-nonread-edit/r31.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm88.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-output/rm89.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-overlap/r27.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/rm55-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/rm55-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/rm55-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/rm55-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-repeat-first/rm55.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/r35-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/r35-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/r35-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/r35-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/r35.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/rm53-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/rm53-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/rm53-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/rm53-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-second/rm53.comparison.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/baseline-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/baseline-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/baseline-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/baseline-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/rm56-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/rm56-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/rm56-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/rm56-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/rm57-1/plan.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/rm57-1/receipt.json",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/rm57-1/stderr.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    },
+    {
+      "path": ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-total-decision/rm57-1/stdout.txt",
+      "checkout_initial_mode": 420,
+      "source_and_restored_mode": 384
+    }
+  ],
+  "metadata_before": {
+    "node_modules/.modules.yaml": "70ba6d7b71ed46908d313f8e83a1dddefaf7017d91d739d54aa9c8191c32a06b",
+    "node_modules/.pnpm-workspace-state-v1.json": "a5d845bf0edaeb93fee06e6c95a207c8b3adbd3e3360a113695f42777cb38664",
+    "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+  },
+  "metadata_after": {
+    "node_modules/.modules.yaml": "70ba6d7b71ed46908d313f8e83a1dddefaf7017d91d739d54aa9c8191c32a06b",
+    "node_modules/.pnpm-workspace-state-v1.json": "a5d845bf0edaeb93fee06e6c95a207c8b3adbd3e3360a113695f42777cb38664",
+    "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+  }
+}

@@ -1,0 +1,55 @@
+# P1 进行中协调状态（2026-11-07）
+
+本文件保存当前执行范围与接续入口；具体结果以责任票、原始记录和实际 Git 状态为准。它不宣告 P1 或任何未完成验收通过。
+
+## 目标与授权
+
+用户要求使用 implement-spec、ub-mode，继续完成 P1 剩余票 50–76 的实现、整合和验证。所有 subagent 使用 `gpt-6.1-sol`、`max`、fresh context；每票独立分支/工作树，完成后由 fresh merger 串行整合。技能入口 `/Users/nineofour/.agents/skills/implement-spec/SKILL.md`、`/Users/nineofour/.codex/skills/ub-mode/SKILL.md`。初始交接由用户提供：`/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-p1-handoff-2026-11-06.md`。该交接中的旧模型与票据状态被后续实际记录取代。
+
+允许本轮实现、回归修复、合成夹具、本机受控服务、必要固定依赖、本地提交和子分支/集成分支合并、受控原生界面验证，以及满足全部条件后的 50–75 本地技术关闭。禁止推送、合并主线、写 GitHub，禁止改其他任务工作树或覆盖未知工作。真实 Provider、真实 Keychain/凭证、其他证书/签名身份及 TCC/真实默认开发数据操作仍须具体方案的当次授权。用户已单独允许本轮既有合成 HTTPS 夹具生成临时 CA/localhost 证书，只由测试客户端信任，不写系统信任或 Keychain，不作应用签名。
+
+沿用已裁定：72-A 对身份不明遗留对象由用户明确确认后解除占用，不发信号；73-A 收束到期未决则保持打开，必须再次“仍然退出”；74-A 首次 Gateway 启动最多初次加三次重试，间隔 1/2/4 秒。父票 47 与 76 接受/关闭交用户；父 47 正文及既有 18 行定义不改。
+
+## 当前集成与票图
+
+INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分支 `codex/p1-remaining`。55 整合后的已验证 tip 为 `36ea3c89541c29478e8c5d9e31406d8fb9ab0daf`，产品 `a6f4986d0ef2a99fdceef753463e8956690bba13`。61 纯档案已由 `merge61_final_measurements` 普通合入 `d1a0d4d2648f52e0620ff954b8fc5d942e4bfdcf`，实际合并树 `54f79c2aa5ff0e2978d7d72c45e22288eb7fbcff`；该树精确保留旧 INT 产品与全部 587 份 incoming。这里记录已完成的归档合并，不预知本文维护提交自身的 HEAD。维护完成后的实际 HEAD/tree 回读另存[整合核对](../../integrations/61-final-measurements-2026-11-07/final-incoming-audit.json)，该回读文件还会由后续归档提交纳入；接续时以 `git -C /Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop rev-parse HEAD`、`git status --short` 及[整合记录](../../integrations/61-final-measurements-2026-11-07/README.md)的最新实际值为准，不把旧 tip 或测量 receipt HEAD 当当前 HEAD。
+
+50–72 与 75 当前本地 closed/completed；73 正在实施；74 只有独立资源切片已整合，整票 partial/open；76 等具体 Tier A 候选及当次授权。顺序仍是 73 → 74 → 76。全部可执行工作结束后固定候选，用 code-review 做独立 Standards/Spec 评审，真实缺陷交 fresh implementer；不得把准备或单票结果当 18 行整体通过。
+
+## 61 余量实测与纯档案整合已完成
+
+来源树 `/Users/nineofour/.codex/worktrees/durio-p1-61-remaining-prep/Durio-desktop`，分支 `codex/p1-61-remaining-prep-20261107`，最终 `1bb1ac27296fdddb26f6e23f18d294706138245c`，tree `ea6ce010cd3395d268b96b4028946a94a908b428`，clean。完整 incoming 是 `03e330fe` 的 106 份 preflight 加最终 481 份，共 587 文件；不能只核最后一个提交。
+
+产品测量 pin 为 `01b4ce0d593543a70d7c121e54b92dca05ebcc98`；全部实际 receipt HEAD 始终为 `03e330fe5508642eececf34a3b7c36aabe9f96d0`。19 active 得到 17 个行为 K、2 个实际 E0004 INVALID_COMPILE，11 精确 baseline PASS，30 receipt/90 raw、17 compare、19 次 339 源字节/size/mode 精确恢复。root 已逐组独立核原始 SHA、授权快照、实际业务事实及比较。恢复复用适用 PASS，没有虚构新 restored 运行。普通 Pi 请求与显式 socket 注入/改写分别标注。每个中间 binary 本体没有全部永久保留，逐次实际 SHA/来源和原始输出保留。
+
+结果入口（相对来源/整合树）：`.scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-final4-20261107-2/ALL-19.md` 与 `source-applicability-all19.json`。
+
+合入后的原 62 点统计为 51 有效原位点 K、4 retired、6 compile INVALID、1 m11 历史 timeout、0 待测。共享 helper 是额外 1 site/3 scopes，不把 scope 次数当独立 site；r29 与两个旧 caller 已退休，55 旧 nonblocking bool 也退休。m11 的 `end -= 0` 在 UTF-8 边界不推进，保留原 900s timeout 与静态说明，不重跑、不追认 K、不为消灭它改产品算法；见 sweep `checks/fixture14-memory-85de/execution-ranges-1/README.md`。
+
+首 root 授权写入碰到已有 false 占位，在 write 前 assert 失败；没有 Rust/fixture 执行，原 false 字节另存。该工具级错误的原始输出未单独落盘成 process 回执，只能按协调记录说明此限制。组间空间一度低于 4 GiB，未启动下一组，正常恢复 false gate/释放；空间回升后新窗口继续，未清理缓存、未降低门槛。不能从一次盘点把卷可用空间波动归因于 target 净增长。
+
+61 已于 `04:16:37.690445 UTC` 释放窗口，进程/共享 target 句柄为零、短临时根为空；当前执行 gate=false，最后动态 lease 已由 root 显式关闭并保留旧原字节。此后只普通归档提交和离线整合，不重 seal、Rust、full、fixture 或 native。当前 INT 相比测量 pin 仅有 55 两个产品文件差异；该构造已用 BEFORE/AFTER 证明行为保持，精确相关函数可说明适用性，不能把旧测量冒称整个新产品树的实测。
+
+## 73 当前持续执行者与下一步
+
+执行者 `/root/implement73_window_quit`，工作树 `/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop`，分支 `codex/p1-73-window-quit`。已静态合入最终 55 tip `36ea3c89`，大量 WIP/原件保留；不得重置或覆盖。D73 为该树 `.scratch/durio-macos-v1/deliveries/73-window-and-quit/`，入口 `CHECKPOINT-20261107.md`、`LOG.md`、各 `checks/*verification*.json`。
+
+73 现在持续独占 Rust/shared target 以及受控 native73 调试窗口，获准自主完成本票剩余实现、定向检查、ub-mode 质量、隔离原生验收和正常提交交付，无须逐 case 再问 root。仍不得触真实 Provider/Keychain/sign/TCC/默认开发区。真实敏感操作或改变既定产品语义的选择才须具体方案；普通实现选择自行解决。full 优先作为正常提交 hook 的必需门槛，避免预跑再机械重复。
+
+已完成的最近增量：历史未决 Terminal/Job/Attempt 投影与部分停止失败 3 RED→GREEN，11 定向 PASS；真实 pump Join、Follow Join、Drive Join 已接管；正常 Gateway 结束后旧 Connected 导致新 Run 被错误登记的缺陷已真实 RED→GREEN。Relay 父链已关闭 listener/连接、等待 exchange 再取 pump，捕获晚派生，同例及四对照 5/5 PASS。184 输入是上一轮 GREEN，binding `765e476f…b559b`；root 的当前事实补充为 185 输入正在修实际 Tool 结果消费者／Job watcher，73 继续持续独占 Rust/native。以执行者最新原件为准。
+
+尚在推进：当前 185 输入的实际 Tool 结果消费者／Job watcher；Terminal watcher、完整最后门禁/取消竞态/自主结果发布、force 的当前 held 模型请求及历史未决重开、原生 GREEN、最终质量/普通 hook/交付。保持 73-A：force 不能被新增 Join 永久卡住，也不能把未知请求写成成功；原异常和未决需保留。诚实开发 RED 与旧版本回归区分，不能故意加错/删已有门禁或拿不存在 API/编译失败/panic stub 当业务 RED。
+
+55 新测试的旧 accept 等待已改接 73 `wait_completion` 实际报告。180 输入下两 probe 通过，3 receipt/9 raw 已由 root 独立核对。该 binding 错沿用旧 HEAD50ce；实际三份 receipt.git 都是36ea，原字段不改，附独立更正 `checks/integration55-binding-head-amendment-1.json`（SHA c32d45e91b40b4d777e5159aa3946bf955b59685001621666f930f3749060936），源/配置无变不重跑。
+
+原生按 D73/NATIVE-PLAN.md 及 72 事故后 guards：短自有 identifier、data/cache/account-home，Host::launch 前词法拒绝越界，实际 socket 字节预算；NoCredentials，活动 Run 仅固定本地假上游与 synthetic 映射。新 GREEN 重新绑定源码/壳差异/包；旧 RED 与 marker 原件保留。只对仍活的准确受管实例做 CUA；退出后由控制器 wait/PID/合成区回读，不让工具自动启动默认 bundle。debug/native73 证明不能冒称 74 稳定签名 Tier A。
+
+## 共享资源与后续收口
+
+共享构建缓存：`/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target`。只有已获窗口的 73 可编译/执行相关原生；其他 agent 不碰 target。新 build fresh ≥4 GiB；遇不足先正常释放报告，不删 protected/未知工件。夹具按正常控制结束；额外清理只对已核实本轮拥有的完整正身份逐 PID TERM，不做 pkill/group/KILL 或处理未知孤儿。原两组特殊 orphan 授权不扩展到别的对象。
+
+55 产品 a6f4986d 的正常 full：Node367/48/125，Rust932/0/25ignored；首轮长 TMPDIR 导致 Gateway EINVAL、三个核实自有 worker 分别 TERM、Git exit1 原件保留。诊断有 force-exit，只作路径因果；普通重试同暂存树仅改短 TMPDIR，自然 PASS。9 scoped CRAP<10、dryer0.8零候选、实际 scan0位点；旧 bool retired/0K。55 来源 `ed8bf905` clean；自有 binary/旧目标状态副本仍留来源，不清理。
+
+74 资源切片产品 `4ff3d206`/来源 `cf40cb3e` 已整合；剩余 Host 五步启动、首次4尝试预算、单实例、诊断、Tier A 包与真实稳定签名/Keychain/TCC 验收，仍待73及具体候选授权。76 已有固定样本/18行方案，须绑定74候选并请求当次真实动作授权，不沿用旧真实模型许可。
+
+全部授权工作与必要评审完成后，最终交付分支/full HEAD/状态、各票与提交、检查/原生/独立评审、新跑与复用、首失败及限制、18行未满足项与所需授权。仅清理本轮创建且全部整合并保存证据的临时工作树；集成树、验收构建、未整合/归属不明工作和仍作来源的私有工件保留。

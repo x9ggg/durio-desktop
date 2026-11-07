@@ -1,0 +1,56 @@
+{
+  "argv": [
+    "git",
+    "commit",
+    "--no-gpg-sign",
+    "--file",
+    "/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/durio-merge61-final-20261107-vo4idklb/merge-message.txt"
+  ],
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "exit_code": 0,
+  "started_at": 1794026339.695632,
+  "finished_at": 1794026340.166233,
+  "stdout_sha256": "d9d80eb1abb46259f75fc9c65c427bd6ee4734b5b2d47fb1761570f1b82a6d2d",
+  "stderr_sha256": "c30fc4c359f39b4c6990db447c0d2a4b2ce0b768245b4fe1a479fa3d1dccaef4",
+  "pre_head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+  "post_head": "d1a0d4d2648f52e0620ff954b8fc5d942e4bfdcf",
+  "source_head": "1bb1ac27296fdddb26f6e23f18d294706138245c",
+  "parents": [
+    "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+    "1bb1ac27296fdddb26f6e23f18d294706138245c"
+  ],
+  "staged_tree": "54f79c2aa5ff0e2978d7d72c45e22288eb7fbcff",
+  "actual_tree": "54f79c2aa5ff0e2978d7d72c45e22288eb7fbcff",
+  "metadata_before": {
+    "node_modules/.modules.yaml": "70ba6d7b71ed46908d313f8e83a1dddefaf7017d91d739d54aa9c8191c32a06b",
+    "node_modules/.pnpm-workspace-state-v1.json": "a5d845bf0edaeb93fee06e6c95a207c8b3adbd3e3360a113695f42777cb38664",
+    "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+  },
+  "metadata_after": {
+    "node_modules/.modules.yaml": "70ba6d7b71ed46908d313f8e83a1dddefaf7017d91d739d54aa9c8191c32a06b",
+    "node_modules/.pnpm-workspace-state-v1.json": "a5d845bf0edaeb93fee06e6c95a207c8b3adbd3e3360a113695f42777cb38664",
+    "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+  },
+  "source_clean": true,
+  "active_hook_result": {
+    "status": "SKIP",
+    "documents": {
+      "status": "SKIP",
+      "checked": [],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/README.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-final4-20261107-2/ALL-19.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-next3-20261107-1/RESULT.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/root-window-remaining7-20261107-1/PAUSE-1.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/bound-extension-01b4ce0d-controller-2-preflight-1/execution-root-1/wire-first/window-evidence-1/RESULT.md",
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/mutator-sweep-1/checks/61-remaining-prep-20261107/root-window-prep-wire-first-20261107-1/README.md"
+      ]
+    },
+    "checks": "no maintained content to check"
+  },
+  "collector_note": "The normal hook writes to Git stderr. Initial result collection looked only at stdout after the successful commit; fixed by parsing the existing raw stderr without repeating the commit or hook."
+}

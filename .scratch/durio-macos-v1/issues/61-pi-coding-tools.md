@@ -12,8 +12,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74；缓冲门控记录失败修复候选 01b4ce0d
-Sync: pending（同步原接受/关闭、回归重开、01b4ce0d 修复与本次独立整合/再次关闭；未写 GitHub）
-Updated: 2026-11-07（修复独立整合并由协调者核对，再次本地关闭）
+Sync: pending（同步原接受/关闭、回归重开、01b4ce0d 修复及再次关闭，并补充十九点最终实测档案；未写 GitHub）
+Updated: 2026-11-07（十九点最终实测档案已独立整合；维持本地 closed／completed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -164,3 +164,17 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 本次回归已修复，原验收及未改行为的既有证据继续按原范围沿用。61 再次设为本地 `closed/completed`，清除认领；旧接受、关闭、重开、业务 RED、空间拒绝、首 CLI INVALID、恢复后二进制差异与全部原件保留。旧 r29 为 retired，不是 K；57 同一个 helper 位点现有三个调用 scope 的有效证据，位点增量为 0。其余 61 十九点（17 行为、2 未实际编译控制）与其他票的测量仍待完成，不因本次关闭冒称 P1 全部验证通过。
 
 没有本轮新增 native/真实 Provider/真实 Keychain/默认开发数据/系统信任/签名/TCC 操作；47、76 与原有 18 行门槛保持不变，接受和关闭仍由用户决定。未推送、合主线或写 GitHub。
+
+## Remaining-point measurement archive（2026-11-07，最终实测本地整合）
+
+来源 `03e330fe`（106 份预检）与 `1bb1ac27`（481 份最终档案）共 587 份原件已由 fresh merger 普通合入 INT `d1a0d4d2`，实际合并树 `54f79c2aa5ff0e2978d7d72c45e22288eb7fbcff` 为旧 INT 与新增档案精确并集。Git blob、实体 SHA、mode 与来源逐项一致，137 份 `0600` checkout 权限已恢复；55 已有产品改动保留。[独立整合与核对](../integrations/61-final-measurements-2026-11-07/README.md)
+
+此前待测 19 active 点均已有实际结果：11 份精确 baseline 全 PASS；rm52／rm53／rm54／rm55／rm88／rm89／r27／r28／r31／r35–r42 共 **17 个行为 K**；rm56／rm57 实际编译 E0004，分别缺 Some(true)／Some(false)，`tests={}` 且 fixture 未开始，**2 INVALID_COMPILE／0 K**。独立核对 30 receipts／90 raw／30 leases、28 份实际 artifact 审计、17 comparisons 和 19 份精确恢复。实测产品始终为 `01b4ce0d593543a70d7c121e54b92dca05ebcc98`，receipt 实际 HEAD 始终为 `03e330fe5508642eececf34a3b7c36aabe9f96d0`，不能替换成归档或 INT HEAD。
+
+业务失败分别绑定实际 receiver 消费、文件读写及已持久化输出、来源 Run 身份、重复／重叠输入、两个活跃 Run 的 ToolCall 归属、真实 Pause 请求和结束回调后的 RunChanged。wire-repeat-first／wire-overlap／wire-nonread-edit 的重放、重叠与首步 List 替换均为夹具经真实 socket 显式输入，不称为普通 Pi 自然行为；F4 只暂扣并按各 Run 原序释放真实帧。资源审计在正常 FIFO／队列释放与产品 stop／shutdown 后核对所属进程结束，wrapper 额外干预信号 0，不等于夹具内部从未发信号，也不以清理失败或等待超时计 K。
+
+每次恢复都核对全部 339 源文件精确字节／大小／mode，引用该组仍适用的 baseline PASS；没有另跑 restored 测试或新增恢复执行 PASS 收据。每次 binary 的 SHA／compiler-artifact 来源与原 raw 保留，但没有永久另存每个中间 binary 本体；本轮未去共享 target 找旧二进制或冒称当前复验。历史安装 lock／当前 source lock 限制、首 root false 占位 assert 的未执行准备错误及其工具输出未独立归档、组间 3.57 GiB 暂停后新签租约续跑和无法归因的自由空间变化均保留。
+
+当前三份相关产品源码与 `01b4ce0d` 完全相同，8 个目标函数及 19 个单 token 映射已核。INT 仅另含 55 probe 构造与测试，其 BEFORE／AFTER／full 按原范围复用；本轮只说明相关函数适用性，不声称整个 `a6f4986d`／新 INT 树已完成完整变异测量。原 F1、017b／751、有效 F2 业务 RED、旧失败、4 旧 compile INVALID、m11 历史 timeout 和 r29 retired 原件不变；共享 not_started_for_gap 仍是同一 1 site／3 scopes，本轮 0 新 site。
+
+原 62 点累计更新为 **51 个原位点有效 K／4 retired／6 实际 compile INVALID／m11 一份历史 timeout／0 待测**，共 62，共享 helper 另计。61 保持本地 closed／completed，本次没有新产品修复、重新打开或重复关闭。55 状态不变，73／74 partial/open；父 47／76 及原 18 行正文、用户接受和关闭权不改。本轮普通归档 hook SKIP／exit 0，维护文档使用固定 Node 同入口检查；无 Cargo／full／fixtures／native 执行，没有进入源执行 worker／私有 runtime 或 shared target/cache，没有真实 Provider／Keychain／签名／TCC／默认数据操作，未推送、合主线或写 GitHub。

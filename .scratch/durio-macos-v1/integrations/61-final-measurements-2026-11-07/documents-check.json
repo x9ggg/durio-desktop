@@ -1,0 +1,40 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "scripts/agent-checks/documents.mjs"
+  ],
+  "entry_binding": "package.json scripts.docs:format/docs:check; same documents.mjs with existing pinned Node, avoiding pnpm dependency preparation",
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "exit_code": 0,
+  "started_at": 1794026733.095547,
+  "finished_at": 1794026733.8608232,
+  "stdout_sha256": "924047b24cbedb8dc607178266ae27fe7d0ac5c3ad0845fcf9dc50a259691032",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "INT_dependency_metadata_readback_only": {
+    "before": {
+      "node_modules/.modules.yaml": "70ba6d7b71ed46908d313f8e83a1dddefaf7017d91d739d54aa9c8191c32a06b",
+      "node_modules/.pnpm-workspace-state-v1.json": "a5d845bf0edaeb93fee06e6c95a207c8b3adbd3e3360a113695f42777cb38664",
+      "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+    },
+    "after": {
+      "node_modules/.modules.yaml": "70ba6d7b71ed46908d313f8e83a1dddefaf7017d91d739d54aa9c8191c32a06b",
+      "node_modules/.pnpm-workspace-state-v1.json": "a5d845bf0edaeb93fee06e6c95a207c8b3adbd3e3360a113695f42777cb38664",
+      "node_modules/.pnpm/lock.yaml": "ef439a9c55959df73b7d6091054fac99cb220013ab8d241bd9221d16ba4022ec"
+    }
+  },
+  "result": {
+    "status": "PASS",
+    "checked": [
+      ".scratch/durio-macos-v1/README.md",
+      ".scratch/durio-macos-v1/SYNC.md",
+      ".scratch/durio-macos-v1/issues/61-pi-coding-tools.md"
+    ],
+    "failed": [],
+    "excluded": [
+      ".scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md",
+      ".scratch/durio-macos-v1/integrations/61-final-measurements-2026-11-07/README.md"
+    ]
+  }
+}

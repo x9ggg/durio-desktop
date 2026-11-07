@@ -1,0 +1,341 @@
+{
+  "state": "PASS",
+  "behavioral_K_points": 17,
+  "groups": [
+    {
+      "group": "wire-first",
+      "points": [
+        "rm52"
+      ],
+      "input_kind": "Pi-natural file request",
+      "baseline_observed": {
+        "consumed": "MeasurementReceive { key: (\"01a1b3e6-91cb-71bd-af19-07a5b934906c\", \"call_synthetic_read-path|fc_synthetic_1\"), step: Some(0), accepted: Some(true) }",
+        "tool_registered": true
+      },
+      "mutant_observed": {
+        "consumed": "MeasurementReceive { key: (\"01a1b3e9-6f89-71ed-b91d-6092f760933b\", \"call_synthetic_read-path|fc_synthetic_1\"), step: Some(0), accepted: None }",
+        "tool_registered": false
+      },
+      "failure_cause": "Actual receive_tool consumed real step 0 as a rejection; ToolCall was not registered.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "wire-first",
+      "points": [
+        "rm54"
+      ],
+      "input_kind": "Pi-natural file request",
+      "baseline_observed": {
+        "consumed": "MeasurementReceive { key: (\"01a1b3e6-91cb-71bd-af19-07a5b934906c\", \"call_synthetic_read-path|fc_synthetic_1\"), step: Some(0), accepted: Some(true) }",
+        "tool_registered": true
+      },
+      "mutant_observed": {
+        "consumed": "MeasurementReceive { key: (\"01a1b3ea-d307-76de-a095-ce75e18baa7d\", \"call_synthetic_read-path|fc_synthetic_1\"), step: Some(0), accepted: Some(false) }",
+        "tool_registered": false
+      },
+      "failure_cause": "Actual receive_tool consumed real step 0 as a rejection; ToolCall was not registered.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "wire-second",
+      "points": [
+        "rm53"
+      ],
+      "input_kind": "Pi-natural later edit step",
+      "baseline_observed": {
+        "consumed": "MeasurementReceive { key: (\"01a1b411-c204-70fa-97f6-d031c9b60581\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), step: Some(1), accepted: Some(true) }",
+        "step0_records": "[Ok(ToolCallRecords { output: None, model_view: Some(ModelViewRecord { model_request_id: \"01a1b411-c2b0-75eb-b147-d75030540a71\", attempt_id: \"01a1b411-c2b0-75eb-b147-d75199868de5\", output: \"Could not find the exact text in durio-marker.txt. The old text must match exactly including all whitespace and newlines.\" }) })]"
+      },
+      "mutant_observed": {
+        "consumed": "MeasurementReceive { key: (\"01a1b413-6359-732b-97e3-724295ca4e0f\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), step: Some(1), accepted: Some(false) }",
+        "step0_records": "[Ok(ToolCallRecords { output: None, model_view: None })]"
+      },
+      "failure_cause": "Actual step 1 rejected after the real first read result; no fabricated ToolExecFinished or timeout used as K.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "wire-second",
+      "points": [
+        "r35"
+      ],
+      "input_kind": "Pi-natural later edit step",
+      "baseline_observed": {
+        "consumed": "MeasurementReceive { key: (\"01a1b411-c204-70fa-97f6-d031c9b60581\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), step: Some(1), accepted: Some(true) }",
+        "step0_records": "[Ok(ToolCallRecords { output: None, model_view: Some(ModelViewRecord { model_request_id: \"01a1b411-c2b0-75eb-b147-d75030540a71\", attempt_id: \"01a1b411-c2b0-75eb-b147-d75199868de5\", output: \"Could not find the exact text in durio-marker.txt. The old text must match exactly including all whitespace and newlines.\" }) })]"
+      },
+      "mutant_observed": {
+        "consumed": "MeasurementReceive { key: (\"01a1b414-e753-719a-9132-5c388b6dcb00\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), step: Some(1), accepted: Some(false) }",
+        "step0_records": "[Ok(ToolCallRecords { output: None, model_view: None })]"
+      },
+      "failure_cause": "Actual step 1 rejected after the real first read result; no fabricated ToolExecFinished or timeout used as K.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "wire-repeat-first",
+      "points": [
+        "rm55"
+      ],
+      "input_kind": "Explicit synthetic replay on actual authenticated control socket",
+      "baseline_observed": {
+        "decision": "MeasurementReceive { key: (\"01a1b416-2696-77c6-9e1f-41d886b5a8e3\", \"call_synthetic_gated-write|fc_synthetic_1\"), step: Some(0), accepted: Some(false) }",
+        "run_status": {
+          "state": "completed"
+        }
+      },
+      "mutant_observed": {
+        "decision": "MeasurementReceive { key: (\"01a1b417-add1-775c-b37e-5c60eb57391e\", \"call_synthetic_gated-write|fc_synthetic_1\"), step: Some(0), accepted: Some(true) }",
+        "gap": "文件动作登记失败：UNIQUE constraint failed: tool_step.tool_call_id, tool_step.step",
+        "disk_unchanged": true
+      },
+      "failure_cause": "Duplicate request was accepted and the real duplicate-step record failed, stopping the pending original write.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "wire-output",
+      "points": [
+        "rm88"
+      ],
+      "input_kind": "Pi-natural ReadToolOutput on actual Gateway socket",
+      "baseline_observed": {
+        "output": "SYNTHETIC_READ_PATH_RESULT DURIO_WORKSPACE_MARKER"
+      },
+      "mutant_observed": {
+        "persisted_records": "[Ok(ToolCallRecords { output: Some(\"DURIO_WORKSPACE_MARKER\\n\"), model_view: None })]",
+        "gap": "工具结果没能完整交给 Provider（call_synthetic_read-path|fc_synthetic_1）：宿主拒绝读取：请求的 Blob 不是该 ToolCall 的输出"
+      },
+      "failure_cause": "Persisted marker exists but the true output fetch is refused.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "wire-output",
+      "points": [
+        "rm89"
+      ],
+      "input_kind": "Pi-natural ReadToolOutput on actual Gateway socket",
+      "baseline_observed": {
+        "output": "SYNTHETIC_READ_PATH_RESULT DURIO_WORKSPACE_MARKER"
+      },
+      "mutant_observed": {
+        "persisted_records": "[Ok(ToolCallRecords { output: Some(\"DURIO_WORKSPACE_MARKER\\n\"), model_view: None })]",
+        "gap": "工具结果没能完整交给 Provider（call_synthetic_read-path|fc_synthetic_1）：宿主拒绝读取：请求的 Blob 不是该 ToolCall 的输出"
+      },
+      "failure_cause": "Persisted marker exists but the true output fetch is refused.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "wire-overlap",
+      "points": [
+        "r27"
+      ],
+      "input_kind": "Explicit synthetic overlapping step 1 while real FIFO read is held",
+      "baseline_observed": {
+        "decision": "MeasurementReceive { key: (\"01a1b429-79bc-7746-8d54-83fa0326825f\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), step: Some(1), accepted: Some(false) }"
+      },
+      "mutant_observed": {
+        "decision": "MeasurementReceive { key: (\"01a1b42a-9bf7-706c-bd15-ac29a18b3929\", \"call_synthetic_edit-unmatched|fc_synthetic_1\"), step: Some(1), accepted: Some(true) }"
+      },
+      "failure_cause": "Actual consumer accepted the injected next step while the original read remained in flight.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "F2-choice",
+      "points": [
+        "r28"
+      ],
+      "input_kind": "Pi-natural gated-write with actual Asked.id answer",
+      "baseline_observed": {
+        "asked_run_id": "01a1b42b-9938-7083-94a1-76659cf210f9",
+        "run_id": "01a1b42b-9938-7083-94a1-76659cf210f9"
+      },
+      "mutant_observed": {
+        "asked": null,
+        "gap": "没能登记宿主写入前的门控：FOREIGN KEY constraint failed，没有写入；本次命令未执行",
+        "disk_unchanged": true
+      },
+      "failure_cause": "Wrong origin identity causes actual gate foreign-key failure and no disk write.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "wire-nonread-edit",
+      "points": [
+        "r31"
+      ],
+      "input_kind": "Explicit successful non-Read List replacement on actual socket; Pi computes later edit",
+      "baseline_observed": {
+        "disk_after": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")"
+      },
+      "mutant_observed": {
+        "disk_before": "Ok(\"DURIO_WORKSPACE_MARKER\\n\")",
+        "disk_after": "Ok(\"DURIO_WORKSPACE_EDITED\\n\")",
+        "dispatched_steps": [
+          [
+            0,
+            false
+          ],
+          [
+            1,
+            true
+          ]
+        ]
+      },
+      "failure_cause": "Successful List is incorrectly remembered as Read identity; later edit actually modifies the marker.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "F4-two-edit-runs",
+      "points": [
+        "r36"
+      ],
+      "input_kind": "Two real Pi Runs; hold and release original frames per-Run in order",
+      "baseline_observed": {
+        "first_call": "notStarted",
+        "second_call": "running",
+        "first_run_fallback": "aborted"
+      },
+      "mutant_observed": {
+        "first_call": "running",
+        "second_call": "running",
+        "second_run": "running",
+        "first_run_fallback": "aborted"
+      },
+      "failure_cause": "ToolCall is left running after its Run ends, or another still-active Run ToolCall is incorrectly ended. The common normal stop fallback is not the K reason.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "F4-two-edit-runs",
+      "points": [
+        "r37"
+      ],
+      "input_kind": "Two real Pi Runs; hold and release original frames per-Run in order",
+      "baseline_observed": {
+        "first_call": "notStarted",
+        "second_call": "running",
+        "first_run_fallback": "aborted"
+      },
+      "mutant_observed": {
+        "first_call": "running",
+        "second_call": "notStarted",
+        "second_run": "running",
+        "first_run_fallback": "aborted"
+      },
+      "failure_cause": "ToolCall is left running after its Run ends, or another still-active Run ToolCall is incorrectly ended. The common normal stop fallback is not the K reason.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "F4-two-edit-runs",
+      "points": [
+        "r38"
+      ],
+      "input_kind": "Two real Pi Runs; hold and release original frames per-Run in order",
+      "baseline_observed": {
+        "first_call": "notStarted",
+        "second_call": "running",
+        "first_run_fallback": "aborted"
+      },
+      "mutant_observed": {
+        "first_call": "notStarted",
+        "second_call": "notStarted",
+        "second_run": "running",
+        "first_run_fallback": "aborted"
+      },
+      "failure_cause": "ToolCall is left running after its Run ends, or another still-active Run ToolCall is incorrectly ended. The common normal stop fallback is not the K reason.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "F4-two-edit-runs",
+      "points": [
+        "r39"
+      ],
+      "input_kind": "Two real Pi Runs; hold and release original frames per-Run in order",
+      "baseline_observed": {
+        "first_call": "notStarted",
+        "second_call": "running",
+        "first_run_fallback": "aborted"
+      },
+      "mutant_observed": {
+        "first_call": "running",
+        "second_call": "running",
+        "second_run": "running",
+        "first_run_fallback": "aborted"
+      },
+      "failure_cause": "ToolCall is left running after its Run ends, or another still-active Run ToolCall is incorrectly ended. The common normal stop fallback is not the K reason.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "F3-pause-result",
+      "points": [
+        "r40"
+      ],
+      "input_kind": "Pi-natural FIFO last-read; actual public pause/resume",
+      "baseline_observed": {
+        "pause_at_boundary": {
+          "pauseId": "01a1b436-b080-7290-8733-ad23ccf55374",
+          "pausedAt": 1794024845448,
+          "requestedAt": 1794024845440,
+          "state": "paused"
+        },
+        "requests_before_resume": 1
+      },
+      "mutant_observed": {
+        "pause_at_boundary": null,
+        "requests_before_resume": 2
+      },
+      "failure_cause": "Actual second upstream request appears before public resume; baseline stays Paused with one request.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "F3-pause-result",
+      "points": [
+        "r41"
+      ],
+      "input_kind": "Pi-natural FIFO last-read; actual public pause/resume",
+      "baseline_observed": {
+        "pause_at_boundary": {
+          "pauseId": "01a1b436-b080-7290-8733-ad23ccf55374",
+          "pausedAt": 1794024845448,
+          "requestedAt": 1794024845440,
+          "state": "paused"
+        },
+        "requests_before_resume": 1
+      },
+      "mutant_observed": {
+        "pause_at_boundary": {
+          "pauseId": "01a1b437-cb36-7407-bc1b-0c3ce7ed5425",
+          "requestedAt": 1794024917814,
+          "state": "pausing"
+        },
+        "requests_before_resume": 2
+      },
+      "failure_cause": "Actual second upstream request appears before public resume; baseline stays Paused with one request.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    },
+    {
+      "group": "F5-halted-edit-result",
+      "points": [
+        "r42"
+      ],
+      "input_kind": "Pi-natural nonlast FIFO edit read, public pause/stop, actual completed end callback",
+      "baseline_observed": {
+        "origin_run": "01a1b438-5abd-706e-af71-d2cba96b7342",
+        "RunChanged": [
+          "01a1b438-5abd-706e-af71-d2cba96b7342",
+          "01a1b438-5abd-706e-af71-d2cba96b7342",
+          "01a1b438-5abd-706e-af71-d2cba96b7342",
+          "01a1b438-5abd-706e-af71-d2cba96b7342"
+        ]
+      },
+      "mutant_observed": {
+        "origin_run": "01a1b438-e724-7310-a019-a8c3910914a8",
+        "RunChanged": [
+          "01a1b438-e724-7310-a019-a8c3910914a8",
+          "call_synthetic_edit-unmatched|fc_synthetic_1",
+          "01a1b438-e724-7310-a019-a8c3910914a8",
+          "01a1b438-e724-7310-a019-a8c3910914a8"
+        ]
+      },
+      "failure_cause": "After the real callback returns, RunChanged uses the ToolCall identity instead of origin Run identity.",
+      "raw_provenance": "Each business snapshot was independently located as an exact parsed object in its archived raw stdout; see measurements-audit.json."
+    }
+  ],
+  "scope": "Read-only interpretation of existing measurements. No new fixture execution or result receipt."
+}
