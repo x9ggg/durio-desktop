@@ -948,7 +948,69 @@ async fn a_stop_at_the_final_probe_never_seals_or_writes_the_new_batch() {
         batch.baseline.is_none(),
         "no baseline was sealed for a never handed over writer"
     );
+    test.frontend.wait_for_release(&final_probe).await;
+    test.frontend
+        .edit_without_a_draft("EDIT_AFTER_STOP\n")
+        .await;
     test.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_clean_editor_handoff_orders_typing_after_the_pi_write() {
+    use futures_util::FutureExt;
+
+    let mut test = LateWrite::at_capture(false).await;
+    let final_probe = actual_probe(&test.fx, 1).await;
+    let (reached, at_dispatch) = tokio::sync::oneshot::channel();
+    let (release, proceed) = std::sync::mpsc::channel();
+    let seam = std::sync::Mutex::new(Some((reached, proceed)));
+    let run_id = test.run.id.clone();
+    assert!(
+        test.fx
+            .manager
+            .dispatch_checked
+            .set(Box::new(move |key| {
+                if key.0 == run_id
+                    && let Some((reached, proceed)) = seam.lock().unwrap().take()
+                {
+                    reached.send(()).unwrap();
+                    tokio::task::block_in_place(|| proceed.recv_timeout(Duration::from_secs(10)))
+                        .expect("fixture INVALID: did not release the real dispatch");
+                }
+            }))
+            .is_ok()
+    );
+    test.frontend
+        .answer_probe(&test.fx.buffers, &final_probe)
+        .await;
+    tokio::time::timeout(Duration::from_secs(5), at_dispatch)
+        .await
+        .expect("fixture INVALID: the write did not reach actual dispatch")
+        .unwrap();
+    let during = test.frontend.type_text("TYPED_AT_DISPATCH\n").await;
+    let buffers = test.fx.buffers.clone();
+    let mut reconnecting = Box::pin(buffers.await_editor_writes());
+    assert!(
+        reconnecting.as_mut().now_or_never().is_none(),
+        "a replacement editor cannot start while the old editor's handoff is still in use"
+    );
+    assert_eq!(test.disk(), "DURIO_WORKSPACE_MARKER\n");
+    release.send(()).unwrap();
+    test.finished().await;
+    tokio::time::timeout(Duration::from_secs(5), reconnecting)
+        .await
+        .expect("reconnecting must not keep editing blocked after the host write ends");
+    let after = test.disk();
+    test.frontend
+        .edit_without_a_draft("TYPED_AFTER_WRITE\n")
+        .await;
+    test.shutdown().await;
+
+    assert_eq!(after, "WRITTEN_BY_DURIO\n", "the real write completed");
+    assert_eq!(
+        during["text"], "DURIO_WORKSPACE_MARKER\n",
+        "the actual editor accepted typing after its clean reply and before the unapproved overwrite"
+    );
 }
 
 #[tokio::test]
@@ -988,6 +1050,10 @@ async fn an_actual_handoff_commit_failure_neither_seals_nor_sends_the_write() {
         "the failed COMMIT rolled back the first checkpoint"
     );
     assert_eq!(batch.state, durio_protocol::app::ChangeBatchState::Released);
+    test.frontend.wait_for_release(&final_probe).await;
+    test.frontend
+        .edit_without_a_draft("EDIT_AFTER_FAILED_COMMIT\n")
+        .await;
     test.shutdown().await;
 }
 
@@ -1009,6 +1075,7 @@ async fn resuming_a_write_paused_at_its_final_probe_rechecks_the_new_edit() {
     assert!(before.change_batches[0].baseline.is_none());
     assert_eq!(test.disk(), "DURIO_WORKSPACE_MARKER\n");
 
+    test.frontend.wait_for_release(&final_probe).await;
     test.frontend
         .edit_without_a_draft("AFTER_PAUSE_CHECK\n")
         .await;
@@ -1094,6 +1161,7 @@ async fn stopping_a_rechecked_second_write_preserves_the_existing_batch_and_firs
         frontend.answer_probe(&fx.buffers, &first_probe).await,
         EditorProbeAnswer::Checked { files: vec![] }
     );
+    frontend.wait_for_release(&first_probe).await;
     frontend
         .edit_without_a_draft("NEW_DIRTY_BEFORE_SECOND_WRITE\n")
         .await;
@@ -1186,9 +1254,14 @@ async fn a_stopped_pi_write_cannot_be_released_by_a_late_editor_probe_answer() {
     );
     fx.manager.stop_run(&run.id).unwrap();
     let detail = fx.finished(&run.id).await;
-    fx.buffers
+    let released = fx
+        .buffers
         .answer_probe(&request.id, &request.workspace_id, answer)
         .unwrap();
+    assert!(
+        released.has_changed().is_err(),
+        "the stopped write no longer protects the editor"
+    );
     let contents = std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap();
     fx.shutdown().await;
 

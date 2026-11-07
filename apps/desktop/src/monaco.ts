@@ -1,6 +1,8 @@
 // Monaco 的随包装配（票 50）：worker 由 Vite 打包为同源 module worker（票 30 已证明 tauri:// 下可用，
 // CSP 不需要 blob:／data:）；TS／JS 只做编辑器本地诊断，忽略模块解析类错误（票 22「TS 诊断」）。
 import * as monaco from 'monaco-editor';
+import { IBulkEditService } from 'monaco-editor/editor/browser/services/bulkEditService.js';
+import { StandaloneServices } from 'monaco-editor/editor/standalone/browser/standaloneServices.js';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import CssWorker from 'monaco-editor/language/css/css.worker.js?worker';
 import HtmlWorker from 'monaco-editor/language/html/html.worker.js?worker';
@@ -47,3 +49,4 @@ for (const defaults of [monaco.typescript.typescriptDefaults, monaco.typescript.
 }
 
 export { monaco };
+export const workspaceEdits = () => StandaloneServices.get(IBulkEditService);

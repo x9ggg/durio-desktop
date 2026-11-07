@@ -12,7 +12,7 @@ import type {
   SaveOutcome,
 } from '@durio/protocol';
 import { followEditor, isDirty, type EditorState } from '../editorView.ts';
-import { made } from './monaco.fixture.ts';
+import { made, typeInEditor } from './monaco.fixture.ts';
 import { MonacoBinding } from './monacoBinding.fixture.ts';
 
 type Ipc =
@@ -28,10 +28,12 @@ type Command =
   | { kind: 'cancelQuit' }
   | { kind: 'startGateSave' }
   | { kind: 'finishGateSave'; result: SaveOutcome }
+  | { kind: 'probeDone'; id: string }
   | { kind: 'gate'; event: BufferGateEvent };
 
 const { workspaceId, file }: { workspaceId: string; file: OpenedFile } = JSON.parse(process.argv[2]!);
 const outgoing: Ipc[] = [];
+const probeReplies = new Map<string, PromiseWithResolvers<void>>();
 let saveReply: ((result: SaveOutcome) => void) | undefined;
 let saving: Promise<void | false> | undefined;
 let state: EditorState = { tabs: [], opening: false };
@@ -61,8 +63,11 @@ const editor = followEditor(
     answerGate: async (id, choice) => {
       outgoing.push({ kind: 'answer', id, choice });
     },
-    answerProbe: async (id, workspaceId, answer) => {
+    answerProbe: (id, workspaceId, answer) => {
+      const finished = Promise.withResolvers<void>();
+      probeReplies.set(id, finished);
       outgoing.push({ kind: 'probe', id, workspaceId, answer });
+      return finished.promise;
     },
   },
   (next) => {
@@ -85,7 +90,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   const command: Command = JSON.parse(line);
   switch (command.kind) {
     case 'edit':
-      made[0]!.edit(command.text, command.revision);
+      typeInEditor(command.text, command.revision);
       break;
     case 'flushDrafts':
       mock.timers.tick(401);
@@ -112,7 +117,12 @@ for await (const line of createInterface({ input: process.stdin })) {
       saving = undefined;
       break;
     case 'gate':
-      await editor.gateEvent(command.event);
+      void editor.gateEvent(command.event);
+      break;
+    case 'probeDone':
+      probeReplies.get(command.id)!.resolve();
+      probeReplies.delete(command.id);
+      await new Promise<void>((resolve) => setImmediate(resolve));
       break;
   }
   const tab = state.tabs[0]!;

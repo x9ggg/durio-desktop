@@ -121,6 +121,8 @@ export type EditorHost = {
   recordDecision: (decision: GateDecision) => Promise<string>;
   answerGate: (id: string, choice: GateChoice) => Promise<void>;
   answerProbe: (id: string, workspaceId: string, answer: EditorProbeAnswer) => Promise<void>;
+  /** 原生 WebView 接入时先等待上一实例的在途写入；独立编辑器夹具没有跨实例宿主。 */
+  waitForWrites?: () => Promise<void>;
 };
 
 export function isDirty(tab: Tab): boolean {
@@ -351,6 +353,10 @@ type Session = {
   drafts: Map<string, Promise<boolean>>;
   failedDrafts: Map<string, DraftOperation>;
   hostGates: Map<string, BufferGateRequest>;
+  /** 真实目标与 Workspace 选择无关；undefined 表示 WebView 正在重新接入宿主。 */
+  writeHolds: Map<Promise<void>, Set<string> | undefined>;
+  writeChanged: () => void;
+  saves: Map<string, Promise<Tab | undefined>>;
   /** 门控打开时等着发送的任务。 */
   pendingSend?: Send;
 };
@@ -447,6 +453,18 @@ async function saveTab(
 ): Promise<Tab | undefined> {
   const tab = modelTab(s, key, snapshot.generation);
   if (!tab || !editable(tab) || tab.saving) return undefined;
+  if (!allowEditorSave(s, key)) return undefined;
+  const saving = saveCurrent(s, tab, snapshot, base, decision);
+  s.saves.set(key, saving);
+  try {
+    return await saving;
+  } finally {
+    if (s.saves.get(key) === saving) s.saves.delete(key);
+  }
+}
+
+async function saveCurrent(s: Session, tab: Tab, snapshot: Snapshot, base?: string, decision?: string) {
+  const { key } = tab;
   patch(s, key, { saving: true });
   const request = saveRequest(tab, snapshot, base, decision);
   const problem = await send(s, tab, request, snapshot.revision);
@@ -585,7 +603,11 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     drafts: new Map(),
     failedDrafts: new Map(),
     hostGates: new Map(),
+    writeHolds: new Map(),
+    writeChanged: () => {},
+    saves: new Map(),
   };
+  const connected = host.waitForWrites && protectWrites(s);
   const save = async (key: string, snapshot: Snapshot, base?: string) => !!(await saveTab(s, key, snapshot, base));
   return {
     open: async (path: string, asText = false) => void (await openFile(s, path, asText)),
@@ -638,6 +660,13 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     /** 门控里对某个文件选择另存为：先记下决定，再打开另存为。 */
     gateSaveAs: (key: string) => gateSaveAs(s, key),
     gateEvent: (event: BufferGateEvent) => gateEvent(s, event),
+    synchronizeWrites: () => connected && releaseAfterSync(s, connected),
+    onWriteProtectionChange: (changed: () => void) => {
+      s.writeChanged = changed;
+    },
+    writeProtected: (key: string) => writeProtected(s, key),
+    afterWriteProtection: <T>(targets: ReadonlySet<string>, work: (waited: boolean) => T) =>
+      afterEditorWrites(s, (key) => targets.has(key), work),
     resolveHostGate: (choice: HostWriteChoice, snapshot: (key: string) => Snapshot) =>
       resolveHostGate(s, choice, snapshot),
     /** 票 52：从文件树、快速打开或搜索结果打开文件，有位置时定位；已打开的标签先重新核对磁盘。 */
@@ -766,6 +795,14 @@ function follow(path: string, from: string, to: string): string | undefined {
 }
 
 async function moved(s: Session, move: Move, snapshot: (key: string) => Snapshot) {
+  return afterEditorWrites(
+    s,
+    (key) => within(key, move.from) || within(key, move.to),
+    () => moveTabs(s, move, snapshot),
+  );
+}
+
+async function moveTabs(s: Session, move: Move, snapshot: (key: string) => Snapshot) {
   const carried = s.state.tabs.flatMap((tab) => carryMove(s, tab, move, snapshot));
   const replaced = new Map(carried.map((c) => [c.before.key, c.after]));
   const rekey = (key: string | undefined) => (key && replaced.get(key)?.key) ?? key;
@@ -1013,11 +1050,25 @@ async function attach(s: Session, workspaceId: string | undefined) {
     if (epoch !== s.workspaceEpoch) return;
     return update(s, { recovery: { damaged: [], error: `无法读取恢复内容：${String(error)}` } });
   }
-  if (epoch !== s.workspaceEpoch) return;
+  if (epoch === s.workspaceEpoch) adoptDrafts(s, workspaceId, epoch, drafts);
+}
+
+function adoptDrafts(s: Session, workspaceId: string, epoch: number, drafts: RecoveredDraft[]) {
   const damaged: Array<{ target: string; detail: string }> = [];
   for (const draft of drafts) {
     if (draft.content.state === 'damaged') damaged.push({ target: draft.target, detail: draft.content.detail });
-    else restore(s, workspaceId, draft.content.file, draft.disk, draft.savedAt);
+    else {
+      const { file } = draft.content;
+      void afterEditorWrites(
+        s,
+        (key) => key === file.target,
+        (waited) => {
+          if (epoch !== s.workspaceEpoch) return;
+          restore(s, workspaceId, file, draft.disk, draft.savedAt);
+          if (waited) return verify(s, [file.target]);
+        },
+      );
+    }
   }
   update(s, { recovery: { damaged } });
 }
@@ -1207,6 +1258,7 @@ async function saveAsAt(s: Session, key: string, path: string, snapshot: Snapsho
   const tab = modelTab(s, key, snapshot.generation);
   const encoding = tab && textOf(tab.file.content)?.encoding;
   if (!tab || !encoding) return;
+  if (!allowEditorSave(s, key)) return;
   const workspaceId = s.state.workspaceId;
   const epoch = s.workspaceEpoch;
   const request = { path, text: snapshot.text, encoding, eol: snapshot.eol, decision: decision ?? null };
@@ -1348,24 +1400,82 @@ function gateEvent(s: Session, event: BufferGateEvent) {
   }
 }
 
-/** Monaco 变化同步更新当前模型；未交出的去抖和未选中的 Workspace 不影响此次核对。 */
+/** 先同步保护真实目标，包括尚无标签的路径；宿主完成这次写入后才释放。 */
 async function reportDirtyBuffers(s: Session, { id, workspaceId, targets }: EditorBufferProbe) {
   const requested = new Set(targets);
+  const release = protectWrites(s, requested);
+  try {
+    const saves = targets.flatMap((target) => s.saves.get(target) ?? []);
+    if (saves.length) await Promise.all(saves);
+    await s.host.answerProbe(id, workspaceId, dirtyBufferAnswer(s, workspaceId, requested));
+  } catch (error) {
+    writeCheckProblem(s, error);
+    return releaseAfterSync(s, release);
+  }
+  release();
+}
+
+function dirtyBufferAnswer(s: Session, workspaceId: string, requested: Set<string>): EditorProbeAnswer {
   const dirty = unsavedTabs(s.state).filter((tab) => requested.has(tab.key));
   const foreign = dirty.find((tab) => tab.workspaceId !== workspaceId);
-  const answer: EditorProbeAnswer = foreign
+  return foreign
     ? { kind: 'otherOwner', target: foreign.key }
     : { kind: 'checked', files: dirty.map((tab) => liveGateFile(s.probeSession, tab)) };
-  try {
-    await s.host.answerProbe(id, workspaceId, answer);
-  } catch (error) {
-    update(s, {
-      notice: {
-        tone: 'err',
-        text: `没能核对宿主写入前的未保存内容（${String(error)}）。`,
-      },
-    });
+}
+
+function protectWrites(s: Session, targets?: Set<string>) {
+  const done = Promise.withResolvers<void>();
+  s.writeHolds.set(done.promise, targets);
+  s.writeChanged();
+  return () => {
+    if (!s.writeHolds.delete(done.promise)) return;
+    s.writeChanged();
+    done.resolve();
+  };
+}
+
+function writeProtected(s: Session, key: string): boolean {
+  for (const targets of s.writeHolds.values()) {
+    if (!targets || targets.has(key)) return true;
   }
+  return false;
+}
+
+function afterEditorWrites<T>(
+  s: Session,
+  matches: (key: string) => boolean,
+  work: (waited: boolean) => T,
+  waited = false,
+): T | Promise<T> {
+  const blockers = [...s.writeHolds].filter(([, targets]) => !targets || [...targets].some(matches));
+  if (blockers.length === 0) return work(waited);
+  return Promise.all(blockers.map(([done]) => done)).then(() => afterEditorWrites(s, matches, work, true));
+}
+
+function allowEditorSave(s: Session, key: string): boolean {
+  if (!writeProtected(s, key)) return true;
+  update(s, { notice: { tone: 'active', text: 'durio 正在写入或核对这个文件，请稍后再保存。' } });
+  return false;
+}
+
+/** IPC 失败后交接可能已生效，先由宿主确认旧交接已全部结束。 */
+async function releaseAfterSync(s: Session, release: () => void) {
+  if (!s.host.waitForWrites) return;
+  try {
+    await s.host.waitForWrites();
+    release();
+  } catch (error) {
+    writeCheckProblem(s, error);
+  }
+}
+
+function writeCheckProblem(s: Session, error: unknown) {
+  update(s, {
+    notice: {
+      tone: 'err',
+      text: `无法确认宿主写入状态，相关文件暂时保持只读（${String(error)}）。`,
+    },
+  });
 }
 
 function liveGateFile(session: string, tab: Tab) {

@@ -13,7 +13,8 @@ import {
   type Reveal,
   type Snapshot,
 } from './editorView.ts';
-import { monaco } from './monaco.ts';
+import { monaco, workspaceEdits } from './monaco.ts';
+import { protectBulkEdits } from './editorBulkEdits.ts';
 import { codeFont } from './font.ts';
 import { selectionFrom, type Selection } from './turnContextView.ts';
 import { delayDrafts } from './draftDelay.ts';
@@ -51,7 +52,7 @@ export class MonacoBinding {
   private readonly drafts;
   private frozen = false;
   private readOnly = false;
-  private readonly comparisons = new Set<monaco.editor.IStandaloneDiffEditor>();
+  private readonly comparisons = new Map<monaco.editor.IStandaloneDiffEditor, string>();
   private instance?: monaco.editor.IStandaloneCodeEditor;
   /** 当前显示的标签；没有为空串。 */
   private active = '';
@@ -60,6 +61,7 @@ export class MonacoBinding {
   private revealed = 0;
 
   constructor(private readonly editor: Editor) {
+    editor.onWriteProtectionChange(() => this.setReadOnly());
     this.drafts = delayDrafts(
       (key) => {
         void editor.persist(key, this.snapshot(key));
@@ -80,12 +82,16 @@ export class MonacoBinding {
       fontFamily: codeFont(),
     });
     ed.updateOptions({ accessibilitySupport: 'auto' });
+    const restoreBulkEdits = protectBulkEdits(this.editor, workspaceEdits(), monaco.editor.getModel);
     ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => this.save(this.active));
     const markers = monaco.editor.onDidChangeMarkers(() => onMarkers(readMarkers(ed.getModel())));
     this.instance = ed;
+    this.setReadOnly();
     this.onMarkers = onMarkers;
     return () => {
       markers.dispose();
+      restoreBulkEdits();
+      this.instance = undefined;
       ed.dispose();
     };
   }
@@ -128,12 +134,16 @@ export class MonacoBinding {
   }
 
   private setReadOnly() {
-    this.instance?.updateOptions({ readOnly: this.editorReadOnly() });
-    this.comparisons.forEach((diff) => diff.updateOptions({ readOnly: this.frozen }));
+    this.instance?.updateOptions(this.optionsFor(this.active, this.readOnly));
+    this.comparisons.forEach((key, diff) => diff.updateOptions(this.optionsFor(key)));
   }
 
-  private editorReadOnly() {
-    return this.frozen || this.readOnly;
+  private optionsFor(key: string, readOnly = false) {
+    const writing = this.editor.writeProtected(key);
+    return {
+      readOnly: this.frozen || readOnly || writing,
+      readOnlyMessage: writing ? { value: 'durio 正在写入或核对这个文件，完成后可继续编辑。' } : undefined,
+    };
   }
 
   /** 当前标签的选区（票 60：加入下一 Turn）；没有显示文本或选区为空时为 undefined。 */
@@ -160,7 +170,7 @@ export class MonacoBinding {
     const original = monaco.editor.createModel(diskText, entry.model.getLanguageId());
     const diff = monaco.editor.createDiffEditor(container, {
       automaticLayout: true,
-      readOnly: this.frozen,
+      ...this.optionsFor(key),
       originalEditable: false,
       renderSideBySide: true,
       // 窄窗口下也保持左右并排，与「左：磁盘／右：缓冲」的说明一致。
@@ -170,7 +180,7 @@ export class MonacoBinding {
       fontFamily: codeFont(),
     });
     diff.setModel({ original, modified: entry.model });
-    this.comparisons.add(diff);
+    this.comparisons.set(diff, key);
     return () => {
       this.comparisons.delete(diff);
       diff.dispose();
@@ -180,6 +190,7 @@ export class MonacoBinding {
 
   /** 切换行尾是一次可撤销的编辑，之后需要保存。 */
   switchEol(key: string, eol: LineEnding) {
+    if (this.frozen || this.editor.writeProtected(key)) return;
     this.models.get(key)?.model.pushEOL(EOL[eol]);
   }
 
@@ -220,7 +231,7 @@ export class MonacoBinding {
     const model = this.modelOf(view.key);
     if (ed.getModel() !== model) this.swap(ed, view.key, model);
     this.readOnly = view.readOnly;
-    ed.updateOptions({ readOnly: this.editorReadOnly(), ariaLabel: view.ariaLabel });
+    ed.updateOptions({ ...this.optionsFor(view.key, view.readOnly), ariaLabel: view.ariaLabel });
   }
 
   /** 把光标移到导航的位置（票 52）；每次导航只执行一次，且只在它的标签显示时。 */

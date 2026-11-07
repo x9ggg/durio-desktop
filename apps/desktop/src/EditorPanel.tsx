@@ -60,6 +60,7 @@ export function useEditor(workspace: WorkspaceView | null | undefined) {
           recordDecision: (decision) => invoke<string>('record_gate_decision', { decision }),
           answerGate: (id, choice) => invoke<void>('answer_buffer_gate', { id, choice }),
           answerProbe: (id, workspaceId, answer) => invoke<void>('answer_buffer_probe', { id, workspaceId, answer }),
+          waitForWrites: () => invoke<void>('await_editor_writes'),
         },
         setState,
       ),
@@ -74,11 +75,19 @@ export function useEditor(workspace: WorkspaceView | null | undefined) {
 /** 文件监听与宿主写入门控的事件。 */
 function useHostSignals(editor: Editor) {
   useEffect(() => {
+    let connected = true;
+    const gates = listen<BufferGateEvent>(EVENT_BUFFER_GATE, ({ payload }) => void editor.gateEvent(payload));
+    void gates.then(() => {
+      if (connected) void editor.synchronizeWrites();
+    });
     const subscriptions = [
       listen<FileWatchEvent>(EVENT_FILE_WATCH, ({ payload }) => void editor.fileEvent(payload)),
-      listen<BufferGateEvent>(EVENT_BUFFER_GATE, ({ payload }) => void editor.gateEvent(payload)),
+      gates,
     ];
-    return () => subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+    return () => {
+      connected = false;
+      subscriptions.forEach((s) => void s.then((unlisten) => unlisten()));
+    };
   }, [editor]);
 }
 

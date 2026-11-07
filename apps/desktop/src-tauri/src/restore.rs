@@ -8,8 +8,8 @@
 //! - **预检**：每一项此刻的磁盘必须仍是批次结果版本（否则是之后的改动），重命名的原路径必须空着，上级目录在
 //!   （或在本次恢复中重建）且可写，恢复材料（按内容标识核对的基线内容）完好，结果版本已确认。默认任一项冲突即
 //!   整批暂缓、什么都不写；用户明确选择时只恢复无冲突项。
-//! - **未保存缓冲**：要写入的目标有未保存缓冲时先经宿主写入门控（[`Buffers::before_overwrite`]）等用户选择；
-//!   选择之后重新预检（「保存并继续」保存出的新内容是冲突，不被覆盖）。
+//! - **未保存缓冲**：整批实际写入持有目标的编辑器交接。等待用户选择时释放交接；选择后重新预检并重新取得交接
+//!   （「保存并继续」保存出的新内容是冲突，不被覆盖）。
 //! - **写入**：先记下恢复与各项的目标、恢复前此刻的对象（恢复前依据：只在磁盘仍是结果版本时写入，内容在结果
 //!   检查点中），再逐项写入：写入前再核对一次此刻的磁盘，文件经同目录临时文件原样写入（权限位、修改时间按基线）
 //!   后改名替换，写后读回核对；每项按实际磁盘记下恢复、未动、冲突或未知。不删改批次、检查点与接受记录。
@@ -35,7 +35,7 @@ use rustix::fs::{self as at_fs, AtFlags, FileType, Mode, OFlags, RawMode, Rename
 
 use crate::baseline;
 use crate::blob_store::BlobStore;
-use crate::buffers::Buffers;
+use crate::buffers::{Buffers, EditorWrite, OverwritePermit};
 use crate::review::{self, Change, Observed, disk, observe, observe_at};
 use crate::store::{BaselineObject, CoreStore, NewRestoreItem, ReviewBatch};
 use crate::workspace_files::{
@@ -187,13 +187,11 @@ impl Restore {
             Ok(admitted) => admitted,
             Err(reason) => return Ok(RestoreOutcome::Refused { reason }),
         };
-        let plan = self.preflight(&row, &changes);
-        let plan = if held(&plan, request.on_conflict) {
-            plan
-        } else {
-            self.gated(&row, &workspace_id, &changes, plan).await?
-        };
+        let (plan, editor) = self
+            .gated(&row, &workspace_id, &changes, request.on_conflict)
+            .await?;
         let record = self.carry_out(&row, request, plan)?;
+        drop(editor);
         Ok(RestoreOutcome::Done { restore: record })
     }
 
@@ -222,30 +220,29 @@ impl Restore {
         }))
     }
 
-    /// 要写入的目标有未保存缓冲时，先等用户在门控中选择；选择之后磁盘可能已变（保存），重新预检。
-    async fn gated(
-        &self,
+    /// 每次选择后，磁盘预检与编辑器核对都要重做；所有实际写入使用同一次交接。
+    async fn gated<'a>(
+        &'a self,
         row: &ReviewBatch,
         workspace_id: &str,
         changes: &[Change],
-        plan: Vec<Planned>,
-    ) -> Result<Vec<Planned>, String> {
-        let targets: Vec<String> = plan
-            .iter()
-            .filter(|p| p.action.is_ok())
-            .flat_map(|p| [p.written(), p.change.path.as_str()])
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .map(|rel| Path::new(&row.root.path).join(rel).display().to_string())
-            .collect();
-        let choice = self
-            .buffers
-            .before_overwrite(workspace_id, None, &targets)
-            .await?;
-        Ok(match choice {
-            Some(_) => self.preflight(row, changes),
-            None => plan,
-        })
+        on_conflict: ConflictChoice,
+    ) -> Result<(Vec<Planned>, Option<EditorWrite<'a>>), String> {
+        let mut permit = OverwritePermit::default();
+        loop {
+            let plan = self.preflight(row, changes);
+            if held(&plan, on_conflict) {
+                return Ok((plan, None));
+            }
+            let targets = restore_targets(row, &plan);
+            if let Some(editor) = self
+                .buffers
+                .prepare_overwrite(workspace_id, None, &targets, &mut permit)
+                .await?
+            {
+                return Ok((plan, Some(editor)));
+            }
+        }
     }
 
     /// 已收束、写入者都已有结局的批次，连同它所在的 Workspace 与写入范围；否则为拒绝原因。
@@ -577,6 +574,16 @@ fn write_order(a: &Planned, b: &Planned) -> std::cmp::Ordering {
 }
 
 /// 有冲突且按默认整批暂缓。
+fn restore_targets(row: &ReviewBatch, plan: &[Planned]) -> Vec<String> {
+    plan.iter()
+        .filter(|p| p.action.is_ok())
+        .flat_map(|p| [p.written(), p.change.path.as_str()])
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .map(|rel| Path::new(&row.root.path).join(rel).display().to_string())
+        .collect()
+}
+
 fn held(plan: &[Planned], choice: ConflictChoice) -> bool {
     choice == ConflictChoice::HoldBatch && plan.iter().any(|p| p.action.is_err())
 }

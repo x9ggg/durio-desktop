@@ -1,22 +1,45 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { BufferDraft, EditorProbeAnswer, OpenedFile, QuitView, SaveAs, SaveFile } from '@durio/protocol';
+import type {
+  BufferDraft,
+  EditorProbeAnswer,
+  OpenedFile,
+  QuitView,
+  RecoveredDraft,
+  SaveAs,
+  SaveFile,
+  SaveOutcome,
+} from '@durio/protocol';
 import { followEditor, type EditorState } from './editorView.ts';
 import { pickSelection } from './turnContextView.ts';
-import { made, readOnlyChanges } from './fixtures/monaco.fixture.ts';
+import {
+  made,
+  readOnlyChanges,
+  textEdit,
+  typeInComparison,
+  typeInEditor,
+  workspaceEdits,
+} from './fixtures/monaco.fixture.ts';
 import { followQuit } from './quitController.ts';
 
 import { MonacoBinding } from './fixtures/monacoBinding.fixture.ts';
 
-const file = (text: string): OpenedFile => ({
-  path: '/shared/a.ts',
-  target: '/shared/a.ts',
-  inWorkspace: 'a.ts',
+const file = (text: string, target = '/shared/a.ts'): OpenedFile => ({
+  path: target,
+  target,
+  inWorkspace: target.slice('/shared/'.length),
   version: { sha256: text, size: text.length },
   content: { kind: 'text', text, eol: 'lf', encoding: 'utf8', mixedEol: false, readOnly: null },
 });
 
-async function bound() {
+async function bound(
+  answerProbe = async () => {},
+  options: {
+    waitForWrites?: () => Promise<void>;
+    recover?: (workspaceId: string) => Promise<RecoveredDraft[]>;
+    saveReply?: Promise<SaveOutcome>;
+  } = {},
+) {
   let state: EditorState = { tabs: [], opening: false };
   let opened = file('OLD_MODEL_TEXT\n');
   const saves: SaveFile[] = [];
@@ -26,10 +49,10 @@ async function bound() {
   const saveAs: SaveAs[] = [];
   const editor = followEditor(
     {
-      open: async () => ({ outcome: 'opened', file: opened }),
+      open: async (path) => ({ outcome: 'opened', file: path === opened.path ? opened : file('OTHER_FILE\n', path) }),
       save: async (request) => {
         saves.push(request);
-        return { outcome: 'saved', version: opened.version };
+        return options.saveReply ?? { outcome: 'saved', version: opened.version };
       },
       saveAs: async (request) => {
         saveAs.push(request);
@@ -44,12 +67,14 @@ async function bound() {
       dropDraft: async (_owner, target) => {
         persisted.delete(target);
       },
-      recover: async () => [],
+      recover: options.recover ?? (async () => []),
       recordDecision: async () => 'd1',
       answerProbe: async (id, workspaceId, answer) => {
         probes.push({ id, workspaceId, answer });
+        await answerProbe();
       },
       answerGate: async () => {},
+      waitForWrites: options.waitForWrites,
     },
     (next) => {
       state = next;
@@ -383,4 +408,192 @@ test('a host probe follows the dirty model owner across Workspace switches witho
   assert.equal(b.now().hostGate, undefined, 'the other Workspace cannot act on this choice');
   await b.editor.attach('w1');
   assert.deepEqual(b.now().hostGate?.request, request, 'the original Workspace can answer the same request');
+});
+
+test('a live host write protects a target even when its tab is opened after the reply', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const completed = Promise.withResolvers<void>();
+  const b = await bound(() => completed.promise);
+  t.after(b.unmount);
+  const target = '/shared/a.ts';
+  b.editor.close(target);
+  b.binding.follow(b.now());
+  const checking = b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'write-without-a-tab', workspaceId: 'w1', targets: [target] },
+  });
+  assert.deepEqual(b.probes[0]?.answer, { kind: 'checked', files: [] });
+
+  await b.editor.attach('w2');
+  await b.editor.open(target);
+  b.binding.follow(b.now());
+  assert.equal(b.now().tabs[0]?.workspaceId, 'w2');
+  typeInEditor('EDITED_DURING_THE_WRITE\n', 2);
+  b.binding.switchEol(target, 'crlf');
+  await b.editor.save(target, b.binding.snapshot(target));
+  const held = b.binding.snapshot(target);
+  const savesDuringWrite = b.saves.length;
+
+  completed.resolve();
+  await checking;
+  typeInEditor('EDITED_AFTER_THE_WRITE\n', 3);
+  assert.equal(b.binding.snapshot(target).text, 'EDITED_AFTER_THE_WRITE\n');
+  assert.equal(held.text, 'OLD_MODEL_TEXT\n', 'newly opened target accepted typing before the host released it');
+  assert.equal(held.eol, 'lf', 'changing EOL must respect the same write protection');
+  assert.equal(savesDuringWrite, 0, 'Ctrl-S must respect the same write protection');
+});
+
+test('a lost probe response keeps both editor surfaces protected until the host confirms completion', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const response = Promise.withResolvers<void>();
+  const fallback = Promise.withResolvers<void>();
+  let syncs = 0;
+  const b = await bound(() => response.promise, {
+    waitForWrites: () => (syncs++ === 0 ? Promise.resolve() : fallback.promise),
+  });
+  t.after(b.unmount);
+  await b.editor.synchronizeWrites();
+  const target = '/shared/a.ts';
+  t.after(b.binding.compare({} as HTMLElement, target, 'DISK\n'));
+  const checking = b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'lost-response', workspaceId: 'w1', targets: [target] },
+  });
+  assert.deepEqual(b.probes[0]?.answer, { kind: 'checked', files: [] });
+  typeInComparison('FIRST_COMPARE_EDIT\n', 2);
+  assert.equal(b.binding.snapshot(target).text, 'OLD_MODEL_TEXT\n');
+  const other = '/shared/unrelated.ts';
+  await b.editor.open(other);
+  b.binding.follow(b.now());
+  typeInEditor('UNRELATED_EDIT\n', 2);
+  assert.equal(b.binding.snapshot(other).text, 'UNRELATED_EDIT\n');
+
+  response.reject(new Error('synthetic IPC disconnect after receipt'));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(syncs, 2);
+  b.editor.activate(target);
+  b.binding.follow(b.now());
+  typeInEditor('UNCERTAIN_MAIN_EDIT\n', 3);
+  typeInComparison('UNCERTAIN_COMPARE_EDIT\n', 3);
+  assert.equal(b.binding.snapshot(target).text, 'OLD_MODEL_TEXT\n', 'IPC rejection did not release editing');
+  fallback.resolve();
+  await checking;
+  typeInComparison('AFTER_CONFIRMATION\n', 4);
+  assert.equal(b.binding.snapshot(target).text, 'AFTER_CONFIRMATION\n');
+});
+
+test('a reloaded editor waits for existing host writes before accepting input or a recovered draft', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const drained = Promise.withResolvers<void>();
+  const draft = file('RECOVERED_DRAFT\n', '/shared/b.ts');
+  const b = await bound(undefined, {
+    waitForWrites: () => drained.promise,
+    recover: async (owner) =>
+      owner === 'w2'
+        ? [
+            {
+              path: draft.path,
+              target: draft.target,
+              savedAt: 10,
+              content: { state: 'intact', file: draft },
+              disk: { state: 'present', version: draft.version },
+            },
+          ]
+        : [],
+  });
+  t.after(b.unmount);
+  const connecting = b.editor.synchronizeWrites();
+  const key = '/shared/a.ts';
+  await b.editor.attach('w2');
+  typeInEditor('EARLY_EDIT\n', 2);
+  assert.equal(b.binding.snapshot(key).text, 'OLD_MODEL_TEXT\n');
+  assert.equal(
+    b.now().tabs.some((tab) => tab.key === draft.target),
+    false,
+  );
+  drained.resolve();
+  await connecting;
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  b.binding.follow(b.now());
+  typeInEditor('AFTER_RECONNECT\n', 3);
+  assert.equal(b.binding.snapshot(key).text, 'AFTER_RECONNECT\n');
+  assert.equal(b.binding.snapshot(draft.target).text, 'RECOVERED_DRAFT\n');
+  assert.equal(b.now().tabs.find((tab) => tab.key === draft.target)?.workspaceId, 'w2');
+});
+
+test('a handoff waits for an already submitted save before reporting the target', async (t) => {
+  const saved = Promise.withResolvers<SaveOutcome>();
+  const b = await bound(undefined, { saveReply: saved.promise });
+  t.after(b.unmount);
+  const target = '/shared/a.ts';
+  const saving = b.editor.save(target, b.binding.snapshot(target));
+  assert.equal(b.saves.length, 1);
+  const checking = b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'after-existing-save', workspaceId: 'w1', targets: [target] },
+  });
+  assert.equal(b.probes.length, 0, 'no permission is handed over while the prior save is in flight');
+  saved.resolve({ outcome: 'saved', version: file('OLD_MODEL_TEXT\n').version });
+  await saving;
+  await checking;
+  assert.deepEqual(b.probes[0]?.answer, { kind: 'checked', files: [] });
+});
+
+test('a multi-file Monaco edit waits as a unit if one target is protected', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const completed = Promise.withResolvers<void>();
+  const b = await bound(() => completed.promise);
+  t.after(b.unmount);
+  const a = '/shared/a.ts';
+  const other = '/shared/other.ts';
+  await b.editor.open(other);
+  b.binding.follow(b.now());
+  const checking = b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'protect-rename-target', workspaceId: 'w1', targets: [other] },
+  });
+  const renaming = workspaceEdits().apply({ edits: [textEdit(a, 'RENAMED_A'), textEdit(other, 'RENAMED_OTHER')] }, {});
+  assert.equal(b.binding.snapshot(a).text, 'OLD_MODEL_TEXT\n');
+  assert.equal(b.binding.snapshot(other).text, 'OTHER_FILE\n');
+  completed.resolve();
+  await checking;
+  assert.equal((await renaming).isApplied, true);
+  assert.equal(b.binding.snapshot(a).text, 'RENAMED_A');
+  assert.equal(b.binding.snapshot(other).text, 'RENAMED_OTHER');
+});
+
+test('a delayed multi-file edit refuses to apply to a replacement model', async (t) => {
+  const completed = Promise.withResolvers<void>();
+  const b = await bound(() => completed.promise);
+  t.after(b.unmount);
+  const target = '/shared/a.ts';
+  const checking = b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'model-replaced-during-rename', workspaceId: 'w1', targets: [target] },
+  });
+  const renaming = workspaceEdits().apply({ edits: [textEdit(target, 'OLD_RENAME')] });
+  await b.reopen();
+  b.binding.follow(b.now());
+  completed.resolve();
+  await checking;
+  await assert.rejects(renaming, /模型已变化/);
+  assert.equal(b.binding.snapshot(target).text, 'FRESH_OPEN_TEXT\n');
+});
+
+test('a canceled Monaco edit leaves its model unchanged when host protection ends', async (t) => {
+  const completed = Promise.withResolvers<void>();
+  const b = await bound(() => completed.promise);
+  t.after(b.unmount);
+  const target = '/shared/a.ts';
+  const checking = b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'cancel-delayed-edit', workspaceId: 'w1', targets: [target] },
+  });
+  const token = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) };
+  const renaming = workspaceEdits().apply({ edits: [textEdit(target, 'CANCELED_EDIT')] }, { token });
+  token.isCancellationRequested = true;
+  completed.resolve();
+  await checking;
+  assert.equal((await renaming).isApplied, false);
+  assert.equal(b.binding.snapshot(target).text, 'OLD_MODEL_TEXT\n');
 });

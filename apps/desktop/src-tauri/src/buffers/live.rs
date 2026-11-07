@@ -1,10 +1,10 @@
-//! 核对 WebView 里尚未去抖落库的脏缓冲。这里等的是传输答复，不是用户选择。
+//! 在 WebView 保护目标模型之后取得快照。快照的 IPC 回执一直等到实际写入方释放交接。
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::Duration;
 
 use durio_protocol::app::{BufferGateEvent, EditorBufferProbe, EditorProbeAnswer, LiveGateFile};
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, watch};
 
 use super::Notify;
 use crate::run_manager::UiEvent;
@@ -14,33 +14,37 @@ const EDITOR_REPLY: Duration = Duration::from_secs(5);
 
 #[derive(Default)]
 pub(super) struct EditorProbes {
-    waiting: Mutex<HashMap<String, PendingProbe>>,
+    active: Mutex<HashMap<String, PendingProbe>>,
 }
 
 struct PendingProbe {
     workspace_id: String,
     targets: HashSet<String>,
-    reply: oneshot::Sender<EditorProbeAnswer>,
+    reply: Option<oneshot::Sender<EditorProbeAnswer>>,
+    finished: watch::Receiver<()>,
 }
 
 impl EditorProbes {
-    pub(super) async fn ask(
-        &self,
+    pub(super) async fn ask<'a>(
+        &'a self,
         notify: &Notify,
         workspace_id: &str,
         targets: &[String],
-    ) -> Result<Vec<LiveGateFile>, String> {
+    ) -> Result<(Vec<LiveGateFile>, EditorLease<'a>), String> {
         let id = uuid::Uuid::now_v7().to_string();
         let (reply, received) = oneshot::channel();
+        let (release, finished) = watch::channel(());
         let pending = PendingProbe {
             workspace_id: workspace_id.to_owned(),
             targets: targets.iter().cloned().collect(),
-            reply,
+            reply: Some(reply),
+            finished,
         };
-        unpoisoned(&self.waiting).insert(id.clone(), pending);
-        let _waiting = Waiting {
+        unpoisoned(&self.active).insert(id.clone(), pending);
+        let lease = EditorLease {
             probes: self,
             id: id.clone(),
+            _release: release,
         };
         notify(UiEvent::BufferGate(BufferGateEvent::Probe {
             request: EditorBufferProbe {
@@ -54,7 +58,7 @@ impl EditorProbes {
             .map_err(|_| "没能核对编辑器中的未保存内容，写入未获准".to_owned())?
             .map_err(|_| "编辑器核对已结束，写入未获准".to_owned())?;
         match answer {
-            EditorProbeAnswer::Checked { files } => Ok(files),
+            EditorProbeAnswer::Checked { files } => Ok((files, lease)),
             EditorProbeAnswer::OtherOwner { target } => Err(format!(
                 "{target} 在其他工作目录有未保存内容，当前写入无法代它选择"
             )),
@@ -66,17 +70,30 @@ impl EditorProbes {
         id: &str,
         workspace_id: &str,
         answer: EditorProbeAnswer,
-    ) -> Result<(), String> {
-        let mut waiting = unpoisoned(&self.waiting);
-        let Some(pending) = waiting.get(id) else {
-            return Ok(()); // 停止、超时或已经答复后，迟到回复不影响任何请求。
+    ) -> Result<watch::Receiver<()>, String> {
+        let mut active = unpoisoned(&self.active);
+        let Some(pending) = active.get_mut(id) else {
+            // 停止或超时后，返回已经关闭的回执，不重新放行写入。
+            return Ok(watch::channel(()).1);
         };
         if pending.workspace_id != workspace_id || !pending.matches(&answer) {
             return Err("编辑器回复与待核对的工作目录或文件不符".into());
         }
-        let pending = waiting.remove(id).expect("刚核对过");
-        let _ = pending.reply.send(answer);
-        Ok(())
+        if let Some(reply) = pending.reply.take() {
+            let _ = reply.send(answer);
+        }
+        Ok(pending.finished.clone())
+    }
+
+    /// 新 WebView 在开始接收编辑前，等旧 WebView 已有的交接结束。新的询问由新监听器接收。
+    pub(super) async fn drain(&self) {
+        let outstanding: Vec<_> = unpoisoned(&self.active)
+            .values()
+            .map(|pending| pending.finished.clone())
+            .collect();
+        for mut finished in outstanding {
+            let _ = finished.changed().await;
+        }
     }
 }
 
@@ -96,13 +113,14 @@ impl PendingProbe {
     }
 }
 
-struct Waiting<'a> {
+pub(super) struct EditorLease<'a> {
     probes: &'a EditorProbes,
     id: String,
+    _release: watch::Sender<()>,
 }
 
-impl Drop for Waiting<'_> {
+impl Drop for EditorLease<'_> {
     fn drop(&mut self) {
-        unpoisoned(&self.probes.waiting).remove(&self.id);
+        unpoisoned(&self.probes.active).remove(&self.id);
     }
 }

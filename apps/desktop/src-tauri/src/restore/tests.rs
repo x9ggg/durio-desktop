@@ -1249,9 +1249,9 @@ async fn an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written
     assert_eq!(
         gate.files
             .iter()
-            .map(|f| f.target.clone())
+            .map(|f| f.target.as_str())
             .collect::<Vec<_>>(),
-        [target],
+        [target.as_str()],
         "only the target with an unsaved buffer"
     );
     tokio::time::sleep(Duration::from_millis(50)).await;
@@ -1263,6 +1263,7 @@ async fn an_unsaved_buffer_on_a_target_is_asked_about_before_anything_is_written
     );
     assert_eq!(fx.bytes("b.txt").as_deref(), Some(&b"b2\n"[..]));
 
+    fx.buffers.drop_draft(&fx.r.workspace_id, &target).unwrap();
     fx.buffers.answer(&gate.id, GateChoice::Discard).unwrap();
     let RestoreOutcome::Done { restore } = running.await.unwrap().unwrap() else {
         panic!("restored");
@@ -1680,7 +1681,12 @@ async fn restoring_a_real_batch_asks_about_a_new_edit_before_the_first_draft() {
         gate = frontend.drive_gate(&fx.buffers, || fx.gate_requests()) => {
             let before_choice = fx.bytes("a.txt");
             fx.buffers.answer(&gate.id, GateChoice::WriteFirst).unwrap();
-            (Some(gate), before_choice, running.await.unwrap())
+            let result = tokio::select! {
+                next = frontend.drive_gate(&fx.buffers, || fx.gate_requests()) =>
+                    panic!("this exact model already received its choice: {next:?}"),
+                result = &mut running => result.unwrap(),
+            };
+            (Some(gate), before_choice, result)
         },
         result = &mut running => (None, fx.bytes("a.txt"), result.unwrap()),
     };
@@ -1751,6 +1757,135 @@ async fn restore_does_not_overwrite_an_unsaved_model_owned_by_a_nested_workspace
 }
 
 #[tokio::test]
+async fn restore_asks_about_a_second_target_edited_during_the_first_choice() {
+    use crate::test_support::editor_bridge::EditorBridge;
+
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    fx.r.write("a.txt", "original a\n");
+    fx.r.write("b.txt", "original b\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "agent a\n");
+    fx.r.write("b.txt", "agent b\n");
+    fx.r.settle(&batch);
+    draft(&fx, "a.txt", "draft a\n");
+    let OpenFile::Opened { file } = fx.r.editor.open("b.txt", false).unwrap() else {
+        panic!("fixture INVALID: the second Restore target must open");
+    };
+    let mut frontend = EditorBridge::start(&fx.r.workspace_id, &file);
+    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
+    let mut running = Box::pin(fx.restore.restore(&req));
+    let first = tokio::select! {
+        gate = frontend.drive_gate(&fx.buffers, || fx.gate_requests()) => gate,
+        outcome = &mut running => panic!("fixture INVALID: missing first dirty target: {outcome:?}"),
+    };
+    assert_eq!(first.files.len(), 1);
+    assert_eq!(
+        first.files[0].target,
+        fx.r.ws.join("a.txt").to_str().unwrap()
+    );
+    frontend.edit_without_a_draft("typed b\n").await;
+    fx.buffers
+        .answer(&first.id, GateChoice::WriteFirst)
+        .unwrap();
+
+    let second = tokio::select! {
+        gate = frontend.drive_gate(&fx.buffers, || fx.gate_requests()) => gate,
+        outcome = &mut running => panic!(
+            "Restore wrote the second newly edited target without a choice: {outcome:?}; B={:?}",
+            fx.bytes("b.txt"),
+        ),
+    };
+    assert_eq!(second.files.len(), 1);
+    assert_eq!(second.files[0].target, file.target);
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(b"agent a\n".as_slice()));
+    assert_eq!(fx.bytes("b.txt").as_deref(), Some(b"agent b\n".as_slice()));
+    fx.buffers
+        .answer(&second.id, GateChoice::WriteFirst)
+        .unwrap();
+    let outcome = tokio::select! {
+        gate = frontend.drive_gate(&fx.buffers, || fx.gate_requests()) =>
+            panic!("a preserved revision should keep its own WriteFirst choice: {gate:?}"),
+        outcome = &mut running => outcome.unwrap(),
+    };
+    assert!(
+        matches!(outcome, RestoreOutcome::Done { restore } if restore.state == RestoreState::Restored)
+    );
+    assert_eq!(
+        fx.bytes("b.txt").as_deref(),
+        Some(b"original b\n".as_slice())
+    );
+    frontend.close().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_clean_editor_handoff_orders_typing_after_restore_writes() {
+    use crate::test_support::editor_bridge::EditorBridge;
+
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    fx.r.write("a.txt", "baseline\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "agent change\n");
+    fx.r.settle(&batch);
+    let OpenFile::Opened { file } = fx.r.editor.open("a.txt", false).unwrap() else {
+        panic!("fixture INVALID: the Restore target must open");
+    };
+    let (reached, at_write) = tokio::sync::oneshot::channel();
+    let (release, proceed) = std::sync::mpsc::channel();
+    let seam = Mutex::new(Some((reached, proceed)));
+    assert!(
+        fx.restore
+            .before_write
+            .set(Box::new(move |path| {
+                assert_eq!(path, "a.txt");
+                let (reached, proceed) = seam.lock().unwrap().take().unwrap();
+                reached.send(()).unwrap();
+                tokio::task::block_in_place(|| proceed.recv_timeout(Duration::from_secs(10)))
+                    .expect("fixture INVALID: did not release the real Restore write");
+            }))
+            .is_ok()
+    );
+
+    let mut frontend = EditorBridge::start(&fx.r.workspace_id, &file);
+    let restore = fx.restore.clone();
+    let req = request(&batch, AcceptScope::Batch, &[], ConflictChoice::HoldBatch);
+    let running = tokio::spawn(async move { restore.restore(&req).await });
+    let probe = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if let Some(event) = fx.gate_requests().into_iter().next() {
+                return event;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("fixture INVALID: no actual Restore probe");
+    frontend.answer_probe(&fx.buffers, &probe).await;
+    tokio::time::timeout(Duration::from_secs(5), at_write)
+        .await
+        .expect("fixture INVALID: no actual Restore write")
+        .unwrap();
+    let during = frontend.type_text("TYPED_AT_RESTORE\n").await;
+    assert_eq!(
+        fx.bytes("a.txt").as_deref(),
+        Some(b"agent change\n".as_slice())
+    );
+    release.send(()).unwrap();
+    let outcome = running.await.unwrap().unwrap();
+    assert!(
+        matches!(outcome, RestoreOutcome::Done { restore } if restore.state == RestoreState::Restored)
+    );
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(b"baseline\n".as_slice()));
+    frontend.edit_without_a_draft("EDIT_AFTER_RESTORE\n").await;
+    frontend.close().await;
+    assert_eq!(
+        during["text"], "agent change\n",
+        "Restore allowed typing before the protected write ended"
+    );
+}
+
+#[tokio::test]
 async fn confirming_quit_cancels_a_restore_waiting_for_the_actual_editor_probe() {
     use durio_protocol::app::EditorProbeAnswer;
 
@@ -1779,13 +1914,18 @@ async fn confirming_quit_cancels_a_restore_waiting_for_the_actual_editor_probe()
     life.begin_stop(&id).unwrap();
     let result = restoring.await;
     life.cancel(&id).unwrap();
-    fx.buffers
+    let released = fx
+        .buffers
         .answer_probe(
             &probe.id,
             &probe.workspace_id,
             EditorProbeAnswer::Checked { files: vec![] },
         )
         .unwrap();
+    assert!(
+        released.has_changed().is_err(),
+        "the canceled write no longer protects the editor"
+    );
 
     assert!(result.is_err_and(|why| why.contains("退出已确认")));
     assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"agent change\n"[..]));

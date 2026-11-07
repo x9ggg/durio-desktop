@@ -1,8 +1,7 @@
-//! 文件写入的未保存门控与实际交出。最早的选择先于基线；最后一次核对在所有长等待之后。
+//! 文件写入的未保存门控与实际交出。最早的选择先于基线；最终的编辑器交接覆盖实际写入。
 
 use std::path::Path;
 
-use durio_protocol::app::GateChoice;
 use durio_protocol::control::{FileOp, ToolExecResult};
 use tokio::sync::MutexGuard;
 
@@ -12,7 +11,7 @@ use super::super::{
 };
 use super::{Busy, FileStep};
 use crate::baseline::Capture;
-use crate::buffers::{OverwriteFailure, OverwritePermit};
+use crate::buffers::{EditorWrite, OverwriteFailure, OverwritePermit};
 use crate::file_tools;
 use crate::redact::Redactor;
 use crate::shared::unpoisoned;
@@ -113,7 +112,7 @@ impl RunManager {
             permit: OverwritePermit::default(),
             _busy: rel.map(|rel| Busy::new(&self.busy, &self.notify, &scope.workspace_id, rel)),
         };
-        self.check_file_buffer(&call, &mut write).await?;
+        drop(self.check_file_buffer(&call, &mut write).await?);
         Ok((slot, Some(write)))
     }
 
@@ -145,7 +144,7 @@ impl RunManager {
             self.until_resumed(key)
                 .await
                 .map_err(|why| call.refused(self, why))?;
-            let Some((capture, ready)) = self
+            let Some((capture, ready, editor)) = self
                 .plan_file_handoff(&call, &owner, prepared, &mut write)
                 .await?
             else {
@@ -158,7 +157,9 @@ impl RunManager {
             };
             drop(owner);
             self.changed(&key.0);
-            return Ok(self.finish_dispatched(key, &ready, None, outcome).await);
+            let result = self.finish_dispatched(key, &ready, None, outcome).await;
+            drop(editor);
+            return Ok(result);
         }
     }
 
@@ -180,13 +181,13 @@ impl RunManager {
         }
     }
 
-    async fn plan_file_handoff(
-        &self,
+    async fn plan_file_handoff<'a>(
+        &'a self,
         call: &Call<'_>,
         owner: &Ownership<'_>,
         prepared: &PreparedTool,
         write: &mut FileWrite,
-    ) -> Result<Option<(Option<Capture>, ReadyTool)>, ToolExecResult> {
+    ) -> Result<Option<(Option<Capture>, ReadyTool, EditorWrite<'a>)>, ToolExecResult> {
         let capture = match &owner.capturing {
             Some(pending) => Some(
                 self.capture_file_baseline(call, &owner.scope, pending)
@@ -195,14 +196,14 @@ impl RunManager {
             None => None,
         };
         let ready = self.ready_tool(call.key, prepared).await?;
-        // 授权准备也可能等待；此时才核对实际模型。新选择后重新捕获尚未封存的基线并重验授权。
-        if self.check_file_buffer(call, write).await?.is_some() {
+        // 用户选择后重新捕获尚未封存的基线并重验授权；拿到交接后实际模型不再接收编辑。
+        let Some(editor) = self.check_file_buffer(call, write).await? else {
             return Ok(None);
-        }
+        };
         write
             .verify_target()
             .map_err(|why| call.refused(self, why))?;
-        Ok(Some((capture, ready)))
+        Ok(Some((capture, ready, editor)))
     }
 
     async fn file_ownership<'a>(
@@ -319,11 +320,11 @@ impl RunManager {
             .map_err(|error| format!("交出记录没能写入核心库：{error}"))
     }
 
-    async fn check_file_buffer(
-        &self,
+    async fn check_file_buffer<'a>(
+        &'a self,
         call: &Call<'_>,
         write: &mut FileWrite,
-    ) -> Result<Option<GateChoice>, ToolExecResult> {
+    ) -> Result<Option<EditorWrite<'a>>, ToolExecResult> {
         write
             .verify_target()
             .map_err(|why| call.refused(self, why))?;
@@ -331,7 +332,7 @@ impl RunManager {
         tokio::select! {
             biased;
             why = self.until_halted(call.key) => Err(call.refused(self, why)),
-            chosen = self.buffers.recheck_overwrite(
+            chosen = self.buffers.prepare_overwrite(
                 &call.scope.workspace_id, Some(&call.key.0), &write.targets, &mut write.permit,
             ) => chosen.map_err(|error| match error {
                 OverwriteFailure::Refused(why) => call.refused(self, format!("{why}，没有写入")),

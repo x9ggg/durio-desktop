@@ -649,18 +649,31 @@ async fn a_send_decision_that_cannot_be_recorded_is_reported() {
 
 // —— 宿主写入前的门控 ——
 
+async fn prepare(
+    buffers: &Arc<Buffers>,
+    workspace: &str,
+    targets: &[String],
+) -> Result<bool, OverwriteFailure> {
+    let editor = buffers
+        .prepare_overwrite(workspace, None, targets, &mut OverwritePermit::default())
+        .await?;
+    Ok(editor.is_some())
+}
+
 #[tokio::test]
 async fn a_host_write_over_clean_files_proceeds_without_asking_or_recording() {
     let fx = fx().await;
     let path = fx.put("a.md", b"one\n");
 
-    let choice = fx
-        .buffers
-        .before_overwrite(&fx.workspace_id, None, &[path.to_str().unwrap().to_owned()])
-        .await
-        .unwrap();
+    let ready = prepare(
+        &fx.buffers,
+        &fx.workspace_id,
+        &[path.to_str().unwrap().to_owned()],
+    )
+    .await
+    .unwrap();
 
-    assert_eq!(choice, None);
+    assert!(ready);
     assert_eq!(fx.gate_events(), vec![]);
     assert_eq!(fx.store().decisions_for_test(), vec![]);
 }
@@ -677,8 +690,7 @@ async fn a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeou
     let buffers = fx.buffers.clone();
     let workspace = fx.workspace_id.clone();
     let targets = vec![dirty.target.clone(), clean.target.clone()];
-    let mut write =
-        tokio::spawn(async move { buffers.before_overwrite(&workspace, None, &targets).await });
+    let mut write = tokio::spawn(async move { prepare(&buffers, &workspace, &targets).await });
     // 一整天也不会替用户选择。
     tokio::time::sleep(Duration::from_secs(24 * 60 * 60)).await;
     assert!(
@@ -710,7 +722,7 @@ async fn a_host_write_over_an_unsaved_buffer_waits_for_the_user_without_a_timeou
     fx.buffers
         .answer(&request.id, GateChoice::WriteFirst)
         .unwrap();
-    assert_eq!(write.await.unwrap().unwrap(), Some(GateChoice::WriteFirst));
+    assert!(!write.await.unwrap().unwrap());
     let [decided] = &fx.store().decisions_for_test()[..] else {
         panic!("one decision");
     };
@@ -730,8 +742,7 @@ async fn answers_that_do_not_belong_to_a_host_write_are_refused_and_it_keeps_wai
     let buffers = fx.buffers.clone();
     let workspace = fx.workspace_id.clone();
     let targets = vec![dirty.target.clone()];
-    let write =
-        tokio::spawn(async move { buffers.before_overwrite(&workspace, None, &targets).await });
+    let write = tokio::spawn(async move { prepare(&buffers, &workspace, &targets).await });
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
     let id = loop {
         if let [BufferGateEvent::Asked { request }] = &fx.gate_events()[..] {
@@ -760,7 +771,11 @@ async fn answers_that_do_not_belong_to_a_host_write_are_refused_and_it_keeps_wai
     assert!(!write.is_finished());
 
     fx.buffers.answer(&id, GateChoice::Save).unwrap();
-    assert_eq!(write.await.unwrap().unwrap(), Some(GateChoice::Save));
+    assert!(!write.await.unwrap().unwrap());
+    assert_eq!(
+        fx.store().decisions_for_test()[0].choice.as_deref(),
+        Some("save")
+    );
 }
 
 #[tokio::test]
@@ -771,9 +786,7 @@ async fn a_host_write_that_stops_waiting_is_recorded_as_withdrawn_and_the_ui_is_
     fx.buffers.put_draft(&fx.draft(&dirty, "mine\n")).unwrap();
 
     let targets = [dirty.target.clone()];
-    let waiting = fx
-        .buffers
-        .before_overwrite(&fx.workspace_id, None, &targets);
+    let waiting = prepare(&fx.buffers, &fx.workspace_id, &targets);
     // 写入方（例如已停止的 Run）不再等待。
     assert!(
         tokio::time::timeout(Duration::from_millis(50), waiting)
@@ -808,10 +821,12 @@ async fn a_host_write_gate_that_cannot_be_recorded_does_not_let_the_write_procee
          BEGIN SELECT RAISE(ABORT, 'injected: decision not recorded'); END;",
     );
 
-    let failed = fx
-        .buffers
-        .before_overwrite(&fx.workspace_id, None, std::slice::from_ref(&dirty.target))
-        .await;
+    let failed = prepare(
+        &fx.buffers,
+        &fx.workspace_id,
+        std::slice::from_ref(&dirty.target),
+    )
+    .await;
 
     assert!(failed.is_err(), "{failed:?}");
     assert_eq!(
@@ -839,12 +854,14 @@ async fn drafts_of_another_workspace_are_neither_recovered_nor_gated_here() {
         fx.buffers.recover(&view.workspace.id, &fx.editor).unwrap(),
         vec![]
     );
-    assert_eq!(
-        fx.buffers
-            .before_overwrite(&view.workspace.id, None, std::slice::from_ref(&file.target))
-            .await
-            .unwrap(),
-        None
+    assert!(
+        prepare(
+            &fx.buffers,
+            &view.workspace.id,
+            std::slice::from_ref(&file.target)
+        )
+        .await
+        .unwrap()
     );
     let _ = &fx.data;
 }

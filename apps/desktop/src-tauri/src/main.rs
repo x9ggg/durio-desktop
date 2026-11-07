@@ -288,17 +288,26 @@ fn record_gate_decision(host: State<'_, Host>, decision: GateDecision) -> Result
     host.buffers.record_send(&decision)
 }
 
-/// 用户对宿主写入门控的选择（票 51）。
+/// 交回已保护目标的编辑器快照。回执表示宿主已不再持有本次交接。
 #[tauri::command]
-fn answer_buffer_probe(
+async fn answer_buffer_probe(
     host: State<'_, Host>,
     id: String,
     workspace_id: String,
     answer: EditorProbeAnswer,
 ) -> Result<(), String> {
-    host.buffers.answer_probe(&id, &workspace_id, answer)
+    let mut finished = host.buffers.answer_probe(&id, &workspace_id, answer)?;
+    let _ = finished.changed().await;
+    Ok(())
 }
 
+#[tauri::command]
+async fn await_editor_writes(host: State<'_, Host>) -> Result<(), String> {
+    host.buffers.await_editor_writes().await;
+    Ok(())
+}
+
+/// 用户对宿主写入门控的选择（票 51）。
 #[tauri::command]
 fn answer_buffer_gate(host: State<'_, Host>, id: String, choice: GateChoice) -> Result<(), String> {
     host.buffers.answer(&id, choice)
@@ -850,6 +859,7 @@ fn main() {
             record_gate_decision,
             answer_buffer_gate,
             answer_buffer_probe,
+            await_editor_writes,
             busy_files,
             list_directory,
             perform_file_operation,

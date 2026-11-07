@@ -15,7 +15,7 @@ use durio_protocol::app::{
     FileContent, GateChoice, GateDecision, GateFile, LiveGateFile, OpenedFile, RecoveredDraft,
 };
 use durio_protocol::lifecycle::QuitDiscard;
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, watch};
 
 use crate::editor::Editor;
 use crate::run_manager::UiEvent;
@@ -36,6 +36,12 @@ pub enum OverwriteFailure {
 /// 这一次写入中用户明确允许保留的模型或持久草稿。新编辑不继承同名文件的许可。
 #[derive(Default)]
 pub(crate) struct OverwritePermit(BTreeMap<String, DirtyFile>);
+
+/// 只有持有该值才能在实时编辑器保护的目标上继续实际写入。
+#[derive(Default)]
+pub(crate) struct EditorWrite<'a> {
+    _lease: Option<live::EditorLease<'a>>,
+}
 
 #[derive(PartialEq, Eq)]
 struct DirtyFile {
@@ -85,11 +91,17 @@ impl Buffers {
         id: &str,
         workspace_id: &str,
         answer: EditorProbeAnswer,
-    ) -> Result<(), String> {
+    ) -> Result<watch::Receiver<()>, String> {
         self.editor
             .get()
             .ok_or("编辑器核对尚未启用")?
             .answer(id, workspace_id, answer)
+    }
+
+    pub async fn await_editor_writes(&self) {
+        if let Some(editor) = self.editor.get() {
+            editor.drain().await;
+        }
     }
 
     pub fn discard_quit_drafts(
@@ -147,44 +159,29 @@ impl Buffers {
             .map_err(|e| format!("没能记录未保存门控的决定：{e}"))
     }
 
-    /// 宿主要覆盖写入 `targets`（真实路径）前调用：其中有未保存缓冲时登记并通知 UI，等用户选择，
-    /// 不超时；没有未保存缓冲时为 `Ok(None)`，不登记。返回的 future 被丢弃时记为撤回并通知 UI。
-    /// 核对拒绝或必要记录失败时写入方不应继续。
-    pub async fn before_overwrite(
-        self: &Arc<Self>,
-        workspace_id: &str,
-        run_id: Option<&str>,
-        targets: &[String],
-    ) -> Result<Option<GateChoice>, OverwriteFailure> {
-        self.recheck_overwrite(
-            workspace_id,
-            run_id,
-            targets,
-            &mut OverwritePermit::default(),
-        )
-        .await
-    }
-
-    /// 在写入实际交出前重新读取。不因已选择“让 durio 先写”就准许后来才出现的新脏版本。
-    pub(crate) async fn recheck_overwrite(
+    /// 返回可持有至实际写入完成的编辑器交接。有未获准的缓冲时，先释放交接再等用户选择；
+    /// 返回 None 表示用户已选择，写入方需重新准备。只有此次用户允许保留的版本可复用许可。
+    pub(crate) async fn prepare_overwrite(
         self: &Arc<Self>,
         workspace_id: &str,
         run_id: Option<&str>,
         targets: &[String],
         permit: &mut OverwritePermit,
-    ) -> Result<Option<GateChoice>, OverwriteFailure> {
+    ) -> Result<Option<EditorWrite<'_>>, OverwriteFailure> {
         if targets.is_empty() {
-            return Ok(None);
+            return Ok(Some(EditorWrite::default()));
         }
-        let live = self.live_dirty_files(workspace_id, targets).await?;
-        let current = self.dirty_files(workspace_id, targets, live)?;
-        if current
-            .iter()
-            .all(|(target, version)| permit.0.get(target) == Some(version))
-        {
-            return Ok(None);
+        let (live, editor) = self.reserve_editor(workspace_id, targets).await?;
+        let undecided: BTreeMap<_, _> = self
+            .dirty_files(workspace_id, targets, live)?
+            .into_iter()
+            .filter(|(target, version)| permit.0.get(target) != Some(version))
+            .collect();
+        if undecided.is_empty() {
+            return Ok(Some(editor));
         }
-        let files = current
+        drop(editor);
+        let files = undecided
             .iter()
             .map(|(target, file)| GateFile {
                 target: target.clone(),
@@ -192,26 +189,30 @@ impl Buffers {
             })
             .collect();
         let choice = self.wait_for_choice(workspace_id, run_id, files).await?;
-        permit.0 = if choice == GateChoice::WriteFirst {
-            current
-        } else {
-            BTreeMap::new()
-        };
-        Ok(Some(choice))
+        if choice == GateChoice::WriteFirst {
+            permit.0.extend(undecided);
+        }
+        Ok(None)
     }
 
-    async fn live_dirty_files(
+    async fn reserve_editor(
         &self,
         workspace_id: &str,
         targets: &[String],
-    ) -> Result<Vec<LiveGateFile>, OverwriteFailure> {
+    ) -> Result<(Vec<LiveGateFile>, EditorWrite<'_>), OverwriteFailure> {
         let Some(editor) = self.editor.get() else {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), EditorWrite::default()));
         };
-        editor
+        let (files, lease) = editor
             .ask(&self.notify, workspace_id, targets)
             .await
-            .map_err(OverwriteFailure::Refused)
+            .map_err(OverwriteFailure::Refused)?;
+        Ok((
+            files,
+            EditorWrite {
+                _lease: Some(lease),
+            },
+        ))
     }
 
     fn dirty_files(
