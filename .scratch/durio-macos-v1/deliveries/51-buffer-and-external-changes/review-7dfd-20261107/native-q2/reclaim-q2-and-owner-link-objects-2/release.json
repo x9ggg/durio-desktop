@@ -1,0 +1,27 @@
+{
+  "atNs": 1794055341346167000,
+  "beforeSha256": "c09f608096723623427759240eb8409ac0ba80063c5e24e398962cb9d8fa3a8f",
+  "afterSha256": "4ffca921bacc04291c4812d1b035d4aec6dc1056a4f2981d34a15406fa623be5",
+  "firstBeforeSha256": "0da05e768cfeab7c63ee7b720ceee81f4dd7bacc525694fe88b2eba01762328c",
+  "firstExit": 1,
+  "removed": 32,
+  "allocatedBytes": 347512832,
+  "outside": {
+    "count": 19751,
+    "sha256": "a4e0c60fa02165ed750eeb8b83b9ba716ec84e86a79e38876e6e6c88b66b2dab"
+  },
+  "protected": 2855,
+  "parentNlink": [
+    4587,
+    4555
+  ],
+  "parentBytes": [
+    146784,
+    145760
+  ],
+  "freeBytes": 4209836032,
+  "shortOf4GiB": 85131264,
+  "handles": [],
+  "processes": [],
+  "markerEnabled": false
+}

@@ -25,3 +25,4 @@
 - 受控原生窗口完成三段无模型退出和一段在途合成模型门控。首次回环 TLS 正控缺 AKI 的失败、取消后过强整行比较、轮询 90 秒到期均保留。真正同库读回证明 Review 原修订未删、强退重开恢复、最终提交与正常重开；真实门控同事务看到草稿为空、磁盘未改，最终选择后真实工具退出 `0` 且 Monaco 缓冲保留。见[观测原件](native-q2/OBSERVED.md)。
 - 收束全部确切 App／Gateway／回环进程。最终 marker disabled、无模型端口、空环境拒绝 `64`，实际 fixture 和共享目标无句柄。所有工作在隔离候选完成，产品源保持冻结。见[最终释放](native-q2/release-after-gui.json)。
 - 稀疏工作树只显式暂存本交付目录。`git diff --cached --check` 提示 Tauri 原始 `bundle.stderr.txt` 的空尾行，保留原字节及 SHA；其余暂存路径的 whitespace 检查通过。
+- 后续维护窗只回收 q2 bundle-2 与 64 旧 owner-mutant 已链接的各 16 个 `.rcgu.o`。链接表、构建时窗及样本 DWARF 对应固定 App 构建和 64 真实变异运行，保留两成品、guard、worker、profile、源和运行原件。首次辅助脚本把已序列化的字符串传给 `Path` 哈希函数，实测在任何删除之前退出 `1`，原 before 与 traceback 留档。第二次重核、fsync 和回读后删除精确的 32 项。2,855 项保护 SHA、19,751 项范围外元数据不变；父目录 nlink 4587→4555、size 146784→145760，时间位于实际删除窗口。释放时可用 4,209,836,032 B，距 4 GiB 尚差 85,131,264 B。未启动 App 或 Rust。见[首失败](native-q2/reclaim-q2-and-owner-link-objects.stderr.txt)和[维护释放](native-q2/reclaim-q2-and-owner-link-objects-2/release.json)。
