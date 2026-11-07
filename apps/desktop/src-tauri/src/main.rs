@@ -486,9 +486,7 @@ fn revoke_approval(host: State<'_, Host>, approval_id: String) -> Result<Approva
 /// 删除规则同时停止授权依赖它的终端实例（票 64）。
 #[tauri::command]
 fn remove_workspace_rule(host: State<'_, Host>, rule_id: i64) -> Result<WorkspaceRules, String> {
-    let rules = host.runs.remove_workspace_rule(rule_id)?;
-    host.terminals.revoke_rule(rule_id);
-    Ok(rules)
+    host.runs.remove_workspace_rule(rule_id)
 }
 
 /// 票 64：在当前 Workspace 运行一条终端命令、重启、输入、尺寸、停止与读回。

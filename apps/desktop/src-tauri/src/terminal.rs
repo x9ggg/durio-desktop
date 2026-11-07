@@ -23,7 +23,7 @@ use std::time::Duration;
 
 use base64::Engine;
 use durio_platform::Platform;
-use durio_protocol::app::{AccessSource, GrantedAccess};
+use durio_protocol::app::{AccessSource, DirectoryState, GrantedAccess};
 use durio_protocol::supervisor::{ExecutionGrant, OutputStream, ProcessCollection, TermSize};
 use durio_protocol::terminal::{
     InstanceOwner, ServiceState, ServiceView, StartTerminal, TerminalAnswer, TerminalChanged,
@@ -41,7 +41,7 @@ use crate::supervisor::{
     Authorized, ExecOutcome, Interactive, KILL_WAIT, STOP_GRACE, Supervisor, SupervisorHub,
 };
 use crate::toolchain::Toolchain;
-use crate::workspace::Workbench;
+use crate::workspace::{Workbench, directory_state};
 use service::{Check, Checks};
 
 /// 宿主为何要求停止一个实例。
@@ -105,7 +105,29 @@ pub struct Terminals {
     #[cfg(test)]
     next_follow_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
     #[cfg(test)]
+    next_follow_outcome: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
+    #[cfg(test)]
     next_watch_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
+    #[cfg(test)]
+    pub(crate) before_user_dispatch: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>>,
+    #[cfg(test)]
+    pub(crate) agent_stop_boundary: std::sync::OnceLock<AgentStopProbe>,
+}
+
+#[cfg(test)]
+type AgentStopProbe = Box<dyn Fn(AgentStopBoundary) + Send + Sync>;
+
+#[cfg(test)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AgentStopBoundary {
+    BeforeRequest,
+    AfterRequest,
+}
+
+#[cfg(test)]
+pub(crate) enum FollowBoundary {
+    BeforeEnd,
+    AfterEnd,
 }
 
 /// 一个仍在运行的实例：它的执行监督器与命令标识、所属会话、所属 Run（Agent 启动的开发服务器）、授权依赖的规则与
@@ -118,6 +140,13 @@ struct Live {
     run_id: Option<String>,
     rules: Vec<i64>,
     approvals: Vec<String>,
+    /// 收束已启动，即使停止请求无法持久化也不再接受新的交互或接管。
+    stopping: Option<String>,
+    ended: watch::Receiver<bool>,
+}
+
+struct StopReceipt {
+    session_id: String,
     ended: watch::Receiver<bool>,
 }
 
@@ -264,13 +293,20 @@ impl Terminals {
             #[cfg(test)]
             next_follow_exit: Mutex::new(None),
             #[cfg(test)]
+            next_follow_outcome: Mutex::new(None),
+            #[cfg(test)]
             next_watch_exit: Mutex::new(None),
+            #[cfg(test)]
+            before_user_dispatch: Default::default(),
+            #[cfg(test)]
+            agent_stop_boundary: Default::default(),
         })
     }
 
     /// 在当前 Workspace 根目录启动一个新的终端会话。不能启动时返回原因，不留下记录。
     pub async fn start(&self, request: &StartTerminal) -> Result<TerminalView, String> {
         let admission = self.supervisors.lifecycle.enter()?;
+        let workspace_id = self.current_workspace_id()?;
         let session_id = uuid::Uuid::now_v7().to_string();
         let service_port = request.service_port.map(std::num::NonZeroU16::get);
         let size = match request.mode {
@@ -283,17 +319,7 @@ impl Terminals {
             size,
             service_port,
         };
-        self.begin(&admission, launch, |store, prepared, instance| {
-            let session = NewSession {
-                id: &session_id,
-                workspace_id: &prepared.workspace_id,
-                command: &request.command,
-                pty: size.is_some(),
-                service_port,
-            };
-            store.begin_terminal(&session, instance)
-        })
-        .await
+        self.begin(&admission, launch, &workspace_id, None).await
     }
 
     /// 重启会话：停止仍在运行的实例并等它收束，再以同一命令启动新实例（`size` 为伪终端的尺寸）。
@@ -304,34 +330,34 @@ impl Terminals {
         size: Option<TermSize>,
     ) -> Result<TerminalView, String> {
         let admission = self.supervisors.lifecycle.enter()?;
-        user_owned(&self.record(session_id)?.view.instance.owner)?;
-        let previous = self.settled(session_id).await?;
+        let previous = self.record(session_id)?;
+        user_owned(&previous.view.instance.owner)?;
+        let previous_id = &previous.view.instance.instance_id;
+        self.settled(previous_id).await?;
         let launch = Launch {
             session_id,
             command: &previous.view.command,
             size: previous.view.pty.then(|| size.unwrap_or(DEFAULT_SIZE)),
             service_port: previous.service.map(|s| s.port),
         };
-        self.begin(&admission, launch, |store, _, instance| {
-            store.add_terminal_instance(instance)
-        })
+        self.begin(
+            &admission,
+            launch,
+            &previous.view.workspace_id,
+            Some(previous_id),
+        )
         .await
     }
 
-    /// 停止会话里仍在运行的实例并等它结束；返回结束后、进程组已确认收束的记录，否则为原因。
-    async fn settled(&self, session_id: &str) -> Result<TerminalRecord, String> {
-        let running = self.record(session_id)?.view.instance.instance_id;
-        if let Some(mut ended) = self.stop_live(&running, RESTART, Unrecorded::Refuse)? {
-            let wait = STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
-            let _ = tokio::time::timeout(wait, ended.wait_for(|e| *e)).await;
-        }
-        let latest = self.record(session_id)?;
-        let instance = &latest.view.instance;
+    /// 只停止并核对本次重启指向的旧实例；后来成为最新的实例不受影响。
+    async fn settled(&self, instance_id: &str) -> Result<(), String> {
+        wait_for_end(self.stop_live(instance_id, RESTART, Unrecorded::Refuse)?).await;
+        let instance = self.instance_record(instance_id)?.view.instance;
         match (instance.ended_at, &instance.collection, &instance.state) {
             (None, ..) => Err("旧实例尚未结束，未启动新实例".into()),
-            (Some(_), Some(ProcessCollection::Collected { .. }), _) => Ok(latest),
+            (Some(_), Some(ProcessCollection::Collected { .. }), _) => Ok(()),
             // 没有启动：没有可收束的进程组，不占用。
-            (Some(_), None, TerminalState::StartFailed { .. }) => Ok(latest),
+            (Some(_), None, TerminalState::StartFailed { .. }) => Ok(()),
             _ => Err("旧实例的进程组收束未确认，未启动新实例".into()),
         }
     }
@@ -342,7 +368,8 @@ impl Terminals {
         &self,
         admission: &crate::lifecycle::Admission,
         launch: Launch<'_>,
-        record: impl FnOnce(&mut CoreStore, &Prepared, &NewInstance<'_>) -> rusqlite::Result<()>,
+        workspace_id: &str,
+        previous: Option<&str>,
     ) -> Result<TerminalView, String> {
         let instance_id = uuid::Uuid::now_v7().to_string();
         if let Some(port) = launch.service_port
@@ -355,22 +382,58 @@ impl Terminals {
             .supervisors
             .spawn_admitted(&instance_id, admission)
             .await?;
-        let mut prepared = self.prepare(&instance_id)?;
-        prepared.authorized.grant.listen = launch.service_port.into_iter().collect();
+        #[cfg(test)]
+        if let Some(reached) = self.before_user_dispatch.get() {
+            reached();
+        }
         admission.commit(|| {
+            // 与删规则共用实例表的锁：取授权、登记与 Spawn 在同一侧，不能漏掉尚未进入实例表的命令。
+            let mut live = unpoisoned(&self.live);
+            let mut prepared = self.prepare(workspace_id, &instance_id)?;
+            prepared.authorized.grant.listen = launch.service_port.into_iter().collect();
             let instance = new_instance(&instance_id, launch.session_id, &prepared, None);
-            record(&mut *self.store()?, &prepared, &instance)
-                .map_err(|e| format!("终端记录没能写下，未启动：{e}"))?;
-            let session_id = launch.session_id.to_owned();
+            let session_id = launch.session_id;
+            self.record_user_terminal(&launch, &instance, workspace_id, previous)?;
             self.launch(
+                &mut live,
                 &instance_id,
                 launch,
                 prepared,
                 Arc::new(supervisor),
                 Starter::User,
             );
-            self.view(&session_id)
+            drop(live);
+            self.view(session_id)
         })
+    }
+
+    fn record_user_terminal(
+        &self,
+        launch: &Launch<'_>,
+        instance: &NewInstance<'_>,
+        workspace_id: &str,
+        previous: Option<&str>,
+    ) -> Result<(), String> {
+        let failed = |e| format!("终端记录没能写下，未启动：{e}");
+        let mut store = self.store()?;
+        if let Some(previous) = previous {
+            if !store
+                .restart_terminal_instance(instance, previous)
+                .map_err(failed)?
+            {
+                return Err("旧实例已被另一次重启替换，未启动新实例".into());
+            }
+        } else {
+            let session = NewSession {
+                id: launch.session_id,
+                workspace_id,
+                command: launch.command,
+                pty: launch.size.is_some(),
+                service_port: launch.service_port,
+            };
+            store.begin_terminal(&session, instance).map_err(failed)?;
+        }
+        Ok(())
     }
 
     /// 开发服务器的端口此刻能否使用：已有进程在 loopback 上接受连接时为原因（不终止或接管那个进程）。
@@ -417,7 +480,14 @@ impl Terminals {
             run_id: service.run_id,
             hold: service.hold,
         };
-        self.launch(instance_id, launch, prepared, supervisor, starter);
+        self.launch(
+            &mut unpoisoned(&self.live),
+            instance_id,
+            launch,
+            prepared,
+            supervisor,
+            starter,
+        );
         Ok(session_id)
     }
 
@@ -447,11 +517,15 @@ impl Terminals {
 
     /// Run 的 Agent 查看本 Run 的服务实例；不是本 Run 启动的实例时为原因。
     pub fn run_instance(&self, instance_id: &str, run_id: &str) -> Result<TerminalView, String> {
-        let view = self
-            .instance_view(instance_id)
+        Ok(self.noted(self.run_record(instance_id, run_id)?))
+    }
+
+    fn run_record(&self, instance_id: &str, run_id: &str) -> Result<TerminalRecord, String> {
+        let record = self
+            .instance_record(instance_id)
             .map_err(|_| not_owned(instance_id))?;
-        match &view.instance.owner {
-            InstanceOwner::Run { run_id: owner } if owner == run_id => Ok(view),
+        match &record.view.instance.owner {
+            InstanceOwner::Run { run_id: owner } if owner == run_id => Ok(record),
             _ => Err(not_owned(instance_id)),
         }
     }
@@ -473,18 +547,36 @@ impl Terminals {
         }
     }
 
-    /// Run 的 Agent 停止本 Run 的服务实例，等它结束（最多一次停止的宽限与余量）；返回此刻的记录。
-    pub async fn stop_for_run(
+    /// 在最终派发点停止本 Run 的服务；校验归属、登记停止和交出都与 Keep 互斥。
+    pub fn request_run_stop(
         &self,
         instance_id: &str,
         run_id: &str,
+    ) -> Result<Option<watch::Receiver<bool>>, String> {
+        self.stop_live_checked(instance_id, AGENT_STOP, Unrecorded::Refuse, || {
+            self.run_record(instance_id, run_id).map(|_| ())
+        })
+    }
+
+    /// 离开派发锁之后等实际结局；等待结束只表示可以读回此刻已知的事实。
+    pub async fn run_stop_outcome(
+        &self,
+        instance_id: &str,
+        ended: Option<watch::Receiver<bool>>,
     ) -> Result<TerminalView, String> {
-        self.run_instance(instance_id, run_id)?;
-        if let Some(mut ended) = self.stop_live(instance_id, AGENT_STOP, Unrecorded::Refuse)? {
-            let wait = STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
-            let _ = tokio::time::timeout(wait, ended.wait_for(|e| *e)).await;
+        #[cfg(test)]
+        if ended.is_some() {
+            self.observe_agent_stop(AgentStopBoundary::AfterRequest);
         }
+        wait_for_end(ended).await;
         self.instance_view(instance_id)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn observe_agent_stop(&self, boundary: AgentStopBoundary) {
+        if let Some(reached) = self.agent_stop_boundary.get() {
+            reached(boundary);
+        }
     }
 
     /// 把 Run 的服务实例接管为 Background Job（票 66）。`source` 核对来源 Run 仍在执行（它的临时授权尚未到期），
@@ -522,14 +614,14 @@ impl Terminals {
         let entry = live
             .get_mut(instance_id)
             .ok_or("这个开发服务器已不在运行，不能接管")?;
+        if let Some(reason) = &entry.stopping {
+            return Err(format!("这个开发服务器已请求停止（{reason}），不能接管"));
+        }
         let mut store = self.store()?;
         let record = store
             .terminal_instance(instance_id)
             .map_err(|e| format!("读取终端记录失败：{e}"))?
             .ok_or_else(|| format!("实例 {instance_id} 不存在"))?;
-        if let Some(reason) = &record.view.instance.stop_reason {
-            return Err(format!("这个开发服务器已请求停止（{reason}），不能接管"));
-        }
         let job_id = uuid::Uuid::now_v7().to_string();
         let access = job_access(&record.view.instance.access, &job_id);
         let job = NewJob {
@@ -562,23 +654,21 @@ impl Terminals {
     /// 运行中实例赖以运行的授权已失效（Run 结束、批准撤销、规则删除）：`depends` 的实例随即停止，停止请求记不下也
     /// 照样停止并报告缺口（票 66 ③与裁定 Q3，票 10 第 137 行），不让它靠已失效的授权继续存活。
     fn stop_dependent(&self, why: &str, depends: impl Fn(&Live) -> bool) {
-        let dependent: Vec<String> = unpoisoned(&self.live)
-            .iter()
-            .filter(|(_, live)| depends(live))
-            .map(|(id, _)| id.clone())
-            .collect();
-        for instance_id in dependent {
-            let _ = self.stop_live(&instance_id, why, Unrecorded::StopAnyway);
+        let stopped = self.stop_selected(&mut unpoisoned(&self.live), why, depends);
+        for stop in stopped {
+            self.announce_stop(stop);
         }
     }
 
     fn instance_view(&self, instance_id: &str) -> Result<TerminalView, String> {
-        let record = self
-            .store()?
+        Ok(self.noted(self.instance_record(instance_id)?))
+    }
+
+    fn instance_record(&self, instance_id: &str) -> Result<TerminalRecord, String> {
+        self.store()?
             .terminal_instance(instance_id)
             .map_err(|e| format!("读取终端记录失败：{e}"))?
-            .ok_or_else(|| format!("实例 {instance_id} 不存在"))?;
-        Ok(self.noted(record))
+            .ok_or_else(|| format!("实例 {instance_id} 不存在"))
     }
 
     /// 写给实例标准输入的文本；`close` 随后关闭它。
@@ -664,9 +754,21 @@ impl Terminals {
         }
     }
 
-    /// 一条 Workspace 规则已删除：授权依赖它的运行中实例随即停止。
-    pub fn revoke_rule(&self, rule_id: i64) {
-        self.stop_dependent(REVOKED, |live| live.rules.contains(&rule_id));
+    /// 删除规则与终端实际派发、交互及接管互斥；删除提交后，依赖它的实例不能再接收输入。
+    /// Run 调用者先取得其工具派发锁，然后才进入这里。
+    pub fn revoke_rule<T>(
+        &self,
+        rule_id: i64,
+        remove: impl FnOnce() -> Result<T, String>,
+    ) -> Result<T, String> {
+        let mut live = unpoisoned(&self.live);
+        let removed = remove()?;
+        let stopped = self.stop_selected(&mut live, REVOKED, |live| live.rules.contains(&rule_id));
+        drop(live);
+        for stop in stopped {
+            self.announce_stop(stop);
+        }
+        Ok(removed)
     }
 
     /// 应用退出：关闭全部实例的执行监督器（它们终止仍在运行的命令后退出），仍在运行的实例以此为由记为丢失。
@@ -713,8 +815,15 @@ impl Terminals {
     }
 
     #[cfg(test)]
-    pub(crate) fn hold_next_follow_after_end_for_test(&self) -> crate::test_support::ExitTaskProbe {
-        crate::test_support::ExitTaskState::arm_next(&self.next_follow_exit)
+    pub(crate) fn hold_next_follow_for_test(
+        &self,
+        boundary: FollowBoundary,
+    ) -> crate::test_support::ExitTaskProbe {
+        let slot = match boundary {
+            FollowBoundary::BeforeEnd => &self.next_follow_outcome,
+            FollowBoundary::AfterEnd => &self.next_follow_exit,
+        };
+        crate::test_support::ExitTaskState::arm_next(slot)
     }
 
     #[cfg(test)]
@@ -724,24 +833,19 @@ impl Terminals {
         crate::test_support::ExitTaskState::arm_next(&self.next_watch_exit)
     }
 
-    /// 此刻的有效授权（与 Run 的命令相同的默认范围＋重验通过的 Workspace 规则）。当前 Workspace 不可用或
+    /// 此刻的有效授权（与 Run 的命令相同的默认范围＋重验通过的 Workspace 规则）。指定 Workspace 不可用或
     /// 工具链与登记不一致时为原因；隔离自检由拉起执行监督器时核对。
-    fn prepare(&self, instance_id: &str) -> Result<Prepared, String> {
-        let workspace = self
-            .workbench
-            .usable()?
-            .map_err(|refusal| format!("当前 Workspace 不可用（{refusal:?}），未启动"))?;
+    fn prepare(&self, workspace_id: &str, instance_id: &str) -> Result<Prepared, String> {
+        let root = self.registered_root(workspace_id)?;
         let basis = self
             .toolchain
             .view()?
             .execution
             .ok_or("项目工具链未登记或与登记不一致，未启动")?;
-        let mut authorized = self
-            .supervisors
-            .authorize(instance_id, &workspace.root_path, &basis);
+        let mut authorized = self.supervisors.authorize(instance_id, &root, &basis);
         let (version, rules) = self
             .store()?
-            .workspace_rules(&workspace.id)
+            .workspace_rules(workspace_id)
             .map_err(|e| format!("读取 Workspace 规则失败：{e}"))?;
         let denied = authorized.grant.denied.clone();
         let access: Vec<GrantedAccess> = rules
@@ -760,16 +864,39 @@ impl Terminals {
             approvals::extend(&mut authorized.grant, &extra.path, extra.action);
         }
         Ok(Prepared {
-            workspace_id: workspace.id,
-            root: workspace.root_path,
+            workspace_id: workspace_id.to_owned(),
+            root,
             authorized,
             access,
         })
     }
 
+    fn current_workspace_id(&self) -> Result<String, String> {
+        self.store()?
+            .current_workspace()
+            .map_err(|e| format!("读取当前 Workspace 失败：{e}"))?
+            .map(|(workspace, _)| workspace.id)
+            .ok_or_else(|| "没有当前 Workspace，未启动".to_owned())
+    }
+
+    fn registered_root(&self, workspace_id: &str) -> Result<String, String> {
+        let (root, identity) = self
+            .store()?
+            .workspace_root(workspace_id)
+            .map_err(|e| format!("读取 Workspace 登记失败：{e}"))?
+            .ok_or("Workspace 未登记，未启动")?;
+        match directory_state(&root, identity) {
+            DirectoryState::Available { .. } => Ok(root),
+            DirectoryState::Unavailable { problem } => {
+                Err(format!("Workspace 不可用（{problem:?}），未启动"))
+            }
+        }
+    }
+
     /// 把已登记的实例交给它的执行监督器，并跟随它的事件直到结束。
     fn launch(
         &self,
+        table: &mut HashMap<String, Live>,
         instance_id: &str,
         launch: Launch<'_>,
         prepared: Prepared,
@@ -815,9 +942,10 @@ impl Terminals {
             run_id,
             rules,
             approvals,
+            stopping: None,
             ended: ended.clone(),
         };
-        unpoisoned(&self.live).insert(instance_id.clone(), live);
+        table.insert(instance_id.clone(), live);
         let follow = Follow {
             store: self.store.clone(),
             outputs: self.outputs.clone(),
@@ -833,14 +961,29 @@ impl Terminals {
             #[cfg(test)]
             watch_exit: unpoisoned(&self.next_watch_exit).take(),
         };
+        self.spawn_follow(follow, events, ended_tx);
+    }
+
+    fn spawn_follow(
+        &self,
+        follow: Follow,
+        events: mpsc::UnboundedReceiver<Interactive>,
+        ended_tx: watch::Sender<bool>,
+    ) {
         let table = self.live.clone();
         let followed_instance = follow.instance_id.clone();
         #[cfg(test)]
         let probe = unpoisoned(&self.next_follow_exit).take();
         #[cfg(test)]
         let task_probe = probe.clone();
+        #[cfg(test)]
+        let outcome_probe = unpoisoned(&self.next_follow_outcome).take();
         let follow_task = tokio::spawn(async move {
             let outcome = follow.events(events).await;
+            #[cfg(test)]
+            if let Some(probe) = outcome_probe {
+                probe.before_return().await;
+            }
             // 先不再接受输入（丢弃即关闭它的执行监督器），再记下结局。
             unpoisoned(&table).remove(&follow.instance_id);
             follow.end(outcome);
@@ -871,7 +1014,11 @@ impl Terminals {
         act: impl FnOnce(&Live) -> Result<(), String>,
     ) -> TerminalAnswer {
         let live = unpoisoned(&self.live);
-        match live.get(instance_id).map(act) {
+        match live
+            .get(instance_id)
+            .filter(|entry| entry.stopping.is_none())
+            .map(act)
+        {
             Some(Ok(())) => TerminalAnswer::Accepted,
             Some(Err(detail)) => TerminalAnswer::Refused { detail },
             None => not_running(),
@@ -886,10 +1033,49 @@ impl Terminals {
         reason: &str,
         unrecorded: Unrecorded,
     ) -> Result<Option<watch::Receiver<bool>>, String> {
-        let live = unpoisoned(&self.live);
-        let Some(target) = live.get(instance_id) else {
-            return Ok(None);
+        self.stop_live_checked(instance_id, reason, unrecorded, || Ok(()))
+    }
+
+    fn stop_live_checked(
+        &self,
+        instance_id: &str,
+        reason: &str,
+        unrecorded: Unrecorded,
+        check: impl FnOnce() -> Result<(), String>,
+    ) -> Result<Option<watch::Receiver<bool>>, String> {
+        let stop = {
+            let mut live = unpoisoned(&self.live);
+            check()?;
+            live.get_mut(instance_id)
+                .map(|target| self.stop_target(instance_id, target, reason, unrecorded))
+                .transpose()?
         };
+        Ok(stop.map(|stop| self.announce_stop(stop)))
+    }
+
+    fn stop_selected(
+        &self,
+        table: &mut HashMap<String, Live>,
+        reason: &str,
+        depends: impl Fn(&Live) -> bool,
+    ) -> Vec<StopReceipt> {
+        table
+            .iter_mut()
+            .filter(|(_, target)| depends(target))
+            .filter_map(|(id, target)| {
+                self.stop_target(id, target, reason, Unrecorded::StopAnyway)
+                    .ok()
+            })
+            .collect()
+    }
+
+    fn stop_target(
+        &self,
+        instance_id: &str,
+        target: &mut Live,
+        reason: &str,
+        unrecorded: Unrecorded,
+    ) -> Result<StopReceipt, String> {
         let recorded = self.store().and_then(|mut s| {
             s.request_terminal_stop(instance_id, reason)
                 .map_err(|e| e.to_string())
@@ -903,12 +1089,18 @@ impl Terminals {
                 );
             }
         }
+        target.stopping.get_or_insert_with(|| reason.to_owned());
         target.supervisor.stop(target.exec_id, STOP_GRACE);
-        let ended = target.ended.clone();
-        let session_id = target.session_id.clone();
-        drop(live);
+        Ok(StopReceipt {
+            session_id: target.session_id.clone(),
+            ended: target.ended.clone(),
+        })
+    }
+
+    fn announce_stop(&self, stop: StopReceipt) -> watch::Receiver<bool> {
+        let StopReceipt { session_id, ended } = stop;
         (self.notify)(UiEvent::TerminalChanged(TerminalChanged { session_id }));
-        Ok(Some(ended))
+        ended
     }
 
     fn record(&self, session_id: &str) -> Result<TerminalRecord, String> {
@@ -940,13 +1132,20 @@ impl Terminals {
         let instance = &mut view.instance;
         instance.restart_pending = instance.ended_at.is_none()
             && self
-                .prepare(grant_identity(instance))
+                .prepare(&view.workspace_id, grant_identity(instance))
                 .is_ok_and(|now| widened(&grant, &now.authorized.grant));
         view
     }
 
     fn store(&self) -> Result<MutexGuard<'_, CoreStore>, String> {
         CoreStore::lock(&self.store)
+    }
+}
+
+async fn wait_for_end(ended: Option<watch::Receiver<bool>>) {
+    if let Some(mut ended) = ended {
+        let wait = STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
+        let _ = tokio::time::timeout(wait, ended.wait_for(|ended| *ended)).await;
     }
 }
 

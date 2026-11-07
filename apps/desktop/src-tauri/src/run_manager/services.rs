@@ -12,7 +12,8 @@
 
 use base64::Engine;
 use durio_protocol::control::{AccessAction, RequestedAccess, ServiceRequest, ToolExecResult};
-use durio_protocol::terminal::{ServiceState, TerminalView};
+use durio_protocol::supervisor::ProcessCollection;
+use durio_protocol::terminal::{ServiceState, TerminalInstanceView, TerminalState, TerminalView};
 
 use std::path::Path;
 
@@ -28,7 +29,7 @@ pub(super) const SERVICE_TOOL: &str = "dev_server";
 /// Pi 收到的输出里附带的实例输出末尾（字节）。
 const OUTPUT_TAIL: usize = 2000;
 
-/// 启动的结果：就绪、未确认、失败（退出码 0／2／1）。
+/// 工具结果：成功、未确认、失败（退出码 0／2／1）。
 const READY: i32 = 0;
 const FAILED: i32 = 1;
 const UNCONFIRMED: i32 = 2;
@@ -185,32 +186,27 @@ impl RunManager {
             tool_call_id: &prepared.tool_call_id,
             redactor: &prepared.redactor,
         };
-        let (exit_code, output) = match request.service.as_ref().expect("dev_server 的请求") {
+        let answer = match request.service.as_ref().expect("dev_server 的请求") {
             ServiceRequest::Start { command, port, .. } => {
                 match self
                     .start_service(&key, &prepared, command, port.get())
                     .await
                 {
-                    Ok(answer) => answer,
+                    Ok(answer) => Ok(answer),
                     Err(refused) => return refused,
                 }
             }
-            ServiceRequest::Keep { instance_id } => {
-                match self.keep_approved(&key, instance_id).await {
-                    Ok(answer) => answer,
-                    Err(why) => {
-                        let end = ToolEnd::NotStarted { detail: why };
-                        return self.finish_tool(&key, &done, end, None, &None);
-                    }
-                }
-            }
+            ServiceRequest::Keep { instance_id } => self.keep_approved(&key, instance_id).await,
             ServiceRequest::Stop { instance_id } | ServiceRequest::Status { instance_id } => {
-                if let Err(why) = self.until_dispatchable(&key).await {
-                    let end = ToolEnd::NotStarted { detail: why };
-                    return self.finish_tool(&key, &done, end, None, &None);
-                }
                 let stop = matches!(request.service, Some(ServiceRequest::Stop { .. }));
-                self.answer_instance(&key.0, instance_id, stop).await
+                self.answer_instance(&key, instance_id, stop).await
+            }
+        };
+        let (exit_code, output) = match answer {
+            Ok(answer) => answer,
+            Err(why) => {
+                let end = ToolEnd::NotStarted { detail: why };
+                return self.finish_tool(&key, &done, end, None, &None);
             }
         };
         let end = ToolEnd::Exited {
@@ -220,11 +216,11 @@ impl RunManager {
         self.finish_tool(&key, &done, end, Some(&output), &None)
     }
 
-    /// 派发点的核对，暂停时等用户继续后重新核对；不能再继续时为原因。
-    async fn until_dispatchable(&self, key: &ToolKey) -> Result<(), String> {
+    /// 在最终派发点同步执行控制动作；暂停时等用户继续后重新核对。
+    async fn dispatch_control<T>(&self, key: &ToolKey, act: impl Fn() -> T) -> Result<T, String> {
         loop {
-            match self.dispatch_with(key, |_| ()) {
-                Ok(()) => return Ok(()),
+            match self.dispatch_with(key, |_| act()) {
+                Ok(answer) => return Ok(answer),
                 Err(Undispatched::Halted(why)) => return Err(why),
                 Err(Undispatched::Paused) => self.until_resumed(key).await?,
             }
@@ -298,26 +294,29 @@ impl RunManager {
         }
     }
 
-    /// 停止或查看本 Run 的实例：不是本 Run 启动的实例时退出码 1。
-    async fn answer_instance(&self, run_id: &str, instance_id: &str, stop: bool) -> (i32, String) {
-        let found = match stop {
-            true => self.terminals.stop_for_run(instance_id, run_id).await,
-            false => self.terminals.run_instance(instance_id, run_id),
-        };
-        match found {
-            Ok(view) => {
-                let state = view.service.as_ref().map_or_else(
-                    || "不是开发服务器".to_owned(),
-                    |service| state_text(&service.state),
-                );
-                let verb = if stop { "已停止" } else { "此刻" };
-                (
-                    READY,
-                    format!("dev_server 实例 {instance_id}{verb}：{state}。"),
-                )
+    /// 停止或查看本 Run 的实例。Stop 的归属检查、登记和交出都在派发点；只在离开派发锁后等待结果。
+    async fn answer_instance(
+        &self,
+        key: &ToolKey,
+        instance_id: &str,
+        stop: bool,
+    ) -> Result<(i32, String), String> {
+        let found = if stop {
+            #[cfg(test)]
+            self.terminals
+                .observe_agent_stop(crate::terminal::AgentStopBoundary::BeforeRequest);
+            let requested = self
+                .dispatch_control(key, || self.terminals.request_run_stop(instance_id, &key.0))
+                .await?;
+            match requested {
+                Ok(ended) => self.terminals.run_stop_outcome(instance_id, ended).await,
+                Err(why) => Err(why),
             }
-            Err(why) => (FAILED, why),
-        }
+        } else {
+            self.dispatch_control(key, || self.terminals.run_instance(instance_id, &key.0))
+                .await?
+        };
+        Ok(control_answer(instance_id, found, stop))
     }
 
     /// 实例输出的末尾（stdout 与 stderr 合并，按字节截取）。
@@ -334,6 +333,41 @@ impl RunManager {
             .collect();
         let tail = &bytes[bytes.len().saturating_sub(OUTPUT_TAIL)..];
         String::from_utf8_lossy(tail).into_owned()
+    }
+}
+
+fn control_answer(
+    instance_id: &str,
+    found: Result<TerminalView, String>,
+    stop: bool,
+) -> (i32, String) {
+    let view = match found {
+        Ok(view) => view,
+        Err(why) => return (FAILED, why),
+    };
+    let state = view.service.as_ref().map_or_else(
+        || "不是开发服务器".to_owned(),
+        |service| state_text(&service.state),
+    );
+    let (code, detail) = if stop {
+        stop_status(&view.instance)
+    } else {
+        (READY, "此刻")
+    };
+    (
+        code,
+        format!("dev_server 实例 {instance_id}{detail}：{state}。"),
+    )
+}
+
+fn stop_status(instance: &TerminalInstanceView) -> (i32, &'static str) {
+    match (&instance.state, &instance.collection) {
+        (TerminalState::Exited { exit: Some(_) }, Some(ProcessCollection::Collected { .. })) => {
+            (READY, "已停止")
+        }
+        (TerminalState::StartFailed { .. }, None) => (FAILED, "未启动"),
+        (_, Some(ProcessCollection::Pending { .. })) => (UNCONFIRMED, "停止后进程树收束未确认"),
+        _ => (UNCONFIRMED, "停止结果未确认"),
     }
 }
 

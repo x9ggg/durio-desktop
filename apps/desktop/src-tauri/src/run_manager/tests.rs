@@ -1763,6 +1763,17 @@ impl GatedSupervisor {
     pub(crate) async fn started(&self) -> u32 {
         pid_in(self.dir.path(), "started").await
     }
+
+    pub(crate) fn block_next(&self) {
+        std::fs::remove_file(self.dir.path().join("open")).unwrap();
+        std::fs::remove_file(self.dir.path().join("started")).unwrap();
+    }
+
+    pub(crate) async fn take_started(&self) -> u32 {
+        let pid = self.started().await;
+        std::fs::remove_file(self.dir.path().join("started")).unwrap();
+        pid
+    }
 }
 
 impl Fx {
@@ -3782,6 +3793,7 @@ mod pause;
 mod quit;
 mod recovery;
 mod replay;
+mod review_boundaries;
 mod services;
 mod stop;
 mod turns;

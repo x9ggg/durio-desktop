@@ -1,14 +1,14 @@
 //! 停止入口的有限协议夹具。命令只在监督器协议上模拟，不运行命令文本；不派生进程、不忽略 OS TERM。
-//! Pending 的真实组只含测试自己创建、自然退出的 sleep，成员观察不会把枚举结果交给信号函数。
+//! Pending 的真实组只含测试自己创建的有限进程，成员观察不会把枚举结果交给信号函数。
 
 use super::*;
 
-struct BoundedSupervisor {
+pub(in crate::run_manager::tests) struct BoundedSupervisor {
     dir: tempfile::TempDir,
 }
 
 impl BoundedSupervisor {
-    fn new() -> Self {
+    pub(in crate::run_manager::tests) fn new() -> Self {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let script = dir.path().join("supervisor.cjs");
@@ -27,21 +27,40 @@ socket.on('connect', () => send({type: 'hello', protocolVersion: VERSION,
     runId: run, token: process.env.DURIO_SUPERVISOR_TOKEN}));
 socket.on('end', () => { mark('closed'); process.exit(0); });
 const active = new Map();
+const services = new Map();
+function takePending() {
+    const pending = directory + '/pending.json';
+    if (!fs.existsSync(pending)) return null;
+    const process = JSON.parse(fs.readFileSync(pending));
+    fs.unlinkSync(pending);
+    return process;
+}
+const started = (execId, process) => send({type: 'started', execId, leader: process.pid, startedMicros: process.started});
+const pendingCollection = process => ({state: 'pending', running: process.running ? [process.pid] : [], detail: 'probe unavailable'});
 readline.createInterface({input: socket}).on('line', line => {
     const frame = JSON.parse(line);
     if (frame.type === 'exec') {
         mark('dispatched');
-        const pending = directory + '/pending.json';
-        if (fs.existsSync(pending)) {
-            const process = JSON.parse(fs.readFileSync(pending));
-            fs.unlinkSync(pending);
-            send({type: 'started', execId: frame.execId, leader: process.pid, startedMicros: process.started});
+        const process = takePending();
+        if (process) {
+            started(frame.execId, process);
             send({type: 'finished', execId: frame.execId, exit: null, output: 'result unknown',
-                collection: {state: 'pending', running: process.running ? [process.pid] : [], detail: 'probe unavailable'}});
+                collection: pendingCollection(process)});
         } else active.set(frame.execId, false);
+    } else if (frame.type === 'spawn') {
+        const process = takePending();
+        if (!process) throw Error('no owned pending group');
+        services.set(frame.execId, process);
+        started(frame.execId, process);
     } else if (frame.type === 'stop') {
         mark('stopped');
         if (active.has(frame.execId)) active.set(frame.execId, true);
+        const service = services.get(frame.execId);
+        if (service) {
+            send({type: 'exited', execId: frame.execId, exit: {kind: 'code', code: 5},
+                collection: pendingCollection(service)});
+            services.delete(frame.execId);
+        }
     }
 });
 setInterval(() => {
@@ -71,7 +90,7 @@ setInterval(() => {
         Self { dir }
     }
 
-    fn program(&self) -> PathBuf {
+    pub(in crate::run_manager::tests) fn program(&self) -> PathBuf {
         self.dir.path().join("supervisor")
     }
 
@@ -105,11 +124,34 @@ setInterval(() => {
         std::fs::write(self.mark(run, "go"), "finish").unwrap();
     }
     fn pending_group(&self, running: bool) -> tokio::process::Child {
+        let mut command = tokio::process::Command::new("/bin/sleep");
+        command.arg("5");
+        self.launch_group(command, running)
+    }
+
+    pub(in crate::run_manager::tests) fn pending_service_group(&self) -> tokio::process::Child {
+        let mut command = tokio::process::Command::new("/usr/bin/perl");
+        command
+            .args([
+                "-e",
+                "for (1 .. 2000) { exit if -e $ARGV[0]; select undef, undef, undef, .01; }",
+            ])
+            .arg(self.dir.path().join("release-service"));
+        self.launch_group(command, true)
+    }
+
+    pub(in crate::run_manager::tests) fn release_service_group(&self) {
+        std::fs::write(self.dir.path().join("release-service"), "finish").unwrap();
+    }
+
+    fn launch_group(
+        &self,
+        mut command: tokio::process::Command,
+        running: bool,
+    ) -> tokio::process::Child {
         use durio_platform::Platform;
         let platform = durio_platform::current();
-        let mut command = tokio::process::Command::new("/bin/sleep");
         command
-            .arg("5")
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());

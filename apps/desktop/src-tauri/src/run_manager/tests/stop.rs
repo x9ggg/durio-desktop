@@ -13,7 +13,7 @@ use super::pause::pausing;
 use super::*;
 use crate::relay::SendSeam;
 
-mod bounded;
+pub(super) mod bounded;
 
 const USER_STOP: &str = "用户请求停止";
 const STOP_REFUSAL: &str = "Run 已停止（用户请求停止），命令未执行";
@@ -386,7 +386,7 @@ async fn a_provider_that_never_confirms_the_stop_is_ended_by_the_host_after_its_
 
 impl Fx {
     /// 在 `outside` 里开始一个声明了越界资源的 Run，批准（`save` 时保存为规则）并返回 Run 与审批。
-    async fn approved_in(
+    pub(super) async fn approved_in(
         &self,
         outside: &Outside,
         input: &str,

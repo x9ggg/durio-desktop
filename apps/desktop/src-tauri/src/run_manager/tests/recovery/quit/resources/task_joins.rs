@@ -99,7 +99,10 @@ pub(super) async fn finish_observation<T>(
 #[tokio::test]
 async fn a_recorded_terminal_exit_does_not_allow_host_shutdown_to_skip_its_actual_follow_join() {
     let mut fx = ResourcesFx::new().await;
-    let probe = fx.host.terminals.hold_next_follow_after_end_for_test();
+    let probe = fx
+        .host
+        .terminals
+        .hold_next_follow_for_test(crate::terminal::FollowBoundary::AfterEnd);
     let captured = std::panic::AssertUnwindSafe(async {
         let started = fx.host.terminals.start(&StartTerminal {
             command: r#"printf 'READY\n'; if read -r -t 10 line && [ "$line" = go ]; then printf 'FROM_INPUT\n'; exit 7; else printf 'EXPIRED\n'; exit 91; fi"#.into(),

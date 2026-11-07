@@ -18,7 +18,7 @@ use crate::test_support::{SERVE_PL, free_port};
 use crate::write_lease::WriteScope;
 
 /// 核心库写不下终端实例的停止请求（其余写入不受影响）。
-const REFUSE_STOP_REQUESTS: &str = "CREATE TRIGGER refuse_stop_requests
+pub(super) const REFUSE_STOP_REQUESTS: &str = "CREATE TRIGGER refuse_stop_requests
     BEFORE UPDATE OF stop_requested_at ON terminal_instance
     BEGIN SELECT RAISE(ABORT, 'synthetic: the stop request cannot be written'); END;";
 
@@ -483,7 +483,6 @@ async fn stopping_a_job_or_removing_its_rule_collects_its_own_tree_and_spares_an
         })
         .expect("the job depends on the listen rule for its port");
     fx.manager.remove_workspace_rule(rule).unwrap();
-    fx.terminals.revoke_rule(rule);
     let revoked = fx.instance_until(&second, collected).await;
     assert_eq!(revoked.instance.stop_reason.as_deref(), Some("授权已撤销"));
     assert!(!serving(revoked_port));
@@ -656,7 +655,6 @@ async fn revoking_what_a_server_runs_on_stops_it_even_when_the_stop_cannot_be_re
         .inject_failure_for_test(REFUSE_STOP_REQUESTS);
 
     fx.manager.remove_workspace_rule(rule).unwrap();
-    fx.terminals.revoke_rule(rule);
     let _ = fx.manager.revoke_approval(&approval);
 
     for (view, port) in [(&by_rule, ruled), (&by_approval, approved)] {

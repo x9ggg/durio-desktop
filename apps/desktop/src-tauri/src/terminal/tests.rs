@@ -23,6 +23,7 @@ use crate::workspace::{ProtectedDirs, Workbench};
 const SIZE: TermSize = TermSize { rows: 24, cols: 80 };
 
 mod quit;
+mod review_boundaries;
 
 struct Fx {
     /// 只有原有长寿命夹具需要兜底清理；有限命令变异 scope 不发清理信号。
@@ -855,12 +856,15 @@ async fn a_saved_rule_widens_only_new_terminals_marks_running_ones_restart_pendi
         "the rule is recorded as its source"
     );
 
-    fx.store
-        .lock()
-        .unwrap()
-        .remove_workspace_rule(rule)
+    fx.terminals
+        .revoke_rule(rule, || {
+            fx.store
+                .lock()
+                .unwrap()
+                .remove_workspace_rule(rule)
+                .map_err(|e| e.to_string())
+        })
         .unwrap();
-    fx.terminals.revoke_rule(rule);
     let revoked = fx.ended(&after.session_id).await;
     assert_eq!(revoked.instance.stop_reason.as_deref(), Some(REVOKED));
 }

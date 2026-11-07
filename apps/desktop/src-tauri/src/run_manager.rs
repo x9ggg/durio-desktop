@@ -1358,17 +1358,19 @@ impl RunManager {
     pub fn remove_workspace_rule(&self, rule_id: i64) -> Result<WorkspaceRules, String> {
         let workspace_id = {
             let mut tools = unpoisoned(&self.gate.tools);
-            let workspace_id = self
-                .store()?
-                .remove_workspace_rule(rule_id)
-                .map_err(|e| format!("删除规则没能记下，未生效：{e}"))?
-                .ok_or("规则不存在或已删除")?;
-            let source = AccessSource::Rule {
-                rule_id,
-                rule_version: 0,
-            };
-            self.revoke_source(&mut tools, source_key(&source));
-            workspace_id
+            self.terminals.revoke_rule(rule_id, || {
+                let workspace_id = self
+                    .store()?
+                    .remove_workspace_rule(rule_id)
+                    .map_err(|e| format!("删除规则没能记下，未生效：{e}"))?
+                    .ok_or("规则不存在或已删除")?;
+                let source = AccessSource::Rule {
+                    rule_id,
+                    rule_version: 0,
+                };
+                self.revoke_source(&mut tools, source_key(&source));
+                Ok(workspace_id)
+            })?
         };
         self.wake_tools();
         self.workspace_rules(&workspace_id)

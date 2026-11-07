@@ -101,13 +101,22 @@ impl CoreStore {
                 session.service_port
             ],
         )?;
-        insert_instance(&tx, instance)?;
+        insert_instance(&tx, instance, None)?;
         tx.commit()
     }
 
-    /// 重启：为会话追加下一个序号的实例。
+    /// 重启只替换请求指向的实例；若同一会话已换过实例，拒绝这次追加。
+    pub fn restart_terminal_instance(
+        &mut self,
+        instance: &NewInstance<'_>,
+        previous: &str,
+    ) -> rusqlite::Result<bool> {
+        insert_instance(&self.conn, instance, Some(previous))
+    }
+
+    #[cfg(test)]
     pub fn add_terminal_instance(&mut self, instance: &NewInstance<'_>) -> rusqlite::Result<()> {
-        insert_instance(&self.conn, instance)
+        insert_instance(&self.conn, instance, None).map(|_| ())
     }
 
     /// 命令进程已启动：记下它的组长与组长的启动时刻（微秒；读不到为 None，票 72）。
@@ -295,23 +304,27 @@ impl CoreStore {
 fn insert_instance(
     conn: &rusqlite::Connection,
     instance: &NewInstance<'_>,
-) -> rusqlite::Result<()> {
-    conn.execute(
+    previous: Option<&str>,
+) -> rusqlite::Result<bool> {
+    let inserted = conn.execute(
         "INSERT INTO terminal_instance
              (id, session_id, seq, execution_grant, access_sources, started_at, run_id)
-         VALUES (?1, ?2,
+         SELECT ?1, ?2,
                  (SELECT COALESCE(MAX(seq), 0) + 1 FROM terminal_instance WHERE session_id = ?2),
-                 ?3, ?4, ?5, ?6)",
+                 ?3, ?4, ?5, ?6
+         WHERE ?7 IS NULL OR ?7 = (SELECT id FROM terminal_instance WHERE session_id = ?2
+                                  ORDER BY seq DESC LIMIT 1)",
         params![
             instance.id,
             instance.session_id,
             json(instance.grant),
             json(&instance.access),
             now_millis(),
-            instance.run_id
+            instance.run_id,
+            previous,
         ],
     )?;
-    Ok(())
+    Ok(inserted == 1)
 }
 
 pub(super) fn json<T: serde::Serialize + ?Sized>(value: &T) -> String {
