@@ -1,0 +1,363 @@
+{
+  "commit": "16a6f9f7b8960ff6e5da0f59852d4c9b1e3bde90",
+  "tree": "23d7ba8ef4fb7ff1ebd14cf6a7d043340bafeab4",
+  "hook": {
+    "status": "PASS",
+    "documents": {
+      "status": "SKIP",
+      "checked": [],
+      "failed": [],
+      "excluded": []
+    },
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "node": {
+    "apps/desktop": {
+      "tests": 402,
+      "pass": 402,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "packages/gateway": {
+      "tests": 48,
+      "pass": 48,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "fixtures": {
+      "tests": 130,
+      "pass": 130,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "rustTotals": {
+    "passed": 982,
+    "failed": 0,
+    "ignored": 25
+  },
+  "rust": [
+    {
+      "label": "unittests src/main.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "sha256": "b8269782a670189ddf03dd13649d581ed24a61d3ba7b826bd5ec9a840a8eaec4",
+      "depInfoSha256": "514c6329d7f82140222e267d0378b83624a716dd9b0073b672786fe8b4faa9d2",
+      "verdict": "ok",
+      "passed": 850,
+      "failed": 0,
+      "ignored": 21,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 142.96
+    },
+    {
+      "label": "unittests src/lib.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_platform-029c99aff9355ea0",
+      "sha256": "457f50184f2cd99e0b2a1379d2159e76cbf01eca9d4556877d5256881531810a",
+      "depInfoSha256": "30cd7a307bd6ac81a388e30585e70e8dd3edf32dac68010f1efe2480da304f71",
+      "verdict": "ok",
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0.09
+    },
+    {
+      "label": "tests/account.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/account-67715dbb7489db15",
+      "sha256": "f8a3a1c52c4cfeb245eaf6cb4df37ac78a7cb6c9b95550136de6aef6b6044a87",
+      "depInfoSha256": "9132be2311fbf06067ed571bcc59e29cc8a26f26f4087586607abe409ea25e42",
+      "verdict": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0.03
+    },
+    {
+      "label": "tests/file_operations.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/file_operations-bce2d7ba5e838b69",
+      "sha256": "c58f35f5831722b393a0566be44127775a515823a635dc3a7cbb5b0f04148b3f",
+      "depInfoSha256": "7b927a6bcb41e7b6329219e098afc7581a5656efb59463d581f39b38279219b0",
+      "verdict": "ok",
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0.02
+    },
+    {
+      "label": "tests/keychain.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/keychain-f04e7ef5a9784c58",
+      "sha256": "c270f1113a360af9229b1fab403c88f9dcc494a2d74091fb27201b7d7297ccd2",
+      "depInfoSha256": "09127f1ce1e6bf35ff180fced5055cf960da251195e22e3bc971099d3de24888",
+      "verdict": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0
+    },
+    {
+      "label": "tests/listening.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/listening-e44560174f871194",
+      "sha256": "7145e6547669ff37c0d02b7b187bef7573a1f01b42b5bbb145889c8090dbace1",
+      "depInfoSha256": "18bd1c1bf10bd6579a85e3668588b16f73c101db28ebd0219953a105b2f96f18",
+      "verdict": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0.02
+    },
+    {
+      "label": "tests/open_externally.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/open_externally-ff50a30bd8aead4e",
+      "sha256": "0de5010976e82206cc917c0ddb77a53772b020330172a14b65b569cc394193c8",
+      "depInfoSha256": "edbded37dd6db5acc3145af749f261ede9f6173d0818e375c14212c3e7557111",
+      "verdict": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0.01
+    },
+    {
+      "label": "tests/process_group.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/process_group-f4998894cd0e3d5a",
+      "sha256": "475406a8430a76a0fc307aa081dce91edd7e3facec21476838f50d15358ccb83",
+      "depInfoSha256": "5f836543648d0d7ca3787c37ded564b8168d8d1a7b1a6181150634ba2440fd1c",
+      "verdict": "ok",
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 2.22
+    },
+    {
+      "label": "tests/session.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/session-d23731ca2f650702",
+      "sha256": "543cca0d5e155bad6007ca5aa700f5f279f124757fa7a8cb350f809efcaa2c07",
+      "depInfoSha256": "5410aecbd6d8eca5db275b3d111f788b4246b2d6d6e49b6d0aadb3448cc923ff",
+      "verdict": "ok",
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0.34
+    },
+    {
+      "label": "tests/session_control.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/session_control-16c7a0c3276ac8f0",
+      "sha256": "d170c23722f2e7c9a78d38ace88d5943192d51c84be352c8c3bde2584bd76ffb",
+      "depInfoSha256": "95c138dfbc16e9c464789cbbe0e110fbe90e2cd578b98e2f9f3190a75b223e33",
+      "verdict": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0.01
+    },
+    {
+      "label": "tests/session_members.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/session_members-dfe9bc523c58dc53",
+      "sha256": "20a99be9657d52d815aaad5e997e200cd9fba2754825e1a458133797c49f8102",
+      "depInfoSha256": "4c8e2e6fe74f909f34a5b9643750f70533e5a5fb68c3395708e3392f109bb13c",
+      "verdict": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 2.01
+    },
+    {
+      "label": "tests/signal_process.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/signal_process-3478eb24ab039e41",
+      "sha256": "d2a2f16a239b46210a06fd8af9633f3f38126f0d67684f4edd5dae86051365b9",
+      "depInfoSha256": "17cc9f3dd05c482052c07e9ac99315bbc8737e253f361fa0db271b993a381d3d",
+      "verdict": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 2.02
+    },
+    {
+      "label": "tests/terminal.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/terminal-7b6c1eab0aa24235",
+      "sha256": "eab47978362209f2cb407e10027a1c5f260e9ecdcb2c599408007fd49454bbea",
+      "depInfoSha256": "3fce0d930ccaba85949e228618cf840e8d8c947b940b73b40e2562ba3196d58d",
+      "verdict": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0
+    },
+    {
+      "label": "tests/workspace_roots.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/workspace_roots-ae4ee13d4d581e66",
+      "sha256": "4acab14bb9c508d7ef9790865bcb8d63ae8066acc78583b7831d425c2056d445",
+      "depInfoSha256": "b86a36b6bf4d361a983577b2f9e9fafa6161b0cf3b30ac5e725efe5872571b5a",
+      "verdict": "ok",
+      "passed": 11,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0.27
+    },
+    {
+      "label": "unittests src/lib.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_protocol-d532fa740922ca73",
+      "sha256": "75a32e5a9a508dae2b21fa6d169d3e9a1f70a9742673bb61eb45e66e3fbf1c63",
+      "depInfoSha256": "d4f79f2f6affbfbc9799676d58a7431454415a13b0f714a8ce4cd3e636422bbf",
+      "verdict": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0
+    },
+    {
+      "label": "unittests src/bin/gen-ts.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/gen_ts-535323bd44f07aee",
+      "sha256": "9e42e8548cb0dc536569f408e4de272afd14d5c7b16c61744e5a3e8dfc7d03e3",
+      "depInfoSha256": "adfe0386f6da37afa1e1fc26e338bce430ff2b8b5b1d9011618b6be75cf0d2db",
+      "verdict": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0
+    },
+    {
+      "label": "tests/gen_ts.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/gen_ts-bc0ff49f04033753",
+      "sha256": "e316cb9c2de98f3ddad3714c6a45c087d1b39135014387b945330e3c101cba98",
+      "depInfoSha256": "9301abc2c78f2ea18af56db2af482d7eaaadf5ddb30236472ba7748ad1c0a3ca",
+      "verdict": "ok",
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0.33
+    },
+    {
+      "label": "unittests src/lib.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_supervisor-285ca82f5064678d",
+      "sha256": "0dd838f912a975e586bca9faa4eca08ee75176921926c536b2d7276bd417824f",
+      "depInfoSha256": "8a220d62b91095ffe7418fb00225430717742c606a35aabffa970e0b22945c64",
+      "verdict": "ok",
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0.09
+    },
+    {
+      "label": "unittests src/main.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio_supervisor-6f7ce75ea6db846d",
+      "sha256": "623bcf28b2a09b0ec829099c60265e796b4e2697dec293328568186aa926ef29",
+      "depInfoSha256": "eee867950dfd4e8c9d2f8a7e84dbad12556ce3b765ee98d2ee731d34e9aa7f43",
+      "verdict": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0
+    },
+    {
+      "label": "tests/supervisor.rs",
+      "binary": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/supervisor-ba33248e8406d49e",
+      "sha256": "6d11d4aa25a2778ddd2f346220220166a7654fbb6c0a330ffbed1ecff324770b",
+      "depInfoSha256": "0f383faae70c9a246ef63b71a3cfd0bce67b43ebd67aad0b79e30136882d3bdb",
+      "verdict": "ok",
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 1.75
+    },
+    {
+      "label": "Doc-tests durio_platform",
+      "verdict": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0
+    },
+    {
+      "label": "Doc-tests durio_protocol",
+      "verdict": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0
+    },
+    {
+      "label": "Doc-tests durio_supervisor",
+      "verdict": "ok",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "seconds": 0
+    }
+  ],
+  "productBuilds": [
+    "    Checking durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/crates/platform)",
+    "    Checking durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/crates/protocol)",
+    "    Checking durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/crates/supervisor)",
+    "   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/apps/desktop/src-tauri)",
+    "   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/apps/desktop/src-tauri)",
+    "   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/crates/supervisor)",
+    "   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/crates/protocol)",
+    "   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/crates/platform)"
+  ],
+  "committedProducts": {
+    "scripts/tier-a/runtimeAssets.ts": "e9ae0047e84676acd4fc7fc8a54b13fa3d5256be04432f15c8bf0a0dffb24c32",
+    "scripts/tier-a/runtimeInstall.test.ts": "dfb7a8d94205e9008c65dc1d418ede271c423497a37a2bd10ad6bcfb1765a20d",
+    "scripts/tier-a/stage.test.ts": "ca1ee6b89b19c9131671c371373673b1d7afbbe095868f4421173a06686789c0",
+    "scripts/tier-a/stage.ts": "c587899c9d2ce1028799b2f31e9de0976a11ae148c675d6e2079e7feaeaf7648"
+  },
+  "artifactHashes": {
+    "stdout.txt": "032acf9fbc575dd462965d4d7150ccff2880a76e2e243538850c944f3620012e",
+    "stderr.txt": "e384a7ca08bd8b9b6c17b32305a1704164e5474bf4c68ef3e899da186eae09e3",
+    "source-index.txt": "33653ac1e6f0f6c3ae748b6403a02bc7944bc777d6c6654a87755a75d04a5a50",
+    "committed.patch": "daa0762535806b251da206a732e274212d62a0775b2785a91eb13806752fcfe4",
+    "staged-tree.txt": "1f1c25fcb1c5695a999576f824bf6baa764952de3178c8bcc3adeeb69d07816a",
+    "actual-rust-binaries.sha256": "485cd2be5ce543739b25f4981fa703ec37985517018cb8e287b65c4e5873e4a3"
+  },
+  "noActiveTargetHandlesAtRelease": true
+}

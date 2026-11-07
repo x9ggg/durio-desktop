@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=^(repairing a missing runtime notice preserves the file linked from the old temporary path|updating cached runtime provenance replaces a symlink without modifying its target)$",
+    "scripts/tier-a/runtimeInstall.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "scripts/tier-a",
+    "scripts/fetch-sidecars.mjs",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "repairing a missing runtime notice preserves the file linked from the old temporary path",
+    "updating cached runtime provenance replaces a symlink without modifying its target"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; private Node 26.13.0; synthetic locked catalog, cache and adjacent sentinel; controlled loopback fixture uses system curl/tar"
+}

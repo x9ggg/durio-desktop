@@ -1,0 +1,1 @@
+$ pnpm -r typecheck && tsc -p scripts/tier-a

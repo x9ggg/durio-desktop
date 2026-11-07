@@ -1,0 +1,166 @@
+TAP version 13
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+not ok 1 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 3254.930833
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:70:1'
+  failureType: 'testCodeFailure'
+  error: 'unsupported resource manifest schema: 1'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    verifyStaged (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.ts:205:43)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:80:3)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 2 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1748.046458
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+not ok 3 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 2.793833
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:134:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /unsupported resource manifest schema/. Input:
+    
+    'Error: missing staged resource: /private/tmp/durio-stage-LHXZHI/manifest validation/Contents/Helpers/node'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'missing staged resource: /private/tmp/durio-stage-LHXZHI/manifest validation/Contents/Helpers/node'
+  stack: |-
+    verifyInventory (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.ts:78:63)
+    verifyStaged (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.ts:206:3)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:139:23
+    getActual (node:assert:580:5)
+    strict.throws (node:assert:728:24)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:139:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:139:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: resource verification rejects a manifest with no staged resources
+not ok 4 - resource verification rejects a manifest with no staged resources
+  ---
+  duration_ms: 97.573333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:152:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /missing staged resource/. Input:
+    
+    'unsupported resource manifest schema: 1\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    unsupported resource manifest schema: 1
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:158:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+not ok 5 - resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+  ---
+  duration_ms: 3443.184416
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:161:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /missing staged resource: .*gateway\/dist\/main\.mjs/. Input:
+    
+    'Error: unsupported resource manifest schema: 1'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'unsupported resource manifest schema: 1'
+  stack: |-
+    verifyStaged (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.ts:205:43)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:171:23
+    getActual (node:assert:580:5)
+    strict.throws (node:assert:728:24)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:171:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:171:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: staging rejects a Gateway build that omits its declared ESM entrypoint
+ok 6 - staging rejects a Gateway build that omits its declared ESM entrypoint
+  ---
+  duration_ms: 421.635625
+  type: 'test'
+  ...
+# Subtest: an output parent alias into source assets is rejected before creating staging work
+ok 7 - an output parent alias into source assets is rejected before creating staging work
+  ---
+  duration_ms: 1.627375
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 8 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 463.204917
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 9 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 981.772667
+  type: 'test'
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+ok 10 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 4471.742083
+  type: 'test'
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+ok 11 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 2895.200333
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 7
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18958.861208

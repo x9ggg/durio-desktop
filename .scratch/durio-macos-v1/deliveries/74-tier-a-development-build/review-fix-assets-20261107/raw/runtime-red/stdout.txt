@@ -1,0 +1,136 @@
+TAP version 13
+# Subtest: repairing a missing runtime notice preserves the file linked from the old temporary path
+not ok 1 - repairing a missing runtime notice preserves the file linked from the old temporary path
+  ---
+  duration_ms: 123.803292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/scripts/tier-a/runtimeInstall.test.ts:124:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    NOTICE download changed linked bytes
+    + actual - expected
+    
+    + 'SYNTHETIC_RUNTIME_NOTICE\n'
+    - 'preserve neighboring file'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'preserve neighboring file'
+  actual: |-
+    SYNTHETIC_RUNTIME_NOTICE
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/scripts/tier-a/runtimeInstall.test.ts:140:14)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: updating cached runtime provenance replaces a symlink without modifying its target
+not ok 2 - updating cached runtime provenance replaces a symlink without modifying its target
+  ---
+  duration_ms: 92.943667
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/scripts/tier-a/runtimeInstall.test.ts:151:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    provenance write changed linked bytes
+    + actual - expected
+    
+    + '{\n' +
+    +   '  "schemaVersion": 1,\n' +
+    +   '  "target": "synthetic-arm64",\n' +
+    +   '  "archives": [\n' +
+    +   '    {\n' +
+    +   '      "id": "fixture",\n' +
+    +   '      "label": "Fixture runtime",\n' +
+    +   '      "version": "1.0.0",\n' +
+    +   '      "url": "http://127.0.0.1:51160/archive",\n' +
+    +   '      "source": "synthetic fixed catalog",\n' +
+    +   '      "sha256": "e58d1353822287a352e6993f7aa63be3aa62d861ef8b43b4dec0218563a791ba",\n' +
+    +   '      "files": [\n' +
+    +   '        {\n' +
+    +   '          "entry": "fixture/bin/node",\n' +
+    +   '          "path": "bin/node",\n' +
+    +   '          "sha256": "9942dbb0003b2b9c182e16f68385d5bf970639a2e58e923988b6b930de3990f7",\n' +
+    +   '          "executable": true\n' +
+    +   '        },\n' +
+    +   '        {\n' +
+    +   '          "entry": "fixture/LICENSE",\n' +
+    +   '          "path": "LICENSE",\n' +
+    +   '          "sha256": "3202b1fbf9a05fdb140ffa0b275e42c38f4496f49f9ccdd0d9859eb16a37f660",\n' +
+    +   '          "executable": false\n' +
+    +   '        }\n' +
+    +   '      ]\n' +
+    +   '    }\n' +
+    +   '  ],\n' +
+    +   '  "documents": [\n' +
+    +   '    {\n' +
+    +   '      "id": "fixture",\n' +
+    +   '      "label": "Fixture NOTICE",\n' +
+    +   '      "path": "NOTICE",\n' +
+    +   '      "url": "http://127.0.0.1:51160/notice",\n' +
+    +   '      "sha256": "409701c15ac3c86b27a3aa44e3b0e9002e6f23f8863dc8a7daddd7afd245f058"\n' +
+    +   '    }\n' +
+    +   '  ]\n' +
+    +   '}\n'
+    - 'preserve neighboring file'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'preserve neighboring file'
+  actual: |-
+    {
+      "schemaVersion": 1,
+      "target": "synthetic-arm64",
+      "archives": [
+        {
+          "id": "fixture",
+          "label": "Fixture runtime",
+          "version": "1.0.0",
+          "url": "http://127.0.0.1:51160/archive",
+          "source": "synthetic fixed catalog",
+          "sha256": "e58d1353822287a352e6993f7aa63be3aa62d861ef8b43b4dec0218563a791ba",
+          "files": [
+            {
+              "entry": "fixture/bin/node",
+              "path": "bin/node",
+              "sha256": "9942dbb0003b2b9c182e16f68385d5bf970639a2e58e923988b6b930de3990f7",
+              "executable": true
+            },
+            {
+              "entry": "fixture/LICENSE",
+              "path": "LICENSE",
+              "sha256": "3202b1fbf9a05fdb140ffa0b275e42c38f4496f49f9ccdd0d9859eb16a37f660",
+              "executable": false
+            }
+          ]
+        }
+      ],
+      "documents": [
+        {
+          "id": "fixture",
+          "label": "Fixture NOTICE",
+          "path": "NOTICE",
+          "url": "http://127.0.0.1:51160/notice",
+          "sha256": "409701c15ac3c86b27a3aa44e3b0e9002e6f23f8863dc8a7daddd7afd245f058"
+        }
+      ]
+    }
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/scripts/tier-a/runtimeInstall.test.ts:165:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 312.512959

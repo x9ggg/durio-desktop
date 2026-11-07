@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/green-5ZVHoU/evidence/receipt.json",
+    "sha256": "08042e91403b58c8ad303348d72109585ada909572ff6be992151fe423bc1576"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-wtn1q7/evidence/receipt.json",
+    "sha256": "9f897080707448986766ae5920bc0730657f0d0f812faf4696eee3488d34f365"
+  },
+  "actualChanges": [
+    "scripts/tier-a/runtimeAssets.ts"
+  ],
+  "failureContains": [
+    "Path is a directory: rm returned EISDIR"
+  ],
+  "killedBy": [
+    "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+    "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair"
+  ]
+}

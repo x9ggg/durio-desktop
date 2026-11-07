@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审与重开事实，保留既有交付历史）
-Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
+Sync: pending（追加固定候选评审、重开及资源修复，保留既有交付历史）
+Updated: 2026-11-07（独立资源修复已验证，待整合复审）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -79,3 +79,9 @@ Node 当前18项行为通过；真实 Mutator 按相关scope复核为62有效K�
 ## 独立评审后续（2026-11-07，候选 7dfd0a07）
 
 本票保持或重新设为 open；原验收、关闭记录及检查证据按历史保留。当前待修：Standards 9–10：完整资源清单和安全临时下载。来源为[双轴原始评审与修复索引](../deliveries/p1-coordinator/review-7dfd-20261107/README.md)。本轮评审只读、未执行新测试；后续须真实复现、修复、相关检查和受影响复审后再判断关闭，不以既有 full PASS 覆盖这些失效条件。
+
+## 资源评审修复交付（2026-11-07）
+
+Standards 9–10 已在独立分支修复，产品提交 `16a6f9f7b8960ff6e5da0f59852d4c9b1e3bde90`。Tier A 校验要求固定布局的必需资源和真正的 Gateway ESM 入口，运行时 NOTICE 与 provenance 从独有临时目录以 rename 发布。五个新增回归均有有效 RED；资源 24 项及正常提交 hook 的完整 `pnpm check` 通过。当前等待协调者整合和受影响复审。[交付结果](../deliveries/74-tier-a-development-build/review-fix-assets-20261107/RESULT.md)
+
+本票继续 open。Host 五步启动、74-A 握手预算、单实例和诊断仍待实现及验证，实际 Tier A 候选和稳定签名重建后的 Keychain／TCC 仍待当次验收。

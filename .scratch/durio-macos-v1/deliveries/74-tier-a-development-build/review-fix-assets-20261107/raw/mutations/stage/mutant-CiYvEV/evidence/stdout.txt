@@ -1,0 +1,221 @@
+TAP version 13
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+not ok 1 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 1021.106541
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:70:1'
+  failureType: 'testCodeFailure'
+  error: 'Gateway build is not the production ESM layout'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    validateInputs (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.ts:115:11)
+    stageResources (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.ts:176:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:72:3)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+not ok 2 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 2493.102375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:96:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:113:14)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 3 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 3.832667
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a manifest with no staged resources
+ok 4 - resource verification rejects a manifest with no staged resources
+  ---
+  duration_ms: 89.669458
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+not ok 5 - resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+  ---
+  duration_ms: 433.782833
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:161:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Gateway build is not the production ESM layout
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:164:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: staging rejects a Gateway build that omits its declared ESM entrypoint
+not ok 6 - staging rejects a Gateway build that omits its declared ESM entrypoint
+  ---
+  duration_ms: 458.010791
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:174:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /missing Gateway build: .*gateway\/dist\/main\.mjs/. Input:
+    
+    'Gateway build is not the production ESM layout\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Gateway build is not the production ESM layout
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:185:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an output parent alias into source assets is rejected before creating staging work
+ok 7 - an output parent alias into source assets is rejected before creating staging work
+  ---
+  duration_ms: 2.401334
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+not ok 8 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 444.20525
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:214:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /missing Monaco ts worker/. Input:
+    
+    'Gateway build is not the production ESM layout\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Gateway build is not the production ESM layout
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:221:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+not ok 9 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 465.900125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:228:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /Gateway build: sha256 mismatch.*dist\/main.mjs/. Input:
+    
+    'Gateway build is not the production ESM layout\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    Gateway build is not the production ESM layout
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:236:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+not ok 10 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 305.178791
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:253:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /ENOTEMPTY|EEXIST/. Input:
+    
+    'Error: Gateway build is not the production ESM layout'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'Gateway build is not the production ESM layout'
+  stack: |-
+    validateInputs (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.ts:115:11)
+    stageResources (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.ts:176:3)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:266:7
+    getActual (node:assert:580:5)
+    strict.throws (node:assert:728:24)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:264:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:264:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+not ok 11 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 314.521875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:277:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, chmod '/private/tmp/durio-stage-oqP8Rr/publication permissions'"
+  code: 'ENOENT'
+  stack: |-
+    chmodSync (node:fs:2570:11)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-acde5f1e-ee4b-4d3a-9a87-157d53e661c2/worker-1/scripts/tier-a/stage.test.ts:305:5)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 3
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6577.351083

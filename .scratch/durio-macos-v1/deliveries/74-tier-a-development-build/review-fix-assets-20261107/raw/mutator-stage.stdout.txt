@@ -1,0 +1,29 @@
+KILLED    scripts/tier-a/stage.ts:53 delete !
+KILLED    scripts/tier-a/stage.ts:57 delete !
+KILLED    scripts/tier-a/stage.ts:57 && -> ||
+KILLED    scripts/tier-a/stage.ts:77 delete !
+KILLED    scripts/tier-a/stage.ts:78 delete !
+KILLED    scripts/tier-a/stage.ts:107 !== -> ===
+KILLED    scripts/tier-a/stage.ts:114 !== -> ===
+KILLED    scripts/tier-a/stage.ts:114 || -> &&
+KILLED    scripts/tier-a/stage.ts:114 !== -> ===
+KILLED    scripts/tier-a/stage.ts:205 !== -> ===
+KILLED    scripts/tier-a/stage.ts:205 1 -> 0
+Function               Namespace             Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------
+assertArm64Executable  scripts.tier-a.stage       0         0          0      8    n/a
+copyDirectory          scripts.tier-a.stage       0         0          0      0    n/a
+copyFrontendLicenses   scripts.tier-a.stage       0         0          0      1    n/a
+copyRuntimes           scripts.tier-a.stage       0         0          0      0    n/a
+physicalLocation       scripts.tier-a.stage       0         0          0      1    n/a
+safeFile               scripts.tier-a.stage       0         0          0      1    n/a
+stageResources         scripts.tier-a.stage       0         0          0      2    n/a
+tauriConfig            scripts.tier-a.stage       0         0          0      0    n/a
+validateOutputLocation scripts.tier-a.stage       0         0          0      4    n/a
+verifyFiles            scripts.tier-a.stage       0         0          0      0    n/a
+validateFrontend       scripts.tier-a.stage       3         0          0      3 100.0%
+validateInputs         scripts.tier-a.stage       4         0          0      4 100.0%
+verifyInventory        scripts.tier-a.stage       2         0          0      2 100.0%
+verifyStaged           scripts.tier-a.stage       2         0          0      2 100.0%
+---------------------------------------------------------------------------------------
+Total                                            11         0          0     28  100.0%

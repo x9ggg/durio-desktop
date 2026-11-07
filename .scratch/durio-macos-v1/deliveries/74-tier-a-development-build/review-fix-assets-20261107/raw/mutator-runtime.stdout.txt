@@ -1,0 +1,24 @@
+KILLED    scripts/tier-a/runtimeAssets.ts:135 true -> false
+KILLED    scripts/tier-a/runtimeAssets.ts:135 true -> false
+KILLED    scripts/tier-a/runtimeAssets.ts:168 true -> false
+Function          Namespace                     Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------
+copyExtracted     scripts.tier-a.runtimeAssets       0         0          0      1    n/a
+download          scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+downloadHttps     scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureArchive     scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureArchives    scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureDocument    scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+ensureDocuments   scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+publishFile       scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+selectedArchives  scripts.tier-a.runtimeAssets       0         0          0      6    n/a
+selectedDocuments scripts.tier-a.runtimeAssets       0         0          0      3    n/a
+verifyArchive     scripts.tier-a.runtimeAssets       0         0          0      2    n/a
+verifyFile        scripts.tier-a.runtimeAssets       0         0          0      3    n/a
+verifyFont        scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+verifyRuntimes    scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+withRuntimeWork   scripts.tier-a.runtimeAssets       0         0          0      0    n/a
+fetchRuntimes     scripts.tier-a.runtimeAssets       1         0          0      1 100.0%
+installArchive    scripts.tier-a.runtimeAssets       2         0          0      2 100.0%
+------------------------------------------------------------------------------------------
+Total                                                3         0          0     18  100.0%

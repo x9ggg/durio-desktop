@@ -1,0 +1,172 @@
+TAP version 13
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+ok 1 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 98.101334
+  type: 'test'
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+ok 2 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 3215.667125
+  type: 'test'
+  ...
+# Subtest: verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+not ok 3 - verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+  ---
+  duration_ms: 114.621792
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:21:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, lstat '/private/tmp/durio-assets-y810Hf/path with spaces/nested/sidecars/fixture'"
+  code: 'ENOENT'
+  stack: |-
+    rmSync (node:fs:1592:16)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:135:5
+    withRuntimeWork (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:117:5)
+    installArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:126:3)
+    ensureArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:152:5)
+    ensureArchives (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:188:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:169:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:26:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+ok 4 - HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+  ---
+  duration_ms: 183.63725
+  type: 'test'
+  ...
+# Subtest: license download and rename failures preserve verified runtime bytes and remove the temporary license
+not ok 5 - license download and rename failures preserve verified runtime bytes and remove the temporary license
+  ---
+  duration_ms: 100.279125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:93:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, lstat '/private/tmp/durio-assets-MloSOW/sidecars/fixture'"
+  code: 'ENOENT'
+  stack: |-
+    rmSync (node:fs:1592:16)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:135:5
+    withRuntimeWork (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:117:5)
+    installArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:126:3)
+    ensureArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:152:5)
+    ensureArchives (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:188:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:169:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:98:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: repairing a missing runtime notice preserves the file linked from the old temporary path
+not ok 6 - repairing a missing runtime notice preserves the file linked from the old temporary path
+  ---
+  duration_ms: 105.027375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:124:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, lstat '/private/tmp/durio-assets-TLuvgA/sidecars/fixture'"
+  code: 'ENOENT'
+  stack: |-
+    rmSync (node:fs:1592:16)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:135:5
+    withRuntimeWork (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:117:5)
+    installArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:126:3)
+    ensureArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:152:5)
+    ensureArchives (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:188:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:169:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:129:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: updating cached runtime provenance replaces a symlink without modifying its target
+not ok 7 - updating cached runtime provenance replaces a symlink without modifying its target
+  ---
+  duration_ms: 95.601791
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:151:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, lstat '/private/tmp/durio-assets-7Ki4jt/sidecars/fixture'"
+  code: 'ENOENT'
+  stack: |-
+    rmSync (node:fs:1592:16)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:135:5
+    withRuntimeWork (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:117:5)
+    installArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:126:3)
+    ensureArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:152:5)
+    ensureArchives (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:188:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:169:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:156:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+not ok 8 - an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+  ---
+  duration_ms: 101.614167
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:175:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, lstat '/private/tmp/durio-assets-o8WnAm/sidecars/fixture'"
+  code: 'ENOENT'
+  stack: |-
+    rmSync (node:fs:1592:16)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:135:5
+    withRuntimeWork (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:117:5)
+    installArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:126:3)
+    ensureArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:152:5)
+    ensureArchives (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:188:58)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeAssets.ts:169:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:181:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+  ...
+# Subtest: the production CLI rejects catalog overrides and its default curl refuses local HTTP
+ok 9 - the production CLI rejects catalog overrides and its default curl refuses local HTTP
+  ---
+  duration_ms: 152.297625
+  type: 'test'
+  ...
+# Subtest: a failed download preserves its first HTTP error when temporary cleanup also fails
+ok 10 - a failed download preserves its first HTTP error when temporary cleanup also fails
+  ---
+  duration_ms: 84.626625
+  type: 'test'
+  ...
+# Subtest: a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+not ok 11 - a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+  ---
+  duration_ms: 102.25375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:251:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /^cleanup failed for /. Input:
+    
+    "ENOENT: no such file or directory, lstat '/private/tmp/durio-assets-UH4h8j/sidecars/fixture'; cleanup failed for /private/tmp/durio-assets-UH4h8j/sidecars/.download-X2mEcn: ENOTEMPTY, Directory not empty: '/private/tmp/durio-assets-UH4h8j/sidecars/.download-X2mEcn'"
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: "ENOENT: no such file or directory, lstat '/private/tmp/durio-assets-UH4h8j/sidecars/fixture'; cleanup failed for /private/tmp/durio-assets-UH4h8j/sidecars/.download-X2mEcn: ENOTEMPTY, Directory not empty: '/private/tmp/durio-assets-UH4h8j/sidecars/.download-X2mEcn'"
+  operator: 'match'
+  stack: |-
+    Object.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:268:16)
+    expectedException (node:assert:547:17)
+    expectsError (node:assert:672:21)
+    strict.throws (node:assert:728:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-1/scripts/tier-a/runtimeInstall.test.ts:265:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 5
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3433.498708

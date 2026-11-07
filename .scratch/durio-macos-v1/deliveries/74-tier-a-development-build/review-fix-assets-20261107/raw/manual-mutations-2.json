@@ -1,0 +1,18 @@
+[
+  {
+    "label": "notice-fixed-download",
+    "diagnostic": "NOTICE download changed linked bytes",
+    "status": 1,
+    "signal": null,
+    "stdout": "{\"run\":\"/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-FdwbdD\",\"verdict\":\"TEST_FAILED\"}\n",
+    "stderr": ""
+  },
+  {
+    "label": "provenance-direct-write",
+    "diagnostic": "provenance write changed linked bytes",
+    "status": 1,
+    "signal": null,
+    "stdout": "{\"run\":\"/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-iJ8kjH\",\"verdict\":\"TEST_FAILED\"}\n",
+    "stderr": ""
+  }
+]

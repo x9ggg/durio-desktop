@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/green-fWcjxG/evidence/receipt.json",
+    "sha256": "9e497bfcc825cb1e903c23f8ed1c5693a9c6284c11199fa9eff1a2bbab2b089b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-7rQQfa/evidence/receipt.json",
+    "sha256": "86a0d5f1818ff3316f6086a60da813da0510ae5ac4b727e6008fb9c815333d0a"
+  },
+  "actualChanges": [
+    "scripts/tier-a/stage.ts"
+  ],
+  "failureContains": [
+    "Missing expected exception."
+  ],
+  "killedBy": [
+    "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying"
+  ]
+}

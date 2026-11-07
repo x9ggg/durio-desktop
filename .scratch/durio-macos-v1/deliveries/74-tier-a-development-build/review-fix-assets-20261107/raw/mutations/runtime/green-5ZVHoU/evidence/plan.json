@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "scripts/tier-a/runtimeAssets.test.ts",
+    "scripts/tier-a/runtimeInstall.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "scripts/tier-a"
+  ],
+  "expectedTests": [
+    "runtime verification refuses a replaced Node even when it reports the pinned version",
+    "runtime identity requires regular executable files and the complete license layout",
+    "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+    "HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime",
+    "license download and rename failures preserve verified runtime bytes and remove the temporary license",
+    "repairing a missing runtime notice preserves the file linked from the old temporary path",
+    "updating cached runtime provenance replaces a symlink without modifying its target",
+    "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair",
+    "the production CLI rejects catalog overrides and its default curl refuses local HTTP",
+    "a failed download preserves its first HTTP error when temporary cleanup also fails",
+    "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+  ],
+  "timeoutMs": 90000,
+  "environment": "macOS arm64; private Node 26.13.0, lock-matched pnpm dependencies and verified runtime bytes; isolated worker changes only source under test; synthetic local fixtures"
+}

@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0",
+  "git": {
+    "head": "9be731f64c6a071ef3530f75191894a29190d11c",
+    "branch": "codex/p1-review-fix74-assets"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-07T08:04:43.518Z",
+  "finishedAt": "2026-11-07T08:04:45.740Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/tier-a/runtimeAssets.test.ts",
+      "scripts/tier-a/runtimeInstall.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "mutant",
+    "inputs": [
+      "scripts/tier-a"
+    ],
+    "expectedTests": [
+      "runtime verification refuses a replaced Node even when it reports the pinned version",
+      "runtime identity requires regular executable files and the complete license layout",
+      "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline",
+      "HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime",
+      "license download and rename failures preserve verified runtime bytes and remove the temporary license",
+      "repairing a missing runtime notice preserves the file linked from the old temporary path",
+      "updating cached runtime provenance replaces a symlink without modifying its target",
+      "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair",
+      "the production CLI rejects catalog overrides and its default curl refuses local HTTP",
+      "a failed download preserves its first HTTP error when temporary cleanup also fails",
+      "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance"
+    ],
+    "timeoutMs": 90000,
+    "environment": "macOS arm64; private Node 26.13.0, lock-matched pnpm dependencies and verified runtime bytes; isolated worker changes only source under test; synthetic local fixtures"
+  },
+  "inputs": {
+    "scripts/tier-a/files.ts": "a173ed63eff9fd1f9e76f9161e72db6f3daba839dfe2f3f668624bb5448c42d1",
+    "scripts/tier-a/fixtures/asset-server.mjs": "36f7c82b5e38195061e437ed139f6a842bdfb75fa734981a5f42e9f1bc09abe0",
+    "scripts/tier-a/fixtures/assets.ts": "aa37af52de2d0c12b92d397d85de86304ea2c056fb8abd3f0071c9e3f0879c9d",
+    "scripts/tier-a/gatewayBundle.test.ts": "882180e00fb1f85800dc1d62840c4150476a6b447a67ee4a01a6dba10b1a75df",
+    "scripts/tier-a/gatewayBundle.ts": "b5eb894bc4acc3b8383d2290b0dd493fa87dd5d29c2fd08a0f0f581c5a991358",
+    "scripts/tier-a/licenses/data-uri-to-buffer-MIT.txt": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9",
+    "scripts/tier-a/licenses/pi-MIT.txt": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+    "scripts/tier-a/licenses/sources.json": "9115bb868d7dfb8faec7a6ac343dc654dd0a16105eefd72d19a57ad8fe813707",
+    "scripts/tier-a/licenses/standardwebhooks-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "432a5142198d3f85bacb171f0b905bc46d3e66ee08875a72c5f0c7321e838a62",
+    "scripts/tier-a/runtimeAssets.ts": "aafb2f4b18dfb36ffb406e9695862fbbe7cf570004be095e1a7c957a9002ed2d",
+    "scripts/tier-a/runtimeInstall.test.ts": "dfb7a8d94205e9008c65dc1d418ede271c423497a37a2bd10ad6bcfb1765a20d",
+    "scripts/tier-a/stage.test.ts": "ca1ee6b89b19c9131671c371373673b1d7afbbe095868f4421173a06686789c0",
+    "scripts/tier-a/stage.ts": "c587899c9d2ce1028799b2f31e9de0976a11ae148c675d6e2079e7feaeaf7648",
+    "scripts/tier-a/tsconfig.json": "451f1242e6e4d8916ef5f2f1a6750ab2256a7dc81e11333bef05df74decb8fc9"
+  },
+  "inputsAfter": {
+    "scripts/tier-a/files.ts": "a173ed63eff9fd1f9e76f9161e72db6f3daba839dfe2f3f668624bb5448c42d1",
+    "scripts/tier-a/fixtures/asset-server.mjs": "36f7c82b5e38195061e437ed139f6a842bdfb75fa734981a5f42e9f1bc09abe0",
+    "scripts/tier-a/fixtures/assets.ts": "aa37af52de2d0c12b92d397d85de86304ea2c056fb8abd3f0071c9e3f0879c9d",
+    "scripts/tier-a/gatewayBundle.test.ts": "882180e00fb1f85800dc1d62840c4150476a6b447a67ee4a01a6dba10b1a75df",
+    "scripts/tier-a/gatewayBundle.ts": "b5eb894bc4acc3b8383d2290b0dd493fa87dd5d29c2fd08a0f0f581c5a991358",
+    "scripts/tier-a/licenses/data-uri-to-buffer-MIT.txt": "3072ef4a004c4f92b37eae61cdc3e27225c0a7d2f5e144700e40b9c5a5a7a9b9",
+    "scripts/tier-a/licenses/pi-MIT.txt": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+    "scripts/tier-a/licenses/sources.json": "9115bb868d7dfb8faec7a6ac343dc654dd0a16105eefd72d19a57ad8fe813707",
+    "scripts/tier-a/licenses/standardwebhooks-LICENSE.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "scripts/tier-a/runtime-lock.json": "0d5c77f1957feb28296cf1f2afe7cb4f625372dd3a8c6fe4562978161f87b92f",
+    "scripts/tier-a/runtimeAssets.test.ts": "432a5142198d3f85bacb171f0b905bc46d3e66ee08875a72c5f0c7321e838a62",
+    "scripts/tier-a/runtimeAssets.ts": "aafb2f4b18dfb36ffb406e9695862fbbe7cf570004be095e1a7c957a9002ed2d",
+    "scripts/tier-a/runtimeInstall.test.ts": "dfb7a8d94205e9008c65dc1d418ede271c423497a37a2bd10ad6bcfb1765a20d",
+    "scripts/tier-a/stage.test.ts": "ca1ee6b89b19c9131671c371373673b1d7afbbe095868f4421173a06686789c0",
+    "scripts/tier-a/stage.ts": "c587899c9d2ce1028799b2f31e9de0976a11ae148c675d6e2079e7feaeaf7648",
+    "scripts/tier-a/tsconfig.json": "451f1242e6e4d8916ef5f2f1a6750ab2256a7dc81e11333bef05df74decb8fc9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "runtime verification refuses a replaced Node even when it reports the pinned version": "passed",
+    "runtime identity requires regular executable files and the complete license layout": "passed",
+    "verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline": "failed",
+    "HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime": "passed",
+    "license download and rename failures preserve verified runtime bytes and remove the temporary license": "failed",
+    "repairing a missing runtime notice preserves the file linked from the old temporary path": "failed",
+    "updating cached runtime provenance replaces a symlink without modifying its target": "failed",
+    "an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair": "failed",
+    "the production CLI rejects catalog overrides and its default curl refuses local HTTP": "passed",
+    "a failed download preserves its first HTTP error when temporary cleanup also fails": "passed",
+    "a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance": "passed"
+  },
+  "artifacts": {
+    "plan.json": "7a4dc318c2034e0e701fc2447f1a909178c0e5920076d114af3f025acd28e7c0",
+    "stdout.txt": "e56e387bcc7b8aecd07f19cadb5a5910e64f867b5b649abdb3a438f7782faa96",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

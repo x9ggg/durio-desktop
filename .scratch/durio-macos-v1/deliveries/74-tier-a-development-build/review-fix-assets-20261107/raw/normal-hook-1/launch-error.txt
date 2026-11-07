@@ -1,0 +1,2 @@
+zsh:43: read-only variable: status
+Commit was never invoked; preflight only.

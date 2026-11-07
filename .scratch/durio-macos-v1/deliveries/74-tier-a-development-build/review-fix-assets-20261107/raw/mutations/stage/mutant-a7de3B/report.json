@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/green-fWcjxG/evidence/receipt.json",
+    "sha256": "9e497bfcc825cb1e903c23f8ed1c5693a9c6284c11199fa9eff1a2bbab2b089b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/.scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-a7de3B/evidence/receipt.json",
+    "sha256": "6c9527cfe4f29de5c47af32c99c54ed43afa7911bb62fcc4dd25d202228c339f"
+  },
+  "actualChanges": [
+    "scripts/tier-a/stage.ts"
+  ],
+  "failureContains": [
+    "unlisted Gateway build:"
+  ],
+  "killedBy": [
+    "resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files",
+    "staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying",
+    "resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees",
+    "staging rejects a Gateway build that omits its declared ESM entrypoint",
+    "missing frontend workers abort staging without leaving a partial candidate",
+    "a destination created at atomic publication is preserved and the losing staging directory is discarded"
+  ]
+}

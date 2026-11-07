@@ -1,0 +1,165 @@
+TAP version 13
+# Subtest: runtime verification refuses a replaced Node even when it reports the pinned version
+ok 1 - runtime verification refuses a replaced Node even when it reports the pinned version
+  ---
+  duration_ms: 83.245458
+  type: 'test'
+  ...
+# Subtest: runtime identity requires regular executable files and the complete license layout
+ok 2 - runtime identity requires regular executable files and the complete license layout
+  ---
+  duration_ms: 1995.499375
+  type: 'test'
+  ...
+# Subtest: verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+not ok 3 - verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline
+  ---
+  duration_ms: 67.219333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:21:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, mkdir '/private/tmp/durio-assets-TZZujo/path with spaces/nested/sidecars'"
+  code: 'ENOENT'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeAssets.ts:168:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:26:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+ok 4 - HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime
+  ---
+  duration_ms: 182.312875
+  type: 'test'
+  ...
+# Subtest: license download and rename failures preserve verified runtime bytes and remove the temporary license
+not ok 5 - license download and rename failures preserve verified runtime bytes and remove the temporary license
+  ---
+  duration_ms: 102.085625
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:93:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /500/. Input:
+    
+    "Error: EEXIST: file already exists, mkdir '/private/tmp/durio-assets-ehez8P/sidecars'"
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-assets-ehez8P/sidecars'"
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeAssets.ts:168:3)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:103:25
+    getActual (node:assert:580:5)
+    strict.throws (node:assert:728:24)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:103:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:103:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: repairing a missing runtime notice preserves the file linked from the old temporary path
+not ok 6 - repairing a missing runtime notice preserves the file linked from the old temporary path
+  ---
+  duration_ms: 106.386125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:124:1'
+  failureType: 'testCodeFailure'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-assets-GUNwVW/sidecars'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeAssets.ts:168:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:138:7)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: updating cached runtime provenance replaces a symlink without modifying its target
+not ok 7 - updating cached runtime provenance replaces a symlink without modifying its target
+  ---
+  duration_ms: 105.25375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:151:1'
+  failureType: 'testCodeFailure'
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-assets-hLw3h8/sidecars'"
+  code: 'EEXIST'
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeAssets.ts:168:3)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:164:5)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+not ok 8 - an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair
+  ---
+  duration_ms: 101.056583
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:175:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /ENOTEMPTY|EACCES|EPERM/. Input:
+    
+    "Error: EEXIST: file already exists, mkdir '/private/tmp/durio-assets-D3e6Xl/sidecars'"
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: "EEXIST: file already exists, mkdir '/private/tmp/durio-assets-D3e6Xl/sidecars'"
+  stack: |-
+    mkdirSync (node:fs:1760:26)
+    fetchRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeAssets.ts:168:3)
+    file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:186:25
+    getActual (node:assert:580:5)
+    strict.throws (node:assert:728:24)
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:186:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop/target/mutation-workers/run-006c3ad0-9c54-4491-8f84-a4719a739a75/worker-0/scripts/tier-a/runtimeInstall.test.ts:186:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the production CLI rejects catalog overrides and its default curl refuses local HTTP
+ok 9 - the production CLI rejects catalog overrides and its default curl refuses local HTTP
+  ---
+  duration_ms: 166.785791
+  type: 'test'
+  ...
+# Subtest: a failed download preserves its first HTTP error when temporary cleanup also fails
+ok 10 - a failed download preserves its first HTTP error when temporary cleanup also fails
+  ---
+  duration_ms: 80.395667
+  type: 'test'
+  ...
+# Subtest: a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+ok 11 - a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance
+  ---
+  duration_ms: 99.968417
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 6
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2177.960167
