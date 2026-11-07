@@ -1,0 +1,51 @@
+{
+  "argv": [
+    "git",
+    "commit",
+    "--no-gpg-sign",
+    "-m",
+    "Record independent integration of 55 isolation self-check"
+  ],
+  "environment": {
+    "PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN": "error"
+  },
+  "pre_head": "ed8bf905aefbcd343fbc18e237dee000fb8695b1",
+  "post_head": "e8304d6b5656ec2fb3b60c37004ab0838dbc6f56",
+  "staged_tree": "9b3a07037a7e2e7a1d11b4d20489bd134ba0c6ae",
+  "actual_tree": "9b3a07037a7e2e7a1d11b4d20489bd134ba0c6ae",
+  "exit_code": 0,
+  "started_at": 1794022637.2374752,
+  "finished_at": 1794022638.359234,
+  "stdout_sha256": "c69c5ccfa3f8d3d9cac258c7b425cbe33a049e4ee121cbedf7414e056aa27a27",
+  "stderr_sha256": "e74281bb8bdbe03a438f0e7b62270ded94eda3439174fce25221f44688ff4ee6",
+  "staged_paths": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/integrations/55-probe-nonblocking-2026-11-07/README.md",
+    ".scratch/durio-macos-v1/integrations/55-probe-nonblocking-2026-11-07/documents-check.json",
+    ".scratch/durio-macos-v1/integrations/55-probe-nonblocking-2026-11-07/documents-check.stderr.txt",
+    ".scratch/durio-macos-v1/integrations/55-probe-nonblocking-2026-11-07/documents-check.stdout.txt",
+    ".scratch/durio-macos-v1/integrations/55-probe-nonblocking-2026-11-07/ff.json",
+    ".scratch/durio-macos-v1/integrations/55-probe-nonblocking-2026-11-07/ff.stderr.txt",
+    ".scratch/durio-macos-v1/integrations/55-probe-nonblocking-2026-11-07/ff.stdout.txt",
+    ".scratch/durio-macos-v1/integrations/55-probe-nonblocking-2026-11-07/source-audit.json",
+    ".scratch/durio-macos-v1/issues/55-authorized-seatbelt-command.md"
+  ],
+  "active_hook_result": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/55-authorized-seatbelt-command.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/integrations/55-probe-nonblocking-2026-11-07/README.md"
+      ]
+    },
+    "checks": "documents only"
+  },
+  "INT_dependency_metadata_stable": true
+}
