@@ -1,0 +1,30 @@
+{
+  "startedAt": "2026-11-07T06:52:21.565241+00:00",
+  "lease": "73 release21, root exclusive cache operation",
+  "scope": "Only 52 exact static .rlib/.rmeta compiler-cache files rebuilt during q3 successful compile. Keep App/guard/Supervisor binaries, profiles, mappings, raw checks, source and runtime bindings, fingerprints and all other files.",
+  "source": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/rust-release-20261107-21.json",
+  "sourceSha256": "3225ea1d8d62bd340f4212433703e757218765ef3c1818c681f2795d6246e80f",
+  "artifactGenerationWindow": "2026-11-07T06:34:16Z to06:34:39Z; matching original q3 successful compiler stderr and bound actual app compiler record",
+  "namesPresentInEarlierSeed": 46,
+  "qualification": "46 filenames existed in q2 seed but these current inodes/bytes were rebuilt in q3. Not claiming they were absent pathnames. Static compile caches are not read to run the linked app or export its embedded LLVM mapping. Future compilation may rebuild them.",
+  "active": [],
+  "handles": [
+    {
+      "root": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "root": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "outsideBefore": {
+    "entries": 7482,
+    "sha256": "0d316d6cea81aa050ca894bb3bf477884cc1e392f7ba588ea0d798974b77c931"
+  },
+  "freeBefore": 4062355456
+}

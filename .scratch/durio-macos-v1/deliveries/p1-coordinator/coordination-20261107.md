@@ -60,6 +60,14 @@ INT：`/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop`，分
 
 截至当前，73 已有 host-only LLVM 的 135 项实际检查，首 Gateway 计划误列两 ignored 的 INCOMPLETE 原件保留、45 个实际通过按原输出区分。q2 native-only 回调在 host-only 覆盖中为 0，若干本票新函数 CRAP 未达 <10，因此继续合理拆分并以独立短 ID q3 对最终 crate 进行真实 native LLVM 测量，不以手动观察捏造数值；旧未改函数按精确适用性单列。q3 已编译，明确 NoCredentials／未配置模型，只测 dirty 视图、Gateway、重开与退出，不临时在冻结字节上接真实或合成 Run。Rust actualCLI force 位点有效 K、原错加 `--nocapture` 导致 compare INVALID 原件与恢复 PASS 均保留。执行者只回收自己实际新生成的已链接对象；识别到 6ee0965 worker 属 57 旧覆盖后未动，旧 259892 也不动。root 新回读卷空间为 4369924096B 后已回交持续窗口，无额外旧缓存清理；后续仍须 fresh 空间守卫。
 
+73 的 q3 真实原生 PID 20258／Gateway 21863 已完成 `performClose:` → Finder 确切 bundle Open → 同宿主／Gateway／脏 Monaco 视图，以及 Cmd-Q 取消、原生菜单确认、自然 exit 0、干净 marker 与 disabled launcher。原始 CUA 摘录在 D73 `metrics-native-1/observed-1/cua-ax-excerpts.json`，真实 profraw SHA `986a01ad898560481f74b3d5b1f80535071dabb061f578e1059b9b42cdd683f8`，App SHA `ac7b4c2050839e3af325d09d94faa85f8de385d0f849c5176cd2b3c4d17fbd00`。主事件分派已合理拆分；native 计数只映射字节相同的产品行，guard／NoCredentials／启动覆盖行不当作产品覆盖。
+
+143 项 host 实际检查加 native 和 gen-ts 的真实计数，已将 221 个新增／修改函数 CRAP 降至最大 9.1；`metrics-native-1/quality-3/function-delta.json` 中 24 个 >=10 均为基线同字节函数，Crapper 全文件 exit2 原样保留，不宣称全库达标。协议生成器真实 `--check` 插桩通过、CRAP 3（100%）。Node actualCLI 一点有效 K 与恢复通过；Rust force 点的有效 compare 在 `metrics-rust-3/run-2/compare.json`，首 `--nocapture` 无效比较保留。完整交付仍须普通 hook 和收口核对。
+
+06:45:35Z release21 后，root 精确核回收 52 个 q3 编译代的静态 `.rlib`／`.rmeta` 缓存，26 对、270367034 逻辑字节；其中 46 个文件名在 q2 seed 已出现，当前 inode／字节实际在 q3 重建，不说它们是首次新增路径。范围外 v2 debug 的 7482 条 metadata 摘要与 96 个成品／原始覆盖／比较文件 SHA 均相同；见 `cache-native73-q3-libraries-20261107-1/`。06:52:22Z 可用空间 4332752896B 后已明确回交窗口。6ee0965 属旧 57 覆盖，259892 亦保持；没有删除它们。后续 73 自行对 6578 份已整合 mutator-sweep Git blob 完整比对后仅 sparse 去重复物化，Git／INT 原件和 364 份产品／WIP 字节保留，正常 FF 至当时 0567。
+
+首普通提交 hook 的协议／格式／文档／类型检查通过，Clippy 在两份测试文件的 3 条 `manual_contains`／`collapsible_if` 停下，原件为 `checks/normal-hook-1`，没有生成提交。执行者只作等价测试改写再暂存；生产、q3 和质量字节不变。第二次普通 hook 运行中，不预知结果；结束后须以实际提交／tree／clean 与原始输出回读。source 73 最终交付前需静态合入当时最新 INT 纯档案 tip，再由 fresh merger 串行整合；root 不重复仍适用的检查。
+
 ## 共享资源与后续收口
 
 共享构建缓存：`/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target`。只有已获窗口的 73 可编译/执行相关原生；其他 agent 不碰 target。新 build fresh ≥4 GiB；遇不足先正常释放报告，不删 protected/未知工件。夹具按正常控制结束；额外清理只对已核实本轮拥有的完整正身份逐 PID TERM，不做 pkill/group/KILL 或处理未知孤儿。原两组特殊 orphan 授权不扩展到别的对象。
