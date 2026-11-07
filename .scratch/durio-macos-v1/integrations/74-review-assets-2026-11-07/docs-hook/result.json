@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "exitCode": 0,
+  "startedAt": "2026-11-07T08:28:33.872553+00:00",
+  "endedAt": "2026-11-07T08:28:34.784459+00:00",
+  "headBefore": "fe807a395901c44abf5b24fb1e3ae25c4b49eef1",
+  "verifiedStagedTree": "6d6a7f2c395ef14a7849f3691e63cd145dc3938e",
+  "stagedPaths": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/README.md",
+    ".scratch/durio-macos-v1/integrations/74-review-assets-2026-11-07/README.md",
+    ".scratch/durio-macos-v1/integrations/74-review-assets-2026-11-07/evidence-audit.json",
+    ".scratch/durio-macos-v1/integrations/74-review-assets-2026-11-07/fast-forward-audit.json",
+    ".scratch/durio-macos-v1/integrations/74-review-assets-2026-11-07/fast-forward.stderr.txt",
+    ".scratch/durio-macos-v1/integrations/74-review-assets-2026-11-07/fast-forward.stdout.txt",
+    ".scratch/durio-macos-v1/issues/74-tier-a-development-build.md"
+  ],
+  "integrationAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "branch": "codex/p1-remaining",
+    "head": "80ae5d32643f753e218bba3dbdd21893ef60ede1",
+    "tree": "6d6a7f2c395ef14a7849f3691e63cd145dc3938e",
+    "statusPorcelain": ""
+  },
+  "sourceAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix74-assets/Durio-desktop",
+    "branch": "codex/p1-review-fix74-assets",
+    "head": "fe807a395901c44abf5b24fb1e3ae25c4b49eef1",
+    "tree": "7f114138427427ed7eb0b23d6cfaed6004ed9734",
+    "statusPorcelain": ""
+  },
+  "hook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/74-tier-a-development-build.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/README.md",
+        ".scratch/durio-macos-v1/integrations/74-review-assets-2026-11-07/README.md"
+      ]
+    },
+    "checks": "documents only"
+  },
+  "stdoutSha256": "ae56979b89dbd381cc1a05a33f3ea7054ed60304cb60872534ab9551ebc9e9aa",
+  "stderrSha256": "7e11eae5faf2227706a00a877d88349fda52cbb940e6cdc257334189da17eb40",
+  "postFastForwardProductDiffPaths": 0
+}
