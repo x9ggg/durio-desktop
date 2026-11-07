@@ -1,0 +1,63 @@
+{
+  "status": "PASS",
+  "exitCode": 0,
+  "argv": [
+    "git",
+    "commit",
+    "-m",
+    "docs(p1): record Workspace restore boundary integration"
+  ],
+  "startedAt": "2026-11-07T09:05:11.377564+00:00",
+  "endedAt": "2026-11-07T09:05:12.758155+00:00",
+  "headBefore": "7188f15470de692ba7a0cd9d90e3c868f84f1908",
+  "verifiedStagedTree": "c9bdf7868bad3c9a4a199afbdf82cad9fd3e6150",
+  "stagedPaths": [
+    ".scratch/durio-macos-v1/README.md",
+    ".scratch/durio-macos-v1/SYNC.md",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/README.md",
+    ".scratch/durio-macos-v1/integrations/63-review-boundaries-2026-11-07/README.md",
+    ".scratch/durio-macos-v1/integrations/63-review-boundaries-2026-11-07/evidence-audit.json",
+    ".scratch/durio-macos-v1/integrations/63-review-boundaries-2026-11-07/fast-forward-audit.json",
+    ".scratch/durio-macos-v1/integrations/63-review-boundaries-2026-11-07/fast-forward.stderr.txt",
+    ".scratch/durio-macos-v1/integrations/63-review-boundaries-2026-11-07/fast-forward.stdout.txt",
+    ".scratch/durio-macos-v1/issues/53-change-batch-baseline.md",
+    ".scratch/durio-macos-v1/issues/62-version-bound-review.md",
+    ".scratch/durio-macos-v1/issues/63-checkpoint-restore.md"
+  ],
+  "integrationAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+    "branch": "codex/p1-remaining",
+    "head": "16a3c1c5e9131e835d915c46072b02927d99efb1",
+    "tree": "c9bdf7868bad3c9a4a199afbdf82cad9fd3e6150",
+    "statusPorcelain": ""
+  },
+  "sourceAfter": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix63/Durio-desktop",
+    "branch": "codex/p1-review-fix63",
+    "head": "7188f15470de692ba7a0cd9d90e3c868f84f1908",
+    "tree": "c96eb8efdf6ed1c8025b40abd53253e35ed8eff4",
+    "statusPorcelain": ""
+  },
+  "hook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/README.md",
+        ".scratch/durio-macos-v1/SYNC.md",
+        ".scratch/durio-macos-v1/issues/53-change-batch-baseline.md",
+        ".scratch/durio-macos-v1/issues/62-version-bound-review.md",
+        ".scratch/durio-macos-v1/issues/63-checkpoint-restore.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/README.md",
+        ".scratch/durio-macos-v1/integrations/63-review-boundaries-2026-11-07/README.md"
+      ]
+    },
+    "checks": "documents only"
+  },
+  "stdoutSha256": "6b1ffb4694d9fb36590c4555a2cbe04de6aecad8e730f54f81505e93ec4de61c",
+  "stderrSha256": "466c53818a3383489966eda191a522ac69dda9ea087f4f7bd1ac3dcb4f4a1bff",
+  "postFastForwardProductDiffPaths": 0
+}
