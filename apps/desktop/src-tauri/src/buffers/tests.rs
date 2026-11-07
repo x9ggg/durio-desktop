@@ -661,6 +661,26 @@ async fn prepare(
 }
 
 #[tokio::test]
+async fn an_in_flight_save_as_refuses_the_same_host_target_before_probing_the_editor() {
+    use futures_util::FutureExt;
+
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    let target = fx.ws.join("new.txt").display().to_string();
+    let saving = fx.buffers.reserve_save_as(target.clone()).unwrap();
+
+    let attempted =
+        prepare(&fx.buffers, &fx.workspace_id, std::slice::from_ref(&target)).now_or_never();
+    assert!(
+        matches!(attempted, Some(Err(OverwriteFailure::Refused(detail))) if detail.contains("正在另存为"))
+    );
+    assert!(fx.gate_events().is_empty());
+
+    drop(saving);
+    assert!(fx.buffers.reserve_save_as(target).is_some());
+}
+
+#[tokio::test]
 async fn a_host_write_over_clean_files_proceeds_without_asking_or_recording() {
     let fx = fx().await;
     let path = fx.put("a.md", b"one\n");

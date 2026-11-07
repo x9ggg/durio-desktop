@@ -370,7 +370,7 @@ export type SaveAs = { path: string, text: string, encoding: TextEncoding, eol: 
 /**
  * 另存为的结果。只有 `Saved` 新建并写入了文件。
  */
-export type SaveAsOutcome = { "outcome": "saved", file: OpenedFile, } | { "outcome": "exists", path: string, } | { "outcome": "outsideWorkspace", path: string, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "writeFailed", problem: FileProblem, };
+export type SaveAsOutcome = { "outcome": "saved", file: OpenedFile, } | { "outcome": "exists", path: string, } | { "outcome": "busy", path: string, } | { "outcome": "outsideWorkspace", path: string, } | { "outcome": "refused", reason: FileRefusal, } | { "outcome": "writeFailed", problem: FileProblem, };
 
 /**
  * 文件监听交给 UI 的信号。事件只触发重新核对：不证明文件改了或没改，也不说明写入者（票 09、票 22）。

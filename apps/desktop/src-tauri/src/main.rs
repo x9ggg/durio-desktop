@@ -328,8 +328,8 @@ async fn check_files(
 /// 另存为：在当前 Workspace 内新建文件，不覆盖已有文件（票 51）。
 #[tauri::command]
 async fn save_file_as(host: State<'_, Host>, request: SaveAs) -> Result<SaveAsOutcome, String> {
-    let editor = host.editor.clone();
-    off_main(move || editor.save_as(&request)).await?
+    let (editor, buffers) = (host.editor.clone(), host.buffers.clone());
+    off_main(move || editor.save_as(&request, &buffers)).await?
 }
 
 /// 让文件监听跟随当前 Workspace（票 51）；换了 Workspace 或重新开始时宿主发出「重新同步」。

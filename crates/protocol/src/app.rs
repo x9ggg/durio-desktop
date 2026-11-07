@@ -481,6 +481,8 @@ pub enum SaveAsOutcome {
     Saved { file: OpenedFile },
     /// 目标已存在：没有写入，也没有覆盖。
     Exists { path: String },
+    /// 目标正在另一次写入或核对中，这次另存没有写入。
+    Busy { path: String },
     /// 目标不在当前 Workspace 内：没有写入。
     OutsideWorkspace { path: String },
     /// 不能写到这里（禁区、上级目录不存在或不可读等）：没有写入。

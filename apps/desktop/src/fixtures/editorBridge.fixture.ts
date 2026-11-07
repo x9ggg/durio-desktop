@@ -5,13 +5,16 @@ import { strict as assert } from 'node:assert';
 import type {
   BufferDraft,
   BufferGateEvent,
+  DiskState,
   EditorProbeAnswer,
   GateChoice,
   OpenedFile,
+  SaveAs,
+  SaveAsOutcome,
   SaveFile,
   SaveOutcome,
 } from '@durio/protocol';
-import { followEditor, isDirty, type EditorState } from '../editorView.ts';
+import { externalView, followEditor, isDirty, type EditorState } from '../editorView.ts';
 import { made, typeInEditor } from './monaco.fixture.ts';
 import { MonacoBinding } from './monacoBinding.fixture.ts';
 
@@ -19,6 +22,7 @@ type Ipc =
   | { kind: 'put'; draft: BufferDraft }
   | { kind: 'drop'; workspaceId: string; target: string }
   | { kind: 'save'; request: SaveFile }
+  | { kind: 'saveAs'; request: SaveAs }
   | { kind: 'answer'; id: string; choice: GateChoice }
   | { kind: 'probe'; id: string; workspaceId: string; answer: EditorProbeAnswer };
 type Command =
@@ -26,8 +30,11 @@ type Command =
   | { kind: 'flushDrafts' }
   | { kind: 'chooseQuitDiscard'; id: string }
   | { kind: 'cancelQuit' }
-  | { kind: 'startGateSave' }
-  | { kind: 'finishGateSave'; result: SaveOutcome }
+  | { kind: 'startSave'; fromGate?: boolean }
+  | { kind: 'finishSave'; result: SaveOutcome }
+  | { kind: 'diskChanged'; disk: DiskState }
+  | { kind: 'startSaveAs'; path: string }
+  | { kind: 'finishSaveAs'; result: SaveAsOutcome }
   | { kind: 'probeDone'; id: string }
   | { kind: 'gate'; event: BufferGateEvent };
 
@@ -35,7 +42,9 @@ const { workspaceId, file }: { workspaceId: string; file: OpenedFile } = JSON.pa
 const outgoing: Ipc[] = [];
 const probeReplies = new Map<string, PromiseWithResolvers<void>>();
 let saveReply: ((result: SaveOutcome) => void) | undefined;
-let saving: Promise<void | false> | undefined;
+let saveAsReply: ((result: SaveAsOutcome) => void) | undefined;
+let saving: Promise<unknown> | undefined;
+let disk: DiskState | undefined;
 let state: EditorState = { tabs: [], opening: false };
 const unexpected = async (): Promise<never> => {
   throw new Error('unexpected editor IPC');
@@ -49,8 +58,13 @@ const editor = followEditor(
         saveReply = resolve;
       });
     },
-    saveAs: unexpected,
-    check: async () => [],
+    saveAs: (request) => {
+      outgoing.push({ kind: 'saveAs', request });
+      return new Promise((resolve) => {
+        saveAsReply = resolve;
+      });
+    },
+    check: async () => (disk ? [disk] : []),
     recover: async () => [],
     putDraft: async (draft) => {
       outgoing.push({ kind: 'put', draft });
@@ -104,17 +118,39 @@ for await (const line of createInterface({ input: process.stdin })) {
       editor.cancelQuit();
       binding.resume();
       break;
-    case 'startGateSave':
+    case 'startSave':
       assert.equal(saving, undefined);
-      saving = editor.resolveHostGate('save', (key) => binding.snapshot(key));
-      assert.ok(saveReply, 'the real controller issued its save before answering');
+      saving = command.fromGate
+        ? editor.resolveHostGate('save', (key) => binding.snapshot(key))
+        : editor.save(file.target, binding.snapshot(file.target));
+      assert.ok(saveReply, 'the real controller issued its save');
       break;
-    case 'finishGateSave':
+    case 'finishSave':
       assert.ok(saveReply && saving);
       saveReply(command.result);
       await saving;
       saveReply = undefined;
       saving = undefined;
+      break;
+    case 'diskChanged':
+      disk = command.disk;
+      await editor.fileEvent({ kind: 'changed', workspaceId, paths: [file.target] });
+      break;
+    case 'startSaveAs': {
+      const tab = state.tabs[0]!;
+      assert.ok(externalView(tab)?.actions.includes('saveAs'), 'the actual conflict offers Save As');
+      editor.startSaveAs(tab.key);
+      saving = editor.saveAs(command.path, binding.snapshot(tab.key));
+      assert.ok(saveAsReply, 'the real controller issued its Save As');
+      break;
+    }
+    case 'finishSaveAs':
+      assert.ok(saveAsReply && saving);
+      saveAsReply(command.result);
+      await saving;
+      saveAsReply = undefined;
+      saving = undefined;
+      binding.follow(state);
       break;
     case 'gate':
       void editor.gateEvent(command.event);
@@ -131,6 +167,7 @@ for await (const line of createInterface({ input: process.stdin })) {
       outgoing: outgoing.splice(0),
       dirty: isDirty(tab),
       text: binding.snapshot(tab.key).text,
+      saveAsProblem: state.savingAs?.problem,
     }),
   );
 }

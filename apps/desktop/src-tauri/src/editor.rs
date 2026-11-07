@@ -19,8 +19,10 @@ use durio_protocol::app::{
 use sha2::{Digest, Sha256};
 
 use crate::blob_store::hex;
+use crate::buffers::{Buffers, EditorSaveAs};
 use crate::store::{CoreStore, SaveKind};
 use crate::workspace::{Workbench, access_problem as problem};
+use crate::workspace_files::require_version;
 
 /// 超过即只读纯文本（票 23 默认值）。
 pub(crate) const EDIT_BYTES: u64 = 20 * 1024 * 1024;
@@ -241,12 +243,17 @@ impl Editor {
 
     /// 另存为（票 51）：在当前 Workspace 内新建 `request.path` 并写入缓冲，不覆盖已有文件。
     /// 写入前登记意图、写入后记录结果；登记失败时不写入。`Err` 只表示核心库读取失败。
-    pub fn save_as(&self, request: &SaveAs) -> Result<SaveAsOutcome, String> {
+    pub fn save_as(&self, request: &SaveAs, buffers: &Buffers) -> Result<SaveAsOutcome, String> {
         let root = match self.workbench.root()? {
             Ok(root) => root,
             Err(reason) => return Ok(SaveAsOutcome::Refused { reason }),
         };
         let joined = root.join(&request.path);
+        let target = self.new_target(&root, &joined, request);
+        let reservation = target
+            .as_ref()
+            .ok()
+            .and_then(|real| buffers.reserve_save_as(real.display().to_string()));
         let attempt = Attempt {
             kind: SaveKind::SaveAs,
             path: &joined.display().to_string(),
@@ -255,7 +262,15 @@ impl Editor {
         };
         Ok(self
             .recorded(attempt, || {
-                let outcome = self.create(&root, &joined, request);
+                let outcome = match (target, &reservation) {
+                    (Ok(real), Some(reservation)) => {
+                        self.create(&root, &real, request, reservation)
+                    }
+                    (Ok(real), None) => SaveAsOutcome::Busy {
+                        path: real.display().to_string(),
+                    },
+                    (Err(no_target), _) => no_target.outcome(),
+                };
                 let written = match &outcome {
                     SaveAsOutcome::Saved { file } => Some(file.version.sha256.clone()),
                     _ => None,
@@ -267,16 +282,22 @@ impl Editor {
             }))
     }
 
-    /// 新建 `joined` 并写入，再按打开规则读回。
-    fn create(&self, root: &Path, joined: &Path, request: &SaveAs) -> SaveAsOutcome {
-        let real = match self.new_target(root, joined, request) {
-            Ok(real) => real,
-            Err(NoTarget::Refused(reason)) => return SaveAsOutcome::Refused { reason },
-            Err(NoTarget::Outside(path)) => return SaveAsOutcome::OutsideWorkspace { path },
-        };
+    /// 新建已经解析并保护的目标，再按打开规则读回。
+    fn create(
+        &self,
+        root: &Path,
+        real: &Path,
+        request: &SaveAs,
+        reservation: &EditorSaveAs<'_>,
+    ) -> SaveAsOutcome {
         let shown = real.display().to_string();
-        match write_new(&real, &encode(&request.text, request.encoding, request.eol)) {
-            Ok(()) => {}
+        match write_new(
+            real,
+            &encode(&request.text, request.encoding, request.eol),
+            reservation,
+        ) {
+            Ok(NewFile::Written) => {}
+            Ok(NewFile::Busy) => return SaveAsOutcome::Busy { path: shown },
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
                 return SaveAsOutcome::Exists { path: shown };
             }
@@ -286,7 +307,7 @@ impl Editor {
                 };
             }
         }
-        match self.read_at(root, &real, false) {
+        match self.read_at(root, real, false) {
             Ok((target, in_workspace, bytes, content)) => SaveAsOutcome::Saved {
                 file: OpenedFile {
                     path: shown,
@@ -399,19 +420,48 @@ fn write_in_place(real: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 /// 新建文件并写入全部内容后落盘；目标已存在时失败（`AlreadyExists`），不覆盖。
-fn write_new(real: &Path, bytes: &[u8]) -> io::Result<()> {
+fn write_new(real: &Path, bytes: &[u8], reservation: &EditorSaveAs<'_>) -> io::Result<NewFile> {
     let mut file = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(real)?;
+    let opened = rustix::fs::fstat(&file)?;
+    // 缺失的叶名可能是同一目标的别名。以刚创建的对象确认，冲突时只清理仍完好的空占位。
+    if reservation.conflicts_after_create(&opened) {
+        remove_empty_target(real, &opened)?;
+        return Ok(NewFile::Busy);
+    }
     file.write_all(bytes)?;
-    file.sync_all()
+    file.sync_all()?;
+    Ok(NewFile::Written)
+}
+
+fn remove_empty_target(real: &Path, opened: &rustix::fs::Stat) -> io::Result<()> {
+    let current = rustix::fs::lstat(real)?;
+    if opened.st_size != 0 || require_version(opened, Some(&current)).is_err() {
+        return Err(io::Error::other("另存的空文件已变化，已保留磁盘上的内容"));
+    }
+    std::fs::remove_file(real)
+}
+
+enum NewFile {
+    Written,
+    Busy,
 }
 
 /// 另存的目标不能用：拒绝的原因，或不在 Workspace 内的真实路径。
 enum NoTarget {
     Refused(FileRefusal),
     Outside(String),
+}
+
+impl NoTarget {
+    fn outcome(self) -> SaveAsOutcome {
+        match self {
+            Self::Refused(reason) => SaveAsOutcome::Refused { reason },
+            Self::Outside(path) => SaveAsOutcome::OutsideWorkspace { path },
+        }
+    }
 }
 
 /// 一次保存的登记内容。

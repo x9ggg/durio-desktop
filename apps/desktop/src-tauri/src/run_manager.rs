@@ -283,6 +283,9 @@ pub struct RunManager {
     /// 测试接缝：写前基线读取文件后、复核版本前调用，复用 capture 的 after_read 窗口。
     #[cfg(test)]
     baseline_after_read: std::sync::OnceLock<BaselineAfterRead>,
+    /// 测试接缝：文件写入已采集基线，尚未核对和封存。
+    #[cfg(test)]
+    file_baseline_captured: std::sync::OnceLock<FileBaselineCaptured>,
     #[cfg(test)]
     drive_exit: Arc<crate::test_support::ExitTaskState>,
     #[cfg(test)]
@@ -294,6 +297,9 @@ type DispatchChecked = Box<dyn Fn(&ToolKey) + Send + Sync>;
 
 #[cfg(test)]
 type BaselineAfterRead = Arc<dyn Fn(&std::path::Path) + Send + Sync>;
+
+#[cfg(test)]
+type FileBaselineCaptured = Box<dyn Fn(&baseline::Capture) + Send + Sync>;
 
 /// 继续的 Task：它的身份与准备历史时读到的最后一个 Turn（票 60）。
 struct Continued {
@@ -747,6 +753,8 @@ impl RunManager {
             approval_ttl: Mutex::new(std::time::Duration::from_secs(30)),
             #[cfg(test)]
             baseline_after_read: Default::default(),
+            #[cfg(test)]
+            file_baseline_captured: Default::default(),
             #[cfg(test)]
             drive_exit: Arc::default(),
             #[cfg(test)]
@@ -2214,7 +2222,7 @@ impl RunManager {
         Ok(ready)
     }
 
-    /// 基线已就绪之后、交出命令之前（票 55）：按现状确认隔离与工具链仍可用，取得本 Run 的执行监督器，以此刻的
+    /// 交出命令之前（票 55）：按现状确认隔离与工具链仍可用，取得本 Run 的执行监督器，以此刻的
     /// 有效授权（[`Self::effective`]）形成该命令的环境与授权，并与监督器、补充授权的来源一同记为该 ToolCall 的
     /// 执行身份。命令声明的资源（票 57）须仍是解析时的同一对象并在最终授权内，否则资源已变化、命令不执行。
     /// 不可用时命令不执行；执行身份记不下来是必要记录失败，按缺口停止 Run。监听只放行该命令声明并核对过的端口

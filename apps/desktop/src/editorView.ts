@@ -985,6 +985,8 @@ export function saveAsProblem(outcome: Exclude<SaveAsOutcome, { outcome: 'saved'
   switch (outcome.outcome) {
     case 'exists':
       return `没有另存：${outcome.path} 已存在，没有覆盖。请换一个名称。`;
+    case 'busy':
+      return `没有另存：durio 正在写入或核对 ${outcome.path}，请稍后重试或换一个名称。${KEPT}`;
     case 'outsideWorkspace':
       return `没有另存：${outcome.path} 不在当前工作目录内。`;
     case 'refused':

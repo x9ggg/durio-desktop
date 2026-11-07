@@ -40,7 +40,25 @@ pub(crate) struct OverwritePermit(BTreeMap<String, DirtyFile>);
 /// 只有持有该值才能在实时编辑器保护的目标上继续实际写入。
 #[derive(Default)]
 pub(crate) struct EditorWrite<'a> {
-    _lease: Option<live::EditorLease<'a>>,
+    lease: Option<live::EditorLease<'a>>,
+}
+
+impl EditorWrite<'_> {
+    pub(crate) fn saw_provisional_target(&self) -> bool {
+        self.lease
+            .as_ref()
+            .is_some_and(live::EditorLease::saw_provisional_target)
+    }
+}
+
+pub(crate) struct EditorSaveAs<'a>(Option<live::SaveAsLease<'a>>);
+
+impl EditorSaveAs<'_> {
+    pub(crate) fn conflicts_after_create(&self, opened: &rustix::fs::Stat) -> bool {
+        self.0
+            .as_ref()
+            .is_some_and(|lease| lease.conflicts_after_create(opened))
+    }
 }
 
 #[derive(PartialEq, Eq)]
@@ -102,6 +120,15 @@ impl Buffers {
         if let Some(editor) = self.editor.get() {
             editor.drain().await;
         }
+    }
+
+    /// 另存为没有目标标签。用实际创建的路径与宿主写入交接互斥，直到保存和结果记录结束。
+    pub(crate) fn reserve_save_as(&self, target: String) -> Option<EditorSaveAs<'_>> {
+        let lease = match self.editor.get() {
+            Some(editor) => Some(editor.reserve_save_as(target)?),
+            None => None,
+        };
+        Some(EditorSaveAs(lease))
     }
 
     pub fn discard_quit_drafts(
@@ -207,12 +234,7 @@ impl Buffers {
             .ask(&self.notify, workspace_id, targets)
             .await
             .map_err(OverwriteFailure::Refused)?;
-        Ok((
-            files,
-            EditorWrite {
-                _lease: Some(lease),
-            },
-        ))
+        Ok((files, EditorWrite { lease: Some(lease) }))
     }
 
     fn dirty_files(

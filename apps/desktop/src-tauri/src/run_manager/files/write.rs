@@ -1,6 +1,6 @@
 //! 文件写入的未保存门控与实际交出。最早的选择先于基线；最终的编辑器交接覆盖实际写入。
 
-use std::path::Path;
+use std::{io, path::Path};
 
 use durio_protocol::control::{FileOp, ToolExecResult};
 use tokio::sync::MutexGuard;
@@ -48,6 +48,13 @@ struct Ownership<'a> {
     capturing: Option<Unsealed>,
     held: MutexGuard<'a, Option<HeldBatch>>,
     scope: WriteScope,
+}
+
+struct FileHandoff<'a> {
+    capture: Option<Capture>,
+    ready: ReadyTool,
+    editor: EditorWrite<'a>,
+    create_only: bool,
 }
 
 struct Unsealed(Option<Settle>);
@@ -144,14 +151,22 @@ impl RunManager {
             self.until_resumed(key)
                 .await
                 .map_err(|why| call.refused(self, why))?;
-            let Some((capture, ready, editor)) = self
+            let Some(FileHandoff {
+                capture,
+                ready,
+                editor,
+                create_only,
+            }) = self
                 .plan_file_handoff(&call, &owner, prepared, &mut write)
                 .await?
             else {
                 continue;
             };
+            // 对仍缺失的目标，Bash 拒绝截断交出后才出现的普通文件，包括另存的空占位。
+            let guarded = create_only.then(|| format!("set -C\n{}", prepared.exec));
+            let command = guarded.as_deref().unwrap_or(&prepared.exec);
             let Some(outcome) =
-                self.dispatch_file(&call, &ready, &prepared.exec, &mut owner, capture.as_ref())?
+                self.dispatch_file(&call, &ready, command, &mut owner, capture.as_ref())?
             else {
                 continue;
             };
@@ -187,7 +202,13 @@ impl RunManager {
         owner: &Ownership<'_>,
         prepared: &PreparedTool,
         write: &mut FileWrite,
-    ) -> Result<Option<(Option<Capture>, ReadyTool, EditorWrite<'a>)>, ToolExecResult> {
+    ) -> Result<Option<FileHandoff<'a>>, ToolExecResult> {
+        let ready = self.ready_tool(call.key, prepared).await?;
+        let was_missing = write.target_missing();
+        let Some(editor) = self.check_file_buffer(call, write).await? else {
+            return Ok(None);
+        };
+        // 交接会等待已开始的保存。持有同一目标直到写入结束，首次基线才能包含交接前的用户保存。
         let capture = match &owner.capturing {
             Some(pending) => Some(
                 self.capture_file_baseline(call, &owner.scope, pending)
@@ -195,15 +216,19 @@ impl RunManager {
             ),
             None => None,
         };
-        let ready = self.ready_tool(call.key, prepared).await?;
-        // 用户选择后重新捕获尚未封存的基线并重验授权；拿到交接后实际模型不再接收编辑。
-        let Some(editor) = self.check_file_buffer(call, write).await? else {
-            return Ok(None);
-        };
-        write
-            .verify_target()
+        #[cfg(test)]
+        if let (Some(seam), Some(captured)) = (self.file_baseline_captured.get(), &capture) {
+            seam(captured);
+        }
+        let create_only = write
+            .dispatch_mode(was_missing, &editor)
             .map_err(|why| call.refused(self, why))?;
-        Ok(Some((capture, ready, editor)))
+        Ok(Some(FileHandoff {
+            capture,
+            ready,
+            editor,
+            create_only,
+        }))
     }
 
     async fn file_ownership<'a>(
@@ -343,6 +368,22 @@ impl RunManager {
 }
 
 impl FileWrite {
+    fn target_missing(&self) -> bool {
+        Path::new(&self.targets[0])
+            .symlink_metadata()
+            .is_err_and(|error| error.kind() == io::ErrorKind::NotFound)
+    }
+
+    fn dispatch_mode(&self, was_missing: bool, editor: &EditorWrite<'_>) -> Result<bool, String> {
+        self.verify_target()?;
+        // 先查此刻是否缺失，再查清理前发布的事实，避免接受刚刚移除的空占位。
+        let create_only = self.target_missing();
+        if (was_missing && !create_only) || editor.saw_provisional_target() {
+            return Err("文件目标在写入准备期间曾被创建，没有写入，请重试".into());
+        }
+        Ok(create_only)
+    }
+
     fn verify_target(&self) -> Result<(), String> {
         let requested = Path::new(&self.requested);
         let actual =

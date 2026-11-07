@@ -27,6 +27,7 @@ struct Fx {
     ws: PathBuf,
     workbench: Arc<Workbench>,
     editor: Editor,
+    buffers: Arc<Buffers>,
 }
 
 /// 已打开 `ws` 为当前 Workspace 的宿主。
@@ -59,6 +60,7 @@ fn bare() -> Fx {
         store,
         ProtectedDirs::new(&home, area.root()),
     ));
+    let buffers = Buffers::new(workbench.store().clone(), Arc::new(|_| {}));
     Fx {
         _base: base,
         home,
@@ -67,6 +69,7 @@ fn bare() -> Fx {
         ws,
         editor: Editor::new(workbench.clone()),
         workbench,
+        buffers,
     }
 }
 
@@ -919,13 +922,16 @@ impl Fx {
         eol: LineEnding,
     ) -> SaveAsOutcome {
         self.editor
-            .save_as(&SaveAs {
-                path: path.to_owned(),
-                text: text.to_owned(),
-                encoding,
-                eol,
-                decision: None,
-            })
+            .save_as(
+                &SaveAs {
+                    path: path.to_owned(),
+                    text: text.to_owned(),
+                    encoding,
+                    eol,
+                    decision: None,
+                },
+                &self.buffers,
+            )
             .unwrap()
     }
 

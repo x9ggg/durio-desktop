@@ -716,7 +716,7 @@ async fn an_in_flight_pi_write_asks_about_a_new_edit_before_the_first_draft() {
     );
 }
 
-const CAPTURE_EDIT: &str = "EDITED_WHILE_CAPTURING\n";
+const LATE_EDIT: &str = "EDITED_BEFORE_FINAL_HANDOFF\n";
 
 fn real_gate_events(fx: &Fx) -> Vec<BufferGateEvent> {
     fx.events
@@ -753,43 +753,27 @@ struct LateWrite {
     frontend: crate::test_support::editor_bridge::EditorBridge,
     file: durio_protocol::app::OpenedFile,
     run: RunSummary,
+    supervisor: GatedSupervisor,
 }
 
 impl LateWrite {
-    async fn at_capture(edit_before_release: bool) -> Self {
+    async fn at_supervisor_start() -> Self {
         use crate::test_support::editor_bridge::EditorBridge;
         use durio_protocol::app::{EditorProbeAnswer, OpenFile};
 
-        let fx = fx().await;
+        let supervisor = GatedSupervisor::new();
+        let fx = fx_supervised(
+            Model::Fake,
+            GatewayLaunch::development,
+            supervisor.program(),
+        )
+        .await;
         fx.buffers.bind_editor();
-        let editor = crate::editor::Editor::new(Arc::new(crate::workspace::Workbench::new(
-            fx.store.clone(),
-            crate::workspace::ProtectedDirs::new(&fx.data.join("synthetic-account-home"), &fx.data),
-        )));
+        let editor = fx.file_editor();
         let OpenFile::Opened { file } = editor.open("durio-marker.txt", false).unwrap() else {
             panic!("fixture INVALID: the workspace marker must open");
         };
         let mut frontend = EditorBridge::start(&fx.workspace_id, &file);
-        let (reached, captured) = tokio::sync::oneshot::channel();
-        let (release, proceed) = std::sync::mpsc::channel();
-        let hold = std::sync::Mutex::new(Some((reached, proceed)));
-        let target = std::path::PathBuf::from(&file.target);
-        assert!(
-            fx.manager
-                .baseline_after_read
-                .set(Arc::new(move |path| {
-                    if path == target
-                        && let Some((reached, proceed)) = hold.lock().unwrap().take()
-                    {
-                        reached.send(()).unwrap();
-                        proceed
-                            .recv_timeout(Duration::from_secs(10))
-                            .expect("fixture INVALID: never released actual baseline capture");
-                    }
-                }))
-                .is_ok()
-        );
-
         let run = fx.start("durio-fake:gated-write");
         let first = actual_probe(&fx, 0).await;
         assert_eq!(
@@ -797,27 +781,32 @@ impl LateWrite {
             EditorProbeAnswer::Checked { files: vec![] },
             "fixture INVALID: the first real reply is clean"
         );
-        tokio::time::timeout(Duration::from_secs(5), captured)
-            .await
-            .expect("fixture INVALID: no real baseline after the clean reply")
-            .unwrap();
-        if edit_before_release {
-            frontend.edit_without_a_draft(CAPTURE_EDIT).await;
-        }
-        assert!(
-            fx.buffers
-                .recover(&fx.workspace_id, &editor)
-                .unwrap()
-                .is_empty()
-        );
-        release.send(()).unwrap();
+        frontend.wait_for_release(&first).await;
+        supervisor.started().await;
         Self {
             fx,
             editor,
             frontend,
             file,
             run,
+            supervisor,
         }
+    }
+
+    async fn before_handoff(edit_before_release: bool) -> Self {
+        let mut test = Self::at_supervisor_start().await;
+        if edit_before_release {
+            test.frontend.edit_without_a_draft(LATE_EDIT).await;
+        }
+        assert!(
+            test.fx
+                .buffers
+                .recover(&test.fx.workspace_id, &test.editor)
+                .unwrap()
+                .is_empty()
+        );
+        test.supervisor.open();
+        test
     }
 
     async fn ask(&mut self) -> Option<durio_protocol::app::BufferGateRequest> {
@@ -850,8 +839,8 @@ impl LateWrite {
 }
 
 #[tokio::test]
-async fn a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured() {
-    let mut test = LateWrite::at_capture(true).await;
+async fn a_pi_write_rechecks_an_edit_made_while_the_supervisor_starts() {
+    let mut test = LateWrite::before_handoff(true).await;
     let asked = test.ask().await;
     let before_choice = test.disk();
     if let Some(request) = &asked {
@@ -867,7 +856,7 @@ async fn a_pi_write_rechecks_an_edit_made_while_the_first_baseline_is_captured()
 
     assert_eq!(
         before_choice, "DURIO_WORKSPACE_MARKER\n",
-        "a clean answer from before the baseline must not authorize the later dirty overwrite"
+        "the early clean answer must not authorize the later dirty overwrite"
     );
     let asked = asked.expect("the actual write waits for a choice about the newly edited file");
     assert_eq!(asked.files[0].target, target);
@@ -879,7 +868,7 @@ async fn a_late_save_and_continue_is_in_the_first_batch_baseline() {
     use durio_protocol::app::{SaveFile, SaveOutcome};
     use serde_json::json;
 
-    let mut test = LateWrite::at_capture(true).await;
+    let mut test = LateWrite::before_handoff(true).await;
     let asked = test
         .ask()
         .await
@@ -887,22 +876,22 @@ async fn a_late_save_and_continue_is_in_the_first_batch_baseline() {
     assert_eq!(test.disk(), "DURIO_WORKSPACE_MARKER\n");
     let outgoing = test
         .frontend
-        .invoke(json!({ "kind": "startGateSave" }))
+        .invoke(json!({ "kind": "startSave", "fromGate": true }))
         .await;
     let request: SaveFile =
         serde_json::from_value(outgoing["outgoing"][0]["request"].clone()).unwrap();
     assert_eq!(request.decision.as_deref(), Some(asked.id.as_str()));
-    assert_eq!(request.text, CAPTURE_EDIT);
+    assert_eq!(request.text, LATE_EDIT);
     let result = test.editor.save(&request).unwrap();
     assert!(matches!(result, SaveOutcome::Saved { .. }));
     assert_eq!(
         test.disk(),
-        CAPTURE_EDIT,
+        LATE_EDIT,
         "the actual user save preceded the Agent handoff"
     );
     let finished = test
         .frontend
-        .invoke(json!({ "kind": "finishGateSave", "result": result }))
+        .invoke(json!({ "kind": "finishSave", "result": result }))
         .await;
     assert_eq!(finished["dirty"], false);
     assert_eq!(
@@ -917,14 +906,14 @@ async fn a_late_save_and_continue_is_in_the_first_batch_baseline() {
     };
     assert_eq!(
         test.fx.baseline_file(batch, "durio-marker.txt").as_deref(),
-        Some(CAPTURE_EDIT.as_bytes())
+        Some(LATE_EDIT.as_bytes())
     );
     test.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_stop_at_the_final_probe_never_seals_or_writes_the_new_batch() {
-    let mut test = LateWrite::at_capture(false).await;
+    let mut test = LateWrite::before_handoff(false).await;
     let final_probe = actual_probe(&test.fx, 1).await;
     let opened = test.fx.manager.run_detail(&test.run.id).unwrap().unwrap();
     assert_eq!(opened.change_batches.len(), 1);
@@ -955,19 +944,19 @@ async fn a_stop_at_the_final_probe_never_seals_or_writes_the_new_batch() {
     test.shutdown().await;
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_clean_editor_handoff_orders_typing_after_the_pi_write() {
-    use futures_util::FutureExt;
-
-    let mut test = LateWrite::at_capture(false).await;
-    let final_probe = actual_probe(&test.fx, 1).await;
+fn hold_file_dispatch(
+    fx: &Fx,
+    run_id: &str,
+) -> (
+    tokio::sync::oneshot::Receiver<()>,
+    std::sync::mpsc::Sender<()>,
+) {
     let (reached, at_dispatch) = tokio::sync::oneshot::channel();
     let (release, proceed) = std::sync::mpsc::channel();
     let seam = std::sync::Mutex::new(Some((reached, proceed)));
-    let run_id = test.run.id.clone();
+    let run_id = run_id.to_owned();
     assert!(
-        test.fx
-            .manager
+        fx.manager
             .dispatch_checked
             .set(Box::new(move |key| {
                 if key.0 == run_id
@@ -980,6 +969,16 @@ async fn a_clean_editor_handoff_orders_typing_after_the_pi_write() {
             }))
             .is_ok()
     );
+    (at_dispatch, release)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_clean_editor_handoff_orders_typing_after_the_pi_write() {
+    use futures_util::FutureExt;
+
+    let mut test = LateWrite::before_handoff(false).await;
+    let final_probe = actual_probe(&test.fx, 1).await;
+    let (at_dispatch, release) = hold_file_dispatch(&test.fx, &test.run.id);
     test.frontend
         .answer_probe(&test.fx.buffers, &final_probe)
         .await;
@@ -1013,9 +1012,314 @@ async fn a_clean_editor_handoff_orders_typing_after_the_pi_write() {
     );
 }
 
+impl Fx {
+    fn file_editor(&self) -> crate::editor::Editor {
+        crate::editor::Editor::new(Arc::new(crate::workspace::Workbench::new(
+            self.store.clone(),
+            crate::workspace::ProtectedDirs::new(
+                &self.data.join("synthetic-account-home"),
+                &self.data,
+            ),
+        )))
+    }
+}
+
+async fn save_as_from_editor(
+    fx: &Fx,
+    editor: &crate::editor::Editor,
+    frontend: &mut crate::test_support::editor_bridge::EditorBridge,
+    path: &str,
+) -> serde_json::Value {
+    use serde_json::json;
+
+    let outgoing = frontend
+        .invoke(json!({ "kind": "startSaveAs", "path": path }))
+        .await;
+    let request: durio_protocol::app::SaveAs =
+        serde_json::from_value(outgoing["outgoing"][0]["request"].clone()).unwrap();
+    let result = editor.save_as(&request, &fx.buffers).unwrap();
+    let returned = frontend
+        .invoke(json!({ "kind": "finishSaveAs", "result": result }))
+        .await;
+    if let Some(drop) = returned["outgoing"].as_array().unwrap().first() {
+        assert_eq!(drop["kind"], "drop");
+        fx.buffers
+            .drop_draft(
+                drop["workspaceId"].as_str().unwrap(),
+                drop["target"].as_str().unwrap(),
+            )
+            .unwrap();
+    }
+    returned
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn save_as_keeps_the_source_draft_while_the_real_pi_target_is_held() {
+    use crate::test_support::editor_bridge::EditorBridge;
+    use durio_protocol::app::{CheckFile, EditorProbeAnswer, OpenFile};
+    use serde_json::json;
+
+    let fx = fx().await;
+    fx.buffers.bind_editor();
+    let target = fx.workspace.join("durio-marker.txt");
+    std::fs::rename(&target, fx.workspace.join("source.txt")).unwrap();
+    std::os::unix::fs::symlink(".", fx.workspace.join("alias")).unwrap();
+    let case_probe = fx.workspace.join("case-probe.txt");
+    std::fs::write(&case_probe, []).unwrap();
+    let case_aliases = fx.workspace.join("CASE-PROBE.txt").exists();
+    std::fs::remove_file(&case_probe).unwrap();
+    let editor = fx.file_editor();
+    let OpenFile::Opened { file } = editor.open("source.txt", false).unwrap() else {
+        panic!("fixture INVALID: source must open");
+    };
+    let mut frontend = EditorBridge::start(&fx.workspace_id, &file);
+    frontend.edit_without_a_draft("USER_SAVE_AS\n").await;
+    let flush = frontend.invoke(json!({ "kind": "flushDrafts" })).await;
+    let draft: BufferDraft = serde_json::from_value(flush["outgoing"][0]["draft"].clone()).unwrap();
+    fx.buffers.put_draft(&draft).unwrap();
+    std::fs::write(&file.target, "EXTERNAL_EDIT\n").unwrap();
+    let disk = editor.check(&CheckFile {
+        path: file.path.clone(),
+        target: file.target.clone(),
+    });
+    frontend
+        .invoke(json!({ "kind": "diskChanged", "disk": disk }))
+        .await;
+
+    let run = fx.start("durio-fake:gated-write");
+    let first = actual_probe(&fx, 0).await;
+    assert_eq!(
+        frontend.answer_probe(&fx.buffers, &first).await,
+        EditorProbeAnswer::Checked { files: vec![] }
+    );
+    let final_probe = actual_probe(&fx, 1).await;
+    let (at_dispatch, release) = hold_file_dispatch(&fx, &run.id);
+    assert_eq!(
+        frontend.answer_probe(&fx.buffers, &final_probe).await,
+        EditorProbeAnswer::Checked { files: vec![] }
+    );
+    tokio::time::timeout(Duration::from_secs(5), at_dispatch)
+        .await
+        .expect("fixture INVALID: the write did not reach actual dispatch")
+        .unwrap();
+    assert!(
+        !target.exists(),
+        "fixture INVALID: the target started missing"
+    );
+
+    let blocked = save_as_from_editor(&fx, &editor, &mut frontend, "alias/durio-marker.txt").await;
+    let disk_while_held = std::fs::read_to_string(&target).ok();
+    let drafts_while_held = fx.buffers.recover(&fx.workspace_id, &editor).unwrap();
+    let case_path = "alias/DURIO-MARKER.txt";
+    let case_attempt = if case_aliases && blocked["dirty"] == true {
+        let attempted = save_as_from_editor(&fx, &editor, &mut frontend, case_path).await;
+        let disk = std::fs::read_to_string(&target).ok();
+        let drafts = fx.buffers.recover(&fx.workspace_id, &editor).unwrap();
+        Some((attempted, disk, drafts))
+    } else {
+        None
+    };
+    let unrelated = if blocked["dirty"] == true
+        && case_attempt
+            .as_ref()
+            .is_none_or(|(attempted, _, _)| attempted["dirty"] == true)
+    {
+        let path = if case_aliases {
+            "unrelated.txt"
+        } else {
+            case_path
+        };
+        let saved = save_as_from_editor(&fx, &editor, &mut frontend, path).await;
+        Some((saved, std::fs::read_to_string(fx.workspace.join(path)).ok()))
+    } else {
+        None
+    };
+    release.send(()).unwrap();
+    let detail = fx.finished(&run.id).await;
+    let written = std::fs::read_to_string(&target).unwrap();
+    frontend.close().await;
+    fx.shutdown().await;
+
+    assert_eq!(
+        detail.run.output.as_deref(),
+        Some("SYNTHETIC_GATED_WRITE_DONE")
+    );
+    assert_eq!(written, "WRITTEN_BY_DURIO\n", "the real Pi write completed");
+    assert_eq!(
+        blocked["dirty"],
+        true,
+        "Save As retired the only recoverable source while the clean Pi handoff was held: during={disk_while_held:?}, after={written:?}, drafts={}",
+        drafts_while_held.len()
+    );
+    assert!(
+        blocked["saveAsProblem"]
+            .as_str()
+            .unwrap()
+            .contains("正在写入")
+    );
+    assert_eq!(blocked["text"], "USER_SAVE_AS\n");
+    assert_eq!(disk_while_held, None);
+    assert_eq!(drafts_while_held[0].target, file.target);
+    if let Some((attempted, disk, drafts)) = case_attempt {
+        assert_eq!(
+            attempted["dirty"],
+            true,
+            "Save As retired the source through a case alias during the held Pi write: during={disk:?}, after={written:?}, drafts={}",
+            drafts.len()
+        );
+        assert!(
+            attempted["saveAsProblem"]
+                .as_str()
+                .unwrap()
+                .contains("正在写入")
+        );
+        assert_eq!(
+            disk, None,
+            "no empty target is left after a refused Save As"
+        );
+        assert_eq!(drafts[0].target, file.target);
+    }
+    let (unrelated, disk) = unrelated.expect("a distinct target can be saved during the handoff");
+    assert_eq!(unrelated["dirty"], false);
+    assert_eq!(disk.as_deref(), Some("USER_SAVE_AS\n"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_removed_save_as_placeholder_cannot_be_sealed_as_the_first_pi_baseline() {
+    use durio_protocol::app::EditorProbeAnswer;
+
+    let fx = fx().await;
+    let target = fx.workspace.join("durio-marker.txt");
+    let alias = target
+        .parent()
+        .unwrap()
+        .canonicalize()
+        .unwrap()
+        .join("DURIO-MARKER.txt");
+    if !alias.exists() {
+        fx.shutdown().await;
+        return; // 这两个名字在此卷上各有一个独立的目录项。
+    }
+    std::fs::remove_file(&target).unwrap();
+    fx.buffers.bind_editor();
+    let (reached, at_capture) = tokio::sync::oneshot::channel();
+    let (release, proceed) = std::sync::mpsc::channel();
+    let seam = std::sync::Mutex::new(Some((reached, proceed)));
+    assert!(
+        fx.manager
+            .file_baseline_captured
+            .set(Box::new(move |capture| {
+                if let Some((reached, proceed)) = seam.lock().unwrap().take() {
+                    let contains_placeholder = capture
+                        .entries
+                        .iter()
+                        .any(|entry| entry.path == "DURIO-MARKER.txt");
+                    reached.send(contains_placeholder).unwrap();
+                    tokio::task::block_in_place(|| proceed.recv_timeout(Duration::from_secs(10)))
+                        .expect("fixture INVALID: did not release the captured baseline");
+                }
+            }))
+            .is_ok()
+    );
+    let clean = |event| {
+        let BufferGateEvent::Probe { request } = event else {
+            unreachable!()
+        };
+        fx.buffers
+            .answer_probe(
+                &request.id,
+                &request.workspace_id,
+                EditorProbeAnswer::Checked { files: vec![] },
+            )
+            .unwrap();
+    };
+    let run = fx.start("durio-fake:gated-write");
+    clean(actual_probe(&fx, 0).await);
+    let final_probe = actual_probe(&fx, 1).await;
+    // 与另存宿主共用真实的保留和对象检查，只把空文件的两步分开以固定采集窗口。
+    let reservation = fx
+        .buffers
+        .reserve_save_as(alias.display().to_string())
+        .unwrap();
+    let empty = std::fs::File::create_new(&alias).unwrap();
+    let opened = rustix::fs::fstat(&empty).unwrap();
+    clean(final_probe);
+    assert!(
+        tokio::time::timeout(Duration::from_secs(5), at_capture)
+            .await
+            .expect("fixture INVALID: Pi did not capture its first baseline")
+            .unwrap(),
+        "fixture INVALID: the actual first capture must include the empty alias"
+    );
+    assert!(reservation.conflicts_after_create(&opened));
+    std::fs::remove_file(&alias).unwrap();
+    drop(reservation);
+    release.send(()).unwrap();
+    let detail = fx.finished(&run.id).await;
+    let remained_missing = !target.exists();
+    fx.shutdown().await;
+
+    assert!(
+        matches!(&detail.tool_calls[0].state,
+        ToolCallState::NotStarted { detail } if detail.contains("目标在写入准备期间曾被创建")),
+        "the captured placeholder must invalidate the file handoff"
+    );
+    assert!(detail.change_batches[0].baseline.is_none());
+    assert!(remained_missing);
+}
+
+#[tokio::test]
+async fn a_save_during_supervisor_start_is_in_the_first_pi_write_baseline() {
+    use durio_protocol::app::{EditorProbeAnswer, SaveFile, SaveOutcome};
+    use serde_json::json;
+
+    let mut test = LateWrite::at_supervisor_start().await;
+    test.frontend
+        .edit_without_a_draft("USER_SAVED_DURING_START\n")
+        .await;
+    let outgoing = test.frontend.invoke(json!({ "kind": "startSave" })).await;
+    let request: SaveFile =
+        serde_json::from_value(outgoing["outgoing"][0]["request"].clone()).unwrap();
+    let result = test.editor.save(&request).unwrap();
+    assert!(matches!(result, SaveOutcome::Saved { .. }));
+    let saved = test
+        .frontend
+        .invoke(json!({ "kind": "finishSave", "result": result }))
+        .await;
+    assert_eq!(saved["dirty"], false);
+    assert_eq!(test.disk(), "USER_SAVED_DURING_START\n");
+
+    test.supervisor.open();
+    let final_probe = actual_probe(&test.fx, 1).await;
+    assert_eq!(
+        test.frontend
+            .answer_probe(&test.fx.buffers, &final_probe)
+            .await,
+        EditorProbeAnswer::Checked { files: vec![] }
+    );
+    let detail = test.finished().await;
+    let [batch] = detail.change_batches.as_slice() else {
+        panic!("fixture INVALID: expected the first real write batch");
+    };
+    let baseline = test.fx.baseline_file(batch, "durio-marker.txt");
+    let written = test.disk();
+    test.shutdown().await;
+
+    assert_eq!(written, "WRITTEN_BY_DURIO\n", "the real Pi write completed");
+    assert_eq!(
+        baseline
+            .as_deref()
+            .map(std::str::from_utf8)
+            .transpose()
+            .unwrap(),
+        Some("USER_SAVED_DURING_START\n"),
+        "the first baseline must restore the user save accepted before the final clean handoff"
+    );
+}
+
 #[tokio::test]
 async fn an_actual_handoff_commit_failure_neither_seals_nor_sends_the_write() {
-    let mut test = LateWrite::at_capture(false).await;
+    let mut test = LateWrite::before_handoff(false).await;
     let final_probe = actual_probe(&test.fx, 1).await;
     test.fx.store.lock().unwrap().inject_failure_for_test(
         "CREATE TABLE test_handoff_parent (id INTEGER PRIMARY KEY);
@@ -1059,7 +1363,7 @@ async fn an_actual_handoff_commit_failure_neither_seals_nor_sends_the_write() {
 
 #[tokio::test]
 async fn resuming_a_write_paused_at_its_final_probe_rechecks_the_new_edit() {
-    let mut test = LateWrite::at_capture(false).await;
+    let mut test = LateWrite::before_handoff(false).await;
     let final_probe = actual_probe(&test.fx, 1).await;
     let pause = pausing(test.fx.pause(&test.run.id));
     test.fx.until_paused(&test.run.id).await;
