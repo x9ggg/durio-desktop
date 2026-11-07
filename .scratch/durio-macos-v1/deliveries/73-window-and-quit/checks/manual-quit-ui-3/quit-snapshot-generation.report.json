@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-3/baseline/receipt.json",
+    "sha256": "6faef1d3d07f58998aed3a5867ae49d30e657056386c15fe68c80a14237d8c7d"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-3/quit-snapshot-generation/receipt.json",
+    "sha256": "67119645f45f15d6ff4532a54304490a8dbb3ce2ac82708dd546ab7c367c98e5"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-3/source/editorView.ts"
+  ],
+  "failureContains": [
+    "an obsolete Monaco model must not authorize discarding the current buffer during quit"
+  ],
+  "killedBy": [
+    "quit decisions and the final barrier reject snapshots from a replaced Monaco model"
+  ]
+}

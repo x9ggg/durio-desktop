@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-06T22:39:03.222591+00:00",
+  "excluded": ".scratch/durio-macos-v1/deliveries/57-scoped-approvals/record-failure-20261107/fix",
+  "committedArchiveFiles": 1529,
+  "logicalBytes": 864751798,
+  "allPhysicalArchiveBytesVerifiedAgainstGit": true,
+  "protectedFiles": 3879,
+  "protectedAllByteModeLinkUnchanged": true,
+  "dependencyReferences": [],
+  "scope": "only own worktree local non-cone sparse patterns; full product plus all73/WIP/native/raw retained, no target/cache cleanup; original57 evidence remains in Git objects, INT andsource57. No new Rust/full/native.",
+  "beforeFree": 5871759360,
+  "afterFree": 6735208448,
+  "reclaimedObserved": 863449088,
+  "indexClean": true,
+  "HEAD": "802cf389144b91433d8eec9b177773d4ca892be1"
+}

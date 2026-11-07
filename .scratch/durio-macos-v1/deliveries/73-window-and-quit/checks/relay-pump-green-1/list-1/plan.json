@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::pump_join::a_recorded_response_does_not_let_clean_host_shutdown_skip_its_actual_relay_pump_join",
+    "--message-format=json",
+    "--",
+    "--list",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "Actual179 Relay GREEN candidate after validated 78b005ed RED. Same true model/Gateway/Hub/Join testcase, direct unprobed normal Relay response, owned caller cancel and clean-marker controls. Private20067/605, fixedNode/error, jobs2/incremental0/threads1, fresh4GiB/process/handles/injection/source/artifact guards. Actual response/Attempt and cleanup, no synthetic events. Limited scope for registered pumps, no final/force/native/full/commit."
+}

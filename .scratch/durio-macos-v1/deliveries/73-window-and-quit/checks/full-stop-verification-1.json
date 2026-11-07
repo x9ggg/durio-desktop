@@ -1,0 +1,250 @@
+{
+  "at": "2026-11-07T00:58:35.159951+00:00",
+  "receiptCount": 18,
+  "rawCount": 54,
+  "validBusinessRed": 3,
+  "testOracleTimingInvalid": 1,
+  "finalBehaviorPass": 9,
+  "sourceFilesAfter": 174,
+  "sourceDriftAfter": [],
+  "dependencyCodeFiles": 20067,
+  "dependencyCodeDrift": [],
+  "dependencyLinks": 605,
+  "dependencyLinkDrift": [],
+  "ownerShutdownImplementationUnchanged": true,
+  "firstTwoGreenReused": {
+    "group": "full-stop-green-1",
+    "sourceBindingSha256": "d17131ec399759f103025415e717bae8111b8b75582cd443b359d6dcfc8a2569",
+    "sameProduction": true,
+    "sameHelpersAndFirstTwoCasesSha256": "eec85eb365ea6d945cc165d05f26f24b703e991755652b1ea542d6179f87022e",
+    "changedOnlyThirdTest": true,
+    "qualification": "The first two actual PASS are retained on their original candidate1/worker bytes; not reattributed to candidate2. Candidate2 only third case timing changes; common helper/functions/product/runtime remain identical. No duplicate run."
+  },
+  "entries": [
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-run-tool-red-1/behavior-1/receipt.json",
+      "receiptSha256": "3dbef9ad607802ec07a0dc6f7d73ede297e0b3491938286b162d415964a035b4",
+      "verdict": "TEST_FAILED",
+      "classification": "BUSINESS_RED_AFTER_NORMAL_RESOURCE_PROOF",
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::confirming_quit_stops_the_captured_run_and_tool_and_refreshes_work_before_ready": "failed"
+      },
+      "workerSha256": "eb7bcc889f6e439897a5cf48e2b34aafbf066b6630ab08b4b573ce413458620e",
+      "sourceBindingSha256": "81bfddcbc59f24c8b007c4f9261747f991a3e5312ec671917ff4885241a3fadb",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-run-tool-red-1/list-1/receipt.json",
+      "receiptSha256": "c6af73da091da3a90dcfe13c36dbdc6238a5a9865329085d5ee16d095d00db45",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {},
+      "workerSha256": "eb7bcc889f6e439897a5cf48e2b34aafbf066b6630ab08b4b573ce413458620e",
+      "sourceBindingSha256": "81bfddcbc59f24c8b007c4f9261747f991a3e5312ec671917ff4885241a3fadb",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-held-red-1/behavior-1/receipt.json",
+      "receiptSha256": "3279a1865050c066fbbda8627c684724141f4139f09ef4a37747d9b46b531e1e",
+      "verdict": "TEST_FAILED",
+      "classification": "BUSINESS_RED_AFTER_NORMAL_RESOURCE_PROOF",
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::a_stopped_run_cannot_finish_quit_while_its_sent_attempt_is_held_and_the_actual_response_refreshes_work": "failed"
+      },
+      "workerSha256": "eb7bcc889f6e439897a5cf48e2b34aafbf066b6630ab08b4b573ce413458620e",
+      "sourceBindingSha256": "81bfddcbc59f24c8b007c4f9261747f991a3e5312ec671917ff4885241a3fadb",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-held-red-1/list-1/receipt.json",
+      "receiptSha256": "225a005f39c2818caa95eaee0f96d492b4da3b7e0b6a20410d261d71ea81b50a",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {},
+      "workerSha256": "eb7bcc889f6e439897a5cf48e2b34aafbf066b6630ab08b4b573ce413458620e",
+      "sourceBindingSha256": "81bfddcbc59f24c8b007c4f9261747f991a3e5312ec671917ff4885241a3fadb",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-cancel-epoch-red-1/behavior-1/receipt.json",
+      "receiptSha256": "b20e39412d7d2b8da931b39570b9ef64bc5229ccfd5fd0c431860379d16f8254",
+      "verdict": "TEST_FAILED",
+      "classification": "BUSINESS_RED_AFTER_NORMAL_RESOURCE_PROOF",
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch": "failed"
+      },
+      "workerSha256": "eb7bcc889f6e439897a5cf48e2b34aafbf066b6630ab08b4b573ce413458620e",
+      "sourceBindingSha256": "81bfddcbc59f24c8b007c4f9261747f991a3e5312ec671917ff4885241a3fadb",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-cancel-epoch-red-1/list-1/receipt.json",
+      "receiptSha256": "3487fb4f9d97b70340e3201bb74f1114f52371dea3f49ba763281f76aaf59108",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {},
+      "workerSha256": "eb7bcc889f6e439897a5cf48e2b34aafbf066b6630ab08b4b573ce413458620e",
+      "sourceBindingSha256": "81bfddcbc59f24c8b007c4f9261747f991a3e5312ec671917ff4885241a3fadb",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-1/cancel-new-epoch-green/receipt.json",
+      "receiptSha256": "977dd99d23a68ba92fd48f73b3db2655112d360d9c2c7e79b0baca3a30e9b3d3",
+      "verdict": "TEST_FAILED",
+      "classification": "TEST_ORACLE_TIMING_INVALID_NOT_PRODUCT_REGRESSION",
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch": "failed"
+      },
+      "workerSha256": "b18c939140b6118980b1a868af41104e557322e8b4343bf5e07a506f55654be7",
+      "sourceBindingSha256": "d17131ec399759f103025415e717bae8111b8b75582cd443b359d6dcfc8a2569",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-1/captured-run-tool-green/receipt.json",
+      "receiptSha256": "d3a437d3e6c3aa209feba2d353b51fb93b0dba599713d98ddf3ae3f7a8d24743",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::confirming_quit_stops_the_captured_run_and_tool_and_refreshes_work_before_ready": "passed"
+      },
+      "workerSha256": "b18c939140b6118980b1a868af41104e557322e8b4343bf5e07a506f55654be7",
+      "sourceBindingSha256": "d17131ec399759f103025415e717bae8111b8b75582cd443b359d6dcfc8a2569",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-1/held-attempt-green/receipt.json",
+      "receiptSha256": "39cb0f747dc24e6a1429d6bbf94b3d877fd331defbab7a53841d800d38984028",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::a_stopped_run_cannot_finish_quit_while_its_sent_attempt_is_held_and_the_actual_response_refreshes_work": "passed"
+      },
+      "workerSha256": "b18c939140b6118980b1a868af41104e557322e8b4343bf5e07a506f55654be7",
+      "sourceBindingSha256": "d17131ec399759f103025415e717bae8111b8b75582cd443b359d6dcfc8a2569",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-1/list-1/receipt.json",
+      "receiptSha256": "df53f685157cd53c72c5c03d1ec20fb17e8bbb9f2013d360a1716a0764f01bb7",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {},
+      "workerSha256": "b18c939140b6118980b1a868af41104e557322e8b4343bf5e07a506f55654be7",
+      "sourceBindingSha256": "d17131ec399759f103025415e717bae8111b8b75582cd443b359d6dcfc8a2569",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-2/cancel-new-epoch-green/receipt.json",
+      "receiptSha256": "ecaa66c350ace9ac2f3ec93e8217a53744bb884039ca5c3535a2720c57215690",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch": "passed"
+      },
+      "workerSha256": "e9c78b35b9002867817e14483f0cb3d66626b53dffa681cf5bda79aedba97d62",
+      "sourceBindingSha256": "90bfa157831942c8ff7b07a2a3e96c3fb1c8270280e158acb4ec2ea3bf4c5d59",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-2/job-confirm-control/receipt.json",
+      "receiptSha256": "39e148dd5438313ec313c5cf195df0d740e8c97b6fc1f9e00a42865a2013838d",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::confirming_quit_stops_the_actual_retained_job_by_its_captured_instance_before_ready": "passed"
+      },
+      "workerSha256": "e9c78b35b9002867817e14483f0cb3d66626b53dffa681cf5bda79aedba97d62",
+      "sourceBindingSha256": "90bfa157831942c8ff7b07a2a3e96c3fb1c8270280e158acb4ec2ea3bf4c5d59",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-2/list-1/receipt.json",
+      "receiptSha256": "89ea2f5de7db4b5640d0aadb1e79d347f1f07116c8700f27d7eb5799676416b5",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {},
+      "workerSha256": "e9c78b35b9002867817e14483f0cb3d66626b53dffa681cf5bda79aedba97d62",
+      "sourceBindingSha256": "90bfa157831942c8ff7b07a2a3e96c3fb1c8270280e158acb4ec2ea3bf4c5d59",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-2/model-review-control/receipt.json",
+      "receiptSha256": "ebf31212bb75a85cd595cb8318ac1d2796a16808558f37086226b51f3c24f099",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_inflight_model_attempt_without_relabeling_it_as_finished": "passed"
+      },
+      "workerSha256": "e9c78b35b9002867817e14483f0cb3d66626b53dffa681cf5bda79aedba97d62",
+      "sourceBindingSha256": "90bfa157831942c8ff7b07a2a3e96c3fb1c8270280e158acb4ec2ea3bf4c5d59",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-2/released-history-control/receipt.json",
+      "receiptSha256": "902b089a1a2ca78098ba190cafb72de480e6c244542a934c9f1e2dec62903eca",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {
+        "run_manager::tests::recovery::quit::history::an_explicitly_released_pending_history_is_not_promoted_back_to_current_live_quit_work": "passed"
+      },
+      "workerSha256": "e9c78b35b9002867817e14483f0cb3d66626b53dffa681cf5bda79aedba97d62",
+      "sourceBindingSha256": "90bfa157831942c8ff7b07a2a3e96c3fb1c8270280e158acb4ec2ea3bf4c5d59",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-2/run-tool-review-control/receipt.json",
+      "receiptSha256": "70dd60cdaa889ce1fe7260de7c37ea3dfa50352ebb63153004f2c50b0a66d243",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_run_and_dispatched_tool_in_an_unselected_workspace_without_stopping_them": "passed"
+      },
+      "workerSha256": "e9c78b35b9002867817e14483f0cb3d66626b53dffa681cf5bda79aedba97d62",
+      "sourceBindingSha256": "90bfa157831942c8ff7b07a2a3e96c3fb1c8270280e158acb4ec2ea3bf4c5d59",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-2/terminal-cancel-control/receipt.json",
+      "receiptSha256": "3442891728d7ef81de5fae523fc29af22d46d8a7c75a2700849171f71ea2a76f",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {
+        "run_manager::tests::recovery::quit::confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps_the_host_usable": "passed"
+      },
+      "workerSha256": "e9c78b35b9002867817e14483f0cb3d66626b53dffa681cf5bda79aedba97d62",
+      "sourceBindingSha256": "90bfa157831942c8ff7b07a2a3e96c3fb1c8270280e158acb4ec2ea3bf4c5d59",
+      "inputCount": 174,
+      "rawCount": 3
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/full-stop-green-2/unknown-history-control/receipt.json",
+      "receiptSha256": "054348d1c071e1c9b427abf0a6129d9f663cdaac15eaf21ebfba2eceebfd1070",
+      "verdict": "PASS",
+      "classification": "PASS",
+      "tests": {
+        "run_manager::tests::recovery::quit::history::a_quit_review_keeps_an_unreleased_recovered_unknown_tool_visible_as_unresolved": "passed"
+      },
+      "workerSha256": "e9c78b35b9002867817e14483f0cb3d66626b53dffa681cf5bda79aedba97d62",
+      "sourceBindingSha256": "90bfa157831942c8ff7b07a2a3e96c3fb1c8270280e158acb4ec2ea3bf4c5d59",
+      "inputCount": 174,
+      "rawCount": 3
+    }
+  ],
+  "qualification": "Three original exact real-source RED natural101 after normal owned cleanup and captured pid/start absence, not timeouts. Explicit-exec leader identity guard passed. Candidate1 third failed because DB host_stop is persisted with tool end, not synchronously with Run stop; kept as oracle timing invalid, root acknowledged. Candidate2 preserves immediate cancel/new Run/release old continuation before waiting original tool real result before fallback; exit5/None/Collected false/output not weakened. Final 3 causal GREEN plus6 direct controls PASS across exact original bindings. No new product deadlines/history kinds/final/allJoin/full/native/commit proof."
+}

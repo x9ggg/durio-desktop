@@ -1,0 +1,23 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::resources::handshake_join::final_host_shutdown_joins_an_actual_open_supervisor_handshake_before_clearing_its_marker ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::resources::handshake_join::final_host_shutdown_joins_an_actual_open_supervisor_handshake_before_clearing_its_marker stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 59615 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b458-e3df-700d-ba82-f13b93b62d74", pid: 59614, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 59614 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::recovery::quit::resources::handshake_join::final_host_shutdown_joins_an_actual_open_supervisor_handshake_before_clearing_its_marker' (675757046) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/handshake_join.rs:71:5:
+Host must join its actual open supervisor handshake: task=Id(19), pending=None, marker=[]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::resources::handshake_join::final_host_shutdown_joins_an_actual_open_supervisor_handshake_before_clearing_its_marker
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 863 filtered out; finished in 0.84s
+

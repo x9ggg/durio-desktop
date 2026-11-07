@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop",
+  "git": {
+    "head": "a8b290b397b18782eeb06a55cb54f95dcaab6395",
+    "branch": "codex/p1-73-window-quit"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T19:15:07.666Z",
+  "finishedAt": "2026-11-06T19:15:07.803Z",
+  "plan": {
+    "argv": [
+      "env",
+      "CARGO_INCREMENTAL=0",
+      "CARGO_BUILD_JOBS=2",
+      "cargo",
+      "clean",
+      "-p",
+      "durio-protocol"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "crates/protocol",
+      "Cargo.toml",
+      "Cargo.lock"
+    ],
+    "timeoutMs": 30000,
+    "environment": "root-authorized only durio-protocol generated artifacts invalidation after missing lifecycle import; dry scope114files/144.5MiB; all actual files APFS individual copies hash preserved under target/protocol-before-clean-admission-20261107; no external deps/full target clean"
+  },
+  "inputs": {
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/protocol/src/app.rs": "12c8c287188b6381030db8eb42f79709d0a6d299f3c60986faa835bfc68606df",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "f57aa7271bc820dd78137f3e2d8febde1f229f362d866ba8bf48c1f724112668",
+    "crates/protocol/src/lib.rs": "991fdbd702aa78012f43bc7e0da43bdca9952f5cac47bdaab8492258821f6e00",
+    "crates/protocol/src/lifecycle.rs": "de00d615c4ae49e7fcf8181c79a9e4669f581f228af9f2f56d2dc37e92d02d07",
+    "crates/protocol/src/recovery.rs": "2cdc3d7be4a6845ee862909d28aa7ad6a68cf8d8c2142cefc515966242348ef8",
+    "crates/protocol/src/supervisor.rs": "069c0998dd9d3e2c4192fd5946c2a3984e782d35f5413a8735f5ade1f0fd865e",
+    "crates/protocol/src/terminal.rs": "764a96325a0303d465b2012b9b21ecfdea9b0e7cc6c8a61323c1cde9b149a68a",
+    "crates/protocol/src/verification.rs": "b7e3e827addcb1a4c8b61f2ecfc8e74f9454ae27c4414bf8bf8857c50286023d",
+    "crates/protocol/tests/gen_ts.rs": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754"
+  },
+  "inputsAfter": {
+    "Cargo.lock": "f50ae0c02889ca99cd6b113a64e34a66f3631cb4ee6ef666dee92d0c739c63fa",
+    "Cargo.toml": "5676594850d39d97763d1cd1ec8016b687fda494806a24d2e451f96bdd76dcf7",
+    "crates/protocol/Cargo.toml": "147da1a5d7b2f4f526fc38c62cf6e19eaffc318b0955df47b7f5c219b4e5ed6f",
+    "crates/protocol/src/app.rs": "12c8c287188b6381030db8eb42f79709d0a6d299f3c60986faa835bfc68606df",
+    "crates/protocol/src/bin/gen-ts.rs": "3d4972fef7cae8d382a1df2eb0e1b8e23ccf6bc1626b9cec33fb3c454bfd4548",
+    "crates/protocol/src/control.rs": "f57aa7271bc820dd78137f3e2d8febde1f229f362d866ba8bf48c1f724112668",
+    "crates/protocol/src/lib.rs": "991fdbd702aa78012f43bc7e0da43bdca9952f5cac47bdaab8492258821f6e00",
+    "crates/protocol/src/lifecycle.rs": "de00d615c4ae49e7fcf8181c79a9e4669f581f228af9f2f56d2dc37e92d02d07",
+    "crates/protocol/src/recovery.rs": "2cdc3d7be4a6845ee862909d28aa7ad6a68cf8d8c2142cefc515966242348ef8",
+    "crates/protocol/src/supervisor.rs": "069c0998dd9d3e2c4192fd5946c2a3984e782d35f5413a8735f5ade1f0fd865e",
+    "crates/protocol/src/terminal.rs": "764a96325a0303d465b2012b9b21ecfdea9b0e7cc6c8a61323c1cde9b149a68a",
+    "crates/protocol/src/verification.rs": "b7e3e827addcb1a4c8b61f2ecfc8e74f9454ae27c4414bf8bf8857c50286023d",
+    "crates/protocol/tests/gen_ts.rs": "c66d9b30404da4257bcf9e1c0f93434f78e91ec77a2cb754401741b2c9933754"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "174a494852ae436680df975ac8e3f73435942953408c7670e2004d15d9cd3f1d",
+    "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr.txt": "4846fccc127629e77dd6ded55081754897f240075cfb48a6ac121f04296f6753"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_job_exit_does_not_detach_its_pending_service_watch_at_quit",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_job_exit_does_not_detach_its_pending_service_watch_at_quit"
+  ],
+  "timeoutMs": 180000,
+  "environment": "185 actual input test-only consumer RED seams. Actual shell-fail exit3/Collected and Tool result before reply, actual retained Job confirmed end and Watch before remove check. Old production drops both handles. cfg retains same real task for cleanup only, true task ID/Join Pending from actual Future poll. Panic/release/actualJoin/normal Host/PIDstart audit before business. No timing business oracle, no product waiting added."
+}

@@ -1,0 +1,23 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 31773 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b2f9-7567-71c7-8293-66753be0775b", pid: 31771, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 32349 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 31771 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed' (626738840) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs:475:5:
+an uncanceled confirmation must await its actual stop results before reporting Ready: Ok(QuitView { revision: 2, id: Some("01a1b2f9-77a3-708d-bb43-03dca5e7a3f3"), phase: Stopping, resources: [QuitResource { kind: Terminal, id: "01a1b2f9-7788-75ee-b549-49e84c57ab0c", label: "终端：printf 'READY\\n'; if read -r -t 10 line && [ \"$line\" = go ]; then exit 7; else exit 91; fi", workspace_root: Some("/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpIQqkSF"), state: Active, detail: "仍在运行，确认退出后会请求停止" }], problems: [] }), TerminalInstanceView { instance_id: "01a1b2f9-7788-75ee-b549-49e84c57ab0c", seq: 1, state: Running, started_at: 1794004055952, leader: Some(32376), stop_requested_at: Some(1794004055971), stop_reason: Some("用户确认退出，请求停止实例"), ended_at: None, collection: None, user_release: None, access: [], restart_pending: false, owner: User }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 831 filtered out; finished in 0.84s
+

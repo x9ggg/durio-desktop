@@ -1,0 +1,60 @@
+--- current172/apps/desktop/src-tauri/src/host.rs
++++ fixture173/apps/desktop/src-tauri/src/host.rs
+@@ -110,6 +110,13 @@
+     pub gateway: Mutex<Option<Gateway>>,
+     /// 最终关闭幂等：并发或重复退出共享同一批真实结果，不能在 Gateway 已取走后误报干净。
+     shutdown_result: tokio::sync::Mutex<Option<ShutdownReport>>,
++    #[cfg(test)]
++    shutdown_after_take: Mutex<
++        Option<(
++            tokio::sync::oneshot::Sender<()>,
++            tokio::sync::oneshot::Receiver<()>,
++        )>,
++    >,
+     #[cfg(test)]
+     quit_after_stop: Mutex<
+         Option<(
+@@ -317,6 +324,8 @@
+             gateway: Mutex::new(Some(gateway)),
+             shutdown_result: tokio::sync::Mutex::new(None),
+             #[cfg(test)]
++            shutdown_after_take: Mutex::new(None),
++            #[cfg(test)]
+             quit_after_stop: Mutex::new(None),
+         })))
+     }
+@@ -512,6 +521,19 @@
+         Ok(resources)
+     }
+ 
++    #[cfg(test)]
++    pub(crate) fn hold_shutdown_after_take_for_test(
++        &self,
++    ) -> (
++        tokio::sync::oneshot::Receiver<()>,
++        tokio::sync::oneshot::Sender<()>,
++    ) {
++        let (entered, observed) = tokio::sync::oneshot::channel();
++        let (release, blocked) = tokio::sync::oneshot::channel();
++        *crate::shared::unpoisoned(&self.shutdown_after_take) = Some((entered, blocked));
++        (observed, release)
++    }
++
+     /// 应用退出：收束 Gateway，关闭执行监督器的控制 socket。
+     pub(crate) async fn shutdown(&self) -> ShutdownReport {
+         let mut completed = self.shutdown_result.lock().await;
+@@ -520,6 +542,14 @@
+         }
+         let mut report = ShutdownReport::default();
+         let gateway = self.gateway.lock().ok().and_then(|mut g| g.take());
++        #[cfg(test)]
++        {
++            let seam = crate::shared::unpoisoned(&self.shutdown_after_take).take();
++            if let Some((entered, release)) = seam {
++                let _ = entered.send(());
++                let _ = release.await;
++            }
++        }
+         if let Some(gateway) = gateway {
+             report.gateway = gateway.shutdown().await;
+         }

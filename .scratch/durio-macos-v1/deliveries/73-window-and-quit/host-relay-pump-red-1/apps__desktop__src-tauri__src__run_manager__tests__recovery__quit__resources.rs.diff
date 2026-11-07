@@ -1,0 +1,10 @@
+--- 177/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
++++ 179/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
+@@ -3,6 +3,7 @@
+ use durio_protocol::lifecycle::{QuitResourceKind, QuitResourceState};
+ 
+ mod full_stop;
++mod pump_join;
+ 
+ struct ResourcesFx {
+     host: Box<Host>,

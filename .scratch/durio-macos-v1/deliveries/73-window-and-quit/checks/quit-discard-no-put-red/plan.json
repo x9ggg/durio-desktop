@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=an explicit quit discard does not require",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src"
+  ],
+  "expectedTests": [
+    "an explicit quit discard does not require writing the discarded content as a new draft"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; fixed Node 26.13.0; real editor controller; synthetic unnecessary put failure after an explicit discard"
+}

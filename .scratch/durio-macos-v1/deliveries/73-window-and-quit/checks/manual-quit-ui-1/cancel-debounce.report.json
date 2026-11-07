@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/baseline/receipt.json",
+    "sha256": "d2f18ff63694f5ee2deeb743f550d31e37bfb052a8e386f9145ee7e398c3dbbf"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/cancel-debounce/receipt.json",
+    "sha256": "006a44146f99e32ca04d189879ed0e6f19c2dbb7edf9ac0bdc921c3cc20e414c"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/source/draftDelay.ts"
+  ],
+  "failureContains": [
+    "a late debounce must not resurrect explicitly discarded content"
+  ],
+  "killedBy": []
+}

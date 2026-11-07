@@ -1,0 +1,73 @@
+--- /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/host-shutdown-owner-green-1/source/apps/desktop/src-tauri/src/host.rs	2026-11-07 08:37:01
++++ /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri/src/host.rs	2026-11-07 08:45:32
+@@ -121,6 +121,13 @@
+     quit_after_stop: Mutex<
+         Option<(
+             tokio::sync::oneshot::Sender<()>,
++            tokio::sync::oneshot::Receiver<()>,
++        )>,
++    >,
++    #[cfg(test)]
++    quit_after_refresh: Mutex<
++        Option<(
++            tokio::sync::oneshot::Sender<Vec<durio_protocol::lifecycle::QuitResource>>,
+             tokio::sync::oneshot::Receiver<()>,
+         )>,
+     >,
+@@ -335,6 +342,8 @@
+             shutdown_after_take: Mutex::new(None),
+             #[cfg(test)]
+             quit_after_stop: Mutex::new(None),
++            #[cfg(test)]
++            quit_after_refresh: Mutex::new(None),
+         })))
+     }
+ }
+@@ -420,6 +429,8 @@
+                     vec![problem],
+                 ));
+             }
++            #[cfg(test)]
++            self.observe_quit_refresh_for_test(&targets).await;
+             if targets.all_ended() || tokio::time::Instant::now() >= deadline {
+                 return Ok(self
+                     .lifecycle
+@@ -479,9 +490,38 @@
+         let (entered, observed) = tokio::sync::oneshot::channel();
+         let (release, blocked) = tokio::sync::oneshot::channel();
+         *crate::shared::unpoisoned(&self.quit_after_stop) = Some((entered, blocked));
++        (observed, release)
++    }
++
++    #[cfg(test)]
++    pub(crate) fn hold_quit_after_refresh_for_test(
++        &self,
++    ) -> (
++        tokio::sync::oneshot::Receiver<Vec<durio_protocol::lifecycle::QuitResource>>,
++        tokio::sync::oneshot::Sender<()>,
++    ) {
++        let (entered, observed) = tokio::sync::oneshot::channel();
++        let (release, blocked) = tokio::sync::oneshot::channel();
++        *crate::shared::unpoisoned(&self.quit_after_refresh) = Some((entered, blocked));
+         (observed, release)
+     }
+ 
++    #[cfg(test)]
++    async fn observe_quit_refresh_for_test(&self, targets: &quit::Targets) {
++        let seam = crate::shared::unpoisoned(&self.quit_after_refresh).take();
++        if let Some((entered, release)) = seam {
++            let mut actual = targets.work.clone();
++            actual.extend(
++                targets
++                    .terminals
++                    .iter()
++                    .map(|target| target.resource.clone()),
++            );
++            let _ = entered.send(actual);
++            let _ = release.await;
++        }
++    }
++
+     pub(crate) fn cancel_quit(
+         &self,
+         id: &str,

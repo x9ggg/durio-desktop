@@ -1,0 +1,15 @@
+{
+  "at": 1794033490.799399,
+  "exitMarker": "",
+  "nativeCountersBytes": 308712,
+  "nativeCountersSha256": "986a01ad898560481f74b3d5b1f80535071dabb061f578e1059b9b42cdd683f8",
+  "ownChildrenImagesAfter": {
+    "21863": null
+  },
+  "ownChildrenObserved": {
+    "21863": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-source-coverage-1/apps/desktop/sidecars/node/bin/node"
+  },
+  "pid": 20258,
+  "signals": [],
+  "status": 0
+}

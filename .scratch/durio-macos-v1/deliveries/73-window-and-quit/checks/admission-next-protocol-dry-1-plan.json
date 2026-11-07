@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "cargo",
+    "clean",
+    "-p",
+    "durio-protocol",
+    "--dry-run",
+    "--verbose"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates/protocol",
+    "apps/desktop/src-tauri/src/lifecycle.rs"
+  ],
+  "timeoutMs": 30000,
+  "environment": "read-only Cargo dry-run for exactly protocol local package; existing selected cached dep-info omits actual new lifecycle source; no actual clean/dependency deletion/build/App"
+}

@@ -1,0 +1,11 @@
+--- before/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/history/unresolved.rs
++++ apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/history/unresolved.rs
+@@ -2,6 +2,8 @@
+ use super::*;
+ use durio_protocol::app::{AttemptState, AttemptUsage, RequestRecord, ResponseRecord};
+ use durio_protocol::terminal::{TerminalInstanceView, TerminalState};
++
++mod marker;
+ 
+ fn actual_instance(host: &Host) -> TerminalInstanceView {
+     host.runs

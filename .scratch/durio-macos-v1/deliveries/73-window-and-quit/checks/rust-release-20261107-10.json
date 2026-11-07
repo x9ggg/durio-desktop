@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-07T00:11:17.197468+00:00",
+  "rustOrTargetExecutors": [],
+  "targetHandlesExit": 1,
+  "targetHandles": "",
+  "targetHandlesStderr": "",
+  "availableBytes": 10464071680,
+  "sourceFiles": 173,
+  "sourceBindingSha256": "c9a4f4bd1fd3bf1cb1ff12a833a6e12a1c8cfc9b9fb1bca88036eb1d9aa59acf",
+  "sourceChanges": [],
+  "dependencyCodeFiles": 20067,
+  "dependencyChanges": [],
+  "dependencyLinks": 605,
+  "linkChanges": [],
+  "verification": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-verification-1.json",
+  "qualification": "73 releases unique Rust lease after approved Job/history plus requested Job confirm-control causal group; no queued owner/full/native/commit. Further work static only until a new lease."
+}

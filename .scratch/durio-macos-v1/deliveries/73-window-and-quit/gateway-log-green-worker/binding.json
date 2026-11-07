@@ -1,0 +1,14 @@
+{
+  "original": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+  "preserved": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/gateway-log-green-worker/durio_desktop-3dc79e5bfb07947a",
+  "sha256": "a90edd677ed6af3e9756c1d5f3a93033cd9748eeb73e23ef3b5fdc93d837a9f1",
+  "bytes": 69510432,
+  "greenReceiptSha256": "33f51e301b93c2a8f7ca31623e1095773597a1af07fdbf704b2220b982ff8310",
+  "controls": [
+    "checks/gateway-log-control-1/receipt.json",
+    "checks/gateway-log-control-2/receipt.json",
+    "checks/gateway-log-control-3/receipt.json",
+    "checks/gateway-log-control-4/receipt.json"
+  ],
+  "scope": "current product worker only; native73 guard/app/supervisor fixed copies remain separate"
+}

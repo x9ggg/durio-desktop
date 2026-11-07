@@ -1,0 +1,22 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::a_gateway_log_failure_keeps_exit_unconfirmed ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::a_gateway_log_failure_keeps_exit_unconfirmed stdout ----
+[durio] 无法打开子进程日志 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpftbbCn/logs/gateway.log：Is a directory (os error 21)
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 73700 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 73702 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::quit::a_gateway_log_failure_keeps_exit_unconfirmed' (576373063) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs:13:5:
+a real child log write failure must not be hidden behind a clean exit
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::a_gateway_log_failure_keeps_exit_unconfirmed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 813 filtered out; finished in 0.87s
+

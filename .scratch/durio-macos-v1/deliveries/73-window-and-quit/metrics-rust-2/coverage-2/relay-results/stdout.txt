@@ -1,0 +1,31 @@
+
+running 26 tests
+test relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request ... ok
+test relay::tests::a_credential_that_cannot_be_read_at_send_time_is_not_replaced_and_nothing_is_sent ... ok
+test relay::tests::a_crlf_stream_split_across_chunks_yields_whole_events ... ok
+test relay::tests::a_failure_after_the_connection_opened_is_never_resent ... ok
+test relay::tests::a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded ... ok
+test relay::tests::a_relayed_request_reaches_an_https_upstream_and_streams_back_completed ... ok
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test relay::tests::a_rotated_credential_is_used_by_the_next_send_of_the_same_run ... ok
+test relay::tests::a_service_disabled_revoked_or_deleted_after_the_run_opened_refuses_its_next_send ... ok
+test relay::tests::a_stop_a_disable_or_a_lost_credential_between_attempts_ends_the_retries ... ok
+test relay::tests::a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed ... ok
+test relay::tests::a_tool_call_proposed_by_a_response_that_could_not_be_saved_is_not_registered ... ok
+test relay::tests::a_wrong_or_missing_token_is_refused_without_reaching_the_upstream ... ok
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... ok
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+test relay::tests::retries_share_one_limit_and_one_deadline ... ok
+test relay::tests::routes_only_accept_a_run_scoped_v1_path ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test relay::tests::sse_blocks_keep_event_names_and_multi_line_data ... ok
+test relay::tests::the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks ... ok
+test relay::tests::the_wait_before_a_retry_keeps_to_the_jitter_the_count_and_the_deadline ... ok
+test relay::tests::upstream_faults_are_recorded_as_what_actually_happened ... ok
+test relay::tests::usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 845 filtered out; finished in 4.08s
+

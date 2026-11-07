@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::history::an_explicitly_released_pending_history_is_not_promoted_back_to_current_live_quit_work",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::history::an_explicitly_released_pending_history_is_not_promoted_back_to_current_live_quit_work"
+  ],
+  "timeoutMs": 180000,
+  "environment": "Static proposed next source, not applied/executed. Normal platform/fixedNode/error/jobs2/incremental0/threads1; actual Host own TempDirs/data/cache/account-home/Keychains/ProtectedDirs, same own toolchain consumer inspect/register/self_check, no real default data/Keychain/models/signing/TCC. Job uses actual Pi/FakeUpstream kept-dev-server, real answer_approval(save=false), user keep_service, actual source normal completion, no SQL approval override; finite20s actual Perl service, postcancel HTTP200 then own stop-serving exit0/Collected(nonforced)/no stop intent; alarm91 or resource wait fails fixture validation. History uses existing72 left_running(None) source and real reopen; no historical child started, actual applicable user fact independent from Pending OS record; normal current Gateway/supervisor cleanup and live-captured identity absence, no backstop/helper override/PID signals. Assertions after normal current cleanup, exact old source-qualified controls reused only if unchanged. Combined actual173 fixture source: preserves old strict resource cases and existing resources module, adds history module plus caller-cancel proposal2 diagnostic-only receiver oracle. Static application only; execution requires root Rust lease; minimum next group is Job/history 2RED+1control, owner RED separately queued unless explicitly included. Actual RED/control completed before minimum correction: private per-quit captured Targets binds Job UI identity to unchanged underlying instance IDs for generic stop/wait; needed ToolCall Pending shown Unresolved only without applicable independent user_release; same tests and normal owned proof, no owner/final/complete-stop/Join/full/native claim."
+}

@@ -1,0 +1,5 @@
+# 收紧cancel后实际结果（preparation1原件不变）
+
+本目录仅在preparation1的两真实入口上收紧业务断言：run/tool必须在明确go后取得实际Exited(0)、Collected(forced=false)，最终Run.stop_request和ToolCall.host_stop/stop_requested均无停止事实；model-held须对应真实Attempt Completed/http200/ended/response记录且无错误，实际Run Completed并返回既有SYNTHETIC_HELD_MODEL_REPLY，最终无停止事实。所有这些断言仍在正常Host/OwnedChild收束及pid+started审计之后；不以非91或非InFlight替代正常完成。
+
+来源/数据/账户home/Keychains/工具链/self_check/模型合成授权及有限退出流程不变。source-before保存802上的170实际WIP输入，新增模块应用后应为171；生产review投影未修。父模块声明及资源测试原始提案和binding均保留在preparation1。

@@ -1,0 +1,22 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::a_supervisor_log_failure_is_returned_from_the_actual_child_completion_chain ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::a_supervisor_log_failure_is_returned_from_the_actual_child_completion_chain stdout ----
+[durio] 无法打开子进程日志 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpav8JrR/logs/supervisor.log：Is a directory (os error 21)
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 81142 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 81143 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::quit::a_supervisor_log_failure_is_returned_from_the_actual_child_completion_chain' (591235690) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs:60:5:
+the real supervisor log open failure must reach the host exit result: ShutdownReport { gateway: GatewayShutdown { outcomes: [GatewayExit { pid: 81143, collection: OnTerminate, log: Ok(()) }], problems: [] }, problems: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::a_supervisor_log_failure_is_returned_from_the_actual_child_completion_chain
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 823 filtered out; finished in 10.75s
+

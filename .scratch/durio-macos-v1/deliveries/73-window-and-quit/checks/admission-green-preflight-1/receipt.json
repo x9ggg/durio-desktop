@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-06T21:08:35.181127+00:00",
+  "head": "017b0a5b1eb6da79bf5c81d1f42c77198632d477",
+  "availableBytes": 3953164288,
+  "availableGiB": 3.681671142578125,
+  "sourceFiles": 169,
+  "sourceMismatch": [],
+  "dependencyCodeFiles": 20067,
+  "dependencyChanges": [],
+  "dependencyLinks": 605,
+  "linkChanges": [],
+  "rustOrTargetExecutors": [],
+  "targetHandlesExit": 1,
+  "targetHandles": "",
+  "targetHandleStderr": "",
+  "injectionKeysPresent": [],
+  "fixedNodeSha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4"
+}

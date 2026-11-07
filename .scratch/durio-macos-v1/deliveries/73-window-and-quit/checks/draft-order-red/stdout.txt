@@ -1,0 +1,37 @@
+TAP version 13
+# Subtest: a draft already being written cannot return after the buffer has been saved
+not ok 1 - a draft already being written cannot return after the buffer has been saved
+  ---
+  duration_ms: 3.828125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/bufferView.test.ts:370:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the earlier draft must be deleted after its write completes
+    + actual - expected
+    
+    + []
+    - [
+    -   '/ws/a.ts'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '/ws/a.ts'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/bufferView.test.ts:383:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 128.723459

@@ -1,0 +1,13 @@
+        Warn --no-sign flag detected: Signing will be skipped.
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-source-green-2/crates/protocol)
+   Compiling durio-desktop-native73 v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-source-green-2/apps/desktop/src-tauri)
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-source-green-2/crates/platform)
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-source-green-2/crates/supervisor)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.82s
+       Built application at: /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/durio-desktop-native73
+    Bundling Durio73Green.app (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/bundle/macos/Durio73Green.app)
+        Warn Skipping signing due to --no-sign flag.
+    Finished 1 bundle at:
+        /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/bundle/macos/Durio73Green.app (72.18 MiB)
+

@@ -1,0 +1,48 @@
+{
+  "reason": [
+    "selected old actual worker lacks new exact Host test"
+  ],
+  "dryDeleteScope": [
+    "target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a"
+  ],
+  "saved": {
+    "target/debug/deps/durio_desktop-3dc79e5bfb07947a.d": {
+      "saved": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/first-stop-preserved-20261107-1/debug/deps/durio_desktop-3dc79e5bfb07947a.d",
+      "sha256": "b00f47ee9d814695103a4ddd0d8d971cb7cf3914d632353b0e7a22e54184f61c",
+      "bytes": 18747,
+      "mode": 420
+    },
+    "target/debug/deps/durio_desktop-3dc79e5bfb07947a": {
+      "saved": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/first-stop-preserved-20261107-1/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "sha256": "af5372a4e56b6eb74c03d2f34bbff622ce472c4d74bcbf7901d690924ebc7356",
+      "bytes": 71277776,
+      "mode": 493
+    },
+    "target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop": {
+      "saved": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/first-stop-preserved-20261107-1/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop",
+      "sha256": "78d8e0a157636d6401dcac6092372aa028da3bd9bd5ca90751ee3072d0f07037",
+      "bytes": 3835,
+      "mode": 420
+    },
+    "target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop": {
+      "saved": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/first-stop-preserved-20261107-1/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop",
+      "sha256": "6d1cbe77f382a24a7a2bb625a8536d423977c18896566eee83bbfbe78cc015ab",
+      "bytes": 16,
+      "mode": 420
+    },
+    "target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp": {
+      "saved": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/first-stop-preserved-20261107-1/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp",
+      "sha256": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+      "bytes": 48,
+      "mode": 420
+    },
+    "target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json": {
+      "saved": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/first-stop-preserved-20261107-1/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json",
+      "sha256": "78a831fe973923733c55a1e548a844e4faf76e5a897f73b664ce9087ee830c4b",
+      "bytes": 2033,
+      "mode": 420
+    }
+  },
+  "packageClean": false,
+  "deleteExecutableOrLibraryOrExternalDependency": false
+}

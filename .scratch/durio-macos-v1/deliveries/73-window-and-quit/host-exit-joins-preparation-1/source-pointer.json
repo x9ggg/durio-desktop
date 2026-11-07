@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-07T04:10:08.206553+00:00",
+  "HEAD": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+  "bindingSha256": "ce8decfb29f3879b0cf90dfe27367e7fc32d94ea3b904725611b6f30efac1e3f",
+  "sourceFiles": 180,
+  "sourceSha256": {
+    "apps/desktop/src-tauri/src/terminal.rs": "72c7c2aad0ca1e8ae2bc13f6c008f794a054421c93622705f9860f8cbcffd51a",
+    "apps/desktop/src-tauri/src/run_manager.rs": "482d35083227b52025d20be1d91a05d9d35b70cd105393ca658aff7678ba7826",
+    "apps/desktop/src-tauri/src/host.rs": "c4cf9bed28f0f3b5947517b12c7b0d63b805bf49dce7c30487c5187f9b5a50a5",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs": "42e6347555aa1382ed25ffe3eb60a1978479e038f47f801e84a7bb1531d127c8",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs": "acb11c4929219eb7fd1b0866c3180cc89f472b3813945264a5209acd2bb6bccf",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/pump_join.rs": "97156a6dfabbea86e4beda0bb3325fd52e4f6c5310081efb8155c4b45ec90b1c",
+    "apps/desktop/src-tauri/src/test_support.rs": "8ef37d69f325f7e85a5e52e61d308d55c2fcb7c2cf1140f9c922ca6fe4895f09"
+  },
+  "caseSha256": "9fd58303b7bc7d8302781c2bbc5186a2c6e616ade6c41e92eb11c469dcb48f0c",
+  "notesSha256": "325ee87828ac49e6698f2f2ca9d3ffe79ab59fb9a3833e5cf3f01dfc6f850aba",
+  "qualification": "Static two actual Join case drafts and source facts. No production or permanent test applied. No compile or runtime result."
+}

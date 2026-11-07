@@ -1,0 +1,18 @@
+
+running 13 tests
+test host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host ... ok
+test host::tests::a_launch_uses_the_saved_settings_with_their_credential_from_the_keychain_seam ... ok
+test host::tests::a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart ... ok
+test host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild ... ok
+test host::tests::a_ready_launch_registers_its_startup_report_and_the_host ... ok
+test host::tests::a_service_change_through_the_host_returns_the_settings_it_left ... ok
+test host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why ... ok
+test host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart ... ok
+test host::tests::the_host_checks_isolation_once_at_startup_through_its_supervisor ... ok
+test host::tests::the_host_workbench_refuses_its_own_data_area_and_the_account_home ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 858 filtered out; finished in 2.81s
+

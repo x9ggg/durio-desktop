@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-07T05:03:10.107531+00:00",
+  "files": {
+    "apps/desktop/src/quitController.ts": "501c4c4e4319be115b284d3144e418c4bc874ac0d211f57f8c743bf1148d4311",
+    "apps/desktop/src/monacoBinding.ts": "0cf883f8254533d318ac134e9031273786adfc3c4a6abf5779565ec75d842018",
+    "apps/desktop/src/monacoBinding.test.ts": "95cdfacf426d094e16fa7d6e6df9cc6e70ff90f29e6deaccc661b252eaa97b43",
+    "apps/desktop/src/fixtures/monaco.fixture.ts": "6e3861e50bbd6aa7d7ef32f77c281e9653c443a764a6c3075fa83aa393599dd3",
+    "apps/desktop/src/editorView.ts": "63e6adcd91f2192f061658ca92048b209d49b902ee68b8a3a70dda55503e721f"
+  },
+  "fixedNodeSha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4"
+}

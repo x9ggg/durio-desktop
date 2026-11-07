@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::relay_parent::a_recorded_response_and_stopped_provider_do_not_detach_the_actual_exchange_from_host_shutdown",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::resources::relay_parent::a_recorded_response_and_stopped_provider_do_not_detach_the_actual_exchange_from_host_shutdown"
+  ],
+  "timeoutMs": 180000,
+  "environment": "184 real sources. Actual same exchange held at response return after real pump response Completed200 record, Provider stopped by existing quit confirm. Actual Host shutdown vs same Join Pending, real local Relay listening port after reply. Panic captured/release/actualJoin/normal Host Child identity before business. cfg wrapper only retains original actual exchange task and delivers its real Response via oneshot. Production ownership/wait unchanged. No fabricated API/events/timing RED."
+}

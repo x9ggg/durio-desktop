@@ -1,0 +1,10 @@
+--- before/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
++++ apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
+@@ -4,6 +4,7 @@
+ 
+ mod full_stop;
+ mod pump_join;
++mod task_joins;
+ 
+ struct ResourcesFx {
+     host: Box<Host>,

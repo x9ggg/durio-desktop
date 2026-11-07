@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::resources::record_failure::a_real_quit_capture_read_failure_stays_pending_and_can_return_to_the_live_host",
+  "phase": "red",
+  "verdict": "TEST_FAILED",
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "c7f7010a8001f86d412b147d9411b2173365ea8ee0f94f2dbc7c2d845f32aee9",
+  "sourceFiles": 192,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

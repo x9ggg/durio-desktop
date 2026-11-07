@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/baseline/receipt.json",
+    "sha256": "d2f18ff63694f5ee2deeb743f550d31e37bfb052a8e386f9145ee7e398c3dbbf"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/cancel-old-action-token/receipt.json",
+    "sha256": "64c86edc6aa578facd50686931ce598ab765a407790e438365ca1e5dbae80207"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/source/quitController.ts"
+  ],
+  "failureContains": [
+    "a pending cancellation invalidates the earlier confirm before its acknowledgement"
+  ],
+  "killedBy": []
+}

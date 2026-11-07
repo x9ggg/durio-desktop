@@ -1,0 +1,9 @@
+{
+  "at": "2026-11-07T05:19:12.494837+00:00",
+  "lastActualBehaviorBase": "3d5d68c793348be61e9bd910cefc8ee0c0b29d4e4378561946cd79f948b30ab6",
+  "tests": {
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/final_commit.rs": "0b4121cecf741cbccb71240fde76e7d801071c4cbfa3a5018efb9d9d43a81a97",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/force_held.rs": "3cb23a9e340d06ac7d35c2f0360ffce31a0622b2ecab4f58be81c6246d5a906a"
+  },
+  "qualification": "Cases authored before Host finish/force APIs. Existing-entry actual availability/record/marker RED already retained. New gate APIs absent on this source, no honest old business RED for these four new entries. Do not run a knowingly absent API as evidence or create an incorrect production baseline. First runnable integrated candidate will execute the cases."
+}

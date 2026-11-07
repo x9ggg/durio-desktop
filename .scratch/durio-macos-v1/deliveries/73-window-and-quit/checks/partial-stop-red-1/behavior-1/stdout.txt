@@ -1,0 +1,24 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::resources::full_stop::partial_failure::a_failed_run_stop_record_preserves_the_actual_stop_and_still_attempts_the_independent_terminal ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::resources::full_stop::partial_failure::a_failed_run_stop_record_preserves_the_actual_stop_and_still_attempts_the_independent_terminal stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1b3ca-142e-724c-a31c-06d5813e5d65", pid: 37274, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 37275 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 38549 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 38592 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 37274 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::quit::resources::full_stop::partial_failure::a_failed_run_stop_record_preserves_the_actual_stop_and_still_attempts_the_independent_terminal' (655846326) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/full_stop/partial_failure.rs:142:5:
+the first Run record error cannot skip this independent captured Terminal: TerminalInstanceView { instance_id: "01a1b3ca-18ea-7152-a036-e1050b5998d3", seq: 1, state: Running, started_at: 1794017728756, leader: Some(38615), stop_requested_at: None, stop_reason: None, ended_at: None, collection: None, user_release: None, access: [], restart_pending: false, owner: User }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::resources::full_stop::partial_failure::a_failed_run_stop_record_preserves_the_actual_stop_and_still_attempts_the_independent_terminal
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 853 filtered out; finished in 1.57s
+

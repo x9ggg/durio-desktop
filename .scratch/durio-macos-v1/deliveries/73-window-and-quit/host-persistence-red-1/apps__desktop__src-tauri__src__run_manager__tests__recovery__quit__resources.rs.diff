@@ -1,0 +1,44 @@
+--- before/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
++++ apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
+@@ -138,7 +138,7 @@
+         .await
+     }
+ 
+-    async fn shutdown(mut self) {
++    async fn cleanup(mut self) -> crate::host::ShutdownReport {
+         let gateway_pid = self.owned[1].pid;
+         let report = self.host.shutdown().await;
+         let upstream = self.upstream.shutdown().await;
+@@ -157,8 +157,8 @@
+             "owned synthetic upstream normal kill/wait: {upstream:?}"
+         );
+         assert!(
+-            report.problems.is_empty(),
+-            "normal Host resource cleanup failed: {report:?}"
++            report.gateway.problems().is_empty() && report.supervisors.problems().is_empty(),
++            "actual physical Host resource cleanup failed: {report:?}"
+         );
+         assert!(
+             report
+@@ -171,6 +171,15 @@
+         assert!(
+             remaining.is_empty(),
+             "actual pid+started identities remain after normal cleanup: {remaining:?}"
++        );
++        report
++    }
++
++    async fn shutdown(self) {
++        let report = self.cleanup().await;
++        assert!(
++            report.problems.is_empty(),
++            "normal Host resource cleanup failed: {report:?}"
+         );
+     }
+ }
+@@ -724,4 +733,5 @@
+ mod availability;
+ mod consumer_joins;
+ mod handshake_join;
++mod record_failure;
+ mod relay_parent;

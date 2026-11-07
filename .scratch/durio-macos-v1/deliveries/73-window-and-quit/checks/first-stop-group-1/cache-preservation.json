@@ -1,0 +1,88 @@
+{
+  "at": "2026-11-06T22:24:59.533462+00:00",
+  "reason": "selected normal desktop/protocol dep-info comes from57 source without73 lifecycle; exact two local fingerprint directories invalidated after verified byte/mode backups; executable, .d, protocol rlib/rmeta also physically preserved. Libraries and original executable remain, no clean/external dependencies/platform touched.",
+  "files": {
+    "target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop": {
+      "sha256": "11d03246feae2846b1a028075388d68263f9a4e74f0031d568f1637ceda9180a",
+      "bytes": 3669,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/dep-test-bin-durio-desktop"
+    },
+    "target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop": {
+      "sha256": "6f9847ffc2d161bf1f0a7d655d27c3c609dc9d196974cade4a1893659d65ef4d",
+      "bytes": 16,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop"
+    },
+    "target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp": {
+      "sha256": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+      "bytes": 48,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/invoked.timestamp"
+    },
+    "target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json": {
+      "sha256": "1c99da792f195dda60b6e0d04fe53b67cb77f3e249e4c0cb378dfb64bf065014",
+      "bytes": 2035,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a/test-bin-durio-desktop.json"
+    },
+    "target/debug/.fingerprint/durio-protocol-b8346d533442dfe0/lib-durio_protocol": {
+      "sha256": "928f787b9a351ce36a5c0975fbbf03a32cd3535d7963d93113e12cf4d36374af",
+      "bytes": 16,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/.fingerprint/durio-protocol-b8346d533442dfe0/lib-durio_protocol"
+    },
+    "target/debug/.fingerprint/durio-protocol-b8346d533442dfe0/lib-durio_protocol.json": {
+      "sha256": "73919248078315293d81486963ad060bf22206e1fdaf6e3a7a44f0741d9a943b",
+      "bytes": 534,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/.fingerprint/durio-protocol-b8346d533442dfe0/lib-durio_protocol.json"
+    },
+    "target/debug/.fingerprint/durio-protocol-b8346d533442dfe0/dep-lib-durio_protocol": {
+      "sha256": "58447ce9178e2e49a878805fde7a38f480b71472848054644764b04fef811e35",
+      "bytes": 156,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/.fingerprint/durio-protocol-b8346d533442dfe0/dep-lib-durio_protocol"
+    },
+    "target/debug/.fingerprint/durio-protocol-b8346d533442dfe0/invoked.timestamp": {
+      "sha256": "5a109e6643e8d3e88642e3f35e85d2a83e639d07523aa6e99166c48178e965c3",
+      "bytes": 48,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/.fingerprint/durio-protocol-b8346d533442dfe0/invoked.timestamp"
+    },
+    "target/debug/deps/durio_desktop-3dc79e5bfb07947a.d": {
+      "sha256": "63801c56c84918983ac377673452ce295c33f5f9b7be8e0c4dd9504874778cba",
+      "bytes": 17929,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/deps/durio_desktop-3dc79e5bfb07947a.d"
+    },
+    "target/debug/deps/durio_protocol-b8346d533442dfe0.d": {
+      "sha256": "932773ec0b017f34e21e63de92881f52d21425d16c014a8a98ae159098fc799a",
+      "bytes": 1274,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/deps/durio_protocol-b8346d533442dfe0.d"
+    },
+    "target/debug/deps/durio_desktop-3dc79e5bfb07947a": {
+      "sha256": "e0871ed8bd26a5a45a5df9cc3cb553fe67fbe44127962f80a6b0d12bb0833e3d",
+      "bytes": 69827088,
+      "mode": 493,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/deps/durio_desktop-3dc79e5bfb07947a"
+    },
+    "target/debug/deps/libdurio_protocol-b8346d533442dfe0.rlib": {
+      "sha256": "6682734451e488576624b2bd4d538dde3d726226c518c4f4912af87a506ef0e9",
+      "bytes": 21816872,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/deps/libdurio_protocol-b8346d533442dfe0.rlib"
+    },
+    "target/debug/deps/libdurio_protocol-b8346d533442dfe0.rmeta": {
+      "sha256": "6a2102835eaa3c02b26f8bfe823a93593ff0ababb9adf9db4b33790db450573c",
+      "bytes": 15485923,
+      "mode": 420,
+      "backup": "target/first-stop-green-preserved-20261107-1/debug/deps/libdurio_protocol-b8346d533442dfe0.rmeta"
+    }
+  },
+  "invalidated": [
+    "target/debug/.fingerprint/durio-desktop-3dc79e5bfb07947a",
+    "target/debug/.fingerprint/durio-protocol-b8346d533442dfe0"
+  ]
+}

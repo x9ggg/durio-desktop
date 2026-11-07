@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: a newer edit makes either in-flight quit buffer choice require another decision
+not ok 1 - a newer edit makes either in-flight quit buffer choice require another decision
+  ---
+  duration_ms: 3.188375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/bufferView.test.ts:412:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the old choice does not handle the new content
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/bufferView.test.ts:427:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.287541

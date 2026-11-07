@@ -1,0 +1,28 @@
+{
+  "at": "2026-11-07T03:43:30.208358+00:00",
+  "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+  "oldHead": "50ce3a7a82bf9bc20ee78633ac4b47346abaf9c8",
+  "backup": "/private/tmp/durio-p1-73-pre55-20261107-1",
+  "backupManifestSha256": "0870014aa344b16ed274cf4ae67d620c03e5119dd6e7618a0ba824f23fc1cd82",
+  "oldGreenBindingSha256": "a54db61932fb84f05978538ca9ce6900dbc0c976b58c05cda82c6a2e3eafa2ef",
+  "bindingSha256": "ce8decfb29f3879b0cf90dfe27367e7fc32d94ea3b904725611b6f30efac1e3f",
+  "sourceFiles": 180,
+  "unchangedPreviousSourceFiles": 178,
+  "protectedWipPathCount": 7400,
+  "unchangedWipPaths": 7399,
+  "oldWipPathsIntentionallyUpdated": [
+    "apps/desktop/src-tauri/src/supervisor.rs"
+  ],
+  "newIncomingProbeAdaptation": "apps/desktop/src-tauri/src/supervisor/tests/probe.rs",
+  "probeBusinessBytesIdentical": true,
+  "indexAndUnmergedEmpty": true,
+  "sparseUnchanged": true,
+  "trackedOverlap": [
+    "apps/desktop/src-tauri/src/supervisor.rs"
+  ],
+  "controlFqns": {
+    "queued-probe-control": "supervisor::tests::probe::a_queued_loopback_connection_fails_the_real_isolation_self_check",
+    "seatbelt-probe-control": "supervisor::tests::the_self_check_passes_through_the_real_boundary_and_leaves_nothing_behind"
+  },
+  "qualification": "Only normal Git FF plus precise overlap restore and static source checks. No runtime/target copied or changed by 73. Prior run results remain tied to their own bindings."
+}

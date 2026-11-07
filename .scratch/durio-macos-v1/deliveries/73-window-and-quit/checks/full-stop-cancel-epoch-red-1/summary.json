@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch",
+  "phase": "red",
+  "verdict": "TEST_FAILED",
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "eb7bcc889f6e439897a5cf48e2b34aafbf066b6630ab08b4b573ce413458620e",
+  "sourceFiles": 174,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

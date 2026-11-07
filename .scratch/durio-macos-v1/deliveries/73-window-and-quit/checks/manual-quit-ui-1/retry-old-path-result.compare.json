@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/baseline/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/retry-old-path-result/receipt.json",
+  "changedInputs": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/source/editorView.ts"
+  ],
+  "failureContains": [
+    "the previous namespace deletion is still a real unresolved draft operation"
+  ]
+}

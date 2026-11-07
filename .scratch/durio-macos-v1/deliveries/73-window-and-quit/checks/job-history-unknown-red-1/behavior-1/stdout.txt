@@ -1,0 +1,23 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::history::a_quit_review_keeps_an_unreleased_recovered_unknown_tool_visible_as_unresolved ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::history::a_quit_review_keeps_an_unreleased_recovered_unknown_tool_visible_as_unresolved stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1b34d-b646-7467-8308-57d55e8e89ab", pid: 6418, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 6419 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 6418 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::quit::history::a_quit_review_keeps_an_unreleased_recovered_unknown_tool_visible_as_unresolved' (638464904) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/history.rs:89:5:
+review must retain the actual recovered unknown tool as unresolved, not omit it or call it live: QuitView { revision: 1, id: Some("01a1b34d-c117-74bc-9a2f-fdc8b3c2b477"), phase: Review, resources: [], problems: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[durio] Change Batch 01a1b34d-b5b7-71b8-964c-cd7c948af4f3 的结果没有记下：写入者收束尚未确认，批次结果继续等待核对
+
+
+failures:
+    run_manager::tests::recovery::quit::history::a_quit_review_keeps_an_unreleased_recovered_unknown_tool_visible_as_unresolved
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 844 filtered out; finished in 3.01s
+

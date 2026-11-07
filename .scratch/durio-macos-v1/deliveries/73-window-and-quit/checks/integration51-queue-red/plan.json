@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=a late draft acknowledgement|queued draft operations keep",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src"
+  ],
+  "expectedTests": [
+    "a late draft acknowledgement cannot mark a new buffer at the same path as drafted",
+    "queued draft operations keep their accepted owner and file instance after replacement at the same path"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; fixed Node 26.13.0; real editor controller and synthetic Tauri port ordering; no Rust/App/provider"
+}

@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "terminal::tests::quit::a_terminal_start_waiting_for_handshake_cannot_cross_quit_confirmation",
+    "--",
+    "--exact",
+    "--list",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; normal platform source; real supervisor/Seatbelt and existing GatedSupervisor handshake; TempDir data/exec/workspace/account-home with self-created Library/Keychains; no real account directory traversal/credentials/model; current actual uncommitted source frozen at host-admission-next-1 on INT017b; prior sixRED retained, two newly uncorrected gaps; PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=error; fixed Node direct runner; new finite normal resource outcomes precede business assertions; new terminal fixture disables cleanup_on_drop and captures pid+started_micros; actual normal Hub launch/channel/log completion before read-only same-identity check; no Relay/test_tls chain"
+}

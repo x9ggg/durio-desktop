@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=a rename serializes",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src"
+  ],
+  "expectedTests": [
+    "a rename serializes old draft cleanup after the accepted put and before the new-path draft"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; fixed Node 26.13.0; real editor controller and synthetic Tauri port ordering; no Rust/App/provider"
+}

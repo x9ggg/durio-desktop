@@ -1,0 +1,16 @@
+--- red/apps/desktop/src-tauri/src/host.rs
++++ apps/desktop/src-tauri/src/host.rs
+@@ -389,9 +389,12 @@
+         &self,
+         id: &str,
+     ) -> Result<durio_protocol::lifecycle::QuitView, String> {
+-        let (_, targets) = self
++        let (view, targets) = self
+             .lifecycle
+             .begin_stop_with(id, || self.request_quit_stops())?;
++        let Some(targets) = targets else {
++            return Ok(view);
++        };
+         #[cfg(test)]
+         {
+             let seam = crate::shared::unpoisoned(&self.quit_after_stop).take();

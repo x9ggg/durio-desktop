@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::history::unresolved::marker::an_unrecorded_sent_model_attempt_keeps_abnormal_exit_independently_of_process_writers",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::history::unresolved::marker::an_unrecorded_sent_model_attempt_keeps_abnormal_exit_independently_of_process_writers"
+  ],
+  "timeoutMs": 180000,
+  "environment": "189 actual persistent failure RED candidates. Real recorded Tool exit3 with actual SQLite change_batch_result insert failure via owned temp DB trigger after baseline. Current snapshot task joined but its actual error only logged. Existing typed prior Sent/Unrecorded actual same data reopened with current Child ownership normally collected; marker writer-only check incomplete. Physical Gateway/Hub/owned identity cleanup before business. No models/credentials/history replay. No production changed."
+}

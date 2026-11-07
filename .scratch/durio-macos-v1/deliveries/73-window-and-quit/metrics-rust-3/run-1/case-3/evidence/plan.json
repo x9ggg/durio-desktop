@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/actual-mutator.py",
+    "run-worker"
+  ],
+  "environment": "Real same-flag instrumented Host and exact synthetic held model test. Worker identity is bound separately; alternate regular module tree changes only lifecycle.rs. Normal Platform, fixed Node and private runtime.",
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::resources::force_held::explicit_force_exits_while_a_sent_model_response_is_held_and_reopen_keeps_the_unknown_result"
+  ],
+  "inputs": [
+    "lifecycle.rs"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "timeoutMs": 60000
+}

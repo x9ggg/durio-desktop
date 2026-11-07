@@ -1,0 +1,100 @@
+{
+  "scope": "q3 only, linked actual App",
+  "before": 3997487104,
+  "objects": {
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.00.rcgu.o": {
+      "sha256": "1a648fc007bdc0fe66e7c4ffea58d5fbe8cbc920748e4a8b1615cd3723514a23",
+      "bytes": 2768168,
+      "born": 1794033289.8318543
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.01.rcgu.o": {
+      "sha256": "eddedbde547b2bfa3979626fd819380eb7a45ee6b24005cb6767afee655250e5",
+      "bytes": 6708152,
+      "born": 1794033290.4871013
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.02.rcgu.o": {
+      "sha256": "8b307a01c3df99268eebd3ca23fc9726dfe91b4c93f71d8461b09ecffc1abb23",
+      "bytes": 4845112,
+      "born": 1794033291.2077715
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.03.rcgu.o": {
+      "sha256": "6c1a6f69ea91d792ea44b3c5db360c3eaa51665ba91f75ad683b715c163e2018",
+      "bytes": 7436232,
+      "born": 1794033291.936378
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.04.rcgu.o": {
+      "sha256": "ae52c8a550810d4c8556ffb3a56ea4da456e331b3f6e426ffe4a251c429fadc8",
+      "bytes": 5792456,
+      "born": 1794033292.6371706
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.05.rcgu.o": {
+      "sha256": "e9389a6c6c514ea848e8b1f6795769f8452be89076d059c6433e197006eeca0a",
+      "bytes": 6327296,
+      "born": 1794033293.3830173
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.06.rcgu.o": {
+      "sha256": "4a688564072492c9b936d82de4f84dbc65a79b81447120cec77346a76350a43a",
+      "bytes": 5053976,
+      "born": 1794033294.1151152
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.07.rcgu.o": {
+      "sha256": "4868ffc8978a7d82dba6d0c5d13cbc5fa6c56b34d9670789d2a7200610b6f491",
+      "bytes": 7301712,
+      "born": 1794033294.9937928
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.08.rcgu.o": {
+      "sha256": "88507329ca01cee5c4751a7c10100fe32c56cbd2a5ee13bd0f572b31715c4aab",
+      "bytes": 5168304,
+      "born": 1794033295.4649081
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.09.rcgu.o": {
+      "sha256": "6914feee57f0e37442a12874d7350c1916b426493c806b899342dd9a9b602662",
+      "bytes": 4665328,
+      "born": 1794033294.7463682
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.10.rcgu.o": {
+      "sha256": "55a6e66e583aac94530d5e27e380d8c85b381f3bd41f32e3dcca6bb327ba0012",
+      "bytes": 8588888,
+      "born": 1794033293.8557973
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.11.rcgu.o": {
+      "sha256": "c5b010a8e6543b56cdbf817961236136acddbf1b345a19e562cb00bbf76619cb",
+      "bytes": 4433240,
+      "born": 1794033293.1344428
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.12.rcgu.o": {
+      "sha256": "dcc5d4f76f9e6d8bbb06cb374334d1dde7d474c9d430ecc012ac51ea4ae0462e",
+      "bytes": 8665168,
+      "born": 1794033292.2259724
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.13.rcgu.o": {
+      "sha256": "44f73defe51368a84653c34bbddeddd0d6299e355d9d71631cf51161ada86eb8",
+      "bytes": 5716728,
+      "born": 1794033291.5768354
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.14.rcgu.o": {
+      "sha256": "460849d89c1287f242e32e612321fb6ce1e8adc3bcac1801c375eda3f803fab2",
+      "bytes": 4483208,
+      "born": 1794033290.789481
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f.durio_desktop_native73_cov.f21dd9a553f97e64-cgu.15.rcgu.o": {
+      "sha256": "75159b06b1b9c4cf933c5bd343d680f60e65bc0ac9a642f04b437b4a5a916854",
+      "bytes": 5727712,
+      "born": 1794033290.0871065
+    }
+  },
+  "preserved": {
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/bundle/macos/Durio73Coverage.app/Contents/MacOS/durio-desktop-native73-cov": "ac7b4c2050839e3af325d09d94faa85f8de385d0f849c5176cd2b3c4d17fbd00",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73_cov-4901cc592690025f": "ac7b4c2050839e3af325d09d94faa85f8de385d0f849c5176cd2b3c4d17fbd00",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/durio-desktop-native73-cov": "ac7b4c2050839e3af325d09d94faa85f8de385d0f849c5176cd2b3c4d17fbd00",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/durio-supervisor": "85fdda676018cf0a7e1d76ad12b8c0bea54072e56b8c4006b3870b49a9c13d98",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-native-1/observed-1/actual.profraw": "986a01ad898560481f74b3d5b1f80535071dabb061f578e1059b9b42cdd683f8",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-native-1/quality-1/actual.profdata": "4cb87b373252e31c204fea181726d587d683428620b3278b998faa8307bbde96",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-native-1/quality-1/coverage/lcov.info": "1d911a192d43b93d863a8604de8f08b2a07e8d4946c4ce0e0473530fa9f424c4",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-native-1/quality-1/profile-binding.json": "d49f7ed74e47d0470911da40b6ff2f77a915be782c46b6e7a3620987b84f8e73",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/bundle/macos/Durio73Green.app/Contents/Info.plist": "3e9a8c00d1e428eea0c0ef953ad3276035ddfbf73fe0aad7197f0a19a34bb38f",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/bundle/macos/Durio73Green.app/Contents/MacOS/durio-desktop-native73": "b40d1f07fec9b8f804ae666a560baa6e4aa33e827521f1551c3270e250aab9c6",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/bundle/macos/Durio73Green.app/Contents/Resources/icon.icns": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/durio_desktop_native73-52a35b2a75994c06": "68841d2b6822c35b8e7f8dc6bc65e0ee693953e244211d4db4fb2ed0d0d4ce85"
+  }
+}

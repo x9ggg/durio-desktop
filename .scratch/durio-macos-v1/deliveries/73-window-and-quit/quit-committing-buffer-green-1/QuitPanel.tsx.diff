@@ -1,0 +1,20 @@
+--- red/apps/desktop/src/QuitPanel.tsx
++++ apps/desktop/src/QuitPanel.tsx
+@@ -4,7 +4,7 @@
+ import { EVENT_QUIT_CHANGED, type QuitPhase, type QuitView } from '@durio/protocol';
+ import { isDirty, quitChoice, type Editor, type EditorState, type Tab } from './editorView.ts';
+ import type { MonacoBinding } from './monacoBinding.ts';
+-import { followQuit, idleQuitState, type QuitBuffers, type QuitClientState } from './quitController.ts';
++import { canCancelQuit, followQuit, idleQuitState, type QuitBuffers, type QuitClientState } from './quitController.ts';
+ 
+ const BUTTON = 'rounded-md border border-line px-3 py-1.5 text-sm disabled:opacity-50';
+ const TITLE: Record<QuitPhase, string> = {
+@@ -93,7 +93,7 @@
+     synchronizeDialog(dialog.current!, shown);
+   }, [shown]);
+   const phase = state.view.phase;
+-  const cancelable = !['committing', 'exiting'].includes(phase);
++  const cancelable = canCancelQuit(state.view);
+   return (
+     <dialog
+       ref={dialog}

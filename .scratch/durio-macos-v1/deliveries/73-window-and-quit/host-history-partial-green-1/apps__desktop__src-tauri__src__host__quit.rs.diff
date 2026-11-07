@@ -1,0 +1,134 @@
+--- RED/apps/desktop/src-tauri/src/host/quit.rs
++++ GREEN/apps/desktop/src-tauri/src/host/quit.rs
+@@ -12,6 +12,7 @@
+ pub(super) struct Targets {
+     work: Vec<WorkTarget>,
+     pub(super) terminals: Vec<TerminalTarget>,
++    pub(super) problems: Vec<String>,
+ }
+ 
+ struct WorkTarget {
+@@ -57,6 +58,7 @@
+     let mut targets = Targets {
+         work: work_targets(store)?,
+         terminals: Vec::new(),
++        problems: Vec::new(),
+     };
+     for workspace in store
+         .workspaces()
+@@ -75,9 +77,31 @@
+ }
+ 
+ fn terminal_target(root: &str, view: TerminalView) -> Option<TerminalTarget> {
+-    if view.instance.ended_at.is_some() {
++    let pending = match &view.instance.collection {
++        Some(ProcessCollection::Pending { detail, .. }) => Some(detail),
++        _ => None,
++    };
++    let released = view
++        .instance
++        .user_release
++        .as_ref()
++        .is_some_and(|release| release.applies);
++    if view.instance.ended_at.is_some() && (pending.is_none() || released) {
+         return None;
+     }
++    let (state, detail) = if let Some(detail) = pending {
++        (QuitResourceState::Unresolved, detail.clone())
++    } else if view.instance.stop_requested_at.is_some() {
++        (
++            QuitResourceState::Stopping,
++            "已请求停止，等待实际结局".into(),
++        )
++    } else {
++        (
++            QuitResourceState::Active,
++            "仍在运行，确认退出后会请求停止".into(),
++        )
++    };
+     let instance_id = view.instance.instance_id;
+     let (kind, id, label) = match view.instance.owner {
+         InstanceOwner::Job { job_id, .. } => (
+@@ -91,7 +115,6 @@
+             format!("终端：{}", view.command),
+         ),
+     };
+-    let stopping = view.instance.stop_requested_at.is_some();
+     Some(TerminalTarget {
+         instance_id,
+         resource: QuitResource {
+@@ -99,17 +122,8 @@
+             id,
+             label,
+             workspace_root: Some(root.to_owned()),
+-            state: if stopping {
+-                QuitResourceState::Stopping
+-            } else {
+-                QuitResourceState::Active
+-            },
+-            detail: if stopping {
+-                "已请求停止，等待实际结局"
+-            } else {
+-                "仍在运行，确认退出后会请求停止"
+-            }
+-            .into(),
++            state,
++            detail,
+         },
+     })
+ }
+@@ -139,7 +153,12 @@
+                 request
+                     .attempts
+                     .into_iter()
+-                    .filter(|attempt| attempt.state == AttemptState::InFlight)
++                    .filter(|attempt| {
++                        matches!(
++                            attempt.state,
++                            AttemptState::InFlight | AttemptState::Unrecorded
++                        )
++                    })
+                     .map(|attempt| capture(&run, attempt_resource(&run, request.seq, attempt))),
+             );
+         }
+@@ -220,7 +239,7 @@
+                     )
+                 } else {
+                     (
+-                        current_state(&detail.run),
++                        attempt_state(&detail.run, attempt),
+                         "仍在等待实际模型结果与响应记录；Run停止不等于请求已完成".into(),
+                     )
+                 }
+@@ -280,13 +299,29 @@
+ }
+ 
+ fn attempt_resource(run: &RunSummary, seq: i64, attempt: AttemptView) -> QuitResource {
++    let state = attempt_state(run, &attempt);
++    let detail = if attempt.state == AttemptState::Unrecorded {
++        attempt
++            .error
++            .unwrap_or_else(|| "模型尝试的实际结果未记录，仍需核对".into())
++    } else {
++        "仍在等待实际模型结果与响应记录；Run停止不等于请求已完成".into()
++    };
+     QuitResource {
+         kind: QuitResourceKind::ModelAttempt,
+         id: attempt.id,
+         label: format!("模型请求 {seq}，第 {} 次尝试", attempt.attempt_no),
+         workspace_root: Some(run.workspace_root.clone()),
+-        state: current_state(run),
+-        detail: "仍在等待实际模型结果与响应记录；Run停止不等于请求已完成".into(),
++        state,
++        detail,
++    }
++}
++
++fn attempt_state(run: &RunSummary, attempt: &AttemptView) -> QuitResourceState {
++    if attempt.state == AttemptState::Unrecorded {
++        QuitResourceState::Unresolved
++    } else {
++        current_state(run)
+     }
+ }
+ 

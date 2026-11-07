@@ -1,0 +1,213 @@
+{
+  "worker": {
+    "worker": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+    "fixedCopy": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/host-admission-red-2/worker",
+    "sha256": "544a8326add240eb78553be3962f0c23e6dac6936739c8c500e63c15671425fc",
+    "bytes": 71029680,
+    "sourceBinding": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/host-admission-red-2/binding.json",
+    "cargoArtifacts": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/run-admission-list-2/local-cargo-artifacts.json",
+    "qualification": "actual exact-list build from current frozen source; no native App launch; no behavior RED yet; Cargo reports rebuilt protocol/supervisor/desktop, selected platform origin/feature recorded separately"
+  },
+  "cases": [
+    {
+      "directory": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/run-admission-red-1",
+      "classification": "VALID_RED",
+      "fqn": "run_manager::tests::quit::confirmed_quit_refuses_a_new_run_before_it_is_recorded_or_sent_and_cancel_allows_only_a_new_request",
+      "runnerVerdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsStable": true,
+      "rawHashesVerified": true,
+      "diagnostic": "confirmed quit must refuse a new Run before acceptance",
+      "normalCollectionScope": "normal owned cleanup helper and captured identity checks completed before the later acceptance assertion",
+      "artifacts": {
+        "plan.json": "91ca23ed283a917f5a8ebeaff727659716c92fd9e12b292467e729aac70d7dd3",
+        "stdout.txt": "8cf19fd0c0af9d0a8afce21ac1919721116af5733059235937690085b8b551b6",
+        "stderr.txt": "b26d46ca0ca53a3b886dc089cd9b0378b37526d69600b9b4ac2da4cd013c3bfd"
+      }
+    },
+    {
+      "directory": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/tool-dispatch-red-1",
+      "classification": "VALID_RED",
+      "fqn": "run_manager::tests::quit::confirmed_quit_blocks_a_tool_at_the_real_final_dispatch_after_handshake",
+      "runnerVerdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsStable": true,
+      "rawHashesVerified": true,
+      "diagnostic": "confirmed quit must refuse the already-prepared command at dispatch",
+      "normalCollectionScope": "normal owned cleanup helper and captured identity checks completed before the later ToolCall dispatch assertion",
+      "artifacts": {
+        "plan.json": "c2adbfb3c3ebb420f8d7da4574e2089438e66f2ff06ea722d12c806cfde13ac8",
+        "stdout.txt": "a778ac4f96e402174c6d9166b1e6c755de9c416b8570741a6a0c418caf91c57d",
+        "stderr.txt": "bc14565c69c28da0bce5561d3cd66b19980704727728290a0bd7d5d68c3382d6"
+      }
+    },
+    {
+      "directory": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/tool-dispatch-before-control-green-1",
+      "classification": "POSITIVE_CONTROL",
+      "fqn": "run_manager::tests::quit::a_command_dispatched_before_quit_keeps_its_actual_exit_and_output",
+      "runnerVerdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsStable": true,
+      "rawHashesVerified": true,
+      "diagnostic": null,
+      "normalCollectionScope": "real command exit5/output/Collected plus normal owned cleanup and captured identity checks passed",
+      "artifacts": {
+        "plan.json": "cab568fd10d5e82b31909db9193f77fad384ebf51d7fa1f0b429bb752f8c8bee",
+        "stdout.txt": "d13cd5536b6b72b139c774113e78a1cb6d3a0184cb34dad7a8f051672d3f4b7f",
+        "stderr.txt": "917eea6624576613d4e0ff1a4562e893a9f20f87bfd559c77694b654ceef991c"
+      }
+    },
+    {
+      "directory": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/model-send-red-1",
+      "classification": "VALID_RED",
+      "fqn": "run_manager::tests::quit::quit_before_the_relay_final_decision_sends_nothing",
+      "runnerVerdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsStable": true,
+      "rawHashesVerified": true,
+      "diagnostic": "quit at the final relay decision prevents the model send",
+      "normalCollectionScope": "normal owned cleanup helper and captured identity checks completed before the later actual upstream count assertion",
+      "artifacts": {
+        "plan.json": "a5c951b092b42b837a7ad38a851441087db11531239043afe609ebc29420f614",
+        "stdout.txt": "96d4b12451771b668d851fab9aa61bc96bbf1ff291687920ac90c4a558c2ad0e",
+        "stderr.txt": "ae429d46f158e5e1ad4f08252dc4082f2fb55e28ed38e2c3577d3f6c72360cc5"
+      }
+    },
+    {
+      "directory": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/model-send-before-control-green-1",
+      "classification": "POSITIVE_CONTROL",
+      "fqn": "run_manager::tests::quit::a_model_send_decided_before_quit_retains_its_real_record",
+      "runnerVerdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsStable": true,
+      "rawHashesVerified": true,
+      "diagnostic": null,
+      "normalCollectionScope": "real already-decided request recorded/ended plus normal owned cleanup and captured identity checks passed",
+      "artifacts": {
+        "plan.json": "6ec3a6e7d550504e3d8fcf253f8a96328198e591f6e78abaab4785c96dc97132",
+        "stdout.txt": "0b6d93d0444200378cb23ade4a3a432ff0a1dae5b1a6c52712ff1f536b5a46f4",
+        "stderr.txt": "2d22218bf3e0b49e437578868b017b30f58b26b45e5f2f7899602442ac794afb"
+      }
+    },
+    {
+      "directory": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/host-all-workspaces-red-1",
+      "classification": "FIXTURE_INVALID",
+      "fqn": "run_manager::tests::recovery::quit::a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_not_stop_them",
+      "runnerVerdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsStable": true,
+      "rawHashesVerified": true,
+      "diagnostic": "\u9879\u76ee\u5de5\u5177\u94fe\u672a\u767b\u8bb0\u6216\u4e0e\u767b\u8bb0\u4e0d\u4e00\u81f4",
+      "normalCollectionScope": "failed before first terminal command; Host.shutdown not reached; Gateway identity not captured, no complete process cleanup proof claimed",
+      "artifacts": {
+        "plan.json": "8f53e02b041c64af2d5c056f4f4b6ca44abc6a3ddc890cbe926b20943e1aed88",
+        "stdout.txt": "faf36c8322d7d01b04713652dbc6771025a3a2ea74808df2c7bc6379c3874566",
+        "stderr.txt": "328d69844f3fd0fbaeb90ae6caac547a36ed58fab9734340a208ca3448d16aae"
+      }
+    },
+    {
+      "directory": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-admission-red-1",
+      "classification": "VALID_RED",
+      "fqn": "run_manager::tests::quit::confirmed_quit_cannot_turn_a_running_service_into_a_new_background_job",
+      "runnerVerdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsStable": true,
+      "rawHashesVerified": true,
+      "diagnostic": "confirmed quit must refuse a new Background Job takeover",
+      "normalCollectionScope": "explicit same service stop and actual Collected, followed by normal owned cleanup/identity checks, completed before later takeover assertion",
+      "artifacts": {
+        "plan.json": "c4060ea93bd28f0e03ced3ff5a8a8bc78ceee60cb008ed6c9148e398995b6573",
+        "stdout.txt": "2153f4796b7d5a177becc1d1517c78c66c5f9d353f7ee173dc2e92a7bbb2d960",
+        "stderr.txt": "bc14565c69c28da0bce5561d3cd66b19980704727728290a0bd7d5d68c3382d6"
+      }
+    },
+    {
+      "directory": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/supervisor-handshake-red-1",
+      "classification": "VALID_RED",
+      "fqn": "supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection",
+      "runnerVerdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsStable": true,
+      "rawHashesVerified": true,
+      "diagnostic": "the failed handshake must retain its own actual child collection",
+      "normalCollectionScope": "finite helper exited; Hub close/wait returned, self-check collection/logs present but tested child collection missing (the result-contract defect, not a passed clean-report claim)",
+      "artifacts": {
+        "plan.json": "1951533e2d8ba9c3b2adea64f217db50b0e2e325d7f42cf57019c7b7dd4a7cad",
+        "stdout.txt": "9706d907776959acbdac9acf176d9aceb663883699a5a8a1f5f1ef60a6258c6b",
+        "stderr.txt": "328d69844f3fd0fbaeb90ae6caac547a36ed58fab9734340a208ca3448d16aae"
+      }
+    },
+    {
+      "directory": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/supervisor-canceled-handshake-red-1",
+      "classification": "VALID_RED",
+      "fqn": "supervisor::tests::quit::canceling_a_handshake_wait_keeps_child_ownership_until_its_real_collection",
+      "runnerVerdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "inputsStable": true,
+      "rawHashesVerified": true,
+      "diagnostic": "canceling the caller must retain actual collection of the pre-handshake child",
+      "normalCollectionScope": "caller abort/gate release/Hub close+wait and read-only pid check reached; tested child collection missing; pid has no captured start identity, no broader Run.drive/relay Join proof",
+      "artifacts": {
+        "plan.json": "50e51acd220fa71df1f28cd6c66a8e1de3e53a741823e7aba009fe181ad7c266",
+        "stdout.txt": "ecee2bfa501b4b91111df68f765ed7aeafd6692731128d0b220fb91edce73fe8",
+        "stderr.txt": "328d69844f3fd0fbaeb90ae6caac547a36ed58fab9734340a208ca3448d16aae"
+      }
+    }
+  ],
+  "totals": {
+    "validRed": 6,
+    "positiveControlPass": 2,
+    "fixtureInvalid": 1,
+    "listBuildInvalid": 1
+  },
+  "listProof": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/admission-exact-lists.json",
+  "listBuildInvalid": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/run-admission-list-1",
+  "protocolCachePreservationLimit": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/admission-protocol-preservation-correction.json",
+  "releaseAudit": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/rust-release-20261107-4.json",
+  "qualification": "no production GREEN/full/native scope ran; all nine stdout/stderr manually read; no claim complete Run.drive/Relay joins"
+}

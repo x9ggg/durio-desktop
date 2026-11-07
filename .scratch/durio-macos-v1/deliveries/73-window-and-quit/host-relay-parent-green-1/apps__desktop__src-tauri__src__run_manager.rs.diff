@@ -1,0 +1,11 @@
+--- red/apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -736,7 +736,7 @@
+     }
+ 
+     pub(crate) async fn relay_pump_problems(&self) -> Vec<String> {
+-        self.relay.wait_pumps().await
++        self.relay.close().await
+     }
+ 
+     pub(crate) async fn wait_drive(&self) -> Vec<String> {

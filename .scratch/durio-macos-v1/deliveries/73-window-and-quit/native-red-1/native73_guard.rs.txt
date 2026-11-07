@@ -1,0 +1,142 @@
+//! 独立 native73 壳专用：先拒绝外部实际路径，再接触本轮自建目录。产品不包含此模块。
+use std::path::{Path, PathBuf};
+use std::os::unix::fs::MetadataExt;
+use durio_platform::Platform;
+
+const BASE: &str = "/private/tmp/d73q1";
+const ID: &str = "app.durio.t73q1";
+const MARKER: &str = "durio-73-native-261106-q1";
+
+pub struct Checked { pub data: PathBuf, pub cache: PathBuf }
+
+pub fn before_host(data: PathBuf, cache: PathBuf) -> Result<Checked, String> {
+    let actual_account = durio_platform::current().user_home().map_err(|e| e.to_string())?;
+    check(Path::new(BASE), data, cache, &actual_account)
+}
+
+fn check(base: &Path, data: PathBuf, cache: PathBuf, actual_account: &Path) -> Result<Checked, String> {
+    for (actual, suffix) in [(&data, format!("home/Library/Application Support/{ID}")),
+                            (&cache, format!("home/Library/Caches/{ID}"))] {
+        if actual != &base.join(suffix) {
+            return Err("native73 outside actual data/cache allowlist; refused before filesystem access".into());
+        }
+    }
+    sockets(&data)?;
+    owned_dir(base)?;
+    if base.canonicalize().map_err(|e| e.to_string())? != base {
+        return Err("native73 base must be canonical".into());
+    }
+    for actual in [&data, &cache] {
+        for part in actual.ancestors().take_while(|p| *p != base) { owned_dir(part)?; }
+    }
+    let marker_path = base.join("native73-marker.json");
+    let marker_meta = std::fs::symlink_metadata(&marker_path).map_err(|e| e.to_string())?;
+    if !marker_meta.is_file() || marker_meta.uid() != durio_platform::current().user_id() {
+        return Err("native73 marker must be an owned regular file".into());
+    }
+    let marker: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(marker_path).map_err(|e| e.to_string())?
+    ).map_err(|e| e.to_string())?;
+    let account = base.join("account-home");
+    if marker["testMarker"] != MARKER || marker["enabled"] != true
+        || marker["appData"] != data.to_string_lossy().as_ref()
+        || marker["appCache"] != cache.to_string_lossy().as_ref()
+        || marker["accountHome"] != account.to_string_lossy().as_ref() {
+        return Err("native73 marker binding refused".into());
+    }
+    // 先比较词法值；壳若没有替换实际账户来源，不能对真实账户路径作 stat/canonicalize。
+    if actual_account != account {
+        return Err("native73 actual account-home mismatch before access".into());
+    }
+    for suffix in ["account-home", "account-home/Library", "account-home/Library/Keychains"] {
+        owned_dir(&base.join(suffix))?;
+    }
+    eprintln!("[native73] before Host checked actual data={} cache={} account={}", data.display(), cache.display(), account.display());
+    Ok(Checked { data, cache })
+}
+
+fn owned_dir(path: &Path) -> Result<(), String> {
+    let meta = std::fs::symlink_metadata(path).map_err(|e| e.to_string())?;
+    if !meta.is_dir() || meta.uid() != durio_platform::current().user_id() {
+        return Err(format!("native73 refuses a symlink or unowned directory: {}", path.display()));
+    }
+    Ok(())
+}
+
+fn sockets(data: &Path) -> Result<(), String> {
+    for name in ["supervisor.sock", "gateway.sock"] {
+        if data.join("run").join(name).as_os_str().as_encoded_bytes().len() >= 104 {
+            return Err("native73 UTF-8 socket path exceeds Darwin budget before Host".into());
+        }
+    }
+    Ok(())
+}
+
+pub struct NoCredentials;
+impl durio_platform::CredentialStore for NoCredentials {
+    fn read(&self, _: &str, _: &str) -> Result<String, durio_platform::CredentialFailure> {
+        Err(durio_platform::CredentialFailure::Missing)
+    }
+    fn write(&self, _: &str, _: &str, _: &str) -> Result<(), durio_platform::CredentialFailure> {
+        Err(durio_platform::CredentialFailure::Denied { code: -1 })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn fixture() -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf) {
+        let temp = tempfile::tempdir_in("/private/tmp").unwrap();
+        let base = temp.path().canonicalize().unwrap();
+        let data = base.join(format!("home/Library/Application Support/{ID}"));
+        let cache = base.join(format!("home/Library/Caches/{ID}"));
+        let account = base.join("account-home");
+        for path in [&data, &cache, &account.join("Library/Keychains")] {
+            std::fs::create_dir_all(path).unwrap();
+        }
+        let marker = serde_json::json!({"testMarker":MARKER,"enabled":true,
+            "appData":data,"appCache":cache,"accountHome":account});
+        std::fs::write(base.join("native73-marker.json"), serde_json::to_vec(&marker).unwrap()).unwrap();
+        (temp, data, cache, account)
+    }
+    #[test]
+    fn actual_paths_and_account_must_match_before_external_filesystem_access() {
+        let (temp, data, cache, account) = fixture();
+        let base = temp.path().canonicalize().unwrap();
+        assert!(check(&base, data.clone(), cache.clone(), &account).is_ok());
+        for (d, c) in [(PathBuf::from("/forbidden/data"), cache.clone()),
+                       (data.clone(), PathBuf::from("/forbidden/cache"))] {
+            assert!(check(&base, d, c, &account).err().unwrap().contains("allowlist"));
+        }
+        assert!(check(&base, data, cache, Path::new("/forbidden/account")).err().unwrap().contains("before access"));
+    }
+    #[test]
+    fn missing_disabled_and_wrong_markers_refuse_before_host() {
+        let (temp, data, cache, account) = fixture();
+        let base = temp.path().canonicalize().unwrap();
+        let path = base.join("native73-marker.json");
+        for marker in [serde_json::json!({}), serde_json::json!({"testMarker":MARKER,"enabled":false})] {
+            std::fs::write(&path, serde_json::to_vec(&marker).unwrap()).unwrap();
+            assert!(check(&base, data.clone(), cache.clone(), &account).is_err());
+        }
+        std::fs::remove_file(path).unwrap();
+        assert!(check(&base, data, cache, &account).is_err());
+    }
+    #[test]
+    fn owned_directories_cannot_be_redirected_through_symlinks() {
+        let (temp, data, cache, account) = fixture();
+        let base = temp.path().canonicalize().unwrap();
+        for path in [&data, &cache, &account.join("Library/Keychains")] {
+            std::fs::remove_dir(path).unwrap();
+            std::os::unix::fs::symlink(&base, path).unwrap();
+            assert!(check(&base, data.clone(), cache.clone(), &account).is_err());
+            std::fs::remove_file(path).unwrap();
+            std::fs::create_dir(path).unwrap();
+        }
+    }
+    #[test]
+    fn both_actual_socket_names_fit_and_overlong_utf8_is_refused() {
+        assert!(sockets(&Path::new(BASE).join(format!("home/Library/Application Support/{ID}"))).is_ok());
+        assert!(sockets(&PathBuf::from(format!("/{}", "字".repeat(40)))).is_err());
+    }
+}

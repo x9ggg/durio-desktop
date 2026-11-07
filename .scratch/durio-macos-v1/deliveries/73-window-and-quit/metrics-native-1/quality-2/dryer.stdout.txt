@@ -1,0 +1,3 @@
+DUPLICATE score=1.00
+  /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri/src/main.rs:337-340
+  /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri/src/main.rs:362-365

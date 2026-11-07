@@ -1,0 +1,3 @@
+terminal::tests::quit::canceling_quit_does_not_resurrect_a_terminal_start_from_the_old_admission: test
+
+1 test, 0 benchmarks

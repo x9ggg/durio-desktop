@@ -1,0 +1,36 @@
+--- /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/host-ready-red-1/source/apps/desktop/src-tauri/src/lifecycle.rs	2026-11-07 05:38:51
++++ /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri/src/lifecycle.rs	2026-11-07 06:28:44
+@@ -112,6 +112,33 @@
+         state.view.phase = QuitPhase::Idle;
+         Ok(state.view.clone())
+     }
++
++    /// 只发布仍属于本轮停止的实际结果；取消后到达的旧结果不能覆盖当前状态。
++    pub fn complete_stop(
++        &self,
++        id: &str,
++        resources: Vec<QuitResource>,
++        problems: Vec<String>,
++    ) -> QuitView {
++        use durio_protocol::lifecycle::QuitResourceState;
++        let mut state = unpoisoned(&self.state);
++        if state.view.id.as_deref() != Some(id) || state.view.phase != QuitPhase::Stopping {
++            return state.view.clone();
++        }
++        let settled = problems.is_empty()
++            && resources
++                .iter()
++                .all(|resource| resource.state == QuitResourceState::Ended);
++        state.view.revision += 1;
++        state.view.phase = if settled {
++            QuitPhase::Ready
++        } else {
++            QuitPhase::Pending
++        };
++        state.view.resources = resources;
++        state.view.problems = problems;
++        state.view.clone()
++    }
+ }
+ 
+ impl Admission {

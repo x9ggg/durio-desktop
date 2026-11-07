@@ -1,0 +1,616 @@
+TAP version 13
+# Subtest: a clean tab changed on disk is read again quietly and says so briefly
+ok 1 - a clean tab changed on disk is read again quietly and says so briefly
+  ---
+  duration_ms: 2.143792
+  type: 'test'
+  ...
+# Subtest: a dirty tab changed on disk keeps the buffer and offers compare, replace or save as
+ok 2 - a dirty tab changed on disk keeps the buffer and offers compare, replace or save as
+  ---
+  duration_ms: 0.389292
+  type: 'test'
+  ...
+# Subtest: only tabs at or under the changed paths are checked, and other workspaces are ignored
+ok 3 - only tabs at or under the changed paths are checked, and other workspaces are ignored
+  ---
+  duration_ms: 0.191792
+  type: 'test'
+  ...
+# Subtest: a file deleted on disk keeps its tab and content, and can be recreated or saved as
+ok 4 - a file deleted on disk keeps its tab and content, and can be recreated or saved as
+  ---
+  duration_ms: 0.337166
+  type: 'test'
+  ...
+# Subtest: a resync checks every open tab: no event is not proof that nothing changed
+ok 5 - a resync checks every open tab: no event is not proof that nothing changed
+  ---
+  duration_ms: 0.222958
+  type: 'test'
+  ...
+# Subtest: when the disk is back at the base version the external mark goes away
+ok 6 - when the disk is back at the base version the external mark goes away
+  ---
+  duration_ms: 0.143333
+  type: 'test'
+  ...
+# Subtest: a check answered while the tab is saving is not applied, and the tab is checked again after the save
+ok 7 - a check answered while the tab is saving is not applied, and the tab is checked again after the save
+  ---
+  duration_ms: 0.861875
+  type: 'test'
+  ...
+# Subtest: compare reads the disk version for a side-by-side view; overwriting uses the version that was compared
+ok 8 - compare reads the disk version for a side-by-side view; overwriting uses the version that was compared
+  ---
+  duration_ms: 0.277334
+  type: 'test'
+  ...
+# Subtest: replacing with the disk version reloads the tab and forgets its draft
+ok 9 - replacing with the disk version reloads the tab and forgets its draft
+  ---
+  duration_ms: 0.255709
+  type: 'test'
+  ...
+# Subtest: save as never overwrites: an existing target is reported and the tab is unchanged
+ok 10 - save as never overwrites: an existing target is reported and the tab is unchanged
+  ---
+  duration_ms: 0.2695
+  type: 'test'
+  ...
+# Subtest: save as moves the buffer to the new file and leaves the original on disk alone
+ok 11 - save as moves the buffer to the new file and leaves the original on disk alone
+  ---
+  duration_ms: 0.182084
+  type: 'test'
+  ...
+# Subtest: quit confirmation protects real buffers before stopping and again before the final host exit
+ok 12 - quit confirmation protects real buffers before stopping and again before the final host exit
+  ---
+  duration_ms: 2.247791
+  type: 'test'
+  ...
+# Subtest: the final quit barrier cancels a delayed draft and suppresses new debounce writes until returning
+ok 13 - the final quit barrier cancels a delayed draft and suppresses new debounce writes until returning
+  ---
+  duration_ms: 17.818334
+  type: 'test'
+  ...
+# Subtest: pending quit leaves the real buffer usable and requires a second explicit force choice
+ok 14 - pending quit leaves the real buffer usable and requires a second explicit force choice
+  ---
+  duration_ms: 0.528125
+  type: 'test'
+  ...
+# Subtest: cancel during resource stop ignores its late ready result and never commits the host exit
+ok 15 - cancel during resource stop ignores its late ready result and never commits the host exit
+  ---
+  duration_ms: 4.320292
+  type: 'test'
+  ...
+# Subtest: quit snapshots and late actions cannot move a newer authoritative attempt backwards
+ok 16 - quit snapshots and late actions cannot move a newer authoritative attempt backwards
+  ---
+  duration_ms: 14.607667
+  type: 'test'
+  ...
+# Subtest: a refused quit command restores editing and a pending attempt cannot be confirmed twice
+ok 17 - a refused quit command restores editing and a pending attempt cannot be confirmed twice
+  ---
+  duration_ms: 0.361958
+  type: 'test'
+  ...
+# Subtest: a quit save handles the current snapshot without closing the buffer before the app exits
+ok 18 - a quit save handles the current snapshot without closing the buffer before the app exits
+  ---
+  duration_ms: 0.132583
+  type: 'test'
+  ...
+# Subtest: a quit discard waits for an earlier draft write and keeps the buffer available
+ok 19 - a quit discard waits for an earlier draft write and keeps the buffer available
+  ---
+  duration_ms: 7.610833
+  type: 'test'
+  ...
+# Subtest: a newer edit makes either in-flight quit buffer choice require another decision
+ok 20 - a newer edit makes either in-flight quit buffer choice require another decision
+  ---
+  duration_ms: 3.037959
+  type: 'test'
+  ...
+# Subtest: the final quit buffer barrier removes a draft arriving after an explicit discard
+ok 21 - the final quit buffer barrier removes a draft arriving after an explicit discard
+  ---
+  duration_ms: 0.275708
+  type: 'test'
+  ...
+# Subtest: an explicit quit discard does not require writing the discarded content as a new draft
+ok 22 - an explicit quit discard does not require writing the discarded content as a new draft
+  ---
+  duration_ms: 0.098542
+  type: 'test'
+  ...
+# Subtest: quit buffer approvals expire on new content, model generations, attempts, and cancellation
+ok 23 - quit buffer approvals expire on new content, model generations, attempts, and cancellation
+  ---
+  duration_ms: 0.176042
+  type: 'test'
+  ...
+# Subtest: cancelled quit buffer work cannot approve a later attempt
+ok 24 - cancelled quit buffer work cannot approve a later attempt
+  ---
+  duration_ms: 1.249167
+  type: 'test'
+  ...
+# Subtest: the final quit buffer barrier keeps content on deletion failure or a newer edit while waiting
+ok 25 - the final quit buffer barrier keeps content on deletion failure or a newer edit while waiting
+  ---
+  duration_ms: 4.392792
+  type: 'test'
+  ...
+# Subtest: a draft already being written cannot return after the buffer has been saved
+ok 26 - a draft already being written cannot return after the buffer has been saved
+  ---
+  duration_ms: 1.510291
+  type: 'test'
+  ...
+# Subtest: an edit made while the close choice is saving remains open for another decision
+ok 27 - an edit made while the close choice is saving remains open for another decision
+  ---
+  duration_ms: 0.300167
+  type: 'test'
+  ...
+# Subtest: saving an older revision keeps the newer draft already committed during the save
+ok 28 - saving an older revision keeps the newer draft already committed during the save
+  ---
+  duration_ms: 0.130333
+  type: 'test'
+  ...
+# Subtest: a draft deletion failure keeps the buffer open for either explicit close choice
+ok 29 - a draft deletion failure keeps the buffer open for either explicit close choice
+  ---
+  duration_ms: 0.213375
+  type: 'test'
+  ...
+# Subtest: an edit made while a close discard waits for draft deletion needs another decision
+ok 30 - an edit made while a close discard waits for draft deletion needs another decision
+  ---
+  duration_ms: 2.753292
+  type: 'test'
+  ...
+# Subtest: an older close save cannot remove a different model created while it was waiting
+ok 31 - an older close save cannot remove a different model created while it was waiting
+  ---
+  duration_ms: 0.256
+  type: 'test'
+  ...
+# Subtest: an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved
+ok 32 - an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved
+  ---
+  duration_ms: 0.135833
+  type: 'test'
+  ...
+# Subtest: undoing back to the saved text drops the draft; a clean tab never writes one
+ok 33 - undoing back to the saved text drops the draft; a clean tab never writes one
+  ---
+  duration_ms: 0.07375
+  type: 'test'
+  ...
+# Subtest: a draft that cannot be kept is reported: the buffer would not survive a forced exit
+ok 34 - a draft that cannot be kept is reported: the buffer would not survive a forced exit
+  ---
+  duration_ms: 0.143167
+  type: 'test'
+  ...
+# Subtest: after a forced exit, drafts come back as unsaved recovered tabs without writing the disk
+ok 35 - after a forced exit, drafts come back as unsaved recovered tabs without writing the disk
+  ---
+  duration_ms: 0.183958
+  type: 'test'
+  ...
+# Subtest: damaged or unreadable recovery material is shown, not silently skipped
+ok 36 - damaged or unreadable recovery material is shown, not silently skipped
+  ---
+  duration_ms: 0.216792
+  type: 'test'
+  ...
+# Subtest: without unsaved buffers a task is sent without asking
+ok 37 - without unsaved buffers a task is sent without asking
+  ---
+  duration_ms: 0.072291
+  type: 'test'
+  ...
+# Subtest: with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing
+ok 38 - with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing
+  ---
+  duration_ms: 0.247625
+  type: 'test'
+  ...
+# Subtest: using only the disk version sends, keeps the buffer and keeps saying the task did not include it
+ok 39 - using only the disk version sends, keeps the buffer and keeps saying the task did not include it
+  ---
+  duration_ms: 1.949709
+  type: 'test'
+  ...
+# Subtest: saving before sending saves every unsaved buffer under the recorded decision
+ok 40 - saving before sending saves every unsaved buffer under the recorded decision
+  ---
+  duration_ms: 0.222875
+  type: 'test'
+  ...
+# Subtest: a save that fails before sending does not send and keeps the gate open with the reason
+ok 41 - a save that fails before sending does not send and keeps the gate open with the reason
+  ---
+  duration_ms: 0.134541
+  type: 'test'
+  ...
+# Subtest: a decision that cannot be recorded sends nothing and saves nothing
+ok 42 - a decision that cannot be recorded sends nothing and saves nothing
+  ---
+  duration_ms: 0.091458
+  type: 'test'
+  ...
+# Subtest: a host write over an unsaved buffer waits for the user and never chooses on its own
+ok 43 - a host write over an unsaved buffer waits for the user and never chooses on its own
+  ---
+  duration_ms: 0.127708
+  type: 'test'
+  ...
+# Subtest: save and continue saves under the request before answering; a failed save does not answer
+ok 44 - save and continue saves under the request before answering; a failed save does not answer
+  ---
+  duration_ms: 0.247833
+  type: 'test'
+  ...
+# Subtest: discarding reloads the buffer from disk before answering; writing first keeps the buffer
+ok 45 - discarding reloads the buffer from disk before answering; writing first keeps the buffer
+  ---
+  duration_ms: 0.090834
+  type: 'test'
+  ...
+# Subtest: a withdrawn host write closes its question
+ok 46 - a withdrawn host write closes its question
+  ---
+  duration_ms: 0.050333
+  type: 'test'
+  ...
+# Subtest: the watch state says when external changes are only found on save and resync
+ok 47 - the watch state says when external changes are only found on save and resync
+  ---
+  duration_ms: 0.115708
+  type: 'test'
+  ...
+# Subtest: a task waiting at the gate is sent only after a choice that allows it
+ok 48 - a task waiting at the gate is sent only after a choice that allows it
+  ---
+  duration_ms: 0.151333
+  type: 'test'
+  ...
+# Subtest: the gate decision that let a task through is handed to the send, and none without a gate
+ok 49 - the gate decision that let a task through is handed to the send, and none without a gate
+  ---
+  duration_ms: 0.104667
+  type: 'test'
+  ...
+# Subtest: a workspace change restores its drafts and then follows the watch state, or says the watch failed
+ok 50 - a workspace change restores its drafts and then follows the watch state, or says the watch failed
+  ---
+  duration_ms: 0.145333
+  type: 'test'
+  ...
+# Subtest: save as from the send gate is recorded as that choice for that file
+ok 51 - save as from the send gate is recorded as that choice for that file
+  ---
+  duration_ms: 0.119458
+  type: 'test'
+  ...
+# Subtest: every save-as outcome other than saved has its own message and keeps the buffer
+ok 52 - every save-as outcome other than saved has its own message and keeps the buffer
+  ---
+  duration_ms: 0.281333
+  type: 'test'
+  ...
+# Subtest: a path now leading elsewhere or a file that cannot be read is marked, and only save as is offered
+ok 53 - a path now leading elsewhere or a file that cannot be read is marked, and only save as is offered
+  ---
+  duration_ms: 0.116084
+  type: 'test'
+  ...
+# Subtest: compare and workspace keys give the components only what they render
+ok 54 - compare and workspace keys give the components only what they render
+  ---
+  duration_ms: 0.099833
+  type: 'test'
+  ...
+# Subtest: a recovered tab that is saved forgets its draft; duplicate and excess drafts do not add tabs
+ok 55 - a recovered tab that is saved forgets its draft; duplicate and excess drafts do not add tabs
+  ---
+  duration_ms: 0.720208
+  type: 'test'
+  ...
+# Subtest: an event naming the link a tab was opened through checks that tab
+ok 56 - an event naming the link a tab was opened through checks that tab
+  ---
+  duration_ms: 0.181833
+  type: 'test'
+  ...
+# Subtest: a check answer that arrives after the tab started saving or moved to a new base is not applied
+ok 57 - a check answer that arrives after the tab started saving or moved to a new base is not applied
+  ---
+  duration_ms: 0.229375
+  type: 'test'
+  ...
+# Subtest: drafts are only kept for editable tabs of the current workspace
+ok 58 - drafts are only kept for editable tabs of the current workspace
+  ---
+  duration_ms: 0.108
+  type: 'test'
+  ...
+# Subtest: saving as the path of another open tab replaces that tab, and closes a comparison of the moved tab
+ok 59 - saving as the path of another open tab replaces that tab, and closes a comparison of the moved tab
+  ---
+  duration_ms: 0.15975
+  type: 'test'
+  ...
+# Subtest: navigating opens the file and moves the cursor to the position, again on each navigation
+ok 60 - navigating opens the file and moves the cursor to the position, again on each navigation
+  ---
+  duration_ms: 0.164167
+  type: 'test'
+  ...
+# Subtest: navigating to an open tab checks the disk again first
+ok 61 - navigating to an open tab checks the disk again first
+  ---
+  duration_ms: 0.829625
+  type: 'test'
+  ...
+# Subtest: opening from the tree without a position checks an open tab again and leaves the cursor where it was
+ok 62 - opening from the tree without a position checks an open tab again and leaves the cursor where it was
+  ---
+  duration_ms: 0.139666
+  type: 'test'
+  ...
+# Subtest: a search result whose file changed since the search says the position may be off
+ok 63 - a search result whose file changed since the search says the position may be off
+  ---
+  duration_ms: 0.18025
+  type: 'test'
+  ...
+# Subtest: a file that cannot be opened is explained and nothing is revealed
+ok 64 - a file that cannot be opened is explained and nothing is revealed
+  ---
+  duration_ms: 0.070417
+  type: 'test'
+  ...
+# Subtest: renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved
+ok 65 - renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved
+  ---
+  duration_ms: 0.430458
+  type: 'test'
+  ...
+# Subtest: a rename elsewhere or of a sibling with a common prefix leaves tabs alone
+ok 66 - a rename elsewhere or of a sibling with a common prefix leaves tabs alone
+  ---
+  duration_ms: 0.066584
+  type: 'test'
+  ...
+# Subtest: deleting in the tree marks open tabs at or under it as deleted and keeps their content
+ok 67 - deleting in the tree marks open tabs at or under it as deleted and keeps their content
+  ---
+  duration_ms: 0.09825
+  type: 'test'
+  ...
+# Subtest: the tabs with unsaved changes at or under a path are named before deleting it
+ok 68 - the tabs with unsaved changes at or under a path are named before deleting it
+  ---
+  duration_ms: 0.071958
+  type: 'test'
+  ...
+# Subtest: the editor reveals a navigation once, and only while its tab is shown
+ok 69 - the editor reveals a navigation once, and only while its tab is shown
+  ---
+  duration_ms: 0.047
+  type: 'test'
+  ...
+# Subtest: navigation opens as text only when asked, and reveals nothing when the tab limit refuses the file
+ok 70 - navigation opens as text only when asked, and reveals nothing when the tab limit refuses the file
+  ---
+  duration_ms: 0.390833
+  type: 'test'
+  ...
+# Subtest: an opened file becomes the active tab with the content the host read
+ok 71 - an opened file becomes the active tab with the content the host read
+  ---
+  duration_ms: 2.467542
+  type: 'test'
+  ...
+# Subtest: opening the same file again, even through another path, switches to its tab and keeps the buffer
+ok 72 - opening the same file again, even through another path, switches to its tab and keeps the buffer
+  ---
+  duration_ms: 0.347792
+  type: 'test'
+  ...
+# Subtest: a refused open leaves the tabs as they were and says why
+ok 73 - a refused open leaves the tabs as they were and says why
+  ---
+  duration_ms: 0.694625
+  type: 'test'
+  ...
+# Subtest: an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again
+ok 74 - an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again
+  ---
+  duration_ms: 0.212709
+  type: 'test'
+  ...
+# Subtest: a save sends the buffer with the version it is based on and then shows the disk version it wrote
+ok 75 - a save sends the buffer with the version it is based on and then shows the disk version it wrote
+  ---
+  duration_ms: 0.597042
+  type: 'test'
+  ...
+# Subtest: a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading
+ok 76 - a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading
+  ---
+  duration_ms: 0.727083
+  type: 'test'
+  ...
+# Subtest: reloading replaces the buffer with what the disk holds now
+ok 77 - reloading replaces the buffer with what the disk holds now
+  ---
+  duration_ms: 0.274167
+  type: 'test'
+  ...
+# Subtest: write failures, refusals and host errors are never shown as saved
+ok 78 - write failures, refusals and host errors are never shown as saved
+  ---
+  duration_ms: 1.562625
+  type: 'test'
+  ...
+# Subtest: read-only and binary tabs are never sent to the host to save
+ok 79 - read-only and binary tabs are never sent to the host to save
+  ---
+  duration_ms: 0.648792
+  type: 'test'
+  ...
+# Subtest: closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved
+ok 80 - closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved
+  ---
+  duration_ms: 0.505541
+  type: 'test'
+  ...
+# Subtest: a binary tab can be reopened as read-only text in place
+ok 81 - a binary tab can be reopened as read-only text in place
+  ---
+  duration_ms: 0.107334
+  type: 'test'
+  ...
+# Subtest: no more than the tab limit are open; the next one is refused with a notice
+ok 82 - no more than the tab limit are open; the next one is refused with a notice
+  ---
+  duration_ms: 1.768041
+  type: 'test'
+  ...
+# Subtest: the language comes from the file name, and only local language features are claimed
+ok 83 - the language comes from the file name, and only local language features are claimed
+  ---
+  duration_ms: 0.338209
+  type: 'test'
+  ...
+# Subtest: the status bar names the encoding, line ending, disk version and whether the buffer is saved
+ok 84 - the status bar names the encoding, line ending, disk version and whether the buffer is saved
+  ---
+  duration_ms: 0.213625
+  type: 'test'
+  ...
+# Subtest: problems are labelled as local editor diagnostics without project type checking
+ok 85 - problems are labelled as local editor diagnostics without project type checking
+  ---
+  duration_ms: 0.135291
+  type: 'test'
+  ...
+# Subtest: the tab strip names each file, marks the active and the unsaved ones and labels the close button
+ok 86 - the tab strip names each file, marks the active and the unsaved ones and labels the close button
+  ---
+  duration_ms: 0.127625
+  type: 'test'
+  ...
+# Subtest: the file header says where the file is, how it was reached, what can be done and what went wrong
+ok 87 - the file header says where the file is, how it was reached, what can be done and what went wrong
+  ---
+  duration_ms: 0.215083
+  type: 'test'
+  ...
+# Subtest: the card for an image previews it and the card for other binary files offers read-only text
+ok 88 - the card for an image previews it and the card for other binary files offers read-only text
+  ---
+  duration_ms: 0.075375
+  type: 'test'
+  ...
+# Subtest: models are made for each new text tab or new content and released for closed or non-text tabs
+ok 89 - models are made for each new text tab or new content and released for closed or non-text tabs
+  ---
+  duration_ms: 0.184375
+  type: 'test'
+  ...
+# Subtest: the editor shows the active text tab, read-only when the host said so, and hides for other tabs
+ok 90 - the editor shows the active text tab, read-only when the host said so, and hides for other tabs
+  ---
+  duration_ms: 0.115709
+  type: 'test'
+  ...
+# Subtest: every refusal, file problem and read-only reason has its own message
+ok 91 - every refusal, file problem and read-only reason has its own message
+  ---
+  duration_ms: 0.152458
+  type: 'test'
+  ...
+# Subtest: a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why
+ok 92 - a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why
+  ---
+  duration_ms: 0.092792
+  type: 'test'
+  ...
+# Subtest: the status bar says when a save is in flight and when binary content is shown as text
+ok 93 - the status bar says when a save is in flight and when binary content is shown as text
+  ---
+  duration_ms: 0.129625
+  type: 'test'
+  ...
+# Subtest: sizes switch units exactly at a kibibyte and a mebibyte
+ok 94 - sizes switch units exactly at a kibibyte and a mebibyte
+  ---
+  duration_ms: 0.035125
+  type: 'test'
+  ...
+# Subtest: only a permission failure suggests checking permissions in Finder
+ok 95 - only a permission failure suggests checking permissions in Finder
+  ---
+  duration_ms: 0.079583
+  type: 'test'
+  ...
+# Subtest: dotfiles and languages without a display name are still recognised
+ok 96 - dotfiles and languages without a display name are still recognised
+  ---
+  duration_ms: 0.039666
+  type: 'test'
+  ...
+# Subtest: before the model reports in, the status bar and header use the line ending the host read
+ok 97 - before the model reports in, the status bar and header use the line ending the host read
+  ---
+  duration_ms: 0.076875
+  type: 'test'
+  ...
+# Subtest: opening is never left in progress, whatever the outcome
+ok 98 - opening is never left in progress, whatever the outcome
+  ---
+  duration_ms: 0.100625
+  type: 'test'
+  ...
+# Subtest: a save that is not possible reports false, and a successful one says it was saved
+ok 99 - a save that is not possible reports false, and a successful one says it was saved
+  ---
+  duration_ms: 0.099125
+  type: 'test'
+  ...
+# Subtest: closing the active tab in the middle makes the next one active, closing another keeps the active one
+ok 100 - closing the active tab in the middle makes the next one active, closing another keeps the active one
+  ---
+  duration_ms: 0.094291
+  type: 'test'
+  ...
+# Subtest: overwriting is only possible after a conflict that named the disk version
+ok 101 - overwriting is only possible after a conflict that named the disk version
+  ---
+  duration_ms: 0.04475
+  type: 'test'
+  ...
+1..101
+# tests 101
+# suites 0
+# pass 101
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 266.746166

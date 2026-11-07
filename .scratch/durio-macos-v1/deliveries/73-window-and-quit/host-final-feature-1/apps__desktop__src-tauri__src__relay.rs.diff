@@ -1,0 +1,98 @@
+--- before/apps/desktop/src-tauri/src/relay.rs
++++ apps/desktop/src-tauri/src/relay.rs
+@@ -147,6 +147,7 @@
+ 
+ #[derive(Default)]
+ struct Tasks {
++    forcing: bool,
+     waiting: Vec<RelayTask>,
+     problems: Vec<String>,
+ }
+@@ -179,12 +180,12 @@
+ 
+ impl RelayTask {
+     fn completed(&mut self) -> Option<Result<(), String>> {
++        if !self.handle.is_finished() {
++            return None;
++        }
+         #[cfg(test)]
+         if let Some(TaskProbe::Exchange(probe)) = &self.probe {
+             return probe.wait_borrowed(&mut self.handle).now_or_never();
+-        }
+-        if !self.handle.is_finished() {
+-            return None;
+         }
+         #[cfg(test)]
+         let id = self.handle.id();
+@@ -220,6 +221,7 @@
+         let Self {
+             waiting,
+             mut problems,
++            ..
+         } = self;
+         for task in waiting {
+             let label = task.label;
+@@ -229,6 +231,18 @@
+                     .err()
+                     .map(|error| format!("{label}任务没有完成：{error}")),
+             );
++        }
++        problems
++    }
++
++    /// 强退只核对已结束的任务，未结束者仍由中继拥有，取消并保留未决。
++    fn abandon(&mut self) -> Vec<String> {
++        self.forcing = true;
++        self.reap();
++        let mut problems = self.problems.clone();
++        for task in &self.waiting {
++            task.handle.abort();
++            problems.push(format!("{}任务退出前结果未确认，已请求取消", task.label));
+         }
+         problems
+     }
+@@ -339,7 +353,7 @@
+     }
+ 
+     /// 先关闭所有派生者，实际连接任务已结束后才移交交换任务；交换结束后不再派生响应任务。
+-    pub(crate) async fn close(&self) -> Vec<String> {
++    pub(crate) async fn close(&self, force: bool) -> Vec<String> {
+         self.shared.grants().clear();
+         self.closing.send_replace(true);
+         let accept = unpoisoned(&self.accept).take();
+@@ -351,9 +365,19 @@
+                     .unwrap_or_else(|error| vec![format!("中继连接受理任务没有完成：{error}")]),
+             );
+         }
+-        let exchanges = std::mem::take(&mut *unpoisoned(&self.shared.exchanges));
+-        problems.extend(exchanges.wait().await);
+-        problems.extend(self.wait_pumps().await);
++        if force {
++            problems.extend(self.abandon_pending());
++        } else {
++            let exchanges = std::mem::take(&mut *unpoisoned(&self.shared.exchanges));
++            problems.extend(exchanges.wait().await);
++            problems.extend(self.wait_pumps().await);
++        }
++        problems
++    }
++
++    pub(crate) fn abandon_pending(&self) -> Vec<String> {
++        let mut problems = unpoisoned(&self.shared.exchanges).abandon();
++        problems.extend(unpoisoned(&self.shared.pumps).abandon());
+         problems
+     }
+ 
+@@ -798,6 +822,12 @@
+         }
+         let (tx, rx) = mpsc::channel::<Result<Frame<Bytes>, std::io::Error>>(64);
+         let mut pumps = unpoisoned(&self.pumps);
++        if pumps.forcing {
++            return error_response(
++                StatusCode::SERVICE_UNAVAILABLE,
++                "宿主正在强退，响应尚未确认",
++            );
++        }
+         pumps.reap();
+         #[cfg(test)]
+         let probe = self.next_pump_probe(&attempt);

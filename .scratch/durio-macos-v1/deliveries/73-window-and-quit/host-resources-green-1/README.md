@@ -1,0 +1,9 @@
+# Run / ToolCall / ModelAttempt实际退出清单
+
+保留preparation1原件后，preparation2在相同真实来源上收紧cancel后的实际结束：go必须产生Exited(0)及Collected forced=false，最终Run/ToolCall无停止事实；held模型必须对应Attempt Completed/http200/实际响应记录无error，Run正常完成并返回既有SYNTHETIC_HELD_MODEL_REPLY。全部断言在正常Host/OwnedChild清理与捕获身份审计后。实际171源RED分别自然101、只在resources为空/缺真实ID处失败，见checks/resources-{run-tool,model}-red-1；不是超时/资源失败/零命中。
+
+本候选172实际WIP源，binding ba6310fd515c05bfc1345ffa7382aacafa1da44eec4dc4e2fd8ca2c828e715e2。相对实际RED只增加私有host/quit.rs、Host读取接线及ModelAttempt协议种类。CoreStore同一锁快照，保留每个对象自己的ID/原Workspace根；Run逻辑状态、ToolCall未完成、Attempt InFlight各自判断，不切Workspace，不将Run结束推出模型结果。已结束Run不列为live。新增类型通过既有生成器正常同步TS；生成器/artifact及输出前后SHA另保存。
+
+checks/resources-green-1首artifactlist、两严格GREEN、原Terminal review/Ready两直接控制均自然PASS；worker630c477dcc9b8016828c43ca1fa3575dab3da6eaa15590ab807af5ebba5c94fe，TS ae118989bbd15997efcf0b9bcfa3154c038b60e4856cc2d03c42f104034a97d1。checks/resources-verification-1.json核10receipt/30raw及各171/172前后源、20067依赖和605链接稳定；23:07:25Z release-9无Rust/target占用。额外纯Node直接TypeScript检查在checks/resources-typecheck-1 PASS，未装依赖或跑full/native。
+
+本组仅证明这些只读投影及原Terminal行为，不能外推Job/恢复未知/完整stop-owned/final/记录Join。模型release后新生短工具未逐个live捕获started身份；实际预期最终响应和Host Supervisor真实结果提供该链结果，不冒全面Join证明。57保留的cfg(test)test_account_home当前未使用warning原样记录，未为抑制warning移除接缝。

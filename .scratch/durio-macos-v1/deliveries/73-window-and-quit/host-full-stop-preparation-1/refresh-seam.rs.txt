@@ -1,0 +1,32 @@
+// Proposed cfg(test) observation only; NOT applied to Host or the frozen owner source.
+// Field + constructor None:
+#[cfg(test)]
+quit_after_refresh: Mutex<Option<(
+    tokio::sync::oneshot::Sender<Vec<durio_protocol::lifecycle::QuitResource>>,
+    tokio::sync::oneshot::Receiver<()>,
+)>>,
+
+// Hook registration, same one-shot style as hold_quit_after_stop_for_test:
+#[cfg(test)]
+pub(crate) fn hold_quit_after_refresh_for_test(&self) -> (
+    tokio::sync::oneshot::Receiver<Vec<durio_protocol::lifecycle::QuitResource>>,
+    tokio::sync::oneshot::Sender<()>,
+) {
+    let (entered, observed) = tokio::sync::oneshot::channel();
+    let (release, blocked) = tokio::sync::oneshot::channel();
+    *crate::shared::unpoisoned(&self.quit_after_refresh) = Some((entered, blocked));
+    (observed, release)
+}
+
+// Place once after actual captured-target refresh and before all_ended/Ready decision.
+// No Lifecycle/CoreStore/Tool gate/std Mutex guard survives across this await.
+#[cfg(test)]
+async fn observe_quit_refresh_for_test(&self, targets: &quit::Targets) {
+    let seam = crate::shared::unpoisoned(&self.quit_after_refresh).take();
+    if let Some((entered, release)) = seam {
+        let mut actual = targets.work.clone();
+        actual.extend(targets.terminals.iter().map(|target| target.resource.clone()));
+        let _ = entered.send(actual);
+        let _ = release.await;
+    }
+}

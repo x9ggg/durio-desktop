@@ -1,0 +1,32 @@
+--- before/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
++++ apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
+@@ -1,7 +1,9 @@
+-//! 下一真实入口RED候选；尚未应用到产品测试模块、未编译或执行。
++//! 真实 Host 的退出资源和最终协调。
+ use super::*;
+ use durio_protocol::lifecycle::{QuitResourceKind, QuitResourceState};
+ 
++mod final_commit;
++mod force_held;
+ mod full_stop;
+ mod pump_join;
+ mod task_joins;
+@@ -20,6 +22,10 @@
+ 
+ impl ResourcesFx {
+     async fn new() -> Self {
++        Self::with_upstream(FakeUpstream::start().await).await
++    }
++
++    async fn with_upstream(upstream: FakeUpstream) -> Self {
+         let data = tempfile::tempdir().unwrap();
+         let exec = tempfile::tempdir().unwrap();
+         let tools = tempfile::tempdir().unwrap();
+@@ -29,7 +35,6 @@
+             "DURIO_WORKSPACE_MARKER\n",
+         )
+         .unwrap();
+-        let upstream = FakeUpstream::start().await;
+         let mut owned = vec![identity(upstream.pid())];
+         let base_url = upstream.base_url();
+         let sources = ModelSources {

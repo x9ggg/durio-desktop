@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "cargo",
+    "clean",
+    "-p",
+    "durio-protocol"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "crates/protocol",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 30000,
+  "environment": "root-authorized only durio-protocol generated artifacts invalidation after missing lifecycle import; dry scope114files/144.5MiB; all actual files APFS individual copies hash preserved under target/protocol-before-clean-admission-20261107; no external deps/full target clean"
+}

@@ -1,0 +1,1630 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/runView.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../prettify.css" />
+    <link rel="stylesheet" href="../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../index.html">All files</a> / <a href="index.html">src</a> runView.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>515/515</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">96.06% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>220/229</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>42/42</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>515/515</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a>
+<a name='L191'></a><a href='#L191'>191</a>
+<a name='L192'></a><a href='#L192'>192</a>
+<a name='L193'></a><a href='#L193'>193</a>
+<a name='L194'></a><a href='#L194'>194</a>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a>
+<a name='L199'></a><a href='#L199'>199</a>
+<a name='L200'></a><a href='#L200'>200</a>
+<a name='L201'></a><a href='#L201'>201</a>
+<a name='L202'></a><a href='#L202'>202</a>
+<a name='L203'></a><a href='#L203'>203</a>
+<a name='L204'></a><a href='#L204'>204</a>
+<a name='L205'></a><a href='#L205'>205</a>
+<a name='L206'></a><a href='#L206'>206</a>
+<a name='L207'></a><a href='#L207'>207</a>
+<a name='L208'></a><a href='#L208'>208</a>
+<a name='L209'></a><a href='#L209'>209</a>
+<a name='L210'></a><a href='#L210'>210</a>
+<a name='L211'></a><a href='#L211'>211</a>
+<a name='L212'></a><a href='#L212'>212</a>
+<a name='L213'></a><a href='#L213'>213</a>
+<a name='L214'></a><a href='#L214'>214</a>
+<a name='L215'></a><a href='#L215'>215</a>
+<a name='L216'></a><a href='#L216'>216</a>
+<a name='L217'></a><a href='#L217'>217</a>
+<a name='L218'></a><a href='#L218'>218</a>
+<a name='L219'></a><a href='#L219'>219</a>
+<a name='L220'></a><a href='#L220'>220</a>
+<a name='L221'></a><a href='#L221'>221</a>
+<a name='L222'></a><a href='#L222'>222</a>
+<a name='L223'></a><a href='#L223'>223</a>
+<a name='L224'></a><a href='#L224'>224</a>
+<a name='L225'></a><a href='#L225'>225</a>
+<a name='L226'></a><a href='#L226'>226</a>
+<a name='L227'></a><a href='#L227'>227</a>
+<a name='L228'></a><a href='#L228'>228</a>
+<a name='L229'></a><a href='#L229'>229</a>
+<a name='L230'></a><a href='#L230'>230</a>
+<a name='L231'></a><a href='#L231'>231</a>
+<a name='L232'></a><a href='#L232'>232</a>
+<a name='L233'></a><a href='#L233'>233</a>
+<a name='L234'></a><a href='#L234'>234</a>
+<a name='L235'></a><a href='#L235'>235</a>
+<a name='L236'></a><a href='#L236'>236</a>
+<a name='L237'></a><a href='#L237'>237</a>
+<a name='L238'></a><a href='#L238'>238</a>
+<a name='L239'></a><a href='#L239'>239</a>
+<a name='L240'></a><a href='#L240'>240</a>
+<a name='L241'></a><a href='#L241'>241</a>
+<a name='L242'></a><a href='#L242'>242</a>
+<a name='L243'></a><a href='#L243'>243</a>
+<a name='L244'></a><a href='#L244'>244</a>
+<a name='L245'></a><a href='#L245'>245</a>
+<a name='L246'></a><a href='#L246'>246</a>
+<a name='L247'></a><a href='#L247'>247</a>
+<a name='L248'></a><a href='#L248'>248</a>
+<a name='L249'></a><a href='#L249'>249</a>
+<a name='L250'></a><a href='#L250'>250</a>
+<a name='L251'></a><a href='#L251'>251</a>
+<a name='L252'></a><a href='#L252'>252</a>
+<a name='L253'></a><a href='#L253'>253</a>
+<a name='L254'></a><a href='#L254'>254</a>
+<a name='L255'></a><a href='#L255'>255</a>
+<a name='L256'></a><a href='#L256'>256</a>
+<a name='L257'></a><a href='#L257'>257</a>
+<a name='L258'></a><a href='#L258'>258</a>
+<a name='L259'></a><a href='#L259'>259</a>
+<a name='L260'></a><a href='#L260'>260</a>
+<a name='L261'></a><a href='#L261'>261</a>
+<a name='L262'></a><a href='#L262'>262</a>
+<a name='L263'></a><a href='#L263'>263</a>
+<a name='L264'></a><a href='#L264'>264</a>
+<a name='L265'></a><a href='#L265'>265</a>
+<a name='L266'></a><a href='#L266'>266</a>
+<a name='L267'></a><a href='#L267'>267</a>
+<a name='L268'></a><a href='#L268'>268</a>
+<a name='L269'></a><a href='#L269'>269</a>
+<a name='L270'></a><a href='#L270'>270</a>
+<a name='L271'></a><a href='#L271'>271</a>
+<a name='L272'></a><a href='#L272'>272</a>
+<a name='L273'></a><a href='#L273'>273</a>
+<a name='L274'></a><a href='#L274'>274</a>
+<a name='L275'></a><a href='#L275'>275</a>
+<a name='L276'></a><a href='#L276'>276</a>
+<a name='L277'></a><a href='#L277'>277</a>
+<a name='L278'></a><a href='#L278'>278</a>
+<a name='L279'></a><a href='#L279'>279</a>
+<a name='L280'></a><a href='#L280'>280</a>
+<a name='L281'></a><a href='#L281'>281</a>
+<a name='L282'></a><a href='#L282'>282</a>
+<a name='L283'></a><a href='#L283'>283</a>
+<a name='L284'></a><a href='#L284'>284</a>
+<a name='L285'></a><a href='#L285'>285</a>
+<a name='L286'></a><a href='#L286'>286</a>
+<a name='L287'></a><a href='#L287'>287</a>
+<a name='L288'></a><a href='#L288'>288</a>
+<a name='L289'></a><a href='#L289'>289</a>
+<a name='L290'></a><a href='#L290'>290</a>
+<a name='L291'></a><a href='#L291'>291</a>
+<a name='L292'></a><a href='#L292'>292</a>
+<a name='L293'></a><a href='#L293'>293</a>
+<a name='L294'></a><a href='#L294'>294</a>
+<a name='L295'></a><a href='#L295'>295</a>
+<a name='L296'></a><a href='#L296'>296</a>
+<a name='L297'></a><a href='#L297'>297</a>
+<a name='L298'></a><a href='#L298'>298</a>
+<a name='L299'></a><a href='#L299'>299</a>
+<a name='L300'></a><a href='#L300'>300</a>
+<a name='L301'></a><a href='#L301'>301</a>
+<a name='L302'></a><a href='#L302'>302</a>
+<a name='L303'></a><a href='#L303'>303</a>
+<a name='L304'></a><a href='#L304'>304</a>
+<a name='L305'></a><a href='#L305'>305</a>
+<a name='L306'></a><a href='#L306'>306</a>
+<a name='L307'></a><a href='#L307'>307</a>
+<a name='L308'></a><a href='#L308'>308</a>
+<a name='L309'></a><a href='#L309'>309</a>
+<a name='L310'></a><a href='#L310'>310</a>
+<a name='L311'></a><a href='#L311'>311</a>
+<a name='L312'></a><a href='#L312'>312</a>
+<a name='L313'></a><a href='#L313'>313</a>
+<a name='L314'></a><a href='#L314'>314</a>
+<a name='L315'></a><a href='#L315'>315</a>
+<a name='L316'></a><a href='#L316'>316</a>
+<a name='L317'></a><a href='#L317'>317</a>
+<a name='L318'></a><a href='#L318'>318</a>
+<a name='L319'></a><a href='#L319'>319</a>
+<a name='L320'></a><a href='#L320'>320</a>
+<a name='L321'></a><a href='#L321'>321</a>
+<a name='L322'></a><a href='#L322'>322</a>
+<a name='L323'></a><a href='#L323'>323</a>
+<a name='L324'></a><a href='#L324'>324</a>
+<a name='L325'></a><a href='#L325'>325</a>
+<a name='L326'></a><a href='#L326'>326</a>
+<a name='L327'></a><a href='#L327'>327</a>
+<a name='L328'></a><a href='#L328'>328</a>
+<a name='L329'></a><a href='#L329'>329</a>
+<a name='L330'></a><a href='#L330'>330</a>
+<a name='L331'></a><a href='#L331'>331</a>
+<a name='L332'></a><a href='#L332'>332</a>
+<a name='L333'></a><a href='#L333'>333</a>
+<a name='L334'></a><a href='#L334'>334</a>
+<a name='L335'></a><a href='#L335'>335</a>
+<a name='L336'></a><a href='#L336'>336</a>
+<a name='L337'></a><a href='#L337'>337</a>
+<a name='L338'></a><a href='#L338'>338</a>
+<a name='L339'></a><a href='#L339'>339</a>
+<a name='L340'></a><a href='#L340'>340</a>
+<a name='L341'></a><a href='#L341'>341</a>
+<a name='L342'></a><a href='#L342'>342</a>
+<a name='L343'></a><a href='#L343'>343</a>
+<a name='L344'></a><a href='#L344'>344</a>
+<a name='L345'></a><a href='#L345'>345</a>
+<a name='L346'></a><a href='#L346'>346</a>
+<a name='L347'></a><a href='#L347'>347</a>
+<a name='L348'></a><a href='#L348'>348</a>
+<a name='L349'></a><a href='#L349'>349</a>
+<a name='L350'></a><a href='#L350'>350</a>
+<a name='L351'></a><a href='#L351'>351</a>
+<a name='L352'></a><a href='#L352'>352</a>
+<a name='L353'></a><a href='#L353'>353</a>
+<a name='L354'></a><a href='#L354'>354</a>
+<a name='L355'></a><a href='#L355'>355</a>
+<a name='L356'></a><a href='#L356'>356</a>
+<a name='L357'></a><a href='#L357'>357</a>
+<a name='L358'></a><a href='#L358'>358</a>
+<a name='L359'></a><a href='#L359'>359</a>
+<a name='L360'></a><a href='#L360'>360</a>
+<a name='L361'></a><a href='#L361'>361</a>
+<a name='L362'></a><a href='#L362'>362</a>
+<a name='L363'></a><a href='#L363'>363</a>
+<a name='L364'></a><a href='#L364'>364</a>
+<a name='L365'></a><a href='#L365'>365</a>
+<a name='L366'></a><a href='#L366'>366</a>
+<a name='L367'></a><a href='#L367'>367</a>
+<a name='L368'></a><a href='#L368'>368</a>
+<a name='L369'></a><a href='#L369'>369</a>
+<a name='L370'></a><a href='#L370'>370</a>
+<a name='L371'></a><a href='#L371'>371</a>
+<a name='L372'></a><a href='#L372'>372</a>
+<a name='L373'></a><a href='#L373'>373</a>
+<a name='L374'></a><a href='#L374'>374</a>
+<a name='L375'></a><a href='#L375'>375</a>
+<a name='L376'></a><a href='#L376'>376</a>
+<a name='L377'></a><a href='#L377'>377</a>
+<a name='L378'></a><a href='#L378'>378</a>
+<a name='L379'></a><a href='#L379'>379</a>
+<a name='L380'></a><a href='#L380'>380</a>
+<a name='L381'></a><a href='#L381'>381</a>
+<a name='L382'></a><a href='#L382'>382</a>
+<a name='L383'></a><a href='#L383'>383</a>
+<a name='L384'></a><a href='#L384'>384</a>
+<a name='L385'></a><a href='#L385'>385</a>
+<a name='L386'></a><a href='#L386'>386</a>
+<a name='L387'></a><a href='#L387'>387</a>
+<a name='L388'></a><a href='#L388'>388</a>
+<a name='L389'></a><a href='#L389'>389</a>
+<a name='L390'></a><a href='#L390'>390</a>
+<a name='L391'></a><a href='#L391'>391</a>
+<a name='L392'></a><a href='#L392'>392</a>
+<a name='L393'></a><a href='#L393'>393</a>
+<a name='L394'></a><a href='#L394'>394</a>
+<a name='L395'></a><a href='#L395'>395</a>
+<a name='L396'></a><a href='#L396'>396</a>
+<a name='L397'></a><a href='#L397'>397</a>
+<a name='L398'></a><a href='#L398'>398</a>
+<a name='L399'></a><a href='#L399'>399</a>
+<a name='L400'></a><a href='#L400'>400</a>
+<a name='L401'></a><a href='#L401'>401</a>
+<a name='L402'></a><a href='#L402'>402</a>
+<a name='L403'></a><a href='#L403'>403</a>
+<a name='L404'></a><a href='#L404'>404</a>
+<a name='L405'></a><a href='#L405'>405</a>
+<a name='L406'></a><a href='#L406'>406</a>
+<a name='L407'></a><a href='#L407'>407</a>
+<a name='L408'></a><a href='#L408'>408</a>
+<a name='L409'></a><a href='#L409'>409</a>
+<a name='L410'></a><a href='#L410'>410</a>
+<a name='L411'></a><a href='#L411'>411</a>
+<a name='L412'></a><a href='#L412'>412</a>
+<a name='L413'></a><a href='#L413'>413</a>
+<a name='L414'></a><a href='#L414'>414</a>
+<a name='L415'></a><a href='#L415'>415</a>
+<a name='L416'></a><a href='#L416'>416</a>
+<a name='L417'></a><a href='#L417'>417</a>
+<a name='L418'></a><a href='#L418'>418</a>
+<a name='L419'></a><a href='#L419'>419</a>
+<a name='L420'></a><a href='#L420'>420</a>
+<a name='L421'></a><a href='#L421'>421</a>
+<a name='L422'></a><a href='#L422'>422</a>
+<a name='L423'></a><a href='#L423'>423</a>
+<a name='L424'></a><a href='#L424'>424</a>
+<a name='L425'></a><a href='#L425'>425</a>
+<a name='L426'></a><a href='#L426'>426</a>
+<a name='L427'></a><a href='#L427'>427</a>
+<a name='L428'></a><a href='#L428'>428</a>
+<a name='L429'></a><a href='#L429'>429</a>
+<a name='L430'></a><a href='#L430'>430</a>
+<a name='L431'></a><a href='#L431'>431</a>
+<a name='L432'></a><a href='#L432'>432</a>
+<a name='L433'></a><a href='#L433'>433</a>
+<a name='L434'></a><a href='#L434'>434</a>
+<a name='L435'></a><a href='#L435'>435</a>
+<a name='L436'></a><a href='#L436'>436</a>
+<a name='L437'></a><a href='#L437'>437</a>
+<a name='L438'></a><a href='#L438'>438</a>
+<a name='L439'></a><a href='#L439'>439</a>
+<a name='L440'></a><a href='#L440'>440</a>
+<a name='L441'></a><a href='#L441'>441</a>
+<a name='L442'></a><a href='#L442'>442</a>
+<a name='L443'></a><a href='#L443'>443</a>
+<a name='L444'></a><a href='#L444'>444</a>
+<a name='L445'></a><a href='#L445'>445</a>
+<a name='L446'></a><a href='#L446'>446</a>
+<a name='L447'></a><a href='#L447'>447</a>
+<a name='L448'></a><a href='#L448'>448</a>
+<a name='L449'></a><a href='#L449'>449</a>
+<a name='L450'></a><a href='#L450'>450</a>
+<a name='L451'></a><a href='#L451'>451</a>
+<a name='L452'></a><a href='#L452'>452</a>
+<a name='L453'></a><a href='#L453'>453</a>
+<a name='L454'></a><a href='#L454'>454</a>
+<a name='L455'></a><a href='#L455'>455</a>
+<a name='L456'></a><a href='#L456'>456</a>
+<a name='L457'></a><a href='#L457'>457</a>
+<a name='L458'></a><a href='#L458'>458</a>
+<a name='L459'></a><a href='#L459'>459</a>
+<a name='L460'></a><a href='#L460'>460</a>
+<a name='L461'></a><a href='#L461'>461</a>
+<a name='L462'></a><a href='#L462'>462</a>
+<a name='L463'></a><a href='#L463'>463</a>
+<a name='L464'></a><a href='#L464'>464</a>
+<a name='L465'></a><a href='#L465'>465</a>
+<a name='L466'></a><a href='#L466'>466</a>
+<a name='L467'></a><a href='#L467'>467</a>
+<a name='L468'></a><a href='#L468'>468</a>
+<a name='L469'></a><a href='#L469'>469</a>
+<a name='L470'></a><a href='#L470'>470</a>
+<a name='L471'></a><a href='#L471'>471</a>
+<a name='L472'></a><a href='#L472'>472</a>
+<a name='L473'></a><a href='#L473'>473</a>
+<a name='L474'></a><a href='#L474'>474</a>
+<a name='L475'></a><a href='#L475'>475</a>
+<a name='L476'></a><a href='#L476'>476</a>
+<a name='L477'></a><a href='#L477'>477</a>
+<a name='L478'></a><a href='#L478'>478</a>
+<a name='L479'></a><a href='#L479'>479</a>
+<a name='L480'></a><a href='#L480'>480</a>
+<a name='L481'></a><a href='#L481'>481</a>
+<a name='L482'></a><a href='#L482'>482</a>
+<a name='L483'></a><a href='#L483'>483</a>
+<a name='L484'></a><a href='#L484'>484</a>
+<a name='L485'></a><a href='#L485'>485</a>
+<a name='L486'></a><a href='#L486'>486</a>
+<a name='L487'></a><a href='#L487'>487</a>
+<a name='L488'></a><a href='#L488'>488</a>
+<a name='L489'></a><a href='#L489'>489</a>
+<a name='L490'></a><a href='#L490'>490</a>
+<a name='L491'></a><a href='#L491'>491</a>
+<a name='L492'></a><a href='#L492'>492</a>
+<a name='L493'></a><a href='#L493'>493</a>
+<a name='L494'></a><a href='#L494'>494</a>
+<a name='L495'></a><a href='#L495'>495</a>
+<a name='L496'></a><a href='#L496'>496</a>
+<a name='L497'></a><a href='#L497'>497</a>
+<a name='L498'></a><a href='#L498'>498</a>
+<a name='L499'></a><a href='#L499'>499</a>
+<a name='L500'></a><a href='#L500'>500</a>
+<a name='L501'></a><a href='#L501'>501</a>
+<a name='L502'></a><a href='#L502'>502</a>
+<a name='L503'></a><a href='#L503'>503</a>
+<a name='L504'></a><a href='#L504'>504</a>
+<a name='L505'></a><a href='#L505'>505</a>
+<a name='L506'></a><a href='#L506'>506</a>
+<a name='L507'></a><a href='#L507'>507</a>
+<a name='L508'></a><a href='#L508'>508</a>
+<a name='L509'></a><a href='#L509'>509</a>
+<a name='L510'></a><a href='#L510'>510</a>
+<a name='L511'></a><a href='#L511'>511</a>
+<a name='L512'></a><a href='#L512'>512</a>
+<a name='L513'></a><a href='#L513'>513</a>
+<a name='L514'></a><a href='#L514'>514</a>
+<a name='L515'></a><a href='#L515'>515</a>
+<a name='L516'></a><a href='#L516'>516</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">40x</span>
+<span class="cline-any cline-yes">40x</span>
+<span class="cline-any cline-yes">40x</span>
+<span class="cline-any cline-yes">40x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">23x</span>
+<span class="cline-any cline-yes">23x</span>
+<span class="cline-any cline-yes">29x</span>
+<span class="cline-any cline-yes">29x</span>
+<span class="cline-any cline-yes">29x</span>
+<span class="cline-any cline-yes">23x</span>
+<span class="cline-any cline-yes">23x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// Run 与 Trace 的展示规则（纯函数）。数据全部来自宿主查询；这里不补造任何宿主没有记录的事实。
+import { userReleaseLine } from './recoveryReleaseView.ts';
+import type {
+  AttachmentRequest,
+  AttemptRecords,
+  AttemptState,
+  AttemptUsage,
+  AttemptView,
+  BaselineView,
+  ChangeBatchState,
+  ChangeBatchView,
+  ExclusionRule,
+  GapReason,
+  ModelParameters,
+  ModelRequestView,
+  ModelSource,
+  ProviderBinding,
+  ReportedUsage,
+  RunDetail,
+  RunFailureStage,
+  RunAcceptance,
+  RunReadiness,
+  RunStatus,
+  RunSummary,
+  StopAnswer,
+  StreamEvent,
+  TurnSubmission,
+  ToolCallRecords,
+  ToolCallState,
+  ToolCallView,
+  WorkspaceView,
+} from '@durio/protocol';
+import { accessFact } from './approvalView.ts';
+import { pauseLine } from './pauseView.ts';
+&nbsp;
+export type Tone = 'ok' | 'err' | 'active';
+&nbsp;
+const STAGE: Record&lt;RunFailureStage, string&gt; = {
+  dispatch: '派发',
+  gateway: 'Gateway 断开',
+  adapter: 'Provider adapter',
+  model: '模型调用',
+};
+&nbsp;
+export function describeRun(status: RunStatus): { tone: Tone; label: string; detail: string } {
+  switch (status.state) {
+    case 'accepted':
+      return { tone: 'active', label: '已接受', detail: '宿主已登记，等待 Pi 开始' };
+    case 'running':
+      return { tone: 'active', label: '运行中', detail: '' };
+    case 'completed':
+      return { tone: 'ok', label: '已完成', detail: '' };
+    case 'failed':
+      return { tone: 'err', label: `失败 · ${STAGE[status.stage]}`, detail: status.detail };
+    case 'aborted':
+      return { tone: 'err', label: '已中止', detail: status.detail };
+  }
+}
+&nbsp;
+const NOT_RETURNED = '未返回';
+&nbsp;
+export type Count = Exclude&lt;keyof ReportedUsage, 'raw' | 'source'&gt;;
+&nbsp;
+export const COUNTS: [string, Count][] = [
+  ['输入', 'inputTokens'],
+  ['其中缓存', 'cachedInputTokens'],
+  ['输出', 'outputTokens'],
+  ['其中推理', 'reasoningTokens'],
+  ['合计', 'totalTokens'],
+];
+&nbsp;
+/**
+ * usage 各字段：以最终报告为准；最终报告没有的字段显示累计快照里的已知值并标为部分；都没有则「未返回」，不显示为 0。
+ * 没有最终报告时说明最终用量未知，不把已知的部分值说成服务商未返回。
+ */
+export function usageRows(
+  usage: AttemptUsage,
+  state?: AttemptState,
+): { source: string; rows: [string, string][]; late: string | null } {
+  // 宿主退出时仍在进行的调用（票 71）：usage 没有记录下来，不是服务商未返回。
+  if (state === 'unrecorded') {
+    const source = 'usage 未记录：宿主退出时这次调用仍在进行，不知道服务商是否返回';
+    return { source, rows: COUNTS.map(([label]) =&gt; [label, '未知']), late: null };
+  }
+  const { finalReport, snapshot } = usage;
+  const value = (field: Count) =&gt; {
+    const final = finalReport?.[field];
+    if (final !== null &amp;&amp; final !== undefined) return String(final);
+    const partial = snapshot?.[field];
+    return partial === null || partial === undefined ? NOT_RETURNED : `${partial}（部分）`;
+  };
+  return {
+    source: usageSource(usage),
+    rows: COUNTS.map(([label, field]) =&gt; [label, value(field)]),
+    late: lateLine(usage.late),
+  };
+}
+&nbsp;
+function usageSource({ finalReport, snapshot }: AttemptUsage): string {
+  if (finalReport) return `最终 usage · 来源：${finalReport.source}`;
+  if (snapshot) return `最终用量未知 · 已知部分值来自累计快照 ${snapshot.source}`;
+  return '服务商未返回 usage';
+}
+&nbsp;
+/** 首个终止事件之后才到的 usage（票 71）：单列为未采用，原值与来源照录，不进入上面的各字段。 */
+function lateLine(late: ReportedUsage | null): string | null {
+  if (!late) return null;
+  return `迟到报告（未采用：不改写上面的值，不计入汇总）· 最后一次来自 ${late.source} · 原值 ${late.raw}`;
+}
+&nbsp;
+/** Trace 的记录状态：有缺口时先说缺口，不宣称完整。 */
+export function traceState(run: RunSummary, attempts: AttemptView[]): string {
+  if (run.traceGap !== null) return `记录缺口：${run.traceGap}`;
+  if (attempts.some((a) =&gt; a.state === 'unrecorded')) return '记录缺口：有模型调用在宿主退出时仍在进行，结束事实未记录';
+  if (attempts.some((a) =&gt; a.state === 'inFlight')) return '记录中';
+  if (run.modelRequestCount === 0) return '没有模型调用记录';
+  return `已记录 ${run.modelRequestCount} 次模型调用`;
+}
+&nbsp;
+const ATTEMPT: Record&lt;AttemptState, string&gt; = {
+  inFlight: '进行中',
+  completed: '完成',
+  upstreamFailed: '上游以失败或未完成结束',
+  httpError: 'HTTP 错误',
+  streamInterrupted: '响应流中断',
+  upstreamUnreachable: '无法连接上游',
+  unrecorded: '未记录：宿主退出时仍在进行，结束事实、响应与 usage 均未知',
+};
+&nbsp;
+export function attemptLabel(attempt: AttemptView): string {
+  const status = attempt.httpStatus === null ? '' : ` · HTTP ${attempt.httpStatus}`;
+  return `${ATTEMPT[attempt.state]}${status}`;
+}
+&nbsp;
+/**
+ * 运行中显示实时输出；界面重新打开后还没收到新的实时输出时，显示宿主已记录的流式输出。
+ * 结束后以宿主核心库里的输出为准。
+ */
+export function runOutput(run: RunSummary, live: string | undefined): string {
+  const running = run.status.state === 'accepted' || run.status.state === 'running';
+  return (running ? live : undefined) ?? run.output ?? '';
+}
+&nbsp;
+/** 一次提交的内容：输入、继续的任务与附件（票 60）。 */
+export type TurnContent = { input: string; taskId: string | null; attachments: AttachmentRequest[] };
+/** 一次提交：内容与其幂等键。 */
+export type Submission = { content: TurnContent; key: string };
+&nbsp;
+/**
+ * 本次提交使用的幂等键（票 07）：没有收到宿主答复的同一内容沿用原键重试，宿主据此返回原 Run 而不再创建；
+ * 输入、继续的任务或附件改变即是另一次提交，铸造新键。
+ */
+export function submission(pending: Submission | undefined, content: TurnContent, mint: () =&gt; string): Submission {
+  return pending &amp;&amp; JSON.stringify(pending.content) === JSON.stringify(content) ? pending : { content, key: mint() };
+}
+&nbsp;
+/** 交给宿主的一次提交：内容、幂等键与放行它的未保存门控决定（没有门控时为 null）。 */
+export function turnSubmission(
+  workspaceId: string | undefined,
+  { content, key }: Submission,
+  gateDecision: string | undefined,
+): TurnSubmission {
+  return { workspaceId: workspaceId <span class="branch-0 cbranch-no" title="branch not covered" >?? '',</span> ...content, gateDecision: gateDecision ?? null, idempotencyKey: key };
+}
+&nbsp;
+/** 宿主对提交的答复 → 受理的 Run 与它推进的 Task（重复提交返回原 Run），或同键异内容的冲突原因。 */
+export function acceptanceOutcome(reply: RunAcceptance): { runId?: string; taskId?: string; error?: string } {
+  if (reply.kind === 'accepted') return { runId: reply.run.id, taskId: reply.run.taskId };
+  return { error: `这次提交的幂等键已用于另一内容（Run ${reply.runId}），未受理` };
+}
+&nbsp;
+export function prettyBody(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
+}
+&nbsp;
+/** 重叠的读取只采用最后发起的那一次，迟到的旧结果不覆盖新结果。 */
+export function latestOnly&lt;T&gt;() {
+  let latest = 0;
+  return async (read: () =&gt; Promise&lt;T&gt;, apply: (value: T) =&gt; void) =&gt; {
+    const mine = ++latest;
+    const value = await read();
+    if (mine === latest) apply(value);
+  };
+}
+&nbsp;
+/** 当前 Workspace 可用、宿主可派发且有输入时才可发送；宿主受理前仍会再次核对目录。 */
+export function canSend(
+  input: string,
+  readiness: RunReadiness | undefined,
+  workspace: WorkspaceView | null | undefined,
+): boolean {
+  return input.trim() !== '' &amp;&amp; readiness?.blocked === null &amp;&amp; workspace?.directory.state === 'available';
+}
+&nbsp;
+/** 发送的目标：当前 Workspace 的身份与显示的路径。 */
+export function composerTarget(workspace: WorkspaceView | null | undefined): { id: string | undefined; line: string } {
+  return { id: workspace?.workspace.id, line: workspace?.workspace.rootPath ?? '尚未打开文件夹' };
+}
+&nbsp;
+/** Run 受理时固定的 Provider Binding 与模型路径，逐项显示。 */
+export function bindingFacts(b: ProviderBinding): Array&lt;[string, string]&gt; {
+  return [
+    ['Provider', `${b.agentProvider} · ${b.sdkPackage} ${b.sdkVersion} · adapter ${b.adapterVersion}`],
+    ['模型服务', `${b.modelService} · ${b.modelId} · ${b.protocol}`],
+    ['选用来源', b.modelSource ? sourceText(b.modelSource) : UNRECORDED],
+    ['上游', b.upstreamBaseUrl],
+    ['凭证来源', b.credentialSource ?? UNRECORDED],
+    ['参数', b.parameters ? parametersText(b.parameters) : UNRECORDED],
+    ['中继端点', b.relayEndpoint],
+    ['服务身份', b.serviceId === null ? '未知（不按名称匹配价格）' : `服务 #${b.serviceId}`],
+  ];
+}
+&nbsp;
+const UNRECORDED = '缺失（此 Run 受理时未记录）';
+&nbsp;
+function sourceText(source: ModelSource): string {
+  return source.kind === 'environment'
+    ? '开发接缝（DURIO_MODEL_* 环境变量）'
+    : `设置修订 ${source.revision <span class="branch-0 cbranch-no" title="branch not covered" >?? '（读取失败）'}</span>（受理时冻结，之后的修订不影响本 Run）`;
+}
+&nbsp;
+/** 交给 Provider 的参数：值、来源与调整规则版本（票 70）。 */
+function parametersText({ limits, rulesVersion }: ModelParameters): string {
+  const values = `上下文 ${limits.contextWindow} · 输出上限 ${limits.maxOutputTokens} · 推理${limits.reasoning <span class="branch-0 cbranch-no" title="branch not covered" >? '开启' </span>: '关闭'}`;
+  const rules = rulesVersion === null ? '没有参数调整规则' : `参数调整规则版本 ${rulesVersion}`;
+  return `${values}（adapter 默认值，未经该模型验证；${rules}）`;
+}
+&nbsp;
+export function readinessLine(readiness: RunReadiness | undefined): string {
+  if (!readiness) return '正在读取宿主状态…';
+  if (readiness.blocked !== null) return `不可派发 Run：${readiness.blocked}`;
+  const s = readiness.modelService;
+  return `可派发 · Pi SDK 经宿主中继 · ${s?.label} · ${s?.modelId} · ${s?.protocol}（凭证：${s?.credentialSource}）`;
+}
+&nbsp;
+/** 本次启动的隔离自检：未通过时说明原因，以及哪些功能照常。 */
+export function isolationLine(readiness: RunReadiness | undefined): { tone: Tone; text: string } | null {
+  const isolation = readiness?.isolation;
+  switch (isolation?.state) {
+    case undefined:
+      return null;
+    case 'pending':
+      return { tone: 'active', text: '隔离自检进行中' };
+    case 'passed':
+      return {
+        tone: 'ok',
+        text: '隔离自检通过 · 命令只在 Seatbelt 边界内运行：Workspace 可读写，应用数据区、主目录与 loopback 被拒',
+      };
+    case 'failed':
+      return { tone: 'err', text: `隔离自检未通过：${isolation.detail} · 不开始新 Run；浏览、编辑与诊断照常` };
+  }
+}
+&nbsp;
+/** ToolCall 实际所在的执行边界：宿主为它下发的授权。 */
+function boundaryFact(grant: ToolCallView['grant']): string {
+  if (grant === null) return '未交给执行监督器';
+  const list = (paths: string[]) =&gt; (paths.length === 0 <span class="branch-0 cbranch-no" title="branch not covered" >? '无' </span>: paths.join('、'));
+  return `Seatbelt · 可写 ${list(grant.readWrite)} · 只读执行 ${list(grant.readOnly)} · 禁区 ${list(grant.denied)}`;
+}
+&nbsp;
+export const DOT: Record&lt;Tone, string&gt; = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' };
+&nbsp;
+/** Run 列表的一行：有未结束的暂停时显示暂停两态（票 58），否则显示执行状态。 */
+export function runRow(run: RunSummary, live: string | undefined, selected: boolean) {
+  const shown = pauseLine(run) ?? describeRun(run.status);
+  const gap = run.traceGap === null ? '' : `Trace 记录缺口：${run.traceGap}`;
+  const stop = stopView(run);
+  return {
+    label: shown.label,
+    dot: DOT[shown.tone],
+    output: runOutput(run, live),
+    note: [shown.detail, gap, stop.note].filter(Boolean).join(' · '),
+    selected,
+    canStop: stop.canStop,
+  };
+}
+&nbsp;
+/** 只展示与当前选中 Run 对应的详情；切换 Run 后旧详情不再显示。 */
+export function traceFor(detail: RunDetail | null | undefined, runId: string | undefined): RunDetail | undefined {
+  return detail &amp;&amp; detail.run.id === runId ? detail : undefined;
+}
+&nbsp;
+/** 登记过、但 Blob 库中已读不到的记录（票 71）：与尚未结束、从未保存分开说明。 */
+const GONE = '的内容缺失：Blob 库中已没有这份记录';
+&nbsp;
+/**
+ * 已保存的请求与响应记录的文本；有发送时间时事件时间相对发送时间，否则显示接收时刻。没有响应记录时按 Attempt
+ * 区分：已登记而内容缺失、响应尚未结束、结束了却没有保存（采集缺口）。请求记录总在登记 Attempt 之前保存。
+ */
+export function recordsText(
+  records: AttemptRecords,
+  attempt: Pick&lt;AttemptView, 'sentAt' | 'state' | 'hasResponseRecord'&gt;,
+): { request: string; response: string } {
+  const { request, response } = records;
+  return {
+    request: request ? prettyBody(request.body) : `请求记录${GONE}`,
+    response: response ? responseText(response, attempt.sentAt) : noResponse(attempt),
+  };
+}
+&nbsp;
+function noResponse({ state, hasResponseRecord }: Pick&lt;AttemptView, 'state' | 'hasResponseRecord'&gt;): string {
+  if (hasResponseRecord) return `响应记录${GONE}`;
+  return state === 'inFlight' ? '响应尚未结束：结束后才保存响应记录' : '采集缺口：这次响应的记录没有保存';
+}
+&nbsp;
+function responseText(response: NonNullable&lt;AttemptRecords['response']&gt;, sentAt: number | null): string {
+  const events = response.events.map((e) =&gt; eventLine(e, sentAt));
+  return [responseHead(response, sentAt), ...events, response.body <span class="branch-0 cbranch-no" title="branch not covered" >?? '']</span>.join('\n');
+}
+&nbsp;
+function responseHead(response: NonNullable&lt;AttemptRecords['response']&gt;, sentAt: number | null): string {
+  const transport = response.transportError ? ` · 传输错误：${response.transportError}` <span class="branch-0 cbranch-no" title="branch not covered" >: '';</span>
+  const clock = sentAt === null ? ' · 发送时间未记录，以下为接收时刻（UTC 毫秒）' : '';
+  return `HTTP ${response.status <span class="branch-0 cbranch-no" title="branch not covered" >?? '—'}</span>${transport}${clock}`;
+}
+&nbsp;
+/** 一个响应事件：序号、时间（相对发送时间，或缺发送时间时的接收时刻）、事件名与数据。 */
+function eventLine(e: StreamEvent, sentAt: number | null): string {
+  const time = sentAt === null ? `@${e.receivedAt}` : `+${e.receivedAt - sentAt}ms`;
+  return `#${e.seq} ${time} ${e.event ?? ''} ${e.data}`;
+}
+&nbsp;
+/** ToolCall 状态的展示：非 0 退出、结果未知与未执行都不显示为成功。停止请求另行标注，不替代实际结局。 */
+function toolStatus(state: ToolCallState): { tone: Tone; label: string; detail: string } {
+  switch (state.state) {
+    case 'running':
+      return { tone: 'active', label: '执行中', detail: '' };
+    case 'exited':
+      return exitStatus(state.exitCode, state.signal);
+    case 'notStarted':
+      return { tone: 'err', label: '未执行', detail: state.detail };
+    case 'unknown':
+      return { tone: 'err', label: '结果未知', detail: state.detail };
+  }
+}
+&nbsp;
+/** 命令退出：0 为成功；被信号终止时说明信号，否则给出退出码。 */
+function exitStatus(exitCode: number, signal: number | null): { tone: Tone; label: string; detail: string } {
+  if (signal !== null)
+    return { tone: 'err', label: `命令失败 · 被信号 ${signal} 终止（退出码 ${exitCode}）`, detail: '' };
+  if (exitCode === 0) return { tone: 'ok', label: '退出码 0', detail: '' };
+  return { tone: 'err', label: `命令失败 · 退出码 ${exitCode}`, detail: '' };
+}
+&nbsp;
+const requestName = (requests: ModelRequestView[], id: string) =&gt;
+  `模型调用 #${requests.find((r) =&gt; r.id === id)?.seq <span class="branch-0 cbranch-no" title="branch not covered" >?? '?'}</span>`;
+&nbsp;
+/** 一次 ToolCall：状态、实际参数与执行者，以及提出它和接收其结果的模型调用。 */
+export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[]) {
+  const status = toolStatus(tool.state);
+  const pid = tool.supervisorPid === null ? '未启动' : `pid ${tool.supervisorPid}`;
+  const facts: [string, string][] = [
+    ['命令', tool.command],
+    ['Workspace', tool.workspaceRoot],
+    ['实际执行者', `${tool.executor}（${pid}）`],
+    ['执行边界', boundaryFact(tool.grant)],
+    ['补充授权', accessFact(tool)],
+    ['调用标识', `${tool.providerCallId} · 模型协议 ${tool.modelCallId}`],
+    ['来源', `${requestName(requests, tool.proposedBy)} 的响应`],
+    ['结果交给模型', tool.resultRequestId === null ? '尚未交给模型' : requestName(requests, tool.resultRequestId)],
+    ['完整输出', tool.outputBytes === null ? '未保存' : `${tool.outputBytes} 字节`],
+    ['宿主停止', tool.hostStop ?? '无'],
+    ['进程收束', collectionFact(tool)],
+  ];
+  const stops = `${tool.stopRequested ? ' · 已请求停止' : ''}${tool.hostStop === null ? '' : ' · 宿主已要求停止'}`;
+  return {
+    tone: tool.collection?.state === 'pending' ? 'err' : status.tone,
+    label: `ToolCall #${tool.seq} · ${tool.tool} · ${status.label}${stops}`,
+    detail: status.detail,
+    facts,
+  };
+}
+&nbsp;
+/** 模型调用首次携带了哪些 ToolCall 的结果。 */
+export function requestSources(request: ModelRequestView, tools: ToolCallView[]): string {
+  const seqs = tools.filter((t) =&gt; request.sourceToolCallIds.includes(t.id)).map((t) =&gt; `#${t.seq}`);
+  return seqs.length === 0 ? '' : `来源 ToolCall ${seqs.join('、')}`;
+}
+&nbsp;
+/**
+ * 完整输出与模型实际收到的结果视图，分别显示；缺失如实说明：登记过的输出或已交出的结果读不到时是记录缺失，
+ * 不说成未保存或尚未交给模型（票 71）。
+ */
+export function toolRecordsText(
+  records: ToolCallRecords,
+  tool: Pick&lt;ToolCallView, 'outputBytes' | 'resultRequestId'&gt;,
+  requests: ModelRequestView[],
+) {
+  const view = records.modelView;
+  const saved = tool.outputBytes === null ? '完整输出未保存' : `完整输出${GONE}（登记时 ${tool.outputBytes} 字节）`;
+  const given = tool.resultRequestId;
+  const unread =
+    given === null
+      ? '尚未交给模型'
+      : `已交给${requestName(requests, given)}，但该请求的记录缺失，取不出模型实际收到的结果`;
+  return {
+    output: records.output ?? saved,
+    modelView: view?.output ?? unread,
+    modelViewTitle: view
+      ? `模型实际收到的结果 · ${requestName(requests, view.modelRequestId)}（Attempt ${view.attemptId}）请求原文中的工具结果`
+      : '模型实际收到的结果',
+  };
+}
+&nbsp;
+const BATCH: Record&lt;ChangeBatchState, { tone: Tone; label: string }&gt; = {
+  capturing: { tone: 'active', label: '正在建立写入前基线' },
+  open: { tone: 'ok', label: '基线完整，持有写入归属' },
+  blocked: { tone: 'err', label: '基线不完整，已阻止写入' },
+  released: { tone: 'ok', label: '批次已结束' },
+};
+&nbsp;
+const EXCLUSION: Record&lt;ExclusionRule, string&gt; = {
+  gitMetadata: 'Git 元数据：不进检查点，代码回退不改动它',
+  dependencies: '依赖安装目录：不保护，恢复时不会还原，需由包管理器重新生成',
+};
+&nbsp;
+export function gapText(reason: GapReason): string {
+  switch (reason.kind) {
+    case 'unreadable':
+      return `读取失败：${reason.detail}`;
+    case 'changedDuringCapture':
+      return '捕获期间被改动，无法确认版本';
+    case 'tooLarge':
+      return `超过单文件上限（${reason.bytes} / ${reason.limit} 字节），未保存`;
+    case 'specialFile':
+      return `不支持的特殊文件（${reason.fileType}）`;
+    case 'nonUtf8Name':
+      return '名称不是 UTF-8，无法准确记录';
+    case 'secretContent':
+      return '含宿主已知的秘密：原样保存会泄露，脱敏后又不是原版本，未保存';
+  }
+}
+&nbsp;
+/** 批次结束不证明进程已收束或占用已解除；是否建立基线另行表达。 */
+function batchStatus(batch: ChangeBatchView): { tone: Tone; label: string } {
+  if (batch.state === 'released' &amp;&amp; batch.baseline === null) return { tone: 'err', label: '基线未建立，批次已结束' };
+  return BATCH[batch.state];
+}
+&nbsp;
+function protectionState(base: BaselineView | null): string {
+  if (base === null) return '尚无基线，未开始写入';
+  return base.gaps.length === 0 ? '完整' : `不完整：${base.gaps.length} 项未能保护，未开始写入`;
+}
+&nbsp;
+/**
+ * Change Batch 的展示（票 53）：批次身份、基线版本与保护状态；保护范围列出按规则排除的路径及其不可恢复后果、
+ * 没能保护的路径及原因。没有基线时不显示任何保护范围。
+ */
+export function describeChangeBatch(batch: ChangeBatchView) {
+  const status = batchStatus(batch);
+  const base = batch.baseline;
+  const scope = base
+    ? `${base.rootPath} 下 ${base.files} 个文件、${base.directories} 个目录、${base.symlinks} 个链接，共 ${base.bytes} 字节；不按 ignore 规则排除`
+    : '—';
+  const facts: [string, string][] = [
+    ['批次', batch.id],
+    ['基线版本', base ? `${base.checkpointId} · 捕获于 ${new Date(base.capturedAt).toISOString()}` : '尚未建立'],
+    ['保护范围', scope],
+    ['保护状态', protectionState(base)],
+  ];
+  return {
+    tone: status.tone,
+    label: `Change Batch #${batch.seq} · ${status.label}`,
+    facts,
+    excluded: base ? base.exclusions.map((e) =&gt; `${e.path} — ${EXCLUSION[e.rule]}`) : [],
+    gaps: base ? base.gaps.map((g) =&gt; `${g.path} — ${gapText(g.reason)}`) : [],
+  };
+}
+&nbsp;
+/**
+ * 票 59：Run 的停止控制。请求、生效与资源结果分开说：执行中且没有请求过停止才可停止；已请求而仍在执行为正在停止；
+ * 进程收束仍未确认时为停止未决（Workspace 写入占用保持），不因 Run 已结束就说已停止。
+ */
+export function stopView(run: RunSummary): { canStop: boolean; note: string } {
+  const live = run.status.state === 'accepted' || run.status.state === 'running';
+  const stop = run.stopRequest;
+  if (run.unsettledProcesses &gt; 0) {
+    return {
+      canStop: false,
+      note: `停止未决：${run.unsettledProcesses} 个命令的进程收束未确认，Workspace 写入占用保持`,
+    };
+  }
+  if (stop === null) return { canStop: live, note: '' };
+  const note = live ? `正在停止（${stop.reason}）：不再派发新动作，正在收束在途工作` : `已按请求停止（${stop.reason}）`;
+  return { canStop: false, note };
+}
+&nbsp;
+const STOP_REPLY: Record&lt;StopAnswer['kind'], string&gt; = {
+  stopping: '已停止派发，正在收束在途工作',
+  repeated: '此前已请求停止',
+  ended: 'Run 已结束，没有可停止的执行',
+};
+&nbsp;
+/** 票 59：宿主对停止请求的处理结果。 */
+export function stopAnswerLine(answer: StopAnswer): { tone: Tone; text: string } {
+  return { tone: 'ok', text: STOP_REPLY[answer.kind] };
+}
+&nbsp;
+/** 原 OS 收束记录与用户裁定分开：只有适用于原对象的裁定才能解除本对象写入占用。 */
+function collectionFact(tool: ToolCallView): string {
+  const released = userReleaseLine(tool.userRelease);
+  if (released) return released;
+  const collection = tool.collection;
+  if (collection === null) return '—（命令没有启动）';
+  if (collection.state === 'pending') {
+    const running = collection.running.length === 0 ? '' : ` · 仍在运行 ${collection.running.join('、')}`;
+    return `未确认：${collection.detail}${running} · Workspace 写入占用保持`;
+  }
+  const forced = collection.forced ? ' · 宽限期满后强制终止过' : '';
+  return `已收束${forced} · 组长 pid ${tool.processLeader <span class="branch-0 cbranch-no" title="branch not covered" >?? '未知'}</span> 的进程组里已没有运行中的成员`;
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-11-06T20:33:09.283Z
+            </div>
+        <script src="../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../sorter.js"></script>
+        <script src="../block-navigation.js"></script>
+    </body>
+</html>
+    

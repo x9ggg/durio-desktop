@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_tool_end_record_does_not_detach_its_pending_result_consumer_at_quit",
+  "phase": "red",
+  "verdict": "TEST_FAILED",
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "a85b7a9b28f623dba8a43182ddd025acca6dcfe41f816dccedb6f56b32202615",
+  "sourceFiles": 185,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

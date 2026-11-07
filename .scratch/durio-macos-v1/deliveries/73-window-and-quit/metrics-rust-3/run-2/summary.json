@@ -1,0 +1,40 @@
+{
+  "workers": {
+    "baseline": {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/run-2/baseline/evidence/receipt.json",
+      "sameOriginalWorker": {
+        "actualMutatorCwd": "/private/tmp/d73-mr1",
+        "actualWorker": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-529a0cfedd76ef22",
+        "isMutation": false,
+        "normalPlatform": true,
+        "selectedSourceSha256": "c30888c4a934218874ad4f3caabb95fa57ba264a0150f690715bc7146560f998",
+        "sha256": "87b72a566bad6096f477a76a41f2216a61ac7c48aba5a32d9efaaeedfd3d9b1a"
+      }
+    },
+    "mutant": {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/run-2/mutant/evidence/receipt.json",
+      "sameOriginalWorker": {
+        "actualMutatorCwd": "/private/tmp/d73-mr1/target/mutation-workers/run-bfc62b27-15f1-4308-9f99-acbb3bc53946/worker-0",
+        "actualWorker": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-71251493224d06a6",
+        "isMutation": true,
+        "normalPlatform": true,
+        "selectedSourceSha256": "249e803a73b79ee088afa26c64277e8772ba957572f5916298e9552e135b697c",
+        "sha256": "137d3648fc6b7abdecdbf70c3dcb61cb09a471164d96f2a74b7dae6d8eab890c"
+      }
+    },
+    "restored": {
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/run-2/restored/evidence/receipt.json",
+      "sameOriginalWorker": {
+        "actualMutatorCwd": "/private/tmp/d73-mr1",
+        "actualWorker": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-529a0cfedd76ef22",
+        "isMutation": false,
+        "normalPlatform": true,
+        "selectedSourceSha256": "c30888c4a934218874ad4f3caabb95fa57ba264a0150f690715bc7146560f998",
+        "sha256": "87b72a566bad6096f477a76a41f2216a61ac7c48aba5a32d9efaaeedfd3d9b1a"
+      }
+    }
+  },
+  "actualCliMutationQualification": "KILLED",
+  "noNewOuterBuild": true,
+  "firstComparisonInvalidPreserved": "f0aedf47e7220553dae5b86e3f4d4043284ceba355578ddaf1fc7014709cf358"
+}

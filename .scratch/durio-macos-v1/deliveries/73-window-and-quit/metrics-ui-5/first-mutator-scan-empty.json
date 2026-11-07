@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/bin/mutator",
+    "--scan",
+    "--root",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-5",
+    "apps/desktop/src/quitController.ts"
+  ],
+  "exit": 0,
+  "stdout": "No source files to mutate.",
+  "qualification": "Empty scan due path interpreted relative to report root; not a quality result."
+}

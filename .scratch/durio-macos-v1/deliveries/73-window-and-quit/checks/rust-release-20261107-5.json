@@ -1,0 +1,13 @@
+{
+  "at": "2026-11-06T20:48:34.552028+00:00",
+  "rustOrTargetExecutors": [],
+  "targetHandlesExit": 1,
+  "targetHandles": "",
+  "targetHandleStderr": "",
+  "sourceFiles": 169,
+  "sourceMismatch": [],
+  "extendedInjectionKeysPresent": [],
+  "workerSha256": "31a8357ff648619bafdef89b2aae24a515280b6347bae582bc42c9804dd4f110",
+  "availableBytes": 5065142272,
+  "scope": "only two new RED + their exact lists; no GREEN/full/native, no source edits or package clean"
+}

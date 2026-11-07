@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/native_env.py",
+    "guard",
+    "native73_guard::tests::owned_directories_cannot_be_redirected_through_symlinks"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "target/native73-source-red-1/apps/desktop/src-tauri/src",
+    "target/native73-source-red-1/crates",
+    "target/native73-source-red-1/Cargo.toml",
+    "target/native73-source-red-1/Cargo.lock",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/source-binding.json",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/dependencies-binding.json",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/native_env.py"
+  ],
+  "expectedTests": [
+    "native73_guard::tests::owned_directories_cannot_be_redirected_through_symlinks"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64; native73 frozen source overlay; only self-created temporary guard paths and synthetic account values; no App launch, model, credentials, signing or TCC"
+}

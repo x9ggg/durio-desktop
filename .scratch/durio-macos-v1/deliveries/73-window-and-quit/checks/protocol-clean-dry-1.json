@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "cargo",
+    "clean",
+    "-p",
+    "durio-protocol",
+    "--dry-run",
+    "--verbose"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "crates/protocol",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 30000,
+  "environment": "read-only protocol-package generated-cache scope audit; normal target; no compilation/removal"
+}

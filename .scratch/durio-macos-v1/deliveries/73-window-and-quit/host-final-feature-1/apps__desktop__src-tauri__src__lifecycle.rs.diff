@@ -1,0 +1,151 @@
+--- before/apps/desktop/src-tauri/src/lifecycle.rs
++++ apps/desktop/src-tauri/src/lifecycle.rs
+@@ -1,5 +1,5 @@
+ //! 73：一次退出的共享身份、阶段与受理边界；由 Host 和所有执行入口共享。
+-use std::sync::{Arc, Mutex};
++use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+ 
+ use crate::shared::unpoisoned;
+ use durio_protocol::lifecycle::{QuitPhase, QuitResource, QuitView};
+@@ -7,7 +7,10 @@
+ pub(crate) struct Lifecycle {
+     state: Mutex<State>,
+     epochs: tokio::sync::watch::Sender<u64>,
+-}
++    observer: OnceLock<Observer>,
++}
++
++type Observer = Box<dyn Fn(&QuitView) + Send + Sync>;
+ 
+ struct State {
+     view: QuitView,
+@@ -26,6 +29,7 @@
+     fn default() -> Self {
+         Self {
+             epochs: tokio::sync::watch::channel(0).0,
++            observer: OnceLock::new(),
+             state: Mutex::new(State {
+                 accepting: true,
+                 epoch: 0,
+@@ -42,6 +46,22 @@
+ }
+ 
+ impl Lifecycle {
++    pub fn observe(&self, observer: Observer) {
++        assert!(
++            self.observer.set(observer).is_ok(),
++            "退出状态观察只登记一次"
++        );
++    }
++
++    fn publish(&self, state: MutexGuard<'_, State>) -> QuitView {
++        let view = state.view.clone();
++        drop(state);
++        if let Some(observer) = self.observer.get() {
++            observer(&view);
++        }
++        view
++    }
++
+     pub fn view(&self) -> QuitView {
+         unpoisoned(&self.state).view.clone()
+     }
+@@ -68,14 +88,15 @@
+ 
+     pub fn request(&self, resources: Vec<QuitResource>) -> QuitView {
+         let mut state = unpoisoned(&self.state);
+-        if state.view.id.is_none() {
+-            state.view.revision += 1;
+-            state.view.id = Some(uuid::Uuid::now_v7().to_string());
+-            state.view.phase = QuitPhase::Review;
+-            state.view.resources = resources;
+-            state.view.problems.clear();
+-        }
+-        state.view.clone()
++        if state.view.id.is_some() {
++            return state.view.clone();
++        }
++        state.view.revision += 1;
++        state.view.id = Some(uuid::Uuid::now_v7().to_string());
++        state.view.phase = QuitPhase::Review;
++        state.view.resources = resources;
++        state.view.problems.clear();
++        self.publish(state)
+     }
+ 
+     pub fn begin_stop(&self, id: &str) -> Result<QuitView, String> {
+@@ -98,7 +119,7 @@
+         state.view.revision += 1;
+         state.view.phase = QuitPhase::Stopping;
+         let accepted = work()?;
+-        Ok((state.view.clone(), accepted))
++        Ok((self.publish(state), accepted))
+     }
+ 
+     pub fn cancel(&self, id: &str) -> Result<QuitView, String> {
+@@ -106,11 +127,16 @@
+         if state.view.id.as_deref() != Some(id) {
+             return Err("退出请求已变化".into());
+         }
++        if matches!(state.view.phase, QuitPhase::Committing | QuitPhase::Exiting) {
++            return Err("宿主已开始完成退出，不能再取消".into());
++        }
+         state.accepting = true;
+         state.view.revision += 1;
+         state.view.id = None;
+         state.view.phase = QuitPhase::Idle;
+-        Ok(state.view.clone())
++        state.view.resources.clear();
++        state.view.problems.clear();
++        Ok(self.publish(state))
+     }
+ 
+     /// 只发布仍属于本轮停止的实际结果；取消后到达的旧结果不能覆盖当前状态。
+@@ -137,7 +163,46 @@
+         };
+         state.view.resources = resources;
+         state.view.problems = problems;
+-        state.view.clone()
++        self.publish(state)
++    }
++
++    /// 同取消共用临界区；公布不可取消之前，已经同步登记结果拥有者。
++    pub fn begin_final<T>(
++        &self,
++        id: &str,
++        force: bool,
++        start: impl FnOnce(QuitView) -> T,
++    ) -> Result<(QuitView, Option<T>), String> {
++        let mut state = unpoisoned(&self.state);
++        if state.view.id.as_deref() != Some(id) {
++            return Err("退出请求已变化".into());
++        }
++        match (state.view.phase, force) {
++            (QuitPhase::Ready, false) | (QuitPhase::Pending, true) => {}
++            (QuitPhase::Committing | QuitPhase::Exiting, _) | (QuitPhase::Pending, false) => {
++                return Ok((state.view.clone(), None));
++            }
++            _ => return Err("当前退出阶段不能完成这项选择".into()),
++        }
++        state.view.phase = QuitPhase::Committing;
++        state.view.revision += 1;
++        let task = start(state.view.clone());
++        Ok((self.publish(state), Some(task)))
++    }
++
++    pub fn complete_final(&self, id: &str, force: bool, problems: Vec<String>) -> QuitView {
++        let mut state = unpoisoned(&self.state);
++        if state.view.id.as_deref() != Some(id) || state.view.phase != QuitPhase::Committing {
++            return state.view.clone();
++        }
++        state.view.revision += 1;
++        state.view.phase = if force || problems.is_empty() {
++            QuitPhase::Exiting
++        } else {
++            QuitPhase::Pending
++        };
++        state.view.problems = problems;
++        self.publish(state)
+     }
+ }
+ 

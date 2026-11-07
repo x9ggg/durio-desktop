@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "cargo",
+    "clean",
+    "-p",
+    "durio-desktop",
+    "--dry-run",
+    "--verbose"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "crates/protocol",
+    "apps/desktop/src-tauri/src/lifecycle.rs"
+  ],
+  "timeoutMs": 30000,
+  "environment": "read-only Cargo dry-run for desktop local package; current WIP introduces lifecycle/native_quit/launch not present in cached pre-73 source; only exact fingerprint invalidation proposed, no executable/library/dependency clean"
+}

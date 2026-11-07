@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/bin/dryer",
+    "--root",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-2",
+    "--threshold",
+    "0.8",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/editorView.ts",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/quitController.ts",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/draftDelay.ts",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/monacoBinding.ts",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/QuitPanel.tsx",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/App.tsx"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-2/target/coverage"
+  ],
+  "timeoutMs": 120000,
+  "environment": "current integrated51/73 UI scope; actual local CLI; existing full frontend c8 380 PASS; no tests/Rust/App/provider during metric read"
+}

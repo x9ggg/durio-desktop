@@ -1,0 +1,13 @@
+[
+  "released-instances-control",
+  "recovered-instances-green",
+  "unrecorded-attempt-green",
+  "completed-history-control",
+  "partial-stop-green",
+  "run-tool-stop-control",
+  "held-attempt-stop-control",
+  "run-cancel-epoch-control",
+  "job-confirm-control",
+  "terminal-cancel-control",
+  "terminal-ready-control"
+]

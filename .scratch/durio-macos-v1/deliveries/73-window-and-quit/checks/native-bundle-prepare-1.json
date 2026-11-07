@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "python3",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/prepare_bundle.py"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/prepare_bundle.py",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build-binding.json",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fail_closed_launcher.py",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/marker.template.json"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; prepare only the fixed native73 bytes in a new synthetic prefix; marker disabled; no app exec/signing/model/credential/TCC operations"
+}

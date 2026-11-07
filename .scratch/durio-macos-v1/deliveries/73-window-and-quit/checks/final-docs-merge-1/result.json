@@ -1,0 +1,22 @@
+{
+  "status": 0,
+  "at": "2026-11-07T07:02:54.892839+00:00",
+  "code": "28ef9f08f80ad2ad3bbdf7125cf1ffc779639841",
+  "integrationTip": "f7f7e4b47ab02a9586ac233d63ca255dc315b0e5",
+  "head": "958839a2d942c583b11b0305797920ec05ddb487",
+  "tree": "92b9d23cb17965d8c15503f6f62b77f588b395b9",
+  "parents": [
+    "28ef9f08f80ad2ad3bbdf7125cf1ffc779639841",
+    "f7f7e4b47ab02a9586ac233d63ca255dc315b0e5"
+  ],
+  "codeToMergeOnlyArchivePaths": [
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-q3-libraries-20261107-1/manifest.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-q3-libraries-20261107-1/plan.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-q3-libraries-20261107-1/protected-after.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-q3-libraries-20261107-1/protected-before.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-q3-libraries-20261107-1/result.json",
+    ".scratch/durio-macos-v1/deliveries/p1-coordinator/coordination-20261107.md"
+  ],
+  "stdoutSha256": "996a4886da9b5d5d86cae4c7adb339fc5c815f062ed15061ac327e1ac29bad1b",
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

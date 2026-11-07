@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/baseline/receipt.json",
+    "sha256": "d2f18ff63694f5ee2deeb743f550d31e37bfb052a8e386f9145ee7e398c3dbbf"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/pending-put-needs-drop/receipt.json",
+    "sha256": "171267982b7b375a6888542fadd6f8371e8419bac8f9bd5a52b6b7e2f00cf0e2"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/source/editorView.ts"
+  ],
+  "failureContains": [
+    "only the moved old buffer loses its completed draft"
+  ],
+  "killedBy": [
+    "a late draft acknowledgement cannot mark a new buffer at the same path as drafted"
+  ]
+}

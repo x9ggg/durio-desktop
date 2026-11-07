@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/run-2/baseline/evidence/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/run-2/mutant/evidence/receipt.json",
+  "changedInputs": [
+    "lifecycle.rs"
+  ],
+  "failureContains": [
+    "explicit force must exit before the held response is released"
+  ]
+}

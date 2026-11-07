@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::history::unresolved::a_prior_unrecorded_model_attempt_remains_visible_as_unresolved_without_inventing_a_response",
+  "phase": "red",
+  "verdict": "TEST_FAILED",
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "5de3e672551a5a9c95b686fcad22a1bd3db52f27a8685541ef3342bd96d268ba",
+  "sourceFiles": 177,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

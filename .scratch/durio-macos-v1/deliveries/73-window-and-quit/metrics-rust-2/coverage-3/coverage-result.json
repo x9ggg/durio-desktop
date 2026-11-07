@@ -1,0 +1,10 @@
+{
+  "lcovSha256": "39c82aeaff0ad146d02f93bf7ca9690740e1f9ae356a730f1015a3d5b0881e73",
+  "actualHostTestCount": 143,
+  "actualReceiptSha256": "9708b6a9dccfe2a0ae26391d991fd68faba2accf5eecd93a19f8574b9ac3888c",
+  "profiles": {
+    "41815-10279618147127848989_0.profraw": "d1a327bd090c18e0bd5fbdf1ad38992dbc75fdef2883e0763efefa200d40d11b"
+  },
+  "priorCoverageSha256": "810a83afde1dcc3f5f7ef045d6e9e2a324cd82a8627b244a51667320179d80bc",
+  "harnessSha256": "87b72a566bad6096f477a76a41f2216a61ac7c48aba5a32d9efaaeedfd3d9b1a"
+}

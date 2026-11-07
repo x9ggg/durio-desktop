@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-2/baseline/receipt.json",
+    "sha256": "e70e12f1e374b222d413a4630999e02e685df88c66356505b41bf835b104a33a"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-2/cancel-old-action-token/receipt.json",
+    "sha256": "4de7042b290d21a37b62de1e8e78be570ca86b6194df14eb5ff2f4a7af0c7491"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-2/source/quitController.ts"
+  ],
+  "failureContains": [
+    "a pending cancellation invalidates the earlier confirm before its acknowledgement"
+  ],
+  "killedBy": [
+    "a pending cancellation invalidates the earlier confirm before its acknowledgement"
+  ]
+}

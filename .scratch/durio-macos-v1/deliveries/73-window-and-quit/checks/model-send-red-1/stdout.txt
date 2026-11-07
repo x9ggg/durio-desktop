@@ -1,0 +1,24 @@
+
+running 1 test
+test run_manager::tests::quit::quit_before_the_relay_final_decision_sends_nothing ... FAILED
+
+failures:
+
+---- run_manager::tests::quit::quit_before_the_relay_final_decision_sends_nothing stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 78534 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b24f-740c-703e-969d-6a8823583dbd", pid: 78541, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 78541 收束：OnTerminate
+
+thread 'run_manager::tests::quit::quit_before_the_relay_final_decision_sends_nothing' (602980285) panicked at apps/desktop/src-tauri/src/run_manager/tests/quit.rs:128:5:
+assertion `left == right` failed: quit at the final relay decision prevents the model send
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::quit::quit_before_the_relay_final_decision_sends_nothing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 828 filtered out; finished in 1.25s
+

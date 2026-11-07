@@ -1,0 +1,56 @@
+--- RED/apps/desktop/src-tauri/src/host.rs
++++ GREEN/apps/desktop/src-tauri/src/host.rs
+@@ -399,14 +399,20 @@
+     }
+ 
+     fn request_quit_stops(&self) -> Result<quit::Targets, String> {
+-        let targets = self.quit_targets()?;
++        let mut targets = self.quit_targets()?;
++        let mut problems = Vec::new();
+         // 捕获所用Store guard已经释放；沿现有派发锁停止Run，不反向重取Lifecycle。
+         for run_id in targets.run_ids() {
+-            self.runs.stop_run(run_id)?;
++            if let Err(problem) = self.runs.stop_run(run_id) {
++                problems.push(problem);
++            }
+         }
+         for terminal in &targets.terminals {
+-            self.terminals.request_quit_stop(&terminal.instance_id)?;
+-        }
++            if let Err(problem) = self.terminals.request_quit_stop(&terminal.instance_id) {
++                problems.push(problem);
++            }
++        }
++        targets.problems.extend(problems);
+         Ok(targets)
+     }
+ 
+@@ -427,21 +433,20 @@
+                 return Ok(current);
+             }
+             if let Err(problem) = self.refresh_quit_targets(&mut targets) {
+-                return Ok(self.lifecycle.complete_stop(
+-                    id,
+-                    targets.into_resources(),
+-                    vec![problem],
+-                ));
++                targets.problems.push(problem);
++                break;
+             }
+             #[cfg(test)]
+             self.observe_quit_refresh_for_test(&targets).await;
+             if targets.all_ended() || tokio::time::Instant::now() >= deadline {
+-                return Ok(self
+-                    .lifecycle
+-                    .complete_stop(id, targets.into_resources(), Vec::new()));
++                break;
+             }
+             tokio::time::sleep(Duration::from_millis(10)).await;
+         }
++        let problems = std::mem::take(&mut targets.problems);
++        Ok(self
++            .lifecycle
++            .complete_stop(id, targets.into_resources(), problems))
+     }
+ 
+     fn refresh_quit_targets(&self, targets: &mut quit::Targets) -> Result<(), String> {

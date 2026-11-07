@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/run-1/case-1/evidence/receipt.json",
+    "sha256": "853223113fdb4f45094b5dc99d3bfaca2aac2977f033c968b33f72a281fc80a6"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/run-1/case-2/evidence/receipt.json",
+    "sha256": "bede1ce7115d3dfbac2d922ccb2264197e047c048dce836755bed50a6a14eb0a"
+  },
+  "actualChanges": [
+    "lifecycle.rs"
+  ],
+  "failureContains": [
+    "explicit force must exit before the held response is released"
+  ],
+  "killedBy": []
+}

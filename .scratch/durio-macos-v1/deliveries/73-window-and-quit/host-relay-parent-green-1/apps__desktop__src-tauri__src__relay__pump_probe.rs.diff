@@ -1,0 +1,15 @@
+--- red/apps/desktop/src-tauri/src/relay/pump_probe.rs
++++ apps/desktop/src-tauri/src/relay/pump_probe.rs
+@@ -167,10 +167,8 @@
+         ))
+     }
+ 
+-    fn observes(&self, task: &PumpTask) -> bool {
+-        task.probe
+-            .as_ref()
+-            .is_some_and(|probe| Arc::ptr_eq(probe, &self.state))
++    fn observes(&self, task: &RelayTask) -> bool {
++        matches!(&task.probe, Some(TaskProbe::Pump(probe)) if Arc::ptr_eq(probe, &self.state))
+     }
+ 
+     pub(crate) fn release(&self) -> bool {

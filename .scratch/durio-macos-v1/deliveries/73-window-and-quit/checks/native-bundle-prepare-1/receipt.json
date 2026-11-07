@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop",
+  "git": {
+    "head": "9a7e15f98c96efae1587924073c0e9f8237fe60c",
+    "branch": "codex/p1-73-window-quit"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:44:34.136Z",
+  "finishedAt": "2026-11-06T15:44:34.372Z",
+  "plan": {
+    "argv": [
+      "python3",
+      ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/prepare_bundle.py"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/prepare_bundle.py",
+      ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build-binding.json",
+      ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build",
+      ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fail_closed_launcher.py",
+      ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/marker.template.json"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; prepare only the fixed native73 bytes in a new synthetic prefix; marker disabled; no app exec/signing/model/credential/TCC operations"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fail_closed_launcher.py": "0da0d781a445c68f82abf63da0ccf557cdfcf99947b5e4ee54af9f17fc7a5369",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build-binding.json": "1d6881f5433411dd946b821028d37794ce2e02d9e0cbd3ae32c96689eba81ff0",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build/durio-supervisor": "440a2451b3cddba40623937762dbe86c4151bee6e8ccceb26eb07c69089fa534",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build/Durio73.app/Contents/Info.plist": "a7451758c99c52f85d53ae26a875098eeb75f0ed7baca770aa01bd222f454070",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build/Durio73.app/Contents/MacOS/durio-desktop-native73": "95281f8b60a0c38bbf38717649ee275432c831d45172a523ff302ff5636f5f3c",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build/Durio73.app/Contents/Resources/icon.icns": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/marker.template.json": "1dd585b003e94172949067e10fb0ca08042adf696568b69e70ec7fb93101348a",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/prepare_bundle.py": "a44cb1abf082c930957eae9c47a1e2fe83e0ac84045ac8c486f4e204ea7c0608"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fail_closed_launcher.py": "0da0d781a445c68f82abf63da0ccf557cdfcf99947b5e4ee54af9f17fc7a5369",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build-binding.json": "1d6881f5433411dd946b821028d37794ce2e02d9e0cbd3ae32c96689eba81ff0",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build/durio-supervisor": "440a2451b3cddba40623937762dbe86c4151bee6e8ccceb26eb07c69089fa534",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build/Durio73.app/Contents/Info.plist": "a7451758c99c52f85d53ae26a875098eeb75f0ed7baca770aa01bd222f454070",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build/Durio73.app/Contents/MacOS/durio-desktop-native73": "95281f8b60a0c38bbf38717649ee275432c831d45172a523ff302ff5636f5f3c",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/fixed-build/Durio73.app/Contents/Resources/icon.icns": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/marker.template.json": "1dd585b003e94172949067e10fb0ca08042adf696568b69e70ec7fb93101348a",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/prepare_bundle.py": "a44cb1abf082c930957eae9c47a1e2fe83e0ac84045ac8c486f4e204ea7c0608"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "023f4fe959b7f4fc365bd49b07ea35ff3b4ec1d4db453a983619ecc852c163dc",
+    "stdout.txt": "439c610e1e8a8910078274e0f00fd027afee87d60ce3df650cf7ac36744215be",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,23 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_inflight_model_attempt_without_relabeling_it_as_finished ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_inflight_model_attempt_without_relabeling_it_as_finished stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 95875 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b318-6d3a-766e-9dbe-b471cc749ee7", pid: 95873, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 96593 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 95873 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_inflight_model_attempt_without_relabeling_it_as_finished' (631087062) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs:386:5:
+quit review must include the actually sent in-flight model Attempt with its real identity: QuitView { revision: 1, id: Some("01a1b318-6fc1-70cf-957a-e7cf427132ee"), phase: Review, resources: [], problems: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_inflight_model_attempt_without_relabeling_it_as_finished
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 840 filtered out; finished in 1.03s
+

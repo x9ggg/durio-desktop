@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop",
+  "git": {
+    "head": "9a7e15f98c96efae1587924073c0e9f8237fe60c",
+    "branch": "codex/p1-73-window-quit"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-06T15:25:51.335Z",
+  "finishedAt": "2026-11-06T15:25:51.528Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      ".scratch/durio-macos-v1/deliveries/73-window-and-quit/workspace-owner-repro/repro.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/editorView.ts",
+      ".scratch/durio-macos-v1/deliveries/73-window-and-quit/workspace-owner-repro/repro.test.ts"
+    ],
+    "expectedTests": [
+      "switching Workspace keeps the original owner when persisting and discarding an existing buffer"
+    ],
+    "timeoutMs": 30000,
+    "environment": "macOS arm64; fixed Node 26.13.0; isolated reuse of existing editor bench; synthetic w1/w2, no Rust/build/GUI/data area"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/workspace-owner-repro/repro.test.ts": "a93c9011b405a4ec12a7ad48e25f8ca3d86b281a071754ed78372fa316af7e75",
+    "apps/desktop/src/editorView.ts": "2f37747a00e756d9d5db9a9ab101f37970ef263cb1df3b2ace9abc14b240389a"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/workspace-owner-repro/repro.test.ts": "a93c9011b405a4ec12a7ad48e25f8ca3d86b281a071754ed78372fa316af7e75",
+    "apps/desktop/src/editorView.ts": "2f37747a00e756d9d5db9a9ab101f37970ef263cb1df3b2ace9abc14b240389a"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "switching Workspace keeps the original owner when persisting and discarding an existing buffer": "failed"
+  },
+  "artifacts": {
+    "plan.json": "59da3fe80fd7f96008b9fa5e9c2643ade2cb00c46aea19c0584f1d0dcd00b774",
+    "stdout.txt": "838ad3e351fd214a1a80a29e00abc7331c5147d367eb43ddf8004047895ef4d0",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

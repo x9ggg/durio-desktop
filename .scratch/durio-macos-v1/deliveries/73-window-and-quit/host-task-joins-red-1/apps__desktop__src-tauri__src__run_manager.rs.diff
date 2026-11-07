@@ -1,0 +1,58 @@
+--- before/apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -280,6 +280,8 @@
+     /// 测试接缝：写前基线读取文件后、复核版本前调用，复用 capture 的 after_read 窗口。
+     #[cfg(test)]
+     baseline_after_read: std::sync::OnceLock<BaselineAfterRead>,
++    #[cfg(test)]
++    drive_exit: Arc<crate::test_support::ExitTaskState>,
+ }
+ 
+ #[cfg(test)]
+@@ -706,13 +708,20 @@
+             approval_ttl: Mutex::new(std::time::Duration::from_secs(30)),
+             #[cfg(test)]
+             baseline_after_read: Default::default(),
++            #[cfg(test)]
++            drive_exit: Arc::default(),
+         });
+         manager.recover(left);
+-        tokio::spawn(
+-            manager
+-                .clone()
+-                .drive(deps.frames, deps.tool_reads, relay_events, status),
+-        );
++        let drive = tokio::spawn(manager.clone().drive(
++            deps.frames,
++            deps.tool_reads,
++            relay_events,
++            status,
++        ));
++        #[cfg(test)]
++        manager.drive_exit.retain_for_cleanup(drive);
++        #[cfg(not(test))]
++        drop(drive);
+         Ok(manager)
+     }
+ 
+@@ -727,6 +736,11 @@
+ 
+     pub(crate) async fn relay_pump_problems(&self) -> Vec<String> {
+         self.relay.wait_pumps().await
++    }
++
++    #[cfg(test)]
++    pub(crate) fn hold_drive_on_status_close_for_test(&self) -> crate::test_support::ExitTaskProbe {
++        self.drive_exit.arm()
+     }
+ 
+     pub fn has_unsettled_processes(&self) -> Result<bool, String> {
+@@ -1473,6 +1487,8 @@
+                 }
+                 changed = status.changed() => {
+                     if changed.is_err() {
++                        #[cfg(test)]
++                        self.drive_exit.before_return().await;
+                         return;
+                     }
+                     let current = status.borrow_and_update().status.clone();

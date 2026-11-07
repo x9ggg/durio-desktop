@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: an explicit quit discard does not require writing the discarded content as a new draft
+not ok 1 - an explicit quit discard does not require writing the discarded content as a new draft
+  ---
+  duration_ms: 2.144292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/bufferView.test.ts:452:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    discard does not depend on an unnecessary new draft write
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/bufferView.test.ts:460:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 105.3075

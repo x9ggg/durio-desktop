@@ -1,0 +1,7 @@
+{
+  "crateRootFrom": "apps/desktop/src-tauri/src/main.rs",
+  "crateRootUsed": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-mutation-source-1/main.rs",
+  "compiler": "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc",
+  "manifestDir": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri",
+  "coverageFlag": true
+}

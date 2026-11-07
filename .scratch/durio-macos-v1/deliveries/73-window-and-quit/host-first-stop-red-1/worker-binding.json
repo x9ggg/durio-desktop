@@ -1,0 +1,135 @@
+{
+  "exactListed": "run_manager::tests::recovery::quit::confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps_the_host_usable",
+  "sourceBindingSha256": "6b0e306965300157e1578387262d275b1f07968072b404d3559a70c9eabcebc2",
+  "localArtifacts": [
+    {
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/protocol#durio-protocol@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/protocol/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "durio_protocol",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/protocol/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-b8346d533442dfe0.rlib",
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_protocol-b8346d533442dfe0.rmeta"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    {
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/platform#durio-platform@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/platform/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "durio_platform",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/platform/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_platform-daea8890e98c71ca.rlib",
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_platform-daea8890e98c71ca.rmeta"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    {
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/supervisor#durio-supervisor@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/supervisor/Cargo.toml",
+      "target": {
+        "kind": [
+          "lib"
+        ],
+        "crate_types": [
+          "lib"
+        ],
+        "name": "durio_supervisor",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/supervisor/src/lib.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": true,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": false
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_supervisor-abc335e55fc214b3.rlib",
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/libdurio_supervisor-abc335e55fc214b3.rmeta"
+      ],
+      "executable": null,
+      "fresh": true
+    },
+    {
+      "package_id": "path+file:///Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri#durio-desktop@0.1.0",
+      "manifest_path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri/Cargo.toml",
+      "target": {
+        "kind": [
+          "bin"
+        ],
+        "crate_types": [
+          "bin"
+        ],
+        "name": "durio-desktop",
+        "src_path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+        "edition": "2024",
+        "doc": true,
+        "doctest": false,
+        "test": true
+      },
+      "profile": {
+        "opt_level": "0",
+        "debuginfo": 2,
+        "debug_assertions": true,
+        "overflow_checks": true,
+        "test": true
+      },
+      "features": [],
+      "filenames": [
+        "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a"
+      ],
+      "executable": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+      "fresh": false
+    }
+  ],
+  "worker": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+  "workerSha256": "fbfa8fe720416d3c39b2ea9930df5ff7b1c8768eecd095bf3c739f2e1d0b8bac"
+}

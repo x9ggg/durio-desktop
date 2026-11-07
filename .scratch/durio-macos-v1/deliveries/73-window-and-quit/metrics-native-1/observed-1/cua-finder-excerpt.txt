@@ -1,0 +1,3 @@
+Window: "d73q3", App: 访达.
+36 图像 Durio73Coverage, Secondary Actions: 打开
+CUA performSecondaryAction(36, "打开"); reported timestamp 1794033436128.

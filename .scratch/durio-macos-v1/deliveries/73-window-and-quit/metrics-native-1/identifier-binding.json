@@ -1,0 +1,12 @@
+{
+  "accountHome": "/private/tmp/d73q3/account-home",
+  "actualSocketPathUtf8Bytes": {
+    "gateway.sock": 84,
+    "supervisor.sock": 87
+  },
+  "cache": "/private/tmp/d73q3/home/Library/Caches/app.durio.t73q3",
+  "config": "app.durio.t73q3",
+  "data": "/private/tmp/d73q3/home/Library/Application Support/app.durio.t73q3",
+  "guard": "app.durio.t73q3",
+  "launcher": "app.durio.t73q3"
+}

@@ -1,0 +1,20 @@
+
+running 1 test
+test terminal::tests::quit::canceling_quit_does_not_resurrect_a_terminal_start_from_the_old_admission ... FAILED
+
+failures:
+
+---- terminal::tests::quit::canceling_quit_does_not_resurrect_a_terminal_start_from_the_old_admission stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 7021 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'terminal::tests::quit::canceling_quit_does_not_resurrect_a_terminal_start_from_the_old_admission' (584934633) panicked at apps/desktop/src-tauri/src/terminal/tests/quit.rs:34:5:
+quit confirmation must reject the terminal start admitted before its handshake completed: Ok(TerminalView { session_id: "01a1b1ce-b2a4-7305-8223-1eccf32a6d2b", workspace_id: "01a1b1ce-afff-7336-87fd-38c0a24c0579", command: "printf 'MUST_NOT_RUN\\n' > quit-escaped.txt", pty: false, created_at: 1793984475865, instance: TerminalInstanceView { instance_id: "01a1b1ce-b2a4-7305-8223-1ecd63e2acd3", seq: 1, state: Starting, started_at: 1793984475865, leader: None, stop_requested_at: None, stop_reason: None, ended_at: None, collection: None, user_release: None, access: [], restart_pending: false, owner: User }, service: None }); actual command bytes: Some("MUST_NOT_RUN\n")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    terminal::tests::quit::canceling_quit_does_not_resurrect_a_terminal_start_from_the_old_admission
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 815 filtered out; finished in 0.93s
+

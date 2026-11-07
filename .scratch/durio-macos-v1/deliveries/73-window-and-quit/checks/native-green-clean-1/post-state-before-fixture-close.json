@@ -1,0 +1,35 @@
+{
+  "appData": "/private/tmp/d73q2/home/Library/Application Support/app.durio.t73q2",
+  "appDescendants": [
+    {
+      "image": null,
+      "pid": 59386,
+      "start": null
+    }
+  ],
+  "at": 1794030691.498185,
+  "cache": "/private/tmp/d73q2/home/Library/Caches/app.durio.t73q2",
+  "exitMarker": "",
+  "fake": {
+    "body": "[]",
+    "status": 200
+  },
+  "files": {
+    "exit-discard.txt": "native73 disk-discard baseline\n",
+    "exit-first.txt": "NATIVE73-LATEST-quick-save"
+  },
+  "owner": {
+    "image": null,
+    "pid": 59386,
+    "start": null
+  },
+  "service": {
+    "failure": "<urlopen error [Errno 61] Connection refused>"
+  },
+  "store": {},
+  "upstream": {
+    "image": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-source-green-2/apps/desktop/sidecars/node/bin/node",
+    "pid": 59288,
+    "start": "Sat Nov  7 13:48:37 2026"
+  }
+}

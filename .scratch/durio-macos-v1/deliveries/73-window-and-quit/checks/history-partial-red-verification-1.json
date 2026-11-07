@@ -1,0 +1,164 @@
+{
+  "at": "2026-11-07T02:17:19.089010+00:00",
+  "sourceBindingSha256": "c4cc7f54db8e37b2573cf94e8f66e12a4c1ff4dc947f4ce7d23f340dfae52de1",
+  "sourceFiles": 177,
+  "workerSha256": "5de3e672551a5a9c95b686fcad22a1bd3db52f27a8685541ef3342bd96d268ba",
+  "receipts": [
+    {
+      "directory": "history-recovered-red-1/list-1",
+      "receiptSha256": "7f7b797b0a2d1d4cba7268c17485b4b95b201d74f4d310d089883ddbddede39d",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "raw": {
+        "plan.json": "fdc03c2907e6d3cd8aff946fff128579974618d4fa42c6a4c6121a37b52538db",
+        "stdout.txt": "521ff7a9c85ab9ec1be618984629784dc12f01270d61d8ed9c844409ad06bc26",
+        "stderr.txt": "d0b6949cf37d5136b03d0bb40d1b78efbd5e4b323dc1e586b36cedb7974046de"
+      }
+    },
+    {
+      "directory": "history-recovered-red-1/behavior-1",
+      "receiptSha256": "2998dd2a75c7dcaf9fd35b6631c7c91c2ed3ffb1de0269d59c6a61fb70c42168",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::history::unresolved::a_quit_review_keeps_recovered_instances_visible_as_unresolved_without_calling_them_live": "failed"
+      },
+      "raw": {
+        "plan.json": "5fdb69028e40d7c3541fe4de6f9d6a817fe0ea9ec63aa9f9dda9ef1b3fb43e5a",
+        "stdout.txt": "0eec214d380369651a8ba04e56defc41e972a9be7a6938038eb5be4be5b6aef8",
+        "stderr.txt": "d6077609104b87f2684af7e95ef3deed9c08f772ca4c391835ed86d32497855e"
+      }
+    },
+    {
+      "directory": "history-unrecorded-red-1/list-1",
+      "receiptSha256": "d01099d460ec00175675deb244e0ecd0b623462de7ae923cc4a918641e8f33e4",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "raw": {
+        "plan.json": "884c303fb21e94599d9fb854de7852fa2f25bc4013ea350f4243731285180ad8",
+        "stdout.txt": "c9d9a0e33774a29022547a9fad0586cc0f082bd6910dcea1faeabaf8ec5b62ae",
+        "stderr.txt": "6455f1908090acb626c366e70c7ad7f66401449cd281416a9856fa96f47df4f2"
+      }
+    },
+    {
+      "directory": "history-unrecorded-red-1/behavior-1",
+      "receiptSha256": "35eb5739a796242f5b0a1e4d245a526e65f8c53db33c96ef08e32bc4eecc32ee",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::history::unresolved::a_prior_unrecorded_model_attempt_remains_visible_as_unresolved_without_inventing_a_response": "failed"
+      },
+      "raw": {
+        "plan.json": "936714d651133b1325dce4b41b1d02e17dea400fc8e67cb9a7b5411e8347cd15",
+        "stdout.txt": "0f613f853cca56a0581669c32f200b4bc699dda7dd5aacbc65b4122f14258f53",
+        "stderr.txt": "e996e42771735ca9b207710527b3e3fbc4873a721dc5873bfe6958e6bce92dd4"
+      }
+    },
+    {
+      "directory": "history-completed-control-1/list-1",
+      "receiptSha256": "a3400c1d74dda1949b0359cd798a70e78c45d144fbe08a8211ea3a539f085f7e",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "raw": {
+        "plan.json": "d5acd0d559e1ec9521edd26bd84cdfe13131726c02f485264673035929307792",
+        "stdout.txt": "17bcd334afa48a07fbfcdc9e8eba1eadd47661e975295b37757626962f54ac7d",
+        "stderr.txt": "917eea6624576613d4e0ff1a4562e893a9f20f87bfd559c77694b654ceef991c"
+      }
+    },
+    {
+      "directory": "history-completed-control-1/behavior-1",
+      "receiptSha256": "9d55f2a35765344f5ef97f0446ac3314c177f27f9ea50e5dba175d4eaf3cbbfa",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::history::unresolved::a_recorded_completed_attempt_is_not_promoted_back_to_current_quit_work": "passed"
+      },
+      "raw": {
+        "plan.json": "932e02af86f8fb28b6ca4f11ade56fe1b5e184130d08224009f0b0cced4c8a40",
+        "stdout.txt": "a585af8cc3ae75e2082662d7d3ced2f2981f21bca261a0a91c5cf39be1a84b5e",
+        "stderr.txt": "d4713fd6f7b891491656a0fba11d87c5a00e4eef570f32331246ad2905c8cdc5"
+      }
+    },
+    {
+      "directory": "partial-stop-red-1/list-1",
+      "receiptSha256": "a75229e93a3ba4cb792d873607f2a228c6ee12cd05e4d16cde9bbf4a68009d59",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "raw": {
+        "plan.json": "a3ca9690e99bcbd4e9deb76ae65536dcae079bb2e72f077abc32ea27f7a050e8",
+        "stdout.txt": "c84d7f1400be7b4a7ab6e4850a712d309e2e47f9138efa13d69a73bef7ce7b37",
+        "stderr.txt": "2d22218bf3e0b49e437578868b017b30f58b26b45e5f2f7899602442ac794afb"
+      }
+    },
+    {
+      "directory": "partial-stop-red-1/behavior-1",
+      "receiptSha256": "fddd9f1c1f440fec2020518f2a8666bcfd6797b6e6aec994b7f5ad74156979bd",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::partial_failure::a_failed_run_stop_record_preserves_the_actual_stop_and_still_attempts_the_independent_terminal": "failed"
+      },
+      "raw": {
+        "plan.json": "39fdd3c093169b2f3ed7868519be0579f688cc4b87f2b14a21db7d3e55b4e954",
+        "stdout.txt": "dd707e2d098531d12bc277e2a02718d2692ef0b35b6cf1c91f693cd484b96bcd",
+        "stderr.txt": "65cd1312f20b8704b0967fa7f3f105a8c2430262a1b7d6af51ec82b2f3ebc202"
+      }
+    }
+  ],
+  "receiptCount": 8,
+  "rawCount": 24,
+  "businessRedCount": 3,
+  "positiveControlsPassed": 1,
+  "classifications": {
+    "history-recovered": "Business RED: actualLost/ended/Pending immutable, all3 owner currentHost normal cleanup first, then user resource omission. Remaining owner assertions become fully observed on GREEN.",
+    "history-unrecorded": "Business RED: realreopen Unrecorded/request exists/no response/record unchanged/currentChild normalcleanup, then omission. Projection only, no final marker inference.",
+    "partial-stop": "Business RED: Run actual cooperative exit5/Collectedfalse/host_stop/output and trace_gap/persistent stop=None assertions passed before independentTerminal at-reply stop=None failure; fullnormalcleanup before business. UI state is captured by originalcase, its later Pending assertion not yet reached because first independent failure wins.",
+    "completed": "Positive regression control PASS: persisted completedresponse/Run excluded from currentquit work."
+  },
+  "staticPreparationInvalid": "One proposal list filename adapter FileNotFound before Cargo; existingrecord inpacket. No compile/setup/resource/timeout failure in8 actualreceipts.",
+  "limits": "No Relay/final/full/native/commit/cleanup. Runtime source unchanged at guardedchecks; all oldRED copies/worker preserved."
+}

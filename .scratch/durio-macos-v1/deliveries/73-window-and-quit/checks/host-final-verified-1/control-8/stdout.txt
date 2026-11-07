@@ -1,0 +1,6 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::resources::availability::returning_after_a_real_late_shutdown_failure_keeps_files_available_and_rejects_new_execution ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 870 filtered out; finished in 0.85s
+

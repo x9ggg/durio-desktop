@@ -1,0 +1,6 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 854 filtered out; finished in 0.82s
+

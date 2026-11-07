@@ -1,0 +1,8 @@
+{
+  "actualMutatorCwd": "/private/tmp/d73-mr1/target/mutation-workers/run-bfc62b27-15f1-4308-9f99-acbb3bc53946/worker-0",
+  "actualWorker": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-71251493224d06a6",
+  "isMutation": true,
+  "normalPlatform": true,
+  "selectedSourceSha256": "249e803a73b79ee088afa26c64277e8772ba957572f5916298e9552e135b697c",
+  "sha256": "137d3648fc6b7abdecdbf70c3dcb61cb09a471164d96f2a74b7dae6d8eab890c"
+}

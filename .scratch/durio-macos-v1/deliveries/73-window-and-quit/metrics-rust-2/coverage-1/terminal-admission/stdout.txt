@@ -1,0 +1,7 @@
+
+running 2 tests
+test terminal::tests::quit::a_terminal_start_waiting_for_handshake_cannot_cross_quit_confirmation ... ok
+test terminal::tests::quit::canceling_quit_does_not_resurrect_a_terminal_start_from_the_old_admission ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 869 filtered out; finished in 1.48s
+

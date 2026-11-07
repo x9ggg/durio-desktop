@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "terminal::tests::quit::canceling_quit_does_not_resurrect_a_terminal_start_from_the_old_admission",
+    "--",
+    "--exact",
+    "--list",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; normal platform source; real supervisor/Seatbelt and existing GatedSupervisor handshake; TempDir data/exec/workspace/account-home with self-created Library/Keychains; no real account directory traversal/credentials/model"
+}

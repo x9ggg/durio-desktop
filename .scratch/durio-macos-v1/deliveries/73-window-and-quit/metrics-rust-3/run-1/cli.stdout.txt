@@ -1,0 +1,22 @@
+KILLED    lifecycle.rs:210 || -> &&
+Function        Namespace                    Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------
+begin_final     crate::lifecycle::Lifecycle       0         0          0      5    n/a
+begin_stop      crate::lifecycle::Lifecycle       0         0          0      0    n/a
+begin_stop_with crate::lifecycle::Lifecycle       0         0          0      6    n/a
+cancel          crate::lifecycle::Lifecycle       0         0          0      3    n/a
+commit          crate::lifecycle::Admission       0         0          0      0    n/a
+complete_stop   crate::lifecycle::Lifecycle       0         0          0      6    n/a
+decide          crate::lifecycle::Lifecycle       0         0          0      1    n/a
+decide          crate::lifecycle::Admission       0         0          0      3    n/a
+default         crate::lifecycle::Lifecycle       0         0          0      5    n/a
+enter           crate::lifecycle::Lifecycle       0         0          0      1    n/a
+invalidated     crate::lifecycle::Admission       0         0          0      1    n/a
+observe         crate::lifecycle::Lifecycle       0         0          0      0    n/a
+publish         crate::lifecycle::Lifecycle       0         0          0      0    n/a
+refused         crate::lifecycle                  0         0          0      0    n/a
+request         crate::lifecycle::Lifecycle       0         0          0      1    n/a
+view            crate::lifecycle::Lifecycle       0         0          0      0    n/a
+complete_final  crate::lifecycle::Lifecycle       1         0          0      5 100.0%
+---------------------------------------------------------------------------------------
+Total                                             1         0          0     37  100.0%

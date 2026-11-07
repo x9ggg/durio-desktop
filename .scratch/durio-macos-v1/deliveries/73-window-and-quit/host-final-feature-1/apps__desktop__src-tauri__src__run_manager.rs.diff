@@ -1,0 +1,49 @@
+--- before/apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -751,15 +751,20 @@
+         self.supervisors.wait_completion().await
+     }
+ 
+-    pub(crate) async fn relay_pump_problems(&self) -> Vec<String> {
+-        self.relay.close().await
+-    }
+-
+-    pub(crate) async fn wait_drive(&self) -> Vec<String> {
++    pub(crate) async fn relay_completion(&self, force: bool) -> Vec<String> {
++        self.relay.close(force).await
++    }
++
++    pub(crate) async fn wait_drive(&self, force: bool) -> Vec<String> {
+         let task = unpoisoned(&self.drive).take();
+         let Some(task) = task else {
+             return Vec::new();
+         };
++        if force && !task.is_finished() {
++            task.abort();
++            *unpoisoned(&self.drive) = Some(task);
++            return vec!["Gateway 事件处理退出前结果未确认，已请求取消".into()];
++        }
+         #[cfg(test)]
+         let result = self.drive_exit.wait_actual(task).await;
+         #[cfg(not(test))]
+@@ -771,8 +776,19 @@
+             .collect()
+     }
+ 
+-    pub(crate) async fn finish_background(&self) -> Vec<String> {
++    pub(crate) async fn finish_background(&self, force: bool) -> Vec<String> {
++        if force {
++            return self.completion.abandon_pending();
++        }
+         self.completion.close().await
++    }
++
++    pub(crate) fn abandon_relay(&self) -> Vec<String> {
++        self.relay.abandon_pending()
++    }
++
++    pub(crate) fn own_gateway_status_forwarder(&self, task: tokio::task::JoinHandle<()>) {
++        self.keep_work("Gateway 状态转发", task, false);
+     }
+ 
+     fn keep_work(

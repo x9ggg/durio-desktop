@@ -1,0 +1,17 @@
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/protocol)
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri)
+   Compiling durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/platform)
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/supervisor)
+warning: method `view` is never used
+  --> apps/desktop/src-tauri/src/lifecycle.rs:25:12
+   |
+24 | impl Lifecycle {
+   | -------------- method in this implementation
+25 |     pub fn view(&self) -> QuitView { unpoisoned(&self.state).view.clone() }
+   |            ^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.35s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-3dc79e5bfb07947a)

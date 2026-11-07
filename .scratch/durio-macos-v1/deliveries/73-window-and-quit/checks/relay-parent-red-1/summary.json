@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::resources::relay_parent::a_recorded_response_and_stopped_provider_do_not_detach_the_actual_exchange_from_host_shutdown",
+  "phase": "red",
+  "verdict": "TEST_FAILED",
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "9aa046214df295944130cc6910a3407da5c41e6ad3fa6f7583cce0585a1a0351",
+  "sourceFiles": 184,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

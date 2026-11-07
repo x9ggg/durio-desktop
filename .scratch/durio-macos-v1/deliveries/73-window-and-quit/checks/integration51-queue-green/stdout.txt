@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: a late draft acknowledgement cannot mark a new buffer at the same path as drafted
+ok 1 - a late draft acknowledgement cannot mark a new buffer at the same path as drafted
+  ---
+  duration_ms: 4.319958
+  type: 'test'
+  ...
+# Subtest: queued draft operations keep their accepted owner and file instance after replacement at the same path
+ok 2 - queued draft operations keep their accepted owner and file instance after replacement at the same path
+  ---
+  duration_ms: 1.407042
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 113.116708

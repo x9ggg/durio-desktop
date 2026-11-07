@@ -1,0 +1,29 @@
+--- before/apps/desktop/src-tauri/src/supervisor/tests/probe.rs
++++ after/apps/desktop/src-tauri/src/supervisor/tests/probe.rs
+@@ -80,21 +80,18 @@
+     }
+ }
+ 
+-/// 先等待正常 Drop/close 路径并关闭接收任务，再交还业务结果供断言。
++/// 先核对实际进程和临时目录，再经 Hub 的收束报告交还业务结果。
+ pub(super) async fn finish<T>(
+-    mut hub: SupervisorHub,
++    hub: SupervisorHub,
+     dirs: &Dirs,
+     observed: std::thread::Result<T>,
+ ) -> T {
+     let settled = owned_resources_ended(&hub, dirs).await;
+     hub.close();
+-    let accepted = (&mut hub.accept).await;
++    let report = hub.wait_completion().await;
+     assert!(
+-        match accepted {
+-            Ok(()) => true,
+-            Err(error) => error.is_cancelled(),
+-        },
+-        "probe fixture INVALID: the owned accept task did not join after close"
++        report.problems().is_empty(),
++        "probe fixture INVALID: the owned Hub did not finish cleanly: {report:?}"
+     );
+     assert!(settled.is_ok(), "probe fixture INVALID: {settled:?}");
+     observed.unwrap_or_else(|panic| std::panic::resume_unwind(panic))

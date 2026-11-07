@@ -1,0 +1,3 @@
+run_manager::tests::recovery::quit::a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_not_stop_them: test
+
+1 test, 0 benchmarks

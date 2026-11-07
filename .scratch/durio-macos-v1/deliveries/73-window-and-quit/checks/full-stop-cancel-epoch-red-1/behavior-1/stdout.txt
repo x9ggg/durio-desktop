@@ -1,0 +1,24 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 90977 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b37a-a671-74a7-b3c5-ebdb678d7775", pid: 90976, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 91717 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 91790 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 90976 收束：OnTerminate
+
+thread 'run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch' (644775588) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/full_stop.rs:340:5:
+stop applies to captured old Run before cancel reopens admission
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 848 filtered out; finished in 1.15s
+

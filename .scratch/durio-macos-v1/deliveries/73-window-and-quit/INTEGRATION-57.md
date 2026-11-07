@@ -1,0 +1,11 @@
+# 57 正常合流与73 WIP保留
+
+本树 HEAD 从017b0a5b正常 FF 至802cf389144b91433d8eec9b177773d4ca892be1；后者为 root 已整合并关闭57的固定INT，产品7511556b。73仍在本分支WIP、未提交、未自关票；本轮合流未运行Rust/full/native。
+
+先在 `/private/tmp/durio-p1-73-pre57-20261107-1` 逐文件APFS保存并回读验证26个tracked修改、3544个Git可见untracked文件/链接与模式，另存完整binary diff、原index、Git状态。manifest SHA为c2e7d92d2e9fb21064e105d63674a680cf70e2ecae93fbe85a3c577c31f168ac。只对清单26个自有tracked路径从旧HEAD恢复以允许正常FF，然后 `git apply --3way --binary` 恢复保存的WIP；没有stash/reset/clean/绕hook。全部命令、首次apply conflict输出及index三方原件都保存。
+
+唯一冲突文件为run_manager/tests.rs：两处account-home选择加上自动合入产生的重复字段/初始化经实际三方逐项落实。保留73调用者明确传入的合成目录；未指定时采用57自建synthetic-account-home；在同一目录创建Library/Keychains，使用已有私有start_with_home构造并执行真实self_check，ProtectedDirs使用相同home。只保留一个extra_cleanup字段/默认true/Drop门禁，新夹具仍显式false。57 cfg(test)的test_account_home接缝保留，73 Launch/Channel/Log的Join和Lifecycle/Admission门禁保留。
+
+实际回读四个重叠文件相对保存WIP的delta：run_manager.rs只新增57的四个not_started_for_gap调用、该helper及record_tool_end保留最初NotStarted原因；supervisor.rs只新增test_account_home；test_support.rs只新增owned_pid；tests.rs为上述home合流及新回归模块。原22个非重叠tracked修改与3544个untracked全部字节/模式保留，57另外两个incoming测试源与固定INT原字节相同；index无暂存/冲突。
+
+`checks/integration-57-static-1.json` 保存实际170文件合流清单与证据指针。新增approval_record_failures.rs使输入数从169变为170；旧first-stop/Ready/admission的169输入PASS/RED保留原身份，不能追认成合流后执行。共享点尚须在后续已排Rust窗口定向核对或最终正常hook覆盖；没有因纯文档关闭或前端原字节不变而重跑Node401/类型/质量。原native包/RED源/worker/raw全部保留。

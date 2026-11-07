@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/baseline/receipt.json",
+    "sha256": "d2f18ff63694f5ee2deeb743f550d31e37bfb052a8e386f9145ee7e398c3dbbf"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/late-stop-result/receipt.json",
+    "sha256": "1352a857feb38d008a2f77d55239407dd8c0ac0ebaa7ba3c913db0d8c5a3b794"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/source/quitController.ts"
+  ],
+  "failureContains": [
+    "returning to the app wins over an earlier stop completion"
+  ],
+  "killedBy": []
+}

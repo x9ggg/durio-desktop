@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::record_failure::a_real_quit_capture_read_failure_stays_pending_and_can_return_to_the_live_host",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::resources::record_failure::a_real_quit_capture_read_failure_stays_pending_and_can_return_to_the_live_host"
+  ],
+  "timeoutMs": 180000,
+  "environment": "192 actual inputs. First runnable final/cancel/force APIs after pre-authored cases; no invented old-API RED. This first execution only targets honest existing confirm entry capture-read failure: real isolated SQLite attempt table temporarily renamed after true completed Run/review, then restored before real normal cleanup; assert Pending original reason not stranded Stopping. New final cases compiled but not run in this stage."
+}

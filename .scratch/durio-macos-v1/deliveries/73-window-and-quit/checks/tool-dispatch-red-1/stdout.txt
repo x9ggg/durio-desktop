@@ -1,0 +1,23 @@
+
+running 1 test
+test run_manager::tests::quit::confirmed_quit_blocks_a_tool_at_the_real_final_dispatch_after_handshake ... FAILED
+
+failures:
+
+---- run_manager::tests::quit::confirmed_quit_blocks_a_tool_at_the_real_final_dispatch_after_handshake stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 37961 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b24e-de67-77a7-8879-589eec65d9cd", pid: 37962, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 41510 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 37962 收束：OnTerminate
+
+thread 'run_manager::tests::quit::confirmed_quit_blocks_a_tool_at_the_real_final_dispatch_after_handshake' (602898664) panicked at apps/desktop/src-tauri/src/run_manager/tests/quit.rs:102:5:
+confirmed quit must refuse the already-prepared command at dispatch: ToolCallView { id: "01a1b24e-eb73-7422-9da9-87c57b1d9457", seq: 1, provider_call_id: "call_synthetic_shell-gated|fc_synthetic_1", model_call_id: "call_synthetic_shell-gated", tool: "bash", command: "echo $$ > durio-shell.pid; while [ ! -e durio-go ]; do sleep 0.02; done; echo SYNTHETIC_EXITED; exit 5", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8QAURb", executor: "executionSupervisor", supervisor_pid: Some(41510), grant: Some(ExecutionGrant { read_write: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp8QAURb", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpIo826N/home", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpIo826N/tmp/01a1b24e-eb09-761b-b48b-9ffef78f77db"], read_only: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp4R4YxI/brew"], home: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6uCztA", denied: ["/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmppyuMwb", "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6uCztA/Library/Keychains"], mach_services: ["com.apple.trustd.agent", "com.apple.FSEvents"], listen: [] }), access: [], proposed_by: "01a1b24e-eb64-742e-a7ee-473f88b378b5", result_request_id: None, state: Exited { exit_code: 5, signal: None }, stop_requested: false, host_stop: None, process_leader: Some(41573), collection: Some(Collected { forced: false }), user_release: None, requested_at: 1793992878963, ended_at: Some(1793992879035), output_bytes: Some(17) }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::quit::confirmed_quit_blocks_a_tool_at_the_real_final_dispatch_after_handshake
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 828 filtered out; finished in 3.71s
+

@@ -1,0 +1,59 @@
+--- 177/apps/desktop/src-tauri/src/relay.rs
++++ 179/apps/desktop/src-tauri/src/relay.rs
+@@ -49,6 +49,11 @@
+ use crate::shared::{constant_time_eq, now_millis, unpoisoned};
+ use crate::store::{AttemptEnd, AttemptIds, BeginError, CoreStore};
+ 
++#[cfg(test)]
++mod pump_probe;
++#[cfg(test)]
++pub(crate) use pump_probe::{PumpJoinObservation, PumpProbe};
++
+ /// 单个请求正文上限（票 11 默认值：单 Turn ≤ 100 MB 附件；这里只有文本请求）。
+ const MAX_REQUEST_BYTES: usize = 32 * 1024 * 1024;
+ /// 错误摘要的长度上限；完整错误体在响应记录里。
+@@ -156,6 +161,9 @@
+     /// 测试接缝：在 [`SendSeam`] 处以 Run 身份调用一次（不持有任何锁）。
+     #[cfg(test)]
+     send_seam: Mutex<Option<(SendSeam, SendHook)>>,
++    /// 单个真实pump的记录后扣点与Join只读观察；生产等待尚未接入。
++    #[cfg(test)]
++    pump_probe: Mutex<Option<Arc<pump_probe::ProbeState>>>,
+     deps: RelayDeps,
+     /// 仍开放的 Run：token 与它冻结的上游。
+     grants: Mutex<HashMap<String, Grant>>,
+@@ -187,6 +195,8 @@
+         let shared = Arc::new(Shared {
+             #[cfg(test)]
+             send_seam: Mutex::new(None),
++            #[cfg(test)]
++            pump_probe: Mutex::new(None),
+             deps,
+             grants: Mutex::new(HashMap::new()),
+             client: upstream_client(),
+@@ -588,7 +598,15 @@
+             }
+         }
+         let (tx, rx) = mpsc::channel::<Result<Frame<Bytes>, std::io::Error>>(64);
+-        tokio::spawn(self.pump(attempt, upstream, tx));
++        #[cfg(test)]
++        let probe = self.next_pump_probe(&attempt);
++        let pump = tokio::spawn(self.pump(attempt, upstream, tx));
++        #[cfg(test)]
++        if let Some(probe) = probe {
++            probe.retain(pump);
++        }
++        #[cfg(not(test))]
++        drop(pump);
+         let frames = futures_util::stream::unfold(rx, |mut rx| async move {
+             rx.recv().await.map(|item| (item, rx))
+         });
+@@ -639,6 +657,8 @@
+         drop(tx);
+         let record = recorder.finish(status, headers, transport_error);
+         self.finish(&attempt, record, sse);
++        #[cfg(test)]
++        self.after_pump_record_for_test(&attempt).await;
+     }
+ 
+     /// 先存响应记录，再写 Attempt 的结束事实。任一步失败都记为 Trace 缺口。`sse`：上游以事件流应答。

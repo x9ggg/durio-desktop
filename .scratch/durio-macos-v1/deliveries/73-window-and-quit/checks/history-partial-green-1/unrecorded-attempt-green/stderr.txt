@@ -1,0 +1,14 @@
+warning: method `test_account_home` is never used
+    --> apps/desktop/src-tauri/src/supervisor.rs:1157:19
+     |
+1151 | impl SupervisorHub {
+     | ------------------ method in this implementation
+...
+1157 |     pub(crate) fn test_account_home(&mut self, home: PathBuf) {
+     |                   ^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-3dc79e5bfb07947a)

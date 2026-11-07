@@ -1,0 +1,10 @@
+# 下一切片：真实Host的Run/ToolCall与在途Attempt清单
+
+当前HEAD802cf389、170实际WIP输入逐字节保存在source-before，非HEAD树。这里只写实际新测试源resources.rs、父模块拟添加的一行、两组exact list/RED计划与绑定；尚未应用到产品测试、未编译或执行，没有RED结论。生产仍是terminal-only review。
+
+- run-tool-review：真实Host配置合成环境与FakeCredentials，实际Pi/relay发出既有shell-probe请求；Workspace内自建脚本写PID、有限12秒等durio-go。确认实际ToolCall Running、组长与supervisor身份后切到另一个Workspace，request/repeat/cancel。保留原Run和ToolCall的ID/根/Active，不能暗切Workspace、提前stop或把只有终端列表当完整review。
+- model-attempt-review：既有model-held在真实假上游停住响应，先核实际Attempt InFlight/sent_at与真实captured请求，再request/cancel；清单应按该Attempt ID和modelAttempt种类展示真实在途对象，不假造已经结束。最后显式release、等待模型/工具真实落库后正常shutdown。
+
+共用Host测试构造显式传入同一自建account-home/Library/Keychains与ProtectedDirs，使用Host自身inspect/register消费的工具链、真实self_check和正常supervisor_program；Platform原字节不改。FakeUpstream使用本轮已批准内存CA/localhost客户端信任，不访问真实Provider/Keychain/信任库/签名/TCC/默认数据。没有Fx/backstop或额外PID/组清理。Gateway/上游/真实命令与监督器在存活时记录pid+started_micros；正常Host.shutdown与OwnedChild kill/wait后只读确认这些身份消失，才断言业务；shell expiry91、fixture启动/超时/资源失败均不能当业务RED。
+
+拟只申请这两个真实入口RED；有实际失败后再最小实现这部分review投影，不能从两个PASS外推Background Job、恢复未知、完整stop-owned或final。Background Job将沿已有kept-dev-server的真实保留入口另加有界场景；恢复历史继续复用72原来源与用户解除正对照。final/cancel两序和实际迟到marker失败仍按HOST-STOP-NEXT准备，不提前调用shutdown来取得first-stop结果。

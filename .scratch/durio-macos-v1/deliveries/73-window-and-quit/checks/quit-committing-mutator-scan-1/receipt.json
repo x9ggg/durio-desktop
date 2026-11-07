@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop",
+  "git": {
+    "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+    "branch": "codex/p1-73-window-quit"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-07T05:28:57.721Z",
+  "finishedAt": "2026-11-07T05:28:57.780Z",
+  "plan": {
+    "argv": [
+      "/Users/nineofour/.local/bin/mutator",
+      "--scan",
+      "--root",
+      "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-5",
+      "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/quitController.ts"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "apps/desktop/src/quitController.ts"
+    ],
+    "timeoutMs": 30000,
+    "environment": "Actual installed CLI static scan only. The first relative path scan with report root selected no files, so this corrects the scope using its absolute source path. No mutation execution or K claim."
+  },
+  "inputs": {
+    "apps/desktop/src/quitController.ts": "88255a28958ff3c612264fc5e9a7996ebd7a2733f2ed8d3c360f12e9b3af62c9"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/quitController.ts": "88255a28958ff3c612264fc5e9a7996ebd7a2733f2ed8d3c360f12e9b3af62c9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "679a43134a8cf5ec687a4299a7f7ddd32842ed3f78d8419b1bec2a1e911cde52",
+    "stdout.txt": "23b1a985013505bb2c040aabb9af6fbd28fa9b38a32470a2a96e5ef0bcbd4020",
+    "stderr.txt": "1a6c6b3ba759a409c6383bdb586c901fa161f11a5659ece9349edc9f2ea74611"
+  }
+}

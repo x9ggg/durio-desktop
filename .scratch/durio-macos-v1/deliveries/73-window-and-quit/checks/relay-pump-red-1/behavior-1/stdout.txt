@@ -1,0 +1,23 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::resources::pump_join::a_recorded_response_does_not_let_clean_host_shutdown_skip_its_actual_relay_pump_join ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::resources::pump_join::a_recorded_response_does_not_let_clean_host_shutdown_skip_its_actual_relay_pump_join stdout ----
+[durio] 隔离自检：Passed
+[durio] gateway status: Connected { gateway_instance_id: "01a1b402-40f5-7075-a8c9-24583653900a", pid: 89182, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 89183 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 89182 收束：OnTerminate
+pump_release_diagnostic_only: accepted=true fallback=false
+
+thread 'run_manager::tests::recovery::quit::resources::pump_join::a_recorded_response_does_not_let_clean_host_shutdown_skip_its_actual_relay_pump_join' (663671592) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/pump_join.rs:166:5:
+recorded Run/Attempt results cannot let clean Host shutdown skip the still-held actual pump Join; marker_kept=false, pending=None, real_join=PumpJoined { identity: PumpJoinObservation { run_id: "01a1b402-4360-7557-b1b0-bbee3767ac31", attempt_id: "01a1b402-43b8-7067-96f8-6c49ed144a9e", task_id: Id(23) }, result: Ok(()) }, report=ShutdownReport { gateway: GatewayShutdown { outcomes: [GatewayExit { pid: 89182, collection: OnTerminate, log: Ok(()) }], problems: [] }, supervisors: SupervisorReport { exits: [SupervisorExit { pid: 89183, collection: OnTerminate, cleanup: None }], logs: [SupervisorLog { pid: 89183, result: Ok(()) }], pending: [], problems: [] }, problems: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::resources::pump_join::a_recorded_response_does_not_let_clean_host_shutdown_skip_its_actual_relay_pump_join
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 855 filtered out; finished in 1.05s
+

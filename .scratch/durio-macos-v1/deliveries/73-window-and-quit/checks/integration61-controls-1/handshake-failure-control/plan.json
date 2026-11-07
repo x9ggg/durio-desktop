@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection"
+  ],
+  "timeoutMs": 180000,
+  "environment": "Actual current175 source bound by 824c644cb95497a23ff9d3873d447ad01d5b15dd56a5c28c65e7277511ac977c after61 normalFF+threeway. Five directly affected existing controls only; history/partial-stop/Join drafts not applied. Fixed Node v26.13.0, PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=error, jobs2/incremental0/threads1; private runtime20067 files/605 links; normal platform/synthetic account-home. No real provider/default data/Keychain/sign/TCC/backstop/extra signals/full/native/commit/cleanup. Actual normal owned resource results and captured identities required."
+}

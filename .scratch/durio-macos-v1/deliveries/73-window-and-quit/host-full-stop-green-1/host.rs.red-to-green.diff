@@ -1,0 +1,75 @@
+--- /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/host-full-stop-red-1/source/apps/desktop/src-tauri/src/host.rs	2026-11-07 08:46:15
++++ /Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri/src/host.rs	2026-11-07 08:51:46
+@@ -386,7 +386,7 @@
+     ) -> Result<durio_protocol::lifecycle::QuitView, String> {
+         let (_, targets) = self
+             .lifecycle
+-            .begin_stop_with(id, || self.request_terminal_stops())?;
++            .begin_stop_with(id, || self.request_quit_stops())?;
+         #[cfg(test)]
+         {
+             let seam = crate::shared::unpoisoned(&self.quit_after_stop).take();
+@@ -395,18 +395,22 @@
+                 let _ = release.await;
+             }
+         }
+-        self.wait_quit_terminals(id, targets).await
++        self.wait_quit_resources(id, targets).await
+     }
+ 
+-    fn request_terminal_stops(&self) -> Result<quit::Targets, String> {
++    fn request_quit_stops(&self) -> Result<quit::Targets, String> {
+         let targets = self.quit_targets()?;
++        // 捕获所用Store guard已经释放；沿现有派发锁停止Run，不反向重取Lifecycle。
++        for run_id in targets.run_ids() {
++            self.runs.stop_run(run_id)?;
++        }
+         for terminal in &targets.terminals {
+             self.terminals.request_quit_stop(&terminal.instance_id)?;
+         }
+         Ok(targets)
+     }
+ 
+-    async fn wait_quit_terminals(
++    async fn wait_quit_resources(
+         &self,
+         id: &str,
+         mut targets: quit::Targets,
+@@ -422,7 +426,7 @@
+             if current.id.as_deref() != Some(id) || current.phase != QuitPhase::Stopping {
+                 return Ok(current);
+             }
+-            if let Err(problem) = self.refresh_quit_terminals(&mut targets) {
++            if let Err(problem) = self.refresh_quit_targets(&mut targets) {
+                 return Ok(self.lifecycle.complete_stop(
+                     id,
+                     targets.into_resources(),
+@@ -440,11 +444,12 @@
+         }
+     }
+ 
+-    fn refresh_quit_terminals(&self, targets: &mut quit::Targets) -> Result<(), String> {
++    fn refresh_quit_targets(&self, targets: &mut quit::Targets) -> Result<(), String> {
+         use durio_protocol::lifecycle::QuitResourceState;
+         use durio_protocol::supervisor::ProcessCollection;
+         use durio_protocol::terminal::TerminalState;
+         let store = CoreStore::lock(self.workbench.store())?;
++        quit::refresh_work(&store, targets)?;
+         for captured in &mut targets.terminals {
+             let target = &mut captured.resource;
+             let instance = store
+@@ -510,13 +515,7 @@
+     async fn observe_quit_refresh_for_test(&self, targets: &quit::Targets) {
+         let seam = crate::shared::unpoisoned(&self.quit_after_refresh).take();
+         if let Some((entered, release)) = seam {
+-            let mut actual = targets.work.clone();
+-            actual.extend(
+-                targets
+-                    .terminals
+-                    .iter()
+-                    .map(|target| target.resource.clone()),
+-            );
++            let actual = targets.resources().cloned().collect();
+             let _ = entered.send(actual);
+             let _ = release.await;
+         }

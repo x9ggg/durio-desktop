@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::history::unresolved::marker::an_unrecorded_sent_model_attempt_keeps_abnormal_exit_independently_of_process_writers",
+  "phase": "red",
+  "verdict": "TEST_FAILED",
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "baa0981fbfc1b85d9677e716c1a25cabdcb4d4442c29dfc5b744d2832e6401a3",
+  "sourceFiles": 189,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

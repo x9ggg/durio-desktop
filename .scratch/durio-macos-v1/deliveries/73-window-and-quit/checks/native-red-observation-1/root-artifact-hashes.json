@@ -1,0 +1,19 @@
+{
+  "exit.json": "6b624c640229aeadd26aa81f41c9bf8124f8246ac91aa01cf29fe819c516c897",
+  "app.stderr.txt": "6018ca7ef7d2157b70fb8aee41a9aba7d5b20c61ecc03a22bb46424f1b3d076f",
+  "post-snapshot.json": "c7828872a2900b12749ef73f5ce75904fefe4dd7382b5fddfd1468dbd39fce08",
+  "disabled-entry.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "pre-snapshot.json": "7ad8928db3a4f9be7a3a63b265b57c709e12afe10967be1333164d53af1c3181",
+  "controller.json": "3129c9ea3b3d64dfe7f30fba84697900572aa993dca31f341a3b7bc624618099",
+  "dirty-before-quit.ax.txt": "a5eb5e542f49753674d1da232437ef2abe666621ad0e016e694db81192bdb377",
+  "cmd-q-tool-result.json": "dad1aafc807213fc692f55e83c0aa79681c49a6badb72d825bb3731f1ec484f3",
+  "README.md": "a0e1f94f82c07b3b5b2c1d033d45684b063cd34216124b8215f3bfe2a55fa81e",
+  "marker.before.json": "f10c39bf987685b1fcada11d83b53e1b0f74ec246f6818bc859ede9ea0a45819",
+  "root-observation.json": "e7e368b67808d29ebfcbc495d12b5eb23a7ace9868d2f0c51d16cf32414688d3",
+  "app.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "ready.json": "e34cda0103a55e8398cf2501e5555b0a873149be8af54f0f5d7d22f7e834fe8b",
+  "disabled-entry.stderr.txt": "b0d7fddd84e2f109bceca5be279db2f04cedbe4214bf3de5ed230e996ec87e07",
+  "marker.after.json": "f10c39bf987685b1fcada11d83b53e1b0f74ec246f6818bc859ede9ea0a45819",
+  "quit-action.json": "585141dde79626c1f5f09b804dcb9a9a9f2000c8a843c57dd32ac3daa46b9973",
+  "dirty-before-quit.jpg": "bff846264bbd27d3bde33daa2e6f82bbc321e750c88bf1aad7228ff769563d07"
+}

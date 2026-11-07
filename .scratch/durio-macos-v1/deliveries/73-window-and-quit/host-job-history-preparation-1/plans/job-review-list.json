@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--message-format=json",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_retained_job_after_its_source_run_ends_and_cancel_preserves_the_service",
+    "--",
+    "--exact",
+    "--list",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "Static proposed next source, not applied/executed. Normal platform/fixedNode/error/jobs2/incremental0/threads1; actual Host own TempDirs/data/cache/account-home/Keychains/ProtectedDirs, same own toolchain consumer inspect/register/self_check, no real default data/Keychain/models/signing/TCC. Job uses actual Pi/FakeUpstream kept-dev-server, real answer_approval(save=false), user keep_service, actual source normal completion, no SQL approval override; finite20s actual Perl service, postcancel HTTP200 then own stop-serving exit0/Collected(nonforced)/no stop intent; alarm91 or resource wait fails fixture validation. History uses existing72 left_running(None) source and real reopen; no historical child started, actual applicable user fact independent from Pending OS record; normal current Gateway/supervisor cleanup and live-captured identity absence, no backstop/helper override/PID signals. Assertions after normal current cleanup, exact old source-qualified controls reused only if unchanged."
+}

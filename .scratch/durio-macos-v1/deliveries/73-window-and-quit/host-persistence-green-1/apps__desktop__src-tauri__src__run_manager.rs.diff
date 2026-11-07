@@ -1,0 +1,43 @@
+--- red/apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -444,7 +444,9 @@
+             &self.secrets,
+         );
+         if let Err(e) = recorded {
+-            eprintln!("[durio] Change Batch {} 的结果没有记下：{e}", self.batch_id);
++            let problem = format!("Change Batch {} 的结果没有记下：{e}", self.batch_id);
++            eprintln!("[durio] {problem}");
++            self.completion.record_problem(problem);
+         }
+         drop(self.lease);
+         (self.notify)(UiEvent::RunChanged(RunChanged {
+@@ -808,10 +810,25 @@
+         probe
+     }
+ 
+-    pub fn has_unsettled_processes(&self) -> Result<bool, String> {
+-        self.store()?
+-            .has_unsettled_processes()
+-            .map_err(|e| format!("无法核对退出资源：{e}"))
++    pub(crate) fn exit_record_problems(&self) -> Vec<String> {
++        let store = match self.store() {
++            Ok(store) => store,
++            Err(error) => return vec![error],
++        };
++        [
++            (store.has_unsettled_processes(), "仍有执行资源收束未确认"),
++            (
++                store.has_unknown_model_attempts(),
++                "仍有模型尝试的实际结果未确认",
++            ),
++        ]
++        .into_iter()
++        .filter_map(|(result, pending)| match result {
++            Ok(false) => None,
++            Ok(true) => Some(pending.to_owned()),
++            Err(error) => Some(format!("无法核对退出资源：{error}")),
++        })
++        .collect()
+     }
+ 
+     pub fn readiness(&self) -> RunReadiness {

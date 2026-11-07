@@ -1,0 +1,10 @@
+--- 179-RED/apps/desktop/src-tauri/src/host.rs
++++ 179-GREEN/apps/desktop/src-tauri/src/host.rs
+@@ -609,6 +609,7 @@
+         terminals.close().await;
+         report.supervisors = runs.supervisor_completion().await;
+         report.problems.extend(report.supervisors.problems());
++        report.problems.extend(runs.relay_pump_problems().await);
+         match runs.has_unsettled_processes() {
+             Ok(false) => {}
+             Ok(true) => report.problems.push("仍有执行资源收束未确认".into()),

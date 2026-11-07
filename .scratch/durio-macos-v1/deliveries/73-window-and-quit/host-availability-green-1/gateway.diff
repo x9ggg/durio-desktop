@@ -1,0 +1,33 @@
+--- red/gateway.rs
++++ gateway.rs
+@@ -256,6 +256,12 @@
+             update.status = next;
+         });
+     };
++    let stopped = |report| {
++        publish(GatewayStatus::Disconnected {
++            detail: "应用已关闭 Gateway 控制面".into(),
++        });
++        report
++    };
+     let mut connected_once = false;
+     let mut crashes = std::collections::VecDeque::new();
+     let mut report = GatewayShutdown::default();
+@@ -269,7 +275,7 @@
+         )
+         .await;
+         let detail = match ended {
+-            Ended::Shutdown => return report,
++            Ended::Shutdown => return stopped(report),
+             Ended::Disconnected(detail) => {
+                 connected_once = true;
+                 detail
+@@ -298,7 +304,7 @@
+         });
+         tokio::select! {
+             () = tokio::time::sleep(delay) => {}
+-            _ = &mut shutdown => return report,
++            _ = &mut shutdown => return stopped(report),
+         }
+         // 发给上一个实例而没写出去的帧不交给新实例：新实例不认识它们（原执行已随上一个实例结束）。
+         while channel.outgoing.try_recv().is_ok() {}

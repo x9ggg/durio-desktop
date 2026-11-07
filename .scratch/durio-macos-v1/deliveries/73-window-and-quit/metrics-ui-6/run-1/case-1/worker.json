@@ -1,0 +1,9 @@
+{
+  "isMutation": false,
+  "mutatorCwd": "/private/tmp/d73-mui1",
+  "nodeSha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+  "sha256": "88255a28958ff3c612264fc5e9a7996ebd7a2733f2ed8d3c360f12e9b3af62c9",
+  "typescript": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/node_modules/.pnpm/typescript@5.9.3/node_modules/typescript",
+  "typescriptSourceSha256": "3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675",
+  "workerSource": "/private/tmp/d73-mui1/src/quitController.ts"
+}

@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::handshake_join::final_host_shutdown_joins_an_actual_open_supervisor_handshake_before_clearing_its_marker",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::resources::handshake_join::final_host_shutdown_joins_an_actual_open_supervisor_handshake_before_clearing_its_marker"
+  ],
+  "timeoutMs": 180000,
+  "environment": "187 actual GREEN after partial-Hello task19 valid RED. Hub owns actual accepted handshake handles in existing completion before parent accept can finish; closing signal ends real partial read and same actual Join is awaited. Probe only observes production poll, no test cleanup owner. Original behavior case unchanged, affected failed/canceled launch ownership and real queued/Seatbelt probes controls. Fixed private environment/4GiB/actualartifact/source guards."
+}

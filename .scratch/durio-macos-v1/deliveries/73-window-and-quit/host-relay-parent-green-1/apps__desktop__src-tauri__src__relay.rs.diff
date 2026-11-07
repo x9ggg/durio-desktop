@@ -1,0 +1,304 @@
+--- red/apps/desktop/src-tauri/src/relay.rs
++++ apps/desktop/src-tauri/src/relay.rs
+@@ -141,36 +141,48 @@
+ pub struct Relay {
+     port: u16,
+     pub(crate) shared: Arc<Shared>,
+-    accept: JoinHandle<()>,
++    accept: Mutex<Option<JoinHandle<Vec<String>>>>,
++    closing: tokio::sync::watch::Sender<bool>,
+ }
+ 
+ #[derive(Default)]
+-struct Pumps {
+-    waiting: Vec<PumpTask>,
++struct Tasks {
++    waiting: Vec<RelayTask>,
+     problems: Vec<String>,
+ }
+ 
+-impl Pumps {
++impl Tasks {
+     fn reap(&mut self) {
+         let problems = &mut self.problems;
+         self.waiting.retain_mut(|task| {
+             let Some(result) = task.completed() else {
+                 return true;
+             };
+-            problems.extend(result.err().map(pump_problem));
++            problems.extend(result.err().map(|error| task.problem(error)));
+             false
+         });
+     }
+ }
+ 
+-struct PumpTask {
++struct RelayTask {
++    label: &'static str,
+     handle: JoinHandle<()>,
+     #[cfg(test)]
+-    probe: Option<Arc<pump_probe::ProbeState>>,
+-}
+-
+-impl PumpTask {
+-    fn completed(&mut self) -> Option<Result<(), JoinError>> {
++    probe: Option<TaskProbe>,
++}
++
++#[cfg(test)]
++enum TaskProbe {
++    Pump(Arc<pump_probe::ProbeState>),
++    Exchange(Arc<crate::test_support::ExitTaskState>),
++}
++
++impl RelayTask {
++    fn completed(&mut self) -> Option<Result<(), String>> {
++        #[cfg(test)]
++        if let Some(TaskProbe::Exchange(probe)) = &self.probe {
++            return probe.wait_borrowed(&mut self.handle).now_or_never();
++        }
+         if !self.handle.is_finished() {
+             return None;
+         }
+@@ -178,23 +190,48 @@
+         let id = self.handle.id();
+         let result = (&mut self.handle).now_or_never()?;
+         #[cfg(test)]
+-        if let Some(probe) = &self.probe {
++        if let Some(TaskProbe::Pump(probe)) = &self.probe {
+             probe.record_completion(probe.identity(id), &result);
+         }
+-        Some(result)
+-    }
+-
+-    async fn join(self) -> Result<(), JoinError> {
++        Some(result.map_err(|error| error.to_string()))
++    }
++
++    async fn join(self) -> Result<(), String> {
+         #[cfg(test)]
+         if let Some(probe) = self.probe {
+-            return probe.wait_actual(self.handle).await;
+-        }
+-        self.handle.await
+-    }
+-}
+-
+-fn pump_problem(error: JoinError) -> String {
+-    format!("中继响应任务没有完成：{error}")
++            return match probe {
++                TaskProbe::Pump(probe) => probe
++                    .wait_actual(self.handle)
++                    .await
++                    .map_err(|error| error.to_string()),
++                TaskProbe::Exchange(probe) => probe.wait_actual(self.handle).await,
++            };
++        }
++        self.handle.await.map_err(|error| error.to_string())
++    }
++
++    fn problem(&self, error: String) -> String {
++        format!("{}任务没有完成：{error}", self.label)
++    }
++}
++
++impl Tasks {
++    async fn wait(self) -> Vec<String> {
++        let Self {
++            waiting,
++            mut problems,
++        } = self;
++        for task in waiting {
++            let label = task.label;
++            problems.extend(
++                task.join()
++                    .await
++                    .err()
++                    .map(|error| format!("{label}任务没有完成：{error}")),
++            );
++        }
++        problems
++    }
+ }
+ 
+ /// 测试接缝的位置：最终发送判定之前（请求正文已读完）或之后（已决定发出、尚未交给上游）。
+@@ -223,7 +260,8 @@
+     /// 仍开放的 Run：token 与它冻结的上游。
+     grants: Mutex<HashMap<String, Grant>>,
+     client: reqwest::Client,
+-    pumps: Mutex<Pumps>,
++    pumps: Mutex<Tasks>,
++    exchanges: Mutex<Tasks>,
+ }
+ 
+ /// 一个开放的 Run：token 与受理时冻结的上游（票 70）。
+@@ -259,12 +297,15 @@
+             grants: Mutex::new(HashMap::new()),
+             client: upstream_client(),
+             pumps: Mutex::default(),
++            exchanges: Mutex::default(),
+         });
+-        let accept = tokio::spawn(accept_loop(listener, Arc::downgrade(&shared)));
++        let (closing, closed) = tokio::sync::watch::channel(false);
++        let accept = tokio::spawn(accept_loop(listener, Arc::downgrade(&shared), closed));
+         Ok(Self {
+             port,
+             shared,
+-            accept,
++            accept: Mutex::new(Some(accept)),
++            closing,
+         })
+     }
+ 
+@@ -293,13 +334,26 @@
+ 
+     /// 将已登记的响应任务移交给宿主的收束任务，释放登记锁后再等实际结果。
+     pub(crate) async fn wait_pumps(&self) -> Vec<String> {
+-        let Pumps {
+-            waiting,
+-            mut problems,
+-        } = std::mem::take(&mut *unpoisoned(&self.shared.pumps));
+-        for task in waiting {
+-            problems.extend(task.join().await.err().map(pump_problem));
+-        }
++        let tasks = std::mem::take(&mut *unpoisoned(&self.shared.pumps));
++        tasks.wait().await
++    }
++
++    /// 先关闭所有派生者，实际连接任务已结束后才移交交换任务；交换结束后不再派生响应任务。
++    pub(crate) async fn close(&self) -> Vec<String> {
++        self.shared.grants().clear();
++        self.closing.send_replace(true);
++        let accept = unpoisoned(&self.accept).take();
++        let mut problems = Vec::new();
++        if let Some(accept) = accept {
++            problems.extend(
++                accept
++                    .await
++                    .unwrap_or_else(|error| vec![format!("中继连接受理任务没有完成：{error}")]),
++            );
++        }
++        let exchanges = std::mem::take(&mut *unpoisoned(&self.shared.exchanges));
++        problems.extend(exchanges.wait().await);
++        problems.extend(self.wait_pumps().await);
+         problems
+     }
+ 
+@@ -343,17 +397,39 @@
+ 
+ impl Drop for Relay {
+     fn drop(&mut self) {
+-        self.accept.abort();
++        self.closing.send_replace(true);
++        if let Some(accept) = unpoisoned(&self.accept).take() {
++            accept.abort();
++        }
+     }
+ }
+ 
+ /// 接受连接。只持有弱引用：中继随宿主释放时，核心库等依赖随之释放，不等这个任务被取消。
+-async fn accept_loop(listener: TcpListener, shared: std::sync::Weak<Shared>) {
+-    while let Ok((stream, _)) = listener.accept().await {
++async fn accept_loop(
++    listener: TcpListener,
++    shared: std::sync::Weak<Shared>,
++    mut closing: tokio::sync::watch::Receiver<bool>,
++) -> Vec<String> {
++    let mut connections = tokio::task::JoinSet::new();
++    let mut problems = Vec::new();
++    loop {
++        let accepted = tokio::select! {
++            biased;
++            _ = closing.wait_for(|closed| *closed) => break,
++            accepted = listener.accept() => accepted,
++            Some(result) = connections.join_next() => {
++                collect_connection(result, &mut problems);
++                continue;
++            }
++        };
++        let Ok((stream, _)) = accepted else {
++            problems.push("中继监听连接失败，已停止受理".into());
++            break;
++        };
+         let Some(shared) = shared.upgrade() else {
+-            return;
+-        };
+-        tokio::spawn(async move {
++            break;
++        };
++        connections.spawn(async move {
+             let service = hyper::service::service_fn(move |req| {
+                 let shared = shared.clone();
+                 async move { Ok::<_, Infallible>(shared.handle(req).await) }
+@@ -362,6 +438,20 @@
+                 .serve_connection(TokioIo::new(stream), service)
+                 .await;
+         });
++    }
++    drop(listener);
++    connections.abort_all();
++    while let Some(result) = connections.join_next().await {
++        collect_connection(result, &mut problems);
++    }
++    problems
++}
++
++fn collect_connection(result: Result<(), JoinError>, problems: &mut Vec<String>) {
++    if let Err(error) = result
++        && !error.is_cancelled()
++    {
++        problems.push(format!("中继连接任务没有完成：{error}"));
+     }
+ }
+ 
+@@ -451,19 +541,28 @@
+         // 已判定发出：与上游的交换和记录放在独立任务里。Provider 中途断开（例如停止后中止）时这里的 future 随连接
+         // 被丢弃，已发出的请求仍记下它的真实结果（票 59）。
+         #[cfg(test)]
+-        if let Some(probe) = call.exit_probe.clone() {
+-            let (answer, waiting) = tokio::sync::oneshot::channel();
++        let probe = call.exit_probe.clone();
++        let (answer, waiting) = tokio::sync::oneshot::channel();
++        let shared = self.clone();
++        {
++            let mut exchanges = unpoisoned(&self.exchanges);
++            exchanges.reap();
+             let exchange = tokio::spawn(async move {
+-                let response = self.exchange(call, attempt, credential, outgoing).await;
++                let response = shared.exchange(call, attempt, credential, outgoing).await;
+                 let _ = answer.send(response);
+             });
+-            probe.retain_for_cleanup(exchange);
+-            return waiting.await.unwrap_or_else(|_| {
+-                error_response(StatusCode::BAD_GATEWAY, "durio relay: 转发任务异常结束")
++            #[cfg(test)]
++            if let Some(probe) = &probe {
++                probe.register(&exchange);
++            }
++            exchanges.waiting.push(RelayTask {
++                label: "中继上游交换",
++                handle: exchange,
++                #[cfg(test)]
++                probe: probe.map(TaskProbe::Exchange),
+             });
+         }
+-        let exchange = tokio::spawn(self.exchange(call, attempt, credential, outgoing));
+-        exchange.await.unwrap_or_else(|_| {
++        waiting.await.unwrap_or_else(|_| {
+             error_response(StatusCode::BAD_GATEWAY, "durio relay: 转发任务异常结束")
+         })
+     }
+@@ -702,10 +801,11 @@
+         pumps.reap();
+         #[cfg(test)]
+         let probe = self.next_pump_probe(&attempt);
+-        pumps.waiting.push(PumpTask {
++        pumps.waiting.push(RelayTask {
++            label: "中继响应",
+             handle: tokio::spawn(self.clone().pump(attempt, upstream, tx)),
+             #[cfg(test)]
+-            probe,
++            probe: probe.map(TaskProbe::Pump),
+         });
+         drop(pumps);
+         let frames = futures_util::stream::unfold(rx, |mut rx| async move {

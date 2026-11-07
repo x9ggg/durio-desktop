@@ -1,0 +1,8 @@
+{
+  "codeFiles": 20067,
+  "changedFromAcceptedPrior": [],
+  "missing": [],
+  "linkCount": 605,
+  "linkDifference": [],
+  "qualification": "Actual Node/Gateway runtime dependency bytes; verify freshness not inferred from pnpm metadata. Dynamic package-manager metadata separate, no install."
+}

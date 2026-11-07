@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--message-format=json",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::full_stop::partial_failure::a_failed_run_stop_record_preserves_the_actual_stop_and_still_attempts_the_independent_terminal",
+    "--",
+    "--exact",
+    "--list",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "STATIC only; not applied/compiled/run. Existing stop.rs real Run stop_requested_at trigger failure + real explicit-exec Run probe and independent real finite Terminal in another Workspace; normal ResourcesFx Host/Gateway/Hub/self_check/private runtime/synthetic home+credentials. Current175 source unchanged, actual child requires new binding. At-reply/fallback separation and actual stop/exit/collection/gap/UI facts; no timeout/expiry/resource error as RED, no added PID/group signals, default data/real provider/Keychain/sign/TCC/full/native/commit."
+}

@@ -1,0 +1,80 @@
+--- RED/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/history/unresolved.rs
++++ GREEN/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/history/unresolved.rs
+@@ -1,4 +1,4 @@
+-//! Static proposed child of recovery::quit::history; not applied, compiled, or run.
++//! 73: real recovered unresolved facts stay distinct from explicit72-A user releases.
+ use super::*;
+ use durio_protocol::app::{AttemptState, AttemptUsage, RequestRecord, ResponseRecord};
+ use durio_protocol::terminal::{TerminalInstanceView, TerminalState};
+@@ -218,3 +218,71 @@
+             .all(|resource| resource.id != id && resource.id != "r")
+     );
+ }
++
++#[tokio::test]
++async fn an_applicable_user_release_keeps_recovered_run_instances_and_jobs_out_of_current_quit_work()
++ {
++    let mut observations = Vec::new();
++    for owner in ["run", "job"] {
++        let data = tempfile::tempdir().unwrap();
++        let exec = tempfile::tempdir().unwrap();
++        let project = tempfile::tempdir().unwrap();
++        let root = project.path().canonicalize().unwrap();
++        left_instance(data.path(), &root, owner, false);
++        let host = reopen(data.path(), exec.path()).await;
++        let gateway = connected_gateway(&host).await;
++        let mut item = None;
++        for _ in 0..400 {
++            item = host
++                .runs
++                .process_recoveries("r")
++                .unwrap()
++                .into_iter()
++                .find(|item| item.can_confirm);
++            if item.is_some() {
++                break;
++            }
++            tokio::time::sleep(Duration::from_millis(10)).await;
++        }
++        let item = item.expect("synthetic recovered writer is ready for explicit72-A fact");
++        host.runs
++            .confirm_process_release(&durio_protocol::recovery::ConfirmProcessRelease {
++                recovery_id: item.id,
++                run_id: item.run_id,
++                target: item.target,
++                processes_stopped: true,
++                note: "Synthetic history only; no historical process; explicit72-A control".into(),
++            })
++            .unwrap();
++        let before = actual_instance(&host);
++        let reviewed = host.request_quit().unwrap();
++        host.cancel_quit(reviewed.id.as_deref().unwrap()).unwrap();
++        let report = normal_history_host_shutdown(&host, gateway).await;
++        let after = actual_instance(&host);
++        let marker_clean = std::fs::read(data.path().join("exit.marker"))
++            .unwrap()
++            .is_empty();
++        observations.push((owner, before, after, reviewed, report, marker_clean));
++    }
++    for (owner, before, after, reviewed, report, marker_clean) in observations {
++        assert!(report.problems.is_empty() && marker_clean);
++        assert_eq!(after, before);
++        assert!(
++            matches!(after.state, TerminalState::Lost { .. })
++                && matches!(after.collection, Some(ProcessCollection::Pending { .. }))
++                && after.stop_requested_at.is_none()
++                && after
++                    .user_release
++                    .as_ref()
++                    .is_some_and(|release| release.applies),
++            "explicit user fact never rewrites actual OS history: owner={owner}, {after:?}"
++        );
++        assert!(
++            reviewed
++                .resources
++                .iter()
++                .all(|resource| { resource.id != "i" && resource.id != "j" && resource.id != "r" }),
++            "applicable72-A history is not new live or unresolved quit work: owner={owner}, {reviewed:?}"
++        );
++    }
++}

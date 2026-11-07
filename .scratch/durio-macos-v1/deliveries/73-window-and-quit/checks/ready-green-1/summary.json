@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed",
+  "phase": "green",
+  "verdict": "PASS",
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "fcbcd09fdefa0611444eaf55b019117d5f037b5bf37902249588535fb45c8871",
+  "sourceFiles": 169,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

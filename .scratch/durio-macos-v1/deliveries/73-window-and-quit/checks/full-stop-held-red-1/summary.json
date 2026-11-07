@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::resources::full_stop::a_stopped_run_cannot_finish_quit_while_its_sent_attempt_is_held_and_the_actual_response_refreshes_work",
+  "phase": "red",
+  "verdict": "TEST_FAILED",
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "eb7bcc889f6e439897a5cf48e2b34aafbf066b6630ab08b4b573ce413458620e",
+  "sourceFiles": 174,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

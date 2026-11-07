@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "node_modules/typescript/bin/tsc",
+    "-p",
+    "apps/desktop"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/tsconfig.json",
+    "tsconfig.base.json",
+    "packages/protocol/src/index.ts",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 120000,
+  "environment": "fixed Node26.13.0; current generated Rust lifecycle protocol; TypeScript only; no Rust/Host/App/provider"
+}

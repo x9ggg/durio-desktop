@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed"
+  ],
+  "timeoutMs": 180000,
+  "environment": "Actual177 after3 realRED: current2 productionfiles and one direct72-A releasedInstance/job control only. Same fixedNode/private20067+605/normalPlatform/selfcheck ownaccount-home/error/jobs2/incremental0/threads1. Cleanup/identity proof before business. Original3 businessRED and1positive remain atoriginal source/worker. No Relay/final/full/native/commit/cleanup/default data/realcredentials/extra signals/new timelimit."
+}

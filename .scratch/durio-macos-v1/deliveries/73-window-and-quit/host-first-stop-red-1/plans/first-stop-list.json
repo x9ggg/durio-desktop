@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--message-format=json",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps_the_host_usable",
+    "--",
+    "--exact",
+    "--list",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "normal platform; fixed Node direct runner/error mode; jobs2/incremental0/threads1; real Host+self_check+Gateway+two Workspace Pipes; all TempDir data/exec/account-home/Keychains/tools/workspaces, no real defaults/credentials/providers/signing/TCC; approved in-memory localhost TLS client only. Host confirm currently only forwards existing Lifecycle.begin_stop, no stop-owned implementation; cfg(test) oneshot holds continuation after that boundary, cancel then explicitly starts a separate finite fresh instance. Capture Gateway/supervisor/command pid+started_micros; release every go gate and normal Host.shutdown before read-only identity/collection and business assertions; no Fx or bare PID/group cleanup. Original un-stopped instances must exit7 from input, fresh exit0, expiry91 is fixture failure."
+}

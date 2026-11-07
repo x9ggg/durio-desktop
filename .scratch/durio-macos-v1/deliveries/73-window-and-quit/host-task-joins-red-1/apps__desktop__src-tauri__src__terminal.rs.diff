@@ -1,0 +1,65 @@
+--- before/apps/desktop/src-tauri/src/terminal.rs
++++ apps/desktop/src-tauri/src/terminal.rs
+@@ -100,6 +100,8 @@
+     outputs: Outputs,
+     /// 收束未确认、又没有可核对进程组（身份不明）的实例持有的东西：一直保持。
+     kept: Kept,
++    #[cfg(test)]
++    next_follow_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
+ }
+ 
+ /// 一个仍在运行的实例：它的执行监督器与命令标识、所属会话、所属 Run（Agent 启动的开发服务器）、授权依赖的规则与
+@@ -188,6 +190,8 @@
+             outputs: Arc::default(),
+             checks: Arc::default(),
+             kept: Arc::default(),
++            #[cfg(test)]
++            next_follow_exit: Mutex::new(None),
+         })
+     }
+ 
+@@ -612,6 +616,14 @@
+         unpoisoned(&self.live)
+             .get(instance_id)
+             .map(|live| live.supervisor.pid())
++    }
++
++    #[cfg(test)]
++    pub(crate) fn hold_next_follow_after_end_for_test(&self) -> crate::test_support::ExitTaskProbe {
++        let state = Arc::new(crate::test_support::ExitTaskState::default());
++        let probe = state.arm();
++        *unpoisoned(&self.next_follow_exit) = Some(state);
++        probe
+     }
+ 
+     /// 此刻的有效授权（与 Run 的命令相同的默认范围＋重验通过的 Workspace 规则）。当前 Workspace 不可用或
+@@ -721,14 +733,28 @@
+             kept: self.kept.clone(),
+         };
+         let table = self.live.clone();
+-        tokio::spawn(async move {
++        #[cfg(test)]
++        let probe = unpoisoned(&self.next_follow_exit).take();
++        #[cfg(test)]
++        let task_probe = probe.clone();
++        let follow_task = tokio::spawn(async move {
+             let outcome = follow.events(events).await;
+             // 先不再接受输入（丢弃即关闭它的执行监督器），再记下结局。
+             unpoisoned(&table).remove(&follow.instance_id);
+             follow.end(outcome);
+             let _ = ended_tx.send(true);
++            #[cfg(test)]
++            if let Some(probe) = task_probe {
++                probe.before_return().await;
++            }
+             follow.changed();
+         });
++        #[cfg(test)]
++        if let Some(probe) = probe {
++            probe.retain_for_cleanup(follow_task);
++            return;
++        }
++        drop(follow_task);
+     }
+ 
+     /// 只对仍在运行的实例执行 `act`；否则拒绝。

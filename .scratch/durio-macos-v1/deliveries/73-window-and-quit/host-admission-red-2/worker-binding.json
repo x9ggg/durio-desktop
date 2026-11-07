@@ -1,0 +1,9 @@
+{
+  "worker": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+  "fixedCopy": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/host-admission-red-2/worker",
+  "sha256": "544a8326add240eb78553be3962f0c23e6dac6936739c8c500e63c15671425fc",
+  "bytes": 71029680,
+  "sourceBinding": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/host-admission-red-2/binding.json",
+  "cargoArtifacts": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/run-admission-list-2/local-cargo-artifacts.json",
+  "qualification": "actual exact-list build from current frozen source; no native App launch; no behavior RED yet; Cargo reports rebuilt protocol/supervisor/desktop, selected platform origin/feature recorded separately"
+}

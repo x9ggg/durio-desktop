@@ -1,0 +1,109 @@
+--- before/apps/desktop/src-tauri/src/relay.rs
++++ apps/desktop/src-tauri/src/relay.rs
+@@ -217,6 +217,8 @@
+     /// 单个真实响应任务的记录后扣点与 Join 观察。
+     #[cfg(test)]
+     pump_probe: Mutex<Option<Arc<pump_probe::ProbeState>>>,
++    #[cfg(test)]
++    exchange_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
+     deps: RelayDeps,
+     /// 仍开放的 Run：token 与它冻结的上游。
+     grants: Mutex<HashMap<String, Grant>>,
+@@ -251,6 +253,8 @@
+             send_seam: Mutex::new(None),
+             #[cfg(test)]
+             pump_probe: Mutex::new(None),
++            #[cfg(test)]
++            exchange_exit: Mutex::new(None),
+             deps,
+             grants: Mutex::new(HashMap::new()),
+             client: upstream_client(),
+@@ -297,6 +301,16 @@
+             problems.extend(task.join().await.err().map(pump_problem));
+         }
+         problems
++    }
++
++    #[cfg(test)]
++    pub(crate) fn hold_next_exchange_after_response_for_test(
++        &self,
++    ) -> crate::test_support::ExitTaskProbe {
++        let state = Arc::new(crate::test_support::ExitTaskState::default());
++        let probe = state.arm();
++        *unpoisoned(&self.shared.exchange_exit) = Some(state);
++        probe
+     }
+ 
+     /// 测试接缝：在 `seam` 处调用一次 `hook`（之后清除）。
+@@ -426,6 +440,8 @@
+             model_request_id: ids.model_request_id,
+             upstream,
+             started: std::time::Instant::now(),
++            #[cfg(test)]
++            exit_probe: unpoisoned(&self.exchange_exit).take(),
+         };
+         let outgoing = Outgoing {
+             headers: parts.headers,
+@@ -434,6 +450,18 @@
+         };
+         // 已判定发出：与上游的交换和记录放在独立任务里。Provider 中途断开（例如停止后中止）时这里的 future 随连接
+         // 被丢弃，已发出的请求仍记下它的真实结果（票 59）。
++        #[cfg(test)]
++        if let Some(probe) = call.exit_probe.clone() {
++            let (answer, waiting) = tokio::sync::oneshot::channel();
++            let exchange = tokio::spawn(async move {
++                let response = self.exchange(call, attempt, credential, outgoing).await;
++                let _ = answer.send(response);
++            });
++            probe.retain_for_cleanup(exchange);
++            return waiting.await.unwrap_or_else(|_| {
++                error_response(StatusCode::BAD_GATEWAY, "durio relay: 转发任务异常结束")
++            });
++        }
+         let exchange = tokio::spawn(self.exchange(call, attempt, credential, outgoing));
+         exchange.await.unwrap_or_else(|_| {
+             error_response(StatusCode::BAD_GATEWAY, "durio relay: 转发任务异常结束")
+@@ -479,7 +507,7 @@
+         outgoing: Outgoing,
+     ) -> Response<Body> {
+         let mut retries = 0;
+-        loop {
++        let response = loop {
+             let (response, connected) = self
+                 .clone()
+                 .forward(attempt, &call.upstream.base_url, &credential, &outgoing)
+@@ -488,17 +516,22 @@
+                 .then(|| self.deps.retry.next_wait(retries, call.started.elapsed()))
+                 .flatten()
+             else {
+-                return response;
++                break response;
+             };
+             tokio::time::sleep(wait).await;
+             #[cfg(test)]
+             self.seam(SendSeam::BeforeRetry, &call.run_id);
+             match self.retry(&call) {
+                 Some((next, now)) => (attempt, credential) = (next, now),
+-                None => return response,
++                None => break response,
+             }
+             retries += 1;
+-        }
++        };
++        #[cfg(test)]
++        if let Some(probe) = call.exit_probe {
++            probe.before_return().await;
++        }
++        response
+     }
+ 
+     /// 同一 ModelRequest 的下一个 Attempt：重读凭证，再经最终发送判定登记。不能发出时为 None。
+@@ -816,6 +849,8 @@
+     model_request_id: String,
+     upstream: Upstream,
+     started: std::time::Instant,
++    #[cfg(test)]
++    exit_probe: Option<Arc<crate::test_support::ExitTaskState>>,
+ }
+ 
+ /// 发往上游的请求：Provider 发来的头、路径与正文（每次 Attempt 相同）。

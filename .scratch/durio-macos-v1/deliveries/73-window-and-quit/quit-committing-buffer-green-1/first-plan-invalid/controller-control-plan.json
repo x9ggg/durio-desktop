@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=committing or exiting cannot be canceled|a refused quit command restores editing|a refused quit cancellation stays visible|cancel during resource stop ignores its late ready",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 30000,
+  "environment": "Affected actual MonacoBinding fixture plus new committing response-rejection path only. Fixed private Node26/error, no Cargo/native. Old no-change tests elsewhere reused."
+}

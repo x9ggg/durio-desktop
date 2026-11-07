@@ -1,0 +1,69 @@
+{
+  "at": "2026-11-07T05:07:23.427988+00:00",
+  "qualification": "Actual MonacoBinding/Editor/controller with external Monaco fixture. RED real protected readOnly reverted by transport rejection after synthetic Host Committing event; same case and affected controls PASS. Two initial control plans rejected before any execution, preserved separately. No native/Host state claim.",
+  "rows": [
+    {
+      "path": "checks/quit-committing-buffer-red-1/receipt.json",
+      "sha256": "5230d74a0258584abd6f791dad0152f04d29eb19dacad6c1098da9ede3e0bbfc",
+      "verdict": "TEST_FAILED",
+      "tests": {
+        "a rejected final command keeps the actual Monaco barrier while the Host remains committing": "failed"
+      },
+      "raw": {
+        "plan.json": "80751ad6a3e99d7fe60bb8abdbb1035d96dd931427c060c54ac29c00e58a7988",
+        "stdout.txt": "0b94607a8e88bbff2aed0ea4066a4119d09e5f37ef5fd3900305ae25da283915",
+        "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "checks/quit-committing-buffer-green-1/receipt.json",
+      "sha256": "ef835b5a9e079dedacbd19490f9c406fe3620ff37dbb76efacb12033f9c6ad5e",
+      "verdict": "PASS",
+      "tests": {
+        "a rejected final command keeps the actual Monaco barrier while the Host remains committing": "passed"
+      },
+      "raw": {
+        "plan.json": "f05c5390005618afd8c7abd6663f91a5042944ec536ac8b8eefe8b6a29726381",
+        "stdout.txt": "6cf8a6dc4136cff972369b9efed7e942a579f114e9bda95376f261bf96de3a0f",
+        "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "checks/quit-committing-binding-controls-1/receipt.json",
+      "sha256": "4f53c0b7f14b607ab79671362784386ae5baa239b42c620e96008b9a26afd9cb",
+      "verdict": "PASS",
+      "tests": {
+        "a delayed old model edit cannot initialize or dirty the same-path reopened buffer": "passed",
+        "a snapshot taken before model synchronization cannot save old bytes through the reopened tab": "passed",
+        "an old displayed model selection cannot be attached with the reopened file version": "passed",
+        "an old model snapshot cannot discard a new dirty buffer through the close dialog": "passed",
+        "model replacement cancels the old draft timer and ignores edits from the disposed model": "passed",
+        "an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer": "passed",
+        "a tree move cannot carry text from an obsolete model into the fresh buffer": "passed",
+        "quit decisions and the final barrier reject snapshots from a replaced Monaco model": "passed",
+        "a rejected final command keeps the actual Monaco barrier while the Host remains committing": "passed"
+      },
+      "raw": {
+        "plan.json": "f42ac1f4ab168cdeab81a662bf4e876c8c086f5f7d7f313d457a6fa53493ff56",
+        "stdout.txt": "2ccd9c8fa4a55b931185c3a1a3b88e764e89a689e3a07721d1e8ace32dcd38bf",
+        "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "checks/quit-committing-controller-controls-1/receipt.json",
+      "sha256": "fb8a8313ea4895278648d93581b479b444688671128d640a984e20495afc683e",
+      "verdict": "PASS",
+      "tests": {
+        "committing or exiting cannot be canceled through a stale UI action": "passed",
+        "cancel during resource stop ignores its late ready result and never commits the host exit": "passed",
+        "a refused quit command restores editing and a pending attempt cannot be confirmed twice": "passed",
+        "a refused quit cancellation stays visible without an unhandled rejection or a stale acknowledgement": "passed"
+      },
+      "raw": {
+        "plan.json": "450b82ac1e1d3b52537f8732bffd4dacd4e6828bd293124878155b39ec51decb",
+        "stdout.txt": "b58f9f6eb988437384e4658fc66f9c6ffb3c105de993fde7594e1f7f43e99615",
+        "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+[
+  {
+    "name": "cancel-new-epoch-green",
+    "verdict": "PASS",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch": "passed"
+    }
+  },
+  {
+    "name": "run-tool-review-control",
+    "verdict": "PASS",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_run_and_dispatched_tool_in_an_unselected_workspace_without_stopping_them": "passed"
+    }
+  },
+  {
+    "name": "model-review-control",
+    "verdict": "PASS",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_inflight_model_attempt_without_relabeling_it_as_finished": "passed"
+    }
+  },
+  {
+    "name": "job-confirm-control",
+    "verdict": "PASS",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::recovery::quit::resources::confirming_quit_stops_the_actual_retained_job_by_its_captured_instance_before_ready": "passed"
+    }
+  },
+  {
+    "name": "terminal-cancel-control",
+    "verdict": "PASS",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::recovery::quit::confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps_the_host_usable": "passed"
+    }
+  },
+  {
+    "name": "unknown-history-control",
+    "verdict": "PASS",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::recovery::quit::history::a_quit_review_keeps_an_unreleased_recovered_unknown_tool_visible_as_unresolved": "passed"
+    }
+  },
+  {
+    "name": "released-history-control",
+    "verdict": "PASS",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::recovery::quit::history::an_explicitly_released_pending_history_is_not_promoted_back_to_current_live_quit_work": "passed"
+    }
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/run-2/baseline/evidence/receipt.json",
+    "sha256": "807338d9c440a7eb6b14b9f4b7d4bd4396eaac77cab9d792e8968beac12c9048"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/run-2/mutant/evidence/receipt.json",
+    "sha256": "12fcd052c4409016844ffefc7ef7e295dbde3c3f43e22fc5657de6870a17fc97"
+  },
+  "actualChanges": [
+    "lifecycle.rs"
+  ],
+  "failureContains": [
+    "explicit force must exit before the held response is released"
+  ],
+  "killedBy": [
+    "run_manager::tests::recovery::quit::resources::force_held::explicit_force_exits_while_a_sent_model_response_is_held_and_reopen_keeps_the_unknown_result"
+  ]
+}

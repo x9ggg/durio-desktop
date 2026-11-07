@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::confirming_quit_stops_the_actual_retained_job_by_its_captured_instance_before_ready",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::resources::confirming_quit_stops_the_actual_retained_job_by_its_captured_instance_before_ready"
+  ],
+  "timeoutMs": 180000,
+  "environment": "186 consumer ownership GREEN after valid Tool result and Job Watch RED. Actual Handle retained in existing components, all RunManager spawned work/child blocking snapshot and baseline/output reads registered, original observation tasks canceled/joined only at final close. Terminal Follow owns Watch/settle in same completion registry. Same source actual test bodies. Existing stop budget returns actual pending/errors. No full/native/commit; private runtime and fresh4GiB/artifact/source checks."
+}

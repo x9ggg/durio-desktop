@@ -1,0 +1,22 @@
+
+running 1 test
+test run_manager::tests::quit::confirmed_quit_refuses_a_new_run_before_it_is_recorded_or_sent_and_cancel_allows_only_a_new_request ... FAILED
+
+failures:
+
+---- run_manager::tests::quit::confirmed_quit_refuses_a_new_run_before_it_is_recorded_or_sent_and_cancel_allows_only_a_new_request stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 38440 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b24d-7414-713f-b720-edb8ef9c3138", pid: 38442, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 38442 收束：OnTerminate
+
+thread 'run_manager::tests::quit::confirmed_quit_refuses_a_new_run_before_it_is_recorded_or_sent_and_cancel_allows_only_a_new_request' (602678670) panicked at apps/desktop/src-tauri/src/run_manager/tests/quit.rs:81:5:
+confirmed quit must refuse a new Run before acceptance: Ok(Accepted { run: RunSummary { id: "01a1b24d-7bc9-76b0-a388-120800fecc81", task_id: "01a1b24d-7bc9-76b0-a388-120a4eb0b2fc", session_id: "01a1b24d-7bc9-76b0-a388-1209abc4c4b6", turn_id: "01a1b24d-7bc9-76b0-a388-120c5352db80", turn_seq: 1, workspace_id: "01a1b24d-73ca-745d-ab86-34fec61da8f3", workspace_root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmplTuZbJ", input: "hello", status: Accepted, output: None, trace_gap: None, accepted_at: 1793992784841, ended_at: None, model_request_count: 0, stop_request: None, unsettled_processes: 0, pause: None, reconciled_at: None }, replayed: false })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::quit::confirmed_quit_refuses_a_new_run_before_it_is_recorded_or_sent_and_cancel_allows_only_a_new_request
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 828 filtered out; finished in 12.37s
+

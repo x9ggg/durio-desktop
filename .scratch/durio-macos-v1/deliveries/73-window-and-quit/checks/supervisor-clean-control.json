@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::a_clean_host_shutdown_joins_supervisor_results_and_logs_before_clearing_the_marker",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::a_clean_host_shutdown_joins_supervisor_results_and_logs_before_clearing_the_marker"
+  ],
+  "timeoutMs": 180000,
+  "environment": "normal platform source; Host explicit TempDir account-home/Library/Keychains; real child/self_check and actual filesystem EISDIR failure; unconfigured model/FakeCredentials; Relay cfg(test) in-memory localhost test CA after current synthetic HTTPS authorization; no Keychain/system trust/signing/real Provider; incremental0/jobs2/threads1"
+}

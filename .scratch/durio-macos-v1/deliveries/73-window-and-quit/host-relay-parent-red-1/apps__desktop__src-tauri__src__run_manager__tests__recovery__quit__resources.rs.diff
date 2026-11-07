@@ -1,0 +1,7 @@
+--- before/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
++++ apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
+@@ -722,3 +722,4 @@
+ }
+ 
+ mod availability;
++mod relay_parent;

@@ -1,0 +1,9 @@
+{
+  "accountHome": "/private/tmp/d73q3/account-home",
+  "appCache": "/private/tmp/d73q3/home/Library/Caches/app.durio.t73q3",
+  "appData": "/private/tmp/d73q3/home/Library/Application Support/app.durio.t73q3",
+  "appSha256": "ac7b4c2050839e3af325d09d94faa85f8de385d0f849c5176cd2b3c4d17fbd00",
+  "enabled": false,
+  "supervisorSha256": "85fdda676018cf0a7e1d76ad12b8c0bea54072e56b8c4006b3870b49a9c13d98",
+  "testMarker": "durio-73-native-261107-q3"
+}

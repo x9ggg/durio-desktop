@@ -1,0 +1,33 @@
+[codex/p1-73-window-quit 28ef9f08] Coordinate macOS window close and application quit
+ 63 files changed, 9860 insertions(+), 457 deletions(-)
+ create mode 100644 apps/desktop/src-tauri/src/host/quit.rs
+ create mode 100644 apps/desktop/src-tauri/src/host/shutdown.rs
+ create mode 100644 apps/desktop/src-tauri/src/lifecycle.rs
+ create mode 100644 apps/desktop/src-tauri/src/native_quit.rs
+ create mode 100644 apps/desktop/src-tauri/src/relay/pump_probe.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/completion.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/quit.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/history.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/history/unresolved.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/history/unresolved/marker.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/availability.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/consumer_joins.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/final_commit.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/force_held.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/full_stop.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/full_stop/partial_failure.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/handshake_join.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/pump_join.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/record_failure.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/relay_parent.rs
+ create mode 100644 apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/task_joins.rs
+ create mode 100644 apps/desktop/src-tauri/src/supervisor/launch.rs
+ create mode 100644 apps/desktop/src-tauri/src/supervisor/tests/quit.rs
+ create mode 100644 apps/desktop/src-tauri/src/terminal/tests/quit.rs
+ create mode 100644 apps/desktop/src-tauri/src/test_support/exit_task_probe.rs
+ create mode 100644 apps/desktop/src/QuitPanel.tsx
+ create mode 100644 apps/desktop/src/draftDelay.ts
+ create mode 100644 apps/desktop/src/quitController.ts
+ create mode 100644 crates/protocol/src/lifecycle.rs

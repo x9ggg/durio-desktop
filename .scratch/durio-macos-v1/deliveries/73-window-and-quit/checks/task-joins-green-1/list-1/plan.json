@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::task_joins::a_recorded_terminal_exit_does_not_allow_host_shutdown_to_skip_its_actual_follow_join",
+    "--message-format=json",
+    "--",
+    "--list",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "182 Follow/Drive minimal owned completion candidate after two actual business RED. Actual same handles now remain in Terminals/RunManager and transfer only to memo-owned Host cleanup; normal terminal existing stop budget returns actual pending/errors. No runtime checks yet. Fixed Node/private deps/error/jobs2/incremental0/threads1; fresh4GiB/source/actualartifact/no-otherRust/handles/noinjection."
+}

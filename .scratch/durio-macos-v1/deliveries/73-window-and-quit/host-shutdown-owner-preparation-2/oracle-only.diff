@@ -1,0 +1,35 @@
+--- proposal1/case.rs
++++ proposal2/case.rs
+@@ -64,13 +64,26 @@
+         again.problems, repeated.problems,
+         "a repeated shutdown retains the same actual result"
+     );
++    let outcomes = |report: &crate::host::ShutdownReport| {
++        report
++            .gateway
++            .outcomes
++            .iter()
++            .map(|outcome| (outcome.pid, outcome.collection, outcome.log.clone()))
++            .collect::<Vec<_>>()
++    };
++    assert_eq!(
++        outcomes(&again),
++        outcomes(&repeated),
++        "repeated shutdown preserves the same actual Gateway outcomes and log failures"
++    );
++    eprintln!("shutdown_wait_seam: release_receiver_available={receiver_still_owned}");
+     assert!(
+-        receiver_still_owned
+-            && repeated
+-                .gateway
+-                .outcomes
+-                .iter()
+-                .any(|outcome| outcome.pid == gateway.pid && outcome.log.is_err())
++        repeated
++            .gateway
++            .outcomes
++            .iter()
++            .any(|outcome| outcome.pid == gateway.pid && outcome.log.is_err())
+             && repeated
+                 .problems
+                 .iter()

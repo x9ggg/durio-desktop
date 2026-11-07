@@ -1,0 +1,30 @@
+--- red/apps/desktop/src/quitController.ts
++++ apps/desktop/src/quitController.ts
+@@ -18,6 +18,9 @@
+ 
+ const IDLE: QuitView = { revision: 0, id: null, phase: 'idle', resources: [], problems: [] };
+ export const idleQuitState = (): QuitClientState => ({ view: IDLE, busy: false });
++export function canCancelQuit(view: QuitView) {
++  return !['committing', 'exiting'].includes(view.phase);
++}
+ type Current = () => boolean;
+ 
+ /** Tauri 命令与编辑器的退出屏障；请求本身只展示，不隐式确认或控制执行。 */
+@@ -73,7 +76,7 @@
+     } catch (e) {
+       if (current()) {
+         this.state.problem = String(e);
+-        this.buffers.resume();
++        if (canCancelQuit(this.state.view)) this.buffers.resume();
+       }
+     } finally {
+       if (current()) {
+@@ -130,7 +133,7 @@
+   }
+ 
+   cancel() {
+-    if (['committing', 'exiting'].includes(this.state.view.phase)) return Promise.resolve();
++    if (!canCancelQuit(this.state.view)) return Promise.resolve();
+     return this.act(async (id, current) => {
+       const view = await this.host.cancel(id);
+       if (current()) this.show(view);

@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=^a pending rename redraft stays before a later (edit|discard) at its destination$",
+    "apps/desktop/src/bufferView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src/index.ts",
+    "apps/desktop/package.json",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "a pending rename redraft stays before a later edit at its destination",
+    "a pending rename redraft stays before a later discard at its destination"
+  ],
+  "timeoutMs": 120000,
+  "environment": "Fixed Node26.13 direct; actual editor moved/persist/chooseQuit/prepareQuit; existing bench real asynchronous drop gate and recoverable draft map; no Rust/Host/App/provider/HTTPS"
+}

@@ -1,0 +1,73 @@
+{
+  "controlCount": 5,
+  "workerSha256": "b1e2843a2ee2be6398356669907706290f9a157a3c47e8432293c738ccf2db76",
+  "sourceFiles": 175,
+  "results": [
+    {
+      "name": "integration61-gate-control",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::files::gate_record_failures::when_the_unsaved_buffer_gate_cannot_be_recorded_the_run_stops_and_nothing_is_written": "passed"
+      }
+    },
+    {
+      "name": "integration61-end-gap-control",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::files::gate_record_failures::a_failed_file_gate_with_unwritable_result_and_gap_preserves_the_original_failure": "passed"
+      }
+    },
+    {
+      "name": "handshake-failure-control",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection": "passed"
+      }
+    },
+    {
+      "name": "handshake-cancel-control",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "supervisor::tests::quit::canceling_a_handshake_wait_keeps_child_ownership_until_its_real_collection": "passed"
+      }
+    },
+    {
+      "name": "run-tool-stop-control",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::confirming_quit_stops_the_captured_run_and_tool_and_refreshes_work_before_ready": "passed"
+      }
+    }
+  ],
+  "qualification": "only five61 integration controls; no history/partial-stop/Join drafts applied, no full/native/commit/cleanup"
+}

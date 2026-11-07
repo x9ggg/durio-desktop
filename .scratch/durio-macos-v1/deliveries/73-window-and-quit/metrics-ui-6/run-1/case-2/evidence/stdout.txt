@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: a rejected final command keeps the actual Monaco barrier while the Host remains committing
+not ok 1 - a rejected final command keeps the actual Monaco barrier while the Host remains committing
+  ---
+  duration_ms: 3.056917
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-6/run-1/case-2/input/src/monacoBinding.test.ts:232:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a failed response cannot reopen Monaco while the actual Host still owns irreversible commit
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-6/run-1/case-2/input/src/monacoBinding.test.ts:270:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 320.017917

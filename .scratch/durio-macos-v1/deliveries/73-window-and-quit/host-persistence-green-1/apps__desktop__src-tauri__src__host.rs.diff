@@ -1,0 +1,15 @@
+--- red/apps/desktop/src-tauri/src/host.rs
++++ apps/desktop/src-tauri/src/host.rs
+@@ -612,11 +612,7 @@
+         report.problems.extend(runs.relay_pump_problems().await);
+         report.problems.extend(runs.wait_drive().await);
+         report.problems.extend(runs.finish_background().await);
+-        match runs.has_unsettled_processes() {
+-            Ok(false) => {}
+-            Ok(true) => report.problems.push("仍有执行资源收束未确认".into()),
+-            Err(error) => report.problems.push(error),
+-        }
++        report.problems.extend(runs.exit_record_problems());
+         if report.problems.is_empty()
+             && let Err(problem) = area.exit_cleanly()
+         {

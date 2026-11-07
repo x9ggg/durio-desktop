@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::availability::returning_after_a_real_late_shutdown_failure_keeps_files_available_and_rejects_new_execution",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::resources::availability::returning_after_a_real_late_shutdown_failure_keeps_files_available_and_rejects_new_execution"
+  ],
+  "timeoutMs": 180000,
+  "environment": "183 actual sources. Existing Host shutdown -> actual marker.partial failure -> cancel return, readiness and pre-registration Run refusal, file/draft still available. No final API required; prior Gateway behavior untouched. Expected marker failure separately retained; normal owned Gateway/Hub/log/Child/identity before business."
+}

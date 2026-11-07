@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_inflight_model_attempt_without_relabeling_it_as_finished",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_inflight_model_attempt_without_relabeling_it_as_finished"
+  ],
+  "timeoutMs": 180000,
+  "environment": "normal platform; own TempDir account-home/Keychains/data/exec/tools/workspace; actual Host toolchain inspect/register, Gateway/Pi/relay and approved synthetic localhost TLS with FakeCredentials/environment closure only; fixed Node/error/jobs2/incremental0/threads1. No default appdata/real Keychain/models/system trust/signing/TCC, Fx/backstop/helper override/PID cleanup. Finite shell-probe12s with go marker (expiry91 invalid) or held model stream explicitly released; all attempts finish, actual tool collection, normal Host shutdown and owned FakeUpstream kill/wait plus captured pid+started read-only absence before business assertions. Current terminal-only review must miss real Run/ToolCall/ModelAttempt; no projection implementation yet. Preparation2 also requires post-cancel actual Exited(0)+Collected(forced=false), final Run/ToolCall no stop facts, or the exact held Attempt Completed/http200/response record plus real SYNTHETIC_HELD_MODEL_REPLY; non-InFlight alone is insufficient."
+}

@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::resources::task_joins::a_recorded_terminal_exit_does_not_allow_host_shutdown_to_skip_its_actual_follow_join",
+  "phase": "green",
+  "verdict": "PASS",
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "07022cbe437b813632eda3e1b8d87eade06f514e5d01124856f0e0efacca2f7d",
+  "sourceFiles": 182,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

@@ -1,0 +1,129 @@
+--- before/apps/desktop/src-tauri/src/terminal.rs
++++ apps/desktop/src-tauri/src/terminal.rs
+@@ -123,11 +123,12 @@
+ 
+ #[derive(Default)]
+ struct Completion {
+-    followers: Vec<FollowTask>,
++    forcing: bool,
++    waiting: Vec<TerminalTask>,
+     problems: Vec<String>,
+ }
+ 
+-struct FollowTask {
++struct TerminalTask {
+     label: &'static str,
+     instance_id: String,
+     handle: tokio::task::JoinHandle<()>,
+@@ -135,7 +136,7 @@
+     probe: Option<Arc<crate::test_support::ExitTaskState>>,
+ }
+ 
+-impl FollowTask {
++impl TerminalTask {
+     fn completed(&mut self) -> Option<Result<(), String>> {
+         #[cfg(test)]
+         if let Some(probe) = &self.probe {
+@@ -148,9 +149,17 @@
+ }
+ 
+ impl Completion {
++    fn keep(&mut self, task: TerminalTask) {
++        self.reap();
++        if self.forcing {
++            task.handle.abort();
++        }
++        self.waiting.push(task);
++    }
++
+     fn reap(&mut self) {
+         let problems = &mut self.problems;
+-        self.followers.retain_mut(|task| {
++        self.waiting.retain_mut(|task| {
+             let Some(result) = task.completed() else {
+                 return true;
+             };
+@@ -170,7 +179,7 @@
+             .iter()
+             .cloned()
+             .chain(
+-                self.followers
++                self.waiting
+                     .iter()
+                     .map(|task| format!("仍在等待终端实例 {} 的{}", task.instance_id, task.label)),
+             )
+@@ -665,21 +674,35 @@
+     /// 打断——监督器随句柄被强制结束，来不及收束的交互会话成为孤儿（票 65 诊断）。最多等一次停止的宽限与余量。
+     pub async fn close(&self) -> Vec<String> {
+         let deadline = tokio::time::Instant::now() + STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
+-        {
+-            let mut live = unpoisoned(&self.live);
+-            live.values().for_each(|l| l.supervisor.close_for(APP_QUIT));
+-            live.clear();
+-        }
++        self.close_live();
+         loop {
+             let (problems, pending) = {
+                 let mut completion = unpoisoned(&self.completion);
+-                (completion.problems(), !completion.followers.is_empty())
++                (completion.problems(), !completion.waiting.is_empty())
+             };
+             if !pending || tokio::time::Instant::now() >= deadline {
+                 return problems;
+             }
+             tokio::time::sleep(Duration::from_millis(10)).await;
+         }
++    }
++
++    fn close_live(&self) {
++        let mut live = unpoisoned(&self.live);
++        live.values()
++            .for_each(|live| live.supervisor.close_for(APP_QUIT));
++        live.clear();
++    }
++
++    pub(crate) fn force_close(&self) -> Vec<String> {
++        self.close_live();
++        let mut completion = unpoisoned(&self.completion);
++        completion.forcing = true;
++        let problems = completion.problems();
++        for task in &completion.waiting {
++            task.handle.abort();
++        }
++        problems
+     }
+ 
+     #[cfg(test)]
+@@ -838,9 +861,7 @@
+         if let Some(probe) = &probe {
+             probe.register(&follow_task);
+         }
+-        let mut completion = unpoisoned(&self.completion);
+-        completion.reap();
+-        completion.followers.push(FollowTask {
++        unpoisoned(&self.completion).keep(TerminalTask {
+             label: "实际结果处理",
+             instance_id: followed_instance,
+             handle: follow_task,
+@@ -1126,9 +1147,7 @@
+         if let Some(probe) = &self.watch_exit {
+             probe.register(&task);
+         }
+-        let mut completion = unpoisoned(&self.completion);
+-        completion.reap();
+-        completion.followers.push(FollowTask {
++        unpoisoned(&self.completion).keep(TerminalTask {
+             label: "服务就绪核对",
+             instance_id: self.instance_id.clone(),
+             handle: task,
+@@ -1187,9 +1206,7 @@
+             drop(hold);
+             notify(UiEvent::TerminalChanged(TerminalChanged { session_id }));
+         });
+-        let mut completion = unpoisoned(&self.completion);
+-        completion.reap();
+-        completion.followers.push(FollowTask {
++        unpoisoned(&self.completion).keep(TerminalTask {
+             label: "进程收束核对",
+             instance_id: self.instance_id.clone(),
+             handle: task,

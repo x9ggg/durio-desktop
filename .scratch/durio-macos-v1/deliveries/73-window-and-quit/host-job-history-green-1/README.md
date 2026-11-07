@@ -1,0 +1,11 @@
+# Job身份/未知历史的最小投影与原停止语义
+
+原173输入c2fe包上，Job-review/Unknown-history均取得实际业务RED：前者正常user grant/keep、来源Run完成、cancel后实际HTTP200及原服务自退出0/Collected非强制/无stop事实先通过，随后因只列Terminal/instance ID而缺Job ID失败；后者72真实reopen保留Unknown/Pending且无自动用户解除、异常marker和当前Child正常收束先通过，随后resources=[]漏Unknown对象失败。显式72-A已解除历史正对照先PASS；原件与worker保存，不以编译/expiry/资源失败冒RED。
+
+本候选173实际源binding5c01d9587d56287e590878cc37247b90b8c7101e2d10f047c92b762031103570，仅改Host/host::quit：从同SQLite行捕获资源投影与实际instance ID，Job用Job身份显示，停止/等待仍统一按captured instance，不再按UI kind过滤漏Job。短期Targets是本次已受理对象，不是另一套生命周期/执行平台。未解除Tool Pending按真实detail列Unresolved，适用用户解除独立判断，不写OS Collected或当当前live。
+
+checks/job-history-green-1首artifactlist、3项GREEN及5项因投影/过滤/停止目标实际改变而选的原控制均PASS；worker3b1c4525053c426c509e5c1c83ea051e17682761fadc89175fb078cb2c3afc42。没有旧12PASS机械重跑、owner/full/native/commit。当前完整Run/Attempt stop、其他历史类型、final/cancel与其余Join仍未完成。
+
+root另指出新Job kind/id应独立确认实际stop/wait，故新增behavior-preservation回归，未制造RED。实际user grant/keep来源提取成共享kept_service，生产不改。首artifactlist遇3个跨行fx未改self，checks/job-confirm-control-1/原始compiler JSON/receipt与source保存为fixture/build INVALID；没有完成list资格/执行新测试。仅修3标识符后，host-job-confirm-control-2冻结173新测试源(bindingc9a4f4bd1fd3bf1cb1ff12a833a6e12a1c8cfc9b9fb1bca88036eb1d9aa59acf)。新实际Job-confirm控制要求fallback之前的at_reply已有同instance stop intent/实际Exited+collection，来源Run仍Completed无stop，同Gateway/marker保留；该项与受fixture提取影响的原Job review均PASS。worker bda3e9b5390dacb355e6c40eeaf566668e71421bac5fd258a397c6a78d256b5e。
+
+checks/job-history-verification-1.json核19receipt/57raw、2业务RED/1独立fixture INVALID、各173前后输入与20067依赖/605链接稳定；00:11:17Z release-10无Rust/target占用。旧owner oracle保持proposal2诊断分离，但仍未运行；后续host-shutdown-owner-red-1按现在真实173另冻结，不追认旧c2fe源码。

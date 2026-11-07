@@ -1,0 +1,5 @@
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/protocol)
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/supervisor)
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.98s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-3dc79e5bfb07947a)

@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=^a\\ rejected\\ final\\ command\\ keeps\\ the\\ actual\\ Monaco\\ barrier\\ while\\ the\\ Host\\ remains\\ committing$",
+    "src/monacoBinding.test.ts"
+  ],
+  "environment": "Actual Mutator worker bytes materialized with real Monaco Binding and test Monaco fixture; pinned Node and private verified TypeScript; no App/provider/Rust",
+  "expectedTests": [
+    "a rejected final command keeps the actual Monaco barrier while the Host remains committing"
+  ],
+  "inputs": [
+    "src",
+    "package.json"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "timeoutMs": 30000
+}

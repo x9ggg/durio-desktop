@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/run-1/case-1/execution",
+  "git": {
+    "head": "36ea3c89541c29478e8c5d9e31406d8fb9ab0daf",
+    "branch": "codex/p1-73-window-quit"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-07T06:23:46.912Z",
+  "finishedAt": "2026-11-07T06:23:52.701Z",
+  "plan": {
+    "argv": [
+      "/opt/homebrew/opt/python@3.14/bin/python3.14",
+      "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-3/actual-mutator.py",
+      "run-worker"
+    ],
+    "environment": "Real same-flag instrumented Host and exact synthetic held model test. Worker identity is bound separately; alternate regular module tree changes only lifecycle.rs. Normal Platform, fixed Node and private runtime.",
+    "expectedTests": [
+      "run_manager::tests::recovery::quit::resources::force_held::explicit_force_exits_while_a_sent_model_response_is_held_and_reopen_keeps_the_unknown_result"
+    ],
+    "inputs": [
+      "lifecycle.rs"
+    ],
+    "parser": "cargo",
+    "phase": "green",
+    "timeoutMs": 60000
+  },
+  "inputs": {
+    "lifecycle.rs": "c30888c4a934218874ad4f3caabb95fa57ba264a0150f690715bc7146560f998"
+  },
+  "inputsAfter": {
+    "lifecycle.rs": "c30888c4a934218874ad4f3caabb95fa57ba264a0150f690715bc7146560f998"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "run_manager::tests::recovery::quit::resources::force_held::explicit_force_exits_while_a_sent_model_response_is_held_and_reopen_keeps_the_unknown_result": "passed"
+  },
+  "artifacts": {
+    "plan.json": "331d8294daadcad433047b5f48b7284130fc71192f026ab5fe4909a4bce06a21",
+    "stdout.txt": "ddff41ed9041234ee54ed41a1b591a3b66f67df3a17ba777f0d4edf84af3f106",
+    "stderr.txt": "0fd2107f57769c98330db083cf2db41bb2d5fb119052c63b652d4e803a901218"
+  }
+}

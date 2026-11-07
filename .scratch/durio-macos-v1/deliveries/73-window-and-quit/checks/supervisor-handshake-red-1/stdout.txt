@@ -1,0 +1,20 @@
+
+running 1 test
+test supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection ... FAILED
+
+failures:
+
+---- supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 49003 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection' (603320236) panicked at apps/desktop/src-tauri/src/supervisor/tests/quit.rs:30:5:
+the failed handshake must retain its own actual child collection, not only the self-check: pid=50941, SupervisorReport { exits: [SupervisorExit { pid: 49003, collection: OnTerminate, cleanup: None }], logs: [SupervisorLog { pid: 49003, result: Ok(()) }, SupervisorLog { pid: 50941, result: Ok(()) }], pending: [], problems: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 828 filtered out; finished in 2.01s
+

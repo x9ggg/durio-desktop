@@ -1,0 +1,10 @@
+{
+  "bundle": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/bundle/macos/Durio73.app",
+  "fileSha256": {
+    "target/debug/bundle/macos/Durio73.app/Contents/Info.plist": "a7451758c99c52f85d53ae26a875098eeb75f0ed7baca770aa01bd222f454070",
+    "target/debug/bundle/macos/Durio73.app/Contents/MacOS/durio-desktop-native73": "95281f8b60a0c38bbf38717649ee275432c831d45172a523ff302ff5636f5f3c",
+    "target/debug/bundle/macos/Durio73.app/Contents/Resources/icon.icns": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1"
+  },
+  "signing": "explicit --no-sign",
+  "launched": false
+}

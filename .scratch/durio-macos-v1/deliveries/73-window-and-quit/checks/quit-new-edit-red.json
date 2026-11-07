@@ -1,0 +1,9 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "--test-name-pattern=a newer edit makes either", "apps/desktop/src/bufferView.test.ts"],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": ["apps/desktop/src"],
+  "expectedTests": ["a newer edit makes either in-flight quit buffer choice require another decision"],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; fixed Node 26.13.0; real editor controller; newer revision during deferred synthetic save/drop"
+}

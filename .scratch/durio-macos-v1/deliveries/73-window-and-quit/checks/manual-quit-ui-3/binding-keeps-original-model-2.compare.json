@@ -1,0 +1,10 @@
+{
+  "baseline": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-3/binding-keeps-original-model-baseline-2/receipt.json",
+  "mutant": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-3/binding-keeps-original-model-mutant-2/receipt.json",
+  "changedInputs": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-3/source/monacoBinding.ts"
+  ],
+  "failureContains": [
+    "the replacement model still persists its actual text and line ending to its owner"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-07T03:53:05.720358+00:00",
+  "bindingSha256": "ce8decfb29f3879b0cf90dfe27367e7fc32d94ea3b904725611b6f30efac1e3f",
+  "sourceFiles": 180,
+  "sourceSha256": {
+    "scripts/fake-upstream/fake-model.mjs": "73f0b62a72641a84199220e45b85be6a791f548c5051260fe2c906eac3325dda",
+    "apps/desktop/src-tauri/src/host.rs": "c4cf9bed28f0f3b5947517b12c7b0d63b805bf49dce7c30487c5187f9b5a50a5",
+    "apps/desktop/src-tauri/src/relay.rs": "f8db5d3c6cc94449856e286a53da1801653d7d50251d8ba4a8bf37a3c1518161",
+    "apps/desktop/src-tauri/src/relay/pump_probe.rs": "2682cfbc0606f3b39069ab70c7b3dc73a01d219176e6f51d8f1b1e882924a3bb",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs": "42e6347555aa1382ed25ffe3eb60a1978479e038f47f801e84a7bb1531d127c8",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs": "acb11c4929219eb7fd1b0866c3180cc89f472b3813945264a5209acd2bb6bccf",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/history.rs": "5c8328af799f82d111cfd58a0ae263eb243ab85a780467139b37e4dc1082e605",
+    "apps/desktop/src-tauri/src/store/runs.rs": "c80d2a90105b348e0f6bc74e74163da208979ef91d7d61d1b476d983e1e9fc46"
+  },
+  "caseSha256": "91587a9ddeff57ca8184fa645b09ad1c132e835b63cbd8d739159627d739a012",
+  "notesSha256": "ea76072af32f4e63c28aaf5713a5d2d5796e77b2d15ef44bbb25129671c69154",
+  "qualification": "Static live-held force case and source facts. No applied production or test source and no run. Fixture seams listed in HELD-FORCE.md."
+}

@@ -1,0 +1,89 @@
+{
+  "account-home/Library": {
+    "mode": 493
+  },
+  "account-home/Library/Keychains": {
+    "mode": 448
+  },
+  "home/Library/Application Support/app.durio.t73q2/core.db": {
+    "bytes": 4096,
+    "mode": 420,
+    "sha256": "edbee11a2e909b4413b8e2265b665c0f156aaba120e5c715a11d8fc30ba789d7"
+  },
+  "home/Library/Application Support/app.durio.t73q2/core.db-shm": {
+    "bytes": 32768,
+    "mode": 420,
+    "sha256": "47e765cb4115840b3fa4bc8813149b7b6711d23bc84849ae9fecdbe9a914be95"
+  },
+  "home/Library/Application Support/app.durio.t73q2/core.db-wal": {
+    "bytes": 613912,
+    "mode": 420,
+    "sha256": "01f6180a8a1c2b0747f1983fe802fc0f594b6410f9da9fa5096a6f02e8b5b3d9"
+  },
+  "home/Library/Application Support/app.durio.t73q2/durio.lock": {
+    "bytes": 0,
+    "mode": 420,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "home/Library/Application Support/app.durio.t73q2/exit.marker": {
+    "bytes": 0,
+    "mode": 420,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "home/Library/Application Support/app.durio.t73q2/logs": {
+    "mode": 493
+  },
+  "home/Library/Application Support/app.durio.t73q2/logs/gateway.log": {
+    "bytes": 268,
+    "mode": 420,
+    "sha256": "100dfd06122ef688cf450667a757416d2b75b8128f0a9ec118de4c61dd62d8d8"
+  },
+  "home/Library/Application Support/app.durio.t73q2/logs/host.log": {
+    "bytes": 757,
+    "mode": 420,
+    "sha256": "a75da45e4ca4b862dbd5357ee27fc3a9493bbda491d041449e6ec1657cb4b163"
+  },
+  "home/Library/Application Support/app.durio.t73q2/logs/supervisor.log": {
+    "bytes": 210,
+    "mode": 420,
+    "sha256": "fa6e517cba90d1aa30fb4c39e4cf20c47197482350e8aa8ea76a9dac3fea1ecc"
+  },
+  "home/Library/Application Support/app.durio.t73q2/providers": {
+    "mode": 493
+  },
+  "home/Library/Application Support/app.durio.t73q2/providers/gateway-home": {
+    "mode": 448
+  },
+  "home/Library/Application Support/app.durio.t73q2/run": {
+    "mode": 448
+  },
+  "home/Library/Caches/app.durio.t73q2/exec": {
+    "mode": 493
+  },
+  "home/Library/Caches/app.durio.t73q2/exec/home": {
+    "mode": 448
+  },
+  "home/Library/Caches/app.durio.t73q2/exec/tmp": {
+    "mode": 493
+  },
+  "workspace/exit-discard.txt": {
+    "bytes": 31,
+    "mode": 420,
+    "sha256": "1d6ee99c473e0cd85aaf206d68b5343b5dab3f9a835611a7dbad129832468627"
+  },
+  "workspace/exit-first.txt": {
+    "bytes": 26,
+    "mode": 420,
+    "sha256": "02b39e2e0c007d700ceec73228410fb799fa977f19eb182f17097c0d1b2164ff"
+  },
+  "workspace/serve.pl": {
+    "bytes": 517,
+    "mode": 420,
+    "sha256": "76a789a225e67269ec1fa116dd37b255d97563400d60a844806e999f489928f3"
+  },
+  "workspace/terminal73.sh": {
+    "bytes": 328,
+    "mode": 420,
+    "sha256": "f42ec252a1c786e72f4aa4805f53411751c6532aecba1769b620a2bedfa86d46"
+  }
+}

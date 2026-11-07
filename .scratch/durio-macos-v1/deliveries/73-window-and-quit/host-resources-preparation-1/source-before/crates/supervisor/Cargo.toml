@@ -1,0 +1,16 @@
+[package]
+name = "durio-supervisor"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "每 Run 执行监督器：经宿主控制通道接收命令，在给定 Workspace 与环境中执行并回报结果"
+
+[dependencies]
+durio-platform = { path = "../platform" }
+durio-protocol = { path = "../protocol" }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync", "time", "test-util"] }

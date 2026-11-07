@@ -1,0 +1,30 @@
+{
+  "path": "/Users/nineofour/Durio-desktop/.git/worktrees/Durio-desktop45/info/sparse-checkout",
+  "exists": false,
+  "configuration": [
+    {
+      "key": "extensions.worktreeConfig",
+      "exit": 0,
+      "stdout": "file:/Users/nineofour/Durio-desktop/.git/config\ttrue\n",
+      "stderr": ""
+    },
+    {
+      "key": "core.sparseCheckout",
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "key": "core.sparseCheckoutCone",
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "key": "index.sparse",
+      "exit": 1,
+      "stdout": "",
+      "stderr": ""
+    }
+  ]
+}

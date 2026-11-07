@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/**/*.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src/index.ts",
+    "apps/desktop/package.json",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "quit decisions and the final barrier reject snapshots from a replaced Monaco model",
+    "a pending rename redraft stays before a later edit at its destination",
+    "a pending rename redraft stays before a later discard at its destination"
+  ],
+  "timeoutMs": 120000,
+  "environment": "Fixed Node26.13.0 direct; actual merged editor and MonacoBinding with browser Monaco fixture only; existing51 conditions retained; no pnpm/Rust/Host/App/provider/HTTPS; full affected frontend Node tests only; includes incoming51/74 regressions"
+}

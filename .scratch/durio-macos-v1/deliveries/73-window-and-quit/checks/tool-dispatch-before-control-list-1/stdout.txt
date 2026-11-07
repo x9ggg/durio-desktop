@@ -1,0 +1,3 @@
+run_manager::tests::quit::a_command_dispatched_before_quit_keeps_its_actual_exit_and_output: test
+
+1 test, 0 benchmarks

@@ -1,0 +1,1 @@
+{"verifiedAssets": 96, "firstCommandStillFailed": true}

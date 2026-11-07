@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "-e",
+    "const r=require('node:child_process').spawnSync('npx',['--offline','--yes','c8','--reporter=lcov','--reports-dir',\"/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-4/target/coverage/typescript/apps__desktop\",\"/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/sidecars/node/bin/node\",'--test','--test-reporter=tap','apps/desktop/src/**/*.test.ts'],{stdio:'inherit'});if(r.error)throw r.error;process.exit(r.status??1)"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/package.json",
+    "pnpm-lock.yaml",
+    "packages/protocol/src/index.ts"
+  ],
+  "timeoutMs": 120000,
+  "environment": "Fixed Node26.13 direct test worker; offline cached c8 wraps actual frontend Node401 tests; integrated51/74 + current73 new snapshot identity/redraft ordering; no pnpm install/Rust/Host/App/provider/HTTPS"
+}

@@ -1,0 +1,76 @@
+{
+  "actualHostTestCount": 135,
+  "checks": [
+    {
+      "filter": "run_manager::tests::recovery::quit::",
+      "originalVerdict": "PASS",
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-2/coverage-1/quit-resources/receipt.json",
+      "receiptSha256": "0f1b33f7455063c4b7944cc479f60a9ac4bc6a0510f485b307119a38c0287704",
+      "tests": 39
+    },
+    {
+      "filter": "run_manager::tests::quit::",
+      "originalVerdict": "PASS",
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-2/coverage-1/admission/receipt.json",
+      "receiptSha256": "d64b4df7f8617595e1eeed97a8df5c12c9aeb6d76f8ad9f5ca8600984504f5f8",
+      "tests": 7
+    },
+    {
+      "filter": "terminal::tests::quit::",
+      "originalVerdict": "PASS",
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-2/coverage-1/terminal-admission/receipt.json",
+      "receiptSha256": "6107e96ed85288cf76cb4954249b52959e6b7ed0192db15072dbf20ac62eaf97",
+      "tests": 2
+    },
+    {
+      "filter": "supervisor::tests::quit::",
+      "originalVerdict": "PASS",
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-2/coverage-1/supervisor-launch/receipt.json",
+      "receiptSha256": "568fa993cfb7f3c7ff13fb17fc2f5f4278badb693866db21a0a30f8fc24b8b78",
+      "tests": 2
+    },
+    {
+      "filter": "supervisor::tests::probe::",
+      "originalVerdict": "PASS",
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-2/coverage-1/supervisor-probe/receipt.json",
+      "receiptSha256": "a16e2f5bdacafe6f561bd7d1ed7eaf7eece3dcb27c832967ae49640df292d2d7",
+      "tests": 1
+    },
+    {
+      "filter": "gateway::tests::",
+      "originalVerdict": "INCOMPLETE",
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-2/coverage-1/gateway-results/receipt.json",
+      "receiptSha256": "d8760e344fcc41ba23557d782d8a649720921456f69a9377f6b674137d933cea",
+      "tests": 45
+    },
+    {
+      "filter": "relay::tests::",
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-2/coverage-2/relay-results/receipt.json",
+      "receiptSha256": "6f266d3036c422dd12249618ccbe9e5838fc30a6fd5a04ca6999ceed1079ecbe",
+      "tests": 26
+    },
+    {
+      "filter": "host::tests::",
+      "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-rust-2/coverage-2/host-launch/receipt.json",
+      "receiptSha256": "73f298452941fa282154d3240a2c8637c4fdaa558af954cdbb8b5450648f3e6e",
+      "tests": 13
+    }
+  ],
+  "harnessSha256": "87b72a566bad6096f477a76a41f2216a61ac7c48aba5a32d9efaaeedfd3d9b1a",
+  "lcovSha256": "9a9056a81d68c29a06a6125f2b0a1bf8374d11855c0882b9582d82d7e9e26a10",
+  "llvm": "/Users/nineofour/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin",
+  "note": "Fixed host-only LLVM coverage. Original Gateway result remains INCOMPLETE; raw process exit0, 45 actual tests passed, 2 known child-entry cases ignored. No repeat. Native Cocoa callbacks observed separately.",
+  "profileDataSha256": "810a83afde1dcc3f5f7ef045d6e9e2a324cd82a8627b244a51667320179d80bc",
+  "profileFiles": {
+    "coverage-1/profiles/36552-10279618147127848989_0.profraw": "894eae5dc427e41166bc8e3c257c0ff6f587837c59c8e94eac04e6ab836cf366",
+    "coverage-1/profiles/37767-10279618147127848989_0.profraw": "e5bd7b8b6ccb20a3af330dccafcc041acbda0ec6d9ac251c216368405f86a9a7",
+    "coverage-1/profiles/79430-10279618147127848989_0.profraw": "d5b0a4c99926e782468d30d18e073310b3f6e9a01daff74fa84a723053adf57f",
+    "coverage-1/profiles/89773-10279618147127848989_0.profraw": "52a4fc66552a1f1c0152fea90b38453ba434bf7b3c20ea0cc98cd88903d77bce",
+    "coverage-1/profiles/91862-10279618147127848989_0.profraw": "909fded06ad1f24fcbd7f36e69f88ee9665b1faabf1979564d3f38e3363911ce",
+    "coverage-1/profiles/94421-10279618147127848989_0.profraw": "f0b0ae4c7411f7bf2beb57a7fbcbb839f52defc4920152e357c120c8873e0ad6",
+    "coverage-1/profiles/95450-10279618147127848989_0.profraw": "ce631ac78c54d807c610f700552ef3f09aa982532a809e2ec027e08c1db0a08c",
+    "coverage-2/profiles/1671-10279618147127848989_0.profraw": "87ccebf5361c63fc46d255b244aa9946f83f81495a8ae801aa59e749981652ab",
+    "coverage-2/profiles/95882-10279618147127848989_0.profraw": "daaf53c12ef1fba6aa5c907fb5596dda38721fa670b5199c3e8aab899ff3d175"
+  },
+  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: aarch64-apple-darwin\nrelease: 1.99.1\nLLVM version: 23.1.1\n"
+}

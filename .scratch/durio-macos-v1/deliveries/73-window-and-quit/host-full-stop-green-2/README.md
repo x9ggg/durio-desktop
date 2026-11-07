@@ -1,0 +1,7 @@
+# 第三来源观察时点修正，生产不变
+
+Candidate1前两同例GREEN已PASS；第三自然TEST_FAILED在after-stop即时DB Tool.host_stop检查。实际既有ToolLife::stop只在派发锁内记原因并请求监督器，host_stop随finish_tool→record_tool_end→tools.rs的真实结局落库；同步事实为Run.stop_request。保留原FAIL与完整source，未提前伪造Tool终态或改现有Run停止语义。
+
+仅新第三case调整：after-stop仍必须有Run stop；有该同步事实时在fallback前等待旧Tool实际结束并核exit5/None、Collected forced=false、host_stop及DURIO_STOP_SEEN输出，然后读取新Run仍活/零stop，最后正常go后exit0/非强制且旧stop事实保持。缺Run stop时不等一个必然不存在的结果制造timeoutRED。业务强断言不放宽。
+
+174文件仅第三case字节变化，生产/共同helper/前两case原字节相同；前两PASS按原d171来源复用，不追认为当前worker运行。继续首候选artifact list、第三GREEN与原未运行的6直接控制；不机械重跑前两/旧12/owner日志。无full/native/commit/final扩展。

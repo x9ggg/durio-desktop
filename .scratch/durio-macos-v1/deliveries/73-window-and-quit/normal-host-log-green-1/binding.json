@@ -1,0 +1,16 @@
+{
+  "source": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop-3dc79e5bfb07947a",
+  "preserved": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/normal-host-log-green-1/durio_desktop-3dc79e5bfb07947a",
+  "sha256": "0f22182a8c52c17194632db3374d9336c9075cc74ccc1613182274a5cde5861f",
+  "bytes": 69739248,
+  "mode": 493,
+  "no_old_native_home_literal": true,
+  "compiledInputsQualification": "normal platform package cache rebuilt by 51; protocol package invalidated/rebuilt after selected stale API; actual new lifecycle import compiled; cfg(test) self-created account home is explicit test configuration, not platform override",
+  "selectedSourceAndFingerprints": {
+    "crates/platform/src/macos.rs": "927ceb5df1d22068b30a2d5de751a368079f08a927cfcf5bd5812e8e540a8407",
+    "crates/protocol/src/lib.rs": "991fdbd702aa78012f43bc7e0da43bdca9952f5cac47bdaab8492258821f6e00",
+    "crates/protocol/src/lifecycle.rs": "de00d615c4ae49e7fcf8181c79a9e4669f581f228af9f2f56d2dc37e92d02d07",
+    "target/debug/.fingerprint/durio-protocol-84f23e59cba0af05/lib-durio_protocol.json": "ad5020fa01c962fe8f8d9563d7c6dd446befd895bb94cb23bbe7998a6156f651",
+    "target/debug/.fingerprint/durio-protocol-b8346d533442dfe0/lib-durio_protocol.json": "73919248078315293d81486963ad060bf22206e1fdaf6e3a7a44f0741d9a943b"
+  }
+}

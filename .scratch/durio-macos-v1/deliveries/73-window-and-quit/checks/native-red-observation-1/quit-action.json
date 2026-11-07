@@ -1,0 +1,6 @@
+{
+  "at": 1793980135.019645,
+  "pid": 57866,
+  "action": "CUA requests Cmd-Q with a visibly dirty Monaco buffer; no confirmation click",
+  "expected": "App remains open and shows a cancellable quit request"
+}

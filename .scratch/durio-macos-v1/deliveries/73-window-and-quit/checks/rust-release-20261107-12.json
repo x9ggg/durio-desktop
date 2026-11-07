@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-07T00:58:37.118602+00:00",
+  "rustOrTargetExecutors": [],
+  "targetHandlesExit": 1,
+  "targetHandles": "",
+  "targetHandlesStderr": "",
+  "availableBytes": 8885039104,
+  "sourceBindingSha256": "90bfa157831942c8ff7b07a2a3e96c3fb1c8270280e158acb4ec2ea3bf4c5d59",
+  "workerSha256": "e9c78b35b9002867817e14483f0cb3d66626b53dffa681cf5bda79aedba97d62",
+  "verificationSha256": "c7ee67aa3307a8b391daf9ff9a7a141c758f4f4a8a6f41843f03ceaf8ce8971d",
+  "qualification": "Authorized captured Run/Tool/Attempt stop+refresh group completed; no background runner or future Cargo/full/native/commit after this release. First two earlier GREEN retain original binding, current worker covers corrected third and six controls. Root schedules next unique window."
+}

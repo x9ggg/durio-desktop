@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--message-format=json",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::a_canceled_shutdown_wait_keeps_the_owned_gateway_result_and_its_actual_log_failure",
+    "--",
+    "--exact",
+    "--list",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "Proposed actual caller-cancel source only, not applied/executed. Same normal platform/fixedNode/error/jobs2/incremental0/threads1, own TempDir data/cache/account-home/Keychains/self_check and real Gateway; ModelSources::unconfigured/FakeCredentials. Actual EISDIR gateway.log, cfg(test) after actual Gateway extraction, abort only caller JoinHandle then release normal owned work; no PID/group signals/backstop/override, only pid+started readonly absence. Repeated normal Host shutdown must preserve exact actual Gateway outcome/log error and abnormal marker; missing outcome/log ownership is the business failure, not inferred clean from process absence. No full/native/models/real defaults/Keychain/signing/TCC. Proposal2: release.send/receiver availability is only diagnostic, never a required business success term; compare repeated actual Gateway pid/collection/log facts. Combined actual173 fixture source: preserves old strict resource cases and existing resources module, adds history module plus caller-cancel proposal2 diagnostic-only receiver oracle. Static application only; execution requires root Rust lease; minimum next group is Job/history 2RED+1control, owner RED separately queued unless explicitly included."
+}

@@ -1,0 +1,44 @@
+
+running 39 tests
+test run_manager::tests::recovery::quit::a_canceled_shutdown_wait_keeps_the_owned_gateway_result_and_its_actual_log_failure ... ok
+test run_manager::tests::recovery::quit::a_clean_host_shutdown_joins_supervisor_results_and_logs_before_clearing_the_marker ... ok
+test run_manager::tests::recovery::quit::a_failed_exit_marker_write_is_returned_instead_of_claiming_a_normal_exit ... ok
+test run_manager::tests::recovery::quit::a_gateway_log_failure_keeps_exit_unconfirmed ... ok
+test run_manager::tests::recovery::quit::a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_not_stop_them ... ok
+test run_manager::tests::recovery::quit::a_supervisor_log_failure_is_returned_from_the_actual_child_completion_chain ... ok
+test run_manager::tests::recovery::quit::an_applicable_user_release_keeps_pending_history_and_allows_a_clean_exit ... ok
+test run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed ... ok
+test run_manager::tests::recovery::quit::an_unresolved_recovered_resource_keeps_the_abnormal_exit_marker ... ok
+test run_manager::tests::recovery::quit::confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps_the_host_usable ... ok
+test run_manager::tests::recovery::quit::history::a_quit_review_keeps_an_unreleased_recovered_unknown_tool_visible_as_unresolved ... ok
+test run_manager::tests::recovery::quit::history::an_explicitly_released_pending_history_is_not_promoted_back_to_current_live_quit_work ... ok
+test run_manager::tests::recovery::quit::history::unresolved::a_prior_unrecorded_model_attempt_remains_visible_as_unresolved_without_inventing_a_response ... ok
+test run_manager::tests::recovery::quit::history::unresolved::a_quit_review_keeps_recovered_instances_visible_as_unresolved_without_calling_them_live ... ok
+test run_manager::tests::recovery::quit::history::unresolved::a_recorded_completed_attempt_is_not_promoted_back_to_current_quit_work ... ok
+test run_manager::tests::recovery::quit::history::unresolved::an_applicable_user_release_keeps_recovered_run_instances_and_jobs_out_of_current_quit_work ... ok
+test run_manager::tests::recovery::quit::history::unresolved::marker::an_unrecorded_sent_model_attempt_keeps_abnormal_exit_independently_of_process_writers ... ok
+test run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_inflight_model_attempt_without_relabeling_it_as_finished ... ok
+test run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_retained_job_after_its_source_run_ends_and_cancel_preserves_the_service ... ok
+test run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_run_and_dispatched_tool_in_an_unselected_workspace_without_stopping_them ... ok
+test run_manager::tests::recovery::quit::resources::availability::returning_after_a_real_late_shutdown_failure_keeps_files_available_and_rejects_new_execution ... ok
+test run_manager::tests::recovery::quit::resources::confirming_quit_stops_the_actual_retained_job_by_its_captured_instance_before_ready ... ok
+test run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_job_exit_does_not_detach_its_pending_service_watch_at_quit ... ok
+test run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_tool_end_record_does_not_detach_its_pending_result_consumer_at_quit ... ok
+test run_manager::tests::recovery::quit::resources::final_commit::a_late_final_record_failure_stays_pending_until_an_explicit_force_of_the_same_attempt ... ok
+test run_manager::tests::recovery::quit::resources::final_commit::a_registered_final_commit_refuses_cancel_and_finishes_without_the_original_waiter ... ok
+test run_manager::tests::recovery::quit::resources::final_commit::cancel_before_the_commit_gate_does_not_shutdown_the_current_host ... ok
+test run_manager::tests::recovery::quit::resources::force_held::explicit_force_exits_while_a_sent_model_response_is_held_and_reopen_keeps_the_unknown_result ... ok
+test run_manager::tests::recovery::quit::resources::full_stop::a_stopped_run_cannot_finish_quit_while_its_sent_attempt_is_held_and_the_actual_response_refreshes_work ... ok
+test run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch ... ok
+test run_manager::tests::recovery::quit::resources::full_stop::confirming_quit_stops_the_captured_run_and_tool_and_refreshes_work_before_ready ... ok
+test run_manager::tests::recovery::quit::resources::full_stop::partial_failure::a_failed_run_stop_record_preserves_the_actual_stop_and_still_attempts_the_independent_terminal ... ok
+test run_manager::tests::recovery::quit::resources::handshake_join::final_host_shutdown_joins_an_actual_open_supervisor_handshake_before_clearing_its_marker ... ok
+test run_manager::tests::recovery::quit::resources::pump_join::a_recorded_response_does_not_let_clean_host_shutdown_skip_its_actual_relay_pump_join ... ok
+test run_manager::tests::recovery::quit::resources::record_failure::a_real_batch_result_record_failure_is_returned_and_keeps_the_exit_marker ... ok
+test run_manager::tests::recovery::quit::resources::record_failure::a_real_quit_capture_read_failure_stays_pending_and_can_return_to_the_live_host ... ok
+test run_manager::tests::recovery::quit::resources::relay_parent::a_recorded_response_and_stopped_provider_do_not_detach_the_actual_exchange_from_host_shutdown ... ok
+test run_manager::tests::recovery::quit::resources::task_joins::a_completed_run_does_not_allow_host_shutdown_to_skip_its_actual_drive_join ... ok
+test run_manager::tests::recovery::quit::resources::task_joins::a_recorded_terminal_exit_does_not_allow_host_shutdown_to_skip_its_actual_follow_join ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 832 filtered out; finished in 38.72s
+

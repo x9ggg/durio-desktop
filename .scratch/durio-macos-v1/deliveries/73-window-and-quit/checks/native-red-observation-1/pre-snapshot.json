@@ -1,0 +1,12 @@
+{
+  "account-home/Library": {
+    "kind": 16384
+  },
+  "account-home/Library/Keychains": {
+    "kind": 16384
+  },
+  "workspace/exit-red.txt": {
+    "bytes": 17,
+    "sha256": "5d52d36932595aae4d984cfed15a425510e61285c71a242bfb04599d28ae099d"
+  }
+}

@@ -1,0 +1,81 @@
+--- before/apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -283,6 +283,8 @@
+     baseline_after_read: std::sync::OnceLock<BaselineAfterRead>,
+     #[cfg(test)]
+     drive_exit: Arc<crate::test_support::ExitTaskState>,
++    #[cfg(test)]
++    answer_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
+ }
+ 
+ #[cfg(test)]
+@@ -712,6 +714,8 @@
+             baseline_after_read: Default::default(),
+             #[cfg(test)]
+             drive_exit: Arc::default(),
++            #[cfg(test)]
++            answer_exit: Mutex::new(None),
+         });
+         manager.recover(left);
+         let drive = tokio::spawn(manager.clone().drive(
+@@ -758,6 +762,14 @@
+     #[cfg(test)]
+     pub(crate) fn hold_drive_on_status_close_for_test(&self) -> crate::test_support::ExitTaskProbe {
+         self.drive_exit.arm()
++    }
++
++    #[cfg(test)]
++    pub(crate) fn hold_next_tool_result_for_test(&self) -> crate::test_support::ExitTaskProbe {
++        let state = Arc::new(crate::test_support::ExitTaskState::default());
++        let probe = state.arm();
++        *unpoisoned(&self.answer_exit) = Some(state);
++        probe
+     }
+ 
+     pub fn has_unsettled_processes(&self) -> Result<bool, String> {
+@@ -1751,10 +1763,26 @@
+         };
+         drop(tools);
+         match accepted {
+-            Some(true) => drop(tokio::spawn(self.clone().answer_tool(request))),
++            Some(true) => self.spawn_tool_answer(request),
+             Some(false) => eprintln!("[durio] 忽略仍在处理中的同一 ToolCall 的重复请求"),
+             None => self.reply_tool(request, failed("该 ToolCall 已结束，这一步没有执行")),
+         }
++    }
++
++    fn spawn_tool_answer(self: &Arc<Self>, request: ToolRequest) {
++        #[cfg(test)]
++        let probe = unpoisoned(&self.answer_exit).take();
++        let task = tokio::spawn(self.clone().answer_tool(
++            request,
++            #[cfg(test)]
++            probe.clone(),
++        ));
++        #[cfg(test)]
++        if let Some(probe) = probe {
++            probe.retain_for_cleanup(task);
++            return;
++        }
++        drop(task);
+     }
+ 
+     /// Provider 没能取得完整结果：它已中止，宿主按缺口停止该 Run，不继续依赖它的动作。
+@@ -1926,8 +1954,16 @@
+     }
+ 
+     /// 执行一次 ToolCall 并以唯一一帧回复 Gateway。
+-    async fn answer_tool(self: Arc<Self>, request: ToolRequest) {
++    async fn answer_tool(
++        self: Arc<Self>,
++        request: ToolRequest,
++        #[cfg(test)] probe: Option<Arc<crate::test_support::ExitTaskState>>,
++    ) {
+         let result = self.execute_tool(&request).await;
++        #[cfg(test)]
++        if let Some(probe) = probe {
++            probe.before_return().await;
++        }
+         // 暂停期间结果已记下但不交还（交还即开启下一次模型调用，票 58）；交还前撤掉该 ToolCall。
+         let key = (request.run_id.clone(), request.call_id.clone());
+         self.until_result_may_go(&key).await;

@@ -1,0 +1,53 @@
+--- red/apps/desktop/src-tauri/src/run_manager.rs
++++ apps/desktop/src-tauri/src/run_manager.rs
+@@ -235,6 +235,7 @@
+     sources: Arc<ModelSources>,
+     /// 宿主中继：每个 Run 一个端点，按受理时冻结的上游发送。
+     relay: Relay,
++    drive: Mutex<Option<tokio::task::JoinHandle<()>>>,
+     gateway: GatewayLink,
+     /// 宿主已知的上游凭证（与中继共用，票 70：轮换后读到的新值也在其中）。
+     secrets: KnownSecrets,
+@@ -679,6 +680,7 @@
+             blobs: deps.blobs,
+             sources: deps.model,
+             relay,
++            drive: Mutex::new(None),
+             gateway: deps.gateway,
+             secrets,
+             live: Mutex::new(HashMap::new()),
+@@ -719,9 +721,8 @@
+             status,
+         ));
+         #[cfg(test)]
+-        manager.drive_exit.retain_for_cleanup(drive);
+-        #[cfg(not(test))]
+-        drop(drive);
++        manager.drive_exit.register(&drive);
++        *unpoisoned(&manager.drive) = Some(drive);
+         Ok(manager)
+     }
+ 
+@@ -736,6 +737,22 @@
+ 
+     pub(crate) async fn relay_pump_problems(&self) -> Vec<String> {
+         self.relay.wait_pumps().await
++    }
++
++    pub(crate) async fn wait_drive(&self) -> Vec<String> {
++        let task = unpoisoned(&self.drive).take();
++        let Some(task) = task else {
++            return Vec::new();
++        };
++        #[cfg(test)]
++        let result = self.drive_exit.wait_actual(task).await;
++        #[cfg(not(test))]
++        let result = task.await.map_err(|error| error.to_string());
++        result
++            .err()
++            .map(|error| format!("Gateway 事件处理任务没有完成：{error}"))
++            .into_iter()
++            .collect()
+     }
+ 
+     #[cfg(test)]

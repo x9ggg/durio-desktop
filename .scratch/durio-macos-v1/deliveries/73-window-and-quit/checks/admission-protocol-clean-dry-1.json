@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "cargo",
+    "clean",
+    "-p",
+    "durio-protocol",
+    "--dry-run",
+    "--verbose"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "crates/protocol",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 30000,
+  "environment": "only read-only durio-protocol generated-package clean inventory after exact list found actual missing lifecycle API; no other packages/dependencies/source clean"
+}

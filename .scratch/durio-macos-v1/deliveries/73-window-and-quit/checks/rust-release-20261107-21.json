@@ -1,0 +1,323 @@
+{
+  "at": "2026-11-07T06:45:35.022085+00:00",
+  "free": 4076691456,
+  "jobs": [],
+  "targetHandles": 1,
+  "q3ExitSha256": "529e854deec0f10401df161044efd84c0ff668a35d99cf37fe3f6345b0f4712e",
+  "hostAdditiveSha256": "9708b6a9dccfe2a0ae26391d991fd68faba2accf5eecd93a19f8574b9ac3888c",
+  "candidateNewQ3DependencyCompileCachesOnly": {
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libdispatch2-cc23193415c5f070.rmeta": {
+      "sha256": "01375806a0d4f1f03d345082ca988d87b432ac140f910ac75774706129ae62b1",
+      "bytes": 868268,
+      "inode": 222569109,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libtauri_runtime_wry-65f567ff38ee9d80.rmeta": {
+      "sha256": "3056409ccf3c10e9e0de589a1ca5087e225828f4cd7b60cad8cc6a7e0b299994",
+      "bytes": 800680,
+      "inode": 222569206,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libwry-c367c39990cc9563.rmeta": {
+      "sha256": "d885d6a181f21582e9189bbe861eeb7b97eb73efd9b5f8cd764c56e675a0a3ce",
+      "bytes": 747879,
+      "inode": 222569161,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libdurio_protocol-eb47193cb1623898.rmeta": {
+      "sha256": "7be423cf64d5806cb416d2cfd3239aa4881f7bc631eed1b4ae7ad927e8918f28",
+      "bytes": 15681299,
+      "inode": 222569144,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/liblibsqlite3_sys-b7b6170caf2b69d6.rlib": {
+      "sha256": "f271e8c3916ea7f11b8e72982245845366067a6c8e83cdb14401ed1a3c918f7e",
+      "bytes": 4616816,
+      "inode": 222569213,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_core_foundation-1b3422978401f6c6.rlib": {
+      "sha256": "133ece2e606c30e2c61a6f6740c4b514e74ee8f1fa63de982960162ccade6acb",
+      "bytes": 5380216,
+      "inode": 222569097,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libdispatch2-cc23193415c5f070.rlib": {
+      "sha256": "f08ff16293194ca2da3534204fe618490bde071572c0353c85c53dc4242bc138",
+      "bytes": 948592,
+      "inode": 222569114,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libblock2-689e8e2c58f77362.rlib": {
+      "sha256": "1c93aa6e0609bab8e20b781c9f7c175e578599a4eaf62ee562711ba85f24aa93",
+      "bytes": 475912,
+      "inode": 222569104,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_core_services-d220c6d41c9e9ee3.rmeta": {
+      "sha256": "265720c49f9eec95abd93ab607775a596133bdf21d4088cc6679f8a0d6675726",
+      "bytes": 126933,
+      "inode": 222569215,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_app_kit-b912becc297d579a.rlib": {
+      "sha256": "9948a65a76253224fbb006379d078fab3d6a7df43b98fe110ad0dfa9568fda98",
+      "bytes": 32293496,
+      "inode": 222569142,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libtauri-fe364dabf700f702.rlib": {
+      "sha256": "5c0b09372f2480d106fdcaacc06e0c0de319168aeed737b2ed65bd252081f195",
+      "bytes": 28241744,
+      "inode": 222569333,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libdurio_platform-ba71207557bda0eb.rmeta": {
+      "sha256": "25403c9779e74108ca936ce1f68559614b22fe6183d6f4427bef97701ab6a8a9",
+      "bytes": 276369,
+      "inode": 222569230,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libdurio_platform-ba71207557bda0eb.rlib": {
+      "sha256": "c2831983dc6727dbe6a77ee8f6f026b8a1314aa6c10bf0f05bb0849704e38f3a",
+      "bytes": 1350552,
+      "inode": 222569240,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2-b4523c3c2b3daa80.rlib": {
+      "sha256": "09b0d1b6a698a215d80a8d2a632d03f3475406b9b24a36ff275078d03195c4de",
+      "bytes": 4471024,
+      "inode": 222569050,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libdurio_supervisor-a38737b22afdd60c.rlib": {
+      "sha256": "b896ff339d9b2d7b5363e8b8d1e1f0663a8a3e5add96dbf59ee3bceeed0413c1",
+      "bytes": 1125784,
+      "inode": 222569300,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libtauri_runtime-3dfed98df009e0f0.rmeta": {
+      "sha256": "bbcf13ab70f2b3e8c397abc850ad227bcd153b88054148d4e4a4b862a7d5875b",
+      "bytes": 549496,
+      "inode": 222569153,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libmuda-32079b4a3b331eef.rmeta": {
+      "sha256": "b8f5d9f6a7562ec5206e1ee48286e150ba107f4736b340473e301b42a2c7a81f",
+      "bytes": 952496,
+      "inode": 222569185,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/librfd-855a422706c9026e.rlib": {
+      "sha256": "96e6b940aedfca2e8b73d3b59707da47ab20204a0d1893d14a90880556e9610e",
+      "bytes": 3822072,
+      "inode": 222569312,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libnotify-5144fbb8c0b3481f.rmeta": {
+      "sha256": "39eb18a25d0aec234f97529bf177d24dab6b34b7d6b671a0fb2cfb42198708a3",
+      "bytes": 389404,
+      "inode": 222569283,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_exception_helper-761d9c983a3ac67c.rmeta": {
+      "sha256": "965f61d349be33bc002c3a3a78ea05001298c60f7560d9ede1137ae017934f0b",
+      "bytes": 4197,
+      "inode": 222569036,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/liblibsqlite3_sys-b7b6170caf2b69d6.rmeta": {
+      "sha256": "3fd96cc0739e85a6c7694f80cad1f565ca467042232e9e6278be76233dfe8059",
+      "bytes": 478181,
+      "inode": 222569208,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_foundation-e1a9244d5d6deab0.rlib": {
+      "sha256": "48b3fa1581f43926c5f033fe371314232cfdbf4c8ce5c72b3d4efd4e26185001",
+      "bytes": 397512,
+      "inode": 222569060,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_core_foundation-1b3422978401f6c6.rmeta": {
+      "sha256": "4924d83792e7e5c8ce5bc96f16855ff36f5246ddc9b6901856f3a12e1cfee621",
+      "bytes": 5102767,
+      "inode": 222569092,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libtao-b274e296a9a5e4b9.rlib": {
+      "sha256": "fecec5a155672ad24c2128c8274e39381410b4ffba648d82ed2169ad11fc446d",
+      "bytes": 9857536,
+      "inode": 222569197,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libnotify-5144fbb8c0b3481f.rlib": {
+      "sha256": "e28b4416c568130aea55244bf5a2a41f3dca00251c7ff634bdca28fb8ab13e98",
+      "bytes": 4709128,
+      "inode": 222569288,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libdurio_supervisor-a38737b22afdd60c.rmeta": {
+      "sha256": "9f07dfe4a722cfb63f1c3ff4b0a47f2d6e6d7e08502dccf88fc2acb2301dfc1d",
+      "bytes": 21218,
+      "inode": 222569292,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libtauri-fe364dabf700f702.rmeta": {
+      "sha256": "bcb497f6318a4de7eb80a8781a3c4cef8ff19e0deb658237c499754e612d24f3",
+      "bytes": 6764409,
+      "inode": 222569307,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_web_kit-8b77d9943269734e.rlib": {
+      "sha256": "f04e75010523aea595954c1f6550282276fdef78362dcd57776de570d191985d",
+      "bytes": 4545200,
+      "inode": 222569151,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libdurio_protocol-eb47193cb1623898.rlib": {
+      "sha256": "1e345930e44d559531e1dd97fe368af99bd801f7437106e84f9f9edaed2bdf2c",
+      "bytes": 22079224,
+      "inode": 222569174,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2-4cf2e6f9aad188ea.rmeta": {
+      "sha256": "5ee3f9190638f9b8c75415a2d6efacdc970ad719a7659594d1de3d019bb660c1",
+      "bytes": 3987873,
+      "inode": 222569075,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_foundation-22b8b870b0526a4b.rlib": {
+      "sha256": "94a96b619615a57dc72b5dd29665956425c35f590e220aa28e4c1bd78d914a28",
+      "bytes": 31194800,
+      "inode": 222569125,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libtauri_runtime_wry-65f567ff38ee9d80.rlib": {
+      "sha256": "ab96988c1da286b8fed87f5b8ca9bf71b5e9be77a56831de48e623e002a002fe",
+      "bytes": 1731936,
+      "inode": 222569226,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_web_kit-8b77d9943269734e.rmeta": {
+      "sha256": "19082ef711f95307b2d6713d8fe94d5c3673536e86ebbb7e603436c4b50861dc",
+      "bytes": 2108302,
+      "inode": 222569146,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_quartz_core-5d9c9a4754e7fcc1.rlib": {
+      "sha256": "0e7ed38208b365bcc56188458d9684db925262aad703e89f17a92d11a0ad7f30",
+      "bytes": 2315128,
+      "inode": 222569132,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/librusqlite-f06f248cada73a1e.rlib": {
+      "sha256": "1c58f9043f244882403e8c3db65afb9b4cd04e5a07e3fda9c25b631f9a744b98",
+      "bytes": 4348472,
+      "inode": 222569281,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libwry-c367c39990cc9563.rlib": {
+      "sha256": "14dd8de5c48770b0d08aaf67790e6cf187a0784d876b9dc35c03088eccef7efe",
+      "bytes": 10276352,
+      "inode": 222569183,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libmuda-32079b4a3b331eef.rlib": {
+      "sha256": "8e155ccad76d8a8ae7f7bdc46af0361d3a015e402e31b86a22bce1ea4f501e0e",
+      "bytes": 7687648,
+      "inode": 222569192,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2-b4523c3c2b3daa80.rmeta": {
+      "sha256": "ec22a7822ee95db325bddd6ea01fd162979dbdc4d29b97e2523b7db013f2885a",
+      "bytes": 3979769,
+      "inode": 222569034,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_core_services-d220c6d41c9e9ee3.rlib": {
+      "sha256": "501b991ac06c901a4b7aa55e28c89baeda6b4c9958f8bb45f700ddb6f8a6eddc",
+      "bytes": 128888,
+      "inode": 222569220,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libtauri_runtime-3dfed98df009e0f0.rlib": {
+      "sha256": "2fd8afc9e6c2fcc5aa1fbfde74338725d66df41c778dc7b348ae1c18b1ba73b3",
+      "bytes": 749736,
+      "inode": 222569158,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_quartz_core-5d9c9a4754e7fcc1.rmeta": {
+      "sha256": "d768b3cee23b8869b2a304525a54f8df0ea4e7a83465720e896fc75278767fbb",
+      "bytes": 1244048,
+      "inode": 222569127,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_foundation-e1a9244d5d6deab0.rmeta": {
+      "sha256": "ea84be8c61fdd6bd687039b560f7ce245c95e63a8971ceb1b4d59e10feca2f45",
+      "bytes": 308212,
+      "inode": 222569054,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libwindow_vibrancy-10d46926c71d5e67.rmeta": {
+      "sha256": "c0cb8668061cc19f6512ece26ee5ea9c9cf33cb53ad079b073d7012394199c86",
+      "bytes": 171554,
+      "inode": 222569199,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libtao-b274e296a9a5e4b9.rmeta": {
+      "sha256": "7abc3da2675070fa3b10b948f3d4a68ce4a31a3736a61621e42aa713ae676735",
+      "bytes": 2049600,
+      "inode": 222569187,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libblock2-689e8e2c58f77362.rmeta": {
+      "sha256": "64fa3da5835742fddf18c70dc03672eb5f1ec18965e1f0b5d035ba1490420038",
+      "bytes": 353391,
+      "inode": 222569099,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/librusqlite-f06f248cada73a1e.rmeta": {
+      "sha256": "49a30f3003b4e2a2fea2431d7afea77deaa04d74d8d63dafa3d030d155fdc6d9",
+      "bytes": 1708417,
+      "inode": 222569276,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_foundation-22b8b870b0526a4b.rmeta": {
+      "sha256": "a585a588e3d6390a4f01a875968a7de4addea3a5952f8364a42edfeb2b3933db",
+      "bytes": 14264004,
+      "inode": 222569118,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2-4cf2e6f9aad188ea.rlib": {
+      "sha256": "31184de05e883ba0b95ad1f9b76726aca195f00ef8e2618f98c838a9b4e18293",
+      "bytes": 5169304,
+      "inode": 222569085,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/librfd-855a422706c9026e.rmeta": {
+      "sha256": "43e772ba91182d58676fd3a35315840feb2b848142832b904684d2a4086b830a",
+      "bytes": 311860,
+      "inode": 222569305,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_exception_helper-761d9c983a3ac67c.rlib": {
+      "sha256": "cded35e79b2c6e19c80c1a0a1cd356979bbbc36f90cfd0c3bb2ecd717bd1577f",
+      "bytes": 9384,
+      "inode": 222569041,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libobjc2_app_kit-b912becc297d579a.rmeta": {
+      "sha256": "15e73f0372f8a00b3cef77410f2c4d1bbe0677fbb6040d0fcfb9fc7e83f08ce7",
+      "bytes": 18596840,
+      "inode": 222569137,
+      "nlink": 1
+    },
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-2/debug/deps/libwindow_vibrancy-10d46926c71d5e67.rlib": {
+      "sha256": "d1fc16926f09136ac49df5c603399ad9a988a58145b961326904daa4c137b92d",
+      "bytes": 593112,
+      "inode": 222569204,
+      "nlink": 1
+    }
+  },
+  "scope": "Release shared-target/Rust for space coordination. q3 independently compiled and native resources reaped; no more App build or GUI planned. No candidate deletion by implementer."
+}

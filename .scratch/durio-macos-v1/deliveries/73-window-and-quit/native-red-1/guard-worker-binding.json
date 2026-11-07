@@ -1,0 +1,14 @@
+{
+  "original": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/debug/deps/durio_desktop_native73-52a35b2a75994c06",
+  "preserved": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/native-red-1/preserved-guard-worker/durio_desktop_native73-52a35b2a75994c06",
+  "sha256": "8302d276ca54f254e1107cf26dc991702ad3e963b959519b6fc2e050711730ed",
+  "bytes": 70068376,
+  "sourceBindingSha256": "fbfee27605ea26606d39cd1ab11a3bf08b980aa8b27655e25099b072582382b7",
+  "guardSourceSha256": "eef31c7afe8e668b4a69c1e6da33ebd4f4585c4aac7f2d28d6c73012a81030a9",
+  "receipts": [
+    "checks/native-guard-1-v2/receipt.json",
+    "checks/native-guard-2-v2/receipt.json",
+    "checks/native-guard-3-v2/receipt.json",
+    "checks/native-guard-4-v2/receipt.json"
+  ]
+}

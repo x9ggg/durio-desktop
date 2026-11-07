@@ -1,0 +1,22 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::a_failed_exit_marker_write_is_returned_instead_of_claiming_a_normal_exit ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::a_failed_exit_marker_write_is_returned_instead_of_claiming_a_normal_exit stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 82942 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 82943 收束：OnTerminate
+[durio] 无法更新退出标记 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpgHCf3G/exit.marker：Is a directory (os error 21)
+
+thread 'run_manager::tests::recovery::quit::a_failed_exit_marker_write_is_returned_instead_of_claiming_a_normal_exit' (591260630) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs:76:5:
+the actual marker replacement failure must be returned to the quit coordinator: ShutdownReport { gateway: GatewayShutdown { outcomes: [GatewayExit { pid: 82943, collection: OnTerminate, log: Ok(()) }], problems: [] }, problems: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::a_failed_exit_marker_write_is_returned_instead_of_claiming_a_normal_exit
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 823 filtered out; finished in 0.56s
+

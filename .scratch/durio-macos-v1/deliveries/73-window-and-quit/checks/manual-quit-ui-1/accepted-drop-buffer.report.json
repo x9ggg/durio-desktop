@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/baseline/receipt.json",
+    "sha256": "d2f18ff63694f5ee2deeb743f550d31e37bfb052a8e386f9145ee7e398c3dbbf"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/accepted-drop-buffer/receipt.json",
+    "sha256": "414d31d90e942ae0146d2e2582498869e872d9c34b912b4568878755334350ca"
+  },
+  "actualChanges": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-1/source/editorView.ts"
+  ],
+  "failureContains": [
+    "old acknowledgements must not patch the replacement buffer"
+  ],
+  "killedBy": [
+    "queued draft operations keep their accepted owner and file instance after replacement at the same path"
+  ]
+}

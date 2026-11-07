@@ -1,0 +1,28 @@
+   Compiling objc2-exception-helper v0.1.1
+   Compiling ring v0.17.14
+   Compiling objc2 v0.6.5
+   Compiling libsqlite3-sys v0.35.0
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling objc2-foundation v0.3.2
+   Compiling dispatch2 v0.3.1
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling objc2-core-services v0.3.2
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/protocol)
+   Compiling objc2-web-kit v0.3.2
+   Compiling wry v0.57.1
+   Compiling tauri-runtime v2.12.2
+   Compiling tao v0.37.2
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling window-vibrancy v0.8.1
+   Compiling muda v0.20.0
+   Compiling tauri v2.12.5
+   Compiling rusqlite v0.37.0
+   Compiling notify v8.2.1
+   Compiling rcgen v0.14.10
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/crates/supervisor)
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src-tauri)
+   Compiling rfd v0.17.2
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 52.02s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-3dc79e5bfb07947a)

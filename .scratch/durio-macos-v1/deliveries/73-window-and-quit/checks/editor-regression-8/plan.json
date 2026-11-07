@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/bufferView.test.ts",
+    "apps/desktop/src/editorView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src"
+  ],
+  "expectedTests": [
+    "quit confirmation protects real buffers before stopping and again before the final host exit"
+  ],
+  "timeoutMs": 30000,
+  "environment": "macOS arm64; fixed Node 26.13.0; real editor controller and synthetic Tauri port ordering; no Rust/App/provider"
+}

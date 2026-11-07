@@ -1,0 +1,29 @@
+{
+  "at": "2026-11-07T01:16:35.437113+00:00",
+  "HEAD": "50ce3a7a82bf9bc20ee78633ac4b47346abaf9c8",
+  "previousHEAD": "802cf389144b91433d8eec9b177773d4ca892be1",
+  "incomingProduct": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "backupManifestSha256": "cd7e90491ffec295dc6bb48cb06edd6c1ad55a0d8b373f3afd04ffa697ee1798",
+  "trackedRestored": 27,
+  "untrackedSaved": 7037,
+  "nonoverlapTrackedByteModeUnchanged": 25,
+  "untrackedByteModeLinkUnchanged": 7036,
+  "intentionalSharedDeltas": [
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/supervisor.rs",
+    "apps/desktop/src-tauri/src/supervisor/launch.rs"
+  ],
+  "incomingNonoverlapProductExact": [
+    "apps/desktop/src-tauri/src/run_manager/files.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/approval_record_failures.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/controls.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/file_gate_record_failures.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/files.rs"
+  ],
+  "privateRuntimeCodeStable": 20067,
+  "privateRuntimeLinksStable": 605,
+  "newSourceFiles": 175,
+  "indexEmpty": true,
+  "unmergedEmpty": true,
+  "qualification": "Static integration only: all27 own tracked WIP restored by threeway, original7037 untracked preserved except intentional read-only61 observer relocation in launch.rs; owner memo/fullstop/Admission and all native/RED raw remain unchanged. No target/dependency operations, Cargo/full/native/commit. New61 permanent tests and materially affected73 controls require later root window; older PASS not reattributed to current source."
+}

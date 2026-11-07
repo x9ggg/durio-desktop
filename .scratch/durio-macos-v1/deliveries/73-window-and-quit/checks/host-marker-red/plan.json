@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::an_unresolved_recovered_resource_keeps_the_abnormal_exit_marker",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::an_unresolved_recovered_resource_keeps_the_abnormal_exit_marker"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64; fixed Node 26.13.0; real Host in synthetic temporary data/cache/Workspace; unconfigured model; no native GUI"
+}

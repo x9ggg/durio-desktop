@@ -1,0 +1,41 @@
+[
+  {
+    "name": "captured-run-tool-green",
+    "verdict": "PASS",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::recovery::quit::resources::full_stop::confirming_quit_stops_the_captured_run_and_tool_and_refreshes_work_before_ready": "passed"
+    }
+  },
+  {
+    "name": "held-attempt-green",
+    "verdict": "PASS",
+    "process": {
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::recovery::quit::resources::full_stop::a_stopped_run_cannot_finish_quit_while_its_sent_attempt_is_held_and_the_actual_response_refreshes_work": "passed"
+    }
+  },
+  {
+    "name": "cancel-new-epoch-green",
+    "verdict": "TEST_FAILED",
+    "process": {
+      "exitCode": 101,
+      "signal": null,
+      "timedOut": false,
+      "error": null
+    },
+    "tests": {
+      "run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch": "failed"
+    }
+  }
+]

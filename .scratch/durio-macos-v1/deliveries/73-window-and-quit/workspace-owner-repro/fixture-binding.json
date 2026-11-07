@@ -1,0 +1,5 @@
+{
+  "originalFixture": "apps/desktop/src/bufferView.test.ts",
+  "originalSha256": "88f12a418b943088d9d7b1f827e70974d4a53c4b9016cae4dfbbe40f766cc3f3",
+  "reuse": "bench prefix unchanged apart from import pointer and capturing drop Workspace; isolated known-gap repro, product tests unchanged"
+}

@@ -1,0 +1,8882 @@
+[
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3371,
+      3382
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/refusal",
+    "CC": 9,
+    "coverage": "0.0%",
+    "CRAP": 90.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1330,
+      1360
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/revoke_approval",
+    "CC": 9,
+    "coverage": "0.0%",
+    "CRAP": 90.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      181,
+      207
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::UiEvent/into_event",
+    "CC": 8,
+    "coverage": "0.0%",
+    "CRAP": 72.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      390,
+      454
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/probe_login_path",
+    "CC": 9,
+    "coverage": "14.0%",
+    "CRAP": 60.5
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1462,
+      1479
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/context_content",
+    "CC": 7,
+    "coverage": "0.0%",
+    "CRAP": 56.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1669,
+      1697
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/give_up_waiting",
+    "CC": 5,
+    "coverage": "0.0%",
+    "CRAP": 30.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      461,
+      474
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/keepable",
+    "CC": 5,
+    "coverage": "0.0%",
+    "CRAP": 30.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      624,
+      640
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/open_service",
+    "CC": 5,
+    "coverage": "0.0%",
+    "CRAP": 30.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2478,
+      2500
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/execution_basis",
+    "CC": 7,
+    "coverage": "33.3%",
+    "CRAP": 21.5
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3427,
+      3440
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/execution_of",
+    "CC": 4,
+    "coverage": "0.0%",
+    "CRAP": 20.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1700,
+      1711
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/event_fault",
+    "CC": 4,
+    "coverage": "0.0%",
+    "CRAP": 20.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1122,
+      1141
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/prior_turn",
+    "CC": 4,
+    "coverage": "0.0%",
+    "CRAP": 20.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1364,
+      1381
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/remove_workspace_rule",
+    "CC": 4,
+    "coverage": "0.0%",
+    "CRAP": 20.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      477,
+      488
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/stop_for_run",
+    "CC": 4,
+    "coverage": "0.0%",
+    "CRAP": 20.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1102,
+      1120
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/history",
+    "CC": 5,
+    "coverage": "22.2%",
+    "CRAP": 16.8
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2388,
+      2433
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/await_decision",
+    "CC": 8,
+    "coverage": "51.3%",
+    "CRAP": 15.4
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3392,
+      3424
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/tool_state",
+    "CC": 7,
+    "coverage": "51.9%",
+    "CRAP": 12.5
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      75,
+      94
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service/state",
+    "CC": 7,
+    "coverage": "52.6%",
+    "CRAP": 12.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      358,
+      367
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::EventStream/skip_missing",
+    "CC": 3,
+    "coverage": "0.0%",
+    "CRAP": 12.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1418,
+      1439
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/workspace_rules",
+    "CC": 3,
+    "coverage": "0.0%",
+    "CRAP": 12.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      376,
+      387
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/cut_off",
+    "CC": 3,
+    "coverage": "0.0%",
+    "CRAP": 12.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      243,
+      249
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/problem",
+    "CC": 3,
+    "coverage": "0.0%",
+    "CRAP": 12.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2848,
+      2876
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/run_tool",
+    "CC": 9,
+    "coverage": "73.9%",
+    "CRAP": 10.4
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3286,
+      3298
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/settled",
+    "CC": 8,
+    "coverage": "66.7%",
+    "CRAP": 10.4
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      875,
+      902
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/change_model_service",
+    "CC": 9,
+    "coverage": "80.0%",
+    "CRAP": 9.6
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      149,
+      165
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/resume_outcome",
+    "CC": 9,
+    "coverage": "80.0%",
+    "CRAP": 9.6
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      930,
+      943
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/receipted",
+    "CC": 7,
+    "coverage": "63.6%",
+    "CRAP": 9.4
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      322,
+      337
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/settled",
+    "CC": 9,
+    "coverage": "85.7%",
+    "CRAP": 9.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      945,
+      1059
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/accept_new",
+    "CC": 9,
+    "coverage": "89.6%",
+    "CRAP": 9.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      347,
+      361
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/run_detail",
+    "CC": 9,
+    "coverage": "91.7%",
+    "CRAP": 9.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      378,
+      415
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SupervisorHub/probe",
+    "CC": 9,
+    "coverage": "94.6%",
+    "CRAP": 9.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      99,
+      118
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery::CoreStore/reconcile_last_run",
+    "CC": 9,
+    "coverage": "94.7%",
+    "CRAP": 9.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      190,
+      226
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/begin_attempt",
+    "CC": 9,
+    "coverage": "97.2%",
+    "CRAP": 9.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1819,
+      1838
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/receive_tool",
+    "CC": 8,
+    "coverage": "75.0%",
+    "CRAP": 9.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      696,
+      714
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/binding_row",
+    "CC": 9,
+    "coverage": "100.0%",
+    "CRAP": 9.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      409,
+      433
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/summary_row",
+    "CC": 9,
+    "coverage": "100.0%",
+    "CRAP": 9.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      771,
+      865
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/launch",
+    "CC": 9,
+    "coverage": "100.0%",
+    "CRAP": 9.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      994,
+      1008
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal/user_owned",
+    "CC": 4,
+    "coverage": "33.3%",
+    "CRAP": 8.7
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      550,
+      578
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Toolchain/confirm",
+    "CC": 7,
+    "coverage": "69.0%",
+    "CRAP": 8.5
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1153,
+      1180
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Follow/end",
+    "CC": 7,
+    "coverage": "69.6%",
+    "CRAP": 8.4
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      787,
+      808
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/parse_status",
+    "CC": 8,
+    "coverage": "82.4%",
+    "CRAP": 8.4
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1234,
+      1257
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/stop_for",
+    "CC": 8,
+    "coverage": "86.7%",
+    "CRAP": 8.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      279,
+      313
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/inspect",
+    "CC": 8,
+    "coverage": "88.2%",
+    "CRAP": 8.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2210,
+      2275
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/authorize_tool",
+    "CC": 8,
+    "coverage": "88.7%",
+    "CRAP": 8.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      457,
+      477
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/scan",
+    "CC": 7,
+    "coverage": "72.2%",
+    "CRAP": 8.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      107,
+      129
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/try_pause",
+    "CC": 8,
+    "coverage": "91.3%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      743,
+      785
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/forward",
+    "CC": 8,
+    "coverage": "91.7%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1746,
+      1769
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/apply",
+    "CC": 8,
+    "coverage": "95.2%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1182,
+      1203
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/answer_approval",
+    "CC": 8,
+    "coverage": "95.5%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      26,
+      53
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/acquire",
+    "CC": 8,
+    "coverage": "96.0%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      55,
+      88
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::recovery::RunManager/confirm_process_release",
+    "CC": 8,
+    "coverage": "97.0%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      204,
+      340
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/start_in_account",
+    "CC": 8,
+    "coverage": "98.3%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      374,
+      460
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::gateway/launch_once",
+    "CC": 8,
+    "coverage": "100.0%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      782,
+      810
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Shared/decide",
+    "CC": 8,
+    "coverage": "100.0%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1482,
+      1495
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/attempt_records",
+    "CC": 8,
+    "coverage": "100.0%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2065,
+      2094
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/prepare_tool",
+    "CC": 8,
+    "coverage": "100.0%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      234,
+      248
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery/left_processes",
+    "CC": 8,
+    "coverage": "100.0%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      523,
+      536
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/usage_columns",
+    "CC": 8,
+    "coverage": "100.0%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      729,
+      768
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/prepare",
+    "CC": 8,
+    "coverage": "100.0%",
+    "CRAP": 8.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      492,
+      511
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/completion",
+    "CC": 7,
+    "coverage": "76.5%",
+    "CRAP": 7.6
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1894,
+      1929
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/on_gateway_status",
+    "CC": 7,
+    "coverage": "77.4%",
+    "CRAP": 7.6
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      90,
+      101
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/finish_quit",
+    "CC": 4,
+    "coverage": "40.0%",
+    "CRAP": 7.5
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      908,
+      927
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/start_run",
+    "CC": 7,
+    "coverage": "84.2%",
+    "CRAP": 7.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3040,
+      3082
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/record_tool_end",
+    "CC": 7,
+    "coverage": "84.6%",
+    "CRAP": 7.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      339,
+      362
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/check",
+    "CC": 6,
+    "coverage": "68.4%",
+    "CRAP": 7.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      507,
+      545
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Shared/handle",
+    "CC": 7,
+    "coverage": "86.7%",
+    "CRAP": 7.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      495,
+      512
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/hand_over",
+    "CC": 7,
+    "coverage": "86.7%",
+    "CRAP": 7.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1981,
+      2017
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/release",
+    "CC": 7,
+    "coverage": "87.9%",
+    "CRAP": 7.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      641,
+      675
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/check_hello",
+    "CC": 7,
+    "coverage": "88.9%",
+    "CRAP": 7.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      515,
+      548
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/claim",
+    "CC": 7,
+    "coverage": "91.2%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      176,
+      203
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown/persist",
+    "CC": 7,
+    "coverage": "92.3%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      418,
+      449
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/wait_quit_resources",
+    "CC": 7,
+    "coverage": "92.6%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      840,
+      861
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/terminate",
+    "CC": 7,
+    "coverage": "95.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      926,
+      971
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::gateway/drain_pipes",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      57,
+      77
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/targets",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      140,
+      176
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/work_targets",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1196,
+      1231
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/classify_whole",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1033,
+      1042
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/route",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2319,
+      2351
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/approve_access",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2279,
+      2315
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/effective",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      126,
+      149
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery/unsettled_batches",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      574,
+      589
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/accept_in",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      474,
+      491
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/attempt_row",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      728,
+      743
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/model_requests",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      316,
+      328
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/abandon_attempts_left_by_last_run",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      169,
+      186
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/fail_unfinished_runs",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      262,
+      313
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/finish_attempt",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      223,
+      255
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::OwnedTask/completed",
+    "CC": 7,
+    "coverage": "100.0%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2662,
+      2678
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/wait_for_proposal",
+    "CC": 4,
+    "coverage": "42.9%",
+    "CRAP": 7.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1614,
+      1635
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/ingest",
+    "CC": 5,
+    "coverage": "57.9%",
+    "CRAP": 6.9
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2118,
+      2136
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/write_slot",
+    "CC": 6,
+    "coverage": "75.0%",
+    "CRAP": 6.6
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      777,
+      785
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/status_columns",
+    "CC": 6,
+    "coverage": "75.0%",
+    "CRAP": 6.6
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1772,
+      1814
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/tool_request",
+    "CC": 5,
+    "coverage": "62.2%",
+    "CRAP": 6.4
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      684,
+      693
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/describe_serde_error",
+    "CC": 5,
+    "coverage": "62.5%",
+    "CRAP": 6.3
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      532,
+      541
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Toolchain/register",
+    "CC": 5,
+    "coverage": "62.5%",
+    "CRAP": 6.3
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      116,
+      138
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/terminal_status",
+    "CC": 6,
+    "coverage": "81.0%",
+    "CRAP": 6.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2719,
+      2760
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/dispatch",
+    "CC": 6,
+    "coverage": "81.1%",
+    "CRAP": 6.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      107,
+      134
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/begin_stop_with",
+    "CC": 6,
+    "coverage": "84.6%",
+    "CRAP": 6.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2542,
+      2604
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/open_batch",
+    "CC": 6,
+    "coverage": "85.2%",
+    "CRAP": 6.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1163,
+      1178
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/workspace_usable",
+    "CC": 6,
+    "coverage": "85.7%",
+    "CRAP": 6.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3198,
+      3215
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/owns_output",
+    "CC": 6,
+    "coverage": "87.5%",
+    "CRAP": 6.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      826,
+      845
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/exit_record_problems",
+    "CC": 6,
+    "coverage": "89.5%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/completion.rs",
+    "lines": [
+      32,
+      44
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::completion::Task/completed",
+    "CC": 6,
+    "coverage": "91.7%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      400,
+      416
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/request_quit_stops",
+    "CC": 6,
+    "coverage": "92.9%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      341,
+      374
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/begin",
+    "CC": 6,
+    "coverage": "93.5%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      140,
+      157
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/request_run_stop",
+    "CC": 6,
+    "coverage": "94.1%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3479,
+      3501
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/status_of",
+    "CC": 6,
+    "coverage": "94.4%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      756,
+      800
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/open_tool_read",
+    "CC": 6,
+    "coverage": "94.9%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      77,
+      103
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::pause::RunManager/pause_run",
+    "CC": 6,
+    "coverage": "96.2%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1116,
+      1149
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/deliver",
+    "CC": 6,
+    "coverage": "96.6%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      590,
+      596
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/accept_changes",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      381,
+      387
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/change_model_service",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      423,
+      429
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/confirm_process_release",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      654,
+      660
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/confirm_requirement",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      104,
+      107
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/force_quit",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      320,
+      323
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/list_files",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      749,
+      765
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/on_run_event",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      310,
+      316
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/perform_file_operation",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      487,
+      491
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/remove_workspace_rule",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      570,
+      577
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/review_diff",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      240,
+      243
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/save_file_as",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      327,
+      333
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/search_project",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      296,
+      299
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/show_file",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      396,
+      402
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/start_run",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      433,
+      440
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/turn_context_content",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      109,
+      117
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/write_marker",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      246,
+      313
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::gateway/supervise",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      356,
+      371
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host/append_host_log",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      25,
+      41
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/final_quit",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1245,
+      1273
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/classify_stream",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      813,
+      842
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/forward",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      888,
+      932
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Shared/pump",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      150,
+      156
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/seq_range",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1535,
+      1557
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/model_view",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1512,
+      1532
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/tool_call_records",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/completion.rs",
+    "lines": [
+      120,
+      147
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::completion::Completion/close",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      133,
+      146
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/resume_run",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      719,
+      725
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/chosen_columns",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      812,
+      814
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/next_attempt",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      438,
+      440
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/record_columns",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      257,
+      265
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::OwnedTask/label",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      189,
+      195
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service/conclude",
+    "CC": 6,
+    "coverage": "100.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      365,
+      372
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/report_of",
+    "CC": 2,
+    "coverage": "0.0%",
+    "CRAP": 6.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2681,
+      2698
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/proposal_or_halt",
+    "CC": 5,
+    "coverage": "68.8%",
+    "CRAP": 5.8
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1093,
+      1107
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/reject_queued_ops",
+    "CC": 5,
+    "coverage": "69.2%",
+    "CRAP": 5.7
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1405,
+      1415
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/still_running",
+    "CC": 5,
+    "coverage": "70.0%",
+    "CRAP": 5.7
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      182,
+      198
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::RelayTask/completed",
+    "CC": 5,
+    "coverage": "71.4%",
+    "CRAP": 5.6
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      213,
+      236
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service/owned",
+    "CC": 5,
+    "coverage": "73.9%",
+    "CRAP": 5.4
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      52,
+      64
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause/earlier_pause",
+    "CC": 5,
+    "coverage": "80.0%",
+    "CRAP": 5.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1087,
+      1098
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/accept_once",
+    "CC": 5,
+    "coverage": "81.8%",
+    "CRAP": 5.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2811,
+      2845
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/register_tool",
+    "CC": 5,
+    "coverage": "84.4%",
+    "CRAP": 5.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1152,
+      1186
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/outcome_of",
+    "CC": 5,
+    "coverage": "85.2%",
+    "CRAP": 5.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      185,
+      198
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/finish_resume",
+    "CC": 5,
+    "coverage": "85.7%",
+    "CRAP": 5.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2785,
+      2809
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/dispatch_with",
+    "CC": 5,
+    "coverage": "87.5%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      19,
+      34
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::recovery/last_records",
+    "CC": 5,
+    "coverage": "87.5%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      684,
+      723
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor/handshake",
+    "CC": 5,
+    "coverage": "87.5%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/native_quit.rs",
+    "lines": [
+      28,
+      50
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::native_quit/install",
+    "CC": 5,
+    "coverage": "90.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      204,
+      217
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/complete_final",
+    "CC": 5,
+    "coverage": "91.7%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      607,
+      638
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/handshake",
+    "CC": 5,
+    "coverage": "93.1%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      845,
+      886
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Shared/stream_back",
+    "CC": 5,
+    "coverage": "94.6%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      202,
+      221
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/observe_work",
+    "CC": 5,
+    "coverage": "94.7%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      181,
+      202
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/begin_final",
+    "CC": 5,
+    "coverage": "94.7%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      803,
+      823
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/answer_tool_read",
+    "CC": 5,
+    "coverage": "95.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      154,
+      178
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/complete_stop",
+    "CC": 5,
+    "coverage": "95.5%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1095,
+      1120
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Follow/events",
+    "CC": 5,
+    "coverage": "95.5%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1281,
+      1313
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/after_stop",
+    "CC": 5,
+    "coverage": "96.8%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      157,
+      170
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area/read_previous_exit",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      585,
+      595
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::ControlSocket/bind",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      186,
+      200
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/refresh_work",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      547,
+      602
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Shared/dispatch",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      671,
+      704
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Shared/exchange",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      935,
+      964
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/finish",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3345,
+      3368
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/route",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2449,
+      2464
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/approval_now",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      38,
+      52
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::recovery::RunManager/process_recoveries",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      155,
+      197
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::recovery::RunManager/settle_left",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      511,
+      513
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/attempt_identity",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      517,
+      519
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/attempt_timing",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      494,
+      500
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/attempt_usage",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      650,
+      683
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/insert_turn_and_run",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      468,
+      472
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/leading_text_columns",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      443,
+      445
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/turn_columns",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      229,
+      250
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/retry_attempt",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      306,
+      351
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/start_in_home",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      173,
+      211
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch::LaunchOwner/finish",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      301,
+      319
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/restart",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      122,
+      146
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::service::Watch/run",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      609,
+      648
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Toolchain/basis",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      583,
+      607
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Toolchain/view",
+    "CC": 5,
+    "coverage": "100.0%",
+    "CRAP": 5.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      59,
+      69
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/reacquire",
+    "CC": 4,
+    "coverage": "62.5%",
+    "CRAP": 4.8
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      127,
+      144
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::gateway::GatewayShutdown/problems",
+    "CC": 4,
+    "coverage": "62.5%",
+    "CRAP": 4.8
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      96,
+      104
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service/running",
+    "CC": 4,
+    "coverage": "62.5%",
+    "CRAP": 4.8
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      127,
+      138
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/show_quit_request",
+    "CC": 4,
+    "coverage": "63.6%",
+    "CRAP": 4.8
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1560,
+      1566
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/read_blob",
+    "CC": 4,
+    "coverage": "66.7%",
+    "CRAP": 4.6
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      276,
+      282
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor/accept_completion",
+    "CC": 4,
+    "coverage": "71.4%",
+    "CRAP": 4.4
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      535,
+      547
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/spawn_admitted",
+    "CC": 4,
+    "coverage": "72.7%",
+    "CRAP": 4.3
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      140,
+      148
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/show_main_window",
+    "CC": 4,
+    "coverage": "75.0%",
+    "CRAP": 4.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      252,
+      262
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/identify",
+    "CC": 4,
+    "coverage": "75.0%",
+    "CRAP": 4.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      883,
+      912
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/stop_live",
+    "CC": 4,
+    "coverage": "78.6%",
+    "CRAP": 4.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2161,
+      2175
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/registered",
+    "CC": 4,
+    "coverage": "80.0%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      168,
+      182
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/resume_check",
+    "CC": 4,
+    "coverage": "80.0%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      80,
+      87
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/confirm_quit",
+    "CC": 3,
+    "coverage": "50.0%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      109,
+      119
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/publish_quit",
+    "CC": 4,
+    "coverage": "81.8%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      320,
+      343
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/prepare",
+    "CC": 4,
+    "coverage": "83.3%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3301,
+      3307
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/answer_of",
+    "CC": 4,
+    "coverage": "83.3%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      540,
+      546
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/source_key",
+    "CC": 4,
+    "coverage": "83.3%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      203,
+      214
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/not_running",
+    "CC": 4,
+    "coverage": "83.3%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      605,
+      611
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/stop",
+    "CC": 4,
+    "coverage": "83.3%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      316,
+      336
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/resources",
+    "CC": 4,
+    "coverage": "84.2%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3130,
+      3161
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/on_tool_read",
+    "CC": 4,
+    "coverage": "85.2%",
+    "CRAP": 4.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      344,
+      352
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/tool_state",
+    "CC": 4,
+    "coverage": "85.7%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      627,
+      636
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/refused",
+    "CC": 4,
+    "coverage": "85.7%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      213,
+      228
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::recovery/recovery_held",
+    "CC": 4,
+    "coverage": "87.5%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      449,
+      457
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/run_instance",
+    "CC": 4,
+    "coverage": "87.5%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      288,
+      307
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/observe_terminal",
+    "CC": 4,
+    "coverage": "88.2%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1277,
+      1295
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/tool_results",
+    "CC": 4,
+    "coverage": "88.2%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      903,
+      912
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/describe_exit",
+    "CC": 4,
+    "coverage": "88.9%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      592,
+      601
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/claim_key",
+    "CC": 4,
+    "coverage": "88.9%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      643,
+      652
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/list",
+    "CC": 4,
+    "coverage": "88.9%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      222,
+      233
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Admission/invalidated",
+    "CC": 4,
+    "coverage": "90.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      72,
+      119
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/start_shutdown",
+    "CC": 4,
+    "coverage": "90.5%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      237,
+      248
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::recovery/record",
+    "CC": 4,
+    "coverage": "90.9%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      868,
+      879
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/with_live",
+    "CC": 4,
+    "coverage": "90.9%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1025,
+      1091
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor/run_channel",
+    "CC": 4,
+    "coverage": "92.2%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      159,
+      171
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch::LaunchOwner/verify_connection",
+    "CC": 4,
+    "coverage": "92.3%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      177,
+      194
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorReport/problems",
+    "CC": 4,
+    "coverage": "93.8%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1062,
+      1084
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/prepare_turn",
+    "CC": 4,
+    "coverage": "95.5%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/completion.rs",
+    "lines": [
+      97,
+      118
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::completion::Completion/push",
+    "CC": 4,
+    "coverage": "95.5%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      272,
+      297
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/start",
+    "CC": 4,
+    "coverage": "96.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2509,
+      2538
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/write_batch",
+    "CC": 4,
+    "coverage": "96.2%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      650,
+      681
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor/accept_loop",
+    "CC": 4,
+    "coverage": "96.3%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      484,
+      493
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::gateway/drain_log",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      533,
+      556
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/handshake_outcome",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      346,
+      358
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/read_rest",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      258,
+      272
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/observe_attempt",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      231,
+      254
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/observe_tool",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      274,
+      286
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/refresh_terminals",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      79,
+      105
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/terminal_target",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1235,
+      1241
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/ending",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1148,
+      1159
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/parse_sse_block",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1424,
+      1443
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/snapshot",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      992,
+      1000
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/usable",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1106,
+      1125
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Recorder/push",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      200,
+      212
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::RelayTask/join",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      735,
+      753
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/authorize",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      648,
+      666
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/unsent",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3503,
+      3514
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/redact_status",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1144,
+      1159
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/admit",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1206,
+      1223
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/decide_if_waiting",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2055,
+      2063
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/execute_tool",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      92,
+      110
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::recovery::RunManager/recover",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      176,
+      202
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery/end_calls",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      153,
+      172
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery/end_runs",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      503,
+      508
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/attempt_state",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      746,
+      762
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/model_request",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      622,
+      647
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/new_chain",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      463,
+      465
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/run_status",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      559,
+      571
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/workspace_target",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      101,
+      111
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/accept",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      593,
+      603
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SelfCheck/allowed",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      584,
+      590
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SelfCheck/prepare",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      513,
+      526
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/wait_completion",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      70,
+      95
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch::LaunchOwner/launch",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1012,
+      1018
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal/grant_identity",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      675,
+      688
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/close",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      575,
+      582
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/instance_view",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      426,
+      446
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/service_concluded",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      239,
+      253
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service/answers",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      199,
+      210
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service/probe",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      161,
+      168
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Locations/too_broad",
+    "CC": 4,
+    "coverage": "100.0%",
+    "CRAP": 4.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      70,
+      77
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/cancel_quit",
+    "CC": 3,
+    "coverage": "57.1%",
+    "CRAP": 3.7
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      384,
+      394
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::EventStream/missing",
+    "CC": 3,
+    "coverage": "60.0%",
+    "CRAP": 3.6
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1051,
+      1062
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal/with_session",
+    "CC": 3,
+    "coverage": "60.0%",
+    "CRAP": 3.6
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      604,
+      619
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/chain_for",
+    "CC": 3,
+    "coverage": "64.3%",
+    "CRAP": 3.4
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1857,
+      1862
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/on_unreadable_output",
+    "CC": 3,
+    "coverage": "66.7%",
+    "CRAP": 3.3
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3165,
+      3179
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/deliver_output",
+    "CC": 3,
+    "coverage": "69.2%",
+    "CRAP": 3.3
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      474,
+      490
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/close",
+    "CC": 3,
+    "coverage": "70.6%",
+    "CRAP": 3.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      782,
+      788
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/close_exiting_runtime",
+    "CC": 3,
+    "coverage": "71.4%",
+    "CRAP": 3.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2607,
+      2616
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/until_halted",
+    "CC": 3,
+    "coverage": "71.4%",
+    "CRAP": 3.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      594,
+      602
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/resize",
+    "CC": 2,
+    "coverage": "33.3%",
+    "CRAP": 3.2
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      91,
+      96
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/exit_blocked",
+    "CC": 3,
+    "coverage": "80.0%",
+    "CRAP": 3.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      460,
+      475
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::HeldBatch/drop",
+    "CC": 3,
+    "coverage": "80.0%",
+    "CRAP": 3.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1603,
+      1609
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/on_frame",
+    "CC": 3,
+    "coverage": "80.0%",
+    "CRAP": 3.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      833,
+      838
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/enum_text",
+    "CC": 3,
+    "coverage": "80.0%",
+    "CRAP": 3.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      377,
+      382
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/port_free",
+    "CC": 3,
+    "coverage": "80.0%",
+    "CRAP": 3.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      758,
+      777
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/wait_drive",
+    "CC": 3,
+    "coverage": "81.2%",
+    "CRAP": 3.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3007,
+      3036
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/hold_until_settled",
+    "CC": 3,
+    "coverage": "82.1%",
+    "CRAP": 3.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      482,
+      489
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay/unrecorded_begin",
+    "CC": 3,
+    "coverage": "83.3%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/native_quit.rs",
+    "lines": [
+      52,
+      68
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::native_quit/application_delegate",
+    "CC": 3,
+    "coverage": "85.7%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      223,
+      229
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/until_resumed",
+    "CC": 3,
+    "coverage": "85.7%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      788,
+      820
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/forward_spawn",
+    "CC": 3,
+    "coverage": "85.7%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      605,
+      612
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SelfCheck/clean_up",
+    "CC": 3,
+    "coverage": "85.7%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1639,
+      1655
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/sequence",
+    "CC": 3,
+    "coverage": "86.7%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1883,
+      1892
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/on_relay_event",
+    "CC": 3,
+    "coverage": "87.5%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      53,
+      61
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service/port_taken",
+    "CC": 3,
+    "coverage": "87.5%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3443,
+      3457
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/process_of",
+    "CC": 3,
+    "coverage": "88.9%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      973,
+      982
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/open_log",
+    "CC": 3,
+    "coverage": "90.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      678,
+      699
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/setup",
+    "CC": 3,
+    "coverage": "90.9%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2147,
+      2158
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/call_of",
+    "CC": 3,
+    "coverage": "90.9%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      432,
+      472
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay/accept_loop",
+    "CC": 3,
+    "coverage": "91.2%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1021,
+      1034
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal/job_access",
+    "CC": 3,
+    "coverage": "92.3%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      289,
+      305
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/settle_pause",
+    "CC": 3,
+    "coverage": "93.3%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      136,
+      151
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/cancel",
+    "CC": 3,
+    "coverage": "93.8%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1944,
+      1959
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/stop_for_gap",
+    "CC": 3,
+    "coverage": "93.8%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      356,
+      376
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Relay/close",
+    "CC": 3,
+    "coverage": "94.7%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2638,
+      2658
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/not_started",
+    "CC": 3,
+    "coverage": "95.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2962,
+      2985
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/finish_tool",
+    "CC": 3,
+    "coverage": "95.5%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      142,
+      167
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown/collect",
+    "CC": 3,
+    "coverage": "95.8%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2178,
+      2203
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/ready_tool",
+    "CC": 3,
+    "coverage": "95.7%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      504,
+      528
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Toolchain/discover",
+    "CC": 3,
+    "coverage": "95.8%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1184,
+      1210
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Follow/settle",
+    "CC": 3,
+    "coverage": "96.2%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      97,
+      135
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch::LaunchOwner/spawn",
+    "CC": 3,
+    "coverage": "97.3%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      738,
+      746
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/forward_status",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      462,
+      482
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::gateway/finish_collection",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      864,
+      869
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/observe_child_exit",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      496,
+      527
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/spawn",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      66,
+      84
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::RestartPolicy/after_crash",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      141,
+      151
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::host::Host/change_model_service",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      379,
+      398
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/confirm_quit",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      451,
+      455
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/refresh_quit_targets",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      65,
+      76
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::host::Launched/register",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      381,
+      389
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/current_state",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      335,
+      342
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/needed_tool",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      223,
+      229
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/observe_run",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      109,
+      114
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/pending_detail",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      240,
+      246
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Admission/decide",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1162,
+      1192
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/classify",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1403,
+      1420
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/late",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1325,
+      1341
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/parsed",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      300,
+      324
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Relay/start",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      707,
+      723
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Shared/retry",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3460,
+      3476
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/tool_reply",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2436,
+      2446
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/decision",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2879,
+      2896
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/dispatch_check",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3182,
+      3195
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/read_allowed",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1449,
+      1458
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/run_detail",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1441,
+      1447
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/runs",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      670,
+      743
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/start",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      246,
+      262
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/while_paused",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      250,
+      261
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::recovery/notify_left",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      200,
+      211
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::recovery/release_holder",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      121,
+      123
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery/texts",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      453,
+      460
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/stop_request",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      364,
+      375
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/attempt_blobs",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      340,
+      345
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/runs",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      360,
+      375
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SupervisorHub/self_check",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1197,
+      1203
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Waiting/finish",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1043,
+      1048
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal/widened",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      386,
+      422
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/launch_for_run",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      914,
+      919
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/record",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "crates/protocol/src/lib.rs",
+    "lines": [
+      29,
+      336
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_protocol/typescript",
+    "CC": 3,
+    "coverage": "100.0%",
+    "CRAP": 3.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1932,
+      1941
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/record_unfilled",
+    "CC": 2,
+    "coverage": "44.4%",
+    "CRAP": 2.7
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      99,
+      106
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/leave_marker",
+    "CC": 2,
+    "coverage": "50.0%",
+    "CRAP": 2.5
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      775,
+      780
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/defer_native_exit",
+    "CC": 2,
+    "coverage": "66.7%",
+    "CRAP": 2.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      148,
+      159
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service::Watch/record",
+    "CC": 2,
+    "coverage": "66.7%",
+    "CRAP": 2.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3226,
+      3235
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/write",
+    "CC": 2,
+    "coverage": "70.0%",
+    "CRAP": 2.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      767,
+      773
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/hide_window",
+    "CC": 2,
+    "coverage": "71.4%",
+    "CRAP": 2.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      474,
+      480
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay/collect_connection",
+    "CC": 2,
+    "coverage": "71.4%",
+    "CRAP": 2.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      200,
+      217
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Output/push",
+    "CC": 2,
+    "coverage": "72.2%",
+    "CRAP": 2.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/completion.rs",
+    "lines": [
+      149,
+      159
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::completion::Completion/abandon_pending",
+    "CC": 2,
+    "coverage": "72.7%",
+    "CRAP": 2.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      733,
+      753
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/serve_tool_reads",
+    "CC": 2,
+    "coverage": "75.0%",
+    "CRAP": 2.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3247,
+      3254
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/with_gap",
+    "CC": 2,
+    "coverage": "75.0%",
+    "CRAP": 2.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      697,
+      726
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/serve_channel",
+    "CC": 2,
+    "coverage": "77.3%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2354,
+      2384
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/ask_user",
+    "CC": 2,
+    "coverage": "80.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      697,
+      706
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/force_close",
+    "CC": 2,
+    "coverage": "80.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      564,
+      573
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/stop_dependent",
+    "CC": 2,
+    "coverage": "80.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1724,
+      1735
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/send_ack",
+    "CC": 2,
+    "coverage": "81.8%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      916,
+      945
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/exec_observed",
+    "CC": 2,
+    "coverage": "82.8%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      52,
+      70
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/shutdown_task",
+    "CC": 2,
+    "coverage": "83.3%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      967,
+      980
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/trace_gap",
+    "CC": 2,
+    "coverage": "85.7%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3273,
+      3282
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/token_for_gateway",
+    "CC": 2,
+    "coverage": "85.7%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      253,
+      259
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/mark_attempt_sent",
+    "CC": 2,
+    "coverage": "85.7%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      114,
+      120
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/mark_run_running",
+    "CC": 2,
+    "coverage": "85.7%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      160,
+      166
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/record_trace_gap",
+    "CC": 2,
+    "coverage": "85.7%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      152,
+      158
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Completion/keep",
+    "CC": 2,
+    "coverage": "85.7%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1212,
+      1218
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Follow/write",
+    "CC": 2,
+    "coverage": "85.7%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      56,
+      63
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/publish",
+    "CC": 2,
+    "coverage": "87.5%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      347,
+      354
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::EventStream/receive",
+    "CC": 2,
+    "coverage": "87.5%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      949,
+      972
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/spawn",
+    "CC": 2,
+    "coverage": "87.5%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      345,
+      354
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host/log_startup",
+    "CC": 2,
+    "coverage": "88.9%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2763,
+      2782
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/record_process",
+    "CC": 2,
+    "coverage": "89.5%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      234,
+      243
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/until_result_may_go",
+    "CC": 2,
+    "coverage": "90.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3099,
+      3110
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/cancel_tool",
+    "CC": 2,
+    "coverage": "90.9%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2704,
+      2715
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/halted",
+    "CC": 2,
+    "coverage": "90.9%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1498,
+      1509
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/read_record",
+    "CC": 2,
+    "coverage": "90.9%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      155,
+      179
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::host::Host/launch",
+    "CC": 2,
+    "coverage": "91.3%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1568,
+      1601
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/drive",
+    "CC": 2,
+    "coverage": "92.3%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      123,
+      136
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/finish_run",
+    "CC": 2,
+    "coverage": "92.9%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      604,
+      638
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Shared/start_exchange",
+    "CC": 2,
+    "coverage": "93.1%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      315,
+      330
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/log_control",
+    "CC": 2,
+    "coverage": "93.8%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2901,
+      2937
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/check_started",
+    "CC": 2,
+    "coverage": "97.1%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      639,
+      644
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/adjust_verification",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      443,
+      449
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/answer_approval",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      281,
+      283
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/answer_buffer_gate",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      554,
+      556
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/attempt_records",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      208,
+      211
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/current_workspace",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      344,
+      347
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/discover_toolchain",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      648,
+      650
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/end_with_gaps",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      664,
+      666
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/extend_repair",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      533,
+      535
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/keep_service",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      303,
+      306
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/list_directory",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      202,
+      204
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/list_workspaces",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      362,
+      365
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/model_settings",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      216,
+      219
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/open_file",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      539,
+      541
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/open_service",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      452,
+      458
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/pause_run",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      168,
+      174
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/pick_folder",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      415,
+      420
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/process_recoveries",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      275,
+      277
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/record_gate_decision",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      265,
+      271
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/recover_drafts",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      351,
+      357
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/register_toolchain",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      522,
+      524
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/resize_terminal",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      503,
+      509
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/restart_terminal",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      581,
+      586
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/restore_changes",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      461,
+      467
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/resume_run",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      560,
+      566
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/review_batches",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      481,
+      483
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/revoke_approval",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      410,
+      412
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/run_detail",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      630,
+      635
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/save_exchange_rate",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      223,
+      226
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/save_file",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      369,
+      376
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/save_model_settings",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      624,
+      626
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/save_price_rule",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      177,
+      189
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/show_folder_panel",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      495,
+      500
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/start_terminal",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      476,
+      478
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/stop_run",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      527,
+      529
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/stop_terminal",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      611,
+      614
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/task_results",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      512,
+      519
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/terminal_input",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      549,
+      551
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/terminal_output",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      669,
+      674
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/tool_call_records",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      337,
+      340
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/toolchain_status",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      601,
+      607
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/verification_view",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      247,
+      250
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/watch_workspace",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      717,
+      724
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::App/blocked",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      888,
+      901
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/collect_exited_child",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      872,
+      885
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/confirm_after_exit",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      209,
+      211
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::Gateway/take_frames",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      214,
+      216
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::Gateway/take_tool_reads",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      156,
+      163
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::GatewayLink/send",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      470,
+      477
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/observe_quit_refresh_for_test",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      486,
+      488
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/quit_resources",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      490,
+      493
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/quit_targets",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      374,
+      376
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/request_quit",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      354,
+      371
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/attempt_resource",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      373,
+      379
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/attempt_state",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      225,
+      230
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown/pass_gate",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      137,
+      139
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/wait_registered_shutdown_for_test",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      236,
+      238
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Admission/commit",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      70,
+      76
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/decide",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      78,
+      87
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/enter",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      49,
+      54
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/observe",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      89,
+      100
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/request",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/native_quit.rs",
+    "lines": [
+      72,
+      82
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::native_quit/should_terminate",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1061,
+      1073
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/recorded_headers",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1379,
+      1390
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/usage_from",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1045,
+      1054
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/with_causes",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      423,
+      428
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Relay/drop",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      402,
+      404
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Relay/token_for_test",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      214,
+      216
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::RelayTask/problem",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      108,
+      117
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::RetryPolicy/next_wait",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      757,
+      777
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Shared/begin",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      641,
+      645
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/credential",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      726,
+      733
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/seam",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      239,
+      248
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Tasks/abandon",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      220,
+      236
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Tasks/wait",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3312,
+      3330
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/approved_access",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3384,
+      3388
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/failed",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      400,
+      402
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::EventStream/acked",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      369,
+      376
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::EventStream/release",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      396,
+      398
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::EventStream/stop_acks",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1720,
+      1722
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/ack",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2025,
+      2040
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/answer_tool",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2472,
+      2474
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/approval_ttl",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1261,
+      1278
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/begin_stop",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1316,
+      1326
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/end_unconfirmed_stop",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      779,
+      784
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/finish_background",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2988,
+      3003
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/hold_if_unsettled",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1395,
+      1402
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/keep_service",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      861,
+      870
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/model_now",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2620,
+      2635
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/not_started_for_gap",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      790,
+      792
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/own_gateway_status_forwarder",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3119,
+      3125
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/record_gap",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3113,
+      3116
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/refuse_for_gap",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2042,
+      2051
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/reply_tool",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1384,
+      1390
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/revoke_source",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2097,
+      2114
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/run_scope",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2139,
+      2144
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/run_write_slot",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3241,
+      3245
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/summary",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3273,
+      3282
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/token_for_gateway",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1658,
+      1665
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/wait_for_missing",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      438,
+      455
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::Settle/record",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      531,
+      536
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::ToolLife/stop",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/completion.rs",
+    "lines": [
+      85,
+      95
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::completion::Completion/keep_probed",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      47,
+      49
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause/read_failed",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      332,
+      338
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/answer",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      309,
+      312
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/at_boundary",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      218,
+      220
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/pause_holds",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      280,
+      286
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/pause_watcher_for_test",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      264,
+      268
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/set_parked",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      271,
+      276
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::RunManager/watch_pause",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      206,
+      230
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery/end_instances",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      764,
+      774
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/insert_blob",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      554,
+      556
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/store_error",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      58,
+      60
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::BeginError/from",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      644,
+      648
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/prepare_run_dirs",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      725,
+      733
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/reject",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1230,
+      1235
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/unidentified",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1002,
+      1006
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/close_for",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      985,
+      989
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/resize",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      549,
+      551
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/launch_supervisor",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      529,
+      532
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/spawn",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      292,
+      295
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/start",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1190,
+      1194
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Waiting/event",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      5,
+      31
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch/start",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      239,
+      247
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch::LaunchOwner/forget",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1036,
+      1040
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal/not_owned",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1065,
+      1068
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal/settled",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1123,
+      1151
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Follow/watch_service",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      140,
+      148
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::TerminalTask/completed",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      926,
+      946
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/noted",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      556,
+      560
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/revoke_approval",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      668,
+      670
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/revoke_rule",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      921,
+      923
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/view",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      63,
+      67
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service/occupied",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      162,
+      169
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service::Watch/publish",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      264,
+      267
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/identify_dir",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      651,
+      655
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/push_new",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      149,
+      158
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Locations/install_root",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      129,
+      146
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Locations/known_bin_dirs",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      544,
+      548
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Toolchain/save",
+    "CC": 2,
+    "coverage": "100.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "crates/protocol/src/lib.rs",
+    "lines": [
+      22,
+      26
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_protocol/frame_line",
+    "CC": 1,
+    "coverage": "0.0%",
+    "CRAP": 2.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2940,
+      2959
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/check_finished",
+    "CC": 1,
+    "coverage": "50.0%",
+    "CRAP": 1.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      220,
+      226
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::gateway::Gateway/shutdown",
+    "CC": 1,
+    "coverage": "57.1%",
+    "CRAP": 1.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      840,
+      844
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/parse_enum",
+    "CC": 1,
+    "coverage": "60.0%",
+    "CRAP": 1.1
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      250,
+      252
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch/wait_closed",
+    "CC": 1,
+    "coverage": "66.7%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1738,
+      1743
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/redactor_for",
+    "CC": 1,
+    "coverage": "80.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      822,
+      831
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/parsed_json",
+    "CC": 1,
+    "coverage": "80.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      160,
+      174
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Completion/reap",
+    "CC": 1,
+    "coverage": "81.8%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      213,
+      237
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch::LaunchOwner/connection",
+    "CC": 1,
+    "coverage": "90.5%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1962,
+      1976
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/end_run",
+    "CC": 1,
+    "coverage": "92.3%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1864,
+      1881
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/on_output",
+    "CC": 1,
+    "coverage": "93.3%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1208,
+      1228
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/collect_orphan",
+    "CC": 1,
+    "coverage": "94.1%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      287,
+      292
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/busy_files",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      230,
+      236
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/check_files",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      259,
+      261
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/drop_draft",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      733,
+      736
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/emit_ui",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      157,
+      159
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/gateway_status",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      405,
+      407
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/list_runs",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      544,
+      546
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/list_terminals",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      790,
+      868
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/main",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      192,
+      198
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/off_main",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      163,
+      165
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/open_workspace",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      618,
+      620
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/price_book",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      254,
+      256
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/put_draft",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      65,
+      67
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/quit_view",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      727,
+      731
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/register_quit_observer",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      121,
+      125
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop/request_native_quit",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      390,
+      392
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/run_readiness",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      152,
+      154
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/startup_report",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      470,
+      472
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop/workspace_rules",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      707,
+      715
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::App/host",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/main.rs",
+    "lines": [
+      703,
+      705
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::App/startup",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      128,
+      130
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/backups_dir",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      137,
+      139
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/blob_dir",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      119,
+      121
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/core_db",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      81,
+      88
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::data_area::AppDataArea/exit_cleanly",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      142,
+      144
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/gateway_home",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      146,
+      148
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/gateway_log",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      133,
+      135
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/host_log",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      76,
+      78
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/previous_exit",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      71,
+      73
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/root",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      123,
+      125
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/run_dir",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/data_area.rs",
+    "lines": [
+      151,
+      153
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::data_area::AppDataArea/supervisor_log",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      677,
+      681
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/malformed_hello",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      571,
+      575
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway/mint_token",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      916,
+      924
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::gateway/write_log",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      599,
+      601
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::ControlSocket/drop",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      201,
+      206
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::Gateway/link",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      172,
+      195
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::Gateway/start",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      197,
+      199
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::Gateway/status",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      89,
+      101
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::GatewayLaunch/development",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      165,
+      167
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::GatewayLink/status",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/gateway.rs",
+    "lines": [
+      57,
+      63
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::gateway::RestartPolicy/deployment",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      49,
+      51
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::host::BlockedStartup/shutdown",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      479,
+      484
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/cancel_quit",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      463,
+      467
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/hold_quit_after_refresh_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      458,
+      460
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/hold_quit_after_stop_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      182,
+      190
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/start",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host.rs",
+    "lines": [
+      193,
+      202
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::Host/start_with_home",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      178,
+      183
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/capture",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      309,
+      318
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/run_resource",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      320,
+      333
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit/tool_resource",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      51,
+      54
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit::Targets/all_ended",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      29,
+      35
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit::Targets/into_resources",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      37,
+      42
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit::Targets/resources",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/quit.rs",
+    "lines": [
+      44,
+      49
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::quit::Targets/run_ids",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      169,
+      174
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown/abandon_remaining",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      217,
+      222
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown/hold_gate",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      17,
+      19
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/finish_quit",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      21,
+      23
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/force_quit",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      132,
+      134
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/hold_before_final_commit_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      127,
+      129
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/hold_final_before_gateway_take_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      122,
+      124
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/hold_shutdown_after_take_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      47,
+      49
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/registered_shutdown",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "lines": [
+      43,
+      45
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::host::shutdown::Host/shutdown",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      249,
+      251
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle/refused",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      102,
+      104
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/begin_stop",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      29,
+      45
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/default",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/lifecycle.rs",
+    "lines": [
+      65,
+      67
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::lifecycle::Lifecycle/view",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1354,
+      1360
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/counts",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1075,
+      1084
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/error_response",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1056,
+      1058
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/is_credential",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1299,
+      1316
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/proposed_calls",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1393,
+      1399
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/raw_reports",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1362,
+      1376
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/reported",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      410,
+      420
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay/upstream_client",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1128,
+      1144
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Recorder/finish",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      1096,
+      1104
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Recorder/new",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      378,
+      382
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Relay/abandon_pending",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      345,
+      347
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Relay/close_run",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      327,
+      329
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Relay/endpoint",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      385,
+      392
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Relay/hold_next_exchange_after_response_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      332,
+      342
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Relay/open_run",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      396,
+      398
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Relay/set_send_seam",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      350,
+      353
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Relay/wait_pumps",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      498,
+      500
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/grants",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      986,
+      988
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/notify",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      503,
+      505
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/redactor",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      982,
+      984
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::relay::Shared/store",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/relay.rs",
+    "lines": [
+      156,
+      165
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::relay::Tasks/reap",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      144,
+      147
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/event_digest",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3332,
+      3342
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/granted",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      158,
+      161
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/sha256_hex",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      131,
+      141
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager/start_content",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      501,
+      504
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::DispatchGate/locked",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      507,
+      509
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::DispatchGate/revoke_for_gap",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      336,
+      342
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::EventStream/new",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      379,
+      381
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::EventStream/waiting_for",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      407,
+      409
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::LiveRun/end_reads",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      641,
+      646
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::ReadyTool/as_done",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      786,
+      788
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/abandon_relay",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1714,
+      1718
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/acked",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2472,
+      2474
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/approval_ttl",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      803,
+      814
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/blocking_work",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3256,
+      3260
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/changed",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3217,
+      3219
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/close_endpoint",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      746,
+      748
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/close_supervisors",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      817,
+      819
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/hold_drive_on_status_close_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      822,
+      824
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/hold_next_tool_result_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3092,
+      3096
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/host_stop",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3237,
+      3239
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/is_live",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      794,
+      801
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/keep_work",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      847,
+      858
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/readiness",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3222,
+      3224
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/redactor",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      754,
+      756
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/relay_completion",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1840,
+      1853
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/spawn_tool_answer",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3085,
+      3089
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/stop_requested",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      1229,
+      1231
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/stop_run",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      3262,
+      3264
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/store",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      750,
+      752
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::RunManager/supervisor_completion",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2020,
+      2022
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/wake_tools",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager.rs",
+    "lines": [
+      2503,
+      2505
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::RunManager/writes",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/completion.rs",
+    "lines": [
+      69,
+      82
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::completion::Completion/keep",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/completion.rs",
+    "lines": [
+      65,
+      67
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::completion::Completion/record_problem",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/completion.rs",
+    "lines": [
+      48,
+      61
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::completion::Tasks/reap",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      66,
+      72
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause/rebuild",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      42,
+      44
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::Parked/drop",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/pause.rs",
+    "lines": [
+      33,
+      38
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::pause::Parked/new",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      230,
+      234
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::run_manager::recovery/slots_ready",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "lines": [
+      114,
+      151
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::run_manager::recovery::RunManager/hold_batch",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      262,
+      264
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery/checking",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      254,
+      260
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery/pending",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      250,
+      252
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery/process",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      266,
+      268
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery/unidentified",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      84,
+      94
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::recovery::CoreStore/batch_has_unsettled_writers",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/recovery.rs",
+    "lines": [
+      75,
+      81
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::store::recovery::CoreStore/has_unsettled_processes",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      685,
+      694
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/binding",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      817,
+      819
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/json",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      401,
+      407
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/run_summary",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      448,
+      450
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/unsettled",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      540,
+      552
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs/usage_params",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      85,
+      87
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/accept_run",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      92,
+      99
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::store::runs::CoreStore/accept_run_once",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/store/runs.rs",
+    "lines": [
+      331,
+      337
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::store::runs::CoreStore/has_unknown_model_attempts",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      554,
+      559
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor/cleanup_tmp",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1109,
+      1113
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/collect_supervisor",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      268,
+      274
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor/poll_join",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      562,
+      564
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/run_tmp",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      735,
+      740
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/send",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      639,
+      641
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/sh_quote",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      567,
+      569
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/substitute_home",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      616,
+      624
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor/system_basis",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      997,
+      999
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/close",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1010,
+      1012
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/drop",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      905,
+      913
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/exec",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      975,
+      982
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/input",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      899,
+      901
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/next_exec_id",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      894,
+      896
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/pid",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      868,
+      892
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::Supervisor/serve",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      992,
+      994
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::Supervisor/stop",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      422,
+      460
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SupervisorHub/authorize",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1244,
+      1246
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/control_socket_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      463,
+      471
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SupervisorHub/denied",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      285,
+      287
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SupervisorHub/drop",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1240,
+      1242
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/hold_next_handshake_return_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      354,
+      356
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SupervisorHub/isolation",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      298,
+      304
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::SupervisorHub/start_with_home",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1253,
+      1255
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SupervisorHub/test_account_home",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      1249,
+      1251
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SupervisorHub/test_processes",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor.rs",
+    "lines": [
+      70,
+      76
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::supervisor::SupervisorLaunch/development",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      50,
+      55
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch::Failed/new",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      137,
+      157
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch::LaunchOwner/own_log",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/supervisor/launch.rs",
+    "lines": [
+      59,
+      68
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::supervisor::launch::LaunchOwner/run",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      978,
+      991
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal/new_instance",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      972,
+      976
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal/not_running",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1070,
+      1074
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal/session_empty",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      176,
+      187
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Completion/problems",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      1220,
+      1224
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Follow/changed",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      690,
+      695
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/close_live",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      551,
+      553
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/end_run",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      716,
+      718
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/hold_next_follow_after_end_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      721,
+      725
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/hold_next_service_watch_end_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      585,
+      591
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/input",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      251,
+      269
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/new",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      655,
+      665
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/output",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      614,
+      621
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::terminal::Terminals/request_quit_stop",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      948,
+      950
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/store",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal.rs",
+    "lines": [
+      709,
+      713
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::Terminals/supervisor_pid_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      70,
+      72
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service/url",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/terminal/service.rs",
+    "lines": [
+      180,
+      185
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::terminal::service::NotReady/missing",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      270,
+      276
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/normalized",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      189,
+      192
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/object_text",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      172,
+      179
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain/prefix_of",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      195,
+      202
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::FileIdentity/text",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      217,
+      233
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Inspected/candidate",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      235,
+      240
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Inspected/command_dir",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      103,
+      126
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Locations/known_roots",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      76,
+      100
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Locations/system",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      488,
+      494
+    ],
+    "unchangedFunctionBytes": false,
+    "name": "durio_desktop::toolchain::Toolchain/candidate_for_test",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  },
+  {
+    "file": "apps/desktop/src-tauri/src/toolchain.rs",
+    "lines": [
+      496,
+      501
+    ],
+    "unchangedFunctionBytes": true,
+    "name": "durio_desktop::toolchain::Toolchain/new",
+    "CC": 1,
+    "coverage": "100.0%",
+    "CRAP": 1.0
+  }
+]

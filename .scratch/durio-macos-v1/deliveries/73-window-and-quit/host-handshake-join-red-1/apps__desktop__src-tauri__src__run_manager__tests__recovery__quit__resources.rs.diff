@@ -1,0 +1,8 @@
+--- before/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
++++ apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
+@@ -723,4 +723,5 @@
+ 
+ mod availability;
+ mod consumer_joins;
++mod handshake_join;
+ mod relay_parent;

@@ -1,0 +1,8 @@
+--- before/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs
++++ proposed/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs
+@@ -752,3 +752,5 @@
+     ));
+     assert!(detail.tool_calls[0].user_release.as_ref().unwrap().applies);
+ }
++
++mod resources;

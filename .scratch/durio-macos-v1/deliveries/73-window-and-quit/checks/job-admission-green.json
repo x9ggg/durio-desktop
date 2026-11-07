@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::quit::confirmed_quit_cannot_turn_a_running_service_into_a_new_background_job",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::quit::confirmed_quit_cannot_turn_a_running_service_into_a_new_background_job"
+  ],
+  "timeoutMs": 180000,
+  "environment": "normal platform; existing actual Gateway/Pi/relay/GatedSupervisor/process fixtures; all new fixture accounts explicit self-created TempDir home/Keychains/ProtectedDirs; finite gated command released before assertions; synthetic HTTP upstream only; in-memory localhost CA under current synthetic HTTPS authorization; no real credentials/system trust/signing/Provider/default data; incremental0/jobs2/threads1; new Fx.extra_cleanup=false, no kill_fakes/kill_unended_terminals; captured owned pid+started_micros checked read-only after normal Gateway/Supervisor/OwnedChild shutdown; proposed targeted minimum repair verification only, not yet executed"
+}

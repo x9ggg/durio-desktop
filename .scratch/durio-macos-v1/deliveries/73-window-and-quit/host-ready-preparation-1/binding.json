@@ -1,0 +1,9 @@
+{
+  "baseTestFile": "apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs",
+  "baseTestSha256": "5b808069e1f458e7defb3abfe4e0ee7c7a98b48f2ef95765331e8aeda866512f",
+  "proposedTestSha256": "a0935563ff95a8065d05d622866959d9cc70b2c2df813506b4e03470a17faee5",
+  "candidateBase": "host-first-stop-green-1",
+  "test": "run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed",
+  "status": "ordinary preparation only; not applied, compiled or run; first-stop minimum must pass before this new RED; Ready production not implemented",
+  "cleanup": "same explicit synthetic Host/account/toolchain; actual go finite cleanup, normal Host.shutdown, captured pid+started_micros absence before business assertions; no backstop/helper override"
+}

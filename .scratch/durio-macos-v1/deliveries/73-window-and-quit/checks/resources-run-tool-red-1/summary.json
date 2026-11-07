@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_run_and_dispatched_tool_in_an_unselected_workspace_without_stopping_them",
+  "phase": "red",
+  "verdict": "TEST_FAILED",
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "3e1a28a97408138226e5ba123d4b3c4b76e02ec2c278e6aabfad710f12322e5d",
+  "sourceFiles": 171,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--message-format=json",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::confirming_quit_stops_the_actual_retained_job_by_its_captured_instance_before_ready",
+    "--",
+    "--exact",
+    "--list",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "New regression/behavior-preservation control requested by root after Job projection implementation, no manufactured RED. Same real Host/Pi/owned finite20s Perl service/user answer_approval+keep_service and held response/source completion. Confirm invokes actual Host stop/wait by captured instance, requires Ready with actual intent+terminal exit+collection for same Job, same Gateway/marker kept; finite stop-serving fallback ensures normal owned cleanup before business assertions, expiry91 invalid. No backstop/helper override/PID cleanup/default data/credentials/provider/signing/TCC/full/native/owner test."
+}

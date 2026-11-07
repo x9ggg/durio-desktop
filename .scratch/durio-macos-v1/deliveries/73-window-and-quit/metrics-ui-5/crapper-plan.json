@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "/Users/nineofour/.local/bin/crapper",
+    "--root",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-5",
+    "--use-existing-coverage",
+    "--threshold",
+    "9.999",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/quitController.ts",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/QuitPanel.tsx"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-5/target/coverage/typescript/apps__desktop/lcov.info"
+  ],
+  "timeoutMs": 120000,
+  "environment": "Actual installed CRAPPER and fixed c8 109 relevant Node tests after controller change. TSX remains unexecuted by Node and scored at zero coverage. Unchanged other files retain earlier bound quality results."
+}

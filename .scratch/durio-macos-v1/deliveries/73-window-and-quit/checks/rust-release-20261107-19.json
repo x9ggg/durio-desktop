@@ -1,0 +1,27 @@
+{
+  "at": "2026-11-07T06:02:06.161371+00:00",
+  "availableBytes": 3841273856,
+  "rustOrNativeProcesses": [],
+  "targetHandles": {
+    "status": 1,
+    "stdout": "",
+    "stderr": ""
+  },
+  "nativeExitReceipts": {
+    "clean-1": "24571ef6276b1e39453d0108ac68e8849f7cadf9185c92a25a45588fe8da755e",
+    "active-1": "4b8481c73fde9102cf91345686c996a9f01e700d11a36d4b30f3562075eefa5c",
+    "reopen-1": "1b91ecb9b590336f7b24e22b763f2b0462631f69b0b9d36db642b4dbf7188223"
+  },
+  "inactiveFailedShell": {
+    "path": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-1/debug",
+    "bundleAndSupervisorBuilt": false,
+    "topUnexpectedFiles": [
+      "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-1/debug/.cargo-build-lock",
+      "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/target/native73-build-green-1/debug/.cargo-artifact-lock"
+    ],
+    "externalLibraryDepInfoCandidates": 2073,
+    "externalLogicalBytes": 2515322202,
+    "reclaimEstimate": "No physical estimate; APFS copy-on-write can share blocks. Read-only candidate count only; no deletion."
+  },
+  "scope": "Return Rust/shared-target lease for space coordination. 3 owned native phase processes and children reaped. No new GUI work; no normal build until hand-back and fresh 4 GiB."
+}

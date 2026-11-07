@@ -1,0 +1,8 @@
+--- RED/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/full_stop/partial_failure.rs
++++ GREEN/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/full_stop/partial_failure.rs
+@@ -1,4 +1,4 @@
+-//! Static proposed child of resources::full_stop; no product edit or execution.
++//! 73: partial stop preserves actual effects and attempts independent captured instances.
+ use super::*;
+ use durio_protocol::terminal::{StartTerminal, TerminalMode, TerminalState};
+ 

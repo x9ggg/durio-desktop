@@ -1,0 +1,196 @@
+--- before/apps/desktop/src-tauri/src/host.rs
++++ apps/desktop/src-tauri/src/host.rs
+@@ -31,6 +31,7 @@
+ use crate::workspace::{ProtectedDirs, Workbench};
+ 
+ mod quit;
++mod shutdown;
+ 
+ /// 启动结果：核心库就绪才有宿主；否则只有启动诊断，Gateway 与执行都未开始。
+ pub enum Launched {
+@@ -107,9 +108,9 @@
+     pub prices: Arc<Prices>,
+     pub gateway_status: watch::Receiver<GatewayStatusUpdate>,
+     /// 本实例拉起的 Gateway；退出时取出并收束。
+-    pub gateway: Mutex<Option<Gateway>>,
++    pub gateway: Arc<Mutex<Option<Gateway>>>,
+     /// 最终关闭幂等：并发或重复退出共享同一批真实结果，不能在 Gateway 已取走后误报干净。
+-    shutdown_result: tokio::sync::Mutex<ShutdownCompletion>,
++    shutdown_result: Mutex<Option<shutdown::Completion>>,
+     #[cfg(test)]
+     shutdown_after_take: Mutex<
+         Option<(
+@@ -117,6 +118,10 @@
+             tokio::sync::oneshot::Receiver<()>,
+         )>,
+     >,
++    #[cfg(test)]
++    shutdown_before_take: Mutex<Option<shutdown::TestGate>>,
++    #[cfg(test)]
++    quit_before_commit: Mutex<Option<shutdown::TestGate>>,
+     #[cfg(test)]
+     quit_after_stop: Mutex<
+         Option<(
+@@ -138,14 +143,6 @@
+     pub gateway: GatewayShutdown,
+     pub supervisors: crate::supervisor::SupervisorReport,
+     pub problems: Vec<String>,
+-}
+-
+-#[derive(Default)]
+-enum ShutdownCompletion {
+-    #[default]
+-    Idle,
+-    Waiting(tokio::task::JoinHandle<ShutdownReport>),
+-    Complete(ShutdownReport),
+ }
+ 
+ impl Host {
+@@ -336,10 +333,14 @@
+             runs,
+             terminals,
+             gateway_status: gateway.status(),
+-            gateway: Mutex::new(Some(gateway)),
+-            shutdown_result: tokio::sync::Mutex::new(ShutdownCompletion::Idle),
++            gateway: Arc::new(Mutex::new(Some(gateway))),
++            shutdown_result: Mutex::new(None),
+             #[cfg(test)]
+             shutdown_after_take: Mutex::new(None),
++            #[cfg(test)]
++            shutdown_before_take: Mutex::new(None),
++            #[cfg(test)]
++            quit_before_commit: Mutex::new(None),
+             #[cfg(test)]
+             quit_after_stop: Mutex::new(None),
+             #[cfg(test)]
+@@ -351,27 +352,31 @@
+ /// 每次启动的结果追加一行到宿主日志（票 21：JSON Lines），不改写之前的记录。
+ /// 日志写不了不影响启动：同样内容已在启动诊断里，这里只报告。
+ fn log_startup(area: &AppDataArea, startup: &StartupReport) {
+-    let path = area.host_log();
+-    let mut line = serde_json::json!({
++    let record = serde_json::json!({
+         "at": crate::shared::now_millis(),
+         "event": "startup",
+         "startup": startup,
+-    })
+-    .to_string();
+-    line.push('\n');
++    });
++    if let Err(problem) = append_host_log(area, &record) {
++        eprintln!("[durio] {problem}");
++    }
++}
++
++fn append_host_log(area: &AppDataArea, record: &serde_json::Value) -> Result<(), String> {
++    use std::io::Write;
++    let path = area.host_log();
+     let dir = path.parent().expect("宿主日志在数据区的 logs/ 下");
+-    let appended = std::fs::create_dir_all(dir).and_then(|()| {
+-        use std::io::Write;
++    let appended = || -> std::io::Result<()> {
++        std::fs::create_dir_all(dir)?;
+         let mut file = std::fs::File::options()
+             .create(true)
+             .append(true)
+             .open(&path)?;
+-        file.write_all(line.as_bytes())?;
+-        file.sync_all()
+-    });
+-    if let Err(e) = appended {
+-        eprintln!("[durio] 无法写入宿主日志 {}：{e}", path.display());
+-    }
++        writeln!(file, "{record}")?;
++        file.sync_all()?;
++        std::fs::File::open(dir)?.sync_all()
++    };
++    appended().map_err(|error| format!("无法写入宿主日志 {}：{error}", path.display()))
+ }
+ 
+ impl Host {
+@@ -540,85 +545,6 @@
+     fn quit_targets(&self) -> Result<quit::Targets, String> {
+         let store = CoreStore::lock(self.workbench.store())?;
+         quit::targets(&store)
+-    }
+-
+-    #[cfg(test)]
+-    pub(crate) fn hold_shutdown_after_take_for_test(
+-        &self,
+-    ) -> (
+-        tokio::sync::oneshot::Receiver<()>,
+-        tokio::sync::oneshot::Sender<()>,
+-    ) {
+-        let (entered, observed) = tokio::sync::oneshot::channel();
+-        let (release, blocked) = tokio::sync::oneshot::channel();
+-        *crate::shared::unpoisoned(&self.shutdown_after_take) = Some((entered, blocked));
+-        (observed, release)
+-    }
+-
+-    /// 应用退出：收束 Gateway，关闭执行监督器的控制 socket。
+-    pub(crate) async fn shutdown(&self) -> ShutdownReport {
+-        let mut completed = self.shutdown_result.lock().await;
+-        if let ShutdownCompletion::Complete(report) = &*completed {
+-            return report.clone();
+-        }
+-        if matches!(*completed, ShutdownCompletion::Idle) {
+-            *completed = ShutdownCompletion::Waiting(self.start_shutdown());
+-        }
+-        let ShutdownCompletion::Waiting(task) = &mut *completed else {
+-            unreachable!("shutdown is started or complete")
+-        };
+-        // 借用 memo 中的 JoinHandle 等待；取消调用者只释放锁，不丢掉任务或其真实结果。
+-        let report = task.await.unwrap_or_else(|error| ShutdownReport {
+-            problems: vec![format!("宿主收束任务没有完成：{error}")],
+-            ..ShutdownReport::default()
+-        });
+-        *completed = ShutdownCompletion::Complete(report.clone());
+-        report
+-    }
+-
+-    /// 在首次等待前同步移交资源与任务；之后的等待者都读取同一批真实收束结果。
+-    fn start_shutdown(&self) -> tokio::task::JoinHandle<ShutdownReport> {
+-        let gateway = self.gateway.lock().ok().and_then(|mut g| g.take());
+-        let runs = self.runs.clone();
+-        let terminals = self.terminals.clone();
+-        let area = self.area.clone();
+-        #[cfg(test)]
+-        let seam = crate::shared::unpoisoned(&self.shutdown_after_take).take();
+-        tokio::spawn(async move {
+-            #[cfg(test)]
+-            if let Some((entered, release)) = seam {
+-                let _ = entered.send(());
+-                let _ = release.await;
+-            }
+-            Self::finish_shutdown(gateway, runs, terminals, area).await
+-        })
+-    }
+-
+-    async fn finish_shutdown(
+-        gateway: Option<Gateway>,
+-        runs: Arc<RunManager>,
+-        terminals: Arc<Terminals>,
+-        area: Arc<AppDataArea>,
+-    ) -> ShutdownReport {
+-        let mut report = ShutdownReport::default();
+-        if let Some(gateway) = gateway {
+-            report.gateway = gateway.shutdown().await;
+-        }
+-        report.problems.extend(report.gateway.problems());
+-        runs.close_supervisors();
+-        report.problems.extend(terminals.close().await);
+-        report.supervisors = runs.supervisor_completion().await;
+-        report.problems.extend(report.supervisors.problems());
+-        report.problems.extend(runs.relay_pump_problems().await);
+-        report.problems.extend(runs.wait_drive().await);
+-        report.problems.extend(runs.finish_background().await);
+-        report.problems.extend(runs.exit_record_problems());
+-        if report.problems.is_empty()
+-            && let Err(problem) = area.exit_cleanly()
+-        {
+-            report.problems.push(problem);
+-        }
+-        report
+     }
+ }
+ 

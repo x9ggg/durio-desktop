@@ -1,0 +1,2 @@
+Scan: 1 mutation sites in lifecycle.rs
+  lifecycle.rs:210 || -> &&  [defn/complete_final]

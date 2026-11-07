@@ -1,0 +1,65 @@
+{
+  "home/Library/Application Support/app.durio.t73q1/providers": {
+    "kind": 16384
+  },
+  "home/Library/Application Support/app.durio.t73q1/logs": {
+    "kind": 16384
+  },
+  "home/Library/Application Support/app.durio.t73q1/run": {
+    "kind": 16384
+  },
+  "home/Library/Application Support/app.durio.t73q1/core.db-shm": {
+    "bytes": 32768,
+    "sha256": "05b49aa547c74f89a793201e8b0a2838b6e8725b7beefa650a3af8995c175e40"
+  },
+  "home/Library/Application Support/app.durio.t73q1/core.db": {
+    "bytes": 4096,
+    "sha256": "edbee11a2e909b4413b8e2265b665c0f156aaba120e5c715a11d8fc30ba789d7"
+  },
+  "home/Library/Application Support/app.durio.t73q1/durio.lock": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "home/Library/Application Support/app.durio.t73q1/core.db-wal": {
+    "bytes": 539752,
+    "sha256": "ebd30586a97673627fd73ff06a6a625df1d6f8565c700172f17c7114921e88fe"
+  },
+  "home/Library/Application Support/app.durio.t73q1/exit.marker": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "home/Library/Application Support/app.durio.t73q1/providers/gateway-home": {
+    "kind": 16384
+  },
+  "home/Library/Application Support/app.durio.t73q1/logs/gateway.log": {
+    "bytes": 268,
+    "sha256": "da350c040d200749472f3453c79d62a71d8dca0cbee97ff2cfbd8cc0c174996b"
+  },
+  "home/Library/Application Support/app.durio.t73q1/logs/supervisor.log": {
+    "bytes": 210,
+    "sha256": "e8201e3f70358ba390e220ffe618b6f5c9fe3b57364e655ecc81e3a35c046559"
+  },
+  "home/Library/Application Support/app.durio.t73q1/logs/host.log": {
+    "bytes": 252,
+    "sha256": "584b457406a950bd69b8eeaf4e31bb19055e8d6d1defb51856c4d57b8f74cba8"
+  },
+  "home/Library/Caches/app.durio.t73q1/exec": {
+    "kind": 16384
+  },
+  "home/Library/Caches/app.durio.t73q1/exec/home": {
+    "kind": 16384
+  },
+  "home/Library/Caches/app.durio.t73q1/exec/tmp": {
+    "kind": 16384
+  },
+  "account-home/Library": {
+    "kind": 16384
+  },
+  "account-home/Library/Keychains": {
+    "kind": 16384
+  },
+  "workspace/exit-red.txt": {
+    "bytes": 17,
+    "sha256": "5d52d36932595aae4d984cfed15a425510e61285c71a242bfb04599d28ae099d"
+  }
+}

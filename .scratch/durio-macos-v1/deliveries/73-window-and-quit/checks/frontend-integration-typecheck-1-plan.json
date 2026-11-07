@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "node_modules/typescript/bin/tsc",
+    "-p",
+    "apps/desktop",
+    "--pretty",
+    "false"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src/index.ts",
+    "apps/desktop/tsconfig.json",
+    "apps/desktop/package.json",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 120000,
+  "environment": "Fixed Node26.13.0 direct compiler; no pnpm or install; frontend merged51/74 and73 only"
+}

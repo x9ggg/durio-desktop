@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::resources::task_joins::a_completed_run_does_not_allow_host_shutdown_to_skip_its_actual_drive_join",
+  "phase": "red",
+  "verdict": "TEST_FAILED",
+  "process": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "04a331b79aa5cd29cf4acfdedccd12d884f713ce7562d03044338c111361cedd",
+  "sourceFiles": 182,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

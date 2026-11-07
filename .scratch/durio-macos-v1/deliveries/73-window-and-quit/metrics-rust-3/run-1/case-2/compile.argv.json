@@ -1,0 +1,12 @@
+[
+  "cargo",
+  "test",
+  "--locked",
+  "--offline",
+  "-p",
+  "durio-desktop",
+  "--bin",
+  "durio-desktop",
+  "--no-run",
+  "--message-format=json"
+]

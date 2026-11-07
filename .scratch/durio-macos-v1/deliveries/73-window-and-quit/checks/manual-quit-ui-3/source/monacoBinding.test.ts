@@ -1,0 +1,229 @@
+import { strict as assert } from 'node:assert';
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import ts from 'typescript';
+import type { BufferDraft, OpenedFile, SaveAs, SaveFile } from '@durio/protocol';
+import { followEditor, type EditorState } from './editorView.ts';
+import { pickSelection } from './turnContextView.ts';
+import { made } from './fixtures/monaco.fixture.ts';
+
+// 只替换浏览器 Monaco 外部依赖，执行产品 Binding 的真实 follow/回调/snapshot/selection。
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === './monaco.ts' && context.parentURL?.endsWith('/monacoBinding.ts')) {
+      return { url: new URL('./fixtures/monaco.fixture.ts', import.meta.url).href, shortCircuit: true };
+    }
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    const loaded = next(url, context);
+    if (!url.endsWith('/monacoBinding.ts')) return loaded;
+    return {
+      ...loaded,
+      format: 'module',
+      source: ts.transpileModule(String(loaded.source), {
+        fileName: url,
+        compilerOptions: {
+          target: ts.ScriptTarget.ESNext,
+          module: ts.ModuleKind.ESNext,
+          inlineSourceMap: true,
+          inlineSources: true,
+        },
+      }).outputText,
+    };
+  },
+});
+const { MonacoBinding } = await import('./monacoBinding.ts');
+
+const file = (text: string): OpenedFile => ({
+  path: '/shared/a.ts',
+  target: '/shared/a.ts',
+  inWorkspace: 'a.ts',
+  version: { sha256: text, size: text.length },
+  content: { kind: 'text', text, eol: 'lf', encoding: 'utf8', mixedEol: false, readOnly: null },
+});
+
+async function bound() {
+  let state: EditorState = { tabs: [], opening: false };
+  let opened = file('OLD_MODEL_TEXT\n');
+  const saves: SaveFile[] = [];
+  const puts: BufferDraft[] = [];
+  const saveAs: SaveAs[] = [];
+  const editor = followEditor(
+    {
+      open: async () => ({ outcome: 'opened', file: opened }),
+      save: async (request) => {
+        saves.push(request);
+        return { outcome: 'saved', version: opened.version };
+      },
+      saveAs: async (request) => {
+        saveAs.push(request);
+        return { outcome: 'outsideWorkspace', path: '/outside' };
+      },
+      check: async () => [],
+      putDraft: async (draft) => {
+        puts.push(draft);
+      },
+      dropDraft: async () => {},
+      recover: async () => [],
+      recordDecision: async () => 'd1',
+      answerGate: async () => {},
+    },
+    (next) => {
+      state = next;
+    },
+  );
+  const binding = new MonacoBinding(editor);
+  // font.ts 的浏览器边界；本测试不声称真实 DOM/WebView 行为。
+  Reflect.set(globalThis, 'document', { documentElement: {} });
+  Reflect.set(globalThis, 'getComputedStyle', () => ({ getPropertyValue: () => 'monospace' }));
+  const unmount = binding.mount({} as HTMLElement, () => {});
+  await editor.attach('w1');
+  await editor.open('/shared/a.ts');
+  binding.follow(state);
+  const old = made.at(-1)!;
+  const reopen = async () => {
+    editor.close('/shared/a.ts');
+    opened = file('FRESH_OPEN_TEXT\n');
+    await editor.open('/shared/a.ts');
+  };
+  const now = () => state;
+  return { editor, binding, old, reopen, now, saves, saveAs, puts, unmount };
+}
+
+test('a delayed old model edit cannot initialize or dirty the same-path reopened buffer', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const b = await bound();
+  t.after(b.unmount);
+  await b.reopen();
+  b.old.edit('LATE_OLD_EDIT\r\n', 9);
+  assert.equal(b.now().tabs[0]!.current, undefined, 'an old model must not report edits for the reopened buffer');
+});
+
+test('a snapshot taken before model synchronization cannot save old bytes through the reopened tab', async (t) => {
+  const b = await bound();
+  t.after(b.unmount);
+  await b.reopen();
+  await b.editor.save('/shared/a.ts', b.binding.snapshot('/shared/a.ts'));
+  assert.equal(b.saves.length, 0, 'the old model snapshot must not be sent using the fresh file base');
+  b.binding.follow(b.now());
+  await b.editor.save('/shared/a.ts', b.binding.snapshot('/shared/a.ts'));
+  assert.equal(b.saves.at(-1)?.text, 'FRESH_OPEN_TEXT\n');
+  assert.equal(b.old.disposed, true);
+});
+
+test('an old displayed model selection cannot be attached with the reopened file version', async (t) => {
+  const b = await bound();
+  t.after(b.unmount);
+  await b.reopen();
+  const picked = pickSelection(b.now(), b.binding.selection());
+  assert.equal(picked.attachment, undefined, 'the old model text must not become a fresh-version selection');
+  b.binding.follow(b.now());
+  assert.equal(pickSelection(b.now(), b.binding.selection()).attachment?.kind, 'selection');
+});
+
+test('an old model snapshot cannot discard a new dirty buffer through the close dialog', async (t) => {
+  const b = await bound();
+  t.after(b.unmount);
+  await b.reopen();
+  const tab = b.now().tabs[0]!;
+  b.editor.loaded(tab.key, tab.generation, { revision: 1, eol: 'lf' });
+  b.editor.edited(tab.key, tab.generation, { revision: 2, eol: 'lf' });
+  b.editor.close(tab.key);
+  await b.editor.resolveClose('discard', b.binding.snapshot(tab.key));
+  assert.equal(b.now().tabs.length, 1, 'an old snapshot cannot authorize discarding the reopened buffer');
+  b.binding.follow(b.now());
+  made.at(-1)!.edit('FRESH_EDITED\n', 2);
+  await b.editor.resolveClose('discard', b.binding.snapshot(tab.key));
+  assert.equal(b.now().tabs.length, 0, 'a snapshot from the current model can authorize the choice');
+});
+
+test('model replacement cancels the old draft timer and ignores edits from the disposed model', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const b = await bound();
+  t.after(b.unmount);
+  b.old.edit('OLD_MODEL_TEXT\n', 1);
+  await b.reopen();
+  b.binding.follow(b.now());
+  b.old.edit('DISPOSED_MODEL_EDIT\n', 9);
+  t.mock.timers.tick(401);
+  assert.equal(b.puts.length, 0, 'the old timer and disposed-model callback must not persist a replacement');
+  const current = made.at(-1)!;
+  current.edit('fresh edited\r\n');
+  b.binding.switchEol('/shared/a.ts', 'crlf');
+  b.old.edit('LATE_DISPOSED_EDIT\n', 10);
+  t.mock.timers.tick(401);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    b.puts.map(({ text, eol, workspaceId }) => ({ text, eol, workspaceId })),
+    [{ text: 'fresh edited\r\n', eol: 'crlf', workspaceId: 'w1' }],
+    'the replacement model still persists its actual text and line ending to its owner',
+  );
+  b.editor.close('/shared/a.ts');
+  await b.editor.resolveClose('discard', b.binding.snapshot('/shared/a.ts'));
+  b.binding.follow(b.now());
+  assert.doesNotThrow(() => b.old.edit('CLOSED_MODEL_EDIT\n', 11));
+  assert.equal(b.binding.selection(), undefined);
+});
+
+test('an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer', async (t) => {
+  const b = await bound();
+  t.after(b.unmount);
+  await b.reopen();
+  const tab = b.now().tabs[0]!;
+  b.editor.loaded(tab.key, tab.generation, { revision: 1, eol: 'lf' });
+  b.editor.edited(tab.key, tab.generation, { revision: 2, eol: 'lf' });
+  const obsolete = b.binding.snapshot(tab.key);
+  await b.editor.persist(tab.key, obsolete);
+  await b.editor.recreate(tab.key, obsolete);
+  b.editor.startSaveAs(tab.key);
+  await b.editor.saveAs('copy.ts', obsolete);
+  assert.equal(b.puts.length, 0, 'an obsolete snapshot cannot replace the new buffer recovery draft');
+  assert.equal(b.saveAs.length, 0, 'an obsolete snapshot cannot create a file using the new buffer identity');
+});
+
+test('a tree move cannot carry text from an obsolete model into the fresh buffer', async (t) => {
+  const b = await bound();
+  t.after(b.unmount);
+  await b.reopen();
+  const tab = b.now().tabs[0]!;
+  b.editor.loaded(tab.key, tab.generation, { revision: 1, eol: 'lf' });
+  b.editor.edited(tab.key, tab.generation, { revision: 2, eol: 'lf' });
+  await b.editor.moved({ from: tab.key, to: '/shared/b.ts', fromPath: 'a.ts', toPath: 'b.ts' }, (key) =>
+    b.binding.snapshot(key),
+  );
+  assert.deepEqual(
+    b.now().tabs.map((tab) => tab.key),
+    ['/shared/a.ts'],
+    'a rename must keep the fresh buffer when its model snapshot is obsolete',
+  );
+  assert.equal(b.puts.length, 0);
+});
+
+test('quit decisions and the final barrier reject snapshots from a replaced Monaco model', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const b = await bound();
+  t.after(b.unmount);
+  await b.reopen();
+  const tab = b.now().tabs[0]!;
+  b.editor.loaded(tab.key, tab.generation, { revision: 1, eol: 'lf' });
+  b.editor.edited(tab.key, tab.generation, { revision: 2, eol: 'lf' });
+  b.old.edit('LATE_OLD_TEXT\n', 2);
+  const stale = b.binding.snapshot(tab.key);
+  b.editor.beginQuit('quit-current-model');
+  assert.equal(
+    await b.editor.chooseQuit('quit-current-model', tab.key, 'discard', stale),
+    false,
+    'an obsolete Monaco model must not authorize discarding the current buffer during quit',
+  );
+  b.binding.follow(b.now());
+  made.at(-1)!.edit('FRESH_EDITED\n', 2);
+  assert.equal(await b.editor.chooseQuit('quit-current-model', tab.key, 'discard', b.binding.snapshot(tab.key)), true);
+  assert.equal(
+    await b.editor.prepareQuit('quit-current-model', () => stale),
+    false,
+    'the final quit barrier must validate the actual model identity even when revision and EOL match',
+  );
+  assert.equal(await b.binding.protectQuit('quit-current-model'), true);
+  assert.equal(b.now().tabs.length, 1, 'a discard decision leaves the same real buffer available until host exit');
+});

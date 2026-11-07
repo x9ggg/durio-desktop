@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-6/run-1/case-1/evidence/receipt.json",
+    "sha256": "93c4303b01b9eb03b5a3afb2fdd9e48be90e38795b5991539dfa0430f43698eb"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/metrics-ui-6/run-1/case-2/evidence/receipt.json",
+    "sha256": "e1617df02dfc781315b903f83cdbb4d3baa541f7759a8e0072b372ca3bbc2a36"
+  },
+  "actualChanges": [
+    "src/quitController.ts"
+  ],
+  "failureContains": [
+    "a failed response cannot reopen Monaco while the actual Host still owns irreversible commit"
+  ],
+  "killedBy": [
+    "a rejected final command keeps the actual Monaco barrier while the Host remains committing"
+  ]
+}

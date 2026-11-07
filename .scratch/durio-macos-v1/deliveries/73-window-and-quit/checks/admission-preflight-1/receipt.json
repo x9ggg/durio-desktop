@@ -1,0 +1,28 @@
+{
+  "at": "2026-11-06T19:12:35.693211+00:00",
+  "baseHead": "a8b290b397b18782eeb06a55cb54f95dcaab6395",
+  "rustOrOwnedTargetExecutors": [],
+  "lsofExit": 1,
+  "targetHandles": "",
+  "lsofStderr": "",
+  "frozenSourceFiles": 168,
+  "sourceMismatches": [],
+  "platformDiffExit": 0,
+  "knownNativePlatformLiteralFound": [],
+  "dependencyCodeFiles": 20067,
+  "dependencyLinkCount": 605,
+  "codeBindingSha256": "2498efcda67db39a1c924b131d0b4e2bb8e402215a7e826b2a696ec802bf7977",
+  "dynamicMetadataSeparate": {
+    "node_modules/.modules.yaml": {
+      "sha256": "e3c259e6b64dbafe6eda80be11109f490b3238924bc9311aa52942cdcdb35438",
+      "bytes": 20053
+    },
+    "node_modules/.pnpm-workspace-state-v1.json": {
+      "sha256": "2c5f0cccdd7341d2bc4425092b190625cb2c99dfe0c05fb0d9e39a34062c6544",
+      "bytes": 2383
+    }
+  },
+  "fixedNodeSha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+  "disk": "Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s1   460Gi   430Gi   5.4Gi    99%     27M   56M   32%   /System/Volumes/Data\n",
+  "qualification": "read-only preflight; local package candidates bound, no claim all selected variants current before exact compilation; no clean/clone/build/App/real defaults"
+}

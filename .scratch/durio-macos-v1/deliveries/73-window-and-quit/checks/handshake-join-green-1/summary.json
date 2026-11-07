@@ -1,0 +1,14 @@
+{
+  "test": "run_manager::tests::recovery::quit::resources::handshake_join::final_host_shutdown_joins_an_actual_open_supervisor_handshake_before_clearing_its_marker",
+  "phase": "green",
+  "verdict": "PASS",
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "workerSha256": "44522c8f6053293679e203db1b194b7da31192c33f876ce082a1bd93f122e9b6",
+  "sourceFiles": 187,
+  "qualification": "verdict preserved; implementer must read actual diagnostics and normal resource assertions before classifying business RED/GREEN; no full/native"
+}

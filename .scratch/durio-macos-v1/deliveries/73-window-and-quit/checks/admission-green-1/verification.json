@@ -1,0 +1,205 @@
+{
+  "receiptsVerified": 13,
+  "rawHashesVerified": 39,
+  "runs": [
+    {
+      "run": "list-1",
+      "receiptSha256": "03434d5516d8fe9a599c79ed70204000ab89346ec94c6c11474c49ddceba018e",
+      "raw": {
+        "plan.json": "beb444839119f0c9f97a8ec96e16e2ed1c5e9f13295a52dfb243cafd453149b8",
+        "stdout.txt": "261f74b237608cc469aeff7e669824257e85e831a43b2d668e38bb160c4e93b3",
+        "stderr.txt": "1cf19442ae0cbd511cd14160a17857850ae703f22b4d4c5b7bf38cfd53483dc6"
+      },
+      "expectedTests": null,
+      "tests": {}
+    },
+    {
+      "run": "01-model-cancel-epoch",
+      "receiptSha256": "b7e9dd7f06a1ce8493cb1867a67b8fe417e4e894abd2acf2345fcd452b4e8715",
+      "raw": {
+        "plan.json": "5bf8b3adc186f6205d44e4d881ea17db08388ed945acdd46f0448bb76cffc08d",
+        "stdout.txt": "6fe3e7fb956aae9aac9a471cf39f98dbe3f4d74a8a2b09a8e9b822e26b908c41",
+        "stderr.txt": "6455f1908090acb626c366e70c7ad7f66401449cd281416a9856fa96f47df4f2"
+      },
+      "expectedTests": [
+        "run_manager::tests::quit::canceling_quit_does_not_revive_an_old_model_request_waiting_for_the_final_decision"
+      ],
+      "tests": {
+        "run_manager::tests::quit::canceling_quit_does_not_revive_an_old_model_request_waiting_for_the_final_decision": "passed"
+      }
+    },
+    {
+      "run": "02-host-all-workspaces",
+      "receiptSha256": "4b1bdc8cd1ce27efacbe49b0338e0c65a34689ada822f85b344f57b2f1fa673d",
+      "raw": {
+        "plan.json": "a5018e594c90b2b42f72446dc38a0392fcfa9df18b73a2bd815b2399dc7fa751",
+        "stdout.txt": "5dde0b0524f44e5369e22b3f10d0ff27ee5d71aa051e68a94b180bce827f8d20",
+        "stderr.txt": "6455f1908090acb626c366e70c7ad7f66401449cd281416a9856fa96f47df4f2"
+      },
+      "expectedTests": [
+        "run_manager::tests::recovery::quit::a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_not_stop_them"
+      ],
+      "tests": {
+        "run_manager::tests::recovery::quit::a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_not_stop_them": "passed"
+      }
+    },
+    {
+      "run": "03-run-admission",
+      "receiptSha256": "166c160400893e3958bbe597c916ccc511b23d8ae58e3ff1cacfe3f0bafd9de1",
+      "raw": {
+        "plan.json": "482e5bbcb5fd4516f8a1915e6ba88f7898a1bee2a86ea19410e299be7295ae09",
+        "stdout.txt": "6ec60980c1cfb3865e170f604843e412b46ab6189583ff498268e6e8df40f095",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      },
+      "expectedTests": [
+        "run_manager::tests::quit::confirmed_quit_refuses_a_new_run_before_it_is_recorded_or_sent_and_cancel_allows_only_a_new_request"
+      ],
+      "tests": {
+        "run_manager::tests::quit::confirmed_quit_refuses_a_new_run_before_it_is_recorded_or_sent_and_cancel_allows_only_a_new_request": "passed"
+      }
+    },
+    {
+      "run": "04-tool-dispatch",
+      "receiptSha256": "08fe12b836a1b60a0e3394c9a275e4111892a55df51e1a88dde3b97db0f9e7d8",
+      "raw": {
+        "plan.json": "dcfc5f73945b4c1f45941d5c9a94703e529f005ae6e9b7f0ad788a7f06898e24",
+        "stdout.txt": "f9df4cbaf99ec083e18a103508f078e4ef1beddc3f857f2d4df5f9653817e68c",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      },
+      "expectedTests": [
+        "run_manager::tests::quit::confirmed_quit_blocks_a_tool_at_the_real_final_dispatch_after_handshake"
+      ],
+      "tests": {
+        "run_manager::tests::quit::confirmed_quit_blocks_a_tool_at_the_real_final_dispatch_after_handshake": "passed"
+      }
+    },
+    {
+      "run": "05-model-send",
+      "receiptSha256": "db7f28c516eb55a15739d312909e871bbe337197ea7b060d1c7305da51172a09",
+      "raw": {
+        "plan.json": "c0ce5d75e2a8f8aa84cd069760cf3f28a35310ccacd617d5a0d5b513987c4428",
+        "stdout.txt": "8b7c4568b5ac10c7a8f09d90921b2196c143a6e3bc2f39bb5253b6d622213931",
+        "stderr.txt": "6455f1908090acb626c366e70c7ad7f66401449cd281416a9856fa96f47df4f2"
+      },
+      "expectedTests": [
+        "run_manager::tests::quit::quit_before_the_relay_final_decision_sends_nothing"
+      ],
+      "tests": {
+        "run_manager::tests::quit::quit_before_the_relay_final_decision_sends_nothing": "passed"
+      }
+    },
+    {
+      "run": "06-job-admission",
+      "receiptSha256": "7603d0e994fd3cff98e9acf6bf3ea8c12c6c8247b30223319e5705b632c395c7",
+      "raw": {
+        "plan.json": "6fef4f76efb626838d3d8168546d577863d74e346e94aa2d6f7aa3fc49e109c8",
+        "stdout.txt": "a69367860f8938fb3a77329be4e6f9d3765ecef6c78a4d015fedb9d7a684e574",
+        "stderr.txt": "2d22218bf3e0b49e437578868b017b30f58b26b45e5f2f7899602442ac794afb"
+      },
+      "expectedTests": [
+        "run_manager::tests::quit::confirmed_quit_cannot_turn_a_running_service_into_a_new_background_job"
+      ],
+      "tests": {
+        "run_manager::tests::quit::confirmed_quit_cannot_turn_a_running_service_into_a_new_background_job": "passed"
+      }
+    },
+    {
+      "run": "07-supervisor-handshake",
+      "receiptSha256": "344134552ed3ce68f5a43391e9f0b825f4bd6bcccd39686542a221949631ad9c",
+      "raw": {
+        "plan.json": "327792249f2fe40020b7b9d9e02ef75d7601adc0ade45d733522dd88c7cf54cf",
+        "stdout.txt": "8dda7aa3563b97e23e49089bf2687da000096a7d126087107e390909f869ee69",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      },
+      "expectedTests": [
+        "supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection"
+      ],
+      "tests": {
+        "supervisor::tests::quit::a_failed_handshake_retains_the_actual_child_collection": "passed"
+      }
+    },
+    {
+      "run": "08-supervisor-canceled-handshake",
+      "receiptSha256": "96b1235b597643d320c7d8f68c0e78aed270ecaa93bfb8dd0682b8683328e91a",
+      "raw": {
+        "plan.json": "00c26f694453325df4751ebfe28d84cecb818f334934bb72dad0469e29db3da4",
+        "stdout.txt": "3a60a17e1305e79142210582d65d3ba3c324e98574485689190f52f5fe36bee1",
+        "stderr.txt": "917eea6624576613d4e0ff1a4562e893a9f20f87bfd559c77694b654ceef991c"
+      },
+      "expectedTests": [
+        "supervisor::tests::quit::canceling_a_handshake_wait_keeps_child_ownership_until_its_real_collection"
+      ],
+      "tests": {
+        "supervisor::tests::quit::canceling_a_handshake_wait_keeps_child_ownership_until_its_real_collection": "passed"
+      }
+    },
+    {
+      "run": "09-tool-dispatch-before-control",
+      "receiptSha256": "f218ebec40be235048b404e2d97a82ac73d6dd8b634e930634690de7381d2535",
+      "raw": {
+        "plan.json": "cc4509f0bee2f852c5553660f8d4bc8e449a246e4489ca9e56e91f967ab4fe92",
+        "stdout.txt": "656b86146a74d6ff1679f0ada22fa52309f32fff3ef1622c2efacf7c0839400e",
+        "stderr.txt": "917eea6624576613d4e0ff1a4562e893a9f20f87bfd559c77694b654ceef991c"
+      },
+      "expectedTests": [
+        "run_manager::tests::quit::a_command_dispatched_before_quit_keeps_its_actual_exit_and_output"
+      ],
+      "tests": {
+        "run_manager::tests::quit::a_command_dispatched_before_quit_keeps_its_actual_exit_and_output": "passed"
+      }
+    },
+    {
+      "run": "10-model-send-before-control",
+      "receiptSha256": "21e01f4397329f77e8039a5c6be28b03ac1922d9aeead61e265b8ac2fc0422c7",
+      "raw": {
+        "plan.json": "3288e442e241009228391172cfd81fffa964fc2dd3c42b714183ee83dd895cfd",
+        "stdout.txt": "7486b552d5a2405d54d12200d992c7b42706482875acecf5304d0d4eb51d1bc3",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      },
+      "expectedTests": [
+        "run_manager::tests::quit::a_model_send_decided_before_quit_retains_its_real_record"
+      ],
+      "tests": {
+        "run_manager::tests::quit::a_model_send_decided_before_quit_retains_its_real_record": "passed"
+      }
+    },
+    {
+      "run": "11-terminal-admission",
+      "receiptSha256": "899b5c92170c882c209b35176caf0ceb9e6ec0519ec9465c3d6f5e77a444e666",
+      "raw": {
+        "plan.json": "58865f2f7d4c14352cf4001e148ad3940502980e109d1fb66ee76fb1b2cc61bf",
+        "stdout.txt": "9e8891a19bf33f29f6c92d297982fcadc0a234aafc144e5c0174ae7450c96764",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      },
+      "expectedTests": [
+        "terminal::tests::quit::a_terminal_start_waiting_for_handshake_cannot_cross_quit_confirmation"
+      ],
+      "tests": {
+        "terminal::tests::quit::a_terminal_start_waiting_for_handshake_cannot_cross_quit_confirmation": "passed"
+      }
+    },
+    {
+      "run": "12-terminal-cancel-epoch",
+      "receiptSha256": "aa0796f6d01ad4d3d93abb27cbc148f9ff315462eef9e675e83d9ae771e23d67",
+      "raw": {
+        "plan.json": "bd57271bafd258811c97e342706d0126050acf36868e357b8fcb0e38f7371cd2",
+        "stdout.txt": "2d3ef6574f8cb9f27de32ad5b732265cd075b5643d4db410e0a6159df8dc3f6a",
+        "stderr.txt": "2d22218bf3e0b49e437578868b017b30f58b26b45e5f2f7899602442ac794afb"
+      },
+      "expectedTests": [
+        "terminal::tests::quit::canceling_quit_does_not_resurrect_a_terminal_start_from_the_old_admission"
+      ],
+      "tests": {
+        "terminal::tests::quit::canceling_quit_does_not_resurrect_a_terminal_start_from_the_old_admission": "passed"
+      }
+    }
+  ],
+  "dependencyCodeFiles": 20067,
+  "dependencyLinks": 605,
+  "dependencyChanges": [],
+  "linkChanges": [],
+  "runnerSha256": "776f7564883c560b5ec1cc14df2992bf1b02eff67526401a755f6f7377ea9223",
+  "controlOrderQualification": "first outer preflight failed disk3.681GiB; fingerprint backups/invalidation continued due missing outer exit short-circuit; retained original FAIL. Actual runner checks >=4GiB before every cargo; fresh guard passed before first list after61 sparse, numeric guard values were not separately recorded. Root acknowledged actual sequence; no product rerun for this process issue.",
+  "release": "checks/rust-release-20261107-6.json",
+  "fullNative": false
+}

@@ -1,0 +1,29 @@
+--- first-invalid/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
++++ fixture-fixed/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
+@@ -534,7 +534,7 @@
+         .unwrap();
+         let port = crate::test_support::free_port();
+         let run = self.start(&format!("durio-fake:kept-dev-server durio-port={port}"));
+-        let waiting = fx
++        let waiting = self
+             .detail_when(&run.id, |detail| {
+                 detail
+                     .approvals
+@@ -547,7 +547,7 @@
+             .iter()
+             .find(|approval| matches!(approval.state, ApprovalState::Pending))
+             .unwrap();
+-        let allowed = fx
++        let allowed = self
+             .host
+             .runs
+             .answer_approval(
+@@ -570,7 +570,7 @@
+                     })
+             });
+             if let Some(record) = found {
+-                if let Ok(view) = fx
++                if let Ok(view) = self
+                     .host
+                     .terminals
+                     .run_instance(&record.view.instance.instance_id, &run.id)

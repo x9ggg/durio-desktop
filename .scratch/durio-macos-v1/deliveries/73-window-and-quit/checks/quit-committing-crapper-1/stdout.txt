@@ -1,0 +1,31 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+act                            quitController.QuitController          9 100.0%      9.0
+PendingNote                    QuitPanel                              2   0.0%      6.0
+QuitDialog                     QuitPanel                              2   0.0%      6.0
+QuitFiles                      QuitPanel                              2   0.0%      6.0
+QuitPanel                      QuitPanel                              2   0.0%      6.0
+bufferChoiceText               QuitPanel                              2   0.0%      6.0
+bufferProblem                  QuitPanel                              2   0.0%      6.0
+setDialogShown                 QuitPanel                              2   0.0%      6.0
+synchronizeDialog              QuitPanel                              2   0.0%      6.0
+show                           quitController.QuitController          6 100.0%      6.0
+confirmProtected               quitController.QuitController          4  83.3%      4.1
+finishReady                    quitController.QuitController          4 100.0%      4.0
+force                          quitController.QuitController          4 100.0%      4.0
+choose                         quitController.QuitController          3  66.7%      3.3
+protect                        quitController.QuitController          3  66.7%      3.3
+cancel                         quitController.QuitController          3 100.0%      3.0
+QuitActions                    QuitPanel                              1   0.0%      2.0
+QuitBuffer                     QuitPanel                              1   0.0%      2.0
+confirm                        quitController.QuitController          2 100.0%      2.0
+canCancelQuit                  quitController                         1 100.0%      1.0
+followQuit                     quitController                         1 100.0%      1.0
+idleQuitState                  quitController                         1 100.0%      1.0
+constructor                    quitController.QuitController          1 100.0%      1.0
+publish                        quitController.QuitController          1 100.0%      1.0
+refresh                        quitController.QuitController          1 100.0%      1.0

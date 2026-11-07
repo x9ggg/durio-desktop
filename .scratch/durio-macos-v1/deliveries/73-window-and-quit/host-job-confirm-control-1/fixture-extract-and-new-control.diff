@@ -1,0 +1,326 @@
+--- passed173/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
++++ new-regression/apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources.rs
+@@ -398,95 +398,17 @@
+ #[tokio::test]
+ async fn a_quit_review_lists_the_actual_retained_job_after_its_source_run_ends_and_cancel_preserves_the_service()
+  {
+-    use durio_protocol::app::{ApprovalAnswer, ApprovalDecision, ApprovalState};
+-    use durio_protocol::terminal::{InstanceOwner, ServiceState, TerminalState};
++    use durio_protocol::app::ApprovalAnswer;
++    use durio_protocol::terminal::TerminalState;
+     let mut fx = ResourcesFx::new().await;
+-    // The actual existing serve.pl protocol; bound its lifetime without changing fake events.
+-    std::fs::write(
+-        fx.workspace.join("serve.pl"),
+-        format!(
+-            "$SIG{{ALRM}} = sub {{ exit 91 }}; alarm 20;\n{}",
+-            crate::test_support::SERVE_PL
+-        ),
+-    )
+-    .unwrap();
+-    let port = crate::test_support::free_port();
+-    let run = fx.start(&format!("durio-fake:kept-dev-server durio-port={port}"));
+-    let waiting = fx
+-        .detail_when(&run.id, |detail| {
+-            detail
+-                .approvals
+-                .iter()
+-                .any(|approval| matches!(approval.state, ApprovalState::Pending))
+-        })
+-        .await;
+-    let approval = waiting
+-        .approvals
+-        .iter()
+-        .find(|approval| matches!(approval.state, ApprovalState::Pending))
+-        .unwrap();
+-    let allowed = fx
+-        .host
+-        .runs
+-        .answer_approval(
+-            &approval.id,
+-            &ApprovalDecision::Approve {
+-                save_as_rule: false,
+-            },
+-        )
+-        .unwrap();
+-    let mut ready = None;
+-    for _ in 0..600 {
+-        let records = CoreStore::lock(fx.host.workbench.store())
+-            .unwrap()
+-            .terminals(&fx.workspace_id)
+-            .unwrap();
+-        let found = records.iter().find(|record| {
+-            record.view.instance.owner
+-                == (InstanceOwner::Run {
+-                    run_id: run.id.clone(),
+-                })
+-        });
+-        if let Some(record) = found {
+-            if let Ok(view) = fx
+-                .host
+-                .terminals
+-                .run_instance(&record.view.instance.instance_id, &run.id)
+-            {
+-                if matches!(
+-                    view.service.as_ref().map(|service| &service.state),
+-                    Some(ServiceState::Ready { .. })
+-                ) {
+-                    ready = Some(view);
+-                    break;
+-                }
+-            }
+-        }
+-        tokio::time::sleep(Duration::from_millis(10)).await;
+-    }
+-    let service =
+-        ready.expect("actual bounded synthetic service becomes ready after real approval");
+-    let instance = service.instance.instance_id.clone();
+-    fx.owned.push(identity(
+-        fx.host
+-            .terminals
+-            .supervisor_pid_for_test(&instance)
+-            .unwrap(),
+-    ));
+-    fx.owned.push(terminal_identity(&fx.host, &instance).await);
+-    let retained = fx.host.runs.keep_service(&instance).unwrap();
+-    let InstanceOwner::Job { job_id, .. } = retained.instance.owner else {
+-        panic!("actual user keep produces a Job owner");
+-    };
+-    let mut released = 0;
+-    for _ in 0..400 {
+-        released += fx.upstream.release().await;
+-        if released > 0 {
+-            break;
+-        }
+-        tokio::time::sleep(Duration::from_millis(10)).await;
+-    }
+-    let source_ended = fx.finished(&run.id).await;
++    let KeptService {
++        port,
++        instance,
++        job_id,
++        allowed,
++        released,
++        source_ended,
++    } = fx.kept_service().await;
+     let second = tempfile::tempdir().unwrap();
+     fx.host
+         .workbench
+@@ -581,8 +503,216 @@
+             .resources
+             .iter()
+             .any(|resource| resource.kind == QuitResourceKind::Run
+-                && resource.id == run.id
++                && resource.id == source_ended.run.id
+                 && resource.state != QuitResourceState::Ended),
+         "an ended source Run cannot be presented as current live work: {reviewed:?}"
+     );
+ }
++
++struct KeptService {
++    port: u16,
++    instance: String,
++    job_id: String,
++    allowed: durio_protocol::app::ApprovalAnswer,
++    released: u64,
++    source_ended: RunDetail,
++}
++
++impl ResourcesFx {
++    /// Same real grant/keep/held response source for review/cancel and confirmed Job shutdown.
++    async fn kept_service(&mut self) -> KeptService {
++        use durio_protocol::app::{ApprovalDecision, ApprovalState};
++        use durio_protocol::terminal::{InstanceOwner, ServiceState};
++        // The actual existing serve.pl protocol; bound its lifetime without changing fake events.
++        std::fs::write(
++            self.workspace.join("serve.pl"),
++            format!(
++                "$SIG{{ALRM}} = sub {{ exit 91 }}; alarm 20;\n{}",
++                crate::test_support::SERVE_PL
++            ),
++        )
++        .unwrap();
++        let port = crate::test_support::free_port();
++        let run = self.start(&format!("durio-fake:kept-dev-server durio-port={port}"));
++        let waiting = fx
++            .detail_when(&run.id, |detail| {
++                detail
++                    .approvals
++                    .iter()
++                    .any(|approval| matches!(approval.state, ApprovalState::Pending))
++            })
++            .await;
++        let approval = waiting
++            .approvals
++            .iter()
++            .find(|approval| matches!(approval.state, ApprovalState::Pending))
++            .unwrap();
++        let allowed = fx
++            .host
++            .runs
++            .answer_approval(
++                &approval.id,
++                &ApprovalDecision::Approve {
++                    save_as_rule: false,
++                },
++            )
++            .unwrap();
++        let mut ready = None;
++        for _ in 0..600 {
++            let records = CoreStore::lock(self.host.workbench.store())
++                .unwrap()
++                .terminals(&self.workspace_id)
++                .unwrap();
++            let found = records.iter().find(|record| {
++                record.view.instance.owner
++                    == (InstanceOwner::Run {
++                        run_id: run.id.clone(),
++                    })
++            });
++            if let Some(record) = found {
++                if let Ok(view) = fx
++                    .host
++                    .terminals
++                    .run_instance(&record.view.instance.instance_id, &run.id)
++                {
++                    if matches!(
++                        view.service.as_ref().map(|service| &service.state),
++                        Some(ServiceState::Ready { .. })
++                    ) {
++                        ready = Some(view);
++                        break;
++                    }
++                }
++            }
++            tokio::time::sleep(Duration::from_millis(10)).await;
++        }
++        let service =
++            ready.expect("actual bounded synthetic service becomes ready after real approval");
++        let instance = service.instance.instance_id.clone();
++        self.owned.push(identity(
++            self.host
++                .terminals
++                .supervisor_pid_for_test(&instance)
++                .unwrap(),
++        ));
++        self.owned
++            .push(terminal_identity(&self.host, &instance).await);
++        let retained = self.host.runs.keep_service(&instance).unwrap();
++        let InstanceOwner::Job { job_id, .. } = retained.instance.owner else {
++            panic!("actual user keep produces a Job owner");
++        };
++        let mut released = 0;
++        for _ in 0..400 {
++            released += self.upstream.release().await;
++            if released > 0 {
++                break;
++            }
++            tokio::time::sleep(Duration::from_millis(10)).await;
++        }
++        let source_ended = self.finished(&run.id).await;
++        KeptService {
++            port,
++            instance,
++            job_id,
++            allowed,
++            released,
++            source_ended,
++        }
++    }
++}
++
++#[tokio::test]
++async fn confirming_quit_stops_the_actual_retained_job_by_its_captured_instance_before_ready() {
++    use durio_protocol::app::ApprovalAnswer;
++    use durio_protocol::lifecycle::QuitPhase;
++    use durio_protocol::terminal::{InstanceOwner, TerminalState};
++    let mut fx = ResourcesFx::new().await;
++    let KeptService {
++        port,
++        instance,
++        job_id,
++        allowed,
++        released,
++        source_ended,
++    } = fx.kept_service().await;
++    let before = recorded_instance(&fx.host, &instance);
++    let gateway = fx.owned[1];
++    let review = fx.host.request_quit().unwrap();
++    let confirmed = fx.host.confirm_quit(review.id.as_deref().unwrap()).await;
++    let at_reply = recorded_instance(&fx.host, &instance);
++    let source_after = fx
++        .host
++        .runs
++        .run_detail(&source_ended.run.id)
++        .unwrap()
++        .unwrap();
++    let control_alive = fx.host.gateway.lock().unwrap().is_some()
++        && durio_platform::current()
++            .running_process(gateway.pid)
++            .unwrap()
++            .is_some_and(|now| now.identity == gateway);
++    let marker_kept = !std::fs::read(fx._data.path().join("exit.marker"))
++        .unwrap()
++        .is_empty();
++    // If confirmation was broken, still let this finite owned fixture exit normally before assertions.
++    std::fs::write(fx.workspace.join("stop-serving"), "normal cleanup fallback").unwrap();
++    let client = reqwest::Client::builder()
++        .timeout(Duration::from_secs(2))
++        .build()
++        .unwrap();
++    let _ = client.get(format!("http://127.0.0.1:{port}/")).send().await;
++    let ended = terminal_ended(&fx.host, &instance).await;
++    fx.shutdown().await;
++
++    assert!(
++        matches!(allowed, ApprovalAnswer::Applied { .. }) && released > 0,
++        "actual user grant/keep/source response completed"
++    );
++    assert!(
++        !matches!(
++            ended.state,
++            TerminalState::Exited {
++                exit: Some(durio_protocol::supervisor::ExecExit::Code { code: 91 })
++            }
++        ),
++        "the finite fixture expiry91 is INVALID, not a successful requested Job stop: {ended:?}"
++    );
++    assert!(
++        matches!(before.owner, InstanceOwner::Job { job_id: ref actual, .. } if *actual == job_id)
++            && before.ended_at.is_none()
++            && before.stop_requested_at.is_none(),
++        "real retained Job is live before confirmation: {before:?}"
++    );
++    assert!(
++        confirmed
++            .as_ref()
++            .is_ok_and(|view| view.phase == QuitPhase::Ready
++                && view
++                    .resources
++                    .iter()
++                    .any(|resource| resource.kind == QuitResourceKind::BackgroundJob
++                        && resource.id == job_id
++                        && resource.state == QuitResourceState::Ended)),
++        "confirmation must stop and wait for the captured Job instance before Ready: {confirmed:?}, {at_reply:?}"
++    );
++    assert!(
++        at_reply.instance_id == instance
++            && at_reply.stop_requested_at.is_some()
++            && at_reply.ended_at.is_some()
++            && matches!(at_reply.state, TerminalState::Exited { exit: Some(_) })
++            && matches!(
++                at_reply.collection,
++                Some(ProcessCollection::Collected { .. })
++            ),
++        "Job UI identity cannot be filtered away or used as an instance ID; actual intent/exit/collection required: {at_reply:?}"
++    );
++    assert_eq!(source_after.run.status, RunStatus::Completed);
++    assert!(
++        source_after.run.stop_request.is_none(),
++        "stopping the retained Job does not revive or stop its ended source Run"
++    );
++    assert!(
++        control_alive && marker_kept,
++        "first confirmation keeps the same Gateway and abnormal marker until final commit"
++    );
++}

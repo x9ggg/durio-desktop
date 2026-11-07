@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::a_clean_host_shutdown_joins_supervisor_results_and_logs_before_clearing_the_marker",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::a_clean_host_shutdown_joins_supervisor_results_and_logs_before_clearing_the_marker"
+  ],
+  "timeoutMs": 180000,
+  "environment": "189 actual GREEN after real batch result INSERT failure and recovered Sent marker business RED. The actual snapshot worker publishes original error to its owner completion; exit core record check includes inFlight/abandoned actual model attempts independently of writer history. No fabricated model result or 72-A release. Same two cases plus direct Completed history, valid user-release, and clean Host marker controls. First 4GiB guard rejection preserved separately, not a test."
+}

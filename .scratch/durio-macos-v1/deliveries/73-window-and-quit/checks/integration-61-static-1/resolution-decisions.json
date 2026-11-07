@@ -1,0 +1,16 @@
+{
+  "conflicts": [
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "hunk": 1,
+      "decision": "retain both incoming cfg TestProcesses and73 Lifecycle fields"
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/supervisor.rs",
+      "hunk": 2,
+      "decision": "keep73 managed launch::start with Lifecycle ticket, relocate61 read-only actual spawn observation to the existing LaunchOwner after actual spawn, no old unmanaged launch implementation"
+    }
+  ],
+  "firstPatchContextGuard": "long context did not match write_log(pid) form; failed before any file change; exact two conflict hunks inspected and resolved individually, not automatic side choice",
+  "qualification": "No Rust/full/native; all three original stage bytes and original markers retained externally."
+}

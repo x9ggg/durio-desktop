@@ -1,0 +1,10 @@
+--- actualRED/crates/protocol/src/lifecycle.rs
++++ candidate/crates/protocol/src/lifecycle.rs
+@@ -21,6 +21,7 @@
+ pub enum QuitResourceKind {
+     Run,
+     ToolCall,
++    ModelAttempt,
+     Terminal,
+     BackgroundJob,
+     Gateway,

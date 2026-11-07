@@ -1,0 +1,228 @@
+{
+  "at": "2026-11-07T04:51:17.588822+00:00",
+  "qualification": "First exact list compile INVALID from missing cfg defaults in old Follow fixtures retained. Fixed only five None defaults. Two actual consumer task25/Watch34 business RED after actual results/normal cleanup, then same two GREEN/four controls. Existing component-owned actual work and child handles retained. Persistent application-level failure aggregation and final still pending.",
+  "receiptCount": 12,
+  "rawCount": 36,
+  "rows": [
+    {
+      "path": "checks/tool-consumer-red-1/list-1/receipt.json",
+      "sha256": "bb0a90ada34dac6d2f38797909b19bd2377dcdfdc523700c4e76d53a7872cf67",
+      "verdict": "COMMAND_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "raw": {
+        "plan.json": "76aad6dc1c0581bea74b610d2340cfaab363eeea9cc70750593a1a8d12eb65ed",
+        "stdout.txt": "c92132f0e32cba7088bc0ea608b07747291163411ec27c23c7fb6d54a846420a",
+        "stderr.txt": "6cc197aa62964867ebb4a524b6279a095ca4bf8d48378a4ac31c54342e237f74"
+      }
+    },
+    {
+      "path": "checks/tool-consumer-red-2/behavior-1/receipt.json",
+      "sha256": "bf75568f2c8594fbce51ab80fcd00757ddbd8a97ef310f52552152197f388c94",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_tool_end_record_does_not_detach_its_pending_result_consumer_at_quit": "failed"
+      },
+      "raw": {
+        "plan.json": "07c13754b81d8d8dbbe3ad505a4d49a3d28856e2916219446c742111b5cfd8df",
+        "stdout.txt": "8c165aec468fbd6afe8e2dd1fa5ae8dad35243be02ae13be6b0a909f465608f5",
+        "stderr.txt": "ae429d46f158e5e1ad4f08252dc4082f2fb55e28ed38e2c3577d3f6c72360cc5"
+      }
+    },
+    {
+      "path": "checks/tool-consumer-red-2/list-1/receipt.json",
+      "sha256": "0aad34ff7a2524cd7eb1ac4e4a08e5c0c05f9a0972d7e740ec15d83f9cf6d63c",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "raw": {
+        "plan.json": "76aad6dc1c0581bea74b610d2340cfaab363eeea9cc70750593a1a8d12eb65ed",
+        "stdout.txt": "5d53e5d947ef33ad540e9d7b32eeb1507c3309d6e5e1bfe470bb150cf62b9fa2",
+        "stderr.txt": "bc28375ea6eb6fd02046825b813adbc8e19594eaf854cee0b198e274eaa8b1cd"
+      }
+    },
+    {
+      "path": "checks/watch-consumer-red-1/behavior-1/receipt.json",
+      "sha256": "ae3a24cec8d8322028fca1dd51aa7e079ad4969a0deb4ca14d16a1fdca69b3d4",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_job_exit_does_not_detach_its_pending_service_watch_at_quit": "failed"
+      },
+      "raw": {
+        "plan.json": "f5fb01e9391c236fa92c472cf39a838f5f45175cc830e74b9b6d3946db93618f",
+        "stdout.txt": "2a85c745e6d38cbb2d17540aaecafaf5bf1cb5811e99eb07415a253b12d0b672",
+        "stderr.txt": "328d69844f3fd0fbaeb90ae6caac547a36ed58fab9734340a208ca3448d16aae"
+      }
+    },
+    {
+      "path": "checks/watch-consumer-red-1/list-1/receipt.json",
+      "sha256": "b786cfa5f532ebe2e7e830548bc37bf13d109faf45e89f55ac09c0cf6ba536c9",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "raw": {
+        "plan.json": "c39b1e6c22943a23c9e975ff95999e7ec64a9616a2ffabd24f70e6085c2f51b4",
+        "stdout.txt": "e6dfab3206f6d1795f9f95531caeb68d7075e24125b88fa07c18831d5bb5beb2",
+        "stderr.txt": "3ec054c4c65b9db0aa86948b5be6fae610d1fa3bf22d979fee074b1d2f2692bf"
+      }
+    },
+    {
+      "path": "checks/consumer-joins-green-1/behavior-1/receipt.json",
+      "sha256": "9ca27644ec2b15fba08e1f28741341ffbc7cbb413a3c34f826fb569a0086202e",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_tool_end_record_does_not_detach_its_pending_result_consumer_at_quit": "passed"
+      },
+      "raw": {
+        "plan.json": "e05daac85cb47df770fcfb567d30358ec4154b39f83108f00ab47901d4646eb5",
+        "stdout.txt": "d2614a686a941189ddc6a0a9411df34bf723e22f17dff7d77dadcd84df14bbb1",
+        "stderr.txt": "917eea6624576613d4e0ff1a4562e893a9f20f87bfd559c77694b654ceef991c"
+      }
+    },
+    {
+      "path": "checks/consumer-joins-green-1/control-1/receipt.json",
+      "sha256": "cd4054e5ba8cffe522ea4945a8738271232457bad9c9f0b2d12eaf31ecd23ce7",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_job_exit_does_not_detach_its_pending_service_watch_at_quit": "passed"
+      },
+      "raw": {
+        "plan.json": "14fac84316da7a284f58186c71d9fab9ad03608ad420eda75fac48cfc67be959",
+        "stdout.txt": "295434ff226b2f20b4bf5a6411ccf20b8fbedbb20b60ad3378419c875642f3af",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      }
+    },
+    {
+      "path": "checks/consumer-joins-green-1/control-2/receipt.json",
+      "sha256": "811d7fc9e53ef5a1d1763111e7491b6060144bae91bbf3c33cd4f266c40d83b5",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::confirming_quit_stops_the_captured_run_and_tool_and_refreshes_work_before_ready": "passed"
+      },
+      "raw": {
+        "plan.json": "5ef8ee128695977669a8263c3b40be410c7de3c9aa016ce74c4bda2529b5df71",
+        "stdout.txt": "c10f900d5674358572bb642c216d57398b6e77c5b220e84732d1f6b632b22b88",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      }
+    },
+    {
+      "path": "checks/consumer-joins-green-1/control-3/receipt.json",
+      "sha256": "70430f571b9659fb4392f55539d6ae5fade42398be8a0df192d4a0aad629fb0f",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::full_stop::cancel_after_stopping_a_captured_run_never_stops_a_fresh_run_from_the_new_admission_epoch": "passed"
+      },
+      "raw": {
+        "plan.json": "8f00526b2aac64960d24250dfe7d19f3ee835b9bbec13a9b7ff5b9fbf6d23dc2",
+        "stdout.txt": "da8aaa3cf591a4029a663975c447625bc05fbc3d405acddca5fa985356c73755",
+        "stderr.txt": "226a0f50032319774129a74bfeeace98223b7a4ca85d3e3adfc623a6b07ba122"
+      }
+    },
+    {
+      "path": "checks/consumer-joins-green-1/control-4/receipt.json",
+      "sha256": "ba72de95e1775d8395a9a8fe37707bc22774e5d7e2a3d90764b8731d8c980e30",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::confirming_quit_stops_the_actual_retained_job_by_its_captured_instance_before_ready": "passed"
+      },
+      "raw": {
+        "plan.json": "6efa5fd743402c6df1d872aab66f8f54ffdbc7adcbc174bb4bc2a8216ae8aa53",
+        "stdout.txt": "3acbb50a0442ba5ea18184b49c98459d3648d45289bad27d771ac708eaf6db46",
+        "stderr.txt": "6455f1908090acb626c366e70c7ad7f66401449cd281416a9856fa96f47df4f2"
+      }
+    },
+    {
+      "path": "checks/consumer-joins-green-1/control-5/receipt.json",
+      "sha256": "1cc8d4cd7d09a2f81fd7917af0d03787443fcc10a4a9bc0eaab9938ad82b7977",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::history::unresolved::an_applicable_user_release_keeps_recovered_run_instances_and_jobs_out_of_current_quit_work": "passed"
+      },
+      "raw": {
+        "plan.json": "73b5efd764ea62f09571fe7671d38a3ab00b1c044e283f43245b4f80ae21ccd3",
+        "stdout.txt": "fbcfead59c07ce33ed1b5bc1da23ed4e0338586489bab901c296ceb9214ab804",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      }
+    },
+    {
+      "path": "checks/consumer-joins-green-1/list-1/receipt.json",
+      "sha256": "976db65126f23ad6099ec3572cf244c25cf993fcd006d331945419ac7e2ae45f",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "raw": {
+        "plan.json": "66a016f5c387e5a02a66435747c21a06b8a5a17a2d91b946a39f19c000d16acc",
+        "stdout.txt": "f94ae0d56fa3e647dd2f64ab70fc66f8ba4e532e1c7428952aae44c1a21ee7fa",
+        "stderr.txt": "73b4a1caafeda4787798f9754ce1a1f1e33d93d52ce873fc520028250e6fe1c0"
+      }
+    }
+  ]
+}

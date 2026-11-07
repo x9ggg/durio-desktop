@@ -1,0 +1,407 @@
+{
+  "at": "2026-11-07T00:11:17.197468+00:00",
+  "receiptsVerified": 19,
+  "rawHashesVerified": 57,
+  "businessRed": 2,
+  "fixtureBuildInvalid": 1,
+  "newConfirmRegressionQualification": "after minimum product fix, no artificial RED; original Job RED proves missing projection only",
+  "runs": [
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-job-red-1/behavior-1/receipt.json",
+      "receiptSha256": "d030d33ecdfdc34f6d805abae524f6ec149b6282028afd599e85c3f7c03067ad",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_retained_job_after_its_source_run_ends_and_cancel_preserves_the_service": "failed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "43af4a4702cb3c7569ae47082c96a048f0a08fb452a39cb8262c8d93248cc987",
+        "stdout.txt": "2f9758c8ad79e5f265311a8cf89805132e4182740e736fa942c547405b3b3cb5",
+        "stderr.txt": "5550c3bb0e1494a5fefec64b808d84075a9f83d5616c8aada7c30bcf968598a5"
+      },
+      "interpretation": "valid missing-projection business RED after normal resource proof"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-job-red-1/list-1/receipt.json",
+      "receiptSha256": "d7032dd1292b21a40cb585aa4283ffaa3d2536b78763fc93e1c749b25f8a1444",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "20952dc32bf80cbd7f04744437f6c444dadbdf02837324e5aec34efb9a2a1fb3",
+        "stdout.txt": "8106960dbea7a45a399c7e8b0ae6c4b25b8ed5070800d3b98175359571528b90",
+        "stderr.txt": "9c31d2f016bec5bdcc742d123388bb20af0b98c420a57f0ac91fd03f50c683d2"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-unknown-red-1/behavior-1/receipt.json",
+      "receiptSha256": "c680a58e884461f4648b24f13bbc925a597500461d40a8524d166e16b4030086",
+      "verdict": "TEST_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::history::a_quit_review_keeps_an_unreleased_recovered_unknown_tool_visible_as_unresolved": "failed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "40fa69c6c5d698556828f6ccf60f07f751e7b1cca0099a85845d7b5349b942cb",
+        "stdout.txt": "43ba9d8ae3a1ce7660158121d3c129247f4a3233ac5b9cf06545cdbea0432311",
+        "stderr.txt": "5550c3bb0e1494a5fefec64b808d84075a9f83d5616c8aada7c30bcf968598a5"
+      },
+      "interpretation": "valid missing-projection business RED after normal resource proof"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-unknown-red-1/list-1/receipt.json",
+      "receiptSha256": "64faffd58b07524399ac15ce5c95b6e99ce9ad62b9cf9902f86044f287358982",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "27de458515e5651c2d48e48a142f69fd7c6da6ff809b425545d610948623db9a",
+        "stdout.txt": "608407af60edcb7958eba2acab450ee599ebe17568a00cc3f32e0ba818c456b8",
+        "stderr.txt": "04d3d4a1aa421d6dc93f7e0c8c094ecb21d17ed16e9fac0d3b309976e3cadea9"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-release-control-1/behavior-1/receipt.json",
+      "receiptSha256": "36efb40312f14b726aef43b30cef732b7caa380b0cbbb45a40007330ea94f6bf",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::history::an_explicitly_released_pending_history_is_not_promoted_back_to_current_live_quit_work": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "d74623b99b8ee8893531d98ede8082861569fa50ede947f2e66e19852060e78e",
+        "stdout.txt": "291417a88942460e170303b4a64428b111fceb73f441636b7781103452ca7b0d",
+        "stderr.txt": "1b5fa0713513ba4a2ee5a83f518b5f49a5e4780ba1c1b1a996d5389615c150d9"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-release-control-1/list-1/receipt.json",
+      "receiptSha256": "25f0be4185fed3a212c9d3bf27ab24bbaedf549f6246075f41ab0be0303b91c8",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "0892fc8bb2acbd9063dcec87f0b698adf041afa4c7df72f2b85c57b37eae26dc",
+        "stdout.txt": "e92ac8727a648b80db5264fb08a1d63e4072b46979daa65e84f01fc0fc07b8ec",
+        "stderr.txt": "6455f1908090acb626c366e70c7ad7f66401449cd281416a9856fa96f47df4f2"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-green-1/confirm-cancel-control/receipt.json",
+      "receiptSha256": "51edce42e383a0366911e27059b0018fab6245731636cf6c8278a24101259cc5",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::confirming_quit_stops_only_the_old_workspace_instances_and_cancel_keeps_the_host_usable": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "373f21c5f53e2a4f0d75d0c6a65cc05651cefb7bc62cc5b181c309e86562e44c",
+        "stdout.txt": "ad300b76d16eba846b6ac92fb5fb0bbbf2b8494bfec0a551a8f4a1daffdff1e5",
+        "stderr.txt": "1b5fa0713513ba4a2ee5a83f518b5f49a5e4780ba1c1b1a996d5389615c150d9"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-green-1/job-review-green/receipt.json",
+      "receiptSha256": "261d606e11924ec07a9722d9c06ebd07709143ba7f953f6a938e4a2b62c45e87",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_retained_job_after_its_source_run_ends_and_cancel_preserves_the_service": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "410dc0b1bc2bf779fb1355f42d8bd749988760d0487aad336e5a9c9aa298d0fc",
+        "stdout.txt": "e94024159222ff63b2d4ecb6a0c0fca7b7af1ba50dc62f410959e408847c380a",
+        "stderr.txt": "143dab700b57b73ae374a0d227da8dbb9823a02cb3eecb0e067f0538c263b1f4"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-green-1/list-1/receipt.json",
+      "receiptSha256": "f03d99611f84f2f60d895e18a8e0d69787cf60092872b77657adbecc479f5952",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "20952dc32bf80cbd7f04744437f6c444dadbdf02837324e5aec34efb9a2a1fb3",
+        "stdout.txt": "a0a60965ccbcae774df606fe91359f8ccf25b1c652024ca4642f34a6fce70d27",
+        "stderr.txt": "9da2fad4f4c689578b88f80d5a9f2ef7910aada09cb8452cb01c917f9df67a12"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-green-1/model-attempt-control/receipt.json",
+      "receiptSha256": "ede71b91a9ae88e957c0a52277c1da0979ba76d281694834bc0bee412f411845",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_inflight_model_attempt_without_relabeling_it_as_finished": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "24ac5c8ceba9d6b67341e00b851d3288e4cd46c9e251427505eee5bed33ac193",
+        "stdout.txt": "bb89b0610bda070e874fa3c6c80ccd6a7b072e6a97b17e7fdcc28805e5306463",
+        "stderr.txt": "7dd476b97b8fe2e6bcd21ce8730598dc9cd511aa5e222d4db666ab10014a4d26"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-green-1/released-history-control-green/receipt.json",
+      "receiptSha256": "64ca8dc53c8cea548f374cd2239ca350c66cb12452741f65defeff73a42dcbaa",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::history::an_explicitly_released_pending_history_is_not_promoted_back_to_current_live_quit_work": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "5a4a0f433a03497afb5d0173fccb97a68605352567aa34e641a66a72b3480431",
+        "stdout.txt": "a04c4dfe5bc475b28b4c5f9bc805ccaa604f11ff60153c8b1fafe27d522df575",
+        "stderr.txt": "143dab700b57b73ae374a0d227da8dbb9823a02cb3eecb0e067f0538c263b1f4"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-green-1/run-tool-control/receipt.json",
+      "receiptSha256": "f7036fc353bf0e5114a158482c20990cce54efa82c8b01f4137be47e9ccccee5",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_run_and_dispatched_tool_in_an_unselected_workspace_without_stopping_them": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "a11a04fa1ff08efbcad4ea10a03d536aeae82a34e48acf4c52199ed2d927c4d8",
+        "stdout.txt": "43bc0761942447fd9af5e1a5f3369d0823c191820ace81dc2c39d2344f50e651",
+        "stderr.txt": "7dd476b97b8fe2e6bcd21ce8730598dc9cd511aa5e222d4db666ab10014a4d26"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-green-1/terminal-ready-control/receipt.json",
+      "receiptSha256": "82bf8464c42738627356c6b03a6812985744ae6793bfdd8a5f55f2e31f4fc93f",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::an_uncanceled_quit_waits_for_actual_terminal_results_before_ready_and_keeps_admission_closed": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "9bff78a0083777ab19ff680eede907035c125bfb0b68204ff09163f4fb994100",
+        "stdout.txt": "d1ae164d27e062e47608ed0e6032317ae86b10ec8fbc634461edf73c3be8c52e",
+        "stderr.txt": "1b5fa0713513ba4a2ee5a83f518b5f49a5e4780ba1c1b1a996d5389615c150d9"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-green-1/terminal-review-control/receipt.json",
+      "receiptSha256": "e11ab257b46b8f04513a5ac87cbe670719fc6ac58371d7b78538b7f3fa56e356",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_not_stop_them": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "2ff10298b33c70dd6ed4c65d7af65ed471efbe4bc3d0a356474e855af14e5564",
+        "stdout.txt": "ea67ca113c2fc4ac8daf51d7476f53b34c35703b63690a3e2aa7004c9b8232d0",
+        "stderr.txt": "7dd476b97b8fe2e6bcd21ce8730598dc9cd511aa5e222d4db666ab10014a4d26"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-history-green-1/unknown-history-review-green/receipt.json",
+      "receiptSha256": "a74d3bb877d3b9fe5d5c50821db140d9d27f36f7419cb9433b479b6ce470e770",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::history::a_quit_review_keeps_an_unreleased_recovered_unknown_tool_visible_as_unresolved": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "cf5f2138b66395fe2acf19c776afdec2330ef0c62288f052035f7472bbc72399",
+        "stdout.txt": "c200de29c622cc30f1b4bfb54c56da1cb009235e4a2782243e33b70e3e0dab9a",
+        "stderr.txt": "7dd476b97b8fe2e6bcd21ce8730598dc9cd511aa5e222d4db666ab10014a4d26"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-confirm-control-1/list-1/receipt.json",
+      "receiptSha256": "e89a357486c57edb391898b069ce8d51678ea70c90f06243aa20763ae1d36b09",
+      "verdict": "COMMAND_FAILED",
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "4b0807461d933a486162d1ffa60ae09d50af7b2ab79072787dfc2cd179f30f3d",
+        "stdout.txt": "b3f47ef23b9b159f98f3db1aa072e8ab1bd1a5bcde58a1bf4542e5bcbb1b98ec",
+        "stderr.txt": "f3671c8d0249e8018fee5e3874e6c5ca9876576577fef36415b0409c7e35d273"
+      },
+      "interpretation": "fixture/build INVALID E0599/E0609; no list qualification or test execution; three multiline fx references later corrected"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-confirm-control-2/behavior-1/receipt.json",
+      "receiptSha256": "7f80a34bf8ce6ba17a13778885199b8a6afbaec240f7072a8cc1b661ea582675",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::confirming_quit_stops_the_actual_retained_job_by_its_captured_instance_before_ready": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "8d995042f68ac39e6c50a207742f1ea9c814efe89185fc16e9a457a9edc91cfe",
+        "stdout.txt": "a72578c6c52913aa81c77966aafd8fd85a24a33260e75063036ec320f007ea48",
+        "stderr.txt": "1b5fa0713513ba4a2ee5a83f518b5f49a5e4780ba1c1b1a996d5389615c150d9"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-confirm-control-2/control-1/receipt.json",
+      "receiptSha256": "a2b5876f5f60bf2f374d266cef2eb526d5e70fcd2a49ad6d770aab06d82d02df",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {
+        "run_manager::tests::recovery::quit::resources::a_quit_review_lists_the_actual_retained_job_after_its_source_run_ends_and_cancel_preserves_the_service": "passed"
+      },
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "43a5545b9c473632659cb3c4873b877efa55fc3861f35180fcf70809e750fecf",
+        "stdout.txt": "7d7e8211228b03ce9514acf634f6490fd108715f9af53f042280a24d16f78742",
+        "stderr.txt": "7dd476b97b8fe2e6bcd21ce8730598dc9cd511aa5e222d4db666ab10014a4d26"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    },
+    {
+      "receipt": ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/job-confirm-control-2/list-1/receipt.json",
+      "receiptSha256": "e18697cb98a44006cd790f2f60566cf95c888d8dcae55181599a1b1a7e89848c",
+      "verdict": "PASS",
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      },
+      "tests": {},
+      "sourceFiles": 173,
+      "raw": {
+        "plan.json": "4b0807461d933a486162d1ffa60ae09d50af7b2ab79072787dfc2cd179f30f3d",
+        "stdout.txt": "3f1c64e60a19d1030a1af2d1f8bc9f21d2c94d38f6c110c67e18ddb28075ab2a",
+        "stderr.txt": "c87479f92361ff027fb1020d190f8606ef0ce3b0846ee0ba1439d1146ae3c25d"
+      },
+      "interpretation": "actual positive/control/green or artifact-list PASS; new Job-confirm is behavior-preservation regression after product fix, not RED"
+    }
+  ],
+  "currentSourceBindingSha256": "c9a4f4bd1fd3bf1cb1ff12a833a6e12a1c8cfc9b9fb1bca88036eb1d9aa59acf",
+  "sourceFiles": 173,
+  "sourceChanges": [],
+  "finalWorkerSha256": "bda3e9b5390dacb355e6c40eeaf566668e71421bac5fd258a397c6a78d256b5e",
+  "generatedProtocolSha256": "ae118989bbd15997efcf0b9bcfa3154c038b60e4856cc2d03c42f104034a97d1",
+  "dependencyCodeFiles": 20067,
+  "dependencyChanges": [],
+  "dependencyLinks": 605,
+  "linkChanges": [],
+  "scope": "Actual retained Job and recovered unknown/released history review; private captured projection/instance targets preserve stop identity; new actual Job confirm stop/wait control plus rerun affected fixture. Does not prove full Run/Model stop, all historical kinds, final/cancel/force, queued owner cancellation, allJoin/full/native/commit."
+}

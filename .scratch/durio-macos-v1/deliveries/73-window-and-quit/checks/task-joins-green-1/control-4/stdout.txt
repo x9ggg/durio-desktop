@@ -1,0 +1,6 @@
+
+running 1 test
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 858 filtered out; finished in 0.18s
+

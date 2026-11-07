@@ -1,0 +1,5 @@
+# shutdown结果所有权proposal2
+
+完整proposal1保留不改。只调整oracle：release.send是否成功及receiver_still_owned仅作接缝诊断，不在最终业务成功合取里；真实合同为同一Gateway实际pid/collection/log失败被返回、重复读取的实际结果与problems一致、异常marker保持。原after-take/caller JoinHandle.abort/实际当前Gateway自然收束来源不变，不加任何PID信号，未先修生产所有权。
+
+其余隔离/合成授权/真实EISDIR/正常Host清理范围与proposal1同。这里仍是静态原件；组合应用时按当前172源的增量结合Job/history新增模块，不得整源覆盖另一提案。没有编译、测试或RED结论。

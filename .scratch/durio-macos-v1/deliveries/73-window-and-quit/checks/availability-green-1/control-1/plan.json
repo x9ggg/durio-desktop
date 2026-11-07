@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::task_joins::a_completed_run_does_not_allow_host_shutdown_to_skip_its_actual_drive_join",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "run_manager::tests::recovery::quit::resources::task_joins::a_completed_run_does_not_allow_host_shutdown_to_skip_its_actual_drive_join"
+  ],
+  "timeoutMs": 180000,
+  "environment": "183 actual. Real Gateway orderly shutdown now publishes actual Disconnected before its sender finishes, including restart-delay shutdown. Original existing-entry availability case unchanged after valid business RED; three direct affected Host/Drive/RunTool controls."
+}

@@ -1,0 +1,152 @@
+--- red/apps/desktop/src-tauri/src/terminal.rs
++++ apps/desktop/src-tauri/src/terminal.rs
+@@ -29,6 +29,7 @@
+     InstanceOwner, ServiceState, ServiceView, StartTerminal, TerminalAnswer, TerminalChanged,
+     TerminalChunk, TerminalInstanceView, TerminalMode, TerminalOutput, TerminalState, TerminalView,
+ };
++use futures_util::FutureExt;
+ use tokio::sync::{mpsc, watch};
+ 
+ use crate::approvals;
+@@ -100,6 +101,7 @@
+     outputs: Outputs,
+     /// 收束未确认、又没有可核对进程组（身份不明）的实例持有的东西：一直保持。
+     kept: Kept,
++    completion: Mutex<Completion>,
+     #[cfg(test)]
+     next_follow_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
+ }
+@@ -115,6 +117,62 @@
+     rules: Vec<i64>,
+     approvals: Vec<String>,
+     ended: watch::Receiver<bool>,
++}
++
++#[derive(Default)]
++struct Completion {
++    followers: Vec<FollowTask>,
++    problems: Vec<String>,
++}
++
++struct FollowTask {
++    instance_id: String,
++    handle: tokio::task::JoinHandle<()>,
++    #[cfg(test)]
++    probe: Option<Arc<crate::test_support::ExitTaskState>>,
++}
++
++impl FollowTask {
++    fn completed(&mut self) -> Option<Result<(), String>> {
++        #[cfg(test)]
++        if let Some(probe) = &self.probe {
++            return probe.wait_borrowed(&mut self.handle).now_or_never();
++        }
++        (&mut self.handle)
++            .now_or_never()
++            .map(|result| result.map_err(|error| error.to_string()))
++    }
++}
++
++impl Completion {
++    fn reap(&mut self) {
++        let problems = &mut self.problems;
++        self.followers.retain_mut(|task| {
++            let Some(result) = task.completed() else {
++                return true;
++            };
++            problems.extend(result.err().map(|error| {
++                format!(
++                    "终端实例 {} 的结果处理任务没有完成：{error}",
++                    task.instance_id
++                )
++            }));
++            false
++        });
++    }
++
++    fn problems(&mut self) -> Vec<String> {
++        self.reap();
++        self.problems
++            .iter()
++            .cloned()
++            .chain(
++                self.followers
++                    .iter()
++                    .map(|task| format!("仍在等待终端实例 {} 的实际结果处理", task.instance_id)),
++            )
++            .collect()
++    }
+ }
+ 
+ /// 一个实例保留的输出。
+@@ -190,6 +248,7 @@
+             outputs: Arc::default(),
+             checks: Arc::default(),
+             kept: Arc::default(),
++            completion: Mutex::default(),
+             #[cfg(test)]
+             next_follow_exit: Mutex::new(None),
+         })
+@@ -599,16 +658,23 @@
+     /// 应用退出：关闭全部实例的执行监督器（它们终止仍在运行的命令后退出），仍在运行的实例以此为由记为丢失。
+     /// 等各实例记下结局（监督器终止命令、宿主核对进程组）再返回：应用随即退出、运行时丢弃，未完成的收束会被
+     /// 打断——监督器随句柄被强制结束，来不及收束的交互会话成为孤儿（票 65 诊断）。最多等一次停止的宽限与余量。
+-    pub async fn close(&self) {
+-        let ended: Vec<watch::Receiver<bool>> = {
++    pub async fn close(&self) -> Vec<String> {
++        let deadline = tokio::time::Instant::now() + STOP_GRACE + KILL_WAIT + RESTART_MARGIN;
++        {
+             let mut live = unpoisoned(&self.live);
+             live.values().for_each(|l| l.supervisor.close_for(APP_QUIT));
+-            live.drain().map(|(_, l)| l.ended).collect()
+-        };
+-        let all = futures_util::future::join_all(ended.into_iter().map(|mut ended| async move {
+-            let _ = ended.wait_for(|e| *e).await;
+-        }));
+-        let _ = tokio::time::timeout(STOP_GRACE + KILL_WAIT + RESTART_MARGIN, all).await;
++            live.clear();
++        }
++        loop {
++            let (problems, pending) = {
++                let mut completion = unpoisoned(&self.completion);
++                (completion.problems(), !completion.followers.is_empty())
++            };
++            if !pending || tokio::time::Instant::now() >= deadline {
++                return problems;
++            }
++            tokio::time::sleep(Duration::from_millis(10)).await;
++        }
+     }
+ 
+     #[cfg(test)]
+@@ -733,6 +799,7 @@
+             kept: self.kept.clone(),
+         };
+         let table = self.live.clone();
++        let followed_instance = follow.instance_id.clone();
+         #[cfg(test)]
+         let probe = unpoisoned(&self.next_follow_exit).take();
+         #[cfg(test)]
+@@ -750,11 +817,17 @@
+             follow.changed();
+         });
+         #[cfg(test)]
+-        if let Some(probe) = probe {
+-            probe.retain_for_cleanup(follow_task);
+-            return;
+-        }
+-        drop(follow_task);
++        if let Some(probe) = &probe {
++            probe.register(&follow_task);
++        }
++        let mut completion = unpoisoned(&self.completion);
++        completion.reap();
++        completion.followers.push(FollowTask {
++            instance_id: followed_instance,
++            handle: follow_task,
++            #[cfg(test)]
++            probe,
++        });
+     }
+ 
+     /// 只对仍在运行的实例执行 `act`；否则拒绝。

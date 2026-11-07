@@ -1,0 +1,24 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::a_canceled_shutdown_wait_keeps_the_owned_gateway_result_and_its_actual_log_failure ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::a_canceled_shutdown_wait_keeps_the_owned_gateway_result_and_its_actual_log_failure stdout ----
+[durio] 无法打开子进程日志 /var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpi5euh7/logs/gateway.log：Is a directory (os error 21)
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 8259 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b36e-02b1-757f-8a4f-6c8d62b7a0d3", pid: 8258, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 8258 收束：OnTerminate
+shutdown_wait_seam: release_receiver_available=false
+
+thread 'run_manager::tests::recovery::quit::a_canceled_shutdown_wait_keeps_the_owned_gateway_result_and_its_actual_log_failure' (643018746) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit.rs:838:5:
+canceling a shutdown waiter must retain the owned actual Gateway/log failure instead of reporting empty clean shutdown: receiver_owned=false, marker_kept=false, ShutdownReport { gateway: GatewayShutdown { outcomes: [], problems: [] }, supervisors: SupervisorReport { exits: [SupervisorExit { pid: 8259, collection: OnTerminate, cleanup: None }], logs: [SupervisorLog { pid: 8259, result: Ok(()) }], pending: [], problems: [] }, problems: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::a_canceled_shutdown_wait_keeps_the_owned_gateway_result_and_its_actual_log_failure
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 845 filtered out; finished in 0.80s
+

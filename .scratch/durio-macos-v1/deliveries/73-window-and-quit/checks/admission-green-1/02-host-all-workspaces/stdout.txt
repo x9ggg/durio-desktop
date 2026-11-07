@@ -1,0 +1,6 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_not_stop_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 829 filtered out; finished in 0.84s
+

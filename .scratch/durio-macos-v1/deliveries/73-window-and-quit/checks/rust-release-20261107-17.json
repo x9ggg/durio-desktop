@@ -1,0 +1,10 @@
+{
+  "at": "2026-11-07T04:54:28.412722+00:00",
+  "scope": "Release only for root bounded reclaim of verified P1 debug/incremental. 73 continues static work; no Cargo/native/full until returned.",
+  "sourceBindingSha256": "e54925dd31961c2d27fca9e7a149bd3f6a675908da2a7fa6d86e4e85e72829e3",
+  "rustOrTargetExecutors": [],
+  "targetHandlesExit": 1,
+  "targetHandles": "",
+  "targetHandlesStderr": "",
+  "availableBytes": 4721225728
+}

@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: saving an older revision keeps the newer draft already committed during the save
+ok 1 - saving an older revision keeps the newer draft already committed during the save
+  ---
+  duration_ms: 2.097292
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 105.157875

@@ -1,0 +1,22 @@
+{
+  "bundle": "/private/tmp/d73q3/Durio73Coverage.app",
+  "expectedImage": "/private/tmp/d73q3/Durio73Coverage.app/Contents/MacOS/durio-desktop-native73-cov",
+  "files": {
+    "Durio73Coverage.app/Contents/Info.plist": "09ba3d61439063c038fdb1fbe445d44a110948bcf8ac308740d2798f9381bcc7",
+    "Durio73Coverage.app/Contents/MacOS/durio-desktop-native73-cov": "ac7b4c2050839e3af325d09d94faa85f8de385d0f849c5176cd2b3c4d17fbd00",
+    "Durio73Coverage.app/Contents/MacOS/durio-supervisor": "85fdda676018cf0a7e1d76ad12b8c0bea54072e56b8c4006b3870b49a9c13d98",
+    "Durio73Coverage.app/Contents/MacOS/launcher73": "0da4df7e6397a5ccb1d65ba08274e1274d79f7f09fda04642656aa7e104aa0f9",
+    "Durio73Coverage.app/Contents/Resources/icon.icns": "e960a71eefe30c34618e5dc5e3ce88b7f3bfcfdf4bf9f6bda7ef8f01c909f2d1"
+  },
+  "launcher": "b9bbf43de7a739a9f5232b717f4be35de4008e103957c7de98231f730fcf2915",
+  "marker": {
+    "accountHome": "/private/tmp/d73q3/account-home",
+    "appCache": "/private/tmp/d73q3/home/Library/Caches/app.durio.t73q3",
+    "appData": "/private/tmp/d73q3/home/Library/Application Support/app.durio.t73q3",
+    "appSha256": "ac7b4c2050839e3af325d09d94faa85f8de385d0f849c5176cd2b3c4d17fbd00",
+    "enabled": false,
+    "supervisorSha256": "85fdda676018cf0a7e1d76ad12b8c0bea54072e56b8c4006b3870b49a9c13d98",
+    "testMarker": "durio-73-native-261107-q3"
+  },
+  "profilePattern": "/private/tmp/d73q3/native-%p.profraw"
+}

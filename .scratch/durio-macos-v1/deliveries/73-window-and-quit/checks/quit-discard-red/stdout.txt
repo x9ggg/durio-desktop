@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: a quit discard waits for an earlier draft write and keeps the buffer available
+not ok 1 - a quit discard waits for an earlier draft write and keeps the buffer available
+  ---
+  duration_ms: 3.191583
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/bufferView.test.ts:386:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    discard cannot finish while the earlier draft is still being written
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/src/bufferView.test.ts:404:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 117.529083

@@ -1,0 +1,74 @@
+--- before/apps/desktop/src-tauri/src/terminal.rs
++++ apps/desktop/src-tauri/src/terminal.rs
+@@ -104,6 +104,8 @@
+     completion: Mutex<Completion>,
+     #[cfg(test)]
+     next_follow_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
++    #[cfg(test)]
++    next_watch_exit: Mutex<Option<Arc<crate::test_support::ExitTaskState>>>,
+ }
+ 
+ /// 一个仍在运行的实例：它的执行监督器与命令标识、所属会话、所属 Run（Agent 启动的开发服务器）、授权依赖的规则与
+@@ -251,6 +253,8 @@
+             completion: Mutex::default(),
+             #[cfg(test)]
+             next_follow_exit: Mutex::new(None),
++            #[cfg(test)]
++            next_watch_exit: Mutex::new(None),
+         })
+     }
+ 
+@@ -689,6 +693,16 @@
+         let state = Arc::new(crate::test_support::ExitTaskState::default());
+         let probe = state.arm();
+         *unpoisoned(&self.next_follow_exit) = Some(state);
++        probe
++    }
++
++    #[cfg(test)]
++    pub(crate) fn hold_next_service_watch_end_for_test(
++        &self,
++    ) -> crate::test_support::ExitTaskProbe {
++        let state = Arc::new(crate::test_support::ExitTaskState::default());
++        let probe = state.arm();
++        *unpoisoned(&self.next_watch_exit) = Some(state);
+         probe
+     }
+ 
+@@ -797,6 +811,8 @@
+                 .map(|port| (port, self.checks.clone(), ended.clone())),
+             hold: Mutex::new(hold),
+             kept: self.kept.clone(),
++            #[cfg(test)]
++            watch_exit: unpoisoned(&self.next_watch_exit).take(),
+         };
+         let table = self.live.clone();
+         let followed_instance = follow.instance_id.clone();
+@@ -1051,6 +1067,8 @@
+     /// 收束确认之前一直持有的东西（Run 的写入归属）；收束未确认又没有可核对进程组时交给 `kept`。
+     hold: Mutex<Option<Hold>>,
+     kept: Kept,
++    #[cfg(test)]
++    watch_exit: Option<Arc<crate::test_support::ExitTaskState>>,
+ }
+ 
+ impl Follow {
+@@ -1096,8 +1114,16 @@
+             port,
+             leader,
+             ended,
+-        };
+-        tokio::spawn(watch.run());
++            #[cfg(test)]
++            exit_probe: self.watch_exit.clone(),
++        };
++        let task = tokio::spawn(watch.run());
++        #[cfg(test)]
++        if let Some(probe) = &self.watch_exit {
++            probe.retain_for_cleanup(task);
++            return;
++        }
++        drop(task);
+     }
+ 
+     fn end(&self, outcome: ExecOutcome) {

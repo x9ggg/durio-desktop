@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=^model replacement cancels the old draft timer and ignores edits from the disposed model$",
+    "/Users/nineofour/.codex/worktrees/durio-p1-73-window-quit/Durio-desktop/.scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-3/source/monacoBinding.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/73-window-and-quit/checks/manual-quit-ui-3/source"
+  ],
+  "expectedTests": [
+    "model replacement cancels the old draft timer and ignores edits from the disposed model"
+  ],
+  "timeoutMs": 30000,
+  "environment": "fixed Node26.13; ordinary exact source copies of integrated51/74 and73 editor/Binding/fixtures; actual product APIs, browser Monaco dependency alone replaced; no Rust/App/provider/HTTPS/default data; production sources untouched; targeted existing real Binding timer regression; first broad mutant had unexpected failed target and was RUNNER_ERROR, retained unclaimed"
+}

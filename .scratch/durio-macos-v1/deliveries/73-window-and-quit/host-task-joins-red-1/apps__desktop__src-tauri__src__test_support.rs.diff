@@ -1,0 +1,12 @@
+--- before/apps/desktop/src-tauri/src/test_support.rs
++++ apps/desktop/src-tauri/src/test_support.rs
+@@ -5,6 +5,9 @@
+ 
+ use durio_platform::Platform;
+ use tokio::io::{AsyncBufReadExt, BufReader};
++
++mod exit_task_probe;
++pub(crate) use exit_task_probe::{ExitTaskProbe, ExitTaskState};
+ 
+ pub const SYNTHETIC_UPSTREAM_KEY: &str = "sk-synthetic-upstream-key-for-durio-tests";
+ /// 轮换后的合成凭证（票 70）：假上游同样接受它。

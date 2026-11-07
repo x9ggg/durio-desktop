@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::resources::handshake_join::final_host_shutdown_joins_an_actual_open_supervisor_handshake_before_clearing_its_marker",
+    "--message-format=json",
+    "--",
+    "--list",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "187 actual sources. Genuine open partial Hello to actual isolated SupervisorHub accepted Unix connection. cfg only retains same actual handshake Handle after registration; existing Host shutdown vs actual Join Pending. Actual own peer shutdown/release, same Join, normal Host/Gateway/Hub/owned identities before business. Old production handshake child wait unchanged. No event fabrication/timing business oracle. Read-only probe receiver/send are not oracle."
+}

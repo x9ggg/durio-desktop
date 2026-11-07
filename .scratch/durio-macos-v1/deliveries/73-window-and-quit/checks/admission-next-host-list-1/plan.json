@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "env",
+    "CARGO_INCREMENTAL=0",
+    "CARGO_BUILD_JOBS=2",
+    "RUST_TEST_THREADS=1",
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "run_manager::tests::recovery::quit::a_quit_review_covers_real_terminals_in_all_workspaces_and_cancel_does_not_stop_them",
+    "--",
+    "--exact",
+    "--list",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "timeoutMs": 180000,
+  "environment": "normal platform; existing actual Gateway/Pi/relay/GatedSupervisor/process fixtures; all new fixture accounts explicit self-created TempDir home/Keychains/ProtectedDirs; finite gated command released before assertions; synthetic HTTP upstream only; in-memory localhost CA under current synthetic HTTPS authorization; no real credentials/system trust/signing/Provider/default data; incremental0/jobs2/threads1; current actual uncommitted source frozen at host-admission-next-1 on INT017b; prior sixRED retained, two newly uncorrected gaps; PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=error; fixed Node direct runner; new finite normal resource outcomes precede business assertions"
+}

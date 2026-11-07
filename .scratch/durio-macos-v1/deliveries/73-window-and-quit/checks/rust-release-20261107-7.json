@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-06T21:37:33.110214+00:00",
+  "rustOrTargetExecutors": [],
+  "targetHandlesExit": 1,
+  "targetHandles": "",
+  "targetHandlesStderr": "",
+  "sourceFiles": 169,
+  "sourceMismatch": [],
+  "availableBytes": 4094033920,
+  "directTestVerdict": "TEST_FAILED",
+  "actualTestProcess": {
+    "exitCode": 101,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "qualification": "one original-target exact artifact list + one root-authorized direct worker RED, normal supervisor_program default path, no outer Cargo for RED/helper override/GREEN/control/full/native"
+}

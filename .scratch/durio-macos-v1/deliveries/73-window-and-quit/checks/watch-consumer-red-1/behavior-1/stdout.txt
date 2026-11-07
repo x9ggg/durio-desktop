@@ -1,0 +1,25 @@
+
+running 1 test
+test run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_job_exit_does_not_detach_its_pending_service_watch_at_quit ... FAILED
+
+failures:
+
+---- run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_job_exit_does_not_detach_its_pending_service_watch_at_quit stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1b450-51ee-736c-814f-380bc3a70222", pid: 31714, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 31718 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 33567 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 33428 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 31714 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_job_exit_does_not_detach_its_pending_service_watch_at_quit' (674509521) panicked at apps/desktop/src-tauri/src/run_manager/tests/recovery/quit/resources/consumer_joins.rs:109:5:
+Host must join the actual ended Job Watch: task=Id(34), pending=None, marker=[]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::recovery::quit::resources::consumer_joins::an_actual_job_exit_does_not_detach_its_pending_service_watch_at_quit
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 862 filtered out; finished in 2.14s
+

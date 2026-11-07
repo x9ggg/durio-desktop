@@ -1,0 +1,21 @@
+
+running 1 test
+test terminal::tests::quit::a_terminal_start_waiting_for_handshake_cannot_cross_quit_confirmation ... FAILED
+
+failures:
+
+---- terminal::tests::quit::a_terminal_start_waiting_for_handshake_cannot_cross_quit_confirmation stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 5484 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 6206 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'terminal::tests::quit::a_terminal_start_waiting_for_handshake_cannot_cross_quit_confirmation' (584931509) panicked at apps/desktop/src-tauri/src/terminal/tests/quit.rs:34:5:
+quit confirmation must reject the terminal start admitted before its handshake completed: Ok(TerminalView { session_id: "01a1b1ce-ad3c-76f8-a11d-b39985fe0a91", workspace_id: "01a1b1ce-aa8d-73ce-9f69-719976c4cb4d", command: "printf 'MUST_NOT_RUN\\n' > quit-escaped.txt", pty: false, created_at: 1793984474469, instance: TerminalInstanceView { instance_id: "01a1b1ce-ad3c-76f8-a11d-b39a78bb76d3", seq: 1, state: Starting, started_at: 1793984474469, leader: None, stop_requested_at: None, stop_reason: None, ended_at: None, collection: None, user_release: None, access: [], restart_pending: false, owner: User }, service: None }); actual command bytes: Some("MUST_NOT_RUN\n")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    terminal::tests::quit::a_terminal_start_waiting_for_handshake_cannot_cross_quit_confirmation
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 815 filtered out; finished in 0.95s
+

@@ -1,0 +1,23 @@
+
+running 1 test
+test run_manager::tests::quit::confirmed_quit_cannot_turn_a_running_service_into_a_new_background_job ... FAILED
+
+failures:
+
+---- run_manager::tests::quit::confirmed_quit_cannot_turn_a_running_service_into_a_new_background_job stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 63526 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway status: Connected { gateway_instance_id: "01a1b250-a965-704e-af40-edb4b0878ba1", pid: 63527, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 执行监督器进程组 64534 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 63527 收束：OnTerminate
+
+thread 'run_manager::tests::quit::confirmed_quit_cannot_turn_a_running_service_into_a_new_background_job' (603149973) panicked at apps/desktop/src-tauri/src/run_manager/tests/quit.rs:176:5:
+confirmed quit must refuse a new Background Job takeover: Ok(TerminalView { session_id: "01a1b250-ad24-7615-a4ff-cf4ada438bea", workspace_id: "01a1b250-a913-756f-ba5a-b50ef77fc1f9", command: "exec /usr/bin/perl serve.pl 127.0.0.1 61268", pty: false, created_at: 1793992994084, instance: TerminalInstanceView { instance_id: "01a1b250-ad1a-728c-bb8c-a29c7897a9fb", seq: 1, state: Running, started_at: 1793992994084, leader: Some(64549), stop_requested_at: None, stop_reason: None, ended_at: None, collection: None, user_release: None, access: [GrantedAccess { path: "localhost:61268", action: Listen, source: Rule { rule_id: 1, rule_version: 1 } }], restart_pending: false, owner: Job { job_id: "01a1b250-adac-7156-8ec2-509bf8e57bc7", source_run_id: "01a1b250-aca7-7278-9af1-3d69378c1858", handed_over_at: 1793992994220, access: [GrantedAccess { path: "localhost:61268", action: Listen, source: Rule { rule_id: 1, rule_version: 1 } }] } }, service: Some(ServiceView { port: 61268, ready_address: Some("127.0.0.1:61268"), state: Ready { url: "http://127.0.0.1:61268/" } }) })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::quit::confirmed_quit_cannot_turn_a_running_service_into_a_new_background_job
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 828 filtered out; finished in 1.42s
+

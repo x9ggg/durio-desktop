@@ -1,0 +1,93 @@
+--- before/apps/desktop/src-tauri/src/supervisor.rs
++++ apps/desktop/src-tauri/src/supervisor.rs
+@@ -128,9 +128,14 @@
+ #[cfg(test)]
+ pub(crate) type TestProcesses = Arc<Mutex<Vec<Result<durio_platform::RunningProcess, String>>>>;
+ 
++#[cfg(test)]
++type HandshakeExit = Arc<Mutex<Option<Arc<crate::test_support::ExitTaskState>>>>;
++
+ pub struct SupervisorHub {
+     #[cfg(test)]
+     test_processes: TestProcesses,
++    #[cfg(test)]
++    handshake_exit: HandshakeExit,
+     pub(crate) lifecycle: Arc<crate::lifecycle::Lifecycle>,
+     area: Arc<AppDataArea>,
+     launch: SupervisorLaunch,
+@@ -283,7 +288,14 @@
+         }
+         let listener = UnixListener::bind(&socket_path)?;
+         let pending: Arc<Mutex<HashMap<String, Pending>>> = Arc::default();
+-        let accept = tokio::spawn(accept_loop(listener, pending.clone()));
++        #[cfg(test)]
++        let handshake_exit: HandshakeExit = Arc::default();
++        let accept = tokio::spawn(accept_loop(
++            listener,
++            pending.clone(),
++            #[cfg(test)]
++            handshake_exit.clone(),
++        ));
+         Ok(Self {
+             lifecycle: Arc::default(),
+             area,
+@@ -297,6 +309,8 @@
+             isolation: Mutex::new(IsolationCheck::Pending),
+             #[cfg(test)]
+             test_processes: Default::default(),
++            #[cfg(test)]
++            handshake_exit,
+             #[cfg(test)]
+             test_queued_loopback: None,
+         })
+@@ -599,9 +613,30 @@
+     platform.create_private_dir(&run_tmp(exec_area, run_id))
+ }
+ 
+-async fn accept_loop(listener: UnixListener, pending: Arc<Mutex<HashMap<String, Pending>>>) {
++async fn accept_loop(
++    listener: UnixListener,
++    pending: Arc<Mutex<HashMap<String, Pending>>>,
++    #[cfg(test)] handshake_exit: HandshakeExit,
++) {
+     while let Ok((stream, _)) = listener.accept().await {
+-        tokio::spawn(handshake(stream, pending.clone()));
++        let pending = pending.clone();
++        #[cfg(test)]
++        let probe = unpoisoned(&handshake_exit).take();
++        #[cfg(test)]
++        let task_probe = probe.clone();
++        let task = tokio::spawn(async move {
++            handshake(stream, pending).await;
++            #[cfg(test)]
++            if let Some(probe) = task_probe {
++                probe.before_return().await;
++            }
++        });
++        #[cfg(test)]
++        if let Some(probe) = probe {
++            probe.retain_for_cleanup(task);
++            continue;
++        }
++        drop(task);
+     }
+ }
+ 
+@@ -1156,6 +1191,17 @@
+ /// 测试参数接缝：在自检、授权之前指定夹具自己的账户目录；生产仍由 Platform 提供。
+ #[cfg(test)]
+ impl SupervisorHub {
++    pub(crate) fn hold_next_handshake_return_for_test(&self) -> crate::test_support::ExitTaskProbe {
++        let state = Arc::new(crate::test_support::ExitTaskState::default());
++        let probe = state.arm();
++        *unpoisoned(&self.handshake_exit) = Some(state);
++        probe
++    }
++
++    pub(crate) fn control_socket_for_test(&self) -> &Path {
++        &self.socket_path
++    }
++
+     /// 只观察正常 owned Child 的启动身份，不控制启动、收束或派发。
+     pub(crate) fn test_processes(&self) -> TestProcesses {
+         self.test_processes.clone()
