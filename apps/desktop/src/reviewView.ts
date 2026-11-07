@@ -13,12 +13,13 @@ import type {
   ObjectVersion,
   ReviewFile,
   ReviewState,
+  ShownFile,
   StaleFile,
 } from '@durio/protocol';
 import { gapText, type Tone } from './runView.ts';
 
 export const REVIEW_NOTE =
-  '改动已在磁盘上。接受是对所展示版本的审阅决定：不写入任何文件，也不代表 Run 结束或验证通过；内容之后再变，旧接受不作用于新内容。';
+  '改动已在磁盘上。接受是对所展示版本的审阅决定：不写入任何文件，也不代表 Run 结束或验证通过。磁盘对象或版本变化后，需重新审阅。';
 
 export type FileRow = {
   path: string;
@@ -81,18 +82,18 @@ function reviewText(review: ReviewState): { tone: Tone; label: string } {
     const shown = version.kind === 'file' ? version.sha256.slice(0, 12) : versionText(version);
     return { tone: 'ok', label: `已接受 · ${shown}` };
   }
-  if (review.superseded) return { tone: 'err', label: '待审阅 · 旧接受不作用于新内容，已刷新为待审阅' };
+  if (review.superseded) return { tone: 'err', label: '待审阅 · 请重新确认当前磁盘版本' };
   return { tone: 'active', label: '待审阅' };
 }
 
-/** 此刻磁盘上的版本，可以接受时（结果已确认、读得到）。 */
-function acceptable(file: ReviewFile): ObjectVersion | undefined {
+/** 可以接受时，使用卡片所展示的对象及版本。 */
+function acceptable(file: ReviewFile): ShownFile | undefined {
   if (file.change.kind === 'unconfirmed' || file.current.state !== 'read') return undefined;
-  return file.current.version;
+  return { path: file.path, version: file.current.version, objectIdentity: file.currentObjectIdentity };
 }
 
 function fileRow(batchId: string, file: ReviewFile): FileRow {
-  const version = acceptable(file);
+  const shown = acceptable(file);
   const pending = file.review.state === 'pending';
   return {
     path: file.path,
@@ -104,16 +105,15 @@ function fileRow(batchId: string, file: ReviewFile): FileRow {
       ['批次结果', file.result ? versionText(file.result) : '未确认'],
       ['磁盘现在', diskText(file.current)],
     ],
-    accept: version && pending ? { batchId, scope: 'file', files: [{ path: file.path, version }] } : undefined,
+    accept: shown && pending ? { batchId, scope: 'file', files: [shown] } : undefined,
   };
 }
 
-/** 整批接受：每个改动都可以接受、且至少一个待审阅时，带上全部改动此刻的版本。 */
+/** 整批接受：每个改动都可以接受、且至少一个待审阅时，带上全部展示的对象及版本。 */
 function acceptAll(batch: BatchReview): AcceptChanges | undefined {
-  const versions = batch.files.map(acceptable);
+  const files = batch.files.map(acceptable).filter((file) => file !== undefined);
   const pending = batch.files.some((f) => f.review.state === 'pending');
-  if (!pending || versions.some((v) => v === undefined)) return undefined;
-  const files = batch.files.map((f, i) => ({ path: f.path, version: versions[i]! }));
+  if (!pending || files.length !== batch.files.length) return undefined;
   return { batchId: batch.batchId, scope: 'batch', files };
 }
 
@@ -177,7 +177,7 @@ export function acceptNotice(outcome: AcceptOutcome): { tone: Tone; text: string
     case 'stale':
       return {
         tone: 'err',
-        text: `展示的版本已过时，没有记录接受：${outcome.files.map(staleText).join('；')}。已刷新，请重新审阅。`,
+        text: `展示的磁盘对象或版本已过时，没有记录接受：${outcome.files.map(staleText).join('；')}。已刷新，请重新审阅。`,
       };
     case 'refused':
       return { tone: 'err', text: refusalText(outcome.reason) };
@@ -220,7 +220,11 @@ export function diffPane(diff: FileDiff, baselineId: string): DiffPane {
     accept:
       current.kind === 'unreadable'
         ? undefined
-        : { batchId: diff.batchId, scope: 'file', files: [{ path: diff.path, version: current.version }] },
+        : {
+            batchId: diff.batchId,
+            scope: 'file',
+            files: [{ path: diff.path, version: current.version, objectIdentity: diff.currentObjectIdentity }],
+          },
   };
 }
 

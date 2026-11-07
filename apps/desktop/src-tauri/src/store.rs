@@ -57,6 +57,7 @@ pub use pauses::PauseEnd;
 pub use recovery::{COLLECTION_CHECKING, IDENTITY_UNKNOWN, OUTCOME_UNKNOWN, RUN_INTERRUPTED};
 pub use recovery::{Holder, LeftBatch, LeftProcess, Leftovers};
 pub use restore::{NewRestoreItem, RestoredWrite};
+pub(crate) use review::RecordedAcceptance;
 pub use review::{ReviewBatch, WrittenSave};
 pub use runs::{AcceptError, AttemptEnd, AttemptIds, BeginError, NewRun};
 pub use terminals::{NewInstance, NewJob, NewSession, TerminalEnd, TerminalRecord};

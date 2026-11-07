@@ -47,6 +47,7 @@ const batch = (over: Partial<BatchReview> = {}): BatchReview => ({
       baseline: V1,
       result: V2,
       current: { state: 'read', version: V2 },
+      currentObjectIdentity: 'object-a',
       sources: [],
       review: { state: 'pending', superseded: null },
     },

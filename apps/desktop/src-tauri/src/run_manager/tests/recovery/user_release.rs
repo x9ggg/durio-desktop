@@ -962,7 +962,7 @@ fn user_releases_of_tools_run_instances_and_jobs_preserve_real_outcomes_and_vers
  {
     use durio_protocol::app::{
         AcceptChanges, AcceptOutcome, AcceptScope, ConflictChoice, RestoreChanges, RestoreOutcome,
-        RestoreState, ShownFile,
+        RestoreState,
     };
     for owner in ["tool", "run", "job"] {
         let (data, project, exec) = (
@@ -995,9 +995,15 @@ fn user_releases_of_tools_run_instances_and_jobs_preserve_real_outcomes_and_vers
                 assert!(instance.user_release.unwrap().applies);
             }
             assert_eq!(host.runs.store().unwrap().review_batch(&batch).unwrap().unwrap().result, Some(historical), "an existing result remains history");
-            assert_eq!(host.review.batches(&detail.run.workspace_id).unwrap()[0].files.len(), 1);
+            let reviews = host.review.batches(&detail.run.workspace_id).unwrap();
+            let files = &reviews[0].files;
+            assert_eq!(files.len(), 1);
             assert!(host.review.diff(&batch, "edit.txt").is_ok());
-            let request = AcceptChanges { batch_id: batch.clone(), scope: AcceptScope::Batch, files: vec![ShownFile { path: "edit.txt".into(), version: crate::review::tests::file_version(content) }] };
+            let request = AcceptChanges {
+                batch_id: batch.clone(),
+                scope: AcceptScope::Batch,
+                files: files.iter().map(crate::review::tests::shown_file).collect(),
+            };
             assert!(matches!(host.review.accept(&request).unwrap(), AcceptOutcome::Accepted { .. }));
             std::fs::write(root.join("edit.txt"), "later external content").unwrap();
             assert!(matches!(host.review.accept(&request).unwrap(), AcceptOutcome::Stale { .. }), "a user release never accepts a changed file version");

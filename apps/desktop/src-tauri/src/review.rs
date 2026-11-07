@@ -6,8 +6,8 @@
 //! - **审阅**：每项改动展示基线版本、批次结果版本与此刻磁盘上的版本。Inline Diff 比较基线与此刻的磁盘内容，
 //!   不涉及 Git 的 HEAD 或 index。
 //! - **接受**：是对此刻磁盘上某个具体版本的审阅决定，不写任何文件，也不是 Run 结束或 Verification。接受前
-//!   重新读取磁盘核对展示的版本：任何一个已变（或整批接受漏了改动）都不记录。之后内容再变，旧接受保留为历史，
-//!   但不作用于新内容，文件重新待审阅。
+//!   重新读取磁盘核对展示的对象及版本。任何一项已变或整批接受漏了改动时，都不记录。对象或版本之后变化，
+//!   旧接受保留为历史，文件重新待审阅。
 //! - **混合来源**：宿主的用户保存记录（票 51）表明批次期间或之后用户保存过该文件时标「含你的修改」；批次结果
 //!   之后内容又变、却没有记录说明来源时标「归属不确定」。没有标示的改动只是批次期间观察到的改动，不据此断言
 //!   出自 Agent（shell 命令期间的外部写入无法与之区分）。
@@ -18,9 +18,9 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_protocol::app::{
-    AcceptChanges, AcceptOutcome, AcceptRefusal, AcceptScope, Acceptance, BatchResult, BatchReview,
-    ChangeKind, ChangeSource, DiffSide, DiskObject, FileDiff, GapReason, NotTextReason,
-    ObjectVersion, ProtectionGap, ReviewFile, ReviewState, StaleFile,
+    AcceptChanges, AcceptOutcome, AcceptRefusal, AcceptScope, BatchResult, BatchReview, ChangeKind,
+    ChangeSource, DiffSide, DiskObject, FileDiff, GapReason, NotTextReason, ObjectVersion,
+    ProtectionGap, ReviewFile, ReviewState, StaleFile,
 };
 use rustix::fs::{FileType, Stat};
 use sha2::{Digest, Sha256};
@@ -29,7 +29,8 @@ use crate::baseline;
 use crate::blob_store::{BlobStore, hex};
 use crate::redact::Redactor;
 use crate::store::{
-    BaselineEntry, BaselineObject, CoreStore, RestoredWrite, ReviewBatch, WrittenSave,
+    BaselineEntry, BaselineObject, CoreStore, RecordedAcceptance, RestoredWrite, ReviewBatch,
+    WrittenSave,
 };
 use crate::workspace_files::{
     Directory, EntryAt, ObjectIdentity, RegisteredRoot, missing_parent, require_version,
@@ -96,7 +97,7 @@ pub(crate) struct Change {
 struct Settled {
     captured_at: i64,
     changes: Vec<Change>,
-    acceptances: Vec<(String, Acceptance)>,
+    acceptances: Vec<RecordedAcceptance>,
     writes: Vec<Writes>,
 }
 
@@ -155,11 +156,14 @@ impl Review {
         let change = settled
             .change(path)
             .ok_or_else(|| format!("{path} 不是本批次的改动"))?;
+        let baseline = self.baseline_side(&row.baseline_id, change);
+        let (current, current_object_identity) = current_side(&row.root.open(), path);
         Ok(FileDiff {
             batch_id: batch_id.to_owned(),
             path: path.to_owned(),
-            baseline: self.baseline_side(&row.baseline_id, change),
-            current: current_side(&row.root.open(), path),
+            baseline,
+            current,
+            current_object_identity,
         })
     }
 
@@ -181,31 +185,26 @@ impl Review {
 
     /// 接受展示中的版本（见模块说明）。`Err` 只表示核心库读写失败：此时没有记录接受。
     pub fn accept(&self, request: &AcceptChanges) -> Result<AcceptOutcome, String> {
-        let (row, stale) = match self.checked(request)? {
-            Ok(checked) => checked,
+        let stale = match self.checked(request)? {
+            Ok(stale) => stale,
             Err(reason) => return Ok(AcceptOutcome::Refused { reason }),
         };
         if !stale.is_empty() {
             return Ok(AcceptOutcome::Stale { files: stale });
         }
-        let files: Vec<_> = request
-            .files
-            .iter()
-            .map(|f| (f.path.clone(), f.version.clone()))
-            .collect();
         let accepted_at = self
             .store()?
-            .record_acceptance(&row.id, request.scope, &files)
+            .record_acceptance(request)
             .map_err(|e| format!("接受没能记下：{e}"))?;
         Ok(AcceptOutcome::Accepted { accepted_at })
     }
 
     /// 接受前的核对：请求形状、批次、写入者是否已收束，再按此刻的磁盘核对各文件（[`stale_files`]）。
-    /// 返回批次与展示版本已过时的文件，或拒绝原因。
+    /// 返回展示已过时的文件，或拒绝原因。
     fn checked(
         &self,
         request: &AcceptChanges,
-    ) -> Result<Result<(ReviewBatch, Vec<StaleFile>), AcceptRefusal>, String> {
+    ) -> Result<Result<Vec<StaleFile>, AcceptRefusal>, String> {
         let single = request.scope == AcceptScope::File && request.files.len() != 1;
         if request.files.is_empty() || single {
             return Ok(Err(AcceptRefusal::InvalidRequest));
@@ -216,8 +215,7 @@ impl Review {
         let Some(settled) = self.settled(&row)? else {
             return Ok(Err(AcceptRefusal::NotSettled));
         };
-        let stale = stale_files(&row.root.open(), &settled, request);
-        Ok(stale.map(|stale| (row, stale)))
+        Ok(stale_files(&row.root.open(), &settled, request))
     }
 
     fn batch(&self, batch_id: &str) -> Result<Option<ReviewBatch>, String> {
@@ -286,13 +284,14 @@ fn files(row: &ReviewBatch, settled: &Settled) -> Vec<ReviewFile> {
         .iter()
         .zip(&settled.writes)
         .map(|(change, writes)| {
-            let current = disk(&root, &change.path);
+            let observed = observe(&root, &change.path);
+            let current_object_identity = review_object_identity(observed.stat.as_ref());
+            let current = observed.disk;
             let window = (row.opened_at, settled.captured_at);
             let accepted: Vec<_> = settled
                 .acceptances
                 .iter()
-                .filter(|(path, _)| *path == change.path)
-                .map(|(_, acceptance)| acceptance)
+                .filter(|recorded| recorded.path == change.path)
                 .collect();
             ReviewFile {
                 path: change.path.clone(),
@@ -300,15 +299,21 @@ fn files(row: &ReviewBatch, settled: &Settled) -> Vec<ReviewFile> {
                 baseline: change.baseline.clone(),
                 result: change.result.clone(),
                 sources: sources(writes, window, change.result.as_ref(), &current),
-                review: review_state(&accepted, &current, &writes.restores),
+                review: review_state(
+                    &accepted,
+                    &current,
+                    current_object_identity.as_deref(),
+                    &writes.restores,
+                ),
                 current,
+                current_object_identity,
             }
         })
         .collect()
 }
 
 /// 接受前的核对：请求的每个文件都是本批次已确认结果的改动；整批接受须包含全部改动。返回展示版本已不是
-/// 此刻磁盘版本（或整批接受时没有展示）的文件；不能接受时为拒绝原因。
+/// 此刻磁盘上的对象及版本（或整批接受时没有展示）的文件；不能接受时为拒绝原因。
 fn stale_files(
     root: &io::Result<Directory>,
     settled: &Settled,
@@ -317,15 +322,11 @@ fn stale_files(
     for shown in &request.files {
         accepted_change(settled, &shown.path)?;
     }
-    let shown: BTreeMap<_, _> = request
-        .files
-        .iter()
-        .map(|f| (f.path.as_str(), &f.version))
-        .collect();
     let mut stale = Vec::new();
     if request.scope == AcceptScope::Batch {
+        let shown_paths: BTreeSet<_> = request.files.iter().map(|f| f.path.as_str()).collect();
         for change in &settled.changes {
-            if !shown.contains_key(change.path.as_str()) {
+            if !shown_paths.contains(change.path.as_str()) {
                 accepted_change(settled, &change.path)?;
                 let now = disk(root, &change.path);
                 let path = change.path.clone();
@@ -337,18 +338,19 @@ fn stale_files(
             }
         }
     }
-    for (path, version) in shown {
-        let now = disk(root, path);
-        if now
-            != (DiskObject::Read {
-                version: version.clone(),
-            })
-        {
-            let shown = Some(version.clone());
+    for shown in &request.files {
+        let observed = observe(root, &shown.path);
+        let object_identity = review_object_identity(observed.stat.as_ref());
+        if !version_matches(
+            &observed.disk,
+            object_identity.as_deref(),
+            &shown.version,
+            shown.object_identity.as_deref(),
+        ) {
             stale.push(StaleFile {
-                path: path.to_owned(),
-                shown,
-                now,
+                path: shown.path.clone(),
+                shown: Some(shown.version.clone()),
+                now: observed.disk,
             });
         }
     }
@@ -565,29 +567,48 @@ fn latest_writer(
     }
 }
 
-/// 此刻磁盘版本被接受过即为已接受（取最近的一次）；否则待审阅，并带上最近一次（对别的版本的）接受。恢复写入
-/// 产生新版本：在最近一次恢复写入这个路径之前的接受只是历史，即使内容相同也不作用于现在。
+/// 此刻的对象及版本被接受过即为已接受（取最近的一次）。在最近一次恢复写入这个路径之前的接受只作为历史。
 fn review_state(
-    accepted: &[&Acceptance],
+    accepted: &[&RecordedAcceptance],
     current: &DiskObject,
+    current_object_identity: Option<&str>,
     restores: &[RestoredWrite],
 ) -> ReviewState {
     let since = restores.last().map_or(i64::MIN, |r| r.ended_at);
-    let matching = match current {
-        DiskObject::Read { version } => accepted
-            .iter()
-            .rev()
-            .find(|a| a.version == *version && a.accepted_at > since),
-        DiskObject::Unreadable { .. } => None,
-    };
+    let matching = accepted.iter().rev().find(|recorded| {
+        recorded.acceptance.accepted_at > since
+            && version_matches(
+                current,
+                current_object_identity,
+                &recorded.acceptance.version,
+                recorded.object_identity.as_deref(),
+            )
+    });
     match matching {
-        Some(acceptance) => ReviewState::Accepted {
-            acceptance: (*acceptance).clone(),
+        Some(recorded) => ReviewState::Accepted {
+            acceptance: recorded.acceptance.clone(),
         },
         None => ReviewState::Pending {
-            superseded: accepted.last().map(|a| (*a).clone()),
+            superseded: accepted.last().map(|recorded| recorded.acceptance.clone()),
         },
     }
+}
+
+fn version_matches(
+    current: &DiskObject,
+    current_object_identity: Option<&str>,
+    shown: &ObjectVersion,
+    shown_object_identity: Option<&str>,
+) -> bool {
+    matches!(current, DiskObject::Read { version } if version == shown
+        && current_object_identity == shown_object_identity)
+}
+
+/// Opaque across IPC. Use the identity from the same observation as the version.
+fn review_object_identity(stat: Option<&Stat>) -> Option<String> {
+    let identity = ObjectIdentity::from(stat?);
+    let encoded = serde_json::to_vec(&identity).expect("对象身份可序列化");
+    Some(hex(&Sha256::digest(encoded)))
 }
 
 /// 用户保存记录里的路径：编辑器以 Workspace 根目录拼上相对路径。
@@ -706,20 +727,17 @@ fn current_version(
     }
 }
 
-fn current_side(root: &io::Result<Directory>, rel: &str) -> DiffSide {
-    match read_object(root, rel) {
-        Ok(Contents {
-            version,
-            bytes: Some(bytes),
-            ..
-        }) => text_side(version, bytes),
-        Ok(Contents {
-            version,
-            bytes: None,
-            ..
-        }) => object_side(version),
-        Err(detail) => DiffSide::Unreadable { detail },
-    }
+fn current_side(root: &io::Result<Directory>, rel: &str) -> (DiffSide, Option<String>) {
+    let contents = match read_object(root, rel) {
+        Ok(contents) => contents,
+        Err(detail) => return (DiffSide::Unreadable { detail }, None),
+    };
+    let identity = review_object_identity(contents.stat.as_ref());
+    let side = match contents.bytes {
+        Some(bytes) => text_side(contents.version, bytes),
+        None => object_side(contents.version),
+    };
+    (side, identity)
 }
 
 /// 不是文件内容的一侧：不存在是空文本，目录与链接只比较版本。

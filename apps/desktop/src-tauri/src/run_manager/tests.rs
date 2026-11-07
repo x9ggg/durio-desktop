@@ -3798,8 +3798,7 @@ impl Fx {
 #[tokio::test]
 async fn what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by_version() {
     use durio_protocol::app::{
-        AcceptChanges, AcceptOutcome, AcceptScope, ChangeKind, ChangeSource, DiskObject,
-        ReviewState, ShownFile,
+        AcceptChanges, AcceptOutcome, AcceptScope, ChangeKind, ChangeSource, ReviewState,
     };
     let fx = fx().await;
     std::fs::write(fx.workspace.join("edit.txt"), "v1\n").unwrap();
@@ -3843,15 +3842,7 @@ async fn what_a_command_left_on_disk_becomes_its_batch_result_and_is_reviewed_by
     let shown: Vec<_> = batch
         .files
         .iter()
-        .map(|f| {
-            let DiskObject::Read { version } = &f.current else {
-                panic!("{f:?}");
-            };
-            ShownFile {
-                path: f.path.clone(),
-                version: version.clone(),
-            }
-        })
+        .map(crate::review::tests::shown_file)
         .collect();
     let review = fx.review();
     let accepted = review

@@ -31,6 +31,7 @@ async fn workspace_boundary_review_keeps_history_but_rejects_a_replaced_root() {
         fx.write("edit.txt", "batch text\n");
         fx.write("made.txt", "equal bytes\n");
         fx.settle(&batch);
+        let shown = fx.shown("made.txt");
         fs::write(fx.outside.join("edit.txt"), "foreign diff text\n").unwrap();
         fs::write(fx.outside.join("made.txt"), "equal bytes\n").unwrap();
         fx.replace_workspace_root(symlink);
@@ -55,10 +56,7 @@ async fn workspace_boundary_review_keeps_history_but_rejects_a_replaced_root() {
             .accept(&AcceptChanges {
                 batch_id: batch,
                 scope: AcceptScope::File,
-                files: vec![ShownFile {
-                    path: "made.txt".into(),
-                    version: file_version("equal bytes\n"),
-                }],
+                files: vec![shown],
             })
             .unwrap();
         assert!(
@@ -248,15 +246,9 @@ impl Fx {
             .unwrap_or_else(|| panic!("{path} is a change of the batch: {:?}", self.files()))
     }
 
-    /// 界面此刻展示的版本。
+    /// 界面此刻展示的对象及版本。
     pub(crate) fn shown(&self, path: &str) -> ShownFile {
-        let DiskObject::Read { version } = self.file(path).current else {
-            panic!("{path} reads");
-        };
-        ShownFile {
-            path: path.into(),
-            version,
-        }
+        shown_file(&self.file(path))
     }
 
     pub(crate) fn accept(
@@ -297,6 +289,17 @@ impl Fx {
             })
             .unwrap();
         assert!(matches!(saved, SaveOutcome::Saved { .. }), "{saved:?}");
+    }
+}
+
+pub(crate) fn shown_file(file: &ReviewFile) -> ShownFile {
+    let DiskObject::Read { version } = &file.current else {
+        panic!("the displayed object can be read: {file:?}");
+    };
+    ShownFile {
+        path: file.path.clone(),
+        version: version.clone(),
+        object_identity: file.current_object_identity.clone(),
     }
 }
 
@@ -450,6 +453,7 @@ async fn while_the_writer_holds_the_batch_there_is_nothing_to_accept() {
     let shown = ShownFile {
         path: "edit.txt".into(),
         version: file_version("v2\n"),
+        object_identity: None,
     };
     assert_eq!(
         fx.accept(&batch, AcceptScope::File, vec![shown]),
@@ -549,6 +553,162 @@ async fn a_view_older_than_the_disk_records_no_acceptance() {
     );
     assert_eq!(fx.acceptance_rows(), 0, "a stale view makes no decision");
     assert_eq!(fx.file("edit.txt").review, PENDING);
+}
+
+#[tokio::test]
+async fn a_batch_review_cannot_accept_a_replacement_directory() {
+    let fx = fx().await;
+    let batch = fx.open_batch();
+    fs::create_dir(fx.ws.join("made")).unwrap();
+    fx.write("other.txt", "another batch change\n");
+    fx.settle(&batch);
+    let shown = vec![fx.shown("made"), fx.shown("other.txt")];
+
+    fs::rename(fx.ws.join("made"), fx.outside.join("original-dir")).unwrap();
+    fx.write("made/user.txt", "created after review\n");
+
+    assert_eq!(fx.shown("made").version, shown[0].version);
+    let outcome = fx.accept(&batch, AcceptScope::Batch, shown);
+    assert!(
+        matches!(&outcome, AcceptOutcome::Stale { files }
+            if files.len() == 1 && files[0].path == "made"),
+        "a batch review must reject a different directory at the same path: {outcome:?}"
+    );
+    assert_eq!(
+        fx.acceptance_rows(),
+        0,
+        "a stale batch records no decisions"
+    );
+    assert!(fx.files().iter().all(|file| file.review == PENDING));
+
+    let refreshed = vec![fx.shown("made"), fx.shown("other.txt")];
+    assert!(matches!(
+        fx.accept(&batch, AcceptScope::Batch, refreshed),
+        AcceptOutcome::Accepted { .. }
+    ));
+    assert_eq!(fx.acceptance_rows(), 2);
+}
+
+#[tokio::test]
+async fn an_inline_diff_cannot_accept_a_same_content_replacement() {
+    let fx = fx().await;
+    let batch = fx.open_batch();
+    fx.write("made.txt", "equal bytes\n");
+    fx.settle(&batch);
+    let diff = fx.review.diff(&batch, "made.txt").unwrap();
+    let DiffSide::Text { version, text } = diff.current else {
+        panic!("the displayed file can be read");
+    };
+    assert_eq!(text, "equal bytes\n");
+    let shown = ShownFile {
+        path: diff.path,
+        version,
+        object_identity: diff.current_object_identity,
+    };
+
+    fs::rename(fx.ws.join("made.txt"), fx.outside.join("original-file")).unwrap();
+    fx.write("made.txt", "equal bytes\n");
+
+    assert_eq!(fx.shown("made.txt").version, shown.version);
+    let outcome = fx.accept(&batch, AcceptScope::File, vec![shown]);
+    assert!(
+        matches!(&outcome, AcceptOutcome::Stale { files }
+            if files.len() == 1 && files[0].path == "made.txt"),
+        "an inline diff must reject a different file with the same content: {outcome:?}"
+    );
+    assert_eq!(fx.acceptance_rows(), 0);
+    let refreshed = fx.shown("made.txt");
+    assert!(matches!(
+        fx.accept(&batch, AcceptScope::File, vec![refreshed]),
+        AcceptOutcome::Accepted { .. }
+    ));
+}
+
+#[tokio::test]
+async fn a_replacement_file_does_not_inherit_a_same_content_acceptance() {
+    let fx = fx().await;
+    let batch = fx.open_batch();
+    fx.write("made.txt", "equal bytes\n");
+    fx.settle(&batch);
+    let shown = fx.shown("made.txt");
+    let AcceptOutcome::Accepted { accepted_at } =
+        fx.accept(&batch, AcceptScope::File, vec![shown.clone()])
+    else {
+        panic!("the original displayed object can be accepted");
+    };
+
+    fs::rename(fx.ws.join("made.txt"), fx.outside.join("accepted-file")).unwrap();
+    fx.write("made.txt", "equal bytes\n");
+
+    assert_eq!(fx.shown("made.txt").version, shown.version);
+    assert_eq!(
+        fx.file("made.txt").review,
+        ReviewState::Pending {
+            superseded: Some(Acceptance {
+                version: shown.version,
+                scope: AcceptScope::File,
+                accepted_at,
+            })
+        },
+        "a different file must not inherit acceptance of equal contents"
+    );
+    assert_eq!(fx.acceptance_rows(), 1, "the old decision remains recorded");
+}
+
+#[tokio::test]
+async fn an_old_view_without_object_identity_cannot_accept_a_present_file() {
+    let fx = fx().await;
+    let batch = fx.open_batch();
+    fx.write("made.txt", "new\n");
+    fx.settle(&batch);
+    let request = serde_json::from_value(serde_json::json!({
+        "batchId": batch,
+        "scope": "file",
+        "files": [{ "path": "made.txt", "version": file_version("new\n") }]
+    }))
+    .unwrap();
+
+    let outcome = fx.review.accept(&request).unwrap();
+    assert!(
+        matches!(outcome, AcceptOutcome::Stale { .. }),
+        "a content-only request cannot establish which object was displayed: {outcome:?}"
+    );
+    assert_eq!(fx.acceptance_rows(), 0);
+}
+
+#[tokio::test]
+async fn old_acceptances_without_identity_are_preserved_as_history_for_present_objects() {
+    let fx = fx().await;
+    fx.write("deleted.txt", "was here\n");
+    let batch = fx.open_batch();
+    fx.write("made.txt", "new\n");
+    fs::remove_file(fx.ws.join("deleted.txt")).unwrap();
+    fx.settle(&batch);
+
+    // Seed the historical format, which recorded only the content version.
+    let version = serde_json::to_string(&file_version("new\n")).unwrap();
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        r#"INSERT INTO change_acceptance (batch_id, path, version, scope, accepted_at)
+           VALUES ('{batch}', 'made.txt', '{version}', 'file', 1),
+                  ('{batch}', 'deleted.txt', '{{"kind":"absent"}}', 'file', 1);"#
+    ));
+
+    assert_eq!(
+        fx.file("made.txt").review,
+        ReviewState::Pending {
+            superseded: Some(Acceptance {
+                version: file_version("new\n"),
+                scope: AcceptScope::File,
+                accepted_at: 1,
+            })
+        },
+        "a historical content-only acceptance cannot confirm a present object"
+    );
+    assert!(matches!(
+        fx.file("deleted.txt").review,
+        ReviewState::Accepted { .. }
+    ));
+    assert_eq!(fx.acceptance_rows(), 2);
 }
 
 #[tokio::test]
@@ -841,6 +1001,7 @@ async fn only_the_batchs_own_changes_can_be_accepted() {
     let keep = ShownFile {
         path: "keep.txt".into(),
         version: file_version("k\n"),
+        object_identity: None,
     };
 
     assert_eq!(
