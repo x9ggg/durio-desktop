@@ -1,0 +1,237 @@
+TAP version 13
+# Subtest: a settled batch lists each change with its versions, sources and review state
+not ok 1 - a settled batch lists each change with its versions, sources and review state
+  ---
+  duration_ms: 3.183041
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/apps/desktop/src/reviewView.test.ts:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        batchId: 'b1',
+        files: [
+          {
+    +       objectIdentity: null,
+    -       objectIdentity: 'object-from-row',
+            path: 'd.txt',
+            version: {
+              kind: 'file',
+              sha256: 'cccc333300000000000000000000000000000000000000000000000000000000',
+              size: 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    batchId: 'b1'
+    scope: 'file'
+    files:
+      0:
+        path: 'd.txt'
+        version:
+          kind: 'file'
+          sha256: 'cccc333300000000000000000000000000000000000000000000000000000000'
+          size: 3
+        objectIdentity: 'object-from-row'
+  actual:
+    batchId: 'b1'
+    scope: 'file'
+    files:
+      0:
+        path: 'd.txt'
+        version:
+          kind: 'file'
+          sha256: 'cccc333300000000000000000000000000000000000000000000000000000000'
+          size: 3
+        objectIdentity: ~
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/apps/desktop/src/reviewView.test.ts:85:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: versions name the object: a file by its digest and size, a link by its target
+ok 2 - versions name the object: a file by its digest and size, a link by its target
+  ---
+  duration_ms: 0.161458
+  type: 'test'
+  ...
+# Subtest: a batch still held by its writer, or without a recorded result, offers nothing to accept
+ok 3 - a batch still held by its writer, or without a recorded result, offers nothing to accept
+  ---
+  duration_ms: 0.162041
+  type: 'test'
+  ...
+# Subtest: an acceptance whose version is no longer on disk shows the file pending again in red, with its source
+not ok 4 - an acceptance whose version is no longer on disk shows the file pending again in red, with its source
+  ---
+  duration_ms: 0.232333
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/apps/desktop/src/reviewView.test.ts:127:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+    +     objectIdentity: null,
+    -     objectIdentity: 'object-from-row',
+          path: 'src/app.ts',
+          version: {
+            kind: 'file',
+            sha256: 'cccc333300000000000000000000000000000000000000000000000000000000',
+            size: 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      path: 'src/app.ts'
+      version:
+        kind: 'file'
+        sha256: 'cccc333300000000000000000000000000000000000000000000000000000000'
+        size: 3
+      objectIdentity: 'object-from-row'
+  actual:
+    0:
+      path: 'src/app.ts'
+      version:
+        kind: 'file'
+        sha256: 'cccc333300000000000000000000000000000000000000000000000000000000'
+        size: 3
+      objectIdentity: ~
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/apps/desktop/src/reviewView.test.ts:143:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an unconfirmed result or an unreadable file cannot be accepted
+ok 5 - an unconfirmed result or an unreadable file cannot be accepted
+  ---
+  duration_ms: 0.131042
+  type: 'test'
+  ...
+# Subtest: whole-batch acceptance sends every change at its current version, and is not offered when all are accepted
+not ok 6 - whole-batch acceptance sends every change at its current version, and is not offered when all are accepted
+  ---
+  duration_ms: 0.20875
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/apps/desktop/src/reviewView.test.ts:167:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        batchId: 'b1',
+        files: [
+          {
+    +       objectIdentity: null,
+    -       objectIdentity: 'object-a',
+            path: 'a',
+            version: {
+              kind: 'file',
+              sha256: 'bbbb222200000000000000000000000000000000000000000000000000000000',
+              size: 3
+    ...
+          {
+    +       objectIdentity: null,
+    -       objectIdentity: 'object-b',
+            path: 'b',
+            version: {
+              kind: 'file',
+              sha256: 'cccc333300000000000000000000000000000000000000000000000000000000',
+              size: 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    batchId: 'b1'
+    scope: 'batch'
+    files:
+      0:
+        path: 'a'
+        version:
+          kind: 'file'
+          sha256: 'bbbb222200000000000000000000000000000000000000000000000000000000'
+          size: 3
+        objectIdentity: 'object-a'
+      1:
+        path: 'b'
+        version:
+          kind: 'file'
+          sha256: 'cccc333300000000000000000000000000000000000000000000000000000000'
+          size: 3
+        objectIdentity: 'object-b'
+  actual:
+    batchId: 'b1'
+    scope: 'batch'
+    files:
+      0:
+        path: 'a'
+        version:
+          kind: 'file'
+          sha256: 'bbbb222200000000000000000000000000000000000000000000000000000000'
+          size: 3
+        objectIdentity: ~
+      1:
+        path: 'b'
+        version:
+          kind: 'file'
+          sha256: 'cccc333300000000000000000000000000000000000000000000000000000000'
+          size: 3
+        objectIdentity: ~
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/apps/desktop/src/reviewView.test.ts:181:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing
+ok 7 - accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing
+  ---
+  duration_ms: 0.152708
+  type: 'test'
+  ...
+# Subtest: the inline diff compares the batch baseline with the disk now; non-text sides compare versions only
+ok 8 - the inline diff compares the batch baseline with the disk now; non-text sides compare versions only
+  ---
+  duration_ms: 0.185
+  type: 'test'
+  ...
+# Subtest: the review never claims a Git HEAD or index
+ok 9 - the review never claims a Git HEAD or index
+  ---
+  duration_ms: 0.819042
+  type: 'test'
+  ...
+# Subtest: a Workspace without reviewable batches says so; with batches nothing extra is shown
+ok 10 - a Workspace without reviewable batches says so; with batches nothing extra is shown
+  ---
+  duration_ms: 0.103125
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 7
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 103.537875

@@ -1,0 +1,6 @@
+packages/protocol/src/index.ts:1756: trailing whitespace.
++current: DiskObject, 
+packages/protocol/src/index.ts:1802: trailing whitespace.
++baseline: DiffSide, current: DiffSide, 
+packages/protocol/src/index.ts:1811: trailing whitespace.
++export type ShownFile = { path: string, version: ObjectVersion, 

@@ -1,0 +1,5 @@
+The initial preflight stopped in awk before Cargo. The partial preflight stdout is preserved.
+awk: nonterminated character class (^|\/)(cargo|rustc|c
+ source line number 1
+ context is
+	$3 ~ >>>  /(^|\/)(cargo|rustc|clippy-driver|durio_desktop[^/ <<< 

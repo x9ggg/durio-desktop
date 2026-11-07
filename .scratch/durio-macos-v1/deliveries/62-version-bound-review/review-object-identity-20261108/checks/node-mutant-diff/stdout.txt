@@ -1,0 +1,121 @@
+TAP version 13
+# Subtest: a settled batch lists each change with its versions, sources and review state
+ok 1 - a settled batch lists each change with its versions, sources and review state
+  ---
+  duration_ms: 2.11
+  type: 'test'
+  ...
+# Subtest: versions name the object: a file by its digest and size, a link by its target
+ok 2 - versions name the object: a file by its digest and size, a link by its target
+  ---
+  duration_ms: 0.132584
+  type: 'test'
+  ...
+# Subtest: a batch still held by its writer, or without a recorded result, offers nothing to accept
+ok 3 - a batch still held by its writer, or without a recorded result, offers nothing to accept
+  ---
+  duration_ms: 0.180584
+  type: 'test'
+  ...
+# Subtest: an acceptance whose version is no longer on disk shows the file pending again in red, with its source
+ok 4 - an acceptance whose version is no longer on disk shows the file pending again in red, with its source
+  ---
+  duration_ms: 0.090584
+  type: 'test'
+  ...
+# Subtest: an unconfirmed result or an unreadable file cannot be accepted
+ok 5 - an unconfirmed result or an unreadable file cannot be accepted
+  ---
+  duration_ms: 0.126084
+  type: 'test'
+  ...
+# Subtest: whole-batch acceptance sends every change at its current version, and is not offered when all are accepted
+ok 6 - whole-batch acceptance sends every change at its current version, and is not offered when all are accepted
+  ---
+  duration_ms: 0.117625
+  type: 'test'
+  ...
+# Subtest: accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing
+ok 7 - accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing
+  ---
+  duration_ms: 0.145791
+  type: 'test'
+  ...
+# Subtest: the inline diff compares the batch baseline with the disk now; non-text sides compare versions only
+not ok 8 - the inline diff compares the batch baseline with the disk now; non-text sides compare versions only
+  ---
+  duration_ms: 0.852125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/apps/desktop/src/reviewView.test.ts:226:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        batchId: 'b1',
+        files: [
+          {
+    +       objectIdentity: null,
+    -       objectIdentity: 'object-from-diff',
+            path: 'src/app.ts',
+            version: {
+              kind: 'file',
+              sha256: 'bbbb222200000000000000000000000000000000000000000000000000000000',
+              size: 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    batchId: 'b1'
+    scope: 'file'
+    files:
+      0:
+        path: 'src/app.ts'
+        version:
+          kind: 'file'
+          sha256: 'bbbb222200000000000000000000000000000000000000000000000000000000'
+          size: 3
+        objectIdentity: 'object-from-diff'
+  actual:
+    batchId: 'b1'
+    scope: 'file'
+    files:
+      0:
+        path: 'src/app.ts'
+        version:
+          kind: 'file'
+          sha256: 'bbbb222200000000000000000000000000000000000000000000000000000000'
+          size: 3
+        objectIdentity: ~
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop/apps/desktop/src/reviewView.test.ts:241:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the review never claims a Git HEAD or index
+ok 9 - the review never claims a Git HEAD or index
+  ---
+  duration_ms: 0.212666
+  type: 'test'
+  ...
+# Subtest: a Workspace without reviewable batches says so; with batches nothing extra is shown
+ok 10 - a Workspace without reviewable batches says so; with batches nothing extra is shown
+  ---
+  duration_ms: 0.116417
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 9
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 86.208917
