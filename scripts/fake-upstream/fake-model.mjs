@@ -321,6 +321,18 @@ export const TOOL_SCENARIOS = {
   // 开头，测试在此期间把计划中的命令调整为它提出的命令。
   'verify-npm': { command: 'npm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },
   'verify-pnpm': { command: 'pnpm run test', accepts: () => true, reply: 'SYNTHETIC_VERIFIED' },
+  'verify-shell-spaces': {
+    command: 'echo checked; test -f "a b"',
+    accepts: () => true,
+    reply: 'SYNTHETIC_VERIFIED',
+    held: true,
+  },
+  'verify-escaped-trailing-space': {
+    command: 'echo checked; test -f file\\ ',
+    accepts: () => true,
+    reply: 'SYNTHETIC_VERIFIED',
+    held: true,
+  },
   'verify-held': { command: 'sh durio-check.sh', accepts: () => true, reply: 'SYNTHETIC_VERIFIED', held: true },
   // 票 68：有限修复。`repair-held` 先停在开头（测试在此期间把计划中的测试命令调整为 `sh durio-check.sh`），之后：检查
   // （失败）→ 在相同输入上再查一次（宿主不运行）→ 三次「改 src/a.js 再复验」，失败一直没有减少，第三次复验宿主不运行。

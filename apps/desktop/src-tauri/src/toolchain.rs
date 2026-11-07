@@ -606,6 +606,27 @@ impl Toolchain {
         })
     }
 
+    /// 同一次当前核对的执行依据及工具身份。只查询文件身份，不运行或发现新工具。
+    pub(crate) fn checked_execution(&self) -> Result<(ExecutionBasis, Vec<ToolCandidate>), String> {
+        let view = self.view()?;
+        if let Some(basis) = view.execution {
+            return Ok((
+                basis,
+                view.tools.into_iter().map(|t| t.registered).collect(),
+            ));
+        }
+        if view.tools.is_empty() {
+            return Err("项目工具链未登记（需要 Node 与包管理器）".into());
+        }
+        let problems: Vec<String> = view
+            .tools
+            .iter()
+            .filter(|tool| tool.check != ToolCheck::Matches)
+            .map(|tool| format!("{}：{:?}", tool.registered.command, tool.check))
+            .collect();
+        Err(format!("项目工具链与登记不一致（{}）", problems.join("；")))
+    }
+
     fn basis(&self, registered: &[(Inspected, i64)]) -> ExecutionBasis {
         let text = |path: &Path| path.display().to_string();
         let mut path: Vec<String> = vec![];

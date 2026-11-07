@@ -541,10 +541,14 @@ pub fn adjust(
     if reason.is_empty() {
         return Err("调整需要理由".into());
     }
-    let command = match request.command.as_deref().map(str::trim) {
-        Some("") => return Err("改用的命令不能为空".into()),
-        command => command.map(str::to_owned),
-    };
+    if request
+        .command
+        .as_deref()
+        .is_some_and(|command| command.trim().is_empty())
+    {
+        return Err("改用的命令不能为空".into());
+    }
+    let command = request.command.clone();
     let mut adjusted = items.to_vec();
     let item = adjusted
         .iter_mut()
@@ -624,18 +628,9 @@ pub(super) fn is_document(path: &str) -> bool {
         .is_some_and(|e| DOCUMENTS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
-/// 命令对应的计划条目：未排除、有命令且与 `command` 相同（只比较去掉首尾空白、连续空白视为一个的形式）。
+/// 命令身份使用原文。引号、转义或换行中的空白会改变 shell 的实际参数或行为。
 pub fn matching<'a>(items: &'a [PlanItem], command: &str) -> Option<&'a PlanItem> {
-    let wanted = normalized(command);
     items.iter().find(|item| {
-        item.necessity != Necessity::Excluded
-            && item
-                .command
-                .as_deref()
-                .is_some_and(|c| normalized(c) == wanted)
+        item.necessity != Necessity::Excluded && item.command.as_deref() == Some(command)
     })
-}
-
-pub(super) fn normalized(command: &str) -> String {
-    command.split_whitespace().collect::<Vec<_>>().join(" ")
 }

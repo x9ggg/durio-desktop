@@ -34,7 +34,11 @@ impl Fx {
     }
 
     fn verification(&self) -> Verification {
-        Verification::new(self.store.clone(), self.manager.blobs.clone())
+        Verification::new(
+            self.store.clone(),
+            self.manager.blobs.clone(),
+            self.manager.toolchain.clone(),
+        )
     }
 
     /// 放行停在开头的模型响应（`verify-held`）；请求还没到假上游时稍后再试。
@@ -822,3 +826,5 @@ async fn repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_t
     assert_eq!(test.conclusion, Conclusion::Passed, "{test:?}");
     fx.shutdown().await;
 }
+
+mod review_evidence;

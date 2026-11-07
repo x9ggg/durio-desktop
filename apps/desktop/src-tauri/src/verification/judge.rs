@@ -12,16 +12,16 @@ use durio_protocol::verification::{
 };
 
 use super::inputs::{Manifest, drift};
-use super::plan::{is_document, normalized};
+use super::plan::is_document;
 use crate::turn_context::{LOCKFILES, PACKAGE_JSON};
 
 /// 原因中至多列出的路径数。
 const LISTED: usize = 5;
 
-/// 此刻的对象：磁盘清单、登记的工具链（与检查证据的 `environment.tools` 同一写法）、恢复写入过的路径及时刻。
+/// 此刻的对象：磁盘清单、重新核对的工具链（或不可用原因）、恢复写入过的路径及时刻。
 pub struct Current<'a> {
     pub manifest: &'a Manifest,
-    pub tools: &'a [String],
+    pub tools: Result<&'a [String], &'a str>,
     pub restored: &'a [(String, i64)],
 }
 
@@ -46,7 +46,7 @@ pub fn stale(
 ) -> Vec<String> {
     let relevant = |path: &str| !is_document(path);
     let mut reasons = Vec::new();
-    if item.command.as_deref().map(normalized) != Some(normalized(&evidence.command)) {
+    if item.command.as_deref() != Some(evidence.command.as_str()) {
         reasons.push(match &item.command {
             Some(command) => format!(
                 "检查方法已变：证据运行的是 `{}`，当前计划是 `{command}`",
@@ -59,8 +59,23 @@ pub fn stale(
         });
     }
     reasons.extend(changes(tested, now, &relevant));
-    if evidence.environment.tools != now.tools {
-        reasons.push("工具链已变：登记的工具命令或实际文件与检查时不同".into());
+    match now.tools {
+        Ok(tools) if tools != evidence.environment.tools.as_slice() => {
+            reasons.push("工具链已变或证据缺少工具身份，无法核实与检查时一致".into());
+        }
+        Err(reason) => reasons.push(format!("无法核实工具链：{reason}")),
+        Ok(_) => {}
+    }
+    if item.necessity == Necessity::Required
+        && let CheckOutcome::Passed {
+            counts: Some(counts),
+        } = &evidence.result.outcome
+        && counts.skipped > 0
+    {
+        reasons.push(format!(
+            "当前是必需项，历史检查跳过了 {} 个用例",
+            counts.skipped
+        ));
     }
     reasons.extend(restored(now, evidence.started_at, &relevant));
     reasons
@@ -100,15 +115,11 @@ fn changes(
         return vec!["被测输入清单读不到，无法核实证据覆盖的版本".into()];
     };
     let mut reasons = Vec::new();
-    let unreadable: Vec<String> = now
-        .manifest
-        .unreadable
-        .iter()
-        .filter(|p| relevant(p))
-        .cloned()
-        .collect();
-    if !unreadable.is_empty() {
-        reasons.push(format!("无法核实：此刻读不到 {}", listed(&unreadable)));
+    let unreadable = &now.manifest.unreadable;
+    for (when, paths) in [("取证时", &tested.unreadable), ("此刻", unreadable)] {
+        if !paths.is_empty() {
+            reasons.push(format!("无法核实：{when}读不到 {}", listed(paths)));
+        }
     }
     let (changed, created) = drift(tested, now.manifest);
     let changed: Vec<String> = changed
@@ -300,9 +311,17 @@ fn checked(
             )
         };
     }
-    let uncertain = match evidence.result.changed_during.is_empty() {
-        true => "",
-        false => "；检查期间被测输入有变化，覆盖的版本不确定",
+    let uncertain = if !evidence.result.changed_during.is_empty() {
+        "；检查期间被测输入有变化，覆盖的版本不确定"
+    } else if evidence.result.conclusion == Conclusion::Unverified
+        && matches!(
+            &evidence.result.outcome,
+            CheckOutcome::Passed { .. } | CheckOutcome::AssertionFailed { .. }
+        )
+    {
+        "；检查前后有无法核实的被测输入"
+    } else {
+        ""
     };
     ItemJudgment {
         evidence: Some(evidence.tool_call_id.clone()),

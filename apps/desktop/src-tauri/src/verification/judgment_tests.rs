@@ -170,7 +170,7 @@ fn has(reasons: &[String], parts: &[&str]) -> bool {
 #[test]
 fn evidence_is_reused_while_its_inputs_method_and_toolchain_match_and_documents_do_not_count() {
     let item = test_item("pnpm run test");
-    let evidence = evidence("script:test", "pnpm  run test", passed(), 10, 0);
+    let evidence = evidence("script:test", "pnpm run test", passed(), 10, 0);
     let tools = tools();
     let tested = project();
     let mut readme = with("README.md", Some("# todo, now with notes"));
@@ -180,7 +180,7 @@ fn evidence_is_reused_while_its_inputs_method_and_toolchain_match_and_documents_
     for (what, now) in [("unchanged", project()), ("only documents", readme)] {
         let current = Current {
             manifest: &now,
-            tools: &tools,
+            tools: Ok(&tools),
             restored: &[("README.md".into(), 20)],
         };
         assert_eq!(
@@ -311,7 +311,7 @@ fn file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evi
     for (what, item, tested, now, tools, restored, words) in cases {
         let current = Current {
             manifest: &now,
-            tools,
+            tools: Ok(tools),
             restored,
         };
         let reasons = stale(&item, &evidence, tested, &current);
@@ -322,7 +322,7 @@ fn file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evi
         let restored = [("src/a.js".to_owned(), at)];
         let current = Current {
             manifest: &now,
-            tools: &tools,
+            tools: Ok(&tools),
             restored: &restored,
         };
         assert!(
@@ -341,7 +341,7 @@ fn changed_inputs_are_named_by_kind_and_long_lists_are_cut_short() {
     let reason = |now: Manifest| {
         let current = Current {
             manifest: &now,
-            tools: &tools,
+            tools: Ok(&tools),
             restored: &[],
         };
         stale(&item, &evidence, Some(&tested), &current)
@@ -394,7 +394,7 @@ fn a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_rest
     let now = project();
     let current = Current {
         manifest: &now,
-        tools: &tools,
+        tools: Ok(&tools),
         restored: &[],
     };
     assert!(confirmation_stale(&same, &confirmation, &current).is_empty());
@@ -409,7 +409,7 @@ fn a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_rest
     let docs = with("README.md", Some("# todo v2"));
     let current = Current {
         manifest: &docs,
-        tools: &tools,
+        tools: Ok(&tools),
         restored: &[],
     };
     assert!(
@@ -422,7 +422,7 @@ fn a_requirement_confirmation_goes_stale_when_any_file_the_requirement_or_a_rest
     let restored = [("src/a.js".to_owned(), 11)];
     let current = Current {
         manifest: &now,
-        tools: &tools,
+        tools: Ok(&tools),
         restored: &restored,
     };
     assert!(has(
@@ -483,7 +483,7 @@ fn the_report_passes_only_when_every_required_item_has_applicable_passing_eviden
     let now = project();
     let current = Current {
         manifest: &now,
-        tools: &tools,
+        tools: Ok(&tools),
         restored: &[],
     };
     let confirmed = Confirmation {
@@ -596,7 +596,7 @@ fn the_report_passes_only_when_every_required_item_has_applicable_passing_eviden
     let changed = with("src/a.js", Some("export const a = 2;"));
     let later = Current {
         manifest: &changed,
-        tools: &tools,
+        tools: Ok(&tools),
         restored: &[],
     };
     let stale_pass = report(

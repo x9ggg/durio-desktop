@@ -22,7 +22,8 @@ mod outcome;
 mod plan;
 mod repair;
 
-pub use inputs::{Manifest, drift, manifest};
+pub use inputs::{Manifest, drift};
+use inputs::{file_version, manifest};
 pub use judge::{Confirmation, Current, report, stale};
 pub use outcome::{classify, conclusion, located};
 pub use plan::{Impact, adjust, brief, discover, matching, select};
@@ -45,10 +46,14 @@ use durio_protocol::verification::{
     TaskResult, TaskResults, VerificationPlan, VerificationProblem, VerificationView, VerifyReport,
 };
 
-use crate::blob_store::{BlobRef, BlobStore};
+use sha2::{Digest, Sha256};
+
+use crate::blob_store::{BlobRef, BlobStore, hex};
 use crate::redact::Redactor;
 use crate::shared::now_millis;
 use crate::store::{CoreStore, NewCheck};
+use crate::toolchain::Toolchain;
+use crate::workspace_files::{Directory, RegisteredRoot};
 
 /// 受理一个 Turn 前的计划条目：该 Task 的需求（此前各 Turn 的输入与这次的输入）与上一版本（沿用用户调整）。
 pub fn draft(
@@ -94,7 +99,7 @@ pub fn save(store: &Mutex<CoreStore>, task_id: &str, turn_id: &str, items: &[Pla
 pub struct Started {
     plan_id: String,
     item: PlanItem,
-    cwd: String,
+    root: RegisteredRoot,
     environment: CheckEnvironment,
     before: Manifest,
     inputs_blob: BlobRef,
@@ -111,7 +116,7 @@ pub fn start(
     blobs: &BlobStore,
     run_id: &str,
     workspace_id: &str,
-    root: &Path,
+    root: &str,
     command: &str,
     environment: CheckEnvironment,
 ) -> Result<Option<Started>, String> {
@@ -119,9 +124,10 @@ pub fn start(
         let store = CoreStore::lock(store)?;
         let plan = store.plan_for_run(run_id).map_err(|e| e.to_string())?;
         let drafts = store.drafts(workspace_id).map_err(|e| e.to_string())?;
-        Ok((plan, drafts))
+        let root = registered_root(&store, workspace_id, root)?;
+        Ok((plan, drafts, root))
     };
-    let Some((plan, drafts)) = read()
+    let Some((plan, drafts, root)) = read()
         .map_err(|e| eprintln!("[durio] 读取 Run {run_id} 的 Verification Plan 失败：{e}"))
         .ok()
     else {
@@ -134,7 +140,7 @@ pub fn start(
         return Ok(None);
     };
     let started_at = now_millis();
-    let before = manifest(root);
+    let before = manifest(&root);
     if let Some(why) = gate(
         store,
         blobs,
@@ -171,7 +177,7 @@ fn gate(
         .ok()?;
     let current = Current {
         manifest: now,
-        tools: &environment.tools,
+        tools: Ok(&environment.tools),
         restored: &facts.restored,
     };
     let latest = facts.checks.iter().rev().find(|c| c.item_key == item.key);
@@ -197,7 +203,7 @@ impl Opening {
     fn keep(
         self,
         blobs: &BlobStore,
-        root: &Path,
+        root: RegisteredRoot,
         drafts: Vec<crate::store::StoredDraft>,
     ) -> Option<Started> {
         let Opening {
@@ -219,7 +225,7 @@ impl Opening {
             .filter_map(|d| {
                 Some(
                     Path::new(&d.target)
-                        .strip_prefix(root)
+                        .strip_prefix(&root.path)
                         .ok()?
                         .to_string_lossy()
                         .into_owned(),
@@ -229,7 +235,7 @@ impl Opening {
         Some(Started {
             plan_id,
             item,
-            cwd: root.to_string_lossy().into_owned(),
+            root,
             environment,
             inputs: InputManifest {
                 blob_id: inputs_blob.id().to_owned(),
@@ -281,25 +287,41 @@ fn tested(blobs: &BlobStore, blob_id: &str) -> Option<Manifest> {
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
 }
 
-/// 登记工具在检查环境描述中的写法：种类、命令路径与实际文件。
-pub fn tool_line(tool: &ToolCandidate) -> String {
-    format!("{:?} {} → {}", tool.kind, tool.command, tool.real_path)
+/// 来自同一次工具链核对的执行环境。工具和只读目录的身份一并绑定，路径相同的替换也会失效。
+pub fn tool_lines(tools: &[ToolCandidate]) -> Vec<String> {
+    tools
+        .iter()
+        .map(|tool| {
+            let identity = serde_json::to_vec(tool).expect("工具身份可序列化");
+            let digest = hex(&Sha256::digest(identity));
+            format!(
+                "{:?} {} → {} [sha256:{digest}]",
+                tool.kind, tool.command, tool.real_path
+            )
+        })
+        .collect()
 }
 
 /// 命令有结局之后：按执行事实与输出（已脱敏）分类，连同检查期间输入的变化记为该 ToolCall 的检查证据。
 pub fn finish(
     store: &Mutex<CoreStore>,
-    root: &Path,
     started: Started,
     tool_call_id: &str,
     execution: CheckExecution,
     output: Option<&str>,
 ) {
-    let (changed_during, created_during) = drift(&started.before, &manifest(root));
+    let after = manifest(&started.root);
+    let (changed_during, created_during) = drift(&started.before, &after);
     let item = &started.item;
     let outcome = classify(item.kind, item.necessity, &execution, output);
+    let conclusion = if started.before.unreadable.is_empty() && after.unreadable.is_empty() {
+        conclusion(&outcome, &changed_during)
+    } else {
+        Conclusion::Unverified
+    };
+    let root = Path::new(&started.root.path);
     let result = CheckResult {
-        conclusion: conclusion(&outcome, &changed_during),
+        conclusion,
         outcome,
         changed_during,
         created_during,
@@ -310,7 +332,7 @@ pub fn finish(
         plan_id: &started.plan_id,
         item_key: &item.key,
         necessity: item.necessity,
-        cwd: &started.cwd,
+        cwd: &started.root.path,
         environment: &started.environment,
         inputs_blob: &started.inputs_blob,
         inputs: &started.inputs,
@@ -330,11 +352,20 @@ pub fn finish(
 pub struct Verification {
     store: Arc<Mutex<CoreStore>>,
     blobs: Arc<BlobStore>,
+    toolchain: Arc<Toolchain>,
 }
 
 impl Verification {
-    pub fn new(store: Arc<Mutex<CoreStore>>, blobs: Arc<BlobStore>) -> Self {
-        Self { store, blobs }
+    pub fn new(
+        store: Arc<Mutex<CoreStore>>,
+        blobs: Arc<BlobStore>,
+        toolchain: Arc<Toolchain>,
+    ) -> Self {
+        Self {
+            store,
+            blobs,
+            toolchain,
+        }
     }
 
     /// Workspace 最近一个 Run 所属 Task 的 Verification；还没有 Run 时为 None。
@@ -344,6 +375,7 @@ impl Verification {
         else {
             return Ok(None);
         };
+        let root = registered_root(&store, workspace_id, &root)?;
         let plan = store.latest_plan(&task_id).map_err(unread)?;
         let checks = store.checks(&task_id).map_err(unread)?;
         let impact = impact(&store, workspace_id, &run_id);
@@ -354,7 +386,6 @@ impl Verification {
             .map(|d| d.target)
             .collect();
         drop(store);
-        let root = Path::new(&root);
         let selection = plan
             .as_ref()
             .map(|p| select(&p.items, &impact))
@@ -362,12 +393,15 @@ impl Verification {
         let facts = Facts::read(&self.store, &task_id, workspace_id)?;
         let report = plan
             .as_ref()
-            .map(|plan| self.report(plan, &facts, root, &unsaved))
+            .map(|plan| self.report(plan, &facts, &root, &unsaved))
             .transpose()?;
         let latest = latest(checks);
+        let dir = root.open().ok();
         let problems = latest
             .iter()
-            .flat_map(|evidence| self.problems(evidence, plan.as_ref(), root, &unsaved))
+            .flat_map(|evidence| {
+                self.problems(evidence, plan.as_ref(), &root.path, dir.as_ref(), &unsaved)
+            })
             .collect();
         Ok(Some(VerificationView {
             task_id,
@@ -387,22 +421,18 @@ impl Verification {
         &self,
         plan: &VerificationPlan,
         facts: &Facts,
-        root: &Path,
+        root: &RegisteredRoot,
         unsaved: &HashSet<String>,
     ) -> Result<VerifyReport, String> {
-        let store = self.store()?;
-        let tools: Vec<String> = store
-            .toolchain()
-            .map_err(unread)?
-            .iter()
-            .map(|(tool, _)| tool_line(&tool.candidate()))
-            .collect();
-        let confirmations = store.confirmations(&plan.task_id).map_err(unread)?;
-        drop(store);
+        let confirmations = self.store()?.confirmations(&plan.task_id).map_err(unread)?;
+        let tools = self
+            .toolchain
+            .checked_execution()
+            .map(|(_, tools)| tool_lines(&tools));
         let now = manifest(root);
         let current = Current {
             manifest: &now,
-            tools: &tools,
+            tools: tools.as_deref().map_err(String::as_str),
             restored: &facts.restored,
         };
         let checks: Vec<(CheckEvidence, Option<Manifest>)> = facts
@@ -425,7 +455,7 @@ impl Verification {
             .filter_map(|target| {
                 Some(
                     Path::new(target)
-                        .strip_prefix(root)
+                        .strip_prefix(&root.path)
                         .ok()?
                         .to_string_lossy()
                         .into_owned(),
@@ -468,7 +498,7 @@ impl Verification {
             return refused("Run 仍在进行：等它结束或停止之后再结束任务");
         }
         let facts = Facts::read(&self.store, &plan.task_id, &workspace_id)?;
-        let report = self.report(&plan, &facts, Path::new(&root), &HashSet::new())?;
+        let report = self.report(&plan, &facts, &root, &HashSet::new())?;
         if report.gaps.is_empty() {
             return refused("所有必需条件都已通过，没有缺口可以接受");
         }
@@ -520,7 +550,7 @@ impl Verification {
         if note.is_empty() {
             return refused("确认需要说明确认了什么");
         }
-        let now = manifest(Path::new(&root));
+        let now = manifest(&root);
         let blob = self
             .blobs
             .put(
@@ -577,6 +607,7 @@ impl Verification {
                 plan.version
             )));
         }
+        let root = registered_root(&store, &workspace_id, &root)?;
         Ok(Ok((plan, workspace_id, root, active)))
     }
 
@@ -585,7 +616,8 @@ impl Verification {
         &self,
         evidence: &CheckEvidence,
         plan: Option<&VerificationPlan>,
-        root: &Path,
+        root: &str,
+        dir: Option<&Directory>,
         unsaved: &HashSet<String>,
     ) -> Vec<VerificationProblem> {
         let tested = tested(&self.blobs, &evidence.inputs.blob_id).unwrap_or_default();
@@ -598,16 +630,14 @@ impl Verification {
             .iter()
             .map(|problem| {
                 let version = tested.files.get(&problem.path).cloned();
-                let path = root.join(&problem.path);
+                let path = Path::new(root).join(&problem.path);
                 let state = if unsaved.contains(path.to_string_lossy().as_ref()) {
                     ProblemState::Unsaved
                 } else {
-                    match std::fs::read(&path) {
-                        Err(_) => ProblemState::Removed,
-                        Ok(bytes) if Some(crate::editor::version(&bytes)) == version => {
-                            ProblemState::Current
-                        }
-                        Ok(_) => ProblemState::Changed,
+                    match dir.and_then(|dir| file_version(dir, &problem.path)) {
+                        None => ProblemState::Removed,
+                        Some(now) if version.as_ref() == Some(&now) => ProblemState::Current,
+                        Some(_) => ProblemState::Changed,
                     }
                 };
                 VerificationProblem {
@@ -673,7 +703,7 @@ impl Verification {
             let facts = Facts::read(&self.store, &task.id, workspace_id)?;
             let report = plan
                 .as_ref()
-                .map(|plan| self.report(plan, &facts, Path::new(&task.root), &unsaved))
+                .map(|plan| self.report(plan, &facts, &task.root, &unsaved))
                 .transpose()?;
             results.push(TaskResult {
                 outcome: task_outcome(task.active, report.as_ref()),
@@ -708,7 +738,23 @@ fn task_outcome(active: bool, report: Option<&VerifyReport>) -> TaskOutcome {
 }
 
 /// 用户决定所针对的：计划、Workspace、根目录、是否有 Run 在进行。
-type Decided = (VerificationPlan, String, String, bool);
+type Decided = (VerificationPlan, String, RegisteredRoot, bool);
+
+fn registered_root(
+    store: &CoreStore,
+    workspace_id: &str,
+    path: &str,
+) -> Result<RegisteredRoot, String> {
+    let identity = store
+        .workspace_root(workspace_id)
+        .map_err(unread)?
+        .filter(|(registered, _)| registered == path)
+        .and_then(|(_, identity)| identity);
+    Ok(RegisteredRoot {
+        path: path.to_owned(),
+        identity,
+    })
+}
 
 fn refused(reason: &str) -> Result<DecisionOutcome, String> {
     Ok(DecisionOutcome::Refused {

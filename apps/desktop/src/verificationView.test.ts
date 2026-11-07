@@ -297,7 +297,7 @@ test('problems name their command and tested version, and only current ones coun
   );
 });
 
-test('an adjustment is based on the version shown and needs a reason', () => {
+test('an adjustment preserves exact command bytes, uses the version shown and needs a reason', () => {
   assert.deepEqual(
     adjustRequest(view(), 'script:lint', { necessity: 'excluded', command: ' ', reason: 'broken upstream' }),
     {
@@ -309,17 +309,15 @@ test('an adjustment is based on the version shown and needs a reason', () => {
       reason: 'broken upstream',
     },
   );
-  assert.deepEqual(
-    adjustRequest(view(), 'script:lint', { necessity: 'required', command: ' npm run lint:ci ', reason: 'x' }),
-    {
-      taskId: 'task-12345678',
-      basedOn: 2,
-      itemKey: 'script:lint',
-      necessity: 'required',
-      command: 'npm run lint:ci',
-      reason: 'x',
-    },
-  );
+  const command = 'echo checked; test -f file\\ ';
+  assert.deepEqual(adjustRequest(view(), 'script:lint', { necessity: 'required', command, reason: 'x' }), {
+    taskId: 'task-12345678',
+    basedOn: 2,
+    itemKey: 'script:lint',
+    necessity: 'required',
+    command,
+    reason: 'x',
+  });
   assert.deepEqual(adjustRequest(view(), 'script:lint', { necessity: 'excluded', command: '', reason: '  ' }), {
     error: '调整需要理由',
   });

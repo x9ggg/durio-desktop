@@ -45,7 +45,7 @@ use durio_protocol::app::{
     GatewayStatusUpdate, GrantedAccess, IsolationCheck, ModelParameters, ModelServiceChange,
     ModelViewRecord, ParameterSource, ProviderBinding, RunAcceptance, RunChanged, RunDetail,
     RunFailureStage, RunOutputUpdate, RunReadiness, RunStatus, RunSummary, StopAnswer,
-    ToolCallRecords, ToolCheck, TurnSubmission, WorkspaceRuleView, WorkspaceRules,
+    ToolCallRecords, ToolCandidate, TurnSubmission, WorkspaceRuleView, WorkspaceRules,
 };
 use durio_protocol::control::{
     AccessAction, AgentProvider, GatewayFrame, HostFrame, PI_SDK_PROVIDER, PriorTurn,
@@ -618,6 +618,8 @@ struct ReadyTool {
     supervisor: Arc<Supervisor>,
     /// 宿主为该命令构造的环境与有效授权。
     authorized: Authorized,
+    /// 与实际授权来自同一次工具链核对。
+    tools: Vec<ToolCandidate>,
     /// 其中默认范围之外的部分及来源。
     access: Vec<GrantedAccess>,
     /// 命令执行期间持有本 Run 的写入归属；收束未确认时一直持有到核对为止。
@@ -2175,26 +2177,12 @@ impl RunManager {
         key: &ToolKey,
         prepared: &PreparedTool,
     ) -> Result<ReadyTool, ToolExecResult> {
-        let PreparedTool {
-            tool_call_id,
-            scope,
-            redactor,
-            ..
-        } = prepared;
-        let (supervisor, authorized, access) = self.authorize_tool(key, prepared).await?;
+        let ready = self.authorize_tool(key, prepared).await?;
         #[cfg(test)]
         if let Some(seam) = self.authorized_seam.get() {
             seam(key);
         }
-        Ok(ReadyTool {
-            tool_call_id: tool_call_id.clone(),
-            workspace_root: scope.workspace_root.clone(),
-            redactor: redactor.clone(),
-            supervisor,
-            authorized,
-            access,
-            write: prepared.write.clone(),
-        })
+        Ok(ready)
     }
 
     /// 基线已就绪之后、交出命令之前（票 55）：按现状确认隔离与工具链仍可用，取得本 Run 的执行监督器，以此刻的
@@ -2206,7 +2194,7 @@ impl RunManager {
         &self,
         key: &ToolKey,
         prepared: &PreparedTool,
-    ) -> Result<(Arc<Supervisor>, Authorized, Vec<GrantedAccess>), ToolExecResult> {
+    ) -> Result<ReadyTool, ToolExecResult> {
         let PreparedTool {
             tool_call_id,
             scope,
@@ -2216,7 +2204,7 @@ impl RunManager {
         } = prepared;
         let slot = prepared.supervisor.clone();
         let run_id = &key.0;
-        let basis = self.execution_basis().map_err(|why| {
+        let (basis, tools) = self.execution_toolchain().map_err(|why| {
             self.not_started(key, tool_call_id, redactor, format!("{why}，命令未执行"))
         })?;
         // 等监督器握手期间停止、取消或缺口也立即生效：不等握手完成或超时。两者同时可见时以停止为准（先核对它）：
@@ -2266,7 +2254,16 @@ impl RunManager {
                     .map_err(|e| e.to_string())
             })
             .map_err(|e| self.refuse_for_gap(run_id, &format!("ToolCall 执行者写入失败：{e}")))?;
-        Ok((supervisor, authorized, access))
+        Ok(ReadyTool {
+            tool_call_id: tool_call_id.clone(),
+            workspace_root: scope.workspace_root.clone(),
+            redactor: redactor.clone(),
+            supervisor,
+            authorized,
+            tools,
+            access,
+            write: prepared.write.clone(),
+        })
     }
 
     /// 本 Run 此刻的有效授权（票 08、票 57）：默认范围（Workspace、执行侧数据区、登记的工具链）＋本 Run 批准过且
@@ -2471,6 +2468,10 @@ impl RunManager {
     /// 能否执行项目命令（票 55）：本次启动的隔离自检已通过，且登记的项目工具链此刻与登记一致。
     /// 返回构造环境与授权的依据；否则为不开始新 Run／不交出命令的原因。读文件系统与核心库。
     fn execution_basis(&self) -> Result<ExecutionBasis, String> {
+        self.execution_toolchain().map(|(basis, _)| basis)
+    }
+
+    fn execution_toolchain(&self) -> Result<(ExecutionBasis, Vec<ToolCandidate>), String> {
         match self.supervisors.isolation() {
             IsolationCheck::Passed => {}
             IsolationCheck::Pending => return Err("隔离自检尚未完成".into()),
@@ -2478,20 +2479,7 @@ impl RunManager {
                 return Err(format!("隔离自检未通过（{detail}）"));
             }
         }
-        let view = self.toolchain.view()?;
-        if let Some(basis) = view.execution {
-            return Ok(basis);
-        }
-        if view.tools.is_empty() {
-            return Err("项目工具链未登记（需要 Node 与包管理器）".into());
-        }
-        let problems: Vec<String> = view
-            .tools
-            .iter()
-            .filter(|tool| tool.check != ToolCheck::Matches)
-            .map(|tool| format!("{}：{:?}", tool.registered.command, tool.check))
-            .collect();
-        Err(format!("项目工具链与登记不一致（{}）", problems.join("；")))
+        self.toolchain.checked_execution()
     }
 
     /// 受管写入者共用的写入归属协调者（票 63 的恢复与 Run 的写入串行）。
@@ -2948,11 +2936,6 @@ impl RunManager {
             return Ok(None);
         }
         let redactor = &ready.redactor;
-        let tools = self
-            .toolchain
-            .view()
-            .map(|view| view.tools)
-            .unwrap_or_default();
         let environment = CheckEnvironment {
             variables: ready
                 .authorized
@@ -2960,17 +2943,14 @@ impl RunManager {
                 .iter()
                 .map(|(name, value)| (name.clone(), redactor.redact(value)))
                 .collect(),
-            tools: tools
-                .iter()
-                .map(|t| verification::tool_line(&t.registered))
-                .collect(),
+            tools: verification::tool_lines(&ready.tools),
         };
         verification::start(
             &self.store,
             &self.blobs,
             &request.run_id,
             &prepared.scope.workspace_id,
-            std::path::Path::new(&ready.workspace_root),
+            &ready.workspace_root,
             &request.command,
             environment,
         )
@@ -2987,10 +2967,8 @@ impl RunManager {
             return;
         };
         let output = output.map(|o| ready.redactor.redact(o));
-        let root = std::path::Path::new(&ready.workspace_root);
         verification::finish(
             &self.store,
-            root,
             check,
             &ready.tool_call_id,
             execution,

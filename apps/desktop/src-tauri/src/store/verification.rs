@@ -11,11 +11,12 @@ use durio_protocol::verification::{
 };
 use rusqlite::{Connection, OptionalExtension, params};
 
-use super::CoreStore;
 use super::runs::{enum_text, insert_blob, parse_enum};
 use super::terminals::{json, parsed};
+use super::{CoreStore, checkpoint_root};
 use crate::blob_store::BlobRef;
 use crate::shared::now_millis;
+use crate::workspace_files::RegisteredRoot;
 
 /// 一份检查证据的写入形式。
 pub struct NewCheck<'a> {
@@ -153,7 +154,8 @@ impl CoreStore {
     pub fn workspace_tasks(&self, workspace_id: &str) -> rusqlite::Result<Vec<WorkspaceTask>> {
         let mut stmt = self.conn.prepare(
             "SELECT t.id, t.created_at, w.root_path, count(r.id),
-                    coalesce(max(r.status IN ('accepted', 'running')), 0)
+                    coalesce(max(r.status IN ('accepted', 'running')), 0),
+                    w.root_volume, w.root_object
              FROM task t JOIN workspace w ON w.id = t.workspace_id
              LEFT JOIN run r ON r.task_id = t.id
              WHERE t.workspace_id = ?1 GROUP BY t.id ORDER BY t.created_at, t.rowid",
@@ -162,7 +164,7 @@ impl CoreStore {
             Ok(WorkspaceTask {
                 id: r.get(0)?,
                 created_at: r.get(1)?,
-                root: r.get(2)?,
+                root: checkpoint_root(r, 2, 5)?,
                 runs: r.get(3)?,
                 active: r.get(4)?,
             })
@@ -175,7 +177,7 @@ impl CoreStore {
 pub struct WorkspaceTask {
     pub id: String,
     pub created_at: i64,
-    pub root: String,
+    pub root: RegisteredRoot,
     pub runs: u32,
     pub active: bool,
 }

@@ -260,13 +260,12 @@ export function adjustRequest(
   if (!view.plan) return { error: '还没有 Verification Plan' };
   const reason = form.reason.trim();
   if (!reason) return { error: '调整需要理由' };
-  const command = form.command.trim();
   return {
     taskId: view.taskId,
     basedOn: view.plan.version,
     itemKey,
     necessity: form.necessity,
-    command: command || null,
+    command: form.command.trim() ? form.command : null,
     reason,
   };
 }

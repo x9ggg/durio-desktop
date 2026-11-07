@@ -269,7 +269,11 @@ impl Host {
         supervisors.self_check().await;
         let blobs = Arc::new(BlobStore::new(area.clone()));
         let review = Arc::new(Review::new(store.clone(), blobs.clone()));
-        let verification = Arc::new(Verification::new(store.clone(), blobs.clone()));
+        let verification = Arc::new(Verification::new(
+            store.clone(),
+            blobs.clone(),
+            toolchain.clone(),
+        ));
         let prices = Arc::new(Prices::new(store.clone()));
         let terminals = Terminals::new(TerminalDeps {
             store: store.clone(),

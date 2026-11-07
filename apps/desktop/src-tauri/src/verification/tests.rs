@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use durio_platform::Platform;
 use durio_protocol::verification::{
     AdjustPlan, CheckExecution, CheckKind, CheckOutcome, Conclusion, LocatedProblem, Necessity,
     PlanAdjustment, PlanItem, ReportFormat, TestCounts,
@@ -469,7 +470,7 @@ fn a_command_matches_the_plan_item_with_the_same_command_only() {
     let items = todo_sample().plan(&[("Turn 1 输入", "go")]);
     let key = |command: &str| matching(&items, command).map(|i| i.key.clone());
     assert_eq!(key("pnpm run test").as_deref(), Some("script:test"));
-    assert_eq!(key("  pnpm   run\ttest \n").as_deref(), Some("script:test"));
+    assert_eq!(key("  pnpm   run\ttest \n"), None);
     assert_eq!(key("pnpm run test && rm -rf src"), None);
     assert_eq!(
         key("pnpm test"),
@@ -885,23 +886,61 @@ fn problems_are_located_in_workspace_files_from_common_output_formats() {
 #[test]
 fn the_input_manifest_follows_the_listing_rules_and_drift_separates_changed_from_created() {
     let s = sample();
-    s.write(".gitignore", "dist\n")
+    s.write(".gitignore", "dist\n*.generated.js\n")
+        .write(".ignore", "!important.generated.js\n")
+        .write(".git/info/exclude", "*.cache\n")
+        .write("local.cache", "excluded by Git\n")
+        .write("important.generated.js", "kept by .ignore\n")
+        .write("src/.gitignore", "!checked.generated.js\n/nested-dist/\n")
+        .write(
+            "src/checked.generated.js",
+            "kept by the closer .gitignore\n",
+        )
+        .write(
+            "src/nested-dist/out.js",
+            "excluded by the closer .gitignore\n",
+        )
+        .write(
+            "nested-dist/main.js",
+            "outside the closer rule's directory\n",
+        )
         .write("src/a.ts", "a\n")
         .write("src/b.ts", "b\n")
         .write("dist/out.js", "built\n")
         .write("node_modules/x/index.js", "dep\n");
-    let before = manifest(&s.root);
+    let metadata = std::fs::metadata(&s.root).unwrap();
+    let durio_platform::Identified::Directory(identity) = durio_platform::current()
+        .directory_identity(&s.root, &metadata)
+        .unwrap()
+    else {
+        panic!("the synthetic Workspace must be identifiable");
+    };
+    let root = RegisteredRoot {
+        path: s.root.to_str().unwrap().to_owned(),
+        identity: Some(identity),
+    };
+    let before = manifest(&root);
     assert_eq!(
         before.files.keys().map(String::as_str).collect::<Vec<_>>(),
-        [".gitignore", "src/a.ts", "src/b.ts"]
+        [
+            ".gitignore",
+            ".ignore",
+            "important.generated.js",
+            "nested-dist/main.js",
+            "src/.gitignore",
+            "src/a.ts",
+            "src/b.ts",
+            "src/checked.generated.js",
+        ]
     );
+    assert!(before.unreadable.is_empty(), "{before:?}");
     assert_eq!(before.files["src/a.ts"], crate::editor::version(b"a\n"));
 
     s.write("src/a.ts", "changed\n")
         .write("src/c.ts", "new\n")
         .write("dist/out.js", "rebuilt\n");
     std::fs::remove_file(s.root.join("src/b.ts")).unwrap();
-    let after = manifest(&s.root);
+    let after = manifest(&root);
     assert_eq!(
         drift(&before, &after),
         (
@@ -965,11 +1004,18 @@ fn service() -> Service {
         .unwrap()
         .id;
     let store = std::sync::Arc::new(std::sync::Mutex::new(store));
+    let locations = crate::toolchain::Locations::system(
+        data.path().join("synthetic-home"),
+        area.root(),
+        crate::test_support::pinned_node(),
+        data.path().join("exec-home"),
+    );
+    let toolchain = Arc::new(Toolchain::new(store.clone(), locations));
     let blobs = std::sync::Arc::new(crate::blob_store::BlobStore::new(area));
     Service {
         _data: data,
         project,
-        verification: Verification::new(store.clone(), blobs),
+        verification: Verification::new(store.clone(), blobs, toolchain),
         store,
         workspace_id,
     }
