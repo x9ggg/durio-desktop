@@ -1,0 +1,303 @@
+{
+  "status": "PASS",
+  "integrationBefore": {
+    "commit": "65a8695ff854559cb1f188447155b7e128b483cb",
+    "tree": "f4641b03dfd7ef66e27769e1c26ee103d6a8e6b9"
+  },
+  "sourceArchive": {
+    "commit": "f42b7d49e8c12f09e5a6d5131a4144999649dc24",
+    "tree": "c91daec0f491f5bef34a5ba290508012397911bf",
+    "originalDeliveryFiles": 124,
+    "deliverySha256": {
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/LOG.md": "81d3f3c7002b1f976eaddf357956123bc962d156a54132a9fd5f4908f463f774",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/RESULT.md": "b6935e06a10c534b107b2c6a74be306d30133900d2965898d883c93260145b60",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/RESUME.md": "666d9ed1d2d1656710774dd07e1eb85bde4d6e680b0b55376fb2ab45239fd076",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/plans/green.json": "0a8dbe70d476eab5b35c740a26909f03aa05f9c85d23e0ea624b9961be00439b",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/plans/mutant-final-guard-compare.json": "f6c9c0c08d55d4cdcbb4a148a3bc40478e8a43dde8ee27b3d99756e018d04e11",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/plans/mutant-final-guard.json": "acc56aec28fff10e652ad18e9cf20211f795a059fd9688e54e1e54aa23656dbf",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/plans/mutant-inherited-object-compare.json": "9a548c6a2d4520b072557d04d7c0a74de6c081a82012d7a78d8494f40d680972",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/plans/mutant-inherited-object.json": "acc56aec28fff10e652ad18e9cf20211f795a059fd9688e54e1e54aa23656dbf",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/plans/mutant-shell-handoff-record-compare.json": "25555cd66b7b515b8d9a786fbc1965e65fbbf488b2add9380e6dfd925bf3c93c",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/plans/mutant-toolchain-comparison-compare.json": "a30fcc7739715088b478ee7201f9ad85343cf249fab5ed97ec0920340bce7266",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/plans/red.json": "aa8306becf40117fb346dff6b535d88a15e6e51c111fb22e0e9e6852d5181fe2",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/51-origin-platform-rustc.jsonl": "c807f14f3900524cdc20cbda948fc31473576218aa25313a8baaf1b8408ec34e",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/before-hook-int-merge.txt": "608fd0a56e74c49cabaf0364680e09bf08cf1bb891027e489ea210fc0bcb8ec0",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/candidate-before-green.patch": "1f21f2c3b4a0ea37e065842d8ed4e3e601124f002b481d7dca9a01eb54859736",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/crapper-covered.edn": "454eedab7fafdd196bdfc5f0de070abff9991e7bf385de51ead27e15136c93e4",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/crapper-covered.txt": "267950be166c24e517776e507cb4f6aed3c26a12c3f3a11004da2261da509ee0",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/crapper-static.edn": "0a29784f724e8b92e56b423694e6c7b36258d70206e015bf4befd28f4fc1254b",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/crapper-static.txt": "c9e1c92d830c46d3318b2747ab65c1f62077f6b4e41dd6dc6e3ae042fa46f6d1",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/dryer.txt": "0b3c8989c7694f6c580fdff18178f5b9268b2d104d6a7b7e1e36be9f5d818740",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green-cross-tree-platform-binding.json": "d611e2d657428c2ef418be2495847d2e65a258bd98a84955e86c6757a2241b1e",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green-env.txt": "c82566d909bda41400a0ce9075b19b74499f541bb2a2a90495430a78d809bf7a",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green-llvm-export.json": "455f00974a0e69697fb4809dffa7d055564b71b29825a81f05f6fd263fffb253",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green-llvm/export.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green-llvm/lcov.info": "b1217bd4d716ddde80bd7d819dc5b326ee5aa561e0c3f5e40f1360f1e48283e5",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green-platform-binding-attempt1.stderr.txt": "9fb17d6766a2ab8ba60bae78fde3806c0bfcd43b2d4fda9183c80ecfc2ebf4c6",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green-platform-binding-attempt1.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green-platform-binding.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green-platform-equivalence.json": "84622c89d10247769433b15a76392d4139a29ca1de2ce0fba8a6b871c9232808",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green-rustc.jsonl": "6d3f80f18b5008ac8c7ee03b7e8b184862035cd922a012a27a144433104f4753",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green.runner.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green.runner.stdout.txt": "708591a0cde6e9abcc173d1cb14649eba60fb62ad7abeed5604b99341923636d",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green/plan.json": "0a8dbe70d476eab5b35c740a26909f03aa05f9c85d23e0ea624b9961be00439b",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green/receipt.json": "9466a283e21b1b10be75fde011d62f2e1beeb523d5c5c412f6ac7ac8ea11f979",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green/stderr.txt": "6c38d52f8bcf6edb395106d175ce2ab3f0aecb2d0b387654ff332c6263521aa2",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/green/stdout.txt": "db26be94174e80c9a52a0cf340efb25fd9f4fbecbdab85a5544d45c454223ce2",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/hook-env.txt": "ae527f84981ce78ceca4d3aa97baacc9eaf028019475aaf7207025ef23c96997",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/hook-platform-binding.json": "86de83c7eed2d12b95b1d701cb8d47a9ccaf4c72f584a66cbbe9f579abb345d6",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/hook-rustc.jsonl": "c54548d54b876527fc958ee6f14d73135c905be169d16899f361cf264610ccb9",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/hook-source.json": "20078481d764a369d503613920da150a50f21c92bf52908824b98cff204e00c3",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/hook-window-release.txt": "ae3bb3d60c0e040931802391f2e0ea87cacadaaf4a66f9d3dd59a0b588fd9434",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard-compare.json": "197d3a5d000add268cf60d9755210925f18c51efaca8a9b70e8f01f4fc454342",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard-env.txt": "5551193a17dbd6b453310f2a8fcef8fec1cebab5bb4153f8c445a1f11a66c9f6",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard-platform-binding.json": "cc41cd783d7269b3c42eb7696e2f6ef25ec4928fa8a51eacdff6f7288f61fec1",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard-rustc.jsonl": "83a89c817a0120b1101f8971f191d566a06321c29772c9ce94f0505648aa199a",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard-space-refusal.patch": "f3517be48070d4b4d7eb890ac4f9f701a9bdf491e41e24cd63e6a2dc2721d8a4",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard-space-refusal.restored.json": "77c6c6f6507ecb066985bbd0a1451ac5575013957f603f88d70a896b31f2dde1",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard-space-refusal.runner.stderr.txt": "175160e1c6bed6e850d7ad09e04413dc704d36870280f695bdcbaf0818fb00d0",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard-space-refusal.runner.stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard.patch": "f3517be48070d4b4d7eb890ac4f9f701a9bdf491e41e24cd63e6a2dc2721d8a4",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard.restored.json": "77c6c6f6507ecb066985bbd0a1451ac5575013957f603f88d70a896b31f2dde1",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard.runner.stderr.txt": "4e748db829618c3cc068f6b2d3146d969363f12457d5f4fad7b147363cd705a2",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard.runner.stdout.txt": "2ce9e67a09330dc072c4bf0c83d11e0e49c5e92f6a2cb2273740cc6ee00deabb",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard/plan.json": "acc56aec28fff10e652ad18e9cf20211f795a059fd9688e54e1e54aa23656dbf",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard/receipt.json": "38ddd4ce38db9c8e1a58b8b2dc105634837ec5f24e5ce71003a752a35870e318",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard/stderr.txt": "750a5cfc4daa667d24b7a054a8293e25be520505278293e308ee9f7ab2d99d15",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-final-guard/stdout.txt": "b175b3b08d4e7913cda13a9ec03afc01d3409f054687e5afd919afb0ddcdf941",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object-compare.json": "111c7ba169959cf54c37bd9791ef99637184eb24d81cc59cac27d9f1593151c4",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object-env.txt": "cbb81309137752816f205a7b5de1d7bc00b4a3c31fe1543200e003a4c16fba15",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object-platform-binding.json": "510c0eab7772f9ada9adfadebc521bdc9261c7dc4da2f0141f5a784d98a149df",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object-rustc.jsonl": "9d73fb207b6df49a9c339eb8bf24b17264d4da698ad2b9973a5cd1e35729b375",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object.patch": "9a3999d0d3bc07275fa1994370af2e09ae0842997136f824cce91d876979908a",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object.restored.json": "45c166421941c2135281c27ddb196ebdbfaa2987619d69a14a29c97193cee024",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object.runner.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object.runner.stdout.txt": "e0393afad4d1a7dae5e4ca730f5e5af5cd580dd1423ea4ebcae755156f8c58de",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object/plan.json": "acc56aec28fff10e652ad18e9cf20211f795a059fd9688e54e1e54aa23656dbf",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object/receipt.json": "ebb08ccb6ead496ab4e3f5e273012e3b08767d0ca698ef79ce2342c2dbe4df8a",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object/stderr.txt": "b723d65341d80b6a43e35928d2b9c21eae2313511fdf9e8e5a83b266c82c5f91",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-inherited-object/stdout.txt": "4f0cb6f5a1cdf067c9bf40d2aa0c8c5f5a5875e13a4cac3a38123b6452618d85",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record-compare.json": "ff011d8c68f9ee7256645f60d5e54235fd55fe8c44204c672188b972073b1a1d",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record-env.txt": "45835ebdc662eb845521c8503dcb1de3e26eb26504ef60bab55ba6f48ca63fe7",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record-platform-binding.json": "9800bfe4883e94a7d377ff51da02b8f5efe3ab569c2f5981524f696882d025f9",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record-rustc.jsonl": "45c1a5e7f5cd7b576456f48b31663b6fa79ab233abd32caf8e63f491d67a7201",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record.patch": "8a2dcbbabd1a4099f8d65035be9795d05673975804a10d9463c966f87a47edbc",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record.restored.json": "7a2755f568ca336db84bcbbbb045dbadd0bc30feb44767da1448e477dd083471",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record.runner.stderr.txt": "89607561efadbc717eb3f162b96f9e7d94978c9314c0f4d77e66779c594dbe04",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record.runner.stdout.txt": "d1608bc58f11ca918b0415b1a18c49fd17d9d712c1289c582234d8f05b37ec34",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record/plan.json": "acc56aec28fff10e652ad18e9cf20211f795a059fd9688e54e1e54aa23656dbf",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record/receipt.json": "4e8b2695c79a961c5ac52e80ab1c0339338fdd93941563a803d9d8b4ffed18d5",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record/stderr.txt": "1f0dac9b641ffc68805a9393dfd1bc38be5bd27cfac489af7e5229c39460c32f",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-shell-handoff-record/stdout.txt": "c18c51e45f9a171e147d02301c9730ccc6d925c3bcd0c7798f1f94ab8084f96d",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison-compare.json": "d9d120da6ef98f0a46e968fb7d9c715c1d9d6f892925b51afa85f8deb0e0f535",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison-env.txt": "53bc262b19b476973f7ae85d4c05d758ffd2c6fc8f0c6644799df30d66344cf5",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison-platform-binding.json": "3761bb917c8cbda128662ebc20e5b74fdc23e708c68a7e9d7a3503774c0f4437",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison-rustc.jsonl": "0d07a08a62e4449ea1c6616baeae937472a7fcdfae6a744a3edc016e5de9e974",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison.patch": "a89b809723a8a796910b431aca7a587e8a7f9a709c3036d44710b7c41078664f",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison.restored.json": "05565e36e88c01469b1d685785d009fc6af59476ccfbd168843e470984d031fe",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison.runner.stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison.runner.stdout.txt": "feebdd6f8130966eb617d638d727827bb1772910c06c8f9c1f3b940418ce8bee",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison/plan.json": "acc56aec28fff10e652ad18e9cf20211f795a059fd9688e54e1e54aa23656dbf",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison/receipt.json": "424abc606966bb11d55c7c7da8d685755ef7a3cccb7d78e609d4095eb97a1dd7",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison/stderr.txt": "5a241b6ea35d12941d96b0d7b9fec5955e97b564063b2f9a2be7519a47008fed",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutant-toolchain-comparison/stdout.txt": "05328f53e85f64c43cc761720358ec7bacd694ff15d335934c558f0db7558a87",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/mutator-scan.txt": "209fa6338a7f97bf1d841596aa0a68e10162e9236ff134af13626ed2840ab161",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/product-hook-result.json": "8c5a59b013bd8a06fd39df0344faa60708952cc6f2ba64cc6634bfdfb0ec8c65",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/product-hook.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/product-hook.stderr.txt": "c6ec403e2e019c29d39c8904855eb9f411bce44d35fb99d4cd0c192da62407bd",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/product-hook.stdout.txt": "fff58c09c02b4eb6e5adc1de7ad141686d210f1225072ba5dddebcefead5ae19",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/red-env.txt": "e263b8ee645ba9deb02e62fb03378c0ad450f535444234203d45499ed5f92eb2",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/red-platform-binding.json": "e3fd407109e352753e70e85368f343d18ac457aadf0ff74de3ed02477d11b3f7",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/red-rustc.jsonl": "c739c233330f8d9a1469f2006ca06fab219bcc653c20092f135015ae39fb38a1",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/red-window-release.txt": "a203c30e1bd8943e37657b8789eea93ca1c12818d4230e92cc28fe758f03481c",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/red.runner.stderr.txt": "735af1b2012b11b1af487df9819070ce99c52c945abddd898bfe9270e4af740a",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/red.runner.stdout.txt": "05341b5c5252bd38ce7ead4b4a7b7b58b24417e33d9c3e8922af0f9565b9f455",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/red/plan.json": "aa8306becf40117fb346dff6b535d88a15e6e51c111fb22e0e9e6852d5181fe2",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/red/receipt.json": "2d7f77c9f81760aedf2323e77dc37a6e12667df515d3d61ec18cf21d029d7b66",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/red/stderr.txt": "c5ea81fbf0fd50445fb960b2468b2ab00f8962f80605368479ac44930ad19ba7",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/red/stdout.txt": "c319786491625c53e6e347c16fd78d1898637820228b9aaf1b99ba3f5bc74957",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/root-red-audit.json": "a4822486dbbf674f79716884843eeeee4812595cc1bf885875d7e1ff664c36ff",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/runtime-clone.json": "c2957a92614e407934b6436aa10beed32eb73bedcde570d09a769424d66a43e6",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/runtime-verify.txt": "4c58247957574e8b64b433bca22f0b1cbb60ebf275041afa47f2107ba70634ea",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/test-first-on-63573bb5.json": "06e556e86860c9e4dae96bd33def83266e8609926e924858ba7e10ac83ef5360",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/test-first-on-63573bb5.patch": "b940c608076cc0bb8e2f3a8d513a7ccd98de6dfa9ea1718ce51572ccfebbbf60",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/test-first.patch": "dbb1ce1b6198a781f933259b1734a50d1196b07834f33cb9095276a60ab6d2d7",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/wip-source.json": "bfe764c877d81fec522eab0f95d43f6c7864a71ad8c084778b51e229781c148b",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/audit-platform-reuse.py": "dc4354982fc9532caaca1712152ea13e840d6bf47c69b5d2410130c23b1fd9b4",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/clone-inputs.py": "2663dbbf7b0ca5cc136fb41df274f8d973a53f5337792eb78954839fb5bd2aff",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/coverage-rustc.sh": "e2d47af8424df712b7222585bf6f377dbb37c1da166af805a6b16b4846b0fd11",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/export-coverage.py": "14336c3e591762fb132238f5834162c684699f6abdb7f97eb16643f6b975c7a4",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/hook-rustc.sh": "0502423cd5256cd1946d0283bf1ba69dd431676f186624baf9e86447c73118c4",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/read-bindings.py": "d443685aa1a70dde87ea4bb3d36cb7eb6fe6b23372902748a8c387b4fd3238ba",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/release-linked-objects.py": "b61c00c7403e2c455ec676161640c90eae0434f7ddd673d29efe4c84c87a0a38",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/run-evidence.sh": "e08bd6aaba2bb91dfa574482999a6589c74b583a3585e5efd8944bb68595ed7b",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/run-mutation.py": "222692d4abc1153fe39f4288addd03e7ca0efd5132de15b915d7903388e0ea46",
+      ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/scripts/rustc-audit.py": "cffce81ce3a666d41e9f5d7c9a9aace3edfb0e8f1fce4f433cd12098f04efda8"
+    }
+  },
+  "product": {
+    "commit": "b4b4dd72e96585226a651cce7d100f60bd083baf",
+    "tree": "d7b4d8988c1901a2063451051510247181f0dda1",
+    "pathsVerified": 375,
+    "changedPaths": [
+      "apps/desktop/src-tauri/src/run_manager.rs",
+      "apps/desktop/src-tauri/src/run_manager/files/write.rs",
+      "apps/desktop/src-tauri/src/run_manager/services.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests.rs",
+      "apps/desktop/src-tauri/src/run_manager/tests/approvals.rs",
+      "scripts/fake-upstream/fake-model.mjs"
+    ],
+    "nonArchiveTreeMatchesSource": true
+  },
+  "measuredBase": {
+    "commit": "63573bb5cdbe75a13a2dc8fc537e2150d62fb75a",
+    "tree": "637fa3d663e346ff2c078cfd7617ee20efd8b087",
+    "nonArchiveTreeMatchesIntegrationBefore": true
+  },
+  "checksReused": {
+    "red": {
+      "expectedBusinessFailures": 5,
+      "stableInputs": 209,
+      "rootAudit": ".scratch/durio-macos-v1/deliveries/57-61-review-dispatch-2026-11-07/raw/root-red-audit.json"
+    },
+    "green": {
+      "pass": 22,
+      "stableInputs": 210,
+      "productInputsMatchHook": 207,
+      "platformAndSupervisorEquivalentInputs": 12
+    },
+    "mutations": {
+      "mutant-final-guard": {
+        "verdict": "KILLED",
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/run_manager.rs"
+        ],
+        "killedBy": [
+          "run_manager::tests::approvals::an_approved_directory_replaced_after_authorization_is_not_used_by_the_command"
+        ]
+      },
+      "mutant-inherited-object": {
+        "verdict": "KILLED",
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/run_manager.rs"
+        ],
+        "killedBy": [
+          "run_manager::tests::approvals::an_undeclared_directory_in_the_grant_must_still_be_the_approved_object_at_dispatch"
+        ]
+      },
+      "mutant-toolchain-comparison": {
+        "verdict": "KILLED",
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/run_manager.rs"
+        ],
+        "killedBy": [
+          "run_manager::tests::a_toolchain_program_replaced_after_authorization_is_not_executed"
+        ]
+      },
+      "mutant-shell-handoff-record": {
+        "verdict": "KILLED",
+        "actualChanges": [
+          "apps/desktop/src-tauri/src/run_manager.rs"
+        ],
+        "killedBy": [
+          "run_manager::tests::a_shell_handoff_that_cannot_be_recorded_is_never_sent_to_the_supervisor"
+        ]
+      }
+    },
+    "receiptsVerified": 6,
+    "rawPlanStdoutStderrVerified": 18,
+    "productHook": {
+      "status": "PASS",
+      "rust": {
+        "passed": 1048,
+        "failed": 0,
+        "ignored": 25
+      },
+      "node": {
+        "desktop": {
+          "pass": 405,
+          "fail": 0,
+          "skipped": 0
+        },
+        "gateway": {
+          "pass": 48,
+          "fail": 0,
+          "skipped": 0
+        },
+        "fixtures": {
+          "pass": 131,
+          "fail": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "rustcBinding": {
+      "red": {
+        "desktop": {
+          "sha256": "eef4412f36ff2c4f0bdc6f20aaa36d397ee9a7898fcedb92c638caa848729980",
+          "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+          "externPlatform": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-401ad1083133fbb5.rlib",
+            "sha256": "12a4ddbadb27a5941cd965540b1e6c8889b7863d2201617cc60660debb37df89"
+          }
+        },
+        "supervisor": {
+          "sha256": "b7b7f3655533cd56736d8c30c433e722acbc3e8461a3d91c797fffd4d32c3427",
+          "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/crates/supervisor/src/main.rs",
+          "externPlatform": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-b6bddf439b077e2d.rlib",
+            "sha256": "4c0870b9ac98cb4242848fb28b0e65af3a0e090d992962c2e49da4500664a4ce"
+          }
+        }
+      },
+      "green": {
+        "desktop": {
+          "sha256": "9f83c51a9458821e12f39e52e46893b34ac49b8aeb395ea1d23b9faa36c7a5e6",
+          "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+          "externPlatform": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-401ad1083133fbb5.rlib",
+            "sha256": "95647fcec5b3e9595b57d107f8a89e32fc8516bf152521795098516e4b52e10c"
+          }
+        },
+        "supervisor": {
+          "sha256": "d46fa1b9571ef0d30100e0b9d2242f8888e6e429d57a8208c4af414d29502174",
+          "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-repair51-final-handoff/Durio-desktop/crates/supervisor/src/main.rs",
+          "externPlatform": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-b6bddf439b077e2d.rlib",
+            "sha256": "f4106d07f32e1195200c760a7468e4daaa0673d9fb5d0436f244ad263c9ed383"
+          }
+        }
+      },
+      "hook": {
+        "desktop": {
+          "sha256": "57a588ea53253a1e5bca6e5d59fc29ebe376fa5320cc4999243594d59b2e7641",
+          "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/apps/desktop/src-tauri/src/main.rs",
+          "externPlatform": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-06452e441d20a1a4.rlib",
+            "sha256": "26d7d71d36c650946952dfa331cc9dad6685cd548d756002ad678d4c47fafbfd"
+          }
+        },
+        "supervisor": {
+          "sha256": "720434f3bae1f1fefa66d839f693d65f098a270bc0d63d5e04e391df8442af40",
+          "compilerSource": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix57-dispatch/Durio-desktop/crates/supervisor/src/main.rs",
+          "externPlatform": {
+            "path": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/libdurio_platform-4da7ef9f28533605.rlib",
+            "sha256": "cf42e1544e165248b4e2f9faf97698574c8c265ef963a200247763994385b1a1"
+          }
+        }
+      }
+    },
+    "limits": [
+      "green-binding attempt 1 refused cross-tree origin; verified against actual equivalence and binding",
+      "first final-guard mutant build refused for disk space; no Cargo or test receipt",
+      "archived compiler records audited offline; shared binaries can be replaced by later runs"
+    ]
+  },
+  "merger": {
+    "branch": "codex/p1-merge57-final-dispatch",
+    "strategy": "source archive plus documentation commit; ff-only",
+    "pinnedNodeSha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+    "prettierVersion": "3.9.10",
+    "prettierClonedFiles": 57
+  }
+}

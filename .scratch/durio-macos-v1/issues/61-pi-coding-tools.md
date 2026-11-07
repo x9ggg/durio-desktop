@@ -11,8 +11,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74；缓冲门控记录失败修复候选 01b4ce0d
-Sync: pending（追加固定候选评审、重开与最终派发修复候选，保留既有交付历史）
-Updated: 2026-11-07（最终派发对象修复候选，保留 open）
+Sync: pending（追加固定候选评审、重开与最终派发修复整合，保留既有交付历史）
+Updated: 2026-11-07（最终派发对象修复已整合，仍 open 待独立复审）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -185,3 +185,5 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 2026-11-07：由 fresh `repair57_review_dispatch` 与票 57 合组修复最终批准对象核对。基于已整合 51／73 的最后写入门控与 67／68 的真实工具链证据接口推进；先取得真实对象替换的业务 RED，保留停止、撤销、落库失败和正常派发对照。历史 19 位点测量及原关闭记录不改作新候选实测；本票仍 open，待修复、整合与受影响独立复审。
 
 2026-11-07：[最终对象核对候选](../deliveries/57-61-review-dispatch-2026-11-07/RESULT.md) `b4b4dd72` 已完成。Pi 文件写入在最终核对发现父对象被替换时，不写入、不封存首次基线；真实 SQLite COMMIT 失败、暂停／停止／撤销、Save 及 Verification 对照通过。此次证据不替代 51／63 瞬时探测与交出间隙的另组修复。本票仍 open，待本地整合和受影响复审。
+
+2026-11-07：`b4b4dd72` 已由 fresh merger [本地整合](../integrations/57-final-dispatch-2026-11-07/README.md)，本票仍 open，待受影响独立复审。

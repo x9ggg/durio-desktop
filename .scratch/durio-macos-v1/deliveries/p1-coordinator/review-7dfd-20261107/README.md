@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | restore | 53, 62, 63 | Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败 | 首修已整合；[第二轮复审](../review-fixed-20261107/README.md)发现62接受对象及51／63最终缓冲交接缺口，继续修复，仍open |
 | terminal | 59, 64, 65, 66 | Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果 | 首修已整合；第二轮复审发现66重试Keep绑定旧审批，待fresh修复，四票暂保留open |
-| tool-dispatch | 57, 61 | Spec 2：最终 ToolCall 派发重新核对批准对象 | fresh repair57_review_dispatch 已认领；基于 51/73 与 67/68 整合准备真实回归，Rust 待窗口 |
+| tool-dispatch | 57, 61 | Spec 2：最终 ToolCall 派发重新核对批准对象 | 产品 `b4b4dd72` 已[本地整合](../../../integrations/57-final-dispatch-2026-11-07/README.md)；五项真实 RED、22 项 GREEN、四个定向 KILLED 与普通完整 hook，两票仍 open，待受影响独立复审 |
 | buffers | 51, 73 | Spec 6：未持久脏状态门控及退出承诺前保留持久草稿 | q2原生已整合并复审；73再次技术关闭。51／63最终编辑交接由fresh repair51_final_editor_handoff继续，不能用旧q2覆盖新窗口 |
 | model | 69, 70, 71 | Spec 7–8；Standards 4：凭证轮换与最终发送顺序、HTTP redirect 重发/采集 | 已实现并[本地整合](../../../integrations/70-review-send-2026-11-07/README.md)。M39、实际发送顺序与首响应记录已合入。复用组合 91 项 LLVM 和普通完整 hook；三票仍 open，待受影响独立复审 |
 | verification | 67, 68 | Spec 9；Standards 5–7：工具链有效性、精确命令、Required skip 失效与输入边界 | 已整合，第二轮两轴复审无本组新增发现；61／63前置修复仍进行，票暂保留open |
@@ -15,7 +15,7 @@
 
 先修已实现范围的缺陷；74 的既定 Host 剩余工作随后继续。依赖图及 18 行定义不变；重开不抹去既有成果。各组 fresh implementer 独立 worktree，从本归档后的 INT 出发，merger 串行整合；共同实现面按实际冲突协调。各修复组当前状态见上表，47／76 保持用户接受边界。
 
-首批已分配 repair63_review_boundaries、repair64_review_lifecycle、repair74_review_assets，均从 `9be731f6` 的 fresh 独立树开始；首批准备时恢复组持唯一 Rust 窗口，终端静态准备，74 先执行独立 Node 检查。其后缓冲、模型与 Verification 已分配；ToolCall 最终对象核对与价格仍待分配。
+首批已分配 repair63_review_boundaries、repair64_review_lifecycle、repair74_review_assets，均从 `9be731f6` 的 fresh 独立树开始；首批准备时恢复组持唯一 Rust 窗口，终端静态准备，74 先执行独立 Node 检查。其后缓冲、模型、Verification 与 ToolCall 最终对象核对已分配；价格仍待分配。
 
 63 已在未改产品代码上取得 10 项真实业务 RED；[协调者核对](root-63-red-audit.json)确认 192 输入前后稳定，仅 3 个测试文件不同于 pin，3 份原始产物 SHA 一致。首编译错误独立保留，不算 RED。首批回归准备阶段，63 释放 Rust 窗口进行实现，64 准备真实入口回归。74 随后完成 Node 24 项、质量测量及普通产品提交 hook，原件已随资源修复整合。
 

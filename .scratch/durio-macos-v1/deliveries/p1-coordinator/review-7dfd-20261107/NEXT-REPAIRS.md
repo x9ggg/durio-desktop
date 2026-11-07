@@ -4,6 +4,8 @@
 
 ## 57／61：最终 ToolCall 资源对象
 
+产品 `b4b4dd72` 已[本地整合](../../../integrations/57-final-dispatch-2026-11-07/README.md)，两票保持 open，待受影响独立复审。下列为修复前的分配与核对依据。
+
 - 责任发现：[Spec 第 2 项](spec.md)，沿用票 57 AC2、票 08 的实际资源与路径替换语义。外部 hardlink 已接受残余和路径型 Workspace 规则不被此次修复重新定义。
 - 旧固定候选在 `RunManager::authorize_tool` 中核对 `prepared.declared`，经过 `ready_tool` 的 `authorized_seam`、检查输入准备后才走 `dispatch_with`。旧 grant 可在核对后、最终交出前遇到普通同名目录替换。
 - 真实复现应在批准具体合成外部对象后，以已有接缝扣住最终派发，替换为另一个普通目录，再让真实命令继续；断言新对象无副作用、原操作未执行。保留原对象不变时的正控，以及停止／撤销在最终边界的既有证明；不把路径字符串不变当成对象未变。
