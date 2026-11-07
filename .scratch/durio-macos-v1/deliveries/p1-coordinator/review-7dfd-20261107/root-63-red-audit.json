@@ -1,0 +1,27 @@
+{
+  "receipt": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix63/Durio-desktop/.scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/red-2/receipt.json",
+  "receiptSHA256": "aaee64ed80525667a9683f47a9e1a392bc42951d4b54e23148541b062e027da1",
+  "rawArtifactsVerified": {
+    "plan.json": "3e2ce6b7063cd79505d44ac8ff6d234e6cd2c81acddea702a1cd75072b01138c",
+    "stdout.txt": "10ab83359a26d7563acd552f075a5356435cf4143d038c59ef1bd1d441f02143",
+    "stderr.txt": "f672ed93284c48a16ad6a894b6604ae6f456aeb146acb04308d8bbf0248de5d1"
+  },
+  "stableInputs": 192,
+  "differencesFromPin": [
+    "apps/desktop/src-tauri/src/restore/tests.rs",
+    "apps/desktop/src-tauri/src/review/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs"
+  ],
+  "productCodeMatchesPin": true,
+  "verdict": "10 genuine behavior REDs confirmed; no timeout or process failure; no new execution by coordinator",
+  "diagnosticsReviewed": [
+    "outside guard overwritten through unrecovered/late-replaced parent",
+    "same-content replacement or replacement root removed",
+    "foreign root retained as Blob or current Diff",
+    "baseline captured changed root after admission"
+  ],
+  "runnerNode": "v26.8.2",
+  "testedGatewayNode": "v26.13.0 (actual stdout Connected event)",
+  "limitation": "The loop stops at its first failed assertion; later branches of a failed test are not claimed separately as RED. Compiler failure remains separately retained.",
+  "reviewedAtUnix": 1794038773.129526
+}
