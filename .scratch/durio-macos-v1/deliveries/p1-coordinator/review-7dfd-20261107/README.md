@@ -14,3 +14,5 @@
 | tier-a | 74 | Standards 9–10：完整资源清单和安全临时下载 | 待修复 |
 
 先修已实现范围的缺陷；74 的既定 Host 剩余工作随后继续。依赖图及 18 行定义不变；重开不抹去既有成果。各组 fresh implementer 独立 worktree，从本归档后的 INT 出发，merger 串行整合；共同实现面按实际冲突协调。尚无修复或新通过结论，47／76 保持用户接受边界。
+
+首批已分配 repair63_review_boundaries、repair64_review_lifecycle、repair74_review_assets，均从 `9be731f6` 的 fresh 独立树开始；恢复组持唯一 Rust 窗口，终端静态准备，74 仅独立 Node 检查。后续模型、Verification、缓冲、ToolCall 与价格修复仍待分配。

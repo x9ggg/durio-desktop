@@ -4,7 +4,7 @@ ID: 74
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: none
+Assignee: Codex（fresh repair74_review_assets，gpt-6.1-sol max）
 Blocked by: 73
 Parent: 47
 Stage: P1

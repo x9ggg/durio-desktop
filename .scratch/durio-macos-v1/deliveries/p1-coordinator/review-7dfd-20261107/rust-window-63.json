@@ -1,0 +1,10 @@
+{
+  "owner": "/root/repair63_review_boundaries",
+  "worktree": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix63/Durio-desktop",
+  "base": "9be731f64c6a071ef3530f75191894a29190d11c",
+  "scope": "63/53/62 review fixes through ordinary hook and release; no native/real-provider/keychain/sign/TCC",
+  "sharedTarget": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+  "guardBytes": 4294967296,
+  "freeAtGrant": 5143781376,
+  "issuedAtUnix": 1794038485.0310059
+}
