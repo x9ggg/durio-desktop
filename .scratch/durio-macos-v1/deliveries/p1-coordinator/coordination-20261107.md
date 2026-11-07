@@ -143,3 +143,13 @@ INT `5206e138e32ebe7374cbe41f6d8dd7e7a9b103ec`（产品 `aca3edff`，M37／协�
 51 另回收本轮 hook-3 成功链接的 16 个单链接 `.rcgu.o`。首范围外断言失败，后只读核定为 APFS 父目录 `debug/deps` 的 nlink 4425→4409；按恰好 16 次 unlink 的差值重算，19173 条范围外元数据摘要恢复到冻结值，26 个保护 SHA 相同。`reclaim-hook-3/before.json`、`after-recheck.json` 及原 stderr 均保留，没有为重算追加删除；随后恢复原窗口。
 
 70 已在自树从原 WIP 原字节备份出发，普通快进到固定 51 产品并三方重放；仅解决 M38/M39 及升级夹具逆转冲突，M1–M38 与 `51298c75` 完全一致。其预组合 Node 73 项通过，仍待正确平台来源绑定及最终 Rust/质量/hook。最新 INT 此时只有协调档案变化，未将 51 产品提前记作已整合或已接受。
+
+## q2 打包前停点与 67 最终窗口
+
+51 已提交干净阶段来源 `6c3bd019522f6b64e64889137ddebb6c0aa8d4ce`，tree `c143719a9364cd2d1d34d30a270bc286b7c164e1`，产品为 `51298c75`。q2 的实际 Rust guard 4/4、launcher 假文件 3/3、类型/Vite 检查通过；root [打包前核对](review-7dfd-20261107/root-51-q2-prebundle-audit.json)验证 328 原始 Git 源、9 处壳差异、17 raw、98 前端资产、实际 guard 二进制、Node 与 Pi 两包共 2131 文件摘要。包尚未产生，marker disabled，没有 GUI 启动；这不算原生验收或 Tier A。
+
+q2 打包前的 fresh 空间 4100235264 字节小于 4 GiB，守卫在生成 `bundle.plan` 之前拒绝；只需未来在新窗口运行 `native-q2/build.py bundle 2` 接续打包，不重跑已完成 guard。原拒绝和 release 在来源 `native-q2/release-before-bundle.json`。维护阶段只回收本轮 q2 guard 与正确平台 mutant 各 16 个已链接、自有单链接临时对象；19227 条范围外摘要、439 个保护 SHA 均不变，父目录 nlink 明确按 32 次 unlink 记录。维护后正式释放，未运行 Rust/bundle/native。
+
+11:28:26 UTC，root fresh 核 free 4519825408 字节、无相应进程和 shared/q1/q2 句柄后，将[唯一持续 Rust 窗口](review-7dfd-20261107/rust-window-67-final-20261107.json)交给 67：最终组合的覆盖、窄变异和普通 hook。本轮 67 已静态快进到 `51298c75` 后重放自己的 15 产品路径，无冲突，组合 tree `d424d26a4c988ca6fcbcd47e21d8a9c92d0def15`；51 M38／协议／写入模块字节保持。51 现只保留 q2 静态接续，70 亦不使用 Rust；67 释放后优先续 q2 打包。
+
+已验证的 51 产品可由 fresh merger 先作本地代码整合，但 51／73 保持 open；原生补验、受影响独立复审与技术关闭不能提前记成完成。
