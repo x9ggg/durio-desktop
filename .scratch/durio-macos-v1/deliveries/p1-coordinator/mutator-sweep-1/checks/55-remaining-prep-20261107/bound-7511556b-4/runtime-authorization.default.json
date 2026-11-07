@@ -1,0 +1,12 @@
+{
+  "runtime_authorized": false,
+  "exclusive_target_window": false,
+  "source_pin": "7511556b0ad9dca8beea66c043e0fa7a6c8e6989",
+  "receipt_head": null,
+  "sole_rust_lease": null,
+  "source_manifest_sha256": "33f5a50cdc7404b86366af7d132d840478fd0be041e4d0e3a8d26ad2e273f73c",
+  "runtime_manifest_sha256": "d75868d523b4af38224a1da0663791720f15b6376a2742d1154dcb59ffbb1b4b",
+  "authorized_fqns": [],
+  "authorized_variants": [],
+  "note": "Root fills the exact FQN/variant and sole Rust window before a fresh baseline. This static file authorizes no execution."
+}
