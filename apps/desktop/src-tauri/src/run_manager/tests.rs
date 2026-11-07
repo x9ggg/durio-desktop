@@ -211,15 +211,14 @@ async fn fx_supervised_in_home(
     });
     let home = account_home.unwrap_or_else(|| data.path().join("synthetic-account-home"));
     std::fs::create_dir_all(home.join("Library/Keychains")).unwrap();
-    let supervisors = SupervisorHub::start_with_home(
+    let supervisors = SupervisorHub::start(
         area.clone(),
         SupervisorLaunch {
             program: supervisor,
             exec_area: exec_area.path().to_path_buf(),
         },
         home.clone(),
-    )
-    .unwrap();
+    );
     supervisors.self_check().await;
     let tools = tempfile::tempdir().unwrap();
     let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;

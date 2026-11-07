@@ -186,6 +186,29 @@ test('resource verification rejects a candidate missing its Gateway entrypoint e
   assert.throws(() => verifyStaged(output), /missing staged resource: .*gateway\/dist\/main\.mjs/);
 });
 
+test('resource verification refuses a redirected Node bundle source even with an updated manifest', () => {
+  const output = join(candidates, 'candidate with redirected Node');
+  const staged = stage(output);
+  assert.equal(staged.status, 0, staged.stderr);
+  const verified = command(['--verify', output]);
+  assert.equal(verified.status, 0, verified.stderr);
+
+  const configName = 'tauri.tier-a.json';
+  const configPath = join(output, configName);
+  const config = JSON.parse(readFileSync(configPath, 'utf8'));
+  config.bundle.macOS.files['Helpers/node'] = join(output, 'external-bin/durio-supervisor-aarch64-apple-darwin');
+  const rewritten = JSON.stringify(config);
+  writeFileSync(configPath, rewritten);
+  const manifestPath = join(output, 'resource-manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  manifest.files.find((file: { path: string }) => file.path === configName).sha256 = sha256(Buffer.from(rewritten));
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+
+  const rejected = command(['--verify', output]);
+  assert.equal(rejected.status, 1, 'verification accepted a config that would bundle a different Node');
+  assert.match(rejected.stderr, /Tauri configuration differs from the unsigned bundle layout/);
+});
+
 test('staging rejects a missing HTML entrypoint without publishing a partial candidate', () => {
   const output = join(candidates, 'candidate without an HTML entrypoint');
   rmSync(join(frontend, frontendEntry));

@@ -294,66 +294,52 @@ impl Drop for SupervisorHub {
 }
 
 impl SupervisorHub {
-    /// 在应用数据区 `run/` 下监听监督器的控制 socket。
-    pub fn start(area: Arc<AppDataArea>, launch: SupervisorLaunch) -> std::io::Result<Self> {
-        let platform = durio_platform::current();
-        Self::start_in_home(area, launch, platform.user_home()?)
-    }
-
-    #[cfg(test)]
-    pub(crate) fn start_with_home(
-        area: Arc<AppDataArea>,
-        launch: SupervisorLaunch,
-        home: PathBuf,
-    ) -> std::io::Result<Self> {
-        Self::start_in_home(area, launch, home)
-    }
-
-    fn start_in_home(
-        area: Arc<AppDataArea>,
-        launch: SupervisorLaunch,
-        home: PathBuf,
-    ) -> std::io::Result<Self> {
-        let platform = durio_platform::current();
+    /// 监听监督器的控制 socket；控制入口不可用时保留隔离失败的结果。
+    pub fn start(area: Arc<AppDataArea>, launch: SupervisorLaunch, home: PathBuf) -> Self {
         let run_dir = area.run_dir();
-        platform.create_private_dir(&run_dir)?;
         let socket_path = run_dir.join("supervisor.sock");
-        match std::fs::remove_file(&socket_path) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
-            _ => {}
-        }
-        let listener = UnixListener::bind(&socket_path)?;
         let pending: Arc<Mutex<HashMap<String, Pending>>> = Arc::default();
         let completion: Arc<Mutex<Completion>> = Arc::default();
         let (closing, closed) = tokio::sync::watch::channel(false);
         #[cfg(test)]
         let handshake_exit: HandshakeExit = Arc::default();
-        let accept = tokio::spawn(accept_loop(
-            listener,
-            pending.clone(),
-            completion.clone(),
-            closed,
-            #[cfg(test)]
-            handshake_exit.clone(),
-        ));
-        Ok(Self {
+        let (accept, isolation) = match open_control_socket(&run_dir, &socket_path) {
+            Ok(listener) => (
+                Some(tokio::spawn(accept_loop(
+                    listener,
+                    pending.clone(),
+                    completion.clone(),
+                    closed,
+                    #[cfg(test)]
+                    handshake_exit.clone(),
+                ))),
+                IsolationCheck::Pending,
+            ),
+            Err(error) => (
+                None,
+                IsolationCheck::Failed {
+                    detail: format!("无法建立执行监督器控制 socket：{error}"),
+                },
+            ),
+        };
+        Self {
             lifecycle: Arc::default(),
             area,
             launch,
             socket_path,
             pending,
-            accept: Mutex::new(Some(accept)),
+            accept: Mutex::new(accept),
             completion,
             closing,
             home,
-            isolation: Mutex::new(IsolationCheck::Pending),
+            isolation: Mutex::new(isolation),
             #[cfg(test)]
             test_processes: Default::default(),
             #[cfg(test)]
             handshake_exit,
             #[cfg(test)]
             test_queued_loopback: None,
-        })
+        }
     }
 
     /// 本次启动的隔离自检结果。
@@ -364,6 +350,10 @@ impl SupervisorHub {
     /// 启动时的一次隔离自检（票 25）：经真实的执行监督器与 Seatbelt profile 做阳性／阴性对照，结果决定本次
     /// 启动能否拉起 Run 的执行监督器。不论结果，对照用的目录与 canary 都在返回前删除。
     pub async fn self_check(&self) -> IsolationCheck {
+        let isolation = self.isolation();
+        if isolation != IsolationCheck::Pending {
+            return isolation;
+        }
         let id = format!("{SELF_CHECK_PREFIX}{}", uuid::Uuid::now_v7());
         let check = SelfCheck {
             workspace: self.launch.exec_area.join("self-check").join(&id),
@@ -484,14 +474,14 @@ impl SupervisorHub {
             unpoisoned(&self.completion)
                 .waiting
                 .push(OwnedTask::Accept(accept));
-        }
-        if let Err(error) = std::fs::remove_file(&self.socket_path)
-            && error.kind() != std::io::ErrorKind::NotFound
-        {
-            unpoisoned(&self.completion).report.problems.push(format!(
-                "无法移除监督器 socket {}：{error}",
-                self.socket_path.display()
-            ));
+            if let Err(error) = std::fs::remove_file(&self.socket_path)
+                && error.kind() != std::io::ErrorKind::NotFound
+            {
+                unpoisoned(&self.completion).report.problems.push(format!(
+                    "无法移除监督器 socket {}：{error}",
+                    self.socket_path.display()
+                ));
+            }
         }
     }
 
@@ -554,6 +544,14 @@ impl SupervisorHub {
 
     async fn launch_supervisor(&self, run_id: &str) -> Result<Supervisor, String> {
         launch::start(self, run_id, self.lifecycle.enter()?).await
+    }
+}
+
+fn open_control_socket(run_dir: &Path, socket: &Path) -> std::io::Result<UnixListener> {
+    durio_platform::current().create_private_dir(run_dir)?;
+    match std::fs::remove_file(socket) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+        _ => UnixListener::bind(socket),
     }
 }
 
@@ -1291,7 +1289,8 @@ mod tests {
                 program,
                 exec_area: self.exec_area.path().to_path_buf(),
             };
-            SupervisorHub::start(area, launch).unwrap()
+            let home = durio_platform::current().user_home().unwrap();
+            SupervisorHub::start(area, launch, home)
         }
 
         /// 自检已通过的监督器 hub。

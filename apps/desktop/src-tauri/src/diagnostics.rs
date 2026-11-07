@@ -10,6 +10,7 @@ use std::time::{Duration, SystemTime};
 use durio_platform::Platform;
 use serde_json::Value;
 
+use crate::data_area::AppDataArea;
 use crate::redact::{KnownSecrets, REDACTED, Redactor};
 use crate::shared::{now_millis, unpoisoned};
 
@@ -19,6 +20,33 @@ pub(crate) use export::{BundleContext, BundleSource, export_bundle};
 const MAX_LOG_BYTES: u64 = 10 * 1024 * 1024;
 const MAX_ARCHIVES: usize = 9;
 const RETENTION: Duration = Duration::from_secs(7 * 86_400);
+const RETENTION_CHECK_INTERVAL: Duration = Duration::from_secs(3_600);
+
+/// 周期清理只在宿主仍持有数据区时发生，不因低日志量而等待轮转。
+pub(crate) fn maintain_retention(area: &Arc<AppDataArea>) {
+    let area = Arc::downgrade(area);
+    let mut interval = tokio::time::interval_at(
+        tokio::time::Instant::now() + RETENTION_CHECK_INTERVAL,
+        RETENTION_CHECK_INTERVAL,
+    );
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    tokio::spawn(async move {
+        loop {
+            interval.tick().await;
+            let Some(area) = area.upgrade() else {
+                break;
+            };
+            let logs = area.logs();
+            let now = SystemTime::now();
+            for log in [&logs.host, &logs.gateway, &logs.supervisor] {
+                let _writing = unpoisoned(&log.writing);
+                if let Err(error) = log.prune(now) {
+                    eprintln!("[durio] 无法清理过期日志 {}：{error}", log.path().display());
+                }
+            }
+        }
+    });
+}
 
 pub(crate) struct Logs {
     pub host: Arc<RollingLog>,
@@ -139,6 +167,11 @@ impl RollingLog {
     }
 
     fn prune(&self, now: SystemTime) -> io::Result<()> {
+        ensure_directory(
+            self.path
+                .parent()
+                .expect("diagnostic logs have a directory"),
+        )?;
         for index in 0..=MAX_ARCHIVES {
             let path = self.archive(index);
             let modified = ignore_missing(fs::symlink_metadata(&path))?

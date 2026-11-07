@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { copyFile, discardTemporary, filesIn, inventory, writeJson } from './files.ts';
 import { repository, runtimeLock, verifyFile, verifyFont, verifyRuntimes } from './runtimeAssets.ts';
 
@@ -227,8 +227,8 @@ function copyFrontendLicenses(contents: string): void {
   writeJson(join(contents, 'Resources/durio/licenses/frontend/THIRD-PARTY-NOTICES.json'), notices);
 }
 
-function tauriConfig(input: StageInput): unknown {
-  const stage = resolve(input.output);
+function tauriConfig(output: string): unknown {
+  const stage = resolve(output);
   return {
     build: { beforeBuildCommand: '', frontendDist: join(stage, 'frontend') },
     bundle: {
@@ -265,7 +265,7 @@ export function stageResources(
     copyFile(input.supervisor, join(work, `external-bin/durio-supervisor-${input.target}`));
     writeJson(join(work, runtimeSources), runtimeLock);
     copyFile(join(input.gateway, 'gateway-build.json'), join(contents, 'Resources/durio/gateway-build.json'));
-    writeJson(join(work, 'tauri.tier-a.json'), tauriConfig(input));
+    writeJson(join(work, 'tauri.tier-a.json'), tauriConfig(input.output));
     writeJson(join(work, 'resource-manifest.json'), {
       schemaVersion: 1,
       target: input.target,
@@ -290,6 +290,10 @@ export function verifyStaged(output: string): void {
     requiredStagedFiles,
   );
   verifyStagedRuntimes(output, checked);
+  const configPath = join(output, 'tauri.tier-a.json');
+  const config = JSON.parse(readFileSync(configPath, 'utf8'));
+  if (!isDeepStrictEqual(config, tauriConfig(output)))
+    throw new Error(`staged Tauri configuration differs from the unsigned bundle layout: ${configPath}`);
   validateFrontend(join(output, 'frontend'));
 }
 

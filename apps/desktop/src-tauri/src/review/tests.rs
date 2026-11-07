@@ -300,6 +300,18 @@ pub(crate) fn shown_file(file: &ReviewFile) -> ShownFile {
         path: file.path.clone(),
         version: version.clone(),
         object_identity: file.current_object_identity.clone(),
+        rename_source: file.rename_source.as_ref().map(shown_rename_source),
+    }
+}
+
+fn shown_rename_source(source: &ReviewRenameSource) -> ShownRenameSource {
+    let DiskObject::Read { version } = &source.current else {
+        panic!("the displayed rename source can be read: {source:?}");
+    };
+    ShownRenameSource {
+        path: source.path.clone(),
+        version: version.clone(),
+        object_identity: source.object_identity.clone(),
     }
 }
 
@@ -454,6 +466,7 @@ async fn while_the_writer_holds_the_batch_there_is_nothing_to_accept() {
         path: "edit.txt".into(),
         version: file_version("v2\n"),
         object_identity: None,
+        rename_source: None,
     };
     assert_eq!(
         fx.accept(&batch, AcceptScope::File, vec![shown]),
@@ -604,6 +617,7 @@ async fn an_inline_diff_cannot_accept_a_same_content_replacement() {
         path: diff.path,
         version,
         object_identity: diff.current_object_identity,
+        rename_source: None,
     };
 
     fs::rename(fx.ws.join("made.txt"), fx.outside.join("original-file")).unwrap();
@@ -622,6 +636,174 @@ async fn an_inline_diff_cannot_accept_a_same_content_replacement() {
         fx.accept(&batch, AcceptScope::File, vec![refreshed]),
         AcceptOutcome::Accepted { .. }
     ));
+}
+
+#[tokio::test]
+async fn rename_review_rejects_open_views_after_the_source_is_recreated() {
+    let fx = fx().await;
+    fx.write("old.txt", "moved content\n");
+    let batch = fx.open_batch();
+    fs::rename(fx.ws.join("old.txt"), fx.ws.join("new.txt")).unwrap();
+    fx.write("other.txt", "another batch change\n");
+    fx.settle(&batch);
+    let card = fx.shown("new.txt");
+    let diff = fx.review.diff(&batch, "new.txt").unwrap();
+    let DiffSide::Text { version, .. } = diff.current else {
+        panic!("the displayed rename target can be read");
+    };
+    let inline = ShownFile {
+        path: diff.path,
+        version,
+        object_identity: diff.current_object_identity,
+        rename_source: diff.rename_source.as_ref().map(shown_rename_source),
+    };
+    let other = fx.shown("other.txt");
+
+    fx.write("old.txt", "created at the original path\n");
+    let refreshed = fx.shown("new.txt");
+    assert_eq!(refreshed.version, card.version);
+    assert_eq!(refreshed.object_identity, card.object_identity);
+
+    for (scope, shown) in [
+        (AcceptScope::File, vec![card.clone()]),
+        (AcceptScope::Batch, vec![card, other.clone()]),
+        (AcceptScope::File, vec![inline]),
+    ] {
+        assert_eq!(
+            fx.accept(&batch, scope, shown),
+            AcceptOutcome::Stale {
+                files: vec![StaleFile {
+                    path: "old.txt".into(),
+                    shown: Some(ObjectVersion::Absent),
+                    now: read("created at the original path\n"),
+                }],
+            },
+            "a changed rename source makes the entire request stale"
+        );
+    }
+    assert_eq!(fx.acceptance_rows(), 0, "a stale batch accepts nothing");
+    assert!(matches!(
+        fx.accept(&batch, AcceptScope::Batch, vec![refreshed, other]),
+        AcceptOutcome::Accepted { .. }
+    ));
+    assert!(matches!(
+        fx.file("new.txt").review,
+        ReviewState::Accepted { .. }
+    ));
+}
+
+#[tokio::test]
+async fn rename_review_rechecks_the_source_version_and_identity_of_a_saved_acceptance() {
+    let fx = fx().await;
+    fx.write("old.txt", "moved content\n");
+    let batch = fx.open_batch();
+    fs::rename(fx.ws.join("old.txt"), fx.ws.join("new.txt")).unwrap();
+    fx.settle(&batch);
+    fx.write("old.txt", "source now exists\n");
+
+    let current = fx.shown("new.txt");
+    let AcceptOutcome::Accepted { accepted_at } =
+        fx.accept(&batch, AcceptScope::File, vec![current.clone()])
+    else {
+        panic!("both displayed sides can be accepted");
+    };
+    let accepted = Acceptance {
+        version: current.version,
+        scope: AcceptScope::File,
+        accepted_at,
+    };
+    assert_eq!(
+        fx.file("new.txt").review,
+        ReviewState::Accepted {
+            acceptance: accepted.clone()
+        },
+        "the saved decision is read back while both sides match"
+    );
+
+    fx.write("old.txt", "changed source contents\n");
+    assert_eq!(
+        fx.file("new.txt").review,
+        ReviewState::Pending {
+            superseded: Some(accepted)
+        },
+        "changing only the source version supersedes the saved decision"
+    );
+    let refreshed = fx.shown("new.txt");
+    let AcceptOutcome::Accepted { accepted_at } =
+        fx.accept(&batch, AcceptScope::File, vec![refreshed.clone()])
+    else {
+        panic!("the new source version can be reviewed");
+    };
+    fs::rename(fx.ws.join("old.txt"), fx.outside.join("accepted-source")).unwrap();
+    fx.write("old.txt", "changed source contents\n");
+    assert_eq!(
+        fx.file("new.txt").review,
+        ReviewState::Pending {
+            superseded: Some(Acceptance {
+                version: refreshed.version,
+                scope: AcceptScope::File,
+                accepted_at,
+            })
+        },
+        "replacing only the source with equal contents also supersedes the saved decision"
+    );
+    assert_eq!(fx.acceptance_rows(), 2, "both decisions remain in history");
+}
+
+#[tokio::test]
+async fn rename_review_does_not_infer_a_missing_source_for_legacy_acceptances() {
+    let fx = fx().await;
+    fx.write("old.txt", "moved content\n");
+    let batch = fx.open_batch();
+    fs::rename(fx.ws.join("old.txt"), fx.ws.join("new.txt")).unwrap();
+    fx.settle(&batch);
+
+    let shown = fx.shown("new.txt");
+    let legacy_version = serde_json::json!({
+        "kind": "file",
+        "sha256": sha(b"moved content\n"),
+        "size": 14,
+        "objectIdentity": shown.object_identity,
+    });
+    fx.store.lock().unwrap().inject_failure_for_test(&format!(
+        "INSERT INTO change_acceptance (batch_id, path, version, scope, accepted_at)
+         VALUES ('{batch}', 'new.txt', '{legacy_version}', 'file', 1);"
+    ));
+    assert_eq!(
+        fx.file("new.txt").review,
+        ReviewState::Pending {
+            superseded: Some(Acceptance {
+                version: shown.version.clone(),
+                scope: AcceptScope::File,
+                accepted_at: 1,
+            })
+        },
+        "a historical decision for the target did not observe the absent source"
+    );
+
+    let legacy_request = serde_json::from_value(serde_json::json!({
+        "batchId": batch,
+        "scope": "file",
+        "files": [{
+            "path": shown.path,
+            "version": shown.version,
+            "objectIdentity": shown.object_identity,
+        }]
+    }))
+    .unwrap();
+    assert_eq!(
+        fx.review.accept(&legacy_request).unwrap(),
+        AcceptOutcome::Stale {
+            files: vec![StaleFile {
+                path: "old.txt".into(),
+                shown: None,
+                now: DiskObject::Read {
+                    version: ObjectVersion::Absent,
+                },
+            }],
+        }
+    );
+    assert_eq!(fx.acceptance_rows(), 1, "the legacy row is kept as history");
 }
 
 #[tokio::test]
@@ -1002,6 +1184,7 @@ async fn only_the_batchs_own_changes_can_be_accepted() {
         path: "keep.txt".into(),
         version: file_version("k\n"),
         object_identity: None,
+        rename_source: None,
     };
 
     assert_eq!(
