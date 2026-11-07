@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-base/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-parent/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/restore.rs"
+  ],
+  "failureContains": [
+    "an absent result does not authorize writing into a replacement parent"
+  ]
+}

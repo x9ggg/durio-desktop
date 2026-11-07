@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "restore::tests::workspace_boundary_keeps_reachable_paths_with_search_only_ancestors",
+    "--",
+    "--color",
+    "never",
+    "--exact"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "packages/gateway/src",
+    "scripts/fake-upstream",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "restore::tests::workspace_boundary_keeps_reachable_paths_with_search_only_ancestors"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64；独立稀疏树；Node 26.13.0 / Pi 1.4.0；临时合成 Workspace 与凭证；baseline 用真实 Gateway、Pi、RunManager、监督器；共享目标在协调者窗口内串行"
+}

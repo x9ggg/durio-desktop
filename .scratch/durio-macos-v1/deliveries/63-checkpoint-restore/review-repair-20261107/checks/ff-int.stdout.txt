@@ -1,0 +1,534 @@
+Updating 9be731f6..fe807a39
+Fast-forward
+ .scratch/durio-macos-v1/README.md                  |     34 +-
+ .../review-fix-assets-20261107/LOG.md              |     20 +
+ .../review-fix-assets-20261107/RESULT.md           |     19 +
+ .../review-fix-assets-20261107/mutation-driver.mjs |     75 +
+ .../raw/coordinator-archive/commit.stderr.txt      |      1 +
+ .../raw/coordinator-archive/commit.stdout.txt      |      1 +
+ .../raw/coordinator-archive/coordinator-files.txt  |     39 +
+ .../raw/coordinator-archive/identity.txt           |      2 +
+ .../raw/coordinator-archive/merge.stderr.txt       |      1 +
+ .../raw/coordinator-archive/merge.stdout.txt       |      0
+ .../raw/coordinator-archive/non-archive.diff       |      0
+ .../coordinator-archive/product-equivalence.diff   |      0
+ .../raw/coordinator-archive/staged-files.txt       |     39 +
+ .../coordinator-archive/staged-non-archive.diff    |      0
+ .../raw/coordinator-archive/staged-tree.txt        |      1 +
+ .../review-fix-assets-20261107/raw/crapper.edn     |     33 +
+ .../raw/crapper.stderr.txt                         |      1 +
+ .../raw/crapper.stdout.txt                         |     37 +
+ .../review-fix-assets-20261107/raw/dryer.edn       |      1 +
+ .../raw/dryer.stderr.txt                           |      1 +
+ .../raw/dryer.stdout.txt                           |      1 +
+ .../raw/issue-doc-check.stderr.txt                 |      1 +
+ .../raw/issue-doc-check.stdout.txt                 |      1 +
+ .../raw/manual-mutations-2.json                    |     18 +
+ .../raw/manual-mutations.json                      |     18 +
+ .../raw/mutation-review.json                       |    299 +
+ .../runtime/green-5ZVHoU/evidence/plan.json        |     29 +
+ .../runtime/green-5ZVHoU/evidence/receipt.json     |    105 +
+ .../runtime/green-5ZVHoU/evidence/stderr.txt       |      0
+ .../runtime/green-5ZVHoU/evidence/stdout.txt       |     76 +
+ .../runtime/mutant-FdwbdD/comparison.json          |     10 +
+ .../runtime/mutant-FdwbdD/evidence/plan.json       |     29 +
+ .../runtime/mutant-FdwbdD/evidence/receipt.json    |    105 +
+ .../runtime/mutant-FdwbdD/evidence/stderr.txt      |      0
+ .../runtime/mutant-FdwbdD/evidence/stdout.txt      |     97 +
+ .../mutations/runtime/mutant-FdwbdD/report.json    |     22 +
+ .../runtime/mutant-FdwbdD/runtimeAssets.ts.txt     |    211 +
+ .../runtime/mutant-NrJXJw/comparison.json          |     10 +
+ .../runtime/mutant-NrJXJw/evidence/plan.json       |     29 +
+ .../runtime/mutant-NrJXJw/evidence/receipt.json    |    105 +
+ .../runtime/mutant-NrJXJw/evidence/stderr.txt      |      0
+ .../runtime/mutant-NrJXJw/evidence/stdout.txt      |    136 +
+ .../mutations/runtime/mutant-NrJXJw/report.json    |     20 +
+ .../runtime/mutant-NrJXJw/runtimeAssets.ts.txt     |    204 +
+ .../runtime/mutant-ZdCtS0/comparison.json          |     10 +
+ .../runtime/mutant-ZdCtS0/evidence/plan.json       |     29 +
+ .../runtime/mutant-ZdCtS0/evidence/receipt.json    |    105 +
+ .../runtime/mutant-ZdCtS0/evidence/stderr.txt      |      0
+ .../runtime/mutant-ZdCtS0/evidence/stdout.txt      |    146 +
+ .../mutations/runtime/mutant-ZdCtS0/report.json    |     20 +
+ .../runtime/mutant-ZdCtS0/runtimeAssets.ts.txt     |    204 +
+ .../runtime/mutant-iJ8kjH/comparison.json          |     10 +
+ .../runtime/mutant-iJ8kjH/evidence/plan.json       |     29 +
+ .../runtime/mutant-iJ8kjH/evidence/receipt.json    |    105 +
+ .../runtime/mutant-iJ8kjH/evidence/stderr.txt      |      0
+ .../runtime/mutant-iJ8kjH/evidence/stdout.txt      |    169 +
+ .../mutations/runtime/mutant-iJ8kjH/report.json    |     22 +
+ .../runtime/mutant-iJ8kjH/runtimeAssets.ts.txt     |    202 +
+ .../runtime/mutant-m2FQ0A/comparison.json          |     10 +
+ .../runtime/mutant-m2FQ0A/evidence/plan.json       |     29 +
+ .../runtime/mutant-m2FQ0A/evidence/receipt.json    |    105 +
+ .../runtime/mutant-m2FQ0A/evidence/stderr.txt      |      0
+ .../runtime/mutant-m2FQ0A/evidence/stdout.txt      |    165 +
+ .../mutations/runtime/mutant-m2FQ0A/report.json    |     22 +
+ .../runtime/mutant-m2FQ0A/runtimeAssets.ts.txt     |    204 +
+ .../runtime/mutant-sRhdU7/comparison.json          |     10 +
+ .../runtime/mutant-sRhdU7/evidence/plan.json       |     29 +
+ .../runtime/mutant-sRhdU7/evidence/receipt.json    |    105 +
+ .../runtime/mutant-sRhdU7/evidence/stderr.txt      |      0
+ .../runtime/mutant-sRhdU7/evidence/stdout.txt      |    172 +
+ .../mutations/runtime/mutant-sRhdU7/report.json    |     27 +
+ .../runtime/mutant-sRhdU7/runtimeAssets.ts.txt     |    204 +
+ .../runtime/mutant-wtn1q7/comparison.json          |     10 +
+ .../runtime/mutant-wtn1q7/evidence/plan.json       |     29 +
+ .../runtime/mutant-wtn1q7/evidence/receipt.json    |    105 +
+ .../runtime/mutant-wtn1q7/evidence/stderr.txt      |      0
+ .../runtime/mutant-wtn1q7/evidence/stdout.txt      |    121 +
+ .../mutations/runtime/mutant-wtn1q7/report.json    |     23 +
+ .../runtime/mutant-wtn1q7/runtimeAssets.ts.txt     |    204 +
+ .../stage/green-fWcjxG/evidence/plan.json          |     28 +
+ .../stage/green-fWcjxG/evidence/receipt.json       |    104 +
+ .../stage/green-fWcjxG/evidence/stderr.txt         |      0
+ .../stage/green-fWcjxG/evidence/stdout.txt         |     76 +
+ .../mutations/stage/mutant-7rQQfa/comparison.json  |     10 +
+ .../stage/mutant-7rQQfa/evidence/plan.json         |     28 +
+ .../stage/mutant-7rQQfa/evidence/receipt.json      |    104 +
+ .../stage/mutant-7rQQfa/evidence/stderr.txt        |      0
+ .../stage/mutant-7rQQfa/evidence/stdout.txt        |     89 +
+ .../raw/mutations/stage/mutant-7rQQfa/report.json  |     22 +
+ .../raw/mutations/stage/mutant-7rQQfa/stage.ts.txt |    241 +
+ .../mutations/stage/mutant-CiYvEV/comparison.json  |     10 +
+ .../stage/mutant-CiYvEV/evidence/plan.json         |     28 +
+ .../stage/mutant-CiYvEV/evidence/receipt.json      |    104 +
+ .../stage/mutant-CiYvEV/evidence/stderr.txt        |      0
+ .../stage/mutant-CiYvEV/evidence/stdout.txt        |    221 +
+ .../raw/mutations/stage/mutant-CiYvEV/report.json  |     27 +
+ .../raw/mutations/stage/mutant-CiYvEV/stage.ts.txt |    241 +
+ .../mutations/stage/mutant-DIkMHd/comparison.json  |     10 +
+ .../stage/mutant-DIkMHd/evidence/plan.json         |     28 +
+ .../stage/mutant-DIkMHd/evidence/receipt.json      |    104 +
+ .../stage/mutant-DIkMHd/evidence/stderr.txt        |      0
+ .../stage/mutant-DIkMHd/evidence/stdout.txt        |    166 +
+ .../raw/mutations/stage/mutant-DIkMHd/report.json  |     24 +
+ .../raw/mutations/stage/mutant-DIkMHd/stage.ts.txt |    241 +
+ .../mutations/stage/mutant-IaZfhX/comparison.json  |     10 +
+ .../stage/mutant-IaZfhX/evidence/plan.json         |     28 +
+ .../stage/mutant-IaZfhX/evidence/receipt.json      |    104 +
+ .../stage/mutant-IaZfhX/evidence/stderr.txt        |      0
+ .../stage/mutant-IaZfhX/evidence/stdout.txt        |    221 +
+ .../raw/mutations/stage/mutant-IaZfhX/report.json  |     27 +
+ .../raw/mutations/stage/mutant-IaZfhX/stage.ts.txt |    241 +
+ .../mutations/stage/mutant-K4t2R7/comparison.json  |     10 +
+ .../stage/mutant-K4t2R7/evidence/plan.json         |     28 +
+ .../stage/mutant-K4t2R7/evidence/receipt.json      |    104 +
+ .../stage/mutant-K4t2R7/evidence/stderr.txt        |      0
+ .../stage/mutant-K4t2R7/evidence/stdout.txt        |     90 +
+ .../raw/mutations/stage/mutant-K4t2R7/report.json  |     22 +
+ .../raw/mutations/stage/mutant-K4t2R7/stage.ts.txt |    241 +
+ .../mutations/stage/mutant-TgG2Zn/comparison.json  |     10 +
+ .../stage/mutant-TgG2Zn/evidence/plan.json         |     28 +
+ .../stage/mutant-TgG2Zn/evidence/receipt.json      |    104 +
+ .../stage/mutant-TgG2Zn/evidence/stderr.txt        |      0
+ .../stage/mutant-TgG2Zn/evidence/stdout.txt        |    199 +
+ .../raw/mutations/stage/mutant-TgG2Zn/report.json  |     26 +
+ .../raw/mutations/stage/mutant-TgG2Zn/stage.ts.txt |    241 +
+ .../mutations/stage/mutant-VmIixx/comparison.json  |     10 +
+ .../stage/mutant-VmIixx/evidence/plan.json         |     28 +
+ .../stage/mutant-VmIixx/evidence/receipt.json      |    104 +
+ .../stage/mutant-VmIixx/evidence/stderr.txt        |      0
+ .../stage/mutant-VmIixx/evidence/stdout.txt        |    166 +
+ .../raw/mutations/stage/mutant-VmIixx/report.json  |     24 +
+ .../raw/mutations/stage/mutant-VmIixx/stage.ts.txt |    241 +
+ .../mutations/stage/mutant-a7de3B/comparison.json  |     10 +
+ .../stage/mutant-a7de3B/evidence/plan.json         |     28 +
+ .../stage/mutant-a7de3B/evidence/receipt.json      |    104 +
+ .../stage/mutant-a7de3B/evidence/stderr.txt        |      0
+ .../stage/mutant-a7de3B/evidence/stdout.txt        |    239 +
+ .../raw/mutations/stage/mutant-a7de3B/report.json  |     27 +
+ .../raw/mutations/stage/mutant-a7de3B/stage.ts.txt |    241 +
+ .../mutations/stage/mutant-tiQtEN/comparison.json  |     10 +
+ .../stage/mutant-tiQtEN/evidence/plan.json         |     28 +
+ .../stage/mutant-tiQtEN/evidence/receipt.json      |    104 +
+ .../stage/mutant-tiQtEN/evidence/stderr.txt        |      0
+ .../stage/mutant-tiQtEN/evidence/stdout.txt        |    251 +
+ .../raw/mutations/stage/mutant-tiQtEN/report.json  |     28 +
+ .../raw/mutations/stage/mutant-tiQtEN/stage.ts.txt |    241 +
+ .../mutations/stage/mutant-vt0lss/comparison.json  |     10 +
+ .../stage/mutant-vt0lss/evidence/plan.json         |     28 +
+ .../stage/mutant-vt0lss/evidence/receipt.json      |    104 +
+ .../stage/mutant-vt0lss/evidence/stderr.txt        |      0
+ .../stage/mutant-vt0lss/evidence/stdout.txt        |    199 +
+ .../raw/mutations/stage/mutant-vt0lss/report.json  |     26 +
+ .../raw/mutations/stage/mutant-vt0lss/stage.ts.txt |    241 +
+ .../mutations/stage/mutant-zkw0Dj/comparison.json  |     10 +
+ .../stage/mutant-zkw0Dj/evidence/plan.json         |     28 +
+ .../stage/mutant-zkw0Dj/evidence/receipt.json      |    104 +
+ .../stage/mutant-zkw0Dj/evidence/stderr.txt        |      0
+ .../stage/mutant-zkw0Dj/evidence/stdout.txt        |    233 +
+ .../raw/mutations/stage/mutant-zkw0Dj/report.json  |     26 +
+ .../raw/mutations/stage/mutant-zkw0Dj/stage.ts.txt |    241 +
+ .../raw/mutator-runtime.edn                        |      1 +
+ .../raw/mutator-runtime.exit                       |      1 +
+ .../raw/mutator-runtime.stderr.txt                 |      8 +
+ .../raw/mutator-runtime.stdout.txt                 |     24 +
+ .../raw/mutator-scan.stderr.txt                    |      0
+ .../raw/mutator-scan.stdout.txt                    |     48 +
+ .../raw/mutator-stage.edn                          |      1 +
+ .../raw/mutator-stage.exit                         |      1 +
+ .../raw/mutator-stage.stderr.txt                   |     25 +
+ .../raw/mutator-stage.stdout.txt                   |     29 +
+ .../raw/normal-hook-1/df-before.txt                |      2 +
+ .../raw/normal-hook-1/environment.txt              |     16 +
+ .../raw/normal-hook-1/launch-error.txt             |      2 +
+ .../raw/normal-hook-1/lsof-before.stderr.txt       |      0
+ .../raw/normal-hook-1/lsof-before.txt              |      0
+ .../raw/normal-hook-1/processes-before.txt         |      0
+ .../raw/normal-hook-1/source-index.txt             |     16 +
+ .../raw/normal-hook-1/staged-files.txt             |      4 +
+ .../raw/normal-hook-1/staged-tree.txt              |      1 +
+ .../raw/normal-hook-1/staged.patch                 |    358 +
+ .../raw/normal-hook-2/actual-rust-binaries.sha256  |     40 +
+ .../raw/normal-hook-2/actual-rust-binaries.txt     |     20 +
+ .../raw/normal-hook-2/binding-retry.txt            |      1 +
+ .../raw/normal-hook-2/binding.json                 |    363 +
+ .../raw/normal-hook-2/commit-identity.txt          |      2 +
+ .../raw/normal-hook-2/committed.patch              |    358 +
+ .../raw/normal-hook-2/df-after.txt                 |      2 +
+ .../raw/normal-hook-2/df-before.txt                |      2 +
+ .../raw/normal-hook-2/environment.txt              |     17 +
+ .../raw/normal-hook-2/exit-code.txt                |      1 +
+ .../raw/normal-hook-2/lsof-after.stderr.txt        |      0
+ .../raw/normal-hook-2/lsof-after.txt               |      0
+ .../raw/normal-hook-2/lsof-before.stderr.txt       |      0
+ .../raw/normal-hook-2/lsof-before.txt              |      0
+ .../raw/normal-hook-2/lsof-release.stderr.txt      |      0
+ .../raw/normal-hook-2/lsof-release.txt             |      0
+ .../raw/normal-hook-2/lsof-temp-release.stderr.txt |      0
+ .../raw/normal-hook-2/lsof-temp-release.txt        |      0
+ .../raw/normal-hook-2/processes-after.txt          |      0
+ .../raw/normal-hook-2/processes-before.txt         |      0
+ .../raw/normal-hook-2/processes-release.txt        |      0
+ .../raw/normal-hook-2/source-index.txt             |     16 +
+ .../raw/normal-hook-2/staged-files.txt             |      4 +
+ .../raw/normal-hook-2/staged-tree.txt              |      1 +
+ .../raw/normal-hook-2/status-after.txt             |      2 +
+ .../raw/normal-hook-2/stderr.txt                   |   1848 +
+ .../raw/normal-hook-2/stdout.txt                   |      2 +
+ .../raw/normal-hook-2/temp-before-cleanup.txt      |      1 +
+ .../raw/normal-hook-2/temp-cleanup.txt             |      1 +
+ .../raw/resources-green.lcov.info                  |   1092 +
+ .../raw/resources-green/plan.json                  |     55 +
+ .../raw/resources-green/receipt.json               |    196 +
+ .../raw/resources-green/stderr.txt                 |      0
+ .../raw/resources-green/stdout.txt                 |    168 +
+ .../raw/runtime-red/plan.json                      |     22 +
+ .../raw/runtime-red/receipt.json                   |     93 +
+ .../raw/runtime-red/stderr.txt                     |      0
+ .../raw/runtime-red/stdout.txt                     |    136 +
+ .../raw/stage-green/plan.json                      |     33 +
+ .../raw/stage-green/receipt.json                   |    159 +
+ .../raw/stage-green/stderr.txt                     |      0
+ .../raw/stage-green/stdout.txt                     |     76 +
+ .../raw/stage-red/plan.json                        |     26 +
+ .../raw/stage-red/receipt.json                     |    144 +
+ .../raw/stage-red/stderr.txt                       |      0
+ .../raw/stage-red/stdout.txt                       |     69 +
+ .../raw/typecheck/plan.json                        |     18 +
+ .../raw/typecheck/receipt.json                     |    268 +
+ .../raw/typecheck/stderr.txt                       |      1 +
+ .../raw/typecheck/stdout.txt                       |      4 +
+ .../run-manual-mutations.mjs                       |     84 +
+ .../handles.stderr                                 |      0
+ .../handles.stdout                                 |      0
+ .../outside-before.json                            |  75062 ++++
+ .../plan.json                                      |  14732 +
+ .../processes.txt                                  |   1134 +
+ .../result.json                                    |      8 +
+ .../handles-0.stderr                               |      0
+ .../handles-0.stdout                               |      0
+ .../handles-1.stderr                               |      0
+ .../handles-1.stdout                               |      0
+ .../outside-before.json                            | 202666 +++++++++++
+ .../plan.json                                      | 300451 ++++++++++++++++
+ .../processes.txt                                  |   1134 +
+ .../protected-before.json                          |   2471 +
+ .../result.json                                    |      8 +
+ .../handles.stderr                                 |      0
+ .../handles.stdout                                 |      0
+ .../outside-before.json                            | 323193 ++++++++++++++++++
+ .../plan.json                                      |  15187 +
+ .../processes.txt                                  |   1129 +
+ .../protected-before.json                          |   1122 +
+ .../result.json                                    |      8 +
+ .../p1-coordinator/coordination-20261107.md        |     12 +
+ .../p1-coordinator/review-7dfd-20261107/README.md  |      4 +
+ .../review-7dfd-20261107/archive-hook.stderr       |      1 +
+ .../review-7dfd-20261107/archive-hook.stdout       |      7 +
+ .../resource-archive-hook.stderr                   |      1 +
+ .../resource-archive-hook.stdout                   |     27 +
+ .../review-7dfd-20261107/root-63-red-audit.json    |     27 +
+ .../review-7dfd-20261107/rust-window-63.json       |     10 +
+ .../issues/53-change-batch-baseline.md             |      2 +-
+ .../issues/59-revoke-and-stop-tree.md              |      2 +-
+ .../issues/62-version-bound-review.md              |      2 +-
+ .../durio-macos-v1/issues/63-checkpoint-restore.md |      2 +-
+ .../issues/64-interactive-terminal.md              |      2 +-
+ .../durio-macos-v1/issues/65-development-server.md |      2 +-
+ .../issues/66-background-job-handoff.md            |      2 +-
+ .../issues/74-tier-a-development-build.md          |     12 +-
+ scripts/tier-a/runtimeAssets.ts                    |     62 +-
+ scripts/tier-a/runtimeInstall.test.ts              |     71 +-
+ scripts/tier-a/stage.test.ts                       |     41 +-
+ scripts/tier-a/stage.ts                            |     36 +-
+ 273 files changed, 955651 insertions(+), 71 deletions(-)
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/LOG.md
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/RESULT.md
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/mutation-driver.mjs
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/commit.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/commit.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/coordinator-files.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/identity.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/merge.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/merge.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/non-archive.diff
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/product-equivalence.diff
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/staged-files.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/staged-non-archive.diff
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/coordinator-archive/staged-tree.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/crapper.edn
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/crapper.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/crapper.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/dryer.edn
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/dryer.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/dryer.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/issue-doc-check.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/issue-doc-check.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/manual-mutations-2.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/manual-mutations.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutation-review.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/green-5ZVHoU/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/green-5ZVHoU/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/green-5ZVHoU/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/green-5ZVHoU/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-FdwbdD/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-FdwbdD/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-FdwbdD/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-FdwbdD/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-FdwbdD/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-FdwbdD/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-FdwbdD/runtimeAssets.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-NrJXJw/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-NrJXJw/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-NrJXJw/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-NrJXJw/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-NrJXJw/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-NrJXJw/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-NrJXJw/runtimeAssets.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-ZdCtS0/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-ZdCtS0/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-ZdCtS0/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-ZdCtS0/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-ZdCtS0/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-ZdCtS0/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-ZdCtS0/runtimeAssets.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-iJ8kjH/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-iJ8kjH/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-iJ8kjH/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-iJ8kjH/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-iJ8kjH/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-iJ8kjH/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-iJ8kjH/runtimeAssets.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-m2FQ0A/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-m2FQ0A/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-m2FQ0A/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-m2FQ0A/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-m2FQ0A/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-m2FQ0A/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-m2FQ0A/runtimeAssets.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-sRhdU7/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-sRhdU7/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-sRhdU7/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-sRhdU7/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-sRhdU7/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-sRhdU7/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-sRhdU7/runtimeAssets.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-wtn1q7/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-wtn1q7/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-wtn1q7/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-wtn1q7/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-wtn1q7/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-wtn1q7/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/runtime/mutant-wtn1q7/runtimeAssets.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/green-fWcjxG/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/green-fWcjxG/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/green-fWcjxG/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/green-fWcjxG/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-7rQQfa/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-7rQQfa/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-7rQQfa/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-7rQQfa/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-7rQQfa/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-7rQQfa/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-7rQQfa/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-CiYvEV/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-CiYvEV/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-CiYvEV/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-CiYvEV/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-CiYvEV/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-CiYvEV/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-CiYvEV/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-DIkMHd/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-DIkMHd/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-DIkMHd/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-DIkMHd/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-DIkMHd/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-DIkMHd/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-DIkMHd/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-IaZfhX/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-IaZfhX/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-IaZfhX/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-IaZfhX/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-IaZfhX/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-IaZfhX/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-IaZfhX/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-K4t2R7/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-K4t2R7/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-K4t2R7/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-K4t2R7/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-K4t2R7/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-K4t2R7/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-K4t2R7/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-TgG2Zn/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-TgG2Zn/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-TgG2Zn/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-TgG2Zn/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-TgG2Zn/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-TgG2Zn/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-TgG2Zn/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-VmIixx/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-VmIixx/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-VmIixx/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-VmIixx/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-VmIixx/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-VmIixx/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-VmIixx/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-a7de3B/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-a7de3B/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-a7de3B/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-a7de3B/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-a7de3B/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-a7de3B/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-a7de3B/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-tiQtEN/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-tiQtEN/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-tiQtEN/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-tiQtEN/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-tiQtEN/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-tiQtEN/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-tiQtEN/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-vt0lss/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-vt0lss/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-vt0lss/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-vt0lss/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-vt0lss/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-vt0lss/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-vt0lss/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-zkw0Dj/comparison.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-zkw0Dj/evidence/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-zkw0Dj/evidence/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-zkw0Dj/evidence/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-zkw0Dj/evidence/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-zkw0Dj/report.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutations/stage/mutant-zkw0Dj/stage.ts.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutator-runtime.edn
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutator-runtime.exit
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutator-runtime.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutator-runtime.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutator-scan.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutator-scan.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutator-stage.edn
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutator-stage.exit
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutator-stage.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/mutator-stage.stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-1/df-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-1/environment.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-1/launch-error.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-1/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-1/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-1/processes-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-1/source-index.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-1/staged-files.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-1/staged-tree.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-1/staged.patch
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/actual-rust-binaries.sha256
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/actual-rust-binaries.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/binding-retry.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/binding.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/commit-identity.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/committed.patch
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/df-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/df-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/environment.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/exit-code.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/lsof-after.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/lsof-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/lsof-before.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/lsof-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/lsof-release.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/lsof-release.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/lsof-temp-release.stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/lsof-temp-release.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/processes-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/processes-before.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/processes-release.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/source-index.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/staged-files.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/staged-tree.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/status-after.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/temp-before-cleanup.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/normal-hook-2/temp-cleanup.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/resources-green.lcov.info
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/resources-green/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/resources-green/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/resources-green/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/resources-green/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/runtime-red/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/runtime-red/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/runtime-red/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/runtime-red/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/stage-green/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/stage-green/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/stage-green/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/stage-green/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/stage-red/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/stage-red/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/stage-red/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/stage-red/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/typecheck/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/typecheck/receipt.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/typecheck/stderr.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/raw/typecheck/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/74-tier-a-development-build/review-fix-assets-20261107/run-manual-mutations.mjs
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-libraries-20261107-1/handles.stderr
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-libraries-20261107-1/handles.stdout
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-libraries-20261107-1/outside-before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-libraries-20261107-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-libraries-20261107-1/processes.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-libraries-20261107-1/result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-objects-20261107-1/handles-0.stderr
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-objects-20261107-1/handles-0.stdout
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-objects-20261107-1/handles-1.stderr
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-objects-20261107-1/handles-1.stdout
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-objects-20261107-1/outside-before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-objects-20261107-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-objects-20261107-1/processes.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-objects-20261107-1/protected-before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-completed-objects-20261107-1/result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-snapshot-libraries-20261107-1/handles.stderr
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-snapshot-libraries-20261107-1/handles.stdout
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-snapshot-libraries-20261107-1/outside-before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-snapshot-libraries-20261107-1/plan.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-snapshot-libraries-20261107-1/processes.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-snapshot-libraries-20261107-1/protected-before.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/cache-native73-snapshot-libraries-20261107-1/result.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/archive-hook.stderr
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/archive-hook.stdout
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/resource-archive-hook.stderr
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/resource-archive-hook.stdout
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/root-63-red-audit.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/rust-window-63.json

@@ -1,0 +1,11 @@
+Scan: 10 mutation sites in apps/desktop/src-tauri/src/workspace_files.rs
+  apps/desktop/src-tauri/src/workspace_files.rs:31 0 -> 1  [defn-/open]
+  apps/desktop/src-tauri/src/workspace_files.rs:43 0 -> 1  [defn-/as_fd]
+  apps/desktop/src-tauri/src/workspace_files.rs:62 != -> ==  [defn-/absolute]
+  apps/desktop/src-tauri/src/workspace_files.rs:93 delete !  [defn-/entries]
+  apps/desktop/src-tauri/src/workspace_files.rs:102 0 -> 1  [defn-/at]
+  apps/desktop/src-tauri/src/workspace_files.rs:134 + -> -  [defn-/read_file]
+  apps/desktop/src-tauri/src/workspace_files.rs:134 1 -> 0  [defn-/read_file]
+  apps/desktop/src-tauri/src/workspace_files.rs:136 != -> ==  [defn-/read_file]
+  apps/desktop/src-tauri/src/workspace_files.rs:181 == -> !=  [defn-/require_version]
+  apps/desktop/src-tauri/src/workspace_files.rs:200 == -> !=  [defn-/missing_parent]

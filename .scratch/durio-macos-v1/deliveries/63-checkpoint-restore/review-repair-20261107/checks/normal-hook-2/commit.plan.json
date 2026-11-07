@@ -1,0 +1,48 @@
+{
+  "cwd": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix63/Durio-desktop",
+  "argv": [
+    "git",
+    "commit",
+    "-F",
+    "message.txt"
+  ],
+  "start": "2026-11-07T08:33:23.730Z",
+  "head": "60db17958cb9b65e3e9a4490fd3212e85e35c84e",
+  "tree": "73a2776c1edb58f5b85ef9b6d6a32052d8734e60",
+  "staged": [
+    "Cargo.lock",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/src-tauri/src/baseline.rs",
+    "apps/desktop/src-tauri/src/baseline/tests.rs",
+    "apps/desktop/src-tauri/src/main.rs",
+    "apps/desktop/src-tauri/src/restore.rs",
+    "apps/desktop/src-tauri/src/restore/tests.rs",
+    "apps/desktop/src-tauri/src/review.rs",
+    "apps/desktop/src-tauri/src/review/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager.rs",
+    "apps/desktop/src-tauri/src/run_manager/recovery.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/recovery/user_release.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+    "apps/desktop/src-tauri/src/run_manager/tests/verification.rs",
+    "apps/desktop/src-tauri/src/store.rs",
+    "apps/desktop/src-tauri/src/store/batches.rs",
+    "apps/desktop/src-tauri/src/store/process_release.rs",
+    "apps/desktop/src-tauri/src/store/review.rs",
+    "apps/desktop/src-tauri/src/workspace.rs",
+    "apps/desktop/src-tauri/src/workspace_files.rs",
+    "apps/desktop/src-tauri/src/write_lease.rs"
+  ],
+  "env": {
+    "target": "/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target",
+    "jobs": "2",
+    "incremental": "0",
+    "testThreads": "4",
+    "tmpDir": "/tmp/dr63.KPANjA",
+    "node": "v26.13.0",
+    "pnpm": "12.16.1",
+    "fixtureOrCredentialOverride": false
+  },
+  "repair": "APFS clone the locked Codex fixture with its licenses from the 74 private tree and verify the complete runtime lock"
+}

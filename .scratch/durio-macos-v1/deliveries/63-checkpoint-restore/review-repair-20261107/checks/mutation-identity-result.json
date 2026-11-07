@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix63/Durio-desktop/.scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-base/receipt.json",
+    "sha256": "8b0bb37643ce6f8811b14b006be53895654f3bc2eca1aba762f6bd05e359109d"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix63/Durio-desktop/.scratch/durio-macos-v1/deliveries/63-checkpoint-restore/review-repair-20261107/checks/mutation-identity/receipt.json",
+    "sha256": "5cf548bea741673fd3bbde6ebfdaab3ab8a576e79e6e68e1c27979ab6ec13837"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/restore.rs"
+  ],
+  "failureContains": [
+    "equal content and type cannot authorize deletion of a different object"
+  ],
+  "killedBy": [
+    "restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects"
+  ]
+}

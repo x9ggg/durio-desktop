@@ -1,0 +1,7 @@
+fix(restore): preserve access through search-only ancestors
+
+Use macOS O_SEARCH for ancestor descriptors without following symlinks.
+Keep readable directory descriptors for actual checkpoint enumeration.
+
+The real capture, Diff and restore regression covers a search-only
+Workspace ancestor and a writable parent that cannot be listed.

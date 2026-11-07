@@ -1,0 +1,81 @@
+{
+  "verified": [
+    {
+      "id": "node",
+      "version": "v26.13.0",
+      "files": [
+        {
+          "entry": "node-v26.13.0-darwin-arm64/bin/node",
+          "path": "bin/node",
+          "sha256": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+          "executable": true
+        },
+        {
+          "entry": "node-v26.13.0-darwin-arm64/LICENSE",
+          "path": "LICENSE",
+          "sha256": "8e603aa87c70d36e497004f0dec63111511cb61b7d65ace12e10ea791599286c",
+          "executable": false
+        }
+      ]
+    },
+    {
+      "id": "codex",
+      "version": "0.166.0-darwin-arm64",
+      "files": [
+        {
+          "entry": "package/vendor/aarch64-apple-darwin/bin/codex",
+          "path": "vendor/aarch64-apple-darwin/bin/codex",
+          "sha256": "39acf979729dd290f9a24ee38b2914e036c91b65952872e28ae2a6b88a7db7c1",
+          "executable": true
+        },
+        {
+          "entry": "package/vendor/aarch64-apple-darwin/bin/codex-code-mode-host",
+          "path": "vendor/aarch64-apple-darwin/bin/codex-code-mode-host",
+          "sha256": "fd37051bfdce0b65cf22a7077e265720a7bd6709d5e400dcbc26197f3041400a",
+          "executable": true
+        },
+        {
+          "entry": "package/vendor/aarch64-apple-darwin/codex-path/rg",
+          "path": "vendor/aarch64-apple-darwin/codex-path/rg",
+          "sha256": "db94328a1765b7d5fd4ee6a94442ebf24a78d1fce246fe3219b578561ab3dfc1",
+          "executable": true
+        },
+        {
+          "entry": "package/vendor/aarch64-apple-darwin/codex-package.json",
+          "path": "vendor/aarch64-apple-darwin/codex-package.json",
+          "sha256": "384d5773b5570ae3afddc33bfeeb12fd704d1b7220b18bd737edcd7a833b4110",
+          "executable": false
+        },
+        {
+          "entry": "package/package.json",
+          "path": "package.json",
+          "sha256": "f225d91554ea50b3d209a08e34bc7f3be5cabd7aac8daad2d936f08b9356aafa",
+          "executable": false
+        }
+      ]
+    }
+  ],
+  "licenses": [
+    {
+      "id": "codex",
+      "label": "Codex LICENSE",
+      "url": "https://raw.githubusercontent.com/openai/codex/6ff1e1ca3b30fc8b914720681fcf5fe62e95f856/LICENSE",
+      "path": "LICENSE",
+      "sha256": "d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc"
+    },
+    {
+      "id": "codex",
+      "label": "Codex NOTICE",
+      "url": "https://raw.githubusercontent.com/openai/codex/6ff1e1ca3b30fc8b914720681fcf5fe62e95f856/NOTICE",
+      "path": "NOTICE",
+      "sha256": "9d71575ecfd9a843fc1677b0efb08053c6ba9fd686a0de1a6f5382fd3c220915"
+    },
+    {
+      "id": "codex",
+      "label": "ripgrep MIT license",
+      "url": "https://raw.githubusercontent.com/BurntSushi/ripgrep/15.1.0/LICENSE-MIT",
+      "path": "RIPGREP-LICENSE-MIT",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+    }
+  ]
+}

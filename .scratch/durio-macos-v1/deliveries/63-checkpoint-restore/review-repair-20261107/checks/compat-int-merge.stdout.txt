@@ -1,0 +1,8 @@
+Merge made by the 'ort' strategy.
+ .../p1-coordinator/coordination-20261107.md        |  4 +++
+ .../p1-coordinator/review-7dfd-20261107/README.md  |  2 ++
+ .../review-7dfd-20261107/root-64-red-audit.json    | 37 ++++++++++++++++++++++
+ .../issues/51-buffer-and-external-changes.md       |  2 +-
+ .../durio-macos-v1/issues/73-window-and-quit.md    |  2 +-
+ 5 files changed, 45 insertions(+), 2 deletions(-)
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-coordinator/review-7dfd-20261107/root-64-red-audit.json

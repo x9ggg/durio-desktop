@@ -1,0 +1,7 @@
+
+running 2 tests
+test restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects ... ok
+test restore::tests::workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 883 filtered out; finished in 0.17s
+

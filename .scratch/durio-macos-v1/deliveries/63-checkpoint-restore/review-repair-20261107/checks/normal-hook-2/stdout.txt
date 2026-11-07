@@ -1,0 +1,3 @@
+[codex/p1-review-fix63 3e3bddc0] fix(restore): bind checkpoints and restores to Workspace objects
+ 23 files changed, 1608 insertions(+), 436 deletions(-)
+ create mode 100644 apps/desktop/src-tauri/src/workspace_files.rs

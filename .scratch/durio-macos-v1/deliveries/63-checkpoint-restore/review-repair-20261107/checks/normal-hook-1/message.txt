@@ -1,0 +1,8 @@
+fix(restore): bind checkpoints and restores to Workspace objects
+
+Check the registered root when capturing and reviewing changes. Use opened
+directories for restore and require checked object identities and completed
+parent writes. Preserve older checkpoints for historical review.
+
+Ten original entry-point regressions, the selected-parent regression,
+affected controls and two targeted mutations verify the boundaries.

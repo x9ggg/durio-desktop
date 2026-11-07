@@ -1,0 +1,509 @@
+{
+  "measured": [
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 812,
+      "namespace": "durio_desktop::restore",
+      "function": "publish",
+      "complexity": 9,
+      "coverage": 85.7143,
+      "crap": 9.2362
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 676,
+      "namespace": "durio_desktop::review",
+      "function": "current_version",
+      "complexity": 9,
+      "coverage": 92.5926,
+      "crap": 9.0329
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 636,
+      "namespace": "durio_desktop::restore",
+      "function": "place_parent",
+      "complexity": 9,
+      "coverage": 100.0,
+      "crap": 9.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 705,
+      "namespace": "durio_desktop::restore",
+      "function": "apply_write",
+      "complexity": 9,
+      "coverage": 100.0,
+      "crap": 9.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 58,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "absolute",
+      "complexity": 8,
+      "coverage": 81.25,
+      "crap": 8.4219
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 124,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "read_file",
+      "complexity": 8,
+      "coverage": 94.1176,
+      "crap": 8.013
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 520,
+      "namespace": "durio_desktop::restore",
+      "function": "confirmed_version",
+      "complexity": 7,
+      "coverage": 100.0,
+      "crap": 7.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 683,
+      "namespace": "durio_desktop::restore",
+      "function": "bind_parent",
+      "complexity": 7,
+      "coverage": 100.0,
+      "crap": 7.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 101,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "at",
+      "complexity": 6,
+      "coverage": 84.6154,
+      "crap": 6.1311
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/baseline.rs",
+      "line": 247,
+      "namespace": "durio_desktop::baseline::Walk",
+      "function": "subdirectory",
+      "complexity": 6,
+      "coverage": 100.0,
+      "crap": 6.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 59,
+      "namespace": "durio_desktop::review",
+      "function": "pending_result_root",
+      "complexity": 6,
+      "coverage": 100.0,
+      "crap": 6.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace.rs",
+      "line": 166,
+      "namespace": "durio_desktop::workspace",
+      "function": "check_identity",
+      "complexity": 5,
+      "coverage": 90.9091,
+      "crap": 5.0188
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/baseline.rs",
+      "line": 133,
+      "namespace": "durio_desktop::baseline",
+      "function": "capture_from",
+      "complexity": 5,
+      "coverage": 100.0,
+      "crap": 5.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 662,
+      "namespace": "durio_desktop::review",
+      "function": "read_at",
+      "complexity": 5,
+      "coverage": 100.0,
+      "crap": 5.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 88,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "entries",
+      "complexity": 5,
+      "coverage": 100.0,
+      "crap": 5.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/baseline.rs",
+      "line": 92,
+      "namespace": "durio_desktop::baseline",
+      "function": "capture_workspace",
+      "complexity": 4,
+      "coverage": 83.3333,
+      "crap": 4.0741
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 116,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "entry_stat",
+      "complexity": 4,
+      "coverage": 83.3333,
+      "crap": 4.0741
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/baseline.rs",
+      "line": 178,
+      "namespace": "durio_desktop::baseline::Walk",
+      "function": "check_directory",
+      "complexity": 4,
+      "coverage": 100.0,
+      "crap": 4.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 484,
+      "namespace": "durio_desktop::restore::Candidate",
+      "function": "locate",
+      "complexity": 4,
+      "coverage": 100.0,
+      "crap": 4.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 870,
+      "namespace": "durio_desktop::restore",
+      "function": "prepare_file",
+      "complexity": 4,
+      "coverage": 100.0,
+      "crap": 4.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 877,
+      "namespace": "durio_desktop::restore",
+      "function": "prepare_directory",
+      "complexity": 4,
+      "coverage": 100.0,
+      "crap": 4.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 27,
+      "namespace": "durio_desktop::workspace_files::RegisteredRoot",
+      "function": "open",
+      "complexity": 4,
+      "coverage": 100.0,
+      "crap": 4.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 513,
+      "namespace": "durio_desktop::restore",
+      "function": "written_path",
+      "complexity": 3,
+      "coverage": 100.0,
+      "crap": 3.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 609,
+      "namespace": "durio_desktop::review",
+      "function": "observed",
+      "complexity": 3,
+      "coverage": 100.0,
+      "crap": 3.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1192,
+      "namespace": "durio_desktop::store",
+      "function": "checkpoint_root",
+      "complexity": 3,
+      "coverage": 100.0,
+      "crap": 3.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 594,
+      "namespace": "durio_desktop::restore",
+      "function": "parent_entry",
+      "complexity": 2,
+      "coverage": 85.7143,
+      "crap": 2.0117
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 661,
+      "namespace": "durio_desktop::restore",
+      "function": "check_empty_after_removals",
+      "complexity": 2,
+      "coverage": 94.7368,
+      "crap": 2.0006
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 545,
+      "namespace": "durio_desktop::restore",
+      "function": "require_absent",
+      "complexity": 2,
+      "coverage": 100.0,
+      "crap": 2.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 883,
+      "namespace": "durio_desktop::restore",
+      "function": "discard_stage",
+      "complexity": 1,
+      "coverage": 0.0,
+      "crap": 2.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 887,
+      "namespace": "durio_desktop::restore",
+      "function": "unlink_flags",
+      "complexity": 2,
+      "coverage": 100.0,
+      "crap": 2.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 454,
+      "namespace": "durio_desktop::review",
+      "function": "covering_gap",
+      "complexity": 2,
+      "coverage": 100.0,
+      "crap": 2.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace.rs",
+      "line": 189,
+      "namespace": "durio_desktop::workspace",
+      "function": "identify_metadata",
+      "complexity": 2,
+      "coverage": 100.0,
+      "crap": 2.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 48,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "open_at",
+      "complexity": 2,
+      "coverage": 100.0,
+      "crap": 2.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 84,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "stat",
+      "complexity": 2,
+      "coverage": 100.0,
+      "crap": 2.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 142,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "read_link",
+      "complexity": 2,
+      "coverage": 100.0,
+      "crap": 2.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 180,
+      "namespace": "durio_desktop::workspace_files",
+      "function": "require_version",
+      "complexity": 2,
+      "coverage": 100.0,
+      "crap": 2.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 480,
+      "namespace": "durio_desktop::restore::Candidate",
+      "function": "written",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 556,
+      "namespace": "durio_desktop::restore",
+      "function": "unconfirmed",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 564,
+      "namespace": "durio_desktop::restore",
+      "function": "unreadable_change",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 584,
+      "namespace": "durio_desktop::restore",
+      "function": "parent_path",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 588,
+      "namespace": "durio_desktop::restore",
+      "function": "parent_missing",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/restore.rs",
+      "line": 604,
+      "namespace": "durio_desktop::restore",
+      "function": "stat_parent",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 381,
+      "namespace": "durio_desktop::review",
+      "function": "recorded_versions",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 450,
+      "namespace": "durio_desktop::review",
+      "function": "recorded_version",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 604,
+      "namespace": "durio_desktop::review::Observed",
+      "function": "identity",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 628,
+      "namespace": "durio_desktop::review",
+      "function": "observe",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 632,
+      "namespace": "durio_desktop::review",
+      "function": "observe_at",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/review.rs",
+      "line": 643,
+      "namespace": "durio_desktop::review::Contents",
+      "function": "absent",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 42,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "as_fd",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 76,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "open_for_test",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 80,
+      "namespace": "durio_desktop::workspace_files::Directory",
+      "function": "child",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 154,
+      "namespace": "durio_desktop::workspace_files::EntryAt",
+      "function": "stat",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 170,
+      "namespace": "durio_desktop::workspace_files::ObjectIdentity",
+      "function": "from",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 188,
+      "namespace": "durio_desktop::workspace_files",
+      "function": "version_fields",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/workspace_files.rs",
+      "line": 197,
+      "namespace": "durio_desktop::workspace_files",
+      "function": "missing_parent",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/write_lease.rs",
+      "line": 33,
+      "namespace": "durio_desktop::write_lease::WriteScope",
+      "function": "registered_root",
+      "complexity": 1,
+      "coverage": 100.0,
+      "crap": 1.0
+    }
+  ],
+  "unavailable": []
+}

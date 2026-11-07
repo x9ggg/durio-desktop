@@ -1,0 +1,16 @@
+
+running 11 tests
+test restore::tests::workspace_boundary_clean_only_rechecks_a_parent_changed_after_preflight ... ok
+test restore::tests::workspace_boundary_clean_only_skips_children_of_an_unwritable_link ... ok
+test restore::tests::workspace_boundary_keeps_reachable_paths_with_search_only_ancestors ... ok
+test restore::tests::workspace_boundary_restore_checks_the_root_again_after_preflight ... ok
+test restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects ... ok
+test restore::tests::workspace_boundary_restore_does_not_use_a_new_parent_at_the_old_path ... ok
+test restore::tests::workspace_boundary_restore_leaves_a_replacement_root_intact ... ok
+test restore::tests::workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary ... ok
+test review::tests::workspace_boundary_result_does_not_capture_another_root ... ok
+test review::tests::workspace_boundary_review_keeps_history_but_rejects_a_replaced_root ... ok
+test run_manager::tests::workspace_boundary_baseline_does_not_capture_a_replacement_after_run_admission ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 875 filtered out; finished in 1.82s
+

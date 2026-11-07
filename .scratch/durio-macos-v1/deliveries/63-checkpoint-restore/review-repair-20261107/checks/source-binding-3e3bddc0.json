@@ -1,0 +1,36 @@
+{
+  "head": "3e3bddc01690cf4b803bcb7a0ce7a2f5ee9c4c5d",
+  "tree": "73a2776c1edb58f5b85ef9b6d6a32052d8734e60",
+  "evidence": [
+    {
+      "receipt": "green-2",
+      "verdict": "PASS",
+      "inputs": 193,
+      "changedInputs": [
+        "apps/desktop/src-tauri/src/restore.rs",
+        "apps/desktop/src-tauri/src/restore/tests.rs"
+      ]
+    },
+    {
+      "receipt": "controls",
+      "verdict": "PASS",
+      "inputs": 193,
+      "changedInputs": [
+        "apps/desktop/src-tauri/src/restore.rs",
+        "apps/desktop/src-tauri/src/restore/tests.rs"
+      ]
+    },
+    {
+      "receipt": "coverage",
+      "verdict": "PASS",
+      "inputs": 193,
+      "changedInputs": []
+    },
+    {
+      "receipt": "mutation-base",
+      "verdict": "PASS",
+      "inputs": 193,
+      "changedInputs": []
+    }
+  ]
+}
