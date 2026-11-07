@@ -22,9 +22,10 @@
 
 ## 当前活动子任务与顺序
 
-1. 62 在 `/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop` 取得 5 项 canonical RED，已静态实现并释放短窗口。排在 74 后做组合 GREEN 和普通 hook，验证接受时展示的对象身份（同字节新文件／同名新目录）。
-2. `resume74_host_assets` 当前持 Rust 独占窗口，树 `/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop`。继续 Host 五步启动、74-A 首次重试预算、单实例和诊断；资源修复和阶段结果见其交付 `host-and-assets-20261107/RESUME.md`。Tier A 原生动作仍按具体候选绑定授权。
-3. 75 待 fresh 分配，处理同毫秒价格／汇率保存与发送顺序，沿用已确认 Q1–Q3。后续独立复审覆盖实际新组合，74 候选后才进入 76 的既有 18 行与具体敏感动作授权。
+1. `resume62_object_identity` 当前持 Rust 窗口。工作树 `/Users/nineofour/.codex/worktrees/durio-p1-review-fix62-object-identity/Durio-desktop` 已保留 5 项 canonical RED，并组合 74 产品 `6196eec0` 取得 8 项宿主 GREEN，普通 hook 正在运行。首次 RED 因构建生成四个 schema 文件被记为 SOURCE_CHANGED，原件保留，第二轮仅核真正源码且字节稳定。修复覆盖提交接受与持久回读的对象身份；不占新迁移。
+2. `resume74_host_assets` 的 Host／资源产品 `6196eec0`、档案来源 `c7fb44c9` 已通过普通 hook（Rust 1064／26 ignored，Node 416／48／135），尚未整合。当前继续补票 21 的明确缺口：数据区取得或转交失败不能只写 stderr，须显示阻断诊断并允许导出本次故障；未持锁时不读数据区、不起 Host/Gateway。树 `/Users/nineofour/.codex/worktrees/durio-p1-74-host-and-assets/Durio-desktop`，现只静态实施，Rust 排在 62 后。最终无签名隔离壳将一并验证 51／63 长 IPC；真实签名／Keychain／TCC 仍待具体候选与授权。
+3. `repair75_pricing_order` 在 `/Users/nineofour/.codex/worktrees/durio-p1-review-fix75-pricing-order/Durio-desktop` 从 INT `1e862b6e` 实施。Node 已有两项业务 RED；M40 由本票追加，价格／汇率事务递增统一 revision，最终发送捕获它。保留首版补缺及未来生效；旧记录不能证明顺序时为未知，尤其旧汇率的锁前取时不能当提交先后。当前不持 Rust 窗口，只准备必要持久验证及最终组合 hook，不再额外取 Rust RED。
+4. 后续固定完整组合做受影响独立 Standards／Spec 复审；74 候选后才进入 76 的既有 18 行与具体敏感动作授权。用户于本日要求只做必要测试、复用仍适用结果，空间不足可清理确认无用的 worktree。66 临时整合树已在保全来源和 INT 后移除；现有约 40 GiB 级可用空间无需扩大清理。
 
 ## 原生既有范围
 
