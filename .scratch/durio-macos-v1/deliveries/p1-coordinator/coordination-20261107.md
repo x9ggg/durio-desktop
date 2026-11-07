@@ -123,3 +123,7 @@ INT `5206e138e32ebe7374cbe41f6d8dd7e7a9b103ec`（产品 `aca3edff`，M37／协�
 67/68 来源 `codex/p1-review-fix67-verification`（HEAD `5206e138`）已保存 7 条真实 RED、4 项同 pin 正控和 85 项实际 LLVM GREEN；随后仅两个结果率查询文件改变，最终三项定向与动态 CRAP、Rust 单点变异、普通 hook 仍待窗口。入口是其树中 `deliveries/67-68-review-evidence-2026-11-07/RESULT.md`（相对 `.scratch/durio-macos-v1/`），不能以已有 85 项替代后来受影响的检查。
 
 70 来源 `codex/p1-review-fix70-send`（HEAD `5d049b58`）保留最初业务 RED、编译失败和首次 GREEN 的事务约束失败；执行者已得到七项通过及事务修复后的一项重试通过。Node 73 项、前端 CRAP 至多 7，Node 变异一项 K 与一项等价存活；后续须在 M38 固定来源上接入 M39、生成协议、完成受影响 Rust/LLVM/变异及普通 hook。它与 67 当前均不使用 Rust/shared target；最终结果以来源 `deliveries/70-model-send-policy/review-7dfd-20261107/LOG.md` 为入口。
+
+67 的 [root 核对](review-7dfd-20261107/root-67-green-audit.json)已独立验证 5 份回执/15 份原始产物，各次输入稳定。用私有临时 index 从固定 pin 加保存的 fixture patch 重建 200 项 RED 输入全部一致，RED 与四项正控输入相同；85 项绿色到当前仅上述两个结果率文件不同。未重跑检查，未修改实际 index 或产品工作树。57/61 与 75 的待分配依赖入口整理在 [NEXT-REPAIRS](review-7dfd-20261107/NEXT-REPAIRS.md)，仍未开工。
+
+51 在当前窗口回收自己的 q1 已完成链接产物对应的 32 个专属 `.rcgu.o`；逐项 uid、nlink=1、构建时间窗及路径前缀已核。其 `late-write-boundary-1/reclaim-q1/{before,after}.json` 记录范围外 19156 条元数据摘要和 435 个保护 SHA 不变，App/guard/binary/Node/源码/资源保留。卷可用观测由 4303060992 到 4661096448 字节，不将差值当成净回收量；后续构建仍须 fresh 守卫。
