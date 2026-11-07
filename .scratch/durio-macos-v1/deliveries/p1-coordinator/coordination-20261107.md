@@ -127,3 +127,11 @@ INT `5206e138e32ebe7374cbe41f6d8dd7e7a9b103ec`（产品 `aca3edff`，M37／协�
 67 的 [root 核对](review-7dfd-20261107/root-67-green-audit.json)已独立验证 5 份回执/15 份原始产物，各次输入稳定。用私有临时 index 从固定 pin 加保存的 fixture patch 重建 200 项 RED 输入全部一致，RED 与四项正控输入相同；85 项绿色到当前仅上述两个结果率文件不同。未重跑检查，未修改实际 index 或产品工作树。57/61 与 75 的待分配依赖入口整理在 [NEXT-REPAIRS](review-7dfd-20261107/NEXT-REPAIRS.md)，仍未开工。
 
 51 在当前窗口回收自己的 q1 已完成链接产物对应的 32 个专属 `.rcgu.o`；逐项 uid、nlink=1、构建时间窗及路径前缀已核。其 `late-write-boundary-1/reclaim-q1/{before,after}.json` 记录范围外 19156 条元数据摘要和 435 个保护 SHA 不变，App/guard/binary/Node/源码/资源保留。卷可用观测由 4303060992 到 4661096448 字节，不将差值当成净回收量；后续构建仍须 fresh 守卫。
+
+## q1 平台产物串用与检查适用性
+
+51 late-write 的普通 hook-1 在新测试 Clippy 写法失败，等价调整后 hook-2 的 desktop 894 项通过，但 platform `the_account_home_is_used_even_when_home_points_elsewhere` 实际读到 `/private/tmp/d51q1/account-home`，应为系统账户路径。当前产品 `crates/platform/src/macos.rs` 没有该壳覆盖、Git 零差异；共享 target 沿用了旧 q1 同包名的平台产物。该 hook 为失败，不把前面的 894 当成最终普通产品组合通过。
+
+51 在自己树对平台源及相关测试仅更新 mtime，前后字节核对，重建后先核真实账户正控再走正常完整 hook；不清其他组 target。q2 测试壳将 Host、合成账户平台及依赖平台的测试壳库使用专属 Cargo 包身份，完整记录依赖别名、锁文件与 shell patch。实际邻接 Supervisor 仍绑定正确普通产品来源。最终验收前须核对实际链接产物，而非从 receipt 的源码摘要推定缓存正确。
+
+67 的首插桩日志确实打印从其自己的树编译 platform/protocol/supervisor，成功轮复用同一私有 workspace wrapper，只有 desktop 重编；这与普通 hook 缓存串用的情况不同。但没有保存直接 `--extern` 平台库绑定，执行者也无法完全排除。下一窗口将记录实际平台编译来源、桌面及 Supervisor 的 `--extern` 文件/SHA，再重取受影响 85 项 LLVM（包含最后结果率改动，若目标已在其中不另重复三项）。旧材料继续保留并单列适用性。70 原本就等待 M38/M39 的最终组合检查，也须核定普通平台来源；不为此抢窗口或机械重跑全部历史 RED。
