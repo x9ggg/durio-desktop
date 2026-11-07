@@ -113,3 +113,13 @@ INT `5206e138e32ebe7374cbe41f6d8dd7e7a9b103ec`（产品 `aca3edff`，M37／协�
 新的空间回收仅针对已整合73私有缓存：`cache-native73-incremental-20261107-1`的246个无外部硬链接缓存（1126668728逻辑字节，12481范围外元数据/1290保护SHA不变）；`cache-native73-final-objects-20261107-1`的1427个单链接.rcgu.o（1384142608逻辑字节，11054范围外元数据/1290保护SHA不变）。shared target、全部binary、原生包、profile、原件与外部硬链接保持。卷free变化不当作净回收量。
 
 67实际短Rust窗口已自然完成并释放（7RED/4正控），51/73当前持唯一Rust窗口补late-write；70/67静态实现。没有GUI运行实例或签名/真实Provider/Keychain/TCC动作。
+
+## 后续定向结果与待整合项
+
+51/73 的 late-write `green-2` 已有 11 项实际入口通过，涵盖首答 clean 后基线等待中的新编辑、Save 后基线重新捕获、晚 Pause/Stop、既有批次与先前副作用保留，以及真实 deferred-FK COMMIT 失败不封存也不交出。[root 核对](review-7dfd-20261107/root-51-late-green-audit.json)确认三份回执、九份原始产物及各次输入稳定，绿色 271 输入与核对时源码一致。首次 GREEN 是协议符号编译错误，协议输入与后次相同，但 `run_manager/files.rs` 有不同字节；不能把两次全源说成相同。核对脚本首次误作全源相等断言、在写文件前停止，已在新核对中如实说明。该核对不是新的测试运行或最终独立评审。
+
+51/73 继续持唯一 Rust 窗口完成受影响质量与普通 hook，再冻结 q2 新产品。q1 没有启动；q2 方案固定 `/private/tmp/d51q2`、`app.durio.t51q2`，待新 source/runtime/built binding 及 guard 核对后执行原生补验，不能用旧包证明晚写入修复。
+
+67/68 来源 `codex/p1-review-fix67-verification`（HEAD `5206e138`）已保存 7 条真实 RED、4 项同 pin 正控和 85 项实际 LLVM GREEN；随后仅两个结果率查询文件改变，最终三项定向与动态 CRAP、Rust 单点变异、普通 hook 仍待窗口。入口是其树中 `deliveries/67-68-review-evidence-2026-11-07/RESULT.md`（相对 `.scratch/durio-macos-v1/`），不能以已有 85 项替代后来受影响的检查。
+
+70 来源 `codex/p1-review-fix70-send`（HEAD `5d049b58`）保留最初业务 RED、编译失败和首次 GREEN 的事务约束失败；执行者已得到七项通过及事务修复后的一项重试通过。Node 73 项、前端 CRAP 至多 7，Node 变异一项 K 与一项等价存活；后续须在 M38 固定来源上接入 M39、生成协议、完成受影响 Rust/LLVM/变异及普通 hook。它与 67 当前均不使用 Rust/shared target；最终结果以来源 `deliveries/70-model-send-policy/review-7dfd-20261107/LOG.md` 为入口。

@@ -7,9 +7,9 @@
 | restore | 53, 62, 63 | Spec 1；Standards 1–2：Workspace 根及同名对象身份、CleanOnly 父路径恢复失败 | 已实现并[本地整合](../../../integrations/63-review-boundaries-2026-11-07/README.md)，待受影响独立复审；三票仍 open |
 | terminal | 59, 64, 65, 66 | Spec 3–5；Standards 3：最终授权、撤销后输入、重启身份、Stop 与 Keep 顺序及未知结果 | 已实现并[本地整合](../../../integrations/64-review-lifecycle-2026-11-07/README.md)，待受影响独立复审。四票仍 open |
 | tool-dispatch | 57, 61 | Spec 2：最终 ToolCall 派发重新核对批准对象 | 待修复 |
-| buffers | 51, 73 | Spec 6：未持久脏状态门控及退出承诺前保留持久草稿 | repair51_review_buffer_gates 进行中；M38 proof及初始窗口已通过限定检查，另一个准备等待后变脏序列真实RED，继续收口；未整合/GUI未启动 |
+| buffers | 51, 73 | Spec 6：未持久脏状态门控及退出承诺前保留持久草稿 | repair51_review_buffer_gates 进行中；M38 proof及初始窗口已通过限定检查；准备等待后变脏的真实 RED 已有 11 项 GREEN，待最终质量/hook/q2 原生；未整合/GUI未启动 |
 | model | 69, 70, 71 | Spec 7–8；Standards 4：凭证轮换与最终发送顺序、HTTP redirect 重发/采集 | repair70_review_send_boundary 实施；7个真实业务RED/1正控，308首fixture INVALID保留；M39预留在M38之后 |
-| verification | 67, 68 | Spec 9；Standards 5–7：工具链有效性、精确命令、Required skip 失效与输入边界 | repair67_review_verification 实施；Rust真实7RED/4正控，Node原命令保留17GREEN，后端GREEN待窗口 |
+| verification | 67, 68 | Spec 9；Standards 5–7：工具链有效性、精确命令、Required skip 失效与输入边界 | repair67_review_verification 实施；Rust真实7RED/4正控、85项LLVM GREEN，Node17GREEN；后续结果率查询改动待定向及hook |
 | prices | 75 | Standards 8：发送后同毫秒修订不得重估 | 待修复 |
 | tier-a | 74 | Standards 9–10：完整资源清单和安全临时下载 | 已实现并[本地整合](../../../integrations/74-review-assets-2026-11-07/README.md)，待受影响复审；74 仍 open |
 
