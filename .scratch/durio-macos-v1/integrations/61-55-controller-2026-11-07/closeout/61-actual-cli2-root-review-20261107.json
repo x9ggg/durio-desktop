@@ -1,0 +1,66 @@
+{
+  "at": "2026-11-07T00:19:35.520596+00:00",
+  "result": "PASS",
+  "auditSha256": "9982b16ee77229a01d939a06709d3d04dca7c1a35b016e9cc1f2f8bc0cff46db",
+  "stages": [
+    {
+      "stage": "baseline",
+      "receiptSha256": "c1120e58b47e910ba14dc06b73b6bde0c5b0553b7f8db70964db8de9117d6414",
+      "review": "PASS",
+      "binarySha256": "a3ebe6e1cc5b9cf2d99415520d65292b87414c1df1972ca69dce7cf59a6702a1",
+      "requests": [
+        1
+      ],
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      }
+    },
+    {
+      "stage": "mutant",
+      "receiptSha256": "e377602bf6d573a7db1666f4e4a325318e560ba0f56cdcf7b4a9b315f167e776",
+      "review": "VALID_TEST_FAILURE",
+      "binarySha256": "7012dc7f3de39564e0fe4bded74ab897b2bac7933bff83c160619bc439ac3689",
+      "requests": [
+        2
+      ],
+      "process": {
+        "exitCode": 101,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      }
+    },
+    {
+      "stage": "restore",
+      "receiptSha256": "93e4954d4c9d06c8fc463aaf66243e9a89216d802f7cb2d5ed08ba8580a12df5",
+      "review": "PASS",
+      "binarySha256": "141ca965c8d9c800fa2e570a0356e28ee50dc81eef06a22e165ec0f0f0c813cf",
+      "requests": [
+        1
+      ],
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "error": null
+      }
+    }
+  ],
+  "actualChangedInputs": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "changedLine": 2469,
+  "sourceRestored": true,
+  "scope": "1 actual helper site,1 realgate scope; wrong Run id allowsCompleted andsecondupstream request; expectedFailed andone request restored",
+  "qualifications": [
+    "old r29 retired NOT K",
+    "v1 missing-entry INVALID retained",
+    "normal restored binary differs frombaseline; actualsource/compiledroot/dependency byte evidence retained",
+    ".d paths are relative: root bound via actual compiler artifact and compiled fixture marker, not .d alone",
+    "root first readonly assembly assertion wrongly expected absolute .d paths, preserved separately; no product run or changes",
+    "no fullcheck/native yet"
+  ]
+}

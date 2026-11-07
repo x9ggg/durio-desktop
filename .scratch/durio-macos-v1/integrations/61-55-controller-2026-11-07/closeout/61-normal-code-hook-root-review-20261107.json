@@ -1,0 +1,34 @@
+{
+  "at": "2026-11-07T00:32:43.564886+00:00",
+  "result": "PASS",
+  "productCommit": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "stagedTree": "92a759eddfe13f7aabc253112587230b770158af",
+  "sourceFileCount": 292,
+  "productChangedCount": 7,
+  "sourceUnchangedDuringHook": true,
+  "rawShaVerified": [
+    "5bf16f7c73400af1a62eb19b187eee6c6371bf6f9527c833d6864a3f67fccb6d",
+    "db0576961b73d3b6f718ec67b11ec81ac3ad423c234768837521285eb939474b"
+  ],
+  "rustTotals": {
+    "passed": 931,
+    "failed": 0,
+    "ignored": 25,
+    "summaries": 23
+  },
+  "nodeReportedPassCounts": [],
+  "normalHook": {
+    "status": "PASS",
+    "documents": {
+      "status": "SKIP",
+      "checked": [],
+      "failed": [],
+      "excluded": []
+    },
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "elapsedSeconds": 575.560434209,
+  "noManualPrefull": true,
+  "scope": "normal required hook only; complete private runtime/audit/archive release follows implementer report"
+}

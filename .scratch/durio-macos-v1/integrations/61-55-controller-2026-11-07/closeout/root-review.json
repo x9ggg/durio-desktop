@@ -1,0 +1,35 @@
+{
+  "at": "2026-11-07T01:01:02.902577+00:00",
+  "integrationCandidate": "f9732820b0cfca74d8793e58c824ce2deeb48c2f",
+  "productCommit": "01b4ce0d593543a70d7c121e54b92dca05ebcc98",
+  "protected": {
+    ".scratch/durio-macos-v1/issues/47-p1-create-and-run.md": "30f281b1bbdc715968c1c439879cf7b6e97aa7ef0daae547941f8da3a758f564",
+    ".scratch/durio-macos-v1/issues/76-p1-stage-acceptance.md": "8137c7cdd27330cf794c66bbb7d31e9f8dac81f6a4b643870a60b939cdf47aa5",
+    "docs/acceptance/stages/p1.md": "2841fa50af13fababe109fcf1e4d53b5d6b94f8c7056224e0f574428cad5ae08"
+  },
+  "scope": "Technical closeout of ticket61 fixed gate-record failure; not wholeP1 acceptance; source full gate/frozen private runtime reused, no assertion of unchanged ignored INT dependencies",
+  "sourceFull": {
+    "node": [
+      367,
+      48,
+      125
+    ],
+    "rustPassed": 931,
+    "rustFailed": 0,
+    "rustIgnored": 25
+  },
+  "originalSiteLedger": {
+    "total": 62,
+    "killed": 32,
+    "retired": 3,
+    "fxPending": 21,
+    "probePending": 1,
+    "compileInvalid": 4,
+    "legacyTimeoutInvalid": 1
+  },
+  "sharedHelper": {
+    "uniqueSites": 1,
+    "scopes": 3,
+    "newSitesThisFix": 0
+  }
+}

@@ -3,17 +3,17 @@
 ID: 61
 Type: task
 Status: ready-for-agent
-State: open
-Resolution: reopened（缓冲写入门控记录失败后未派发ToolCall残留Running；原接受历史保留）
-Assignee: Codex（fresh fix61_gate_record_failure，gpt-6.1-sol max）
+State: closed
+Resolution: completed（缓冲门控记录失败修复已独立整合并核对；原接受/重开历史保留）
+Assignee: none
 Blocked by: 58, 59, 60
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74；缓冲门控记录失败修复候选 01b4ce0d
-Sync: pending（同步原接受/关闭、回归重开、01b4ce0d 修复候选与独立整合核对；未写 GitHub）
-Updated: 2026-11-07（实际写入门控记录失败回归，重新打开并认领修复）
+Sync: pending（同步原接受/关闭、回归重开、01b4ce0d 修复与本次独立整合/再次关闭；未写 GitHub）
+Updated: 2026-11-07（修复独立整合并由协调者核对，再次本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -154,3 +154,13 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 唯一正常代码提交hook完整 `pnpm check` PASS：Node desktop367／Gateway48／工具夹具125，Rust931 PASS／0 FAIL／25默认ignored；292份产品输入与22,004 runtime文件／609链接／3metadata后验稳定。普通commit保留source/index/HEAD前后与raw，未用check:evidence包裹Git、未另跑prefull。第一次actual空间拒绝及第一CLI入口未物化的INVALID完整保留，均不计RED/K；修正后以独立205/206新序列测量。
 
 61仍open／reopened，交协调者fresh merger核对与关闭；实施者未自关。未运行native/真实Provider/真实Keychain/默认开发数据/系统信任/签名/TCC；父47/76与18行不改，未推送、合主线或写GitHub。61原20中r29 retired后当前剩19（17行为点＋2尚未实际编译的控制）；旧20目录与历史描述保留，55/home-probe等其余测量不因本候选自动完成。
+
+## Buffer gate closeout（2026-11-07，本地核对与再次关闭）
+
+协调者接受产品 `01b4ce0d593543a70d7c121e54b92dca05ebcc98`，来源归档 `2ab9177484ccfd9eef1eac75130bb06310473f42`；fresh merger 的整合候选为 `f9732820b0cfca74d8793e58c824ce2deeb48c2f`。非 `.scratch` 产品条目与代码提交一致，768 个来源条目原件已核对。见[整合与依赖边界](../integrations/61-55-controller-2026-11-07/README.md)及[协调者关闭核对](../integrations/61-55-controller-2026-11-07/closeout/root-review.json)。
+
+真实错误来源的永久回归、双记录失败安全路径、相关控制、覆盖率/质量及实际变异结果已逐项核对；恢复后的源码及真实结果有效。复用源候选唯一正常提交 hook 的完整 PASS（Node 367/48/125；Rust 931/0/25 ignored），以及其固定私有 runtime 的后验清单；整合只有已验证产品与归档/记录，不重复完整测试。合并期间一次文档命令触发了依赖准备，INT ignored metadata 前后字节一致性未证明；该局限已保留，不将源候选私有 runtime 的证明冒充 INT 当前忽略目录的前后证明。
+
+本次回归已修复，原验收及未改行为的既有证据继续按原范围沿用。61 再次设为本地 `closed/completed`，清除认领；旧接受、关闭、重开、业务 RED、空间拒绝、首 CLI INVALID、恢复后二进制差异与全部原件保留。旧 r29 为 retired，不是 K；57 同一个 helper 位点现有三个调用 scope 的有效证据，位点增量为 0。其余 61 十九点（17 行为、2 未实际编译控制）与其他票的测量仍待完成，不因本次关闭冒称 P1 全部验证通过。
+
+没有本轮新增 native/真实 Provider/真实 Keychain/默认开发数据/系统信任/签名/TCC 操作；47、76 与原有 18 行门槛保持不变，接受和关闭仍由用户决定。未推送、合主线或写 GitHub。
