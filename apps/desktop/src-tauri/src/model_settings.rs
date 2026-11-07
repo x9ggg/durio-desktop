@@ -16,7 +16,7 @@ use crate::model_service::{
     CREDENTIAL_PURPOSE_CHANGED, ModelSources, NamedCredential, ObservedCredential, carrying,
     credential_problem, credential_purpose, field_name, same_credential_purpose, select,
 };
-use crate::redact::Redactor;
+use crate::redact::SettingsSecrets;
 use crate::store::CoreStore;
 
 pub struct ModelConfig {
@@ -83,14 +83,17 @@ impl ModelConfig {
         credential: Option<String>,
     ) -> Result<SavedModelSettings, NotSavedReason> {
         let settings = validate(settings)?;
-        if let Some(secret) = &credential {
+        let new_secret = credential.as_deref();
+        let _pending = if let Some(secret) = new_secret {
             check_token(ModelSettingsField::Credential, secret)?;
-            self.sources.known_secrets().learn(secret);
-        }
+            Some(self.sources.known_secrets().track_settings_input(secret))
+        } else {
+            None
+        };
         #[cfg(test)]
         self.before_persist();
         self.sources.with_named(&settings.credential_name, |named| {
-            self.persist(&settings, credential.as_deref(), named)
+            self.persist(&settings, new_secret, named)
         })
     }
 
@@ -104,7 +107,7 @@ impl ModelConfig {
         let current = named.read().ok();
         let known = self.sources.known_secrets();
         if let Some(secret) = new_secret {
-            known.with_redactor(|known| reject_sensitive(settings, known, false))?;
+            known.with_settings_secrets(|known| reject_sensitive(settings, known, false))?;
             let purpose = credential_purpose(&settings.base_url).expect("已核对设置地址");
             named
                 .write(&purpose, secret)
@@ -115,7 +118,7 @@ impl ModelConfig {
         let credential_written = new_secret.is_some();
         let mut store = CoreStore::lock(&self.store)
             .map_err(|detail| store_failed(detail, credential_written))?;
-        known.with_redactor(|known| {
+        known.with_settings_secrets(|known| {
             reject_sensitive(settings, known, credential_written)?;
             if !credential_written {
                 check_reused_credential(&store, settings, current.as_deref())?;
@@ -159,7 +162,7 @@ fn check_reused_credential(
 
 fn reject_sensitive(
     settings: &ModelSettings,
-    known: &Redactor,
+    known: &SettingsSecrets,
     credential_written: bool,
 ) -> Result<(), NotSavedReason> {
     match carrying(settings, |value| known.contains_secret(value)) {
@@ -274,6 +277,7 @@ mod tests {
 
     use super::*;
     use crate::data_area::AppDataArea;
+    use crate::redact::REDACTED;
     use crate::test_support::{FakeCredentials, all_file_bytes, contains};
 
     const SERVICE: &str = "app.durio.desktop.test.model-service";
@@ -469,6 +473,59 @@ mod tests {
     }
 
     #[test]
+    fn overlapping_saves_protect_pending_inputs_and_keep_independently_observed_credentials() {
+        let fx = fx();
+        let config = Arc::new(fx.config);
+        let other = config.clone();
+        let settings = ModelSettings {
+            label: format!("Service {SECRET}"),
+            ..trimmed()
+        };
+        let competing = ModelSettings {
+            credential_name: "competing".into(),
+            ..settings.clone()
+        };
+        let label_carries_credential = || NotSavedReason::CarriesCredential {
+            field: ModelSettingsField::Label,
+        };
+        *config.before_persist.lock().unwrap() = Some(Box::new(move || {
+            let snapshot = other.sources.known_secrets().redactor();
+            assert_eq!(
+                not_saved(other.save(competing.clone(), Some(SECRET.into()))),
+                label_carries_credential()
+            );
+            assert_eq!(
+                not_saved(other.save(competing.clone(), None)),
+                label_carries_credential(),
+                "the first input still protects settings after the same-value save has ended"
+            );
+            fx.credentials.set(SERVICE, "competing", Ok(SECRET));
+            saved_view(other.save(
+                ModelSettings {
+                    label: "Another service".into(),
+                    ..competing
+                },
+                None,
+            ));
+            assert_eq!(
+                snapshot.redact(SECRET),
+                SECRET,
+                "redaction snapshots must not retain an unconfirmed settings input"
+            );
+        }));
+
+        assert_eq!(
+            not_saved(config.save(settings, Some(SECRET.into()))),
+            label_carries_credential()
+        );
+        assert_eq!(
+            config.sources.known_secrets().redactor().redact(SECRET),
+            REDACTED,
+            "ending the first save must preserve the value read from the credential store"
+        );
+    }
+
+    #[test]
     fn rotating_a_reference_refuses_non_secret_settings_containing_a_previously_observed_key() {
         let fx = fx();
         let first = saved_view(fx.config.save(input(), Some(SECRET.into())));
@@ -552,6 +609,13 @@ mod tests {
             }
         );
         fx.nothing_changed();
+
+        let retry = ModelSettings {
+            label: format!("Service {SECRET}"),
+            ..trimmed()
+        };
+        let view = saved_view(fx.config.save(retry.clone(), None));
+        assert_eq!(view.saved.unwrap().settings, retry);
     }
 
     #[test]
@@ -570,6 +634,35 @@ mod tests {
             "{reason:?}"
         );
         assert_eq!(fx.store.lock().unwrap().model_settings().unwrap(), None);
+        assert_eq!(
+            fx.config.sources.known_secrets().redactor().redact(SECRET),
+            REDACTED,
+            "the successful credential write must be protected even when SQLite rejects the settings"
+        );
+    }
+
+    #[test]
+    fn a_refused_credential_does_not_block_a_later_valid_save() {
+        let fx = fx();
+
+        assert_eq!(
+            not_saved(fx.config.save(input(), Some("http".into()))),
+            NotSavedReason::CarriesCredential {
+                field: ModelSettingsField::BaseUrl
+            }
+        );
+        fx.nothing_changed();
+
+        let view = saved_view(fx.config.save(input(), Some(SECRET.into())));
+        assert_eq!(view.saved.unwrap().settings, trimmed());
+        assert_eq!(
+            fx.config
+                .sources
+                .known_secrets()
+                .redactor()
+                .redact(&trimmed().base_url),
+            trimmed().base_url
+        );
     }
 
     #[test]
