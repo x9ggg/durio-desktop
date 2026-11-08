@@ -1,7 +1,7 @@
 //! 本机诊断日志（票 21、74）。一个进程类别共用一把锁，轮转与写入使用同一条路径。
 
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Write};
+use std::io::{self, BufRead, BufReader, Seek, SeekFrom, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -22,8 +22,10 @@ const MAX_ARCHIVES: usize = 9;
 const RETENTION: Duration = Duration::from_secs(7 * 86_400);
 const RETENTION_CHECK_INTERVAL: Duration = Duration::from_secs(3_600);
 
-/// 周期清理只在宿主仍持有数据区时发生，不因低日志量而等待轮转。
+/// 数据区持有者（就绪宿主或持锁受阻的启动）进入时先清理一次，之后每小时清理，不因低日志量而等待轮转。
+/// 周期只持弱引用：数据区释放后不再触碰日志。
 pub(crate) fn maintain_retention(area: &Arc<AppDataArea>) {
+    area.logs().retain_recent();
     let area = Arc::downgrade(area);
     let mut interval = tokio::time::interval_at(
         tokio::time::Instant::now() + RETENTION_CHECK_INTERVAL,
@@ -36,14 +38,7 @@ pub(crate) fn maintain_retention(area: &Arc<AppDataArea>) {
             let Some(area) = area.upgrade() else {
                 break;
             };
-            let logs = area.logs();
-            let now = SystemTime::now();
-            for log in [&logs.host, &logs.gateway, &logs.supervisor] {
-                let _writing = unpoisoned(&log.writing);
-                if let Err(error) = log.prune(now) {
-                    eprintln!("[durio] 无法清理过期日志 {}：{error}", log.path().display());
-                }
-            }
+            area.logs().retain_recent();
         }
     });
 }
@@ -73,6 +68,15 @@ impl Logs {
             secrets,
         }
     }
+
+    fn retain_recent(&self) {
+        let now = SystemTime::now();
+        for log in [&self.host, &self.gateway, &self.supervisor] {
+            if let Err(error) = log.prune(now) {
+                eprintln!("[durio] 无法清理过期日志 {}：{error}", log.path().display());
+            }
+        }
+    }
 }
 
 pub(crate) struct RollingLog {
@@ -94,7 +98,6 @@ impl RollingLog {
             .expect("diagnostic logs have a directory");
         ensure_directory(dir)?;
         durio_platform::current().create_private_dir(dir)?;
-        self.prune(SystemTime::now())?;
         self.open().map(drop)
     }
 
@@ -167,34 +170,105 @@ impl RollingLog {
     }
 
     fn prune(&self, now: SystemTime) -> io::Result<()> {
+        let _writing = unpoisoned(&self.writing);
         ensure_directory(
             self.path
                 .parent()
                 .expect("diagnostic logs have a directory"),
         )?;
         for index in 0..=MAX_ARCHIVES {
-            let path = self.archive(index);
-            let modified = ignore_missing(fs::symlink_metadata(&path))?
-                .map(|meta| meta.modified())
-                .transpose()?;
-            if modified
-                .and_then(|at| now.duration_since(at).ok())
-                .is_some_and(|age| age > RETENTION)
-            {
-                ignore_missing(fs::remove_file(path))?;
-            }
+            prune_file(&self.archive(index), now)?;
         }
         Ok(())
     }
 
     fn rotate(&self) -> io::Result<()> {
-        self.prune(SystemTime::now())?;
         ignore_missing(fs::remove_file(self.archive(MAX_ARCHIVES)))?;
         for index in (0..MAX_ARCHIVES).rev() {
             ignore_missing(fs::rename(self.archive(index), self.archive(index + 1)))?;
         }
         Ok(())
     }
+}
+
+/// 按记录时间保留：读得出 `at`／`ts` 的行按其时间判断；读不出时间的行只能以文件修改时间为上限，
+/// 文件仍在七天内就保留。只有内容变化时才以私有临时文件整体替换，并保留原修改时间作为这个上限。
+fn prune_file(path: &Path, now: SystemTime) -> io::Result<()> {
+    let mut staging = path.as_os_str().to_owned();
+    staging.push(".retain");
+    let staging = PathBuf::from(staging);
+    // 同一数据区只有一个持有者，日志锁内只有这一次清理；崩溃留下的旧暂存文件先移除。
+    ignore_missing(fs::remove_file(&staging))?;
+    match ignore_missing(open_read(path))? {
+        Some(file) => prune_open(regular_file(file)?, path, &staging, now),
+        None => Ok(()),
+    }
+}
+
+fn prune_open(file: File, path: &Path, staging: &Path, now: SystemTime) -> io::Result<()> {
+    let modified = file.metadata()?.modified()?;
+    if now
+        .duration_since(modified)
+        .is_ok_and(|age| age > RETENTION)
+    {
+        return ignore_missing(fs::remove_file(path)).map(drop);
+    }
+    let cutoff = now
+        .checked_sub(RETENTION)
+        .and_then(|at| at.duration_since(SystemTime::UNIX_EPOCH).ok())
+        .map_or(0, |since| since.as_millis() as i64);
+    let expired = |line: &[u8]| export::timed_record(line).is_some_and(|(at, _)| at < cutoff);
+    let mut reader = BufReader::new(file);
+    if scan_lines(&mut reader, |line| Ok(expired(line)))? {
+        reader.seek(SeekFrom::Start(0))?;
+        stage_recent(&mut reader, staging, modified, expired)?;
+        fs::rename(staging, path)?;
+    }
+    Ok(())
+}
+
+fn stage_recent(
+    reader: &mut BufReader<File>,
+    staging: &Path,
+    modified: SystemTime,
+    expired: impl Fn(&[u8]) -> bool,
+) -> io::Result<()> {
+    let mut kept = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(staging)?;
+    scan_lines(reader, |line| {
+        if !expired(line) {
+            kept.write_all(line)?;
+        }
+        Ok(false)
+    })?;
+    kept.set_modified(modified)?;
+    kept.sync_all()
+}
+
+/// 逐行读取直到 `visit` 返回 true；返回是否提前停下。
+fn scan_lines(
+    reader: &mut BufReader<File>,
+    mut visit: impl FnMut(&[u8]) -> io::Result<bool>,
+) -> io::Result<bool> {
+    let mut line = Vec::new();
+    while reader.read_until(b'\n', &mut line)? != 0 {
+        if visit(&line)? {
+            return Ok(true);
+        }
+        line.clear();
+    }
+    Ok(false)
+}
+
+fn open_read(path: &Path) -> io::Result<File> {
+    OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
 }
 
 fn ensure_directory(path: &Path) -> io::Result<()> {
@@ -296,4 +370,94 @@ fn is_secret_field(name: &str) -> bool {
             | "readtoken"
             | "password"
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+    const DAY: Duration = Duration::from_secs(86_400);
+
+    fn record(at: SystemTime, event: &str) -> String {
+        let at = at
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64;
+        format!("{}\n", serde_json::json!({ "at": at, "event": event }))
+    }
+
+    fn staging(path: &Path) -> PathBuf {
+        PathBuf::from(format!("{}.retain", path.display()))
+    }
+
+    #[test]
+    fn pruning_rewrites_only_changed_files_privately_and_keeps_their_age_bound() {
+        let data = tempfile::tempdir().unwrap();
+        let logs = Logs::new(data.path());
+        logs.host.prepare().unwrap();
+        // 毫秒整点：恰好七天的记录仍在保留期内。
+        let now = SystemTime::UNIX_EPOCH + Duration::from_millis(now_millis() as u64);
+        let changed = logs.host.archive(1);
+        let recent = record(now - RETENTION, "boundary") + "undated\n";
+        fs::write(&changed, record(now - 8 * DAY, "old") + &recent).unwrap();
+        let written = now - 2 * DAY;
+        File::options()
+            .write(true)
+            .open(&changed)
+            .unwrap()
+            .set_modified(written)
+            .unwrap();
+        fs::write(staging(&changed), b"interrupted rewrite").unwrap();
+        let unchanged = logs.host.archive(2);
+        fs::write(&unchanged, record(now - 2 * DAY, "kept")).unwrap();
+        let unchanged_inode = fs::metadata(&unchanged).unwrap().ino();
+
+        logs.host.prune(now).unwrap();
+
+        let metadata = fs::metadata(&changed).unwrap();
+        assert_eq!(fs::read_to_string(&changed).unwrap(), recent);
+        assert_eq!(
+            metadata.permissions().mode() & 0o777,
+            0o600,
+            "a rewritten log stays private"
+        );
+        assert_eq!(
+            metadata.modified().unwrap(),
+            written,
+            "undated rows keep the original write time as their age bound"
+        );
+        assert!(!staging(&changed).exists());
+        assert_eq!(
+            fs::metadata(&unchanged).unwrap().ino(),
+            unchanged_inode,
+            "a log without expired records is not rewritten"
+        );
+    }
+
+    #[test]
+    fn pruning_neither_follows_a_special_archive_nor_replaces_a_log_it_cannot_stage() {
+        let data = tempfile::tempdir().unwrap();
+        let logs = Logs::new(data.path());
+        logs.host.prepare().unwrap();
+        let now = SystemTime::now();
+        let expired = record(now - 8 * DAY, "old") + &record(now, "new");
+        let outside = data.path().join("outside.log");
+        fs::write(&outside, &expired).unwrap();
+        std::os::unix::fs::symlink(&outside, logs.host.archive(1)).unwrap();
+        let active = logs.gateway.path();
+        fs::write(active, &expired).unwrap();
+        fs::create_dir(staging(active)).unwrap();
+
+        assert!(logs.host.prune(now).is_err());
+        assert!(logs.gateway.prune(now).is_err());
+
+        assert_eq!(fs::read_to_string(&outside).unwrap(), expired);
+        assert!(
+            fs::symlink_metadata(logs.host.archive(1))
+                .unwrap()
+                .is_symlink()
+        );
+        assert_eq!(fs::read_to_string(active).unwrap(), expired);
+    }
 }

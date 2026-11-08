@@ -1,0 +1,40 @@
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/m74/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.67s
+     Running unittests src/main.rs (/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/llvm-cov-target/debug/deps/durio_desktop-7e6e7978d41c9216)
+
+running 29 tests
+test diagnostics::export::tests::a_blocked_export_refuses_the_data_directory_even_through_an_alias ... ok
+test diagnostics::export::tests::a_nonregular_log_is_rejected_before_the_destination_exists ... ok
+test diagnostics::export::tests::the_failure_before_data_lock_exports_only_its_own_metadata ... ok
+test diagnostics::tests::pruning_neither_follows_a_special_archive_nor_replaces_a_log_it_cannot_stage ... ok
+test diagnostics::tests::pruning_rewrites_only_changed_files_privately_and_keeps_their_age_bound ... ok
+test diagnostics::export::tests::the_export_redacts_legacy_records_and_includes_only_three_days ... ok
+test gateway::tests::a_child_log_rolls_at_ten_megabytes_and_keeps_at_most_ten_files ... ok
+test host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host ... ok
+test host::tests::a_launch_whose_keychain_credential_is_refused_blocks_runs_and_says_why ... ok
+test host::tests::a_launch_uses_the_saved_settings_with_their_credential_from_the_keychain_seam ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+test host::tests::a_model_call_still_in_flight_when_the_app_last_stopped_reads_as_unrecorded_after_a_restart ... ok
+test host::tests::a_ready_launch_registers_its_startup_report_and_the_host ... ok
+test host::tests::a_pause_left_open_when_the_app_last_stopped_ends_on_restart_and_asks_for_a_rebuild ... ok
+test host::tests::a_store_from_a_newer_build_blocks_startup_before_anything_runs_and_says_why ... ok
+test diagnostics::export::tests::the_export_size_includes_metadata_and_keeps_the_newest_complete_records ... ok
+test host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation ... ok
+test host::tests::a_service_change_through_the_host_returns_the_settings_it_left ... ok
+test host::tests::an_approval_still_pending_when_the_app_last_stopped_is_stale_after_a_restart ... ok
+test host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs ... ok
+test host::tests::the_gateway_waits_until_the_isolation_check_finishes_even_when_it_fails ... ok
+test host::tests::without_an_execution_area_the_host_does_not_start ... ok
+test instance::tests::a_non_socket_at_the_activation_path_is_kept ... ok
+test instance::tests::a_rejected_forward_leaves_the_lock_owner_and_its_files_unchanged ... ok
+test instance::tests::a_second_launch_notifies_the_first_and_delivers_its_path_without_opening_another_store ... ok
+test instance::tests::second_launch_child ... ignored, 由单实例测试在独立进程中运行
+test host::tests::startup_reports_a_missing_registered_tool_without_discarding_history ... ok
+test host::tests::the_host_workbench_refuses_its_own_data_area_and_the_account_home ... ok
+test host::tests::the_host_checks_isolation_once_at_startup_through_its_supervisor ... ok
+
+test result: ok. 28 passed; 0 failed; 1 ignored; 0 measured; 950 filtered out; finished in 4.07s
+
+
+    Finished report saved to target/coverage/lcov.info

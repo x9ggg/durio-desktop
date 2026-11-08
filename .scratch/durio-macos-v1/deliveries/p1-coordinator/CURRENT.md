@@ -57,3 +57,7 @@ root RED审计 `/private/tmp/durio-review-fixed-20261107/root-57-red-audit.json`
 - 子 agent 模型要求改为 Claude Opus 5.5，effort medium。用户于 2026-11-09 指定 opus 5.5 mid，覆盖此前的 gpt-6.1-sol max 及总提示要求的最高 effort。
 - 全局重型锁：Rust 构建／测试、full hook、native、大型 staging 和密集 mutator 一律经 `lockf /Users/nineofour/Documents/Durio-handoffs/2026-11-09/heavy.lock <command...>` 串行；触发产品 hook 的 `git commit` 也包在锁内。
 - 当前派发：53／62 实现者在 `durio-p1-repair53-batch-user-provenance`，74 实现者在 `durio-p1-repair74-log-retention-scope`，70 待派。
+
+## 2026-11-09：74 日志保留修复已整合
+
+fresh merger 在 74 树把 INT `e52036b9` 正常合入 74 分支，得到合并提交 `1976336d1df96293c67fe8826318aea9bf981b4d`（tree `6e3309ecb21a30444e65b1961fef8fccbf14888d`），无冲突，INT 随后 `--ff-only` 快进。独立 target 上 `pnpm check` 证据与合并提交普通 hook 均 PASS：Rust 1091／0／26 ignored，前端／Gateway／夹具 419／48／136。非 `.scratch/` 381 个路径的字节与执行位与合并提交一致。既有 `RollingLog::write` 同次覆盖 CRAP 11.0，列为待处理项，未改代码。74 保持 open，待受影响独立复审与原生核验。[整合记录](../../integrations/74-log-retention-2026-11-09/README.md)

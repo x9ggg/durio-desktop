@@ -1,0 +1,39 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "diagnostics::tests::pruning_rewrites_only_changed_files_privately_and_keeps_their_age_bound",
+    "diagnostics::tests::pruning_neither_follows_a_special_archive_nor_replaces_a_log_it_cannot_stage",
+    "host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host",
+    "host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs",
+    "host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation",
+    "--test-threads",
+    "4",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "packages/gateway/src",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "diagnostics::tests::pruning_rewrites_only_changed_files_privately_and_keeps_their_age_bound",
+    "diagnostics::tests::pruning_neither_follows_a_special_archive_nor_replaces_a_log_it_cannot_stage",
+    "host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host",
+    "host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs",
+    "host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64 27.x; shared CARGO_TARGET_DIR mutator-target, CARGO_BUILD_JOBS=2; pinned Node sidecar cloned from INT and verified; dev supervisor helper not built next to test exe; synthetic data areas and fake credentials; isolated APFS clone of the worktree for manual mutants"
+}

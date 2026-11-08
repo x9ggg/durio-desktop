@@ -240,6 +240,15 @@ mod tests {
         let marker = fs::read(&marker_path).unwrap();
         let store = data.path().join("core.db");
         fs::write(&store, b"owner's store").unwrap();
+        let logs = data.path().join("logs");
+        fs::create_dir(&logs).unwrap();
+        let archive = logs.join("supervisor.log.1");
+        fs::write(&archive, b"owner's expired archive").unwrap();
+        fs::File::open(&archive)
+            .unwrap()
+            .set_modified(std::time::SystemTime::now() - Duration::from_secs(8 * 86_400))
+            .unwrap();
+        let archive_modified = fs::metadata(&archive).unwrap().modified().unwrap();
         let listener = tokio::spawn(primary.serve(|_| false));
         let area = data.path().to_path_buf();
         let requested = area.join("a folder with spaces");
@@ -251,6 +260,11 @@ mod tests {
         assert!(AppDataArea::try_acquire(data.path()).unwrap().is_none());
         assert_eq!(fs::read(marker_path).unwrap(), marker);
         assert_eq!(fs::read(store).unwrap(), b"owner's store");
+        assert_eq!(fs::read(&archive).unwrap(), b"owner's expired archive");
+        assert_eq!(
+            fs::metadata(archive).unwrap().modified().unwrap(),
+            archive_modified
+        );
         listener.abort();
         let _ = listener.await;
     }

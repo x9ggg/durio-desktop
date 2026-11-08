@@ -1,0 +1,34 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                                CC    Cov%     CRAP
+-------------------------------------------------------------------------------------------
+write                          durio_desktop::diagnostics::RollingLog   11  94.7%     11.0
+prune_open                     durio_desktop::diagnostics                9 100.0%      9.0
+sanitize                       durio_desktop::diagnostics                7  92.9%      7.0
+prune_file                     durio_desktop::diagnostics                6 100.0%      6.0
+stage_recent                   durio_desktop::diagnostics                6 100.0%      6.0
+install_panic_hook             durio_desktop::diagnostics::RollingLog    2   0.0%      6.0
+scan_lines                     durio_desktop::diagnostics                5 100.0%      5.0
+prune                          durio_desktop::diagnostics::RollingLog    4  90.9%      4.0
+ignore_missing                 durio_desktop::diagnostics                4 100.0%      4.0
+rotate                         durio_desktop::diagnostics::RollingLog    4 100.0%      4.0
+ensure_directory               durio_desktop::diagnostics                3  83.3%      3.0
+redact_text                    durio_desktop::diagnostics                3  83.3%      3.0
+retain_recent                  durio_desktop::diagnostics::Logs          3  85.7%      3.0
+child_line                     durio_desktop::diagnostics                3 100.0%      3.0
+regular_file                   durio_desktop::diagnostics                3 100.0%      3.0
+sanitize_array                 durio_desktop::diagnostics                3 100.0%      3.0
+prepare                        durio_desktop::diagnostics::RollingLog    3 100.0%      3.0
+record_line                    durio_desktop::diagnostics                2  58.3%      2.3
+maintain_retention             durio_desktop::diagnostics                2  84.6%      2.0
+archive                        durio_desktop::diagnostics::RollingLog    2 100.0%      2.0
+open                           durio_desktop::diagnostics::RollingLog    2 100.0%      2.0
+is_secret_field                durio_desktop::diagnostics                1 100.0%      1.0
+open_read                      durio_desktop::diagnostics                1 100.0%      1.0
+new                            durio_desktop::diagnostics::Logs          1 100.0%      1.0
+append                         durio_desktop::diagnostics::RollingLog    1 100.0%      1.0
+child_line                     durio_desktop::diagnostics::RollingLog    1 100.0%      1.0
+path                           durio_desktop::diagnostics::RollingLog    1 100.0%      1.0
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/m74/.metrics/crap.edn

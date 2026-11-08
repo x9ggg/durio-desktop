@@ -1,0 +1,24 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                         Namespace                                        CC    Cov%     CRAP
+-----------------------------------------------------------------------------------------------------
+wait_quit_resources              durio_desktop::host::Host                         7   0.0%     56.0
+request_quit_stops               durio_desktop::host::Host                         6   0.0%     42.0
+prune_file                       durio_desktop::diagnostics                       16 100.0%     16.0
+confirm_quit                     durio_desktop::host::Host                         3   0.0%     12.0
+refresh_quit_targets             durio_desktop::host::Host                         3   0.0%     12.0
+write                            durio_desktop::diagnostics::RollingLog           11  94.7%     11.0
+save                             durio_desktop::diagnostics::export::Recent       10 100.0%     10.0
+export_bundle                    durio_desktop::diagnostics::export                9 100.0%      9.0
+start_in_account                 durio_desktop::host::Host                         8  97.0%      8.0
+read                             durio_desktop::diagnostics::export::Recent        7  89.5%      7.1
+sanitize                         durio_desktop::diagnostics                        7  92.9%      7.0
+header                           durio_desktop::diagnostics::export                6  84.2%      6.1
+outside_data_directory           durio_desktop::diagnostics::export                6  96.0%      6.0
+install_panic_hook               durio_desktop::diagnostics::RollingLog            2   0.0%      6.0
+fail_run_startup                 durio_desktop::host                               2   0.0%      6.0
+observe_quit_refresh_for_test    durio_desktop::host::Host                         2   0.0%      6.0
+quit_resources                   durio_desktop::host::Host                         2   0.0%      6.0
+quit_targets                     durio_desktop::host::Host                         2   0.0%      6.0

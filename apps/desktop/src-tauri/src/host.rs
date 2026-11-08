@@ -233,6 +233,8 @@ impl Host {
         test_home: Option<PathBuf>,
         boot: &Boot,
     ) -> Result<Launched, String> {
+        // 就绪与受阻的启动都持有数据区，各自负责日志保留；未取得数据区的失败不会到这里。
+        crate::diagnostics::maintain_retention(&area);
         let opened = CoreStore::open(area.clone());
         let mut startup = StartupReport {
             data_area: area.root().display().to_string(),
@@ -335,7 +337,6 @@ impl Host {
             Ok(runs) => runs,
             Err(error) => return Err(fail_run_startup(&supervisors, gateway, error).await),
         };
-        crate::diagnostics::maintain_retention(&area);
         let writes = runs.writes();
         Ok(Launched::Ready(Box::new(Self {
             lifecycle,
@@ -544,6 +545,33 @@ impl Host {
 mod tests {
     use super::*;
     use durio_protocol::app::{PreviousExit, SchemaChange, StoreStartup};
+    use std::path::Path;
+    use std::time::{Duration, SystemTime};
+
+    fn expired_archive(logs: &Path, name: &str) -> PathBuf {
+        std::fs::create_dir_all(logs).unwrap();
+        let path = logs.join(name);
+        std::fs::write(&path, b"undated legacy archive\n").unwrap();
+        std::fs::File::open(&path)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(8 * 86_400))
+            .unwrap();
+        path
+    }
+
+    async fn wait_for_log_retention(mut cleaned: impl FnMut() -> bool) -> bool {
+        // Advance the scheduler, then allow blocking disk work to finish in real time.
+        tokio::time::pause();
+        tokio::time::advance(Duration::from_secs(2 * 3_600)).await;
+        tokio::time::resume();
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !cleaned() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .is_ok()
+    }
 
     #[tokio::test]
     async fn without_an_execution_area_the_host_does_not_start() {
@@ -673,6 +701,9 @@ mod tests {
     async fn a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host()
     {
         let data = tempfile::tempdir().unwrap();
+        let logs = data.path().join("logs");
+        let initial =
+            ["gateway.log.1", "supervisor.log.1"].map(|name| expired_archive(&logs, name));
         {
             let conn = rusqlite::Connection::open(data.path().join("core.db")).unwrap();
             conn.pragma_update(None, "user_version", 99).unwrap();
@@ -709,7 +740,21 @@ mod tests {
             AppDataArea::acquire(data.path()).is_err(),
             "the registered blocked start still holds the data area"
         );
+        let initial_cleaned = initial.iter().all(|path| !path.exists());
+        let later = ["host.log.2", "gateway.log.2", "supervisor.log.2"]
+            .map(|name| expired_archive(&logs, name));
+        let periodic_cleaned =
+            wait_for_log_retention(|| later.iter().all(|path| !path.exists())).await;
         blocked.shutdown();
+        assert_eq!(
+            (initial_cleaned, periodic_cleaned),
+            (true, true),
+            "a schema-blocked owner must expire child archives at startup and all archives while the window stays open"
+        );
+        assert!(
+            !logs.join("gateway.log").exists() && !logs.join("supervisor.log").exists(),
+            "retention must not create child log files when the processes never start"
+        );
     }
 
     #[tokio::test]
@@ -811,6 +856,7 @@ mod tests {
         };
         let socket = data.path().join("run/supervisor.sock");
         std::fs::create_dir_all(&socket).unwrap();
+        let expired = expired_archive(&data.path().join("logs"), "supervisor.log.1");
         let credentials = Arc::new(crate::test_support::FakeCredentials::default());
         credentials.set(KEYCHAIN_SERVICE, &settings.credential_name, Ok(SECRET));
         let registered = Registered::default();
@@ -827,6 +873,7 @@ mod tests {
         })
         .unwrap()
         .register(&registered);
+        let expired_before_ready = !expired.exists();
 
         let host = registered
             .hosts
@@ -893,12 +940,14 @@ mod tests {
             socket.is_dir(),
             "shutdown does not own the obstructing directory"
         );
+        assert!(
+            expired_before_ready,
+            "a short degraded startup must expire supervisor archives before publishing Ready"
+        );
     }
 
     #[tokio::test]
     async fn a_running_host_expires_old_log_archives_without_waiting_for_rotation() {
-        use std::time::{Duration, SystemTime};
-
         let data = tempfile::tempdir().unwrap();
         let cache = tempfile::tempdir().unwrap();
         let Launched::Ready(host) = Host::start(
@@ -913,35 +962,39 @@ mod tests {
             panic!("a fresh data area starts the host");
         };
         let logs = data.path().join("logs");
-        let expired =
-            ["host.log.1", "gateway.log.1", "supervisor.log.1"].map(|name| logs.join(name));
-        for path in &expired {
-            let file = std::fs::File::create(path).unwrap();
-            file.set_modified(SystemTime::now() - Duration::from_secs(8 * 86_400))
-                .unwrap();
+        let expired = ["host.log.1", "gateway.log.1", "supervisor.log.1"]
+            .map(|name| expired_archive(&logs, name));
+        const DAY_MS: i64 = 86_400_000;
+        let now = crate::shared::now_millis();
+        let host_log = &host.area.logs().host;
+        let before = std::fs::read_to_string(host_log.path()).unwrap();
+        let retained =
+            serde_json::json!({ "at": now - 4 * DAY_MS, "event": "retained host record" });
+        let old = serde_json::json!({ "at": now - 8 * DAY_MS, "event": "expired host record" });
+        let newest = serde_json::json!({ "at": now, "event": "latest host record" });
+        for record in [retained.clone(), old, newest.clone()] {
+            host_log.append(record, false).unwrap();
         }
-        let current = logs.join("host.log");
-        let before = std::fs::read(&current).unwrap();
-        let recent = logs.join("host.log.2");
-        std::fs::write(&recent, b"recent archive\n").unwrap();
+        let expected_host = format!("{before}{retained}\n{newest}\n");
 
-        // The host is already running. Only the scheduler advances; the expired mtime is on disk.
-        tokio::time::pause();
-        tokio::time::advance(Duration::from_secs(2 * 3_600)).await;
-        let cleaned = tokio::time::timeout(Duration::from_secs(1), async {
-            while expired.iter().any(|path| path.exists()) {
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
+        let archive = logs.join("gateway.log.2");
+        let old = serde_json::json!({ "ts": now - 8 * DAY_MS, "line": "expired child record" });
+        let retained =
+            serde_json::json!({ "ts": now - 4 * DAY_MS, "line": "retained child record" });
+        let expected_archive = format!("{retained}\nrecent undated archive row\n");
+        std::fs::write(&archive, format!("{old}\n{expected_archive}")).unwrap();
+
+        let cleaned = wait_for_log_retention(|| {
+            expired.iter().all(|path| !path.exists())
+                && std::fs::read_to_string(host_log.path()).as_deref().ok() == Some(&expected_host)
+                && std::fs::read_to_string(&archive).as_deref().ok() == Some(&expected_archive)
         })
         .await;
-        tokio::time::resume();
-        let current_after = std::fs::read(&current);
-        let recent_after = std::fs::read(&recent);
         host.shutdown().await;
-
-        cleaned.expect("expired archives were still present while the host was running");
-        assert_eq!(current_after.unwrap(), before);
-        assert_eq!(recent_after.unwrap(), b"recent archive\n");
+        assert!(
+            cleaned,
+            "the periodic sweep must expire old records from still-active logs and mixed archives, retaining recent and undated rows"
+        );
     }
 
     /// 启动时经真实监督器做一次隔离自检；结果随就绪状态给出，监督器不可用时如实失败而不是悬而未决。
