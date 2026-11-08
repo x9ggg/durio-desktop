@@ -1,0 +1,8 @@
+test_disabled_missing_expired_and_foreign_markers_refuse (__main__.LauncherRefusals.test_disabled_missing_expired_and_foreign_markers_refuse) ... ok
+test_enabled_marker_execs_with_exactly_the_whitelisted_environment (__main__.LauncherRefusals.test_enabled_marker_execs_with_exactly_the_whitelisted_environment) ... ok
+test_hash_mismatch_symlink_extra_argument_and_changed_params_refuse (__main__.LauncherRefusals.test_hash_mismatch_symlink_extra_argument_and_changed_params_refuse) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.494s
+
+OK

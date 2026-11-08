@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "python3",
+    "-B",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/static_audit.py",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/static-audit-2.json"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts",
+    "apps/desktop/src-tauri/src/main.rs",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates/platform/Cargo.toml",
+    "crates/platform/src/macos.rs",
+    "crates/supervisor/Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64；python3 3.14.7；bash -n；shellcheck 未安装；只读当前工作树源码做锚点内存核对；rustfmt --check 解析覆盖后的 Rust（不编译）"
+}

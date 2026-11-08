@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "python3",
+    "-B",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/test_launcher.py",
+    "-v"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64；python3 3.14.7；/bin/sh 假二进制，临时 /private/tmp/nft<随机> 自建自删；不构建、不启动 App"
+}
