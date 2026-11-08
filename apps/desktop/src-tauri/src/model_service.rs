@@ -187,7 +187,9 @@ impl NamedCredential<'_> {
         let value = format!("{CREDENTIAL_RECORD}{purpose}\n{secret}");
         self.sources
             .credentials
-            .write(&self.sources.keychain_service, self.name, &value)
+            .write(&self.sources.keychain_service, self.name, &value)?;
+        self.sources.secrets.learn(secret);
+        Ok(())
     }
 }
 

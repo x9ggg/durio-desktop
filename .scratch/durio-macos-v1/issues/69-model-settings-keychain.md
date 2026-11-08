@@ -10,7 +10,7 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加凭证用途与设置提交修复及整合，待同步）
+Sync: pending（追加凭证用途与设置提交修复、受理残留修复及整合与证据缺口，待同步）
 Updated: 2026-11-08（用途绑定修复已本地整合，待独立复审）
 Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交；真实执行后修复 5fa5da57；修正口径变异修复 54b2a734；凭证用途修复 c1d5e72d
 
@@ -302,3 +302,5 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 新值在原 Keychain service/account 的同一项内保存规范化 Base URL、Responses／Bearer 和秘密。设置核对、凭证更新和 SQLite 提交与同名凭证的发送登记有序。最终设置提交对新值、当前可读旧值和宿主已知秘密继续保守拒绝。旧纯 token 只可沿同引用最近持久地址兼容，无法追溯修复前的部分写入。
 
 `c1d5e72dc4866004564d4f6d440acc72ffa1acfd` 已本地整合。五项业务 RED 使用合成本机 HTTPS、隔离 SQLite 和内存 CredentialStore。普通 hook 在同轮覆盖率采集中还覆盖真实 Pi 的冻结与续发行为。本轮真实 Keychain／设置面板验收未执行。原有验收和关闭记录保留，本票仍 open，等待受影响独立 Spec／Standards 复审。[整合记录](../integrations/69-70-credential-purpose-2026-11-08/README.md) · [原始交付结果](../deliveries/69-70-credential-purpose-2026-11-08/original/RESULT.md)
+
+2026-11-09：受理残留状态修复产品 `5bdf4c0001d31f3f7a8f9cf9ab1016b8cac7545b` 已快进整合进 INT。非 `.scratch/` 字节和执行位与该提交一致。该修复让被拒绝的输入只在本次设置提交期间参与校验，不再永久进入已知秘密集合。最终检查原件，包括 RED、普通 hook、覆盖和 seed binding，经 `/private/tmp`、源树、Git 可达与不可达对象、Spotlight、Time Machine 本地快照及会话记录搜索，均没有可恢复副本。交接中的计数只是当时执行回报，没有补写原件。后续需要证据时在新目录补证。本票保持 open，待受影响独立复审。[整合记录](../integrations/69-53-admission-2026-11-09/README.md)
