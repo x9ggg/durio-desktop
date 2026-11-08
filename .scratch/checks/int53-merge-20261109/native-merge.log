@@ -1,0 +1,102 @@
+Merge made by the 'ort' strategy.
+ .../01-test-launcher/plan.json                     |  15 +
+ .../01-test-launcher/receipt.json                  |  77 ++++
+ .../01-test-launcher/stderr.txt                    |   8 +
+ .../01-test-launcher/stdout.txt                    |   0
+ .../02-static-audit/plan.json                      |  22 ++
+ .../02-static-audit/receipt.json                   |  98 +++++
+ .../02-static-audit/stderr.txt                     |   0
+ .../02-static-audit/stdout.txt                     |   1 +
+ .../03-static-audit-rustfmt/plan.json              |  22 ++
+ .../03-static-audit-rustfmt/receipt.json           |  98 +++++
+ .../03-static-audit-rustfmt/stderr.txt             |   0
+ .../03-static-audit-rustfmt/stdout.txt             |   1 +
+ .../04-test-launcher-final/plan.json               |  15 +
+ .../04-test-launcher-final/receipt.json            |  77 ++++
+ .../04-test-launcher-final/stderr.txt              |   8 +
+ .../04-test-launcher-final/stdout.txt              |   0
+ .../05-static-audit-final/plan.json                |  22 ++
+ .../05-static-audit-final/receipt.json             |  98 +++++
+ .../05-static-audit-final/stderr.txt               |   0
+ .../05-static-audit-final/stdout.txt               |   1 +
+ .../06-test-launcher-final/plan.json               |  15 +
+ .../06-test-launcher-final/receipt.json            |  77 ++++
+ .../06-test-launcher-final/stderr.txt              |   8 +
+ .../06-test-launcher-final/stdout.txt              |   0
+ .../07-static-audit-final/plan.json                |  22 ++
+ .../07-static-audit-final/receipt.json             |  98 +++++
+ .../07-static-audit-final/stderr.txt               |   0
+ .../07-static-audit-final/stdout.txt               |   1 +
+ .../p1-native-final-2026-11-09/P76-PLAN.md         |  93 +++++
+ .../p1-native-final-2026-11-09/RUNBOOK.md          | 175 +++++++++
+ .../p1-native-final-2026-11-09/STATIC-AUDIT.md     |  52 +++
+ .../scripts/controller.py                          | 172 +++++++++
+ .../p1-native-final-2026-11-09/scripts/coverage.py |  85 +++++
+ .../p1-native-final-2026-11-09/scripts/guard.py    | 154 ++++++++
+ .../p1-native-final-2026-11-09/scripts/holder.py   |  76 ++++
+ .../p1-native-final-2026-11-09/scripts/launcher.py |  68 ++++
+ .../scripts/native_final_guard.rs.txt              | 404 +++++++++++++++++++++
+ .../scripts/nf_common.py                           | 183 ++++++++++
+ .../scripts/params.example.json                    |  18 +
+ .../p1-native-final-2026-11-09/scripts/pipeline.py | 180 +++++++++
+ .../p1-native-final-2026-11-09/scripts/prepare.py  | 155 ++++++++
+ .../p1-native-final-2026-11-09/scripts/readback.py | 141 +++++++
+ .../scripts/rustc-llvm-wrapper.sh                  |  19 +
+ .../p1-native-final-2026-11-09/scripts/seed.py     |  65 ++++
+ .../scripts/static_audit.py                        | 144 ++++++++
+ .../scripts/test_launcher.py                       | 108 ++++++
+ .../static-audit-06.json                           | 242 ++++++++++++
+ .../p1-native-final-2026-11-09/static-audit-2.json | 237 ++++++++++++
+ .../static-audit-final.json                        | 237 ++++++++++++
+ .../p1-native-final-2026-11-09/static-audit.json   | 223 ++++++++++++
+ 50 files changed, 4015 insertions(+)
+ create mode 100644 .scratch/checks/native-final-prep-20261109/01-test-launcher/plan.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/01-test-launcher/receipt.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/01-test-launcher/stderr.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/01-test-launcher/stdout.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/02-static-audit/plan.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/02-static-audit/receipt.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/02-static-audit/stderr.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/02-static-audit/stdout.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/03-static-audit-rustfmt/plan.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/03-static-audit-rustfmt/receipt.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/03-static-audit-rustfmt/stderr.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/03-static-audit-rustfmt/stdout.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/04-test-launcher-final/plan.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/04-test-launcher-final/receipt.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/04-test-launcher-final/stderr.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/04-test-launcher-final/stdout.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/05-static-audit-final/plan.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/05-static-audit-final/receipt.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/05-static-audit-final/stderr.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/05-static-audit-final/stdout.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/06-test-launcher-final/plan.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/06-test-launcher-final/receipt.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/06-test-launcher-final/stderr.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/06-test-launcher-final/stdout.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/07-static-audit-final/plan.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/07-static-audit-final/receipt.json
+ create mode 100644 .scratch/checks/native-final-prep-20261109/07-static-audit-final/stderr.txt
+ create mode 100644 .scratch/checks/native-final-prep-20261109/07-static-audit-final/stdout.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/P76-PLAN.md
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/RUNBOOK.md
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/STATIC-AUDIT.md
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/controller.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/coverage.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/guard.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/holder.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/launcher.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/native_final_guard.rs.txt
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/nf_common.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/params.example.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/pipeline.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/prepare.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/readback.py
+ create mode 100755 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/rustc-llvm-wrapper.sh
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/seed.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/static_audit.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/test_launcher.py
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/static-audit-06.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/static-audit-2.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/static-audit-final.json
+ create mode 100644 .scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/static-audit.json

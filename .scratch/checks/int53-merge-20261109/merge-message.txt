@@ -1,0 +1,13 @@
+merge(p1): integrate INT b60ea3eb (69, 74, 70 repairs) into 53/62 provenance
+
+Ordinary merge of codex/p1-remaining b60ea3eb into the 53/62 batch
+provenance repair. Since 69d4f50b, 53/62 touches editor.rs, restore.rs,
+restore/tests*, review.rs, run_manager/tests/files.rs, store.rs,
+store/restore.rs, store/review.rs, restoreView*, reviewView.ts,
+crates/protocol/src/app.rs and the generated packages/protocol index.ts;
+INT touches diagnostics*, gateway.rs, host.rs, instance.rs,
+model_service.rs, model_settings.rs, redact.rs and relay*. The product
+file sets are disjoint and the merge had no conflicts; the protocol files
+come from 53/62 unchanged and are checked by protocol:check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

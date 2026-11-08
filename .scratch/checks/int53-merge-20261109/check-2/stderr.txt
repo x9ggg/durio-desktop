@@ -1,0 +1,55 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+$ node scripts/agent-checks/documents.mjs
+$ pnpm -r typecheck && tsc -p scripts/tier-a
+$ cargo clippy --workspace --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.36s
+$ pnpm -r test && pnpm test:fixtures && cargo test --workspace
+$ apps/desktop/sidecars/node/bin/node --test scripts/
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-b959a74dbc7cfee6)
+kill: 72152: No such process
+kill: 72237: No such process
+kill: 72260: No such process
+kill: 72305: No such process
+kill: 72339: No such process
+kill: 72313: No such process
+kill: 73416: No such process
+     Running unittests src/lib.rs (target/debug/deps/durio_platform-029c99aff9355ea0)
+     Running tests/account.rs (target/debug/deps/account-67715dbb7489db15)
+     Running tests/file_operations.rs (target/debug/deps/file_operations-bce2d7ba5e838b69)
+     Running tests/keychain.rs (target/debug/deps/keychain-f04e7ef5a9784c58)
+     Running tests/listening.rs (target/debug/deps/listening-e44560174f871194)
+     Running tests/open_externally.rs (target/debug/deps/open_externally-ff50a30bd8aead4e)
+     Running tests/process_group.rs (target/debug/deps/process_group-f4998894cd0e3d5a)
+     Running tests/session.rs (target/debug/deps/session-d23731ca2f650702)
+     Running tests/session_control.rs (target/debug/deps/session_control-16c7a0c3276ac8f0)
+     Running tests/session_members.rs (target/debug/deps/session_members-dfe9bc523c58dc53)
+     Running tests/signal_process.rs (target/debug/deps/signal_process-3478eb24ab039e41)
+     Running tests/terminal.rs (target/debug/deps/terminal-7b6c1eab0aa24235)
+     Running tests/workspace_roots.rs (target/debug/deps/workspace_roots-ae4ee13d4d581e66)
+     Running unittests src/lib.rs (target/debug/deps/durio_protocol-d532fa740922ca73)
+     Running unittests src/bin/gen-ts.rs (target/debug/deps/gen_ts-535323bd44f07aee)
+     Running tests/gen_ts.rs (target/debug/deps/gen_ts-bc0ff49f04033753)
+     Running unittests src/lib.rs (target/debug/deps/durio_supervisor-285ca82f5064678d)
+     Running unittests src/main.rs (target/debug/deps/durio_supervisor-6f7ce75ea6db846d)
+     Running tests/supervisor.rs (target/debug/deps/supervisor-ba33248e8406d49e)
+[supervisor] Run run-1：宿主拒绝握手：token mismatch
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+   Doc-tests durio_platform
+   Doc-tests durio_protocol
+   Doc-tests durio_supervisor

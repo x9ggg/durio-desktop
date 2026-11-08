@@ -65,3 +65,7 @@ fresh merger 在 74 树把 INT `e52036b9` 正常合入 74 分支，得到合并�
 ## 2026-11-09：70 认证用途与请求目标修复已整合
 
 fresh merger 在 70 树把 INT `6a25861b` 正常合入 70 分支，得到合并提交 `e5a62ee07988b5f350ca7386ab70a3e34f8070cd`（tree `32c12a50e927aceb83d31cbc70a121072825d510`）。两侧产品文件不相交，没有冲突，INT 随后 `--ff-only` 快进。在独立 target 上，`pnpm check` 证据与合并提交的普通 hook 均 PASS：Rust 1092／0／26 ignored，前端／Gateway／夹具 419／48／136。非 `.scratch/` 381 个路径的字节与执行位与合并提交一致，70 的三个文件等于 `9c1996fa`。同一锁窗口内实测 CRAP：`endpoint` 2.0，`credential_purpose`／`request_target` 1.0，`forward` 6.0。协调者两项决定已记入整合记录：v1 记录不升 v2（用户可推翻）；query／fragment 超出本票。70 保持 open，待受影响独立复审。[整合记录](../../integrations/70-url-target-2026-11-09/README.md)
+
+## 2026-11-09：53／62 批次来源修复与原生／76 静态准备已整合
+
+fresh merger 在 53 树把 INT `b60ea3eb` 正常合入 53／62 分支，得到合并提交 `c66b8f9203e6f0b4fb78bd6b9df9946570f5c44c`（tree `8a48ae63044540ad896c4753b33569f7087e77c3`）。两侧产品文件不相交，没有冲突，协议文件沿用 53／62 原样，`protocol:check` 通过。独立 target 上第一次 `pnpm check` 证据有一项未改动的 services 用例偶发失败，单跑 5/5 通过，失败如实保留。第二次证据与合并提交的普通 hook 均 PASS：Rust 1106／0／26 ignored，前端／Gateway／夹具 421／48／136。INT 随后快进到该提交，再用 `--no-ff` 合入原生／76 静态准备 `50167533`，得到 `7ac84e3eba25bb890ae21168728809cca69186d5`。该分支只有 `.scratch/`，`git merge` 不触发 pre-commit，事后按 hook 规则判定为 SKIP。非 `.scratch/` 382 个路径的字节与执行位与 `c66b8f92` 一致，69／70／74／53 的文件分别等于各自的产品提交。协调者裁定已记入整合记录：范围外改动作为保留项写入既有 `restore_item` 表的 JSON 结局列，不新增迁移；三条已知限制不改；两处 Dryer 候选在未改动的既有代码中，不阻塞。51、53、61、62 保持 open，待最终独立复审。[整合记录](../../integrations/53-62-provenance-2026-11-09/README.md)

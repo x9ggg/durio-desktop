@@ -132,3 +132,5 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 卡片、整批接受和 Inline Diff 带上登记 Workspace 根中重命名源和目标的当前对象身份及版本。任一侧变化都会使旧视图过时。接受版本 JSON 增加可选的源观察，旧目标单侧记录继续可读作历史，当前接受状态需要两侧匹配。
 
 组合产品 `af5b1966515abf2cf148853dc91db44514e32b63` 已本地整合。宿主 3 项、前端 11 项最终回归通过，来源普通 hook Rust 1086 通过、26 ignored，Desktop／Gateway／脚本 419／48／136 通过。外层 zsh 在提交后报 `read-only variable: status`，原始 hook PASS、暂存树和实际提交读回均留档。继续等待受影响 Spec／Standards 独立复审和最终原生核验。[整合报告](../integrations/62-74-final-repairs-2026-11-08/README.md) · [交付原件](../deliveries/62-version-bound-review/rename-pair-20261108/RESULT.md)
+
+2026-11-09：53／62 批次来源与 Agent 写入范围修复（交付 `8cb9509b`）经合并提交 `c66b8f92` 进入 INT。合并后普通 hook 通过：Rust 1106／0／26 ignored，前端／Gateway／夹具 421／48／136。产品字节与执行位已核对。整批恢复把范围外改动作为保留项写入既有 `restore_item` 表的 JSON 结局列，不新增迁移。三条已知限制按协调者裁定不改：Terminal／shell 外部写入无法区分，毫秒窗口取保守判定，旧保存记录按请求路径。本票保持 open，待最终独立复审。[整合记录](../integrations/53-62-provenance-2026-11-09/README.md)

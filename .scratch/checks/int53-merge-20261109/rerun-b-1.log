@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-b959a74dbc7cfee6)
+
+running 1 test
+test run_manager::tests::services::when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 995 filtered out; finished in 0.92s
+
