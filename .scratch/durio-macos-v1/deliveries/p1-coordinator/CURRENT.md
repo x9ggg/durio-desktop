@@ -61,3 +61,7 @@ root RED审计 `/private/tmp/durio-review-fixed-20261107/root-57-red-audit.json`
 ## 2026-11-09：74 日志保留修复已整合
 
 fresh merger 在 74 树把 INT `e52036b9` 正常合入 74 分支，得到合并提交 `1976336d1df96293c67fe8826318aea9bf981b4d`（tree `6e3309ecb21a30444e65b1961fef8fccbf14888d`），无冲突，INT 随后 `--ff-only` 快进。独立 target 上 `pnpm check` 证据与合并提交普通 hook 均 PASS：Rust 1091／0／26 ignored，前端／Gateway／夹具 419／48／136。非 `.scratch/` 381 个路径的字节与执行位与合并提交一致。既有 `RollingLog::write` 同次覆盖 CRAP 11.0，列为待处理项，未改代码。74 保持 open，待受影响独立复审与原生核验。[整合记录](../../integrations/74-log-retention-2026-11-09/README.md)
+
+## 2026-11-09：70 认证用途与请求目标修复已整合
+
+fresh merger 在 70 树把 INT `6a25861b` 正常合入 70 分支，得到合并提交 `e5a62ee07988b5f350ca7386ab70a3e34f8070cd`（tree `32c12a50e927aceb83d31cbc70a121072825d510`）。两侧产品文件不相交，没有冲突，INT 随后 `--ff-only` 快进。在独立 target 上，`pnpm check` 证据与合并提交的普通 hook 均 PASS：Rust 1092／0／26 ignored，前端／Gateway／夹具 419／48／136。非 `.scratch/` 381 个路径的字节与执行位与合并提交一致，70 的三个文件等于 `9c1996fa`。同一锁窗口内实测 CRAP：`endpoint` 2.0，`credential_purpose`／`request_target` 1.0，`forward` 6.0。协调者两项决定已记入整合记录：v1 记录不升 v2（用户可推翻）；query／fragment 超出本票。70 保持 open，待受影响独立复审。[整合记录](../../integrations/70-url-target-2026-11-09/README.md)

@@ -1,0 +1,8 @@
+06:21:36 start; avail 6.8Gi
+06:21:36 write-tree 32c12a50e927aceb83d31cbc70a121072825d510
+06:25:12 check-1 exit=0
+06:28:48 hook-1 exit=0 head=e5a62ee07988b5f350ca7386ab70a3e34f8070cd tree=32c12a50e927aceb83d31cbc70a121072825d510
+06:28:48 before llvm-cov avail_kib=6953204
+06:31:02 llvm-cov exit=0
+06:31:02 crapper exit=0
+06:31:02 end; avail 4.8Gi

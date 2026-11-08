@@ -1,0 +1,9 @@
+merge(p1): integrate INT 6a25861b (74 log retention) into 70 url target
+
+Ordinary merge of codex/p1-remaining 6a25861b into the 70 endpoint
+purpose repair. Since e52036b9, 70 touches model_service.rs, relay.rs and
+relay/tests/send_boundary.rs; 74 touches diagnostics.rs,
+diagnostics/export.rs, gateway.rs, host.rs and instance.rs. The product
+file sets are disjoint and the merge had no conflicts.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

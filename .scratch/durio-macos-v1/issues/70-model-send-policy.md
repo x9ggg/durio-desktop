@@ -198,3 +198,9 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票
 旧 Run 保留受理时冻结的地址、凭证引用和服务身份。首发与重试在 Attempt 登记前核对认证用途。跨用途仅写凭证且设置事务失败后，重开仍拒绝旧地址，显式保存匹配用途可恢复。等价 URL、同用途轮换和已经登记的 Attempt 延续原语义。
 
 `c1d5e72dc4866004564d4f6d440acc72ffa1acfd` 已本地整合。五项业务 RED 使用合成本机 HTTPS、隔离 SQLite 和内存 CredentialStore。普通 hook 在同轮覆盖率采集中还覆盖真实 Pi 的冻结与续发行为。本轮真实 Keychain／设置面板验收未执行。原有验收和关闭记录保留，本票仍 open，等待受影响独立 Spec／Standards 复审。[整合记录](../integrations/69-70-credential-purpose-2026-11-08/README.md) · [原始交付结果](../deliveries/69-70-credential-purpose-2026-11-08/original/RESULT.md)
+
+## 认证用途与请求目标同一解析修复整合（2026-11-09，保持 open）
+
+产品 `9c1996fa` 经合并提交 `e5a62ee07988b5f350ca7386ab70a3e34f8070cd` 与含 74 修复的 INT 合并，并快进整合，没有冲突。现在认证用途与中继实际请求目标都来自对 base URL 的同一次解析；用途相同，请求就必定发往同一目标。反斜杠、点段、`%2e` 等解析器视为等价的写法照常轮换，同源不同路由仍然拒发。合并结果的普通 hook 与独立 `pnpm check` 证据均 PASS：Rust 1092／0／26 ignored，前端／Gateway／夹具 419／48／136。实测 CRAP：`endpoint` 2.0，`credential_purpose`／`request_target` 1.0，`forward` 6.0。
+
+协调者决定：一、修复前用非常规地址写入的 v1 记录不升为 v2，用户可推翻，推翻时的备选做法是升标记，让 v1 全部失效并要求重新保存；二、地址带 query／fragment 时的目标问题是既有行为，超出本票。仍待受影响的独立 Spec／Standards 复审。[整合记录](../integrations/70-url-target-2026-11-09/README.md) · [交付记录](../deliveries/repair70-url-target-2026-11-09/README.md)

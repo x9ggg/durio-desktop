@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "pnpm",
+    "check"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "apps/desktop/package.json",
+    "crates",
+    "packages",
+    "scripts",
+    "Cargo.toml",
+    "Cargo.lock",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 10800000,
+  "environment": "macOS arm64 27.x; merge in progress (HEAD 053f8f4b, MERGE_HEAD 6a25861b, index = intended merge tree 32c12a50); worktree-local CARGO_TARGET_DIR=<worktree>/target, CARGO_BUILD_JOBS=2, CARGO_INCREMENTAL=0; umask 022; pinned Node and Codex sidecars present locally; synthetic data areas and fake credentials"
+}
