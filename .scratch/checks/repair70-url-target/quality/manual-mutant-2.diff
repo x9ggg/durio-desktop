@@ -1,0 +1,2 @@
++    endpoint(base_url).map(|url| format!("{PROTOCOL} bearer {url}"))
++    endpoint(base_url).map(|url| format!("{}{path}", url.as_str()))

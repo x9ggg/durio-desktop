@@ -1,0 +1,20 @@
+
+running 1 test
+test relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route ... FAILED
+
+failures:
+
+---- relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route stdout ----
+
+thread 'relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route' (134507) panicked at apps/desktop/src-tauri/src/relay/tests/send_boundary.rs:593:9:
+assertion `left == right` failed: "https://localhost:62781\\": {"error":{"message":"synthetic upstream: no route POST //responses"}}
+  left: 404
+ right: 200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 979 filtered out; finished in 3.69s
+

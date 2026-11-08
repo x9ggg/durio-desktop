@@ -1,0 +1,54 @@
+diff --git a/apps/desktop/src-tauri/src/model_service.rs b/apps/desktop/src-tauri/src/model_service.rs
+index 08ad6eb1..92b503c9 100644
+--- a/apps/desktop/src-tauri/src/model_service.rs
++++ b/apps/desktop/src-tauri/src/model_service.rs
+@@ -31,11 +31,23 @@ const CREDENTIAL_RECORD: &str = "durio-model-credential-v1\n";
+ pub(crate) const CREDENTIAL_PURPOSE_CHANGED: &str =
+     "凭证的认证用途与所选模型服务不一致；请保存适用的凭证";
+ 
+-/// 认证用途包含协议、认证方式和地址（含路径）。对齐中继拼接请求前去掉末尾斜杠的规则。
++/// 上游端点：按真实 URL 解析器解析一次，路径末尾的斜杠不计。认证用途与实际请求目标都只由它得出，
++/// 用途相同的地址必定发往同一目标。
++fn endpoint(base_url: &str) -> Option<reqwest::Url> {
++    let mut url = reqwest::Url::parse(base_url).ok()?;
++    let path = url.path().trim_end_matches('/').to_owned();
++    url.set_path(&path);
++    Some(url)
++}
++
++/// 认证用途包含协议、认证方式和端点（含路径）。
+ pub(crate) fn credential_purpose(base_url: &str) -> Option<String> {
+-    reqwest::Url::parse(base_url.trim_end_matches('/'))
+-        .ok()
+-        .map(|url| format!("{PROTOCOL} bearer {url}"))
++    endpoint(base_url).map(|url| format!("{PROTOCOL} bearer {url}"))
++}
++
++/// 冻结地址上一次请求的实际目标；`path` 为 Provider 请求 `/v1` 之后的路径与查询串。
++pub(crate) fn request_target(base_url: &str, path: &str) -> Option<String> {
++    endpoint(base_url).map(|url| format!("{}{path}", url.as_str().trim_end_matches('/')))
+ }
+ 
+ pub(crate) fn same_credential_purpose(first: &str, second: &str) -> bool {
+diff --git a/apps/desktop/src-tauri/src/relay.rs b/apps/desktop/src-tauri/src/relay.rs
+index 382ad4ec..4d642afc 100644
+--- a/apps/desktop/src-tauri/src/relay.rs
++++ b/apps/desktop/src-tauri/src/relay.rs
+@@ -46,7 +46,7 @@ use tokio::task::{JoinError, JoinHandle};
+ use crate::blob_store::{BlobRef, BlobStore};
+ use crate::model_service::{
+     CREDENTIAL_PURPOSE_CHANGED, CredentialRef, ModelSources, ObservedCredential,
+-    PreparedCredential, Upstream, same_credential_purpose,
++    PreparedCredential, Upstream, request_target, same_credential_purpose,
+ };
+ use crate::redact::{REDACTED, Redactor};
+ use crate::shared::{constant_time_eq, now_millis, unpoisoned};
+@@ -847,7 +847,7 @@ impl Shared {
+         base_url: &str,
+         outgoing: &Outgoing,
+     ) -> (Response<Body>, bool) {
+-        let url = format!("{}{}", base_url.trim_end_matches('/'), outgoing.path);
++        let url = request_target(base_url, &outgoing.path).expect("发送判定已按认证用途解析地址");
+         let mut request = self
+             .client
+             .post(url)
