@@ -26,7 +26,7 @@
 | CRAP | 改动函数最高 9.0（`user_file_operations`），其余 ≤8.0。[crapper](checks/quality/crapper.txt) |
 | Dryer | 阈值 0.8 无候选。[dryer](checks/quality/dryer.txt) |
 | Mutator | 改动行（review／restore 测试）：store/review.rs 11/11、restore.rs 1/1 被杀；review.rs 15 杀 2 存活。两项存活均为等价变异（保存路径与子树匹配的 `&&`→`||`；重命名两侧可达性比较中的 `!`），已改写去掉这两处（`UserWrite` 一律按子树保守匹配；比较改用 `outside`），未重跑变异。[报告](checks/quality/) |
-| 普通 hook | 见提交记录 |
+| 普通 hook | 产品提交 `7ae6f01b`（tree `6d5e1e29`）经锁运行 `pnpm check` PASS：协议、格式、类型、Clippy；Rust 1099 通过、26 ignored；Desktop 420、Gateway 48、脚本夹具 136。[原始输出](checks/normal-hook.log) |
 
 ## 限制
 
