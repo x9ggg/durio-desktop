@@ -1856,7 +1856,7 @@ export type RestoreConflict = { "kind": "changedSince", now: DiskObject, } | { "
 /**
  * 一项改动的恢复结局（按实际磁盘核对）。
  */
-export type RestoreItemOutcome = { "outcome": "restored" } | { "outcome": "untouched", detail: string, } | { "outcome": "conflict", conflict: RestoreConflict, } | { "outcome": "unknown", detail: string, };
+export type RestoreItemOutcome = { "outcome": "restored" } | { "outcome": "untouched", detail: string, } | { "outcome": "conflict", conflict: RestoreConflict, } | { "outcome": "unknown", detail: string, } | { "outcome": "outsideAgentReach" };
 
 /**
  * 恢复中的一项改动。

@@ -1,0 +1,9 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+Checking formatting...
+[warn] apps/desktop/src/restoreView.ts
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+[ELIFECYCLE] Command failed with exit code 1.
+[ELIFECYCLE] Command failed with exit code 1.
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":1}

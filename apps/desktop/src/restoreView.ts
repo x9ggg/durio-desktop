@@ -83,10 +83,14 @@ function itemText({ path, outcome }: RestoreItem): string {
       return `${path} · 冲突：${conflictText(outcome.conflict)}`;
     case 'unknown':
       return `${path} · 未知：${outcome.detail}`;
+    case 'outsideAgentReach':
+      return `${path} · 保留：不在 Agent 写入范围（批次期间观察到的改动，未恢复）`;
   }
 }
 
 const restored = (record: RestoreRecord) => record.items.filter((i) => i.outcome?.outcome === 'restored').length;
+/** 整批恢复保留不动的范围外改动：列出，但不在恢复之列。 */
+const kept = (record: RestoreRecord) => record.items.filter((i) => i.outcome?.outcome === 'outsideAgentReach').length;
 
 const STATE: Record<RestoreState, string> = {
   held: '整批暂缓（有冲突，未写入）',
@@ -97,12 +101,13 @@ const STATE: Record<RestoreState, string> = {
 };
 
 function recordText(record: RestoreRecord): { tone: Tone; text: string } {
-  const counted = `${restored(record)} / ${record.items.length} 项已恢复`;
+  const counted = `${restored(record)} / ${record.items.length - kept(record)} 项已恢复`;
+  const outside = kept(record) ? `另有 ${kept(record)} 项不在 Agent 写入范围内，保留原样。` : '';
   switch (record.state) {
     case 'restored':
       return {
         tone: 'ok',
-        text: `已恢复全部 ${record.items.length} 项为写入前基线的版本；恢复前的版本保留在批次结果检查点中。恢复产生的是新版本：需要重新审阅，旧接受与验证结论不作用于它。`,
+        text: `已恢复全部 ${restored(record)} 项为写入前基线的版本；恢复前的版本保留在批次结果检查点中。恢复产生的是新版本：需要重新审阅，旧接受与验证结论不作用于它。${outside}`,
       };
     case 'held':
       return {
@@ -149,7 +154,7 @@ export function restoreNotice(outcome: RestoreOutcome): RestoreNotice {
   }
   const record = outcome.restore;
   const conflicts = record.items.filter((i) => i.outcome?.outcome === 'conflict').map((i) => i.path);
-  const clean = record.state === 'held' && conflicts.length < record.items.length;
+  const clean = record.state === 'held' && conflicts.length < record.items.length - kept(record);
   return {
     batchId: record.batchId,
     ...recordText(record),
@@ -170,6 +175,7 @@ export function restoreNotice(outcome: RestoreOutcome): RestoreNotice {
 export function restoreHistory(batch: BatchReview): [string, string][] {
   return batch.restores.map((record) => [
     `恢复 · ${new Date(record.requestedAt).toISOString()}`,
-    `${STATE[record.state]} · ${restored(record)} / ${record.items.length} 项已恢复`,
+    `${STATE[record.state]} · ${restored(record)} / ${record.items.length - kept(record)} 项已恢复` +
+      (kept(record) ? ` · 保留 ${kept(record)} 项（不在 Agent 写入范围）` : ''),
   ]);
 }

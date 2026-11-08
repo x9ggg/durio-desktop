@@ -1,0 +1,20 @@
+
+running 1 test
+test restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes ... FAILED
+
+failures:
+
+---- restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes stdout ----
+
+thread 'restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes' (977876) panicked at apps/desktop/src-tauri/src/restore/tests/provenance.rs:247:5:
+assertion `left == right` failed: the restore record silently left out the changes it kept: RestoreRecord { id: "01a1bd49-ed7e-7280-a50c-6cb2932e529d", batch_id: "01a1bd49-ed59-707c-a4cc-30cd4624ed39", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1bd49-ed7b-7779-b3d2-b11003b5fade", requested_at: 1794177101182, ended_at: Some(1794177101183), state: Restored, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "333d36c15ed252b52c66eda5bf9c1ad3e730b6d6eef9401a336db63ccf7558e7", size: 3 } }, outcome: Some(Restored) }] }
+  left: [("a.txt", Some(Restored))]
+ right: [("a.txt", Some(Restored)), ("b.txt", Some(OutsideAgentReach)), ("x.txt", Some(OutsideAgentReach))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 989 filtered out; finished in 0.12s
+

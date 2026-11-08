@@ -223,6 +223,46 @@ async fn a_pi_batch_restores_only_its_recorded_targets() {
     );
 }
 
+/// 整批恢复不写 Agent 写入范围之外的改动，但恢复记录逐项列出它们（保留：不在 Agent 写入范围），不把它们算作
+/// 已恢复，也不因此暂缓整批。
+#[tokio::test]
+async fn a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    fx.r.write("b.txt", "b1\n");
+    let batch = fx.r.open_batch();
+    handed_pi_writes(&fx, "call_pi", &[Some(&fx.r.ws.join("a.txt"))]);
+    fx.r.write("a.txt", "a2\n");
+    fx.r.user_saves("b.txt", "b by the user\n");
+    fx.r.write("x.txt", "from another program\n");
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    let outcomes: Vec<(&str, Option<&RestoreItemOutcome>)> = record
+        .items
+        .iter()
+        .map(|i| (i.path.as_str(), i.outcome.as_ref()))
+        .collect();
+    assert_eq!(
+        outcomes,
+        [
+            ("a.txt", Some(&RestoreItemOutcome::Restored)),
+            ("b.txt", Some(&RestoreItemOutcome::OutsideAgentReach)),
+            ("x.txt", Some(&RestoreItemOutcome::OutsideAgentReach)),
+        ],
+        "the restore record silently left out the changes it kept: {record:?}"
+    );
+    assert_eq!(record.state, RestoreState::Restored, "{record:?}");
+    assert_eq!(fx.bytes("b.txt").as_deref(), Some(&b"b by the user\n"[..]));
+    assert!(fx.exists("x.txt"));
+    assert_eq!(
+        fx.r.reviews()[0].restores,
+        [record],
+        "the kept changes stay in the restore history"
+    );
+}
+
 /// 用户经链接（别名）保存了 Pi 写过的真实文件：按真实路径认出这是混合来源，整批暂缓。
 #[tokio::test]
 async fn a_save_through_an_alias_of_a_pi_target_holds_the_restore() {

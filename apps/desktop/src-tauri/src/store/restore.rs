@@ -260,17 +260,23 @@ fn restored_write(r: &rusqlite::Row<'_>, path: &str) -> rusqlite::Result<Restore
     })
 }
 
-/// 整体状态：没有记下结束是中断；否则按各项结局，部分恢复不算整批成功。
+/// 整体状态：没有记下结束是中断；否则按各项结局，部分恢复不算整批成功。保留的范围外改动不在恢复之列，不计入。
 fn state_of(record: &RestoreRecord) -> RestoreState {
-    let restored = |i: &RestoreItem| matches!(i.outcome, Some(RestoreItemOutcome::Restored));
-    let conflict = |i: &RestoreItem| matches!(i.outcome, Some(RestoreItemOutcome::Conflict { .. }));
+    let restored = |i: &&RestoreItem| matches!(i.outcome, Some(RestoreItemOutcome::Restored));
+    let conflict =
+        |i: &&RestoreItem| matches!(i.outcome, Some(RestoreItemOutcome::Conflict { .. }));
+    let items: Vec<&RestoreItem> = record
+        .items
+        .iter()
+        .filter(|i| i.outcome != Some(RestoreItemOutcome::OutsideAgentReach))
+        .collect();
     if record.ended_at.is_none() {
         RestoreState::Interrupted
-    } else if record.items.iter().all(restored) {
+    } else if items.iter().all(restored) {
         RestoreState::Restored
-    } else if record.items.iter().any(restored) {
+    } else if items.iter().any(restored) {
         RestoreState::Partial
-    } else if record.on_conflict == ConflictChoice::HoldBatch && record.items.iter().any(conflict) {
+    } else if record.on_conflict == ConflictChoice::HoldBatch && items.iter().any(conflict) {
         RestoreState::Held
     } else {
         RestoreState::NothingRestored

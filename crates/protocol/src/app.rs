@@ -2597,6 +2597,8 @@ pub enum RestoreItemOutcome {
     Conflict { conflict: RestoreConflict },
     /// 写入中失败，磁盘既不是恢复前也不是基线版本，或没能核对：需要重新审阅。
     Unknown { detail: String },
+    /// 保留：不在 Agent 写入范围内，只是批次期间观察到的改动。整批恢复不写它，它不算已恢复，也不阻塞整批。
+    OutsideAgentReach,
 }
 
 /// 恢复中的一项改动。

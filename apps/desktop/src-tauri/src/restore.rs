@@ -2,7 +2,8 @@
 //!
 //! 拒绝改动就是恢复请求：把批次中选定的改动恢复为写入前基线中的版本，不把 Workspace 整体回滚到某个目录快照，
 //! 批次之外的内容（其他批次、之后才有的文件、按规则排除的目录）不动。只有 Agent 写入范围内的改动可以选定
-//! （[`review::Origin`]）：范围之外、批次期间观察到的改动不在整批恢复中，也不能逐文件恢复。
+//! （[`review::Origin`]）：范围之外、批次期间观察到的改动不被整批恢复写入（记录中逐项列为保留），也不能逐文件
+//! 恢复。
 //!
 //! - **写入者已收束**：批次已有结果（写入者有了结局），Workspace 中没有收束未确认的命令（票 59：它仍持有写入
 //!   归属），并且此刻能直接取得写入归属（与 Run 共用 [`WriteCoordinator`]）；任一不满足都不开始，不排队等待。
@@ -89,11 +90,13 @@ enum Action {
     Move { from: String, material: Material },
 }
 
-/// 可以开始的恢复：批次、所在 Workspace、选定的改动，以及持有中的写入归属（恢复结束时释放）。
+/// 可以开始的恢复：批次、所在 Workspace、选定的改动、整批中保留的范围外改动，以及持有中的写入归属（恢复结束时
+/// 释放）。
 struct Admitted {
     row: ReviewBatch,
     workspace_id: String,
     changes: Vec<Change>,
+    kept: Vec<Change>,
     _lease: crate::write_lease::WriteLease,
 }
 
@@ -129,6 +132,8 @@ enum RebuildPlan {
     Eligible,
 }
 
+/// 选定要恢复的改动，以及整批恢复保留不动的范围外改动。
+type Selection = (Vec<Change>, Vec<Change>);
 type RebuildPlans = BTreeMap<String, RebuildPlan>;
 type RebuiltDirectories = BTreeMap<String, ObjectIdentity>;
 
@@ -152,10 +157,15 @@ impl Planned {
     }
 
     fn target(&self) -> ObjectVersion {
-        match self.change.kind {
-            ChangeKind::Created => ObjectVersion::Absent,
-            _ => self.change.baseline.clone(),
-        }
+        target(&self.change)
+    }
+}
+
+/// 要恢复到的版本：新建的是不存在，其余是基线版本。
+fn target(change: &Change) -> ObjectVersion {
+    match change.kind {
+        ChangeKind::Created => ObjectVersion::Absent,
+        _ => change.baseline.clone(),
     }
 }
 
@@ -184,6 +194,7 @@ impl Restore {
             row,
             workspace_id,
             changes,
+            kept,
             _lease,
         } = match self.admitted(request)? {
             Ok(admitted) => admitted,
@@ -192,7 +203,7 @@ impl Restore {
         let (plan, editor) = self
             .gated(&row, &workspace_id, &changes, request.on_conflict)
             .await?;
-        let record = self.carry_out(&row, request, plan)?;
+        let record = self.carry_out(&row, request, plan, &kept)?;
         drop(editor);
         Ok(RestoreOutcome::Done { restore: record })
     }
@@ -214,12 +225,15 @@ impl Restore {
         let Some(lease) = self.writes.acquire(scope).now_or_never() else {
             return Ok(Err(RestoreRefusal::WriterActive));
         };
-        Ok(self.selected(&row, request)?.map(|changes| Admitted {
-            row,
-            workspace_id,
-            changes,
-            _lease: lease,
-        }))
+        Ok(self
+            .selected(&row, request)?
+            .map(|(changes, kept)| Admitted {
+                row,
+                workspace_id,
+                changes,
+                kept,
+                _lease: lease,
+            }))
     }
 
     /// 每次选择后，磁盘预检与编辑器核对都要重做；所有实际写入使用同一次交接。
@@ -268,29 +282,31 @@ impl Restore {
         Ok(Ok((row, workspace_id, scope)))
     }
 
-    /// 请求选定的改动（按路径排序）。
+    /// 请求选定的改动（按路径排序），以及整批恢复保留不动、要在记录中列出的范围外改动。
     fn selected(
         &self,
         row: &ReviewBatch,
         request: &RestoreChanges,
-    ) -> Result<Result<Vec<Change>, RestoreRefusal>, String> {
+    ) -> Result<Result<Selection, RestoreRefusal>, String> {
         let store = CoreStore::lock(&self.store)?;
-        let Some((mut changes, _)) = review::batch_changes(&store, row)? else {
+        let Some((changes, _)) = review::batch_changes(&store, row)? else {
             return Ok(Err(RestoreRefusal::NotSettled));
         };
-        changes.retain(|c| !matches!(c.origin, Origin::Outside { .. }));
+        let (kept, changes): (Vec<_>, Vec<_>) = changes
+            .into_iter()
+            .partition(|c| matches!(c.origin, Origin::Outside { .. }));
         if request.scope == AcceptScope::Batch {
             return Ok(if changes.is_empty() {
                 Err(RestoreRefusal::InvalidRequest)
             } else {
-                Ok(changes)
+                Ok((changes, kept))
             });
         }
         let path = &request.paths[0];
         Ok(changes
             .into_iter()
             .find(|c| c.path == *path)
-            .map(|c| vec![c])
+            .map(|c| (vec![c], Vec::new()))
             .ok_or_else(|| RestoreRefusal::NotInBatch { path: path.clone() }))
     }
 
@@ -375,16 +391,22 @@ impl Restore {
         })
     }
 
-    /// 记下恢复，按选择暂缓或逐项写入，记下结束并读回记录。
+    /// 记下恢复，按选择暂缓或逐项写入，记下结束并读回记录。范围外的改动排在最后，记为保留，不写入。
     fn carry_out(
         &self,
         row: &ReviewBatch,
         request: &RestoreChanges,
         mut plan: Vec<Planned>,
+        kept: &[Change],
     ) -> Result<RestoreRecord, String> {
         let held = held(&plan, request.on_conflict);
         plan.sort_by(write_order);
-        let id = self.begin(row, request, &plan)?;
+        let id = self.begin(row, request, &plan, kept)?;
+        for seq in plan.len()..plan.len() + kept.len() {
+            CoreStore::lock(&self.store)?
+                .end_restore_item(&id, seq, &RestoreItemOutcome::OutsideAgentReach)
+                .map_err(|e| format!("保留项没能记下（{}）：{e}", kept[seq - plan.len()].path))?;
+        }
         let mut rebuilt = RebuiltDirectories::new();
         for (seq, item) in plan.iter().enumerate() {
             let outcome = self.outcome(&row.root, item, held, &mut rebuilt);
@@ -420,7 +442,9 @@ impl Restore {
         row: &ReviewBatch,
         request: &RestoreChanges,
         plan: &[Planned],
+        kept: &[Change],
     ) -> Result<String, String> {
+        let root = row.root.open();
         let items: Vec<NewRestoreItem> = plan
             .iter()
             .map(|p| NewRestoreItem {
@@ -429,6 +453,12 @@ impl Restore {
                 target: p.target(),
                 before: p.before.clone(),
             })
+            .chain(kept.iter().map(|c| NewRestoreItem {
+                path: c.path.clone(),
+                change: c.kind.clone(),
+                target: target(c),
+                before: observe(&root, &c.path).disk,
+            }))
             .collect();
         let (basis, _) = row.result.as_ref().expect("已收束的批次有结果");
         CoreStore::lock(&self.store)?

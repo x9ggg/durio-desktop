@@ -178,6 +178,40 @@ test('a complete restore says what now needs review again', () => {
   assert.match(notice.text, /验证/);
 });
 
+test('a restore lists the changes it kept outside the Agent writes without counting them as restored', () => {
+  const kept = record({
+    items: [
+      item('a.txt', { outcome: 'restored' }),
+      item('b.txt', { outcome: 'outsideAgentReach' }),
+      item('x.txt', { outcome: 'outsideAgentReach' }),
+    ],
+  });
+  const notice = restoreNotice(done(kept));
+  assert.equal(notice.tone, 'ok');
+  assert.match(notice.text, /已恢复全部 1 项/);
+  assert.match(notice.text, /2 项不在 Agent 写入范围内，保留原样/);
+  assert.deepEqual(notice.items, [
+    'a.txt · 已恢复',
+    'b.txt · 保留：不在 Agent 写入范围（批次期间观察到的改动，未恢复）',
+    'x.txt · 保留：不在 Agent 写入范围（批次期间观察到的改动，未恢复）',
+  ]);
+  const held = restoreNotice(
+    done(
+      record({
+        state: 'held',
+        items: [
+          item('a.txt', { outcome: 'conflict', conflict: { kind: 'mixedSource' } }),
+          item('b.txt', { outcome: 'outsideAgentReach' }),
+        ],
+      }),
+    ),
+  );
+  assert.equal(held.cleanOnly, undefined, 'a kept change is not a clean item to restore');
+  assert.deepEqual(restoreHistory(batch({ restores: [kept] })), [
+    ['恢复 · 2026-11-04T08:00:00.000Z', '已全部恢复 · 1 / 1 项已恢复 · 保留 2 项（不在 Agent 写入范围）'],
+  ]);
+});
+
 test('nothing restored and an interrupted restore are reported as such', () => {
   const nothing = restoreNotice(
     done(
