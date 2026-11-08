@@ -1,0 +1,32 @@
+
+running 13 tests
+test restore::tests::provenance::a_file_tree_rename_with_an_unrecorded_outcome_holds_the_restore ... ok
+test restore::tests::provenance::a_pi_batch_restores_only_its_recorded_targets ... ok
+test restore::tests::provenance::a_pi_write_without_a_recorded_target_reaches_the_whole_root ... ok
+test restore::tests::provenance::a_rename_is_not_inferred_across_the_agent_writes ... ok
+test restore::tests::provenance::a_save_as_recreating_the_rename_source_marks_the_rename_as_including_your_edits ... ok
+test restore::tests::provenance::a_save_through_an_alias_of_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_save_with_an_unrecorded_outcome_on_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes ... FAILED
+test restore::tests::provenance::a_whole_root_batch_holds_instead_of_overwriting_a_save_made_while_it_ran ... ok
+test restore::tests::provenance::a_whole_root_batch_holds_instead_of_removing_what_the_file_tree_created ... ok
+test restore::tests::provenance::an_agent_dev_server_during_a_pi_batch_reaches_the_whole_root ... ok
+test restore::tests::provenance::an_unexplained_recreation_of_the_rename_source_is_uncertain ... ok
+test run_manager::tests::files::whole_batch_restore_preserves_an_unrelated_save_as_after_the_first_pi_capture ... ok
+
+failures:
+
+---- restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes stdout ----
+
+thread 'restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes' (1088188) panicked at apps/desktop/src-tauri/src/restore/tests/provenance.rs:247:5:
+assertion `left == right` failed: the restore record silently left out the changes it kept: RestoreRecord { id: "01a1bd51-cda7-7415-98d8-e809bee0d71c", batch_id: "01a1bd51-cd84-7423-a546-2fa19b31b404", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1bd51-cda5-727a-95cc-1f9cae7fb904", requested_at: 1794177617319, ended_at: Some(1794177617320), state: Restored, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "333d36c15ed252b52c66eda5bf9c1ad3e730b6d6eef9401a336db63ccf7558e7", size: 3 } }, outcome: Some(Restored) }, RestoreItem { path: "b.txt", change: Modified, target: File { sha256: "e10a1287bfc72ab847878fa7737ea038aa327a3920d6c8c28b8e6484e013e913", size: 3 }, before: Read { version: File { sha256: "b681ba6a59881775ddeec0d57c23f0e4410e9d322ba0561851a7433981ad8b29", size: 14 } }, outcome: Some(Restored) }, RestoreItem { path: "x.txt", change: Created, target: Absent, before: Read { version: File { sha256: "0f58bbd1868cf6863a69b93278f44d14a97c3d09ab7c8fe77f2f2b1e989be93d", size: 21 } }, outcome: Some(Restored) }] }
+  left: [("a.txt", Some(Restored)), ("b.txt", Some(Restored)), ("x.txt", Some(Restored))]
+ right: [("a.txt", Some(Restored)), ("b.txt", Some(OutsideAgentReach)), ("x.txt", Some(OutsideAgentReach))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 977 filtered out; finished in 5.05s
+

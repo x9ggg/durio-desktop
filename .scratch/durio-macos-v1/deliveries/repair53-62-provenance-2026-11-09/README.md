@@ -36,3 +36,37 @@
 - 升级前的旧保存记录仍是请求路径；经别名的旧记录可能匹配不到。
 - 整批恢复不为范围外改动写恢复项；它们只在审阅中可见。
 - 未做原生 Tauri 走查。
+
+## 追加（2026-11-09 收尾）：整批恢复列出保留的范围外改动
+
+协调者裁定：整批 Restore 跳过范围外改动却仍显示「已恢复」，属于无声隐藏已观察到的变化。产品提交 `af344cad`（父 `3f9ab116`）。
+
+- 协议在 app 协议中只新增 `RestoreItemOutcome::OutsideAgentReach`（「保留：不在 Agent 写入范围」），TS 重新生成；无迁移，控制协议不变。
+- 持久化：保留项作为普通 `restore_item` 行写入既有表，`outcome` 列是既有的 JSON 文本，没有新增表、列或迁移。新取值只是该列 JSON 的一种新 tag；回退到旧版本读到它会解析失败（P1 未交付，没有旧版本读者）。**这一点请协调者确认。**
+- 整批恢复：范围外改动排在选定项之后登记，`before` 为预检时磁盘对象，`target` 为基线版本，结局即记为保留，不写入。逐文件恢复仍拒绝为 `NotInBatch`。
+- 整体状态不计保留项：Agent 范围内各项都恢复时仍是 `Restored`，保留项不阻塞也不算已恢复。`restored_writes`／`restored_since_task` 只取 `restored`，不受影响。
+- 界面：结局逐项显示「保留：不在 Agent 写入范围（批次期间观察到的改动，未恢复）」；全部恢复的提示只计已恢复项并附「另有 N 项……保留原样」；恢复历史为「r / 可恢复项数 · 保留 N 项」；「只恢复无冲突项」不把保留项当作可恢复项。审阅中的既有标注没有改。
+
+| 检查 | 结果 |
+| --- | --- |
+| RED | [Rust](checks/kept/02-rust-red/receipt.json)：记录只有 `a.txt`，缺少 `b.txt`／`x.txt` 两个保留项。[TS](checks/kept/01-ts-red/receipt.json)：提示仍是「已恢复全部 3 项」。协议变体先加（未使用），所以 RED 都是断言失败，不是编译失败。 |
+| GREEN | [Rust](checks/kept/04-rust-green/receipt.json)、[TS](checks/kept/03-ts-green/receipt.json)、prettier 之后的 [TS](checks/kept/05-ts-green-formatted/receipt.json)。 |
+| 普通 hook | 第 1 次 prettier 失败（[日志](checks/kept/hook-1-prettier-fail.log)），第 2 次 clippy `type_complexity` 失败（[日志](checks/kept/hook-2-clippy-fail.log)，加了 `Selection` 类型别名）。第 3 次 PASS：Rust 1100 通过、26 ignored；Desktop 421、Gateway 48、脚本夹具 136。 |
+| CRAP | [Rust](checks/kept/quality/crapper-rust.txt)（llvm-cov，restore／review／store 共 210 个测试）：`carry_out` 8.0、`state_of` 6.0、`selected` 5.0、`origin` 4.0、`pair_renames` 3.0、`target` 3.0、`begin` 2.0。[TS 圈复杂度](checks/kept/quality/crapper-ts-cc.txt)：改到的 `itemText`／`recordText` 7、`restoreNotice` 6、`kept`／`restoreHistory` 2，新分支都被变异杀死。 |
+| Dryer | [0.8](checks/kept/quality/dryer.txt)：两处候选都在没改动的 `store/restore.rs` 既有代码（`batch_workspace`／`unsettled_run`、`json_col`／`enum_col`），不是本次引入。 |
+
+### Mutator（手工变异，`check:evidence compare`，[报告目录](checks/mutation/compare/)）
+
+上一轮在 review.rs 改写的两处，最终代码首次验证：
+
+- `Writers::origin` 子树匹配（`at.starts_with(&write.path)`）：第 1 轮 `r01` 改为精确相等后**存活**（[报告](checks/mutation/compare/r01-origin-subtree-exact.report.json)）。补测试 `a_file_tree_operation_on_a_directory_covers_the_files_under_it`（文件树删除目录，目录下的文件也是混合来源）后，`r11` KILLED。`any→all`（`r02`）KILLED。
+- `pair_renames` 两侧可达性比较：`==→!=`（`r03`）与去掉过滤（`r04`）均 KILLED。
+
+第 1 项改到的函数：`selected` 不保留（`r05`）、保留项记成已恢复（`r06`）、`state_of` 计入保留项（`r08`）均 KILLED。`begin` 中保留项的 `before` 改为不存在：第 1 轮 `r07` **存活**；在新测试中补上保留项 `target`／`before` 的断言后，`r17` KILLED。TS 侧 `t01`–`t05`（保留项文案、`kept` 谓词、无冲突项计数、历史计数、全部恢复计数）均 KILLED。合计 15 KILLED；2 个第 1 轮存活项已补测试，第 2 轮被杀。第 2 轮的基线是 `r10-baseline-2`：HEAD `af344cad` 加上未提交的测试补充，这些补充随本次追加一并提交。
+
+## 已知限制（协调者裁定：不改）
+
+- 用户在 Terminal／shell 中、批次期间的外部写入没有逐文件记录，无法与 Agent 写入区分（Pi 精确批次中显示为范围外「归属不确定」，shell 批次中按 Agent 处理）。
+- 批次窗口按毫秒、取重叠判定，是保守做法：边界同毫秒的保存可能被判为混合来源，结果是暂缓，不会覆盖。
+- 升级前的旧保存记录用的是请求路径，经别名的旧记录可能匹配不到。P1 尚未交付，没有真实旧记录。
+- 上文「限制」中「整批恢复不为范围外改动写恢复项」一条已由本次追加取代。

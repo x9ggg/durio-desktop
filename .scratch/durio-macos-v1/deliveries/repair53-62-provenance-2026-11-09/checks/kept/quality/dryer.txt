@@ -1,0 +1,8 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/dry/.metrics/dry.edn
+DUPLICATE score=1.00
+  /Users/nineofour/.codex/worktrees/durio-p1-repair53-batch-user-provenance/Durio-desktop/apps/desktop/src-tauri/src/store/restore.rs:41-46
+  /Users/nineofour/.codex/worktrees/durio-p1-repair53-batch-user-provenance/Durio-desktop/apps/desktop/src-tauri/src/store/restore.rs:49-57
+
+DUPLICATE score=0.84
+  /Users/nineofour/.codex/worktrees/durio-p1-repair53-batch-user-provenance/Durio-desktop/apps/desktop/src-tauri/src/store/restore.rs:233-238
+  /Users/nineofour/.codex/worktrees/durio-p1-repair53-batch-user-provenance/Durio-desktop/apps/desktop/src-tauri/src/store/restore.rs:241-246

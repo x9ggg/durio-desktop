@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/repair53-62-provenance-2026-11-09/checks/mutation/t00-baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/repair53-62-provenance-2026-11-09/checks/mutation/t02-kept-predicate/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/restoreView.ts"
+  ],
+  "failureContains": [
+    "2 \u9879\u4e0d\u5728 Agent \u5199\u5165\u8303\u56f4\u5185"
+  ]
+}

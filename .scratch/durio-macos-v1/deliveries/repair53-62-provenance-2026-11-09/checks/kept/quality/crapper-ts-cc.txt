@@ -1,0 +1,18 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+conflictText                   restoreView                            9   N/A       N/A
+itemText                       restoreView                            7   N/A       N/A
+recordText                     restoreView                            7   N/A       N/A
+refusalText                    restoreView                            7   N/A       N/A
+restoreNotice                  restoreView                            6   N/A       N/A
+restoreAll                     restoreView                            3   N/A       N/A
+restoreFile                    restoreView                            3   N/A       N/A
+kept                           restoreView                            2   N/A       N/A
+restoreHistory                 restoreView                            2   N/A       N/A
+restored                       restoreView                            2   N/A       N/A
+restorable                     restoreView                            1   N/A       N/A
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-repair53-batch-user-provenance/Durio-desktop/.metrics/crap.edn

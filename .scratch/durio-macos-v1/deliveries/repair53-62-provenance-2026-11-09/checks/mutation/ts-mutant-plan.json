@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/restoreView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src",
+    "package.json"
+  ],
+  "expectedTests": [
+    "a restore lists the changes it kept outside the Agent writes without counting them as restored",
+    "the batch card keeps each restore as history with its real result",
+    "a complete restore says what now needs review again"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64, pinned Node v26.13.0 sidecar, node:test type stripping, no network"
+}

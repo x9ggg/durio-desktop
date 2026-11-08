@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-repair53-batch-user-provenance/Durio-desktop/.scratch/durio-macos-v1/deliveries/repair53-62-provenance-2026-11-09/checks/mutation/r00-baseline/receipt.json",
+    "sha256": "3dcb22cf60b30dbd1abbdbe2bd80b90b440f5b4df6c8eb7612c705190758da17"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-repair53-batch-user-provenance/Durio-desktop/.scratch/durio-macos-v1/deliveries/repair53-62-provenance-2026-11-09/checks/mutation/r04-rename-filter-true/receipt.json",
+    "sha256": "f8435c8566f94414abe779a67f17641819c80a540a62945ffb3f77fb2e5629f9"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/review.rs"
+  ],
+  "failureContains": [
+    "Renamed { from: \"old.txt\" }"
+  ],
+  "killedBy": [
+    "restore::tests::provenance::a_rename_is_not_inferred_across_the_agent_writes"
+  ]
+}

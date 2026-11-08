@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/durio-macos-v1/deliveries/repair53-62-provenance-2026-11-09/checks/mutation/t00-baseline/receipt.json",
+  "mutant": ".scratch/durio-macos-v1/deliveries/repair53-62-provenance-2026-11-09/checks/mutation/t04-history-counts-kept/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/restoreView.ts"
+  ],
+  "failureContains": [
+    "1 / 3 \u9879\u5df2\u6062\u590d"
+  ]
+}

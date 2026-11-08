@@ -1,0 +1,18 @@
+
+running 13 tests
+test restore::tests::provenance::a_file_tree_rename_with_an_unrecorded_outcome_holds_the_restore ... ok
+test restore::tests::provenance::a_pi_batch_restores_only_its_recorded_targets ... ok
+test restore::tests::provenance::a_pi_write_without_a_recorded_target_reaches_the_whole_root ... ok
+test restore::tests::provenance::a_rename_is_not_inferred_across_the_agent_writes ... ok
+test restore::tests::provenance::a_save_as_recreating_the_rename_source_marks_the_rename_as_including_your_edits ... ok
+test restore::tests::provenance::a_save_through_an_alias_of_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_save_with_an_unrecorded_outcome_on_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes ... ok
+test restore::tests::provenance::a_whole_root_batch_holds_instead_of_overwriting_a_save_made_while_it_ran ... ok
+test restore::tests::provenance::a_whole_root_batch_holds_instead_of_removing_what_the_file_tree_created ... ok
+test restore::tests::provenance::an_agent_dev_server_during_a_pi_batch_reaches_the_whole_root ... ok
+test restore::tests::provenance::an_unexplained_recreation_of_the_rename_source_is_uncertain ... ok
+test run_manager::tests::files::whole_batch_restore_preserves_an_unrelated_save_as_after_the_first_pi_capture ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 977 filtered out; finished in 4.71s
+

@@ -1,0 +1,53 @@
+
+running 13 tests
+test restore::tests::provenance::a_file_tree_rename_with_an_unrecorded_outcome_holds_the_restore ... ok
+test restore::tests::provenance::a_pi_batch_restores_only_its_recorded_targets ... ok
+test restore::tests::provenance::a_pi_write_without_a_recorded_target_reaches_the_whole_root ... ok
+test restore::tests::provenance::a_rename_is_not_inferred_across_the_agent_writes ... FAILED
+test restore::tests::provenance::a_save_as_recreating_the_rename_source_marks_the_rename_as_including_your_edits ... ok
+test restore::tests::provenance::a_save_through_an_alias_of_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_save_with_an_unrecorded_outcome_on_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes ... FAILED
+test restore::tests::provenance::a_whole_root_batch_holds_instead_of_overwriting_a_save_made_while_it_ran ... ok
+test restore::tests::provenance::a_whole_root_batch_holds_instead_of_removing_what_the_file_tree_created ... ok
+test restore::tests::provenance::an_agent_dev_server_during_a_pi_batch_reaches_the_whole_root ... ok
+test restore::tests::provenance::an_unexplained_recreation_of_the_rename_source_is_uncertain ... ok
+test run_manager::tests::files::whole_batch_restore_preserves_an_unrelated_save_as_after_the_first_pi_capture ... FAILED
+
+failures:
+
+---- restore::tests::provenance::a_rename_is_not_inferred_across_the_agent_writes stdout ----
+
+thread 'restore::tests::provenance::a_rename_is_not_inferred_across_the_agent_writes' (1090463) panicked at apps/desktop/src-tauri/src/restore/tests/provenance.rs:408:5:
+assertion `left == right` failed: RestoreRecord { id: "01a1bd52-569c-711a-ac4b-9e155c036431", batch_id: "01a1bd52-5692-777e-9cc3-f5b5f2c26fef", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1bd52-5699-7458-93e9-40d240cd5dfa", requested_at: 1794177652380, ended_at: Some(1794177652381), state: Partial, items: [RestoreItem { path: "new.txt", change: Created, target: Absent, before: Read { version: File { sha256: "a6328afc76e9db71da297ebff4b0d3e7a7eb3b01d917c05a6573fef121b6ecb6", size: 5 } }, outcome: Some(Restored) }, RestoreItem { path: "old.txt", change: Deleted, target: File { sha256: "a6328afc76e9db71da297ebff4b0d3e7a7eb3b01d917c05a6573fef121b6ecb6", size: 5 }, before: Read { version: Absent }, outcome: Some(OutsideAgentReach) }] }
+  left: Partial
+ right: Restored
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes stdout ----
+
+thread 'restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes' (1090474) panicked at apps/desktop/src-tauri/src/restore/tests/provenance.rs:256:5:
+assertion `left == right` failed: RestoreRecord { id: "01a1bd52-57d7-7241-9879-d841aa2a4381", batch_id: "01a1bd52-57b6-7704-8280-dd48e29be4a8", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1bd52-57d5-7654-9297-44a57b2746d4", requested_at: 1794177652695, ended_at: Some(1794177652696), state: Partial, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "333d36c15ed252b52c66eda5bf9c1ad3e730b6d6eef9401a336db63ccf7558e7", size: 3 } }, outcome: Some(Restored) }, RestoreItem { path: "b.txt", change: Modified, target: File { sha256: "e10a1287bfc72ab847878fa7737ea038aa327a3920d6c8c28b8e6484e013e913", size: 3 }, before: Read { version: File { sha256: "b681ba6a59881775ddeec0d57c23f0e4410e9d322ba0561851a7433981ad8b29", size: 14 } }, outcome: Some(OutsideAgentReach) }, RestoreItem { path: "x.txt", change: Created, target: Absent, before: Read { version: File { sha256: "0f58bbd1868cf6863a69b93278f44d14a97c3d09ab7c8fe77f2f2b1e989be93d", size: 21 } }, outcome: Some(OutsideAgentReach) }] }
+  left: Partial
+ right: Restored
+
+---- run_manager::tests::files::whole_batch_restore_preserves_an_unrelated_save_as_after_the_first_pi_capture stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1bd52-634c-7677-a8c9-d15218309eef", pid: 47322, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 47323 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] 执行监督器进程组 47333 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[durio] gateway 进程组 47322 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'run_manager::tests::files::whole_batch_restore_preserves_an_unrelated_save_as_after_the_first_pi_capture' (1090486) panicked at apps/desktop/src-tauri/src/run_manager/tests/files.rs:1360:5:
+assertion failed: matches!(restored, RestoreOutcome::Done { restore } if restore.state ==
+    RestoreState::Restored)
+
+
+failures:
+    restore::tests::provenance::a_rename_is_not_inferred_across_the_agent_writes
+    restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes
+    run_manager::tests::files::whole_batch_restore_preserves_an_unrelated_save_as_after_the_first_pi_capture
+
+test result: FAILED. 10 passed; 3 failed; 0 ignored; 0 measured; 977 filtered out; finished in 4.78s
+

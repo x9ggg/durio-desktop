@@ -164,6 +164,36 @@ async fn a_whole_root_batch_holds_instead_of_removing_what_the_file_tree_created
     held_with_conflict_on(&record, "made");
 }
 
+/// 文件树对目录的操作作用于整个子树：目录下的文件也是用户写入，不只是目录本身。
+#[tokio::test]
+async fn a_file_tree_operation_on_a_directory_covers_the_files_under_it() {
+    let fx = fx().await;
+    fx.r.write("docs/a.txt", "a\n");
+    fx.r.write("agent.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("agent.txt", "a2\n");
+    let docs = fx.r.ws.join("docs");
+    file_tree(
+        &fx,
+        FileOperation::Delete {
+            path: "docs".into(),
+            object: "synthetic".into(),
+        },
+        || fs::remove_dir_all(&docs).unwrap(),
+        FileOperationOutcome::Done {
+            path: "docs".into(),
+            absolute: docs.display().to_string(),
+            previous: None,
+        },
+    );
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    held_with_conflict_on(&record, "docs/a.txt");
+    assert!(!fx.exists("docs"), "{record:?}");
+}
+
 /// 交出记录只有 Pi 的精确写入：整批恢复撤销这些目标（连同 mkdir -p 建出的上级），用户的保存与外部程序的新文件
 /// 留在原处，审阅仍然列出它们并标明来源。
 #[tokio::test]
@@ -256,6 +286,12 @@ async fn a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_write
     assert_eq!(record.state, RestoreState::Restored, "{record:?}");
     assert_eq!(fx.bytes("b.txt").as_deref(), Some(&b"b by the user\n"[..]));
     assert!(fx.exists("x.txt"));
+    let b = &record.items[1];
+    assert_eq!(
+        (&b.target, &b.before),
+        (&file_version("b1\n"), &read("b by the user\n")),
+        "a kept change records the baseline it was not restored to and what was on disk"
+    );
     assert_eq!(
         fx.r.reviews()[0].restores,
         [record],
