@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/m/baseline/receipt.json",
+  "mutant": ".scratch/checks/m/m3-mode/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/diagnostics.rs"
+  ],
+  "failureContains": [
+    "a rewritten log stays private"
+  ]
+}

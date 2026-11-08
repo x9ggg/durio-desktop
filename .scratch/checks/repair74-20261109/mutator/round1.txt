@@ -1,0 +1,51 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/m74/.metrics/mutate/durio_desktop/diagnostics.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/m74/.metrics/mutate/durio_desktop/diagnostics/Logs.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/m74/.metrics/mutate/durio_desktop/diagnostics/RollingLog.edn
+SURVIVED  apps/desktop/src-tauri/src/diagnostics.rs:31 + -> -
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:179 0 -> 1
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:187 0 -> 1
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:188 + -> -
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:188 1 -> 0
+SURVIVED  apps/desktop/src-tauri/src/diagnostics.rs:209 > -> >=
+SURVIVED  apps/desktop/src-tauri/src/diagnostics.rs:216 0 -> 1
+SURVIVED  apps/desktop/src-tauri/src/diagnostics.rs:217 < -> <=
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:219 delete !
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:222 0 -> 1
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:224 true -> false
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:225 true -> false
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:230 delete !
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:233 false -> true
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:246 != -> ==
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:246 0 -> 1
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:248 true -> false
+SURVIVED  apps/desktop/src-tauri/src/diagnostics.rs:252 false -> true
+KILLED    apps/desktop/src-tauri/src/diagnostics.rs:257 true -> false
+Function           Namespace                               Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------------------------------
+append             durio_desktop::diagnostics::RollingLog       0         0          0      0    n/a
+archive            durio_desktop::diagnostics::RollingLog       0         0          0      2    n/a
+child_line         durio_desktop::diagnostics::RollingLog       0         0          0      0    n/a
+child_line         durio_desktop::diagnostics                   0         0          0      0    n/a
+ensure_directory   durio_desktop::diagnostics                   0         0          0      1    n/a
+ignore_missing     durio_desktop::diagnostics                   0         0          0      1    n/a
+install_panic_hook durio_desktop::diagnostics::RollingLog       0         0          0      1    n/a
+is_secret_field    durio_desktop::diagnostics                   0         0          0      0    n/a
+new                durio_desktop::diagnostics::Logs             0         0          0      0    n/a
+open               durio_desktop::diagnostics::RollingLog       0         0          0      2    n/a
+path               durio_desktop::diagnostics::RollingLog       0         0          0      0    n/a
+prepare            durio_desktop::diagnostics::RollingLog       0         0          0      0    n/a
+record_line        durio_desktop::diagnostics                   0         0          0      1    n/a
+redact_text        durio_desktop::diagnostics                   0         0          0      1    n/a
+regular_file       durio_desktop::diagnostics                   0         0          0      0    n/a
+retain_recent      durio_desktop::diagnostics::Logs             0         0          0      0    n/a
+sanitize           durio_desktop::diagnostics                   0         0          0      0    n/a
+sanitize_array     durio_desktop::diagnostics                   0         0          0      0    n/a
+write              durio_desktop::diagnostics::RollingLog       0         0          0      1    n/a
+maintain_retention durio_desktop::diagnostics                   0         1          0      1   0.0%
+prune_file         durio_desktop::diagnostics                   6         3          0      9  66.7%
+scan_lines         durio_desktop::diagnostics                   3         1          0      4  75.0%
+open_read          durio_desktop::diagnostics                   1         0          0      1 100.0%
+prune              durio_desktop::diagnostics::RollingLog       1         0          0      1 100.0%
+rotate             durio_desktop::diagnostics::RollingLog       3         0          0      3 100.0%
+-----------------------------------------------------------------------------------------------------
+Total                                                          14         5          0     29   73.7%

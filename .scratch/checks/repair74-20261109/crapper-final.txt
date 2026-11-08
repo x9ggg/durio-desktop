@@ -1,0 +1,12 @@
+Function                         Namespace                                CC    Cov%     CRAP
+prune_open                       durio_desktop::diagnostics                9 100.0%      9.0
+start_in_account                 durio_desktop::host::Host                 8  97.0%      8.0
+prune_file                       durio_desktop::diagnostics                6 100.0%      6.0
+stage_recent                     durio_desktop::diagnostics                6 100.0%      6.0
+scan_lines                       durio_desktop::diagnostics                5 100.0%      5.0
+prune                            durio_desktop::diagnostics::RollingLog    4  90.9%      4.0
+rotate                           durio_desktop::diagnostics::RollingLog    4 100.0%      4.0
+retain_recent                    durio_desktop::diagnostics::Logs          3  85.7%      3.0
+prepare                          durio_desktop::diagnostics::RollingLog    3 100.0%      3.0
+maintain_retention               durio_desktop::diagnostics                2  84.6%      2.0
+open_read                        durio_desktop::diagnostics                1 100.0%      1.0

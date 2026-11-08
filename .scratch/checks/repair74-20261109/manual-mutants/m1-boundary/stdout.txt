@@ -1,0 +1,24 @@
+
+running 5 tests
+test diagnostics::tests::pruning_neither_follows_a_special_archive_nor_replaces_a_log_it_cannot_stage ... ok
+test diagnostics::tests::pruning_rewrites_only_changed_files_privately_and_keeps_their_age_bound ... FAILED
+test host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host ... ok
+test host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs ... ok
+test host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation ... ok
+
+failures:
+
+---- diagnostics::tests::pruning_rewrites_only_changed_files_privately_and_keeps_their_age_bound stdout ----
+
+thread 'diagnostics::tests::pruning_rewrites_only_changed_files_privately_and_keeps_their_age_bound' (116720) panicked at apps/desktop/src-tauri/src/diagnostics.rs:407:9:
+assertion `left == right` failed
+  left: "undated\n"
+ right: "{\"at\":1793568552147,\"event\":\"boundary\"}\nundated\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    diagnostics::tests::pruning_rewrites_only_changed_files_privately_and_keeps_their_age_bound
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 974 filtered out; finished in 0.79s
+

@@ -233,6 +233,8 @@ impl Host {
         test_home: Option<PathBuf>,
         boot: &Boot,
     ) -> Result<Launched, String> {
+        // 就绪与受阻的启动都持有数据区，各自负责日志保留；未取得数据区的失败不会到这里。
+        crate::diagnostics::maintain_retention(&area);
         let opened = CoreStore::open(area.clone());
         let mut startup = StartupReport {
             data_area: area.root().display().to_string(),
@@ -335,7 +337,6 @@ impl Host {
             Ok(runs) => runs,
             Err(error) => return Err(fail_run_startup(&supervisors, gateway, error).await),
         };
-        crate::diagnostics::maintain_retention(&area);
         let writes = runs.writes();
         Ok(Launched::Ready(Box::new(Self {
             lifecycle,
@@ -701,7 +702,8 @@ mod tests {
     {
         let data = tempfile::tempdir().unwrap();
         let logs = data.path().join("logs");
-        let initial = ["gateway.log.1", "supervisor.log.1"].map(|name| expired_archive(&logs, name));
+        let initial =
+            ["gateway.log.1", "supervisor.log.1"].map(|name| expired_archive(&logs, name));
         {
             let conn = rusqlite::Connection::open(data.path().join("core.db")).unwrap();
             conn.pragma_update(None, "user_version", 99).unwrap();
@@ -741,7 +743,8 @@ mod tests {
         let initial_cleaned = initial.iter().all(|path| !path.exists());
         let later = ["host.log.2", "gateway.log.2", "supervisor.log.2"]
             .map(|name| expired_archive(&logs, name));
-        let periodic_cleaned = wait_for_log_retention(|| later.iter().all(|path| !path.exists())).await;
+        let periodic_cleaned =
+            wait_for_log_retention(|| later.iter().all(|path| !path.exists())).await;
         blocked.shutdown();
         assert_eq!(
             (initial_cleaned, periodic_cleaned),
@@ -965,7 +968,8 @@ mod tests {
         let now = crate::shared::now_millis();
         let host_log = &host.area.logs().host;
         let before = std::fs::read_to_string(host_log.path()).unwrap();
-        let retained = serde_json::json!({ "at": now - 4 * DAY_MS, "event": "retained host record" });
+        let retained =
+            serde_json::json!({ "at": now - 4 * DAY_MS, "event": "retained host record" });
         let old = serde_json::json!({ "at": now - 8 * DAY_MS, "event": "expired host record" });
         let newest = serde_json::json!({ "at": now, "event": "latest host record" });
         for record in [retained.clone(), old, newest.clone()] {
@@ -975,7 +979,8 @@ mod tests {
 
         let archive = logs.join("gateway.log.2");
         let old = serde_json::json!({ "ts": now - 8 * DAY_MS, "line": "expired child record" });
-        let retained = serde_json::json!({ "ts": now - 4 * DAY_MS, "line": "retained child record" });
+        let retained =
+            serde_json::json!({ "ts": now - 4 * DAY_MS, "line": "retained child record" });
         let expected_archive = format!("{retained}\nrecent undated archive row\n");
         std::fs::write(&archive, format!("{old}\n{expected_archive}")).unwrap();
 

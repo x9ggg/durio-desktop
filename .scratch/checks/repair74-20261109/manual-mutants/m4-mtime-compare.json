@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/m/baseline/receipt.json",
+  "mutant": ".scratch/checks/m/m4-mtime/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/diagnostics.rs"
+  ],
+  "failureContains": [
+    "undated rows keep the original write time"
+  ]
+}

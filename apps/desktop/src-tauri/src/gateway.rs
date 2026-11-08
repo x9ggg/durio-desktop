@@ -2142,7 +2142,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_child_log_rolls_at_ten_megabytes_and_prunes_archives_older_than_a_week() {
+    async fn a_child_log_rolls_at_ten_megabytes_and_keeps_at_most_ten_files() {
         const LOG_BYTES: u64 = 10 * 1024 * 1024;
         let fx = fixture();
         let active = fx.area.logs().gateway.path().to_path_buf();
@@ -2151,14 +2151,8 @@ mod tests {
             .unwrap()
             .set_len(LOG_BYTES)
             .unwrap();
-        let expired = active.with_extension("log.9");
-        std::fs::File::create(&expired)
-            .unwrap()
-            .set_times(
-                std::fs::FileTimes::new()
-                    .set_modified(std::time::SystemTime::now() - Duration::from_secs(8 * 86_400)),
-            )
-            .unwrap();
+        let oldest = active.with_extension("log.9");
+        std::fs::write(&oldest, b"oldest archive\n").unwrap();
 
         let mut child = tokio::process::Command::new("/bin/sh")
             .args(["-c", "echo most-recent-event"])
@@ -2190,8 +2184,8 @@ mod tests {
             LOG_BYTES
         );
         assert!(
-            !expired.exists(),
-            "old diagnostics are pruned even if fewer than ten files remain"
+            !oldest.exists(),
+            "rotation drops the tenth archive so one process keeps at most ten files"
         );
     }
 

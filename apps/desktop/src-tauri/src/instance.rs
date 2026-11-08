@@ -261,7 +261,10 @@ mod tests {
         assert_eq!(fs::read(marker_path).unwrap(), marker);
         assert_eq!(fs::read(store).unwrap(), b"owner's store");
         assert_eq!(fs::read(&archive).unwrap(), b"owner's expired archive");
-        assert_eq!(fs::metadata(archive).unwrap().modified().unwrap(), archive_modified);
+        assert_eq!(
+            fs::metadata(archive).unwrap().modified().unwrap(),
+            archive_modified
+        );
         listener.abort();
         let _ = listener.await;
     }
