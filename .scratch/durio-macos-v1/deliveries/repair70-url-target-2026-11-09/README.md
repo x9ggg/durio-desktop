@@ -33,6 +33,15 @@
 
 GREEN 范围是 `relay::`、`model_service::`、`model_settings::`、`run_manager::tests::model_policy::`。既有的用途、轮换、已登记收尾和真实 Pi 冻结用例均通过。`impl.patch` 是实现差异，`isolated.sh`／`isolated.log` 是独立 target 重跑脚本与输出。
 
+## 普通 hook
+
+`hook-2-local-target/` 使用本树 target 并设 `CARGO_INCREMENTAL=0`，在暂存 tree `086dd29e` 上运行 `pnpm check`，结果 PASS（exit 0），产生提交 `9c1996fa`。
+
+- Rust：1090 通过、0 失败、26 ignored，其中桌面 958／0／22。
+- Node：Desktop 419／0，Gateway 48／0，脚本夹具 136／0。
+
+`hook-1-shared-target/` 是第一次在共享 target 上的失败原件，按原样保留。
+
 ## 质量
 
 - **CRAP**（`quality/crapper-complexity.txt`，复杂度模式，未重建 llvm-cov）：`endpoint` CC2，`credential_purpose`／`request_target` CC1，新用例 CC4，`admit` CC1。按 0% 覆盖保守计算，上界分别为 6、2、20、2；新用例全程执行，实测应等于其 CC 4。`forward` CC 仍为 6，前次实测 CRAP 6.0。
