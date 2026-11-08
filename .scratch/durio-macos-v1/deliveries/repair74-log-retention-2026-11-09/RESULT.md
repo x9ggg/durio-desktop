@@ -20,6 +20,6 @@
 - Mutator（`mutator/round1.txt`，修复后、新单测前的克隆）：14 KILLED／5 SURVIVED。存活 `31 + -> -`（首个周期立即执行，入口已清理，等价）、`209 > -> >=`（纳秒相等边界，等价）、`216 0 -> 1`（1970+7 天前不可达的回退，等价）、`217 < -> <=`、`252 false -> true`。后两项以新增 `diagnostics::tests` 两个单测处理；手工变异 `manual-mutants/` 经 `check:evidence compare` 5/5 KILLED（边界、未变不重写、0600、保留 mtime、陈旧暂存）。
 - CRAP（定向 LLVM 覆盖，`crapper-final.txt`）：`prune_file` 拆分前 CC 16（`crapper-before-split.txt`），拆为 `prune_file` 6.0／`prune_open` 9.0／`stage_recent` 6.0，`scan_lines` 5.0，`maintain_retention` 2.0，`retain_recent` 3.0，`prune` 4.0。`Host::start_in_account` 本树实测 CC 8、覆盖 97.0%、CRAP 8.0：「继承 CC 12」来自 `c1d5e72d` 版，`4b4e0db9` 移出 `fail_run_startup` 后已是 8，本组未增分支。未变更的既有 `RollingLog::write` CC 11 未处理。拆分是结构调整，变异证据针对拆分前字节，拆分后由 `llvm-cov-2.log` 28 项通过及普通 hook 复验。
 - Dryer 0.8：无候选（`dryer.txt`）。
-- 普通 hook：见 ACTIONS 末条。
+- 普通 hook：第 4 次 PASS，产品提交 `43b1621dcfde40bba19cd43259d0a9098935b6ae`；Rust 1089／0／26 ignored，前端 419、Gateway 48、夹具 136。前三次失败（共享 target 产物污染、缺 Codex sidecar、dscl 瞬时错误）原样保留，见 ACTIONS。
 
 未做原生核验；74 仍需最终候选上的原生正常启动／无锁失败诊断与受影响复审。
