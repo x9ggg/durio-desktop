@@ -24,6 +24,17 @@ impl Fx {
         (token, saved)
     }
 
+    /// 按此刻保存的设置受理一个 Run，返回 token。
+    fn admit(&self, run_id: &str) -> String {
+        let current = self.store.lock().unwrap().model_settings().unwrap();
+        let model = crate::model_service::select(&self.relay.shared.deps.sources, Ok(current))
+            .service
+            .unwrap()
+            .unwrap();
+        self.run_record(run_id);
+        self.relay.open_run(run_id, model.upstream().clone())
+    }
+
     fn rotate_at(
         &self,
         seam: SendSeam,
@@ -540,4 +551,70 @@ async fn a_308_to_a_second_https_endpoint_keeps_the_business_body_at_the_configu
     assert_eq!(posts[0]["method"], "POST");
     assert!(posts[0]["body"].as_str().unwrap().contains(REDIRECT_INPUT));
     assert_redirect_record(&mut fx, reply, 308, target.tls_port).await;
+}
+
+/// 认证用途与实际请求目标由同一解析决定（票 70）：按真实 URL 解析器同一路由的两种写法之间照常轮换，
+/// 同源不同路由的旧 Run 拿不到新保存的凭证。
+#[tokio::test]
+async fn an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route() {
+    let fx = fx_upstream(FakeUpstream::https_base_url).await;
+    let origin = fx.base_url.strip_suffix("/v1").unwrap().to_owned();
+    let at = |path: &str| format!("{origin}{path}");
+    // (旧 Run 冻结的地址, 之后保存的地址, 两者是否同一路由)
+    let cases = [
+        (at(""), at("\\"), true),
+        (at("/v1"), at("/v1/"), true),
+        (at("/v1/."), at("/v1\\"), true),
+        (at("/v1/%2e"), at("/v1\\"), true),
+        (at("/v1/x/.."), at("/v1"), true),
+        (at("/v1//."), at("/v1/\\/"), true),
+        (at("/v1"), at("/v\t1"), true),
+        (
+            at("/v1"),
+            origin.replace("localhost", "LocalHost") + "/v1",
+            true,
+        ),
+        (at("/v1"), at("/v2"), false),
+        (at("/v1"), at("/V1"), false),
+        (at("/v1"), at("/%761"), false),
+        (at("/v1"), at("/v1/v1"), false),
+    ];
+
+    let rotated = format!("Bearer {SYNTHETIC_ROTATED_KEY}");
+    let (mut observed, mut expected) = (Vec::new(), Vec::new());
+    for (index, (old, saved, same_route)) in cases.into_iter().enumerate() {
+        let settings = |base_url: &str| ModelSettings {
+            base_url: base_url.into(),
+            ..fx.model_settings()
+        };
+        save(&fx.model, settings(&old), SYNTHETIC_UPSTREAM_KEY);
+        let old_run = format!("run-old-{index}");
+        let old_token = fx.admit(&old_run);
+        save(&fx.model, settings(&saved), SYNTHETIC_ROTATED_KEY);
+        let new_run = format!("run-new-{index}");
+        let new_token = fx.admit(&new_run);
+
+        // 假上游按 URL 解析 `//responses` 时没有路由，只看它实际收到的请求。
+        fx.ask(&new_run, &new_token, "the saved address").await;
+        let new_post = fx.upstream.captured().await.pop().unwrap();
+        assert_eq!(new_post["headers"]["authorization"], rotated, "{saved:?}");
+        let before = fx.upstream.captured().await.len();
+        let (status, _) = fx.ask(&old_run, &old_token, "the frozen address").await;
+        let old_post = fx.upstream.captured().await.get(before).map(|post| {
+            let route = post["url"].as_str().unwrap().to_owned();
+            (post["headers"]["authorization"] == rotated, route)
+        });
+
+        let case = format!("{old:?} after {saved:?} was saved");
+        let saved_route = new_post["url"].as_str().unwrap().to_owned();
+        observed.push((case.clone(), status, old_post));
+        expected.push(match same_route {
+            true => (case, 200, Some((true, saved_route))),
+            false => (case, 503, None),
+        });
+    }
+    assert_eq!(
+        observed, expected,
+        "(case, old Run status, (old Run received the saved credential, its actual route))"
+    );
 }

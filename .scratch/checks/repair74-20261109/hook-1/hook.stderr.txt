@@ -1,0 +1,6 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+packages/protocol/src/index.ts 与 crates/protocol 不一致，请运行 `pnpm protocol:gen`
+[ELIFECYCLE] Command failed with exit code 1.
+[ELIFECYCLE] Command failed with exit code 1.
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/repair74-log-retention-2026-11-09/ACTIONS.md",".scratch/durio-macos-v1/deliveries/repair74-log-retention-2026-11-09/RESULT.md"]},"checks":"pnpm check","exitCode":1}

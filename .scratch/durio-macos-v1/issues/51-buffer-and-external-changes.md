@@ -10,7 +10,7 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加另存为目标及首次写前基线复审修复，保留既有交付历史）
+Sync: pending（追加另存为目标及首次写前基线复审修复、发布／捕获协调整合，保留既有交付历史）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
 Updated: 2026-11-08（另存为目标与首次写前基线修复已本地整合，open 待复审）
 
@@ -184,3 +184,5 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 另存为与原位重建会为实际目标取得写入交接。真实 Pi 占用目标时返回可重试的 Busy，保留源标签和草稿，独立目标仍可保存。定向证据覆盖实际 Node 编辑器入口和大小写别名。Tauri 回调与反向竞争中已打开异名分支未被本次覆盖命中。
 
 产品 `453b7826271bbdd2a3210067ffb587c0bc2ee907` 与来源档案 `639afe5b` 已本地整合。沿用来源业务 RED、最终 4 项 GREEN 和普通产品 hook。当前保持 open，待受影响独立复审及适用的 51／63 最终原生长 IPC 核验。[整合报告](../integrations/51-53-61-save-as-target-2026-11-08/README.md)
+
+2026-11-09：发布／捕获协调产品 `beab473c` 及归档 `13811a94` 已随 69 产品 `5bdf4c00` 快进进入 INT。非 `.scratch/` 字节和执行位与 `5bdf4c00` 一致，归档 59 项哈希复核匹配。该修复只证明半写内容不再进入扫描；扫描之后的用户新保存仍可能被归为 Agent 修改，这一残余 P1 待 53／62 实现者修复。本票保持 open。[整合记录](../integrations/69-53-admission-2026-11-09/README.md)

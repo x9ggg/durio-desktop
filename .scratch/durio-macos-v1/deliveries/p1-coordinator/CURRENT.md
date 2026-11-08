@@ -50,3 +50,18 @@ root RED审计 `/private/tmp/durio-review-fixed-20261107/root-57-red-audit.json`
 ## 2026-11-08：69／70 凭证用途修复整合
 
 合并保留 `c1d5e72d` 的全部产品字节及 M1–40。五项业务 RED、普通 hook Rust 1081／0／26 ignored（桌面 949／0／22 ignored）、Desktop／Gateway／脚本 418／48／135 和同轮 LLVM／V8 已归档。修复的行为函数 CRAP 最高 8.0，`Host::start_in_account` 继承 CC 12，同轮 CRAP 12.0，交 74 的相关 Host 工作处理。合并只走文档 hook。两票保持 open，待独立双轴复审。[整合记录](../../integrations/69-70-credential-purpose-2026-11-08/README.md)
+
+## 2026-11-09：本轮接续开始，69／53 已整合
+
+- 本轮接续从 INT `fa714c1b` 开始，入口为 [2026-11-08 交接](/Users/nineofour/Documents/Durio-handoffs/2026-11-08/HANDOFF.md) 和 [共同简报](/Users/nineofour/Documents/Durio-handoffs/2026-11-09/BRIEF.md)。fresh merger 已把 `5bdf4c0001d31f3f7a8f9cf9ab1016b8cac7545b` 快进合入 INT。53 产品 `beab473c`、归档 `13811a94` 和 69 产品随之进入，没有另行 cherry-pick。非 `.scratch/` 共 381 个路径，字节和执行位与 `5bdf4c00` 一致。53 的 `archive.sha256` 59 项复核全部匹配。69 最终检查原件经多处搜索都没有可恢复副本，这一缺口如实保留，不补写原件。51、53、61、69 保持 open。[整合记录](../../integrations/69-53-admission-2026-11-09/README.md)
+- 子 agent 模型要求改为 Claude Opus 5.5，effort medium。用户于 2026-11-09 指定 opus 5.5 mid，覆盖此前的 gpt-6.1-sol max 及总提示要求的最高 effort。
+- 全局重型锁：Rust 构建／测试、full hook、native、大型 staging 和密集 mutator 一律经 `lockf /Users/nineofour/Documents/Durio-handoffs/2026-11-09/heavy.lock <command...>` 串行；触发产品 hook 的 `git commit` 也包在锁内。
+- 当前派发：53／62 实现者在 `durio-p1-repair53-batch-user-provenance`，74 实现者在 `durio-p1-repair74-log-retention-scope`，70 待派。
+
+## 2026-11-09：74 日志保留修复已整合
+
+fresh merger 在 74 树把 INT `e52036b9` 正常合入 74 分支，得到合并提交 `1976336d1df96293c67fe8826318aea9bf981b4d`（tree `6e3309ecb21a30444e65b1961fef8fccbf14888d`），无冲突，INT 随后 `--ff-only` 快进。独立 target 上 `pnpm check` 证据与合并提交普通 hook 均 PASS：Rust 1091／0／26 ignored，前端／Gateway／夹具 419／48／136。非 `.scratch/` 381 个路径的字节与执行位与合并提交一致。既有 `RollingLog::write` 同次覆盖 CRAP 11.0，列为待处理项，未改代码。74 保持 open，待受影响独立复审与原生核验。[整合记录](../../integrations/74-log-retention-2026-11-09/README.md)
+
+## 2026-11-09：70 认证用途与请求目标修复已整合
+
+fresh merger 在 70 树把 INT `6a25861b` 正常合入 70 分支，得到合并提交 `e5a62ee07988b5f350ca7386ab70a3e34f8070cd`（tree `32c12a50e927aceb83d31cbc70a121072825d510`）。两侧产品文件不相交，没有冲突，INT 随后 `--ff-only` 快进。在独立 target 上，`pnpm check` 证据与合并提交的普通 hook 均 PASS：Rust 1092／0／26 ignored，前端／Gateway／夹具 419／48／136。非 `.scratch/` 381 个路径的字节与执行位与合并提交一致，70 的三个文件等于 `9c1996fa`。同一锁窗口内实测 CRAP：`endpoint` 2.0，`credential_purpose`／`request_target` 1.0，`forward` 6.0。协调者两项决定已记入整合记录：v1 记录不升 v2（用户可推翻）；query／fragment 超出本票。70 保持 open，待受影响独立复审。[整合记录](../../integrations/70-url-target-2026-11-09/README.md)

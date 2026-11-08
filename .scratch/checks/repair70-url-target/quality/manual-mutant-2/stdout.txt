@@ -1,0 +1,20 @@
+
+running 1 test
+test relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route ... FAILED
+
+failures:
+
+---- relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route stdout ----
+
+thread 'relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route' (247097) panicked at apps/desktop/src-tauri/src/relay/tests/send_boundary.rs:616:5:
+assertion `left == right` failed: (case, old Run status, (old Run received the saved credential, its actual route))
+  left: [("\"https://localhost:51259\" after \"https://localhost:51259\\\\\" was saved", 404, Some((true, "//responses"))), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/v1/\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1/.\" after \"https://localhost:51259/v1\\\\\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1/%2e\" after \"https://localhost:51259/v1\\\\\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1/x/..\" after \"https://localhost:51259/v1\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1//.\" after \"https://localhost:51259/v1/\\\\/\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/v\\t1\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1\" after \"https://LocalHost:51259/v1\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/v2\" was saved", 503, None), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/V1\" was saved", 503, None), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/%761\" was saved", 503, None), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/v1/v1\" was saved", 503, None)]
+ right: [("\"https://localhost:51259\" after \"https://localhost:51259\\\\\" was saved", 200, Some((true, "//responses"))), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/v1/\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1/.\" after \"https://localhost:51259/v1\\\\\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1/%2e\" after \"https://localhost:51259/v1\\\\\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1/x/..\" after \"https://localhost:51259/v1\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1//.\" after \"https://localhost:51259/v1/\\\\/\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/v\\t1\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1\" after \"https://LocalHost:51259/v1\" was saved", 200, Some((true, "/v1/responses"))), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/v2\" was saved", 503, None), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/V1\" was saved", 503, None), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/%761\" was saved", 503, None), ("\"https://localhost:51259/v1\" after \"https://localhost:51259/v1/v1\" was saved", 503, None)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 979 filtered out; finished in 0.61s
+

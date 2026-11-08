@@ -46,7 +46,7 @@ use tokio::task::{JoinError, JoinHandle};
 use crate::blob_store::{BlobRef, BlobStore};
 use crate::model_service::{
     CREDENTIAL_PURPOSE_CHANGED, CredentialRef, ModelSources, ObservedCredential,
-    PreparedCredential, Upstream, same_credential_purpose,
+    PreparedCredential, Upstream, request_target, same_credential_purpose,
 };
 use crate::redact::{REDACTED, Redactor};
 use crate::shared::{constant_time_eq, now_millis, unpoisoned};
@@ -847,7 +847,7 @@ impl Shared {
         base_url: &str,
         outgoing: &Outgoing,
     ) -> (Response<Body>, bool) {
-        let url = format!("{}{}", base_url.trim_end_matches('/'), outgoing.path);
+        let url = request_target(base_url, &outgoing.path).expect("发送判定已按认证用途解析地址");
         let mut request = self
             .client
             .post(url)

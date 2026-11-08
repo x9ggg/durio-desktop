@@ -2,9 +2,8 @@
 
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
-use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 use durio_protocol::app::StartupProgress;
@@ -12,7 +11,7 @@ use serde_json::{Value, json};
 
 use super::{
     Logs, MAX_ARCHIVES, MAX_LOG_BYTES, RollingLog, child_line, ensure_directory, ignore_missing,
-    regular_file, sanitize,
+    open_read, regular_file, sanitize,
 };
 use crate::redact::Redactor;
 use crate::shared::{now_millis, unpoisoned};
@@ -129,11 +128,7 @@ impl RollingLog {
 
     fn snapshot_file(&self, index: usize) -> io::Result<Option<(File, u64)>> {
         let path = self.archive(index);
-        let opened = OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-            .open(path);
-        let Some(file) = ignore_missing(opened)? else {
+        let Some(file) = ignore_missing(open_read(&path))? else {
             return Ok(None);
         };
         let file = regular_file(file)?;
@@ -252,7 +247,7 @@ impl Recent {
     }
 }
 
-fn timed_record(line: &[u8]) -> Option<(i64, Value)> {
+pub(super) fn timed_record(line: &[u8]) -> Option<(i64, Value)> {
     let record: Value = serde_json::from_slice(line).ok()?;
     let at = record.get("at").or_else(|| record.get("ts"))?.as_i64()?;
     Some((at, record))

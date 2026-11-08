@@ -1,0 +1,11 @@
+Scan: 10 mutation sites in apps/desktop/src-tauri/src/model_service.rs
+  apps/desktop/src-tauri/src/model_service.rs:55 == -> !=  [defn-/same_credential_purpose]
+  apps/desktop/src-tauri/src/model_service.rs:170 delete !  [defn-/environment_credential]
+  apps/desktop/src-tauri/src/model_service.rs:198 false -> true  [defn-/write]
+  apps/desktop/src-tauri/src/model_service.rs:224 || -> &&  [defn-/decode]
+  apps/desktop/src-tauri/src/model_service.rs:224 || -> &&  [defn-/decode]
+  apps/desktop/src-tauri/src/model_service.rs:250 == -> !=  [defn-/record]
+  apps/desktop/src-tauri/src/model_service.rs:280 != -> ==  [defn-/check_purpose]
+  apps/desktop/src-tauri/src/model_service.rs:309 && -> ||  [defn-/with_current]
+  apps/desktop/src-tauri/src/model_service.rs:375 == -> !=  [defn-/from_saved]
+  apps/desktop/src-tauri/src/model_service.rs:571 delete !  [defn/from_env]

@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "instance::tests::a_rejected_forward_leaves_the_lock_owner_and_its_files_unchanged",
+    "--test-threads",
+    "4",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "packages/gateway/src",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "instance::tests::a_rejected_forward_leaves_the_lock_owner_and_its_files_unchanged"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64 27.x; shared CARGO_TARGET_DIR mutator-target, CARGO_BUILD_JOBS=2; pinned Node sidecar cloned from INT and verified; dev supervisor helper not built next to test exe; synthetic data areas and fake credentials"
+}

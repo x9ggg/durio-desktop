@@ -1,0 +1,41 @@
+
+running 3 tests
+test host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs ... FAILED
+test host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host ... FAILED
+test host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation ... FAILED
+
+failures:
+
+---- host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1bd05-7175-770e-9bab-f91df327c3bb", pid: 16182, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 16182 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs' (87870) panicked at apps/desktop/src-tauri/src/host.rs:942:9:
+a short degraded startup must expire supervisor archives before publishing Ready
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host stdout ----
+
+thread 'host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host' (87868) panicked at apps/desktop/src-tauri/src/host.rs:748:9:
+assertion `left == right` failed: a schema-blocked owner must expire child archives at startup and all archives while the window stays open
+  left: (false, false)
+ right: (true, true)
+
+---- host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation stdout ----
+[durio] 隔离自检：Failed { detail: "无法启动执行监督器 /Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target/debug/deps/durio-supervisor：No such file or directory (os error 2)" }
+[durio] gateway status: Connected { gateway_instance_id: "01a1bd05-7160-7539-a791-0d4cd682fa1f", pid: 16181, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 16181 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation' (87869) panicked at apps/desktop/src-tauri/src/host.rs:993:9:
+the periodic sweep must expire old records from still-active logs and mixed archives, retaining recent and undated rows
+
+
+failures:
+    host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host
+    host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation
+    host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 974 filtered out; finished in 3.11s
+

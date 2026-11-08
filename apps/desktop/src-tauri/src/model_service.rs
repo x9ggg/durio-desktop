@@ -31,11 +31,23 @@ const CREDENTIAL_RECORD: &str = "durio-model-credential-v1\n";
 pub(crate) const CREDENTIAL_PURPOSE_CHANGED: &str =
     "凭证的认证用途与所选模型服务不一致；请保存适用的凭证";
 
-/// 认证用途包含协议、认证方式和地址（含路径）。对齐中继拼接请求前去掉末尾斜杠的规则。
+/// 上游端点：按真实 URL 解析器解析一次，路径末尾的斜杠不计。认证用途与实际请求目标都只由它得出，
+/// 用途相同的地址必定发往同一目标。
+fn endpoint(base_url: &str) -> Option<reqwest::Url> {
+    let mut url = reqwest::Url::parse(base_url).ok()?;
+    let path = url.path().trim_end_matches('/').to_owned();
+    url.set_path(&path);
+    Some(url)
+}
+
+/// 认证用途包含协议、认证方式和端点（含路径）。
 pub(crate) fn credential_purpose(base_url: &str) -> Option<String> {
-    reqwest::Url::parse(base_url.trim_end_matches('/'))
-        .ok()
-        .map(|url| format!("{PROTOCOL} bearer {url}"))
+    endpoint(base_url).map(|url| format!("{PROTOCOL} bearer {url}"))
+}
+
+/// 冻结地址上一次请求的实际目标；`path` 为 Provider 请求 `/v1` 之后的路径与查询串。
+pub(crate) fn request_target(base_url: &str, path: &str) -> Option<String> {
+    endpoint(base_url).map(|url| format!("{}{path}", url.as_str().trim_end_matches('/')))
 }
 
 pub(crate) fn same_credential_purpose(first: &str, second: &str) -> bool {
@@ -187,7 +199,9 @@ impl NamedCredential<'_> {
         let value = format!("{CREDENTIAL_RECORD}{purpose}\n{secret}");
         self.sources
             .credentials
-            .write(&self.sources.keychain_service, self.name, &value)
+            .write(&self.sources.keychain_service, self.name, &value)?;
+        self.sources.secrets.learn(secret);
+        Ok(())
     }
 }
 

@@ -11,7 +11,7 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74；缓冲门控记录失败修复候选 01b4ce0d
-Sync: pending（追加另存为目标及首次写前基线复审修复，保留既有交付历史）
+Sync: pending（追加另存为目标及首次写前基线复审修复、发布／捕获协调整合，保留既有交付历史）
 Updated: 2026-11-08（另存为目标与首次写前基线修复已本地整合，open 待复审）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -193,3 +193,5 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 真实 Pi 同目标交接持有至首次基线采集、封存和实际写入。缺失目标通过现有 Bash noclobber 保护另存的普通占位。源证据另记符号链接、悬空链接的拒绝与 FIFO 的可写行为。
 
 产品 `453b7826271bbdd2a3210067ffb587c0bc2ee907` 与来源档案 `639afe5b` 已本地整合。沿用来源业务 RED、最终 4 项 GREEN 和普通产品 hook。当前保持 open，待受影响独立复审及适用的 51／63 最终原生长 IPC 核验。[整合报告](../integrations/51-53-61-save-as-target-2026-11-08/README.md)
+
+2026-11-09：发布／捕获协调产品 `beab473c` 及归档 `13811a94` 已随 69 产品 `5bdf4c00` 快进进入 INT。非 `.scratch/` 字节和执行位与 `5bdf4c00` 一致，归档 59 项哈希复核匹配。该修复只证明半写内容不再进入扫描；扫描之后的用户新保存仍可能被归为 Agent 修改，这一残余 P1 待 53／62 实现者修复。本票保持 open。[整合记录](../integrations/69-53-admission-2026-11-09/README.md)

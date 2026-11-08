@@ -1,0 +1,15 @@
+
+running 10 tests
+test diagnostics::export::tests::a_blocked_export_refuses_the_data_directory_even_through_an_alias ... ok
+test diagnostics::export::tests::a_nonregular_log_is_rejected_before_the_destination_exists ... ok
+test diagnostics::export::tests::the_failure_before_data_lock_exports_only_its_own_metadata ... ok
+test diagnostics::export::tests::the_export_redacts_legacy_records_and_includes_only_three_days ... ok
+test gateway::tests::a_child_log_rolls_at_ten_megabytes_and_keeps_at_most_ten_files ... ok
+test host::tests::a_blocked_launch_registers_its_startup_report_and_keeps_the_data_area_without_a_host ... ok
+test instance::tests::a_rejected_forward_leaves_the_lock_owner_and_its_files_unchanged ... ok
+test host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs ... ok
+test host::tests::a_running_host_expires_old_log_archives_without_waiting_for_rotation ... ok
+test diagnostics::export::tests::the_export_size_includes_metadata_and_keeps_the_newest_complete_records ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 967 filtered out; finished in 2.32s
+

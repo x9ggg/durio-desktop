@@ -1,6 +1,10 @@
 //! 宿主持久化边界的脱敏（票 19 Q14）：已知秘密的值在写入核心库、Blob 库、日志与交给 UI 之前替换。
 //! 结构化字段（如 Authorization 头）由调用方按字段规则处理，这里只做按值替换。
 
+use std::sync::{Arc, Mutex};
+
+use crate::shared::unpoisoned;
+
 pub const REDACTED: &str = "[REDACTED]";
 
 /// 宿主已知的秘密值集合（上游凭证、中继 token 等）。
@@ -33,7 +37,7 @@ impl Redactor {
         String::from_utf8(self.redact_bytes(text.as_bytes())).expect("替换不切断 UTF-8 字符")
     }
 
-    pub(crate) fn contains_secret(&self, text: &str) -> bool {
+    fn contains_secret(&self, text: &str) -> bool {
         self.secrets.iter().any(|secret| text.contains(secret))
     }
 
@@ -77,27 +81,67 @@ impl Redactor {
     }
 }
 
-/// 宿主运行期间得知的上游凭证（票 70）：凭证在每次发送前重读，轮换后读到的新值随即加入。只增不减——轮换前的
-/// 旧值仍可能出现在迟到的内容里。宿主各处共用同一份。
-#[derive(Debug, Clone, Default)]
-pub struct KnownSecrets(std::sync::Arc<std::sync::Mutex<Redactor>>);
+/// 宿主共用的凭证集合。实际读取或写入的值保留到进程结束，因为旧值仍可能出现在迟到的内容里。
+/// 在途设置输入只参与普通字段核对。
+#[derive(Clone, Default)]
+pub struct KnownSecrets(Arc<Mutex<SettingsSecrets>>);
 
 impl KnownSecrets {
     pub fn learn(&self, secret: &str) {
-        let mut known = crate::shared::unpoisoned(&self.0);
-        if !known.secrets.iter().any(|s| s == secret) {
-            *known = known.with(secret);
+        let confirmed = &mut unpoisoned(&self.0).confirmed;
+        if !confirmed.secrets.iter().any(|s| s == secret) {
+            *confirmed = confirmed.with(secret);
         }
     }
 
-    /// 此刻已知全部凭证的脱敏器。
+    /// 此刻已确认凭证的脱敏器。
     pub fn redactor(&self) -> Redactor {
-        self.with_redactor(Clone::clone)
+        unpoisoned(&self.0).confirmed.clone()
+    }
+
+    pub(crate) fn track_settings_input(&self, secret: &str) -> PendingSettingSecret<'_> {
+        let secret: Arc<str> = Arc::from(secret);
+        unpoisoned(&self.0).pending.push(secret.clone());
+        PendingSettingSecret {
+            known: self,
+            secret,
+        }
     }
 
     /// 保持已知值核对与设置的最终提交有序。调用方不得在闭包内读取或写入钥匙串。
-    pub(crate) fn with_redactor<T>(&self, use_redactor: impl FnOnce(&Redactor) -> T) -> T {
-        use_redactor(&crate::shared::unpoisoned(&self.0))
+    pub(crate) fn with_settings_secrets<T>(&self, check: impl FnOnce(&SettingsSecrets) -> T) -> T {
+        check(&unpoisoned(&self.0))
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct SettingsSecrets {
+    confirmed: Redactor,
+    pending: Vec<Arc<str>>,
+}
+
+impl SettingsSecrets {
+    pub(crate) fn contains_secret(&self, text: &str) -> bool {
+        self.confirmed.contains_secret(text)
+            || self
+                .pending
+                .iter()
+                .any(|secret| text.contains(secret.as_ref()))
+    }
+}
+
+#[must_use]
+pub(crate) struct PendingSettingSecret<'a> {
+    known: &'a KnownSecrets,
+    secret: Arc<str>,
+}
+
+impl Drop for PendingSettingSecret<'_> {
+    fn drop(&mut self) {
+        // 同值输入也各自占一项。只结束这一次登记。
+        unpoisoned(&self.known.0)
+            .pending
+            .retain(|secret| !Arc::ptr_eq(secret, &self.secret));
     }
 }
 

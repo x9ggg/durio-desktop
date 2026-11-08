@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/m/baseline/receipt.json",
+  "mutant": ".scratch/checks/m/m5-stale-staging/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/diagnostics.rs"
+  ],
+  "failureContains": [
+    "File exists"
+  ]
+}

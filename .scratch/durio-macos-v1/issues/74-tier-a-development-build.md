@@ -109,3 +109,7 @@ Standards 9–10 已在独立分支修复，产品提交 `16a6f9f7b8960ff6e5da0f
 产品 `4b4e0db9665178d3529c825ed0016d114ee3eaf7` 随 62 的组合产品 `af5b1966` 整合。监督器控制入口建立失败时，工作台与诊断仍注册，已有 Run 可查询、用户文件可保存，隔离门控拒绝新 Run 和 Terminal。Stage 校验核对实际 bundle source 映射；就绪宿主每小时清理 mtime 超过七天的诊断日志。
 
 Stage 1 RED → 1 GREEN，Host 2 RED → 3 GREEN，含实际 Supervisor 自检正控。原首轮 Clippy、早期 Stage 输入变化和日志保留 RED 的 helper 缺失诊断留档。来源普通 hook Rust 1083 通过、26 ignored，Desktop／Gateway／脚本 418／48／136 通过。同次 `Host::start_in_account` CC 8、CRAP 8.0。四个 Tauri 回调的 unit 覆盖缺口仍需同一次最终原生 LLVM 采集；待受影响 Spec／Standards 独立复审和原生核验。[整合报告](../integrations/62-74-final-repairs-2026-11-08/README.md) · [交付原件](../deliveries/74-tier-a-development-build/final-repairs-20261108/RESULT.md)
+
+## 日志按记录时间保留修复整合（2026-11-09，保持 open）
+
+产品 `43b1621dcfde40bba19cd43259d0a9098935b6ae` 经合并提交 `1976336d1df96293c67fe8826318aea9bf981b4d` 与 69 修复后的 INT 合并并快进整合，无冲突。Host 入口（Ready 与持锁 Blocked）先清理一次再每小时周期清理，按每行记录时间保留七天，无锁失败不触碰旧持有者归档。合并结果普通 hook 与独立 `pnpm check` 证据均 PASS：Rust 1091／0／26 ignored，前端／Gateway／夹具 419／48／136。既有 `RollingLog::write` 同次覆盖 CC 11、CRAP 11.0，待处理。仍待受影响 Spec／Standards 独立复审及最终候选原生核验（正常启动、无锁失败诊断）。[整合记录](../integrations/74-log-retention-2026-11-09/README.md) · [交付原件](../deliveries/repair74-log-retention-2026-11-09/RESULT.md)

@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "--bin", "durio-desktop", "--", "--color", "never", "--test-threads=4", "--exact", "relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route"],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": ["apps/desktop/src-tauri/src", "apps/desktop/src-tauri/Cargo.toml", "crates", "Cargo.toml", "Cargo.lock", "scripts/fake-upstream"],
+  "expectedTests": ["relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route"],
+  "timeoutMs": 1200000,
+  "environment": "macOS; CARGO_TARGET_DIR shared mutator-target, CARGO_BUILD_JOBS=2; synthetic HTTPS fake upstream with test-only CA, in-memory CredentialStore, isolated SQLite; no real Keychain/provider"
+}

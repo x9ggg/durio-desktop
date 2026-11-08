@@ -1,0 +1,4 @@
+INVALID: failed before the invariant was evaluated. The synthetic upstream parses req.url with
+new URL(req.url, base), so "//responses" becomes a protocol-relative host and returns 404; the test's
+precondition (new Run status 200) panicked. The request was nevertheless delivered with the new Bearer to
+"//responses" (see message). Test changed to require only that the new Run's request was captured.

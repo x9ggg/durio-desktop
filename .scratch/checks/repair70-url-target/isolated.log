@@ -1,0 +1,7 @@
+{"verdict":"TEST_FAILED","out":"/Users/nineofour/.codex/worktrees/durio-p1-repair70-url-target/Durio-desktop/.scratch/checks/repair70-url-target/07-red-isolated"}
+{"verdict":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-repair70-url-target/Durio-desktop/.scratch/checks/repair70-url-target/08-green-isolated"}
+{"verdict":"TEST_FAILED","out":"/Users/nineofour/.codex/worktrees/durio-p1-repair70-url-target/Durio-desktop/.scratch/checks/repair70-url-target/quality/manual-mutant-1-isolated"}
+{"verdict":"TEST_FAILED","out":"/Users/nineofour/.codex/worktrees/durio-p1-repair70-url-target/Durio-desktop/.scratch/checks/repair70-url-target/quality/manual-mutant-2-isolated"}
+worktree-matches-index
+/dev/disk3s3s1   460Gi    13Gi   4.6Gi    74%    490k   48M    1%   /
+ALLDONE

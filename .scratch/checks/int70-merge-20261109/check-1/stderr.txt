@@ -1,0 +1,103 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+$ node scripts/agent-checks/documents.mjs
+$ pnpm -r typecheck && tsc -p scripts/tier-a
+$ cargo clippy --workspace --all-targets -- -D warnings
+   Compiling objc2-exception-helper v0.1.1
+   Compiling libsqlite3-sys v0.35.0
+   Compiling objc2 v0.6.5
+    Checking objc2-core-foundation v0.3.2
+    Checking block2 v0.6.2
+    Checking objc2-foundation v0.3.2
+    Checking dispatch2 v0.3.1
+   Compiling ring v0.17.14
+    Checking objc2-quartz-core v0.3.2
+    Checking objc2-app-kit v0.3.2
+    Checking objc2-core-services v0.3.2
+    Checking rusqlite v0.37.0
+    Checking notify v8.2.1
+    Checking rcgen v0.14.10
+    Checking objc2-web-kit v0.3.2
+    Checking tao v0.37.2
+    Checking wry v0.57.1
+    Checking tauri-runtime v2.12.2
+    Checking window-vibrancy v0.8.1
+    Checking tauri-runtime-wry v2.12.3
+    Checking muda v0.20.0
+    Checking rfd v0.17.2
+    Checking tauri v2.12.5
+    Checking durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-repair70-url-target/Durio-desktop/apps/desktop/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.07s
+$ pnpm -r test && pnpm test:fixtures && cargo test --workspace
+$ apps/desktop/sidecars/node/bin/node --test scripts/
+   Compiling objc2-exception-helper v0.1.1
+   Compiling ring v0.17.14
+   Compiling objc2 v0.6.5
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling dispatch2 v0.3.1
+   Compiling objc2-foundation v0.3.2
+   Compiling objc2-core-services v0.3.2
+   Compiling libsqlite3-sys v0.35.0
+   Compiling rusqlite v0.37.0
+   Compiling notify v8.2.1
+   Compiling rcgen v0.14.10
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling objc2-web-kit v0.3.2
+   Compiling tauri-runtime v2.12.2
+   Compiling wry v0.57.1
+   Compiling tao v0.37.2
+   Compiling tauri-runtime-wry v2.12.3
+   Compiling window-vibrancy v0.8.1
+   Compiling muda v0.20.0
+   Compiling rfd v0.17.2
+   Compiling tauri v2.12.5
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-repair70-url-target/Durio-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.70s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-b959a74dbc7cfee6)
+kill: 42292: No such process
+kill: 42392: No such process
+kill: 42419: No such process
+kill: 42458: No such process
+kill: 42495: No such process
+kill: 42466: No such process
+kill: 43573: No such process
+     Running unittests src/lib.rs (target/debug/deps/durio_platform-029c99aff9355ea0)
+     Running tests/account.rs (target/debug/deps/account-67715dbb7489db15)
+     Running tests/file_operations.rs (target/debug/deps/file_operations-bce2d7ba5e838b69)
+     Running tests/keychain.rs (target/debug/deps/keychain-f04e7ef5a9784c58)
+     Running tests/listening.rs (target/debug/deps/listening-e44560174f871194)
+     Running tests/open_externally.rs (target/debug/deps/open_externally-ff50a30bd8aead4e)
+     Running tests/process_group.rs (target/debug/deps/process_group-f4998894cd0e3d5a)
+     Running tests/session.rs (target/debug/deps/session-d23731ca2f650702)
+     Running tests/session_control.rs (target/debug/deps/session_control-16c7a0c3276ac8f0)
+     Running tests/session_members.rs (target/debug/deps/session_members-dfe9bc523c58dc53)
+     Running tests/signal_process.rs (target/debug/deps/signal_process-3478eb24ab039e41)
+     Running tests/terminal.rs (target/debug/deps/terminal-7b6c1eab0aa24235)
+     Running tests/workspace_roots.rs (target/debug/deps/workspace_roots-ae4ee13d4d581e66)
+     Running unittests src/lib.rs (target/debug/deps/durio_protocol-d532fa740922ca73)
+     Running unittests src/bin/gen-ts.rs (target/debug/deps/gen_ts-535323bd44f07aee)
+     Running tests/gen_ts.rs (target/debug/deps/gen_ts-bc0ff49f04033753)
+     Running unittests src/lib.rs (target/debug/deps/durio_supervisor-285ca82f5064678d)
+     Running unittests src/main.rs (target/debug/deps/durio_supervisor-6f7ce75ea6db846d)
+     Running tests/supervisor.rs (target/debug/deps/supervisor-ba33248e8406d49e)
+[supervisor] Run run-1：宿主拒绝握手：token mismatch
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+[supervisor] Run run-1 控制通道结束（宿主已关闭控制通道），已终止仍在运行的命令
+   Doc-tests durio_platform
+   Doc-tests durio_protocol
+   Doc-tests durio_supervisor
