@@ -69,6 +69,22 @@ test('rejecting asks the host to restore with the whole batch held on any confli
   assert.equal(restoreAll(batch({ files: [] })), undefined);
 });
 
+test('changes outside the Agent writes cannot be rejected and a mixed source is a conflict', () => {
+  const outside = batch();
+  outside.files[0]!.sources = ['includesYourEdits', 'outsideAgentReach'];
+  assert.equal(restoreFile(outside, 'a.txt'), undefined, 'not one of the Agent changes');
+  assert.equal(restoreAll(outside), undefined, 'no Agent change to restore');
+  const notice = restoreNotice(
+    done(
+      record({
+        state: 'held',
+        items: [item('a.txt', { outcome: 'conflict', conflict: { kind: 'mixedSource' } })],
+      }),
+    ),
+  );
+  assert.match(notice.items[0]!, /^a\.txt · 冲突：批次期间也有你的保存或文件操作/);
+});
+
 test('a held restore says nothing was written and offers only the clean items or a manual merge', () => {
   const notice = restoreNotice(
     done(

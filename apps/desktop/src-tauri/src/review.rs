@@ -8,13 +8,18 @@
 //! - **接受**：是对此刻磁盘上某个具体版本的审阅决定，不写任何文件，也不是 Run 结束或 Verification。接受前
 //!   重新读取磁盘核对展示的对象及版本，重命名同时核对原路径。任何一项已变或整批接受漏了改动时，都不记录。对象或版本之后变化，
 //!   旧接受保留为历史，文件重新待审阅。
-//! - **混合来源**：宿主的用户保存记录（票 51）表明批次期间或之后用户保存过该文件时标「含你的修改」；批次结果
-//!   之后内容又变、却没有记录说明来源时标「归属不确定」。没有标示的改动只是批次期间观察到的改动，不据此断言
-//!   出自 Agent（shell 命令期间的外部写入无法与之区分）。
+//! - **写入者**：完整快照的差异只是批次期间观察到的改动，不等于 Agent 的写入范围（[`Origin`]）。Agent 的范围按
+//!   真实交出记录：Pi 文件工具的写入步目标（连同随写入建出的上级目录）；shell、Agent 的开发服务器或说明不了范围的
+//!   记录按整个根目录。用户的写入按保存（票 51）与文件树操作（票 52）的记录，结果没能记下的也算。范围之外的改动
+//!   标「不在 Agent 写入范围」，整批恢复不动它；范围之内又有用户写入的是混合来源，恢复按冲突暂缓。shell 命令
+//!   期间没有记录的外部写入仍无法与 Agent 区分。
+//! - **混合来源**：批次期间或之后有用户保存记录时标「含你的修改」；批次结果之后内容又变、却没有记录说明来源，或
+//!   范围之外的改动没有用户写入记录时标「归属不确定」。重命名同时按原路径一侧判断。没有标示的改动是 Agent 范围
+//!   内观察到的改动。
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use durio_protocol::app::{
@@ -29,8 +34,8 @@ use crate::baseline;
 use crate::blob_store::{BlobStore, hex};
 use crate::redact::Redactor;
 use crate::store::{
-    BaselineEntry, BaselineObject, CoreStore, RecordedAcceptance, RestoredWrite, ReviewBatch,
-    WrittenSave,
+    BaselineEntry, BaselineObject, BatchWriters, CoreStore, RecordedAcceptance, RestoredWrite,
+    ReviewBatch, WrittenSave,
 };
 use crate::workspace_files::{
     Directory, EntryAt, ObjectIdentity, RegisteredRoot, missing_parent, require_version,
@@ -91,14 +96,62 @@ pub(crate) struct Change {
     pub(crate) baseline: ObjectVersion,
     pub(crate) result: Option<ObjectVersion>,
     pub(crate) result_identity: Option<ObjectIdentity>,
+    pub(crate) origin: Origin,
 }
 
-/// 已收束批次的记录，从核心库一次读出：结果捕获时间、改动、接受，以及各改动路径上的用户保存与恢复写入。
+/// 改动与 Agent 写入范围的关系，按批次期间的写入者记录（见模块说明）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Origin {
+    /// 在 Agent 的写入范围内，批次期间没有用户写入记录。
+    Agent,
+    /// 在 Agent 的写入范围内，批次期间也有用户写入；`recorded` 为 false 时只有结果没能记下的用户写入。
+    Mixed { recorded: bool },
+    /// 不在 Agent 的写入范围内；`yours`：有结果已记下的用户写入。
+    Outside { yours: bool },
+}
+
+/// 批次期间的写入者，按根目录下的相对路径判断。
+struct Writers {
+    root: PathBuf,
+    recorded: BatchWriters,
+}
+
+impl Writers {
+    /// 各路径（重命名的两侧）都在 Agent 的范围内时在范围内；任一侧有用户写入即有用户写入。
+    fn origin(&self, paths: &[&str]) -> Origin {
+        let at: Vec<PathBuf> = paths.iter().map(|path| self.root.join(path)).collect();
+        let reached = at.iter().all(|at| self.reached(at));
+        let touched: Vec<bool> = self
+            .recorded
+            .user
+            .iter()
+            .filter(|write| at.iter().any(|at| at.starts_with(&write.path)))
+            .map(|write| write.recorded)
+            .collect();
+        let recorded = touched.contains(&true);
+        match (reached, touched.is_empty()) {
+            (true, true) => Origin::Agent,
+            (true, false) => Origin::Mixed { recorded },
+            (false, _) => Origin::Outside { yours: recorded },
+        }
+    }
+
+    /// 写入目标本身，或随写入建出的上级目录。
+    fn reached(&self, at: &Path) -> bool {
+        self.recorded
+            .agent
+            .as_ref()
+            .is_none_or(|targets| targets.iter().any(|target| target.starts_with(at)))
+    }
+}
+
+/// 已收束批次的记录，从核心库一次读出：结果捕获时间、改动、接受，以及各改动路径（重命名还有原路径）上的用户
+/// 保存与恢复写入。
 struct Settled {
     captured_at: i64,
     changes: Vec<Change>,
     acceptances: Vec<RecordedAcceptance>,
-    writes: Vec<Writes>,
+    writes: Vec<(Writes, Option<Writes>)>,
 }
 
 /// 一个改动路径上有记录的写入：用户保存（票 51）与恢复（票 63）。
@@ -231,14 +284,15 @@ impl Review {
             return Ok(None);
         };
         let root = Path::new(&row.root.path);
+        let at = |path: &str| -> rusqlite::Result<Writes> {
+            Ok(Writes {
+                saves: store.written_saves(&saved_path(root, path))?,
+                restores: store.restored_writes(&row.id, path)?,
+            })
+        };
         let writes = changes
             .iter()
-            .map(|c| {
-                Ok(Writes {
-                    saves: store.written_saves(&saved_path(root, &c.path))?,
-                    restores: store.restored_writes(&row.id, &c.path)?,
-                })
-            })
+            .map(|c| Ok((at(&c.path)?, renamed_from(c).map(at).transpose()?)))
             .collect::<rusqlite::Result<_>>()
             .map_err(unread)?;
         Ok(Some(Settled {
@@ -270,10 +324,15 @@ pub(crate) fn batch_changes(
     if store.batch_has_unsettled_writers(&row.id).map_err(unread)? {
         return Ok(None);
     }
+    let writers = Writers {
+        root: PathBuf::from(&row.root.path),
+        recorded: store.batch_writers(row, *captured_at).map_err(unread)?,
+    };
     let changes = changes(
         recorded_versions(store.checkpoint_objects(&row.baseline_id).map_err(unread)?),
         recorded_versions(store.checkpoint_objects(result_id).map_err(unread)?),
         store.checkpoint_gaps(result_id).map_err(unread)?,
+        &writers,
     );
     Ok(Some((changes, *captured_at)))
 }
@@ -285,10 +344,23 @@ fn files(row: &ReviewBatch, settled: &Settled) -> Vec<ReviewFile> {
         .changes
         .iter()
         .zip(&settled.writes)
-        .map(|(change, writes)| {
+        .map(|(change, (writes, source_writes))| {
             let (current, current_object_identity) = current_object(&root, &change.path);
             let rename_source = read_rename_source(&root, change);
-            let window = (row.opened_at, settled.captured_at);
+            let target = Side {
+                writes,
+                result: change.result.as_ref(),
+                current: &current,
+            };
+            let source =
+                rename_source
+                    .as_ref()
+                    .zip(source_writes.as_ref())
+                    .map(|(source, writes)| Side {
+                        writes,
+                        result: Some(&ObjectVersion::Absent),
+                        current: &source.current,
+                    });
             let accepted: Vec<_> = settled
                 .acceptances
                 .iter()
@@ -299,7 +371,7 @@ fn files(row: &ReviewBatch, settled: &Settled) -> Vec<ReviewFile> {
                 change: change.kind.clone(),
                 baseline: change.baseline.clone(),
                 result: change.result.clone(),
-                sources: sources(writes, window, change.result.as_ref(), &current),
+                sources: sources(change.origin, [Some(target), source], settled.captured_at),
                 review: review_state(
                     &accepted,
                     &current,
@@ -454,6 +526,7 @@ fn changes(
     baseline: BTreeMap<String, RecordedVersion>,
     result: BTreeMap<String, RecordedVersion>,
     gaps: Vec<ProtectionGap>,
+    writers: &Writers,
 ) -> Vec<Change> {
     let gaps: BTreeMap<_, _> = gaps.into_iter().map(|g| (g.path, g.reason)).collect();
     let paths: BTreeSet<&String> = baseline
@@ -485,10 +558,11 @@ fn changes(
                 baseline: before,
                 result: after,
                 result_identity: recorded.and_then(|object| object.identity),
+                origin: writers.origin(&[path]),
             })
         })
         .collect();
-    pair_renames(changes)
+    pair_renames(changes, writers)
 }
 
 fn recorded_version(object: Option<&RecordedVersion>) -> ObjectVersion {
@@ -511,13 +585,19 @@ fn change_kind(before: &ObjectVersion, after: &ObjectVersion) -> Option<ChangeKi
     }
 }
 
-/// 删除的文件与内容相同的新建文件各只有一个时，合为一次重命名（记在新路径上）。
-fn pair_renames(changes: Vec<Change>) -> Vec<Change> {
+/// 删除的文件与内容相同的新建文件各只有一个、且两侧同在或同不在 Agent 的写入范围内时，合为一次重命名（记在
+/// 新路径上）。只有一侧在范围内时保留真实观察到的删除与新建，不推断来源。
+fn pair_renames(changes: Vec<Change>, writers: &Writers) -> Vec<Change> {
     let gone = unique_files(&changes, &ChangeKind::Deleted);
     let made = unique_files(&changes, &ChangeKind::Created);
+    let outside: BTreeMap<&String, bool> = changes
+        .iter()
+        .map(|c| (&c.path, matches!(c.origin, Origin::Outside { .. })))
+        .collect();
     let renamed: BTreeMap<String, String> = gone
         .iter()
         .filter_map(|(sha, from)| Some((made.get(sha)?.clone(), from.clone())))
+        .filter(|(to, from)| outside[to] == outside[from])
         .collect();
     let moved: BTreeSet<&String> = renamed.values().collect();
     changes
@@ -529,6 +609,7 @@ fn pair_renames(changes: Vec<Change>) -> Vec<Change> {
                 c.kind = ChangeKind::Renamed { from: from.clone() };
                 c.baseline = c.result.clone().expect("新建文件有结果版本");
                 c.baseline_path = from.clone();
+                c.origin = writers.origin(&[&c.path, from]);
             }
             c
         })
@@ -555,38 +636,62 @@ fn unique_files(changes: &[Change], kind: &ChangeKind) -> BTreeMap<String, Strin
         .collect()
 }
 
-/// 来源标示（见模块说明）。`window` 是批次建立到结果捕获的时间（毫秒）。结果之后内容变了、或有恢复写入时，
-/// 此刻的内容由最近一次有记录的写入（保存或恢复）说明；说明不了的变化是「归属不确定」。
-fn sources(
-    writes: &Writes,
-    (opened_at, captured_at): (i64, i64),
-    result: Option<&ObjectVersion>,
-    current: &DiskObject,
-) -> Vec<ChangeSource> {
-    let during = writes
-        .saves
+/// 改动一侧（重命名还有原路径一侧）的结果版本、此刻的磁盘与路径上有记录的写入。
+struct Side<'a> {
+    writes: &'a Writes,
+    result: Option<&'a ObjectVersion>,
+    current: &'a DiskObject,
+}
+
+/// 来源标示（见模块说明），按固定顺序：批次期间的写入者，加上结果之后各侧此刻内容的说明。
+fn sources(origin: Origin, sides: [Option<Side<'_>>; 2], captured_at: i64) -> Vec<ChangeSource> {
+    let mut found: Vec<ChangeSource> = sides
         .iter()
-        .any(|s| (opened_at..=captured_at).contains(&s.ended_at));
-    let now = match current {
+        .flatten()
+        .filter_map(|side| after_result(side, captured_at))
+        .collect();
+    found.extend(match origin {
+        Origin::Agent => None,
+        Origin::Mixed { recorded: true } | Origin::Outside { yours: true } => {
+            Some(ChangeSource::IncludesYourEdits)
+        }
+        Origin::Mixed { recorded: false } | Origin::Outside { yours: false } => {
+            Some(ChangeSource::AttributionUncertain)
+        }
+    });
+    if matches!(origin, Origin::Outside { .. }) {
+        found.push(ChangeSource::OutsideAgentReach);
+    }
+    [
+        ChangeSource::IncludesYourEdits,
+        ChangeSource::Restored,
+        ChangeSource::AttributionUncertain,
+        ChangeSource::OutsideAgentReach,
+    ]
+    .into_iter()
+    .filter(|source| found.contains(source))
+    .collect()
+}
+
+/// 结果之后内容变了、或有恢复写入时，此刻的内容由最近一次有记录的写入（保存或恢复）说明；说明不了的变化是
+/// 「归属不确定」。
+fn after_result(side: &Side<'_>, captured_at: i64) -> Option<ChangeSource> {
+    let now = match side.current {
         DiskObject::Read { version } => Some(version),
         DiskObject::Unreadable { .. } => None,
     };
-    let changed_after = result.is_some_and(|result| now.is_some_and(|now| now != result));
-    let restored_after = writes.restores.iter().any(|r| r.ended_at >= captured_at);
+    let changed_after = side
+        .result
+        .is_some_and(|result| now.is_some_and(|now| now != result));
+    let restored_after = side
+        .writes
+        .restores
+        .iter()
+        .any(|r| r.ended_at >= captured_at);
     let explained = (changed_after || restored_after)
-        .then(|| latest_writer(writes, captured_at, now))
+        .then(|| latest_writer(side.writes, captured_at, now))
         .flatten();
-    let mut sources = Vec::new();
-    if during || explained == Some(ChangeSource::IncludesYourEdits) {
-        sources.push(ChangeSource::IncludesYourEdits);
-    }
-    if explained == Some(ChangeSource::Restored) {
-        sources.push(ChangeSource::Restored);
-    }
-    if changed_after && explained.is_none() {
-        sources.push(ChangeSource::AttributionUncertain);
-    }
-    sources
+    explained.or(changed_after.then_some(ChangeSource::AttributionUncertain))
 }
 
 /// 结果之后最近一次有记录的写入（同一毫秒时保存在后）写下的正是此刻的内容时，它的来源。
@@ -667,13 +772,18 @@ fn rename_source_matches(
     }
 }
 
+fn renamed_from(change: &Change) -> Option<&str> {
+    match &change.kind {
+        ChangeKind::Renamed { from } => Some(from),
+        _ => None,
+    }
+}
+
 fn read_rename_source(root: &io::Result<Directory>, change: &Change) -> Option<ReviewRenameSource> {
-    let ChangeKind::Renamed { from } = &change.kind else {
-        return None;
-    };
+    let from = renamed_from(change)?;
     let (current, object_identity) = current_object(root, from);
     Some(ReviewRenameSource {
-        path: from.clone(),
+        path: from.to_owned(),
         current,
         object_identity,
     })

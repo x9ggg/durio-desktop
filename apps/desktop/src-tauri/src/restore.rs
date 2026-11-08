@@ -1,12 +1,14 @@
 //! 按检查点拒绝与恢复改动（票 09「恢复、冲突与跨批次行为」、票 20、票 22、票 63）。
 //!
 //! 拒绝改动就是恢复请求：把批次中选定的改动恢复为写入前基线中的版本，不把 Workspace 整体回滚到某个目录快照，
-//! 批次之外的内容（其他批次、之后才有的文件、按规则排除的目录）不动。
+//! 批次之外的内容（其他批次、之后才有的文件、按规则排除的目录）不动。只有 Agent 写入范围内的改动可以选定
+//! （[`review::Origin`]）：范围之外、批次期间观察到的改动不在整批恢复中，也不能逐文件恢复。
 //!
 //! - **写入者已收束**：批次已有结果（写入者有了结局），Workspace 中没有收束未确认的命令（票 59：它仍持有写入
 //!   归属），并且此刻能直接取得写入归属（与 Run 共用 [`WriteCoordinator`]）；任一不满足都不开始，不排队等待。
 //! - **预检**：每一项此刻的磁盘必须仍是批次结果版本（否则是之后的改动），重命名的原路径必须空着，上级目录在
-//!   （或在本次恢复中重建）且可写，恢复材料（按内容标识核对的基线内容）完好，结果版本已确认。默认任一项冲突即
+//!   （或在本次恢复中重建）且可写，恢复材料（按内容标识核对的基线内容）完好，结果版本已确认，批次期间没有用户
+//!   写入同一对象（混合来源）。默认任一项冲突即
 //!   整批暂缓、什么都不写；用户明确选择时只恢复无冲突项。
 //! - **未保存缓冲**：整批实际写入持有目标的编辑器交接。等待用户选择时释放交接；选择后重新预检并重新取得交接
 //!   （「保存并继续」保存出的新内容是冲突，不被覆盖）。
@@ -36,7 +38,7 @@ use rustix::fs::{self as at_fs, AtFlags, FileType, Mode, OFlags, RawMode, Rename
 use crate::baseline;
 use crate::blob_store::BlobStore;
 use crate::buffers::{Buffers, EditorWrite, OverwritePermit};
-use crate::review::{self, Change, Observed, disk, observe, observe_at};
+use crate::review::{self, Change, Observed, Origin, disk, observe, observe_at};
 use crate::store::{BaselineObject, CoreStore, NewRestoreItem, ReviewBatch};
 use crate::workspace_files::{
     Directory, EntryAt, ObjectIdentity, RegisteredRoot, missing_parent, require_version,
@@ -273,9 +275,10 @@ impl Restore {
         request: &RestoreChanges,
     ) -> Result<Result<Vec<Change>, RestoreRefusal>, String> {
         let store = CoreStore::lock(&self.store)?;
-        let Some((changes, _)) = review::batch_changes(&store, row)? else {
+        let Some((mut changes, _)) = review::batch_changes(&store, row)? else {
             return Ok(Err(RestoreRefusal::NotSettled));
         };
+        changes.retain(|c| !matches!(c.origin, Origin::Outside { .. }));
         if request.scope == AcceptScope::Batch {
             return Ok(if changes.is_empty() {
                 Err(RestoreRefusal::InvalidRequest)
@@ -332,6 +335,9 @@ impl Restore {
         before: &Observed,
     ) -> Result<Action, RestoreConflict> {
         confirmed_version(change, before)?;
+        if let Origin::Mixed { .. } = change.origin {
+            return Err(RestoreConflict::MixedSource);
+        }
         match &change.kind {
             ChangeKind::Created => Ok(Action::Remove),
             ChangeKind::Renamed { from } => {

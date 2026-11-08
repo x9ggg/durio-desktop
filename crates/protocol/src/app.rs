@@ -2300,6 +2300,9 @@ pub enum ChangeSource {
     AttributionUncertain,
     /// 现在的内容是用户在 durio 中拒绝改动、恢复写入的（票 63）。
     Restored,
+    /// 不在这个批次 Agent 实际交出的写入范围内（例如精确的文件写入之外、批次期间的另存或其他程序的改动）：
+    /// 只是批次期间观察到的改动，整批恢复不动它。
+    OutsideAgentReach,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -2573,6 +2576,9 @@ pub enum RestoreConflict {
     NotWritable { path: String },
     /// 要删除的新建目录里还有不在本次恢复中的内容。
     DirectoryNotEmpty,
+    /// 这一项在 Agent 的写入范围内，批次期间也有用户的保存或文件操作（或其结果没能记下）：来源混合，恢复会丢掉
+    /// 用户写入的内容。
+    MixedSource,
 }
 
 /// 一项改动的恢复结局（按实际磁盘核对）。

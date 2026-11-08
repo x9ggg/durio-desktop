@@ -4,8 +4,11 @@
 //! - 改动接受：对所展示对象及版本的审阅决定，只追加。重命名同时记下原路径的观察，读取方核对两侧。
 //! - 用户保存：票 51 的保存记录（意图与实际结果分开），这里只读实际写入了内容的那些。
 
+use std::path::{Path, PathBuf};
+
 use durio_protocol::app::{
-    AcceptChanges, Acceptance, ChangeBatchState, ObjectVersion, ProtectionGap, ShownRenameSource,
+    AcceptChanges, Acceptance, ChangeBatchState, FileOperation, FileOperationOutcome,
+    ObjectVersion, ProtectionGap, ShownRenameSource,
 };
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -36,6 +39,24 @@ pub struct ReviewBatch {
 pub struct WrittenSave {
     pub sha256: String,
     pub ended_at: i64,
+}
+
+/// 批次期间可能写入的参与者（票 09、票 53）：Agent 按真实交出记录，用户按保存与文件树记录。完整快照的差异只说明
+/// 观察到的改动，不说明写入者。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct BatchWriters {
+    /// Agent 交出的写入目标（真实绝对路径）；None 是整个根目录：shell、Agent 的开发服务器，或记录说明不了范围。
+    pub(crate) agent: Option<Vec<PathBuf>>,
+    pub(crate) user: Vec<UserWrite>,
+}
+
+/// 批次期间的一次用户写入。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct UserWrite {
+    /// 写入的真实绝对路径，连同它下面的全部内容（文件树对目录的操作；保存的路径之后被换成目录时同样保守）。
+    pub(crate) path: PathBuf,
+    /// false：结果没能记下，是否写入、写了什么未知。
+    pub(crate) recorded: bool,
 }
 
 pub(crate) struct RecordedAcceptance {
@@ -124,6 +145,105 @@ impl CoreStore {
         gaps(&self.conn, checkpoint_id)
     }
 
+    /// 与批次 `[opened_at, until]` 重叠的写入者：该 Run 已交出的 ToolCall、Agent 启动的开发服务器，以及用户的
+    /// 保存与文件树操作（含结果没能记下的）。
+    pub(crate) fn batch_writers(
+        &self,
+        batch: &ReviewBatch,
+        until: i64,
+    ) -> rusqlite::Result<BatchWriters> {
+        let window = (batch.opened_at, until);
+        let mut user = self.user_saves(window)?;
+        user.extend(self.user_file_operations(window)?);
+        Ok(BatchWriters {
+            agent: self.agent_targets(&batch.run_id, Path::new(&batch.root.path), window)?,
+            user,
+        })
+    }
+
+    /// 已交出的写入步目标（见 [`exact_targets`]）。
+    fn agent_targets(
+        &self,
+        run_id: &str,
+        root: &Path,
+        window: (i64, i64),
+    ) -> rusqlite::Result<Option<Vec<PathBuf>>> {
+        let steps = self.handed_steps(run_id, window)?;
+        let servers = self.agent_servers(window)?;
+        Ok(exact_targets(root, steps, &servers))
+    }
+
+    /// 该 Run 与窗口重叠、已交出的 ToolCall 的各步（动作与目标）；没有步骤的调用是一行空值。
+    fn handed_steps(
+        &self,
+        run_id: &str,
+        (opened, until): (i64, i64),
+    ) -> rusqlite::Result<Vec<(Option<String>, Option<String>)>> {
+        self.conn
+            .prepare(
+                "SELECT s.op, s.target FROM tool_call c LEFT JOIN tool_step s ON s.tool_call_id = c.id
+                 WHERE c.run_id = ?1 AND (c.handed_over_at IS NOT NULL OR c.process_leader IS NOT NULL)
+                   AND coalesce(c.handed_over_at, c.requested_at) <= ?3
+                   AND (c.ended_at IS NULL OR c.ended_at >= ?2)",
+            )?
+            .query_map(params![run_id, opened, until], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect()
+    }
+
+    /// 与窗口重叠、由 Agent 启动（或接管为作业）的进程实例所在 Workspace 的根目录。
+    fn agent_servers(&self, (opened, until): (i64, i64)) -> rusqlite::Result<Vec<String>> {
+        self.conn
+            .prepare(
+                "SELECT w.root_path FROM terminal_instance i
+                 JOIN terminal_session s ON s.id = i.session_id
+                 JOIN workspace w ON w.id = s.workspace_id
+                 LEFT JOIN background_job j ON j.instance_id = i.id
+                 WHERE (i.run_id IS NOT NULL OR j.id IS NOT NULL)
+                   AND i.started_at <= ?2 AND (i.ended_at IS NULL OR i.ended_at >= ?1)",
+            )?
+            .query_map(params![opened, until], |r| r.get(0))?
+            .collect()
+    }
+
+    /// 批次期间写入了内容或结果没能记下的保存。
+    fn user_saves(&self, (opened, until): (i64, i64)) -> rusqlite::Result<Vec<UserWrite>> {
+        self.conn
+            .prepare(
+                "SELECT path, written_sha256 IS NOT NULL FROM file_save
+                 WHERE requested_at <= ?2 AND (ended_at IS NULL OR ended_at >= ?1)
+                   AND (written_sha256 IS NOT NULL OR outcome IS NULL)",
+            )?
+            .query_map(params![opened, until], |r| {
+                Ok(UserWrite {
+                    path: PathBuf::from(r.get::<_, String>(0)?),
+                    recorded: r.get(1)?,
+                })
+            })?
+            .collect()
+    }
+
+    fn user_file_operations(
+        &self,
+        (opened, until): (i64, i64),
+    ) -> rusqlite::Result<Vec<UserWrite>> {
+        let rows: Vec<(String, String, Option<String>)> = self
+            .conn
+            .prepare(
+                "SELECT w.root_path, f.operation, f.outcome FROM file_operation f
+                 JOIN workspace w ON w.id = f.workspace_id
+                 WHERE f.requested_at <= ?2 AND (f.ended_at IS NULL OR f.ended_at >= ?1)",
+            )?
+            .query_map(params![opened, until], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut writes = Vec::new();
+        for row in rows {
+            writes.extend(recorded_file_operation(row)?);
+        }
+        Ok(writes)
+    }
+
     /// 写入了内容的用户保存（`path` 是保存时的绝对路径），按记下结果的时间先后。
     pub fn written_saves(&self, path: &str) -> rusqlite::Result<Vec<WrittenSave>> {
         self.conn
@@ -208,6 +328,80 @@ pub(super) fn insert_result(
         return Err(rusqlite::Error::QueryReturnedNoRows);
     }
     Ok(checkpoint_id)
+}
+
+/// 交出记录说明的写入目标。没有步骤的调用（shell、dev_server）、没有记下或不在根目录下的写入目标、与根目录重叠的
+/// Agent 进程，以及根本找不到交出记录时，范围都是整个根目录（None）。
+fn exact_targets(
+    root: &Path,
+    steps: Vec<(Option<String>, Option<String>)>,
+    servers: &[String],
+) -> Option<Vec<PathBuf>> {
+    let shared = |other: &String| root.starts_with(other) || Path::new(other).starts_with(root);
+    if steps.is_empty() || servers.iter().any(shared) {
+        return None;
+    }
+    let mut targets = Vec::new();
+    for (op, target) in steps {
+        match (op.as_deref(), target) {
+            (Some("write"), Some(target)) if Path::new(&target).starts_with(root) => {
+                targets.push(PathBuf::from(target));
+            }
+            (None | Some("write"), _) => return None,
+            _ => {}
+        }
+    }
+    Some(targets)
+}
+
+fn recorded_file_operation(
+    (root, operation, outcome): (String, String, Option<String>),
+) -> rusqlite::Result<Vec<UserWrite>> {
+    let outcome: Option<FileOperationOutcome> = outcome.as_deref().map(parse_json).transpose()?;
+    Ok(file_operation_writes(
+        Path::new(&root),
+        &parse_json(&operation)?,
+        outcome.as_ref(),
+    ))
+}
+
+/// 一次文件树操作写到的真实路径：结果记下了按实际结果，没能记下按意图（结果未知）；没有改动任何东西的结果不算。
+fn file_operation_writes(
+    root: &Path,
+    operation: &FileOperation,
+    outcome: Option<&FileOperationOutcome>,
+) -> Vec<UserWrite> {
+    let paths = match outcome {
+        Some(FileOperationOutcome::Done {
+            absolute, previous, ..
+        }) => [Some(absolute), previous.as_ref()]
+            .into_iter()
+            .flatten()
+            .map(PathBuf::from)
+            .collect(),
+        Some(_) => Vec::new(),
+        None => intended(root, operation),
+    };
+    paths
+        .into_iter()
+        .map(|path| UserWrite {
+            path,
+            recorded: outcome.is_some(),
+        })
+        .collect()
+}
+
+fn intended(root: &Path, operation: &FileOperation) -> Vec<PathBuf> {
+    match operation {
+        FileOperation::CreateFile { parent, name }
+        | FileOperation::CreateDirectory { parent, name } => vec![root.join(parent).join(name)],
+        FileOperation::Rename { path, name, .. } => {
+            let from = root.join(path);
+            let to = from.with_file_name(name);
+            vec![from, to]
+        }
+        FileOperation::Delete { path, .. } => vec![root.join(path)],
+    }
 }
 
 fn review_batch(r: &rusqlite::Row<'_>) -> rusqlite::Result<ReviewBatch> {

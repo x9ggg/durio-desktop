@@ -74,6 +74,7 @@ function changeText(change: ChangeKind): string {
 const SOURCE: Record<ChangeSource, string> = {
   includesYourEdits: '含你的修改',
   attributionUncertain: '归属不确定',
+  outsideAgentReach: '不在 Agent 写入范围',
   restored: '已恢复',
 };
 

@@ -1934,3 +1934,5 @@ async fn confirming_quit_cancels_a_restore_waiting_for_the_actual_editor_probe()
         "the canceled Restore cannot return or record an invented result"
     );
 }
+
+mod provenance;

@@ -125,9 +125,10 @@ impl Editor {
             Err(reason) => return Ok(SaveOutcome::Refused { reason }),
         };
         let root = Path::new(&workspace.root_path);
+        // 记下实际写入的真实路径：只有按 `path` 解析仍是 `target` 时才写入。
         let attempt = Attempt {
             kind: SaveKind::Save,
-            path: &request.path,
+            path: &request.target,
             base: Some(&request.base),
             decision: request.decision.as_deref(),
         };
@@ -268,9 +269,10 @@ impl Editor {
             .as_ref()
             .ok()
             .and_then(|real| buffers.reserve_save_as(real.display().to_string()));
+        let recorded = target.as_ref().unwrap_or(&joined);
         let attempt = Attempt {
             kind: SaveKind::SaveAs,
-            path: &joined.display().to_string(),
+            path: &recorded.display().to_string(),
             base: None,
             decision: request.decision.as_deref(),
         };

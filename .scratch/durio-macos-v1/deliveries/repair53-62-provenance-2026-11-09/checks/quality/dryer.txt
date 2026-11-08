@@ -1,0 +1,2 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/quality/metrics/.metrics/dry.edn
+No duplicate candidates found.

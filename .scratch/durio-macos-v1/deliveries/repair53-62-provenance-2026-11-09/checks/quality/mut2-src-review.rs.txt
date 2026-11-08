@@ -1,0 +1,72 @@
+KILLED    apps/desktop/src-tauri/src/review.rs:130 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:130 || -> &&
+SURVIVED  apps/desktop/src-tauri/src/review.rs:130 && -> ||
+KILLED    apps/desktop/src-tauri/src/review.rs:134 true -> false
+KILLED    apps/desktop/src-tauri/src/review.rs:136 true -> false
+KILLED    apps/desktop/src-tauri/src/review.rs:136 true -> false
+KILLED    apps/desktop/src-tauri/src/review.rs:137 true -> false
+KILLED    apps/desktop/src-tauri/src/review.rs:137 false -> true
+KILLED    apps/desktop/src-tauri/src/review.rs:138 false -> true
+SURVIVED  apps/desktop/src-tauri/src/review.rs:598 delete !
+KILLED    apps/desktop/src-tauri/src/review.rs:603 == -> !=
+KILLED    apps/desktop/src-tauri/src/review.rs:658 true -> false
+KILLED    apps/desktop/src-tauri/src/review.rs:658 true -> false
+KILLED    apps/desktop/src-tauri/src/review.rs:661 false -> true
+KILLED    apps/desktop/src-tauri/src/review.rs:661 false -> true
+KILLED    apps/desktop/src-tauri/src/review.rs:688 != -> ==
+KILLED    apps/desktop/src-tauri/src/review.rs:693 >= -> >
+Function               Namespace                        Killed  Survived  Uncovered  Sites   Score
+absent                 durio_desktop::review::Contents       0         0          0      0    n/a
+accept                 durio_desktop::review::Review         0         0          0      1    n/a
+accepted_change        durio_desktop::review                 0         0          0      0    n/a
+baseline_side          durio_desktop::review::Review         0         0          0      1    n/a
+batch                  durio_desktop::review::Review         0         0          0      0    n/a
+batch_changes          durio_desktop::review                 0         0          0      0    n/a
+batches                durio_desktop::review::Review         0         0          0      0    n/a
+change                 durio_desktop::review::Settled        0         0          0      1    n/a
+change_kind            durio_desktop::review                 0         0          0      1    n/a
+changes                durio_desktop::review                 0         0          0      0    n/a
+checked                durio_desktop::review::Review         0         0          0      5    n/a
+covering_gap           durio_desktop::review                 0         0          0      0    n/a
+current_object         durio_desktop::review                 0         0          0      0    n/a
+current_side           durio_desktop::review                 0         0          0      0    n/a
+current_version        durio_desktop::review                 0         0          0      1    n/a
+diff                   durio_desktop::review::Review         0         0          0      0    n/a
+disk                   durio_desktop::review                 0         0          0      0    n/a
+files                  durio_desktop::review                 0         0          0      1    n/a
+identity               durio_desktop::review::Observed       0         0          0      0    n/a
+latest_writer          durio_desktop::review                 0         0          0      4    n/a
+new                    durio_desktop::review::Review         0         0          0      0    n/a
+object_side            durio_desktop::review                 0         0          0      0    n/a
+observe                durio_desktop::review                 0         0          0      0    n/a
+observe_at             durio_desktop::review                 0         0          0      0    n/a
+observed               durio_desktop::review                 0         0          0      0    n/a
+omitted_files          durio_desktop::review                 0         0          0      2    n/a
+pending_result_root    durio_desktop::review                 0         0          0      0    n/a
+reached                durio_desktop::review::Writers        0         0          0      0    n/a
+read_at                durio_desktop::review                 0         0          0      0    n/a
+read_object            durio_desktop::review                 0         0          0      0    n/a
+read_rename_source     durio_desktop::review                 0         0          0      0    n/a
+record_result          durio_desktop::review                 0         0          0      0    n/a
+recorded_version       durio_desktop::review                 0         0          0      0    n/a
+recorded_versions      durio_desktop::review                 0         0          0      0    n/a
+rename_source_matches  durio_desktop::review                 0         0          0      4    n/a
+renamed_from           durio_desktop::review                 0         0          0      0    n/a
+review                 durio_desktop::review::Review         0         0          0      0    n/a
+review_object_identity durio_desktop::review                 0         0          0      0    n/a
+review_state           durio_desktop::review                 0         0          0      3    n/a
+saved_path             durio_desktop::review                 0         0          0      0    n/a
+settled                durio_desktop::review::Review         0         0          0      0    n/a
+stale_files            durio_desktop::review                 0         0          0      1    n/a
+stale_rename_source    durio_desktop::review                 0         0          0      1    n/a
+store                  durio_desktop::review::Review         0         0          0      0    n/a
+text_side              durio_desktop::review                 0         0          0      2    n/a
+unique_files           durio_desktop::review                 0         0          0      1    n/a
+unread                 durio_desktop::review                 0         0          0      0    n/a
+version_matches        durio_desktop::review                 0         0          0      0    n/a
+version_of             durio_desktop::review                 0         0          0      0    n/a
+pair_renames           durio_desktop::review                 1         1          0      3  50.0%
+origin                 durio_desktop::review::Writers        8         1          0      9  88.9%
+after_result           durio_desktop::review                 2         0          0      3 100.0%
+sources                durio_desktop::review                 4         0          0      4 100.0%
+Total                                                       15         2          0     48   88.2%

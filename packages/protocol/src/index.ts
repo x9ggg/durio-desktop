@@ -1726,7 +1726,7 @@ export type ChangeKind = { "kind": "created" } | { "kind": "modified" } | { "kin
 /**
  * 混合来源的标示。没有标示的改动是批次期间观察到的改动（不据此断言出自 Agent）。
  */
-export type ChangeSource = "includesYourEdits" | "attributionUncertain" | "restored";
+export type ChangeSource = "includesYourEdits" | "attributionUncertain" | "restored" | "outsideAgentReach";
 
 export type AcceptScope = "file" | "batch";
 
@@ -1851,7 +1851,7 @@ export type ConflictChoice = "holdBatch" | "cleanOnly";
 /**
  * 一项改动不能安全恢复的原因。
  */
-export type RestoreConflict = { "kind": "changedSince", now: DiskObject, } | { "kind": "occupied", path: string, now: DiskObject, } | { "kind": "materialMissing", detail: string, } | { "kind": "unconfirmed", reason: GapReason, } | { "kind": "parentMissing", path: string, } | { "kind": "notWritable", path: string, } | { "kind": "directoryNotEmpty" };
+export type RestoreConflict = { "kind": "changedSince", now: DiskObject, } | { "kind": "occupied", path: string, now: DiskObject, } | { "kind": "materialMissing", detail: string, } | { "kind": "unconfirmed", reason: GapReason, } | { "kind": "parentMissing", path: string, } | { "kind": "notWritable", path: string, } | { "kind": "directoryNotEmpty" } | { "kind": "mixedSource" };
 
 /**
  * 一项改动的恢复结局（按实际磁盘核对）。

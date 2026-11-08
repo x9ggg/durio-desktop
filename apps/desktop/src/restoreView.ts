@@ -36,15 +36,18 @@ export const NO_RESTORE: RestoreNotice = {
   merge: [],
 };
 
+/** 在 Agent 写入范围内、可以恢复的改动；范围之外的只是批次期间观察到的改动。 */
+const restorable = (batch: BatchReview) => batch.files.filter((f) => !f.sources.includes('outsideAgentReach'));
+
 /** 拒绝一个文件：写入者收束后才有可以恢复的结果。 */
 export function restoreFile(batch: BatchReview, path: string): RestoreChanges | undefined {
-  if (!batch.result) return undefined;
+  if (!batch.result || !restorable(batch).some((f) => f.path === path)) return undefined;
   return { batchId: batch.batchId, scope: 'file', paths: [path], onConflict: 'holdBatch' };
 }
 
-/** 整批拒绝：批次有结果、且有改动时。 */
+/** 整批拒绝：批次有结果、且有可以恢复的改动时。 */
 export function restoreAll(batch: BatchReview): RestoreChanges | undefined {
-  if (!batch.result || batch.files.length === 0) return undefined;
+  if (!batch.result || restorable(batch).length === 0) return undefined;
   return { batchId: batch.batchId, scope: 'batch', paths: [], onConflict: 'holdBatch' };
 }
 
@@ -64,6 +67,8 @@ function conflictText(conflict: RestoreConflict): string {
       return `目录 ${conflict.path} 不可写`;
     case 'directoryNotEmpty':
       return '新建的目录里还有不在本次恢复中的内容';
+    case 'mixedSource':
+      return '批次期间也有你的保存或文件操作（或其结果未知），来源混合';
   }
 }
 
