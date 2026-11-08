@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-native-final-prep/Durio-desktop",
+  "git": {
+    "head": "6a25861bd3f10db37188458bbc4d2708ba58c046",
+    "branch": "codex/p1-native-final-prep"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-08T22:27:42.654Z",
+  "finishedAt": "2026-11-08T22:27:43.286Z",
+  "plan": {
+    "argv": [
+      "python3",
+      "-B",
+      ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/test_launcher.py",
+      "-v"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64；python3 3.14.7；/bin/sh 假二进制，临时 /private/tmp/nft<随机> 自建自删；不构建、不启动 App"
+  },
+  "inputs": {
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/controller.py": "899ae509a554faffe45a3638399776b82a1757051ec5f26e470330333d1711f7",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/coverage.py": "b4ffa1ec6447c73a90bf0aeeab11123c7d94c514b315552b58006beaf0cad65c",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/guard.py": "4ff84368b9fdddd927b7b64c09a212d43f837921eb1319302395d35aaea8e8bf",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/holder.py": "ab4a6cdd334aca459b4256237c1b97d7a1a22121dab4bf75575c43bc0741fbd0",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/launcher.py": "d49009b38874caba585a3994a0d99bf852a237477d76dacbc7fb86d5ead58e36",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/native_final_guard.rs.txt": "708fcdd126d4773304ae499ed29817a2267dad9b27eeda28ac3f314e96aca848",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/nf_common.py": "881a65354c21c697c96e59d0c9d03d8a0890df33bf24c64a1286a754bb5d87ad",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/params.example.json": "f39aff83aec67245c764c9cf9ab6dae5fcf5c5d49fea4d3cb709c17d3b3dab5c",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/pipeline.py": "66f206a71105409ac0e8104f8f7641612112570922a694e2542ff3f3512cd66a",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/prepare.py": "1b12adfbdcaa3610e0ca830e5f1296c2cb9f8eeb9a6348bed737c24946ea364b",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/readback.py": "787277987d417ea0cbb608800189d17ffe907be4a2947ff74368c849388cbcbf",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/rustc-llvm-wrapper.sh": "2a40e88dc18678129e34664961f1568f359cfb98d7fd504a51d3f4d7a8c4efdb",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/seed.py": "89439efc0b2a5da4ad1ad06440a70fc4b24646ad4aec52baccd8596a1859a2f1",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/static_audit.py": "8fe7ae8b2826a27cb40df2161308be77e5ad7a6a606a455a39488e9b9499e603",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/test_launcher.py": "652ed93a000a44443591037da586622b00c0d7c9a3444d44534bee7cf67d1302"
+  },
+  "inputsAfter": {
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/controller.py": "899ae509a554faffe45a3638399776b82a1757051ec5f26e470330333d1711f7",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/coverage.py": "b4ffa1ec6447c73a90bf0aeeab11123c7d94c514b315552b58006beaf0cad65c",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/guard.py": "4ff84368b9fdddd927b7b64c09a212d43f837921eb1319302395d35aaea8e8bf",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/holder.py": "ab4a6cdd334aca459b4256237c1b97d7a1a22121dab4bf75575c43bc0741fbd0",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/launcher.py": "d49009b38874caba585a3994a0d99bf852a237477d76dacbc7fb86d5ead58e36",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/native_final_guard.rs.txt": "708fcdd126d4773304ae499ed29817a2267dad9b27eeda28ac3f314e96aca848",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/nf_common.py": "881a65354c21c697c96e59d0c9d03d8a0890df33bf24c64a1286a754bb5d87ad",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/params.example.json": "f39aff83aec67245c764c9cf9ab6dae5fcf5c5d49fea4d3cb709c17d3b3dab5c",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/pipeline.py": "66f206a71105409ac0e8104f8f7641612112570922a694e2542ff3f3512cd66a",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/prepare.py": "1b12adfbdcaa3610e0ca830e5f1296c2cb9f8eeb9a6348bed737c24946ea364b",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/readback.py": "787277987d417ea0cbb608800189d17ffe907be4a2947ff74368c849388cbcbf",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/rustc-llvm-wrapper.sh": "2a40e88dc18678129e34664961f1568f359cfb98d7fd504a51d3f4d7a8c4efdb",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/seed.py": "89439efc0b2a5da4ad1ad06440a70fc4b24646ad4aec52baccd8596a1859a2f1",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/static_audit.py": "8fe7ae8b2826a27cb40df2161308be77e5ad7a6a606a455a39488e9b9499e603",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/test_launcher.py": "652ed93a000a44443591037da586622b00c0d7c9a3444d44534bee7cf67d1302"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "676ff2bdb055a556d98cbedd30a3b76c61dfc27fd28eb7e9d827470ad5a8cd2c",
+    "stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr.txt": "f33ae029a9368070e64dd35f6b28bddb9111ad0ea4777eb7633f79808e05f9cf"
+  }
+}
