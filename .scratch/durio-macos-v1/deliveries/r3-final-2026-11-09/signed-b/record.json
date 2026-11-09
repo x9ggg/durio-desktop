@@ -1,0 +1,185 @@
+{
+ "app": "/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app",
+ "objects": {
+  "Contents/Frameworks/durio/pi-tui/darwin-platform.node": {
+   "identifier": "darwin-platform",
+   "cdhash": "f40f105eb351c08dd395cb9df4301b3a8761792d",
+   "teamIdentifier": "4WSZ5T33CY",
+   "authority": [
+    "Apple Development: tzp960806@outlook.com (5KXW2QU399)",
+    "Apple Worldwide Developer Relations Certification Authority",
+    "Apple Root CA"
+   ],
+   "codeDirectory": "CodeDirectory v=20400 size=307 flags=0x0(none) hashes=4+2 location=embedded",
+   "designatedRequirement": "identifier \"darwin-platform\" and anchor apple generic and certificate leaf[subject.CN] = \"Apple Development: tzp960806@outlook.com (5KXW2QU399)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
+   "entitlements": "",
+   "verifyStrict": {
+    "exit": 0,
+    "out": "",
+    "err": "/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/Frameworks/durio/pi-tui/darwin-platform.node: valid on disk\n/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/Frameworks/durio/pi-tui/darwin-platform.node: satisfies its Designated Requirement\n"
+   }
+  },
+  "Contents/MacOS/durio-supervisor": {
+   "identifier": "durio-supervisor",
+   "cdhash": "c78815b312b4fdfe135789b4120748627271deec",
+   "teamIdentifier": "4WSZ5T33CY",
+   "authority": [
+    "Apple Development: tzp960806@outlook.com (5KXW2QU399)",
+    "Apple Worldwide Developer Relations Certification Authority",
+    "Apple Root CA"
+   ],
+   "codeDirectory": "CodeDirectory v=20400 size=9492 flags=0x0(none) hashes=291+2 location=embedded",
+   "designatedRequirement": "identifier \"durio-supervisor\" and anchor apple generic and certificate leaf[subject.CN] = \"Apple Development: tzp960806@outlook.com (5KXW2QU399)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
+   "entitlements": "",
+   "verifyStrict": {
+    "exit": 0,
+    "out": "",
+    "err": "/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/MacOS/durio-supervisor: valid on disk\n/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/MacOS/durio-supervisor: satisfies its Designated Requirement\n"
+   }
+  },
+  "Contents/Helpers/node": {
+   "identifier": "app.durio.desktop.dev.node",
+   "cdhash": "ba4878b61f2fdffb01899454cb180afc05fafae0",
+   "teamIdentifier": "4WSZ5T33CY",
+   "authority": [
+    "Apple Development: tzp960806@outlook.com (5KXW2QU399)",
+    "Apple Worldwide Developer Relations Certification Authority",
+    "Apple Root CA"
+   ],
+   "codeDirectory": "CodeDirectory v=20400 size=285886 flags=0x0(none) hashes=8923+7 location=embedded",
+   "designatedRequirement": "identifier \"app.durio.desktop.dev.node\" and anchor apple generic and certificate leaf[subject.CN] = \"Apple Development: tzp960806@outlook.com (5KXW2QU399)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
+   "entitlements": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"https://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict><key>com.apple.security.cs.allow-jit</key><true/></dict></plist>\n",
+   "verifyStrict": {
+    "exit": 0,
+    "out": "",
+    "err": "/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/Helpers/node: valid on disk\n/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/Helpers/node: satisfies its Designated Requirement\n"
+   }
+  },
+  "Contents/MacOS/durio-desktop": {
+   "identifier": "app.durio.desktop.dev",
+   "cdhash": "5656207c71ac1d9a5c340483c95670225c1df6ee",
+   "teamIdentifier": "4WSZ5T33CY",
+   "authority": [
+    "Apple Development: tzp960806@outlook.com (5KXW2QU399)",
+    "Apple Worldwide Developer Relations Certification Authority",
+    "Apple Root CA"
+   ],
+   "codeDirectory": "CodeDirectory v=20400 size=154265 flags=0x0(none) hashes=4810+7 location=embedded",
+   "designatedRequirement": "identifier \"app.durio.desktop.dev\" and anchor apple generic and certificate leaf[subject.CN] = \"Apple Development: tzp960806@outlook.com (5KXW2QU399)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
+   "entitlements": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"https://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict></dict></plist>\n",
+   "verifyStrict": {
+    "exit": 0,
+    "out": "",
+    "err": "/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/MacOS/durio-desktop: valid on disk\n/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/MacOS/durio-desktop: satisfies its Designated Requirement\n"
+   }
+  },
+  ".app": {
+   "identifier": "app.durio.desktop.dev",
+   "cdhash": "5656207c71ac1d9a5c340483c95670225c1df6ee",
+   "teamIdentifier": "4WSZ5T33CY",
+   "authority": [
+    "Apple Development: tzp960806@outlook.com (5KXW2QU399)",
+    "Apple Worldwide Developer Relations Certification Authority",
+    "Apple Root CA"
+   ],
+   "codeDirectory": "CodeDirectory v=20400 size=154265 flags=0x0(none) hashes=4810+7 location=embedded",
+   "designatedRequirement": "identifier \"app.durio.desktop.dev\" and anchor apple generic and certificate leaf[subject.CN] = \"Apple Development: tzp960806@outlook.com (5KXW2QU399)\" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */",
+   "entitlements": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"https://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict></dict></plist>\n",
+   "verifyStrict": {
+    "exit": 0,
+    "out": "",
+    "err": "/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app: valid on disk\n/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app: satisfies its Designated Requirement\n"
+   }
+  }
+ },
+ "preservedCodex": {
+  "Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex": {
+   "identifier": "codex",
+   "cdhash": "0b4f0c8e07400d2beb156987f9af592071ee78f4",
+   "teamIdentifier": "2DC432GLL2",
+   "authority": [
+    "Developer ID Application: OpenAI OpCo, LLC (2DC432GLL2)",
+    "Developer ID Certification Authority",
+    "Apple Root CA"
+   ],
+   "codeDirectory": "CodeDirectory v=20500 size=2085297 flags=0x10000(runtime) hashes=65155+7 location=embedded",
+   "designatedRequirement": "identifier codex and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = \"2DC432GLL2\"",
+   "entitlements": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"https://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict><key>com.apple.security.cs.allow-jit</key><true/><key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/></dict></plist>\n",
+   "verifyStrict": {
+    "exit": 0,
+    "out": "",
+    "err": "/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex: valid on disk\n/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex: satisfies its Designated Requirement\n"
+   }
+  },
+  "Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host": {
+   "identifier": "codex-code-mode-host",
+   "cdhash": "7f7e024fa0bb79e1f1b3f6762f29623d81c60ea8",
+   "teamIdentifier": "2DC432GLL2",
+   "authority": [
+    "Developer ID Application: OpenAI OpCo, LLC (2DC432GLL2)",
+    "Developer ID Certification Authority",
+    "Apple Root CA"
+   ],
+   "codeDirectory": "CodeDirectory v=20500 size=536544 flags=0x10000(runtime) hashes=16756+7 location=embedded",
+   "designatedRequirement": "identifier \"codex-code-mode-host\" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = \"2DC432GLL2\"",
+   "entitlements": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"https://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict><key>com.apple.security.cs.allow-jit</key><true/><key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/></dict></plist>\n",
+   "verifyStrict": {
+    "exit": 0,
+    "out": "",
+    "err": "/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host: valid on disk\n/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host: satisfies its Designated Requirement\n"
+   }
+  },
+  "Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-path/rg": {
+   "identifier": "com.openai.codex.rg",
+   "cdhash": "7cf5ccbe5245ef244f1dae2aa9ae49b83f44562f",
+   "teamIdentifier": "2DC432GLL2",
+   "authority": [
+    "Developer ID Application: OpenAI OpCo, LLC (2DC432GLL2)",
+    "Developer ID Certification Authority",
+    "Apple Root CA"
+   ],
+   "codeDirectory": "CodeDirectory v=20500 size=31327 flags=0x10000(runtime) hashes=973+2 location=embedded",
+   "designatedRequirement": "identifier \"com.openai.codex.rg\" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = \"2DC432GLL2\"",
+   "entitlements": "",
+   "verifyStrict": {
+    "exit": 0,
+    "out": "",
+    "err": "/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-path/rg: valid on disk\n/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-path/rg: satisfies its Designated Requirement\n"
+   }
+  }
+ },
+ "verifyDeepStrict": {
+  "exit": 0,
+  "out": "",
+  "err": "/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app: valid on disk\n/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app: satisfies its Designated Requirement\n"
+ },
+ "hashMap": {
+  "unchanged": 200,
+  "changed": {
+   "Contents/Frameworks/durio/pi-tui/darwin-platform.node": {
+    "before": "36e909adf35c2734a2a52b3d65b7dbfb83f2278f306d51b7e32c5045516dfb7f",
+    "after": "cd7792a4559583196cf36f138dcaa841c640cf2494e185d53d644b74be67c002"
+   },
+   "Contents/Helpers/node": {
+    "before": "533bd644c5ae0e0ea3a80e433aad16b817447ccba1e1eea701875eac80cb75d4",
+    "after": "1b2d587a197914818177f8fa8d95f253885ade3482e5dfe13c562b88540d448b"
+   },
+   "Contents/MacOS/durio-desktop": {
+    "before": "0337167bdc94720a0f154219bfc3b3c4c45b3558783ad7caa74da619b87d530a",
+    "after": "b4df857384f0e9ffc2e36f6926cc618788c426e774f5e4f6f0ec5aeb5156ca79"
+   },
+   "Contents/MacOS/durio-supervisor": {
+    "before": "c4662d5a39fac6a4eee0a93cf1b8ac9bfb9b940ce7fe5e4a3307378f89be636c",
+    "after": "7a7537d7f0bb04cbab08f5156330b3b051e6ae5251e239e72de2ce14ad87930d"
+   }
+  },
+  "added": {
+   "Contents/_CodeSignature/CodeResources": "740f7df8e9314c25fc5c8d6c0f7145c2db2307d2d8203e78b1c5fe48e66b9160"
+  },
+  "removed": [],
+  "symlinks": {
+   "Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json": "../../../../Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json"
+  },
+  "explained": true
+ }
+}

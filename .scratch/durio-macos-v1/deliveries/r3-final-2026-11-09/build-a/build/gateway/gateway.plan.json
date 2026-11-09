@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "/private/tmp/f9a/src/apps/desktop/sidecars/node/bin/node",
+    "scripts/tier-a/gatewayBundle.ts",
+    "/private/tmp/f9a/work/gateway"
+  ],
+  "cwd": "/private/tmp/f9a/src",
+  "envKeys": [
+    "CARGO_BUILD_JOBS",
+    "CARGO_INCREMENTAL",
+    "CARGO_NET_OFFLINE",
+    "CARGO_TARGET_DIR",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "TMPDIR",
+    "USER"
+  ],
+  "startedAt": 1794222509552349000
+}

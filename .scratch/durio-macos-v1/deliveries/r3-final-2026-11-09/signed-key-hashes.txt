@@ -1,0 +1,4 @@
+715ef6ff132fa01f8e90e2e6157a9edf972702668dd7a6823cc8e2ce748bd3cf  /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/MacOS/durio-desktop
+b4df857384f0e9ffc2e36f6926cc618788c426e774f5e4f6f0ec5aeb5156ca79  /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/MacOS/durio-desktop
+740f7df8e9314c25fc5c8d6c0f7145c2db2307d2d8203e78b1c5fe48e66b9160  /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/_CodeSignature/CodeResources
+740f7df8e9314c25fc5c8d6c0f7145c2db2307d2d8203e78b1c5fe48e66b9160  /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app/Contents/_CodeSignature/CodeResources

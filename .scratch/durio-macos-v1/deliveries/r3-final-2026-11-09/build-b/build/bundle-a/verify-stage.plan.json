@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/private/tmp/f9b/src/apps/desktop/sidecars/node/bin/node",
+    "scripts/tier-a/stage.ts",
+    "--verify",
+    "/private/tmp/f9b/work/stage"
+  ],
+  "cwd": "/private/tmp/f9b/src",
+  "envKeys": [
+    "CARGO_BUILD_JOBS",
+    "CARGO_INCREMENTAL",
+    "CARGO_NET_OFFLINE",
+    "CARGO_TARGET_DIR",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "TMPDIR",
+    "USER"
+  ],
+  "startedAt": 1794222611386347000
+}

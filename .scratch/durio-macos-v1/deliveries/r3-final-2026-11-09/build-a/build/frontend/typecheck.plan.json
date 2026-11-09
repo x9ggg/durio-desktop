@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/private/tmp/f9a/src/apps/desktop/sidecars/node/bin/node",
+    "/private/tmp/f9a/src/node_modules/typescript/bin/tsc",
+    "-p",
+    "/private/tmp/f9a/src/apps/desktop"
+  ],
+  "cwd": "/private/tmp/f9a/src",
+  "envKeys": [
+    "CARGO_BUILD_JOBS",
+    "CARGO_INCREMENTAL",
+    "CARGO_NET_OFFLINE",
+    "CARGO_TARGET_DIR",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "TMPDIR",
+    "USER"
+  ],
+  "startedAt": 1794222487145362000
+}

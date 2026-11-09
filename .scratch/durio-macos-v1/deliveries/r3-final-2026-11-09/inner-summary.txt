@@ -1,0 +1,20 @@
+a Contents/Frameworks/durio/pi-tui/darwin-platform.node darwin-platform f40f105eb351c08dd395cb9df4301b3a8761792d 4WSZ5T33CY 0
+a Contents/MacOS/durio-supervisor durio-supervisor c78815b312b4fdfe135789b4120748627271deec 4WSZ5T33CY 0
+a Contents/Helpers/node app.durio.desktop.dev.node ba4878b61f2fdffb01899454cb180afc05fafae0 4WSZ5T33CY 0
+a Contents/MacOS/durio-desktop app.durio.desktop.dev 5dfe72ac668e2930a04a50747f1a13c768926c37 4WSZ5T33CY 0
+a .app app.durio.desktop.dev 5dfe72ac668e2930a04a50747f1a13c768926c37 4WSZ5T33CY 0
+a codex codex 2DC432GLL2 0
+a codex codex-code-mode-host 2DC432GLL2 0
+a codex rg 2DC432GLL2 0
+a DR .app: identifier "app.durio.desktop.dev" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: tzp960806@outlook.com (5KXW2QU399)" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */
+a deep-strict exit 0 /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app: valid on disk | /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app: satisfies its Designated Requirement
+b Contents/Frameworks/durio/pi-tui/darwin-platform.node darwin-platform f40f105eb351c08dd395cb9df4301b3a8761792d 4WSZ5T33CY 0
+b Contents/MacOS/durio-supervisor durio-supervisor c78815b312b4fdfe135789b4120748627271deec 4WSZ5T33CY 0
+b Contents/Helpers/node app.durio.desktop.dev.node ba4878b61f2fdffb01899454cb180afc05fafae0 4WSZ5T33CY 0
+b Contents/MacOS/durio-desktop app.durio.desktop.dev 5656207c71ac1d9a5c340483c95670225c1df6ee 4WSZ5T33CY 0
+b .app app.durio.desktop.dev 5656207c71ac1d9a5c340483c95670225c1df6ee 4WSZ5T33CY 0
+b codex codex 2DC432GLL2 0
+b codex codex-code-mode-host 2DC432GLL2 0
+b codex rg 2DC432GLL2 0
+b DR .app: identifier "app.durio.desktop.dev" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: tzp960806@outlook.com (5KXW2QU399)" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */
+b deep-strict exit 0 /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app: valid on disk | /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/b/durio.app: satisfies its Designated Requirement
