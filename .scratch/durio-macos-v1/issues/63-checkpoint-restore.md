@@ -3,15 +3,16 @@
 ID: 63
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-09 前置 62 关闭后复核证据仍适用于合并候选 60014fae，本地关闭）
 Assignee: Codex（fresh repair51_final_editor_handoff，gpt-6.1-sol max）
 Blocked by: 59, 62
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对；未同步远端）
-Updated: 2026-11-09（76 最终重跑补充恢复原生证据；前置 62 仍 open，保持 open）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 Closeout record：62 关闭后复核并本地关闭）
+Updated: 2026-11-09（前置 62 关闭，证据复核仍适用于 60014fae，本地关闭）
 Implementation commits: fa5887a9（宿主＋界面）、9b826429（原实施补测）、48e10572（独立版本／恢复记录补测与测试接缝）；记录见各轮交付；2026-11-07 恢复边界修复产品 `bf9a9d4f`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -176,3 +177,10 @@ Restore 每次选择后重新预检，并在实际批量写入结束前持有整
 
 - 缺口不变：前置 **62 仍 open**（两种来源标签没有原生证据），按「所有前置关闭后才关闭」**保持 open**。
 - 继续条件：62 关闭后复核本节与上节证据是否仍适用于当时候选，适用即关闭。[整合记录](../integrations/76-final-2026-11-09/README.md)。未推送、未写 GitHub。
+
+## Closeout record（2026-11-09，前置 62 关闭后本地关闭）
+
+继续条件是「62 关闭后复核本节与上节证据是否仍适用于当时候选，适用即关闭」。62 已于本日关闭（两种来源标签原生补证）；另一前置 59 早已关闭。当前候选是合并后 INT `60014fae`：合并后 INT `60014fae`（tree `ebe0ebf2`）上经 heavy.lock、本树独立 `./target`、`CARGO_INCREMENTAL=0` 跑完整 `pnpm check`，exit 0：Rust 1128／0／26 ignored（Desktop 996／22），desktop 425、gateway 48、scripts 142。60014fae 相对 9c8d8c95（76 最终重跑所用 A）的产品改动只有等宽字体 CSS、`RunSummary.last_attempt_unreachable` 与 Run 卡片断网说明、Verification `command_identity` 空白归一与 Pi 摘要，前两项不涉及检查点、恢复与逐项报告；S6 改动只改变计划命令与实际命令的比较规则（`judge::stale` 共用），恢复后不沿用旧验证结果仍有合并后 hook 覆盖，Verification 侧由 68 承接，所以 normal-1 与 76-final S10、S11 的原生证据及上节逐项映射仍适用。
+
+- 判定：验收 1–5 有适用证据，前置全部关闭，**本地关闭**。
+- 本次关闭是 50–75 授权内的技术交付，不代表 P1 整体通过；47、76 不变。[合并与签名记录](../deliveries/final-60014fae-2026-11-09/README.md)。未推送、未合主线、未写 GitHub。

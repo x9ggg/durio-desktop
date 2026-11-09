@@ -11,7 +11,7 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终候选关闭记录，以及 76 Tier A 运行发现智能破折号改写终端命令后的重开、两轮修复整合结果、76 最终重跑原生核验后的再次关闭；保留原关闭、重开、修复与复审历史；未同步远端）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，以及 76 Tier A 运行发现智能破折号改写终端命令后的重开、两轮修复整合结果、76 最终重跑原生核验后的再次关闭；保留原关闭、重开、修复与复审历史；未同步远端；追加 2026-11-09 mono-dash 修复合入记录）
 Updated: 2026-11-09（76 最终重跑在签名 A 上原生步骤 1–8 全部通过，重开条件满足，再次本地关闭）
 Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；自身会话枚举与安全补测 dea92606；受控自身 session 与 errno 分类 d5c0920e；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)；2026-11-07 终端生命周期修复产品 `aca3edff`
 
@@ -217,3 +217,7 @@ State 保持 open，待独立 merger 与协调者核对。无迁移、协议或�
 - 显示观察（不阻塞，交用户决定）：产品的等宽字体把 ` --` 渲染得像粘连（空格看似消失），存储字节和输出字节都是原样，判断为字体连字问题，与智能替换无关。
   - 追记（2026-11-09）：用户在对话中同意一并修复（「等字体问题也一起修了」，由协调者转述）。根因：打包的 Geist Mono 1.700 默认开 `liga`，把 `--` 换成一格宽的连字。修复在分支 `codex/p1-fix-mono-dash`：`styles.css` 的 Geist Mono `@font-face` 加了 `font-feature-settings: 'liga' 0`。证据见 [fix-mono-dash](../deliveries/fix-mono-dash-2026-11-09/README.md)。还没合入 INT，要等重签 A 后原生复核。
 - 本次关闭是 50–75 授权内的技术交付，不代表 P1 整体通过；47、76 不变。原关闭、重开、首次失败与证据保留。[整合记录](../integrations/76-final-2026-11-09/README.md)。未推送、未合主线、未写 GitHub。
+
+## mono-dash 显示修复合入（2026-11-09，保持 closed）
+
+`codex/p1-fix-mono-dash` `08bfc9fb` 以 `--no-ff` 并入 INT（合并 `c1456b54`）：`styles.css` 的 Geist Mono `@font-face` 加 `font-feature-settings: 'liga' 0`，并有 `font.test.ts`。复审 review-fa4941b2 无硬缺陷，3 个可选项已补。合并后 INT `60014fae`（tree `ebe0ebf2`）上经 heavy.lock、本树独立 `./target`、`CARGO_INCREMENTAL=0` 跑完整 `pnpm check`，exit 0：Rust 1128／0／26 ignored（Desktop 996／22），desktop 425、gateway 48、scripts 142。新候选 A（`final-60014fae/signed/a/durio.app`，CDHash `bace8705…`）已构建签名、尚未启动；` --` 不再粘连的原生复核按协调者计划在新 A 上进行。本票状态不变。[合并与签名记录](../deliveries/final-60014fae-2026-11-09/README.md)。未推送、未写 GitHub。

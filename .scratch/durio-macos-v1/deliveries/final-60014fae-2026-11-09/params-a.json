@@ -1,0 +1,18 @@
+{
+  "intRepo": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "candidateCommit": "60014faec01d83b429ed7feee6cf6af824660595",
+  "candidateTree": "ebe0ebf2ea4848937a1e5b44156d28b2ad84ebf1",
+  "hookCommit": "60014faec01d83b429ed7feee6cf6af824660595",
+  "hookTree": "ebe0ebf2ea4848937a1e5b44156d28b2ad84ebf1",
+  "hookBinding": "/Users/nineofour/Durio-artifacts/2026-11-09/final-60014fae/hook-run/hook-binding.json",
+  "hookBindingSha256": "aa31bf75ccb2c157cdb45fdd04f8458afd6dee64e637c99c022a41b1d9821cfa",
+  "supervisor": {"path": "/Users/nineofour/Durio-artifacts/2026-11-09/final-60014fae/hook/durio-supervisor", "sha256": "ad4d01418abfc6173b00d3574bd4540c3ef07112d8e1d9ab9ad49f25cfc46958"},
+  "desktopTestBinary": {"path": "/Users/nineofour/Durio-artifacts/2026-11-09/final-60014fae/hook/desktop-test.bin", "sha256": "18ea10c85a4c9451ef91ac0b82ee3b730dd66972d5b8cfa58f7629d720803d4e"},
+  "sidecars": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/apps/desktop/sidecars",
+  "base": "/private/tmp/m60a",
+  "targetDir": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/target",
+  "nIdentifier": "app.durio.tm60a",
+  "markerTtlSeconds": 900,
+  "heavyLock": "/Users/nineofour/Documents/Durio-handoffs/2026-11-09/heavy.lock",
+  "evidenceRoot": "/Users/nineofour/Durio-artifacts/2026-11-09/final-60014fae/evidence/build-a"
+}

@@ -3,15 +3,16 @@
 ID: 62
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-09 两种来源标签原生补证合入、合并后 hook PASS 后本地关闭）
 Assignee: Codex（fresh resume62_object_identity，gpt-6.1-sol max）
 Blocked by: 51, 55
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对，仍缺两种来源标签；未同步远端）
-Updated: 2026-11-09（76 最终重跑后核对：原生仍缺「归属不确定」「不在 Agent 写入范围」，保持 open）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对，仍缺两种来源标签；未同步远端；追加 2026-11-09 Closeout record：两种来源标签原生补证后本地关闭）
+Updated: 2026-11-09（两种来源标签原生补证 53df1c61 合入 INT，验收逐项有证据，本地关闭）
 Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3；2026-11-07 恢复边界修复产品 `bf9a9d4f`。2026-11-08 展示对象身份产品 `c627f2c1`，来源档案 `b8daa5b6`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -162,3 +163,19 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 
 - 缺口不变：76-final 证据目录中检索「归属不确定」「不在 Agent 写入范围」均无命中，截图与日志也没有这两种来源标签。验收 3（界面显示归属不确定）和验收 5（批次混合来源导致的过时接受）仍没有原生证据，**保持 open**。
 - 继续条件不变：在 Tier A 真实运行中让真实 Pi 产生这两种来源状态，核验卡片标签与旧接受失效；其余证据不重做。关闭后解除 63 的前置。[整合记录](../integrations/76-final-2026-11-09/README.md)。未推送、未写 GitHub。
+
+## Closeout record（2026-11-09，两种来源标签原生补证后本地关闭）
+
+继续条件是「在 Tier A 真实运行中由真实 Pi 产生『归属不确定』『不在 Agent 写入范围』，核验卡片标签与旧接受失效」。该条件已满足：[62 标签补证](../deliveries/62-labels-2026-11-09/README.md)（`codex/p1-62-label-evidence` `53df1c61`，已快进进入 INT）在签名 A（候选 9c8d8c95，CDHash `5dfe72ac…`，pid 3298）上用真实 Pi Run（2 个 ModelRequest／2 个 Attempt，均 completed 200）观察到 config.txt 同时带两种标签，接受后外部改动使 hello.txt 与 config.txt 的旧接受失效并重新待审阅，核心库只读副本解释了每个标签。当前字节：合并后 INT `60014fae`（tree `ebe0ebf2`）上经 heavy.lock、本树独立 `./target`、`CARGO_INCREMENTAL=0` 跑完整 `pnpm check`，exit 0：Rust 1128／0／26 ignored（Desktop 996／22），desktop 425、gateway 48、scripts 142；60014fae 相对 9c8d8c95 的产品改动只在等宽字体 CSS、RunSummary 断网字段与 Run 卡片说明、Verification 命令比较，不涉及审阅、接受与来源判定。[合并与签名记录](../deliveries/final-60014fae-2026-11-09/README.md)
+
+| 验收项                                                                 | 证据                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 按批次展示各类改动，Inline Diff 比较基线与磁盘                       | 沿用既有证据：[对象身份](../deliveries/62-version-bound-review/review-object-identity-20261108/RESULT.md)、[重命名双侧](../deliveries/62-version-bound-review/rename-pair-20261108/RESULT.md)用例；原生 normal-1 Diff 视图；[76 最终重跑](../deliveries/76-final-2026-11-09/README.md) S10 Diff。本次补证另观察到新建、修改与基线／批次结果／磁盘三个版本                          |
+| 2 接受前重验对象与版本，过时视图不产生有效接受                         | 沿用既有证据：上述用例；原生 normal-1「已接受 · 10edabf2b379」；76-final S10 接受时版本 sha 与磁盘一致。本次逐文件接受后卡片「已接受 · sha」                                                                                                                                                                                                                                       |
+| 3 保存、外部改动、恢复使旧接受失效；混合来源显示含用户修改或归属不确定 | **本次满足**：截图 05、06 与 [db/readback.txt](../deliveries/62-labels-2026-11-09/db/readback.txt)。「含你的修改」与恢复沿用 76-final 与 normal-1                                                                                                                                                                                                                                  |
+| 4 接受与 Run 结束、Verification、磁盘写入分别表达                      | 沿用既有证据：用例与当前 hook；76-final S6（Run 结束与 VerifyReport 分开显示）                                                                                                                                                                                                                                                                                                     |
+| 5 受限 shell 产生改动并演示审阅／接受及混合来源导致的过时接受          | 混合来源导致的过时接受：**本次满足**（config.txt 范围外混合来源，接受后被外部改动而过时）。受限 shell 产生改动并审阅／接受：沿用 76-final S4、S5（真实 Pi 在 Seatbelt 边界内经 bash 运行 npm install 等 33 个 ToolCall，exit 0）与 S10、S11（对这些改动逐文件接受、拒绝与整批恢复）。本次改用 Pi 文件工具是因为 shell 调用会让写入范围按整个根目录计算，范围外标签在机制上不会出现 |
+
+- 判定：五项验收都有适用证据，前置 51、55 已关闭，**本地关闭**。关闭后解除 63 的前置。
+- 补证报告中的布局观察（config.txt 卡片「请重新确认当前磁盘版本」被挤成窄列）是显示问题，不影响判定，交协调者决定是否另开。
+- 本次关闭是 50–75 授权内的技术交付，不代表 P1 整体通过；47、76 不变。未推送、未合主线、未写 GitHub。

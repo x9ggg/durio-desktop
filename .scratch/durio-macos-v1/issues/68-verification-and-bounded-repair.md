@@ -11,7 +11,7 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对；未同步远端）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 S6 修复合入与复判）
 Updated: 2026-11-09（67 已再次关闭，前置 63 仍 open，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -143,3 +143,10 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 - 前置 67 已于本日在 76 最终重跑原生步骤 1–8 通过后再次关闭；**63 仍 open**（其前置 62 缺两种来源标签的原生证据），本票**保持 open**。
 - 本票相关的重跑事实（[76 最终重跑](../deliveries/76-final-2026-11-09/README.md)）：S6 Run 自然完成，VerifyReport（计划 v2）为「有必需条件未验证，未完成」，test／build「尚未检查」，原因是 Agent 实际命令与计划命令不一致；需求条件待审阅。界面没有把 exit 0 显示为完整通过，Run 结束与 VerifyReport 分开显示（验收 1）。S11 恢复后不沿用旧验证结果（验收 2）。命令不一致导致 S6 失败是否需要产品改动交用户决定，见 76。
 - 继续条件：63 关闭后复核证据适用性并关闭。[整合记录](../integrations/76-final-2026-11-09/README.md)。未推送、未写 GitHub。
+
+## S6 命令匹配修复合入与复判（2026-11-09，保持 open）
+
+- 修复：`codex/p1-fix-s6-command-match` `4116eb9e` 以 `--no-ff` 并入 INT（合并 `60014fae`）。Pi 摘要要求把计划命令作为整条 bash 命令原样运行（不加 `cd`、管道、`2>&1`、`;`、`&&`）；`verification::plan::command_identity` 按 67／68「只归一空白」比较计划命令与实际命令，matching 与 `judge::stale` 共用：去首尾空白，引号外未转义的空白段合一，引号内与转义原样；遇到命令替换、`${`、`$'`、heredoc、注释时其余部分逐字保留；包装命令仍不匹配，退出码被掩盖的管道不能成为证据。复审 review-55d8fb51、review-efba6d0c 的硬缺陷都已修复并复审，最终复审两轴无硬缺陷。[S6 交付](../deliveries/s6-command-match-2026-11-09/README.md)
+- 当前字节：合并后 INT `60014fae`（tree `ebe0ebf2`）上经 heavy.lock、本树独立 `./target`、`CARGO_INCREMENTAL=0` 跑完整 `pnpm check`，exit 0：Rust 1128／0／26 ignored（Desktop 996／22），desktop 425、gateway 48、scripts 142。
+- 复判：前置 63、67 现已都关闭。自身验收证据中，S6 那条（76-final S6 因命令不一致失败）是本次产品改动的对象：修复后 Pi 是否原样运行计划命令取决于模型，交付说明也把原生复验列为必需。新 A 已签名、未启动。**保持 open**。
+- 继续条件：在新 A（`final-60014fae/signed/a/durio.app`，CDHash `bace8705…`）上重跑 S4–S6，VerifyReport 的 test／build 从「尚未检查」变为有证据，即可关闭；Pi 仍不遵守时，确定性方案需用户决定。[合并与签名记录](../deliveries/final-60014fae-2026-11-09/README.md)。未推送、未写 GitHub。

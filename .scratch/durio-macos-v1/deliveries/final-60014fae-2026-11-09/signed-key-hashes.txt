@@ -1,0 +1,6 @@
+a manifest 4c354240f4e5b01353258b21148bb48963051bfefdb66b56787f94817e53b724 files=     205
+b manifest 72189d3cfa9b3c6d674abc672dcde16b85e6d6a95cb252fec3d478989a75e47c files=     205
+11829753ca6480c6940ae30fd8d0174dceadbd91a86eb3b713f12e2073307556  a/durio.app/Contents/MacOS/durio-desktop
+8ac9381c2dac443f57d0a4625b2df5e3ba3beb240404fa1a6276ef831f56eead  b/durio.app/Contents/MacOS/durio-desktop
+0b307b77d58153ee6a164988fa7c6f3fa8d5b0337b3c611d11e84fa7349ea0e7  a/durio.app/Contents/_CodeSignature/CodeResources
+0b307b77d58153ee6a164988fa7c6f3fa8d5b0337b3c611d11e84fa7349ea0e7  b/durio.app/Contents/_CodeSignature/CodeResources

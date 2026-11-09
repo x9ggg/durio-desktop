@@ -10,7 +10,7 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 K1 后复判：71 已关闭，仍待 68；追加 76 最终重跑核对；未同步远端）
+Sync: pending（追加 2026-11-09 K1 后复判：71 已关闭，仍待 68；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 合并候选 60014fae 复判）
 Updated: 2026-11-09（76 最终重跑后复判：前置 68 仍 open，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -268,3 +268,9 @@ M35 保存稳定服务身份，原 34 条迁移保留。旧价格规则保持未
 
 - 最终签名 A 上的 76 完整重跑（[76 最终重跑](../deliveries/76-final-2026-11-09/README.md)）S12：界面内可打开请求原文（已脱敏）和响应流，逐次 usage 可见，参考费用显示「未知」（不计为 0），结果率分母为 0，可在核心库回读。计数本轮 ModelRequest 28／Attempt 30。
 - 仍卡在前置 **68 open**（68 待 63，63 待 62）。自身验收判断不变；继续条件：68 关闭后复核并关闭。[整合记录](../integrations/76-final-2026-11-09/README.md)。未推送、未写 GitHub。
+
+## 合并候选 60014fae 复判（2026-11-09，保持 open）
+
+- 前置 71 已关闭；前置 **68 仍 open**：63 已于本日关闭，68 现只等新 A 上 S6 原生复验。
+- 60014fae 新增的产品改动（等宽字体、R5 断网说明、S6 命令比较）不涉及计价、usage 去重或结果率分母。合并后 INT `60014fae`（tree `ebe0ebf2`）上经 heavy.lock、本树独立 `./target`、`CARGO_INCREMENTAL=0` 跑完整 `pnpm check`，exit 0：Rust 1128／0／26 ignored（Desktop 996／22），desktop 425、gateway 48、scripts 142。自身验收判断不变。
+- 继续条件：68 关闭后复核并关闭。[合并与签名记录](../deliveries/final-60014fae-2026-11-09/README.md)。未推送、未写 GitHub。
