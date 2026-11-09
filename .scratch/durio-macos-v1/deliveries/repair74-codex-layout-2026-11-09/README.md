@@ -51,5 +51,6 @@
 
 ## 未做与风险
 
+- 提交 `8b0db90cb` 的普通 hook 通过（`pnpm check` exit 0：cargo 1119 通过、26 ignored、0 失败；desktop 421、gateway 48、scripts 138 通过），原始日志见 `.scratch/checks/repair74-codex-layout/09-commit-hook/`。
 - 没有用 Durio Dev 身份签名，没有启动 App，没有重新冻结 A，也没有构建真实产品 `.app`。R3 需要在本修复整合后重新冻结 A，再继续签名。
 - 前端或 Gateway 源目录中合法的包内链接，会被 `copyFile` 跟随并复制成普通文件。目前这两个源目录都不含链接。

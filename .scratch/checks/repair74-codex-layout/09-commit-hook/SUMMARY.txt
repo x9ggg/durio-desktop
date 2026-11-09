@@ -1,0 +1,3 @@
+commit 8b0db90cb8f9833b7b7ca03205d6c34c2f59df20 tree 003b15a10aea0dd891fd59f1693084058b4810d7
+pre-commit PASS (pnpm check exit 0): cargo 1119 passed / 0 failed / 26 ignored; apps/desktop 421, packages/gateway 48, scripts fixtures 138 passed, 0 failed
+env: CARGO_TARGET_DIR=<worktree>/target CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2, under heavy.lock
