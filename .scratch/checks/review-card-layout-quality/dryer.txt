@@ -1,0 +1,84 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:146-157
+  apps/desktop/src/modelServiceView.ts:167-178
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:146-157
+  apps/desktop/src/pauseView.ts:69-80
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:146-157
+  apps/desktop/src/reviewView.ts:42-53
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:146-157
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:159-178
+  apps/desktop/src/restoreView.ts:54-73
+
+DUPLICATE score=1.00
+  apps/desktop/src/editorView.ts:159-178
+  apps/desktop/src/workspaceView.ts:19-38
+
+DUPLICATE score=1.00
+  apps/desktop/src/modelServiceView.ts:167-178
+  apps/desktop/src/pauseView.ts:69-80
+
+DUPLICATE score=1.00
+  apps/desktop/src/modelServiceView.ts:167-178
+  apps/desktop/src/reviewView.ts:42-53
+
+DUPLICATE score=1.00
+  apps/desktop/src/modelServiceView.ts:167-178
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/pauseView.ts:69-80
+  apps/desktop/src/reviewView.ts:42-53
+
+DUPLICATE score=1.00
+  apps/desktop/src/pauseView.ts:69-80
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/restoreView.ts:54-73
+  apps/desktop/src/workspaceView.ts:19-38
+
+DUPLICATE score=1.00
+  apps/desktop/src/restoreView.ts:126-141
+  apps/desktop/src/runView.ts:436-451
+
+DUPLICATE score=1.00
+  apps/desktop/src/restoreView.ts:126-141
+  apps/desktop/src/toolchainView.ts:145-160
+
+DUPLICATE score=1.00
+  apps/desktop/src/reviewView.ts:42-53
+  apps/desktop/src/toolchainView.ts:67-78
+
+DUPLICATE score=1.00
+  apps/desktop/src/reviewView.ts:59-72
+  apps/desktop/src/reviewView.ts:177-190
+
+DUPLICATE score=1.00
+  apps/desktop/src/runView.ts:436-451
+  apps/desktop/src/toolchainView.ts:145-160
+
+DUPLICATE score=0.84
+  apps/desktop/src/RecoveryPanel.tsx:56-63
+  apps/desktop/src/TerminalPanel.tsx:242-249
+
+DUPLICATE score=0.82
+  apps/desktop/src/modelServiceView.ts:39-52
+  apps/desktop/src/reviewView.ts:59-72
+
+DUPLICATE score=0.82
+  apps/desktop/src/modelServiceView.ts:39-52
+  apps/desktop/src/reviewView.ts:177-190
+
+DUPLICATE score=0.82
+  apps/desktop/src/editorView.ts:984-997
+  apps/desktop/src/searchView.ts:235-244

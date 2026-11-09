@@ -209,16 +209,18 @@ function FileRowView(props: {
             {source}
           </span>
         ))}
-        <span className={`flex-1 ${REVIEW_COLOR[row.review.tone]}`}>{row.review.label}</span>
-        <button type="button" onClick={props.open} className={BUTTON}>
-          查看 Diff
-        </button>
-        <button type="button" disabled={!row.accept} onClick={() => props.accept(row.accept!)} className={BUTTON}>
-          接受此文件
-        </button>
-        <button type="button" disabled={!reject} onClick={() => props.restore(reject!)} className={BUTTON}>
-          拒绝此文件（恢复）
-        </button>
+        <span className={REVIEW_COLOR[row.review.tone]}>{row.review.label}</span>
+        <span className="ml-auto flex gap-2">
+          <button type="button" onClick={props.open} className={BUTTON}>
+            查看 Diff
+          </button>
+          <button type="button" disabled={!row.accept} onClick={() => props.accept(row.accept!)} className={BUTTON}>
+            接受此文件
+          </button>
+          <button type="button" disabled={!reject} onClick={() => props.restore(reject!)} className={BUTTON}>
+            拒绝此文件（恢复）
+          </button>
+        </span>
       </p>
       <Facts facts={row.versions} />
     </li>

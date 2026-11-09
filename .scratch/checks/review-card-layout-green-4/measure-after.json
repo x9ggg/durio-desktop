@@ -1,0 +1,107 @@
+[
+  {
+    "buttonGaps": [
+      8,
+      8
+    ],
+    "buttonTops": 1,
+    "buttonsRightGap": 0,
+    "path": "bye.txt",
+    "status": "待审阅",
+    "statusWidth": 36,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 94,
+    "cardWidth": 638
+  },
+  {
+    "buttonGaps": [
+      8,
+      8
+    ],
+    "buttonTops": 1,
+    "buttonsRightGap": 0,
+    "path": "config.txt",
+    "status": "待审阅 · 请重新确认当前磁盘版本",
+    "statusWidth": 179,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 118,
+    "cardWidth": 638
+  },
+  {
+    "buttonGaps": [
+      8,
+      8
+    ],
+    "buttonTops": 1,
+    "buttonsRightGap": 0,
+    "path": "hello.txt",
+    "status": "待审阅 · 请重新确认当前磁盘版本",
+    "statusWidth": 179,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 118,
+    "cardWidth": 638
+  },
+  {
+    "buttonGaps": [
+      8,
+      8
+    ],
+    "buttonTops": 1,
+    "buttonsRightGap": 0,
+    "path": "mixed.txt",
+    "status": "待审阅 · 请重新确认当前磁盘版本",
+    "statusWidth": 179,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 118,
+    "cardWidth": 638
+  },
+  {
+    "buttonGaps": [
+      8,
+      8
+    ],
+    "buttonTops": 1,
+    "buttonsRightGap": 0,
+    "path": "src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx",
+    "status": "待审阅 · 请重新确认当前磁盘版本",
+    "statusWidth": 179,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 142,
+    "cardWidth": 638
+  },
+  {
+    "buttonGaps": [
+      8,
+      8
+    ],
+    "buttonTops": 1,
+    "buttonsRightGap": 0,
+    "path": "gone.txt",
+    "status": "待审阅",
+    "statusWidth": 36,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 118,
+    "cardWidth": 638
+  },
+  {
+    "buttonGaps": [
+      8,
+      8
+    ],
+    "buttonTops": 1,
+    "buttonsRightGap": 0,
+    "path": "ok.txt",
+    "status": "已接受 · 49be9fa9eec6",
+    "statusWidth": 132,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 118,
+    "cardWidth": 638
+  }
+]

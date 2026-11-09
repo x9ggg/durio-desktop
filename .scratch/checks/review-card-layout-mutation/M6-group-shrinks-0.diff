@@ -1,0 +1,4 @@
+213c213
+<         <span className="ml-auto flex gap-2">
+---
+>         <span className="ml-auto flex min-w-0 gap-2">
