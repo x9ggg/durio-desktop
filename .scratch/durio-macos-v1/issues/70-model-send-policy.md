@@ -11,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 前置解除后的关闭记录，保留原关闭、重开、修复、复审与最终记账历史；未同步远端）
-Updated: 2026-11-09（前置 69 已关闭，逐项核对后本地关闭；v1 不升 v2 待用户确认）
+Sync: pending（追加 2026-11-09 前置解除后的关闭记录，保留原关闭、重开、修复、复审与最终记账历史；未同步远端；追加 2026-11-10 候选 048ea270 两轴复审处置）
+Updated: 2026-11-10（追加候选 048ea270 两轴复审处置；保持 closed）
 Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票最后一个 docs 提交；凭证用途修复 c1d5e72d
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -234,3 +234,7 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票
 - 解除：[票 71](71-history-and-trace.md) 的前置 70 已满足。
 
 本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过；原关闭、重开与失败记录均保留。未推送、未合主线、未写 GitHub。
+
+## 候选 048ea270 两轴复审处置（2026-11-10，保持 closed）
+
+- Spec 复审 #2：`check_base_url` 不拒绝查询串与片段，`Endpoint::target` 会拼出 `/v1?k=1/responses`；用途与目标同源，本票第 205 行「用途相同，请求就必定发往同一目标」仍成立，缺口是保存时的边界校验，记为已接受偏差并开票 [82](82-base-url-reject-query-fragment.md)。大小写、默认端口、IDN、尾斜杠与同源不同路径拒发经复审确认。[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)

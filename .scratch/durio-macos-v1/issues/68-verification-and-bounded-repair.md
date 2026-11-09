@@ -12,8 +12,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 S6 修复合入与复判；追加 2026-11-10 Closeout record：S6 原生通过后本地关闭；追加 2026-11-10 计划行显示修复合入记录）
-Updated: 2026-11-10（计划行显示修复 cf2e079c 合入 INT 048ea270，保持 closed）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 S6 修复合入与复判；追加 2026-11-10 Closeout record：S6 原生通过后本地关闭；追加 2026-11-10 计划行显示修复合入记录；追加 2026-11-10 候选 048ea270 两轴复审处置）
+Updated: 2026-11-10（追加候选 048ea270 两轴复审处置；保持 closed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -177,3 +177,7 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 - 合并后在 heavy.lock 内跑完整 `pnpm check`，exit 0：Rust 1128／0／26 ignored，desktop 426、gateway 48、scripts 142。target 用本树 `./target`，`CARGO_INCREMENTAL=0`。见[合并与签名记录](../deliveries/final-048ea270-2026-11-10/README.md)。
 - 新签名 A 的外层 CDHash 为 `e98400f4…`，**尚未启动**。修复说明里的「原生复核步骤」1–4 待在新 A 上执行。
 - 未推送、未合主线、未写 GitHub。
+
+## 候选 048ea270 两轴复审处置（2026-11-10，保持 closed）
+
+- Spec 复审 #1：命令比较遇 `$(`、反引号、`${`、`$'`、`<<`、`#` 后逐字比较，比本票第 45 行「归一空白比较」更保守，只会漏记证据，记为已接受偏差。复审另确认「未判断」只出现在被排除条目上（`judge.rs:211`），不掩盖失败。[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)

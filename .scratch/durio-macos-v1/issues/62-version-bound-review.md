@@ -11,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对，仍缺两种来源标签；未同步远端；追加 2026-11-09 Closeout record：两种来源标签原生补证后本地关闭；追加 2026-11-10 卡片布局修复合入记录）
-Updated: 2026-11-10（卡片布局修复 a63c45e8 合入 INT 048ea270，保持 closed）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对，仍缺两种来源标签；未同步远端；追加 2026-11-09 Closeout record：两种来源标签原生补证后本地关闭；追加 2026-11-10 卡片布局修复合入记录；追加 2026-11-10 候选 048ea270 两轴复审处置）
+Updated: 2026-11-10（追加候选 048ea270 两轴复审处置；保持 closed）
 Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3；2026-11-07 恢复边界修复产品 `bf9a9d4f`。2026-11-08 展示对象身份产品 `c627f2c1`，来源档案 `b8daa5b6`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -188,3 +188,7 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 - 协调者接受的两项评审结论：(a) 最后一次变异之后没有带收据的恢复检查。评审者用 18/18，以及 `ReviewPanel.tsx` 与 `4b62c3e1` 一致，确认源码已经恢复。(b) H3 只在 ≥400px 的宽度内等价。
 - 合并后完整 `pnpm check` exit 0（Rust 1128／0／26，desktop 426、gateway 48、scripts 142）。见[合并与签名记录](../deliveries/final-048ea270-2026-11-10/README.md)。新签名 A 的 CDHash 为 `e98400f4…`，尚未启动，原生复核待做。
 - 未推送、未合主线、未写 GitHub。
+
+## 候选 048ea270 两轴复审处置（2026-11-10，保持 closed）
+
+- Standards 复审指出 `restoreView.test.ts` 的用例名未用术语表词，并入 [83](83-glossary-test-naming.md)；Spec 复审对重命名双侧来源标签未发现缺陷。窄宽「重命名（自 …）」溢出与「字节」拆行开票 [79](79-review-narrow-layout.md)。[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)

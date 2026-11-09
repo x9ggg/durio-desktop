@@ -150,3 +150,11 @@ fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5
 - 74 本地关闭：验收 1、2、4、5、6 取 60014fae 首次使用轮（TCC 另取 76-final T1），验收 3 取本轮 Tier A 五步、D2 独占／无锁诊断、D1 二次转交与降级、3b 诊断导出。Go to Folder 记为观察：Return 关闭整个面板且静默，Escape 只关 Go to Folder（追加更正此前 Escape 说法），候选行双击可导出。
 - E0 前置：50–75 全部 closed。47、76 保持 open，18 行未验证。
 - 待用户决定：76 异常 (1) `open -a` 切换 Workspace 后发送区仍显示另一 Workspace 的「继续任务…第 4 轮」，可能是跨 Workspace 发送目标缺陷，未复现；Go to Folder Return 是否需要提示或修复。P1 整体未通过。
+
+## 2026-11-10：两轴复审归档、18 行阶段判定、跟进票 77–83（Fable 协调者）
+
+- 用户把 Opus 轮的收尾报告交 `code-review`，裁定「都按你建议」。比较基点 `fa714c1b`，HEAD `1ee2fa12`，候选 `048ea270`；两名 fresh 子 agent 分别只读 Standards／Spec，原文与协调者核对见 [review-048ea270-20261110](review-048ea270-20261110/README.md)。无阻断项：Standards 1 硬违规（测试命名）＋9 判断题，Spec 3 保守偏差＋1 遗留观察；均记为已接受偏差，不重开候选。
+- 18 行阶段判定：在 048ea270 上逐行绑定，均通过，登记于 `docs/acceptance/stages/p1.md` 结果表；依据为未变代码复用 76-final（9c8d8c95）＋60014fae／048ea270 两轮原生复核，无单次端到端整跑；限制见[阶段判定](../76-stage-judgment-2026-11-10/README.md)。47／76 保持 open，接受与关闭交用户。
+- 疑似跨 Workspace 发送缺陷：静态核对宿主 `store/turns.rs` 以 `TaskElsewhere` 拒收，有测试；缺陷为 RunsPanel `task` 状态不随 Workspace 重置，开票 77，不先复现。
+- 新建跟进票 77–83；53、62、67、68、70、74 追加处置小节；README、SYNC 更新。173 MB 截图保留，不改写历史（只在本地分支，origin 仅 22298882；重写需用户另行授权）。
+- 未运行测试、构建、原生操作；运行中的 A（pid 11208，048ea270）、数据区、钥匙串、TCC 未动。未推送、未合 main、未写 GitHub。Durio Dev 证书文件由用户自行处理。

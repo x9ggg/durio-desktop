@@ -11,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 Codex 入包布局修订及复审修复评论、签名身份变更及 K2／T1 结果评论、R7／R2 与 76 Tier A 运行结果评论、「打开文件夹」面板观察更正、最终 R3 与 76 最终重跑结果评论；未同步远端；追加 2026-11-10 候选 60014fae 空数据区首次使用原生核验；追加 2026-11-10 Closeout record：候选 048ea270 原生复核后本地关闭，Go to Folder 观察与 Escape 更正）
-Updated: 2026-11-10（候选 048ea270 签名 A 原生复核补齐验收 3 的 Tier A 诊断导出与隔离降级，六项验收逐项有证据，本地 closed）
+Sync: pending（追加 2026-11-09 Codex 入包布局修订及复审修复评论、签名身份变更及 K2／T1 结果评论、R7／R2 与 76 Tier A 运行结果评论、「打开文件夹」面板观察更正、最终 R3 与 76 最终重跑结果评论；未同步远端；追加 2026-11-10 候选 60014fae 空数据区首次使用原生核验；追加 2026-11-10 Closeout record：候选 048ea270 原生复核后本地关闭，Go to Folder 观察与 Escape 更正；追加 2026-11-10 候选 048ea270 两轴复审处置）
+Updated: 2026-11-10（追加候选 048ea270 两轴复审处置；保持 closed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -182,3 +182,7 @@ Stage 1 RED → 1 GREEN，Host 2 RED → 3 GREEN，含实际 Supervisor 自检�
 - Go to Folder 观察项（继续条件 3，Tier A 复核结果；仍是观察项，不是验收行，未做产品修改）：在保存面板按 ⇧⌘G 键入路径后按 Return，整个保存面板关闭，不写文件、界面无提示（推断 `Ok(None)`，未插桩），与原观察一致；按 Escape（2/2）只关闭 Go to Folder，保存面板保留，Where 不变；双击候选行后再按 Return，真实导出成功（Tier A 正常与 blocked 各 1 次）。未与非 sheet 面板或其他 App 对照，根因仍未确认。是否需要提示或修复按 COORDINATOR-LOG 第 64 步的观察项裁定处理，交用户决定。
 - 更正（只追加，上文原记录不删）：上文 2026-11-09 Comments 与「原生核验结果与继续条件」中「用 Return 或 Escape 结束它，整个保存面板会一起关闭」的 Escape 部分，在候选 048ea270 签名 A（macOS 27.3，Tier A）上不成立：Escape 只关闭 Go to Folder。Return 部分成立。
 - 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；76 保持 open。未推送、未合 main、未写 GitHub。
+
+## 候选 048ea270 两轴复审处置（2026-11-10，保持 closed）
+
+- Spec 复审 #3：无法判龄的诊断行以文件 mtime 为上限，活动日志每写一次刷新 mtime，这类行到大小轮转前不过期；现有写入方都带时间，只影响残行，记为已接受偏差。Go to Folder Return 观察开票 [78](78-export-cancel-notice.md)；降级实例 `activate.sock` 残留开票 [80](80-degraded-activate-sock-cleanup.md)。[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)

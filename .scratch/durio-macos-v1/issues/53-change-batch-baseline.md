@@ -12,8 +12,8 @@ Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: 6f4664c6570866462161c32c2febbf7cec323cd8（2026-11-06 两处存活补测与每实例测试接缝）；原实现 b5510963（宿主）, 196e7229（界面）, 6157146b（dryer 重复消除，最终代码）；记录 514bd3de；合并 8bf5359d、合并树检查记录 47d8c59f；原生补证 2dbeac93、fe45a00e（并入 37ff96cd）；2026-11-07 恢复边界修复产品 `bf9a9d4f`
-Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
-Updated: 2026-11-09（最终候选逐项核对后本地关闭）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端；追加 2026-11-10 候选 048ea270 两轴复审处置）
+Updated: 2026-11-10（追加候选 048ea270 两轴复审处置；保持 closed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -171,3 +171,7 @@ Updated: 2026-11-09（最终候选逐项核对后本地关闭）
 - 前置：48、49 已关闭。
 
 本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。
+
+## 候选 048ea270 两轴复审处置（2026-11-10，保持 closed）
+
+- Standards 复审指出 `restore/tests/provenance.rs` 的用例名未用术语表词「Agent Write Reach／Outside Agent Reach」，记为已接受偏差，跟进票 [83](83-glossary-test-naming.md)。Spec 复审确认整批 Restore 只写 Agent 范围内改动、范围外保留、混合来源按冲突暂缓；批次期间未记录的外部写入仍判为 Agent 改动，为本票已接受限制。[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)
