@@ -1047,3 +1047,7 @@ INT 快进到原生证据 `f6f6c36b`（只改 `.scratch/`），产品 tree 与�
 ## Tier A 签名身份改为 Apple Development，票 21／32／74（2026-11-09）
 
 R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `.scratch/` 与 `d347ecba` 逐字节一致。用户选择「改用 Apple Development（推荐）」：ADR 0003 修订为 Tier A 以本机 Apple Development 身份（Team `4WSZ5T33CY`）签名，GLOSSARY「开发构建」同步；验收与交接文档只追加注记。21、32、74 各追加一条 Comments（身份变更、Durio Dev 下 K2 FAIL／T1 PASS、Apple Development 下 K2／T1 PASS、证据指针；正文「Durio Dev」表述以该条为准），`Sync:` 为 pending；74 保持 open，21、32 状态不变。恢复 GitHub 后为 21、32、74 同步这些评论并回读；未同步不代表远端已更新。[整合记录](integrations/signing-identity-2026-11-09/README.md)
+
+## R7／R2 与 76 Tier A 样本运行，票 64 重开，票 74／76 评论（2026-11-09）
+
+证据 `da074c12`（只改 `.scratch/`）以 `--no-ff` 本地并入 INT，产品代码与 `d347ecba` 一致。64 重开：State 改为 open，原 Closeout record 与证据保留，Comments 追加智能破折号改写终端命令的事实及修复分支 `codex/p1-repair64-smart-dash`。74、76 的 Comments 追加 R7（v34 迁移被拒回滚、快照、归档分叉、v40 首启）与 R2 结果；76 追加样本运行摘要（S1–S14、31／31 超限及上限取消、18 行未验证、R8 PASS），74、76 记「打开文件夹」面板问题待复现。三票 `Sync:` 为 pending，74、76 保持 open。恢复 GitHub 后为 64 同步重开状态与评论、为 74、76 同步评论并回读；未同步不代表远端已更新。[R7／R2 交付](deliveries/r7-r2-2026-11-09/README.md) · [76 运行](deliveries/76-run-2026-11-09/README.md)

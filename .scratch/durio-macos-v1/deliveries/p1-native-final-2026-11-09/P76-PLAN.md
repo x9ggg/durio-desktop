@@ -130,3 +130,17 @@ R4（76 的 TCC 实测）按原表默认不做，未单独申请。
 | T1 TCC | **已完成** | 同上 | Durio Dev 签名 PASS；Apple Development 签名 PASS（A′ 首次提示由用户允许，B′ 不重弹，[结果](../t1-appledev-2026-11-09/RESULT.md)）。系统隐私设置可能留下 `app.durio.desktop.dev` 对「文稿」的授权记录，T1 目录保留 |
 | B6／B7／B8 | **已由用户给出**（经协调者转达；协调者日志未记原文） | — | B6 Base URL＝`https://amr-link.open-design.ai/v1`；B7 model ID＝`deepseek-v4.1-flash`；B8 真实 account 名＝`opendesign-p1` |
 | R7、R2、R1、R6、R8、R9、R5 | 已授权，未执行 | 见追记 2 | 顺序不变：R7 → R2 → R1／R6／R9 → R8 → R5；R1 的预算与截止按追记 2 |
+
+#### 追记 4（2026-11-09，R7／R2 与 76 Tier A 样本运行；只追加，上表与追记 2、3 不改，状态以本节为准）
+
+来源：协调者日志第 123–141 步；[R7／R2 交付](../r7-r2-2026-11-09/README.md)、[76 运行](../76-run-2026-11-09/README.md)。
+
+| 编号 | 状态 | 结果／备注 |
+| --- | --- | --- |
+| R7 固定开发数据区首启 | **已完成（含归档决定）** | v33 分叉升 v34 迁移被拒（`duplicate column name: process_started`），整体回滚，迁移前快照已生成；用户选择「归档分叉，用全新数据区（推荐）」，原数据区改名为 `app.durio.desktop.dev.v33-fork-20261109`（不删除，另有只读备份 `~/Durio-artifacts/2026-11-09/r7-backup/`）；新 v40 数据区双击首启成功 |
+| R2 真实凭证 | **已完成** | 用户本人在设置页输入并保存；凭证引用 `opendesign-p1`，设置修订 1「可用」，无系统提示，0 次模型请求 |
+| R1 真实 Provider／模型 | **已执行** | ModelRequest 31／Attempt 31，超出当时上限 30 一次（停止前第 31 次已发出）；之后用户取消上限（原话「请求无上限限制，attempt也是」），截止 2026-11-09 23:59 与重试边界不变 |
+| R6 registry／corepack | **已完成** | 经产品路径 npm install exit 0；样本未用 pnpm，corepack 段不适用 |
+| R8 强杀 | **已完成（PASS）** | kill -9 Gateway 52205 后约 1 秒自动拉起 53469，重开核对通过；降级态未观察到 |
+| R9 桌面操作 | **已完成** | cmux 驱动；「打开文件夹」系统面板无法操作，Workspace 经打开请求进入，面板问题原因待复现 |
+| R5 断网 | 待做 | 放到 64 修复后最终候选的完整重跑中，与 S6、S12 一起做 |

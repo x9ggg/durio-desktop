@@ -3,16 +3,15 @@
 ID: 64
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+State: open
 Assignee: none
 Blocked by: 59
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
-Updated: 2026-11-09（最终候选逐项核对后本地关闭）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，以及 76 Tier A 运行发现智能破折号改写终端命令后的重开；保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（76 Tier A 运行发现终端输入框把 `--` 改写为破折号，重开）
 Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；自身会话枚举与安全补测 dea92606；受控自身 session 与 errno 分类 d5c0920e；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)；2026-11-07 终端生命周期修复产品 `aca3edff`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -143,6 +142,7 @@ Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e
 - 2026-11-06：第 12 批原始证据已冻结于 `299672ad` 并归入集成 `9cad3565`。fresh implementer 在 `codex/p1-fix-64-session`、独立工作树 `/Users/nineofour/.codex/worktrees/durio-p1-fix-64-session/Durio-desktop` 认领枚举修复和剩余 49 位点。59 仍开放，当前工作限于可独立证明的平台与终端部分，整票关闭继续等待前置。枚举变异只运行只读探针，禁止把发现的成员交给信号或清理。已完成和剩余精确索引见 `deliveries/p1-coordinator/mutator-sweep-1/summary/resume-12/`。
 - 2026-11-06：fresh Codex 实现者在 `codex/p1-fix-64-session`、基线 `9cad3565b1cd4028cb279db9a361f3eb57559e14` 修复自身 session 枚举：在 libproc 返回边界过滤非正 PID，保留合法 PID 1 与原权限错误。公开 API 回归先真实 EPERM RED 后 GREEN；旧四份 RED 及阳性对照原字节保留。余 49 旧位点为 37 个实际测试失败、9 个存活、3 个 E0609 编译 INVALID；新增过滤两个位点另计。13 个标准 compare 有效 KILLED；保留首次信号／INCOMPLETE 与夹具失败。存活含一个未安全证明的 ESRCH 返回值分支，不称全杀死或全域等价。详见[本轮交付](../deliveries/64-interactive-terminal/session-enumeration-2026-11-06/README.md)。CRAP `list_pids` 为 4.0，未新增迁移或协议；最终提交与正常门禁绑定见该目录 `checks/commit-binding.json`。64、59 保持 open，完整收口由协调者负责；未推送、未写 GitHub，未操作原生 GUI、真实模型、Keychain、签名、TCC 或默认宿主数据。
 - 2026-11-06：本轮代码提交 `dea92606a714015561c2ea230957da99335e366a` 已经正常 pre-commit `pnpm check` PASS，暂存树与提交树 `a3436a3d01bc6ac211bfa77b89214bc7d665b3c6` 一致；Rust847 passed／0 failed／19 ignored。最终源码逐文件与提交核对一致，PPID1/cwd只读审计无本树残留。后续纯记录提交复用该门禁；本票保持open，待独立整合者核对，ESRCH安全覆盖缺口及限定存活范围见本轮交付。
+- 2026-11-09：协调者重开（2026-11-09 最终候选 `78ce373d` 的 Closeout record 及此前全部接受记录与证据保留不改）。76 Tier A 固定样本运行（A′ CDHash `bec636f2…`，产品 `d347ecba`）在 S8 准备时经产品「终端」面板键入 `npm run dev -- --host …`，终端 WebView 输入框把 `--` 自动替换为破折号（macOS 智能破折号），命令被改写，vite 报 Unused args 退出 1；改为 `npm run dev` 后就绪。终端输入未原样送达，真实 Tier A 上的终端可用性（验收 2、5 相关）因此不再成立。证据：[76 运行 README](../deliveries/76-run-2026-11-09/README.md)「其它观察」、[运行日志](../deliveries/76-run-2026-11-09/real-run/log.md) 10:17–10:18Z 行、`shots/s8-01-terminal-cmd.png`、`s8-02-terminal-run.png`。修复在分支 `codex/p1-repair64-smart-dash` 进行，尚未整合；修复后须在最终候选上重新冻结、重签并完整重跑 76（协调者日志第 140–141 步）。认领已清除。未推送、未写 GitHub。
 
 ## Independent integration（2026-11-06，保持 open）
 

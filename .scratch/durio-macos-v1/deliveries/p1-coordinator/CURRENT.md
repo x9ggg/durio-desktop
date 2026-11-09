@@ -118,3 +118,12 @@ fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5
 - 裁定：用户选择「改用 Apple Development（推荐）」。ADR 0003 修订（Tier A 改用本机 Apple Development 身份；代价为每年续签、签名带 Apple ID 标识、身份只在本机），GLOSSARY「开发构建」更新；p1／p4 验收与实现交接文档只追加注记，验收含义不变。
 - 记账：74、21、32 的 Comments 追加；P76-PLAN §5 追记 3（R3、K2、T1 已完成；B6／B7／B8 已给出；R7、R2、R1、R6、R8、R9、R5 已授权未执行）。
 - 74 保持 open，缺口：双击首启、R7 迁移观察、Go to Folder 复核。下一步 R7。P1 整体未通过。
+
+## 2026-11-09：R7／R2 与 76 Tier A 样本运行证据整合，64 重开
+
+- 整合：INT `fa7a15fb`（clean）以 `--no-ff` 并入 `codex/p1-r3-signing` `da074c12`（3 个提交，只改 `.scratch/`，新增 `deliveries/r7-r2-2026-11-09/`、`deliveries/76-run-2026-11-09/`）。产品代码与 `d347ecba` 逐字节一致；非 `.scratch/` 与 `d347ecba` 的差异只有 `fa7a15fb` 已提交的 5 个文档（ADR 0003、GLOSSARY、p1／p4 验收、实现交接），本次合并未改非 `.scratch/` 文件。
+- R7：v33 分叉迁移在 v34 被拒、整体回滚、迁移前快照已生成（21:215 正面证据）；用户选择归档分叉（`.v33-fork-20261109`）；新 v40 数据区双击首启成功。R2 完成：`opendesign-p1` 可用，无提示。
+- 76 运行：S1–S5、S7–S11、S13 通过，S6、S12、S14 未验证；ModelRequest／Attempt 31／31，超出上限 30，随后用户取消上限（「请求无上限限制，attempt也是」）；18 行仍全部未验证；R8 PASS；R5 待做。
+- 64 重开（State open，原关闭记录与证据保留）：终端 WebView 输入框把 `--` 替换为破折号改写命令；修复在 `codex/p1-repair64-smart-dash`。
+- 74 保持 open：双击首启已有 R7 证据，剩余缺口等最终候选重跑；「打开文件夹」面板问题记入 74、76，原因待复现。76 保持 open。P76-PLAN §5 追记 4。
+- 下一步：64 修复整合后在最终候选上重新冻结、重签并完整重跑 76（含 R5、S6、S12）。P1 整体未通过。
