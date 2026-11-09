@@ -96,3 +96,10 @@ fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5
 - 关闭（closed／completed，清除认领，Sync 已更新）：69（验收 4 判定双击构建设置与稳定 Keychain 归 74，验收 5 实际 Keychain 由 K1 满足、稳定性归 74）→ 70（v1 不升 v2 记为待用户确认）→ 71。
 - 保持 open：75 待 68（68 ← 63 ← 62）；62、63、68、74 继续条件不变；76、47 交用户。
 - 下一项待授权：按建议顺序为 R3。P1 整体未通过。
+
+## 2026-11-09：74 Codex 入包布局修复与 R3 部分签名证据整合，全部授权记账
+
+- 整合：INT 从 `4c75dd74`（clean）`--ff-only` 快进到 `codex/p1-repair74-codex-layout` `3ec4c3fbda13e5b5af922fd6c276311466bbc6e0`（产品 `8b0db90c`，3 个文件），再 `--no-ff` 并入 `codex/p1-r3-signing` `cd303b98`（只含 `.scratch/`，无冲突）。非 `.scratch/` 与 `8b0db90c` 逐字节一致（382／382），复用来源 hook：Rust 1122／0／26 ignored（日志实数；交付写的 1119 有误），desktop 421、gateway 48、scripts 138。[整合记录](../../integrations/repair74-codex-layout-2026-11-09/README.md)
+- 布局：Codex 的 Mach-O 留在 `Helpers/codex`，非代码文件移到 `Resources/durio/codex`，包根放相对符号链接指向 `codex-package.json`；Tauri 2.12.4 实测保留符号链接。74、32 的 Comments 已追加，正文不改写。
+- 授权：P76-PLAN §5 追记 2 记录 R3（已授权，部分完成，Durio Dev SHA-1 `EFC2B5B7F91074669E864535CF3863AA27F75C2A`，由用户本人导入）及 K2、T1、R7、R2、R1（按建议值；B6、B7、B8 待用户提供）、R6、R8、R9、R5（均已授权，未执行）。
+- 74 保持 open。下一步：受影响复审后重新冻结 A，重做 R3，再按 K2／T1 → R7 → R2 → R1 推进。P1 整体未通过。

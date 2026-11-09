@@ -8,8 +8,8 @@ Blocked by: none
 Parent: 01
 GitHub: none
 GitHub last known: not-created
-Sync: pending
-Updated: 2026-11-01
+Sync: pending（追加 2026-11-09 Codex 布局修订评论；未同步远端）
+Updated: 2026-11-09（Codex 布局修订评论追加）
 
 地图：[durio macOS 初版：产品与架构规格决策地图](../map.md)。导入依据与状态含义见 [来源说明](../IMPORT.md)；同步动作见 [同步清单](../SYNC.md)。
 
@@ -60,3 +60,4 @@ Updated: 2026-11-01
 
 - 2026-11-01：由研究票 31 结案时创建；同日 HITL（Q1–Q7，用户「都是」）解决：路径 C、Codex 保留原签名、Node 只带 `allow-jit`、`.node` 放 Frameworks、登录钥匙串维持、待验证项分入 P1 Tier A／Tier B 预检／实现交接。随后路线票第三次修订撤销 E′ 相关预留。完整问答见 git 基线 `8f35b97`。
 - 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q5、Q10）：Answer 改写为 Tier A 交付规则，Developer ID／公证／updater／Tier B 预检项归档，对端 DR 核验改为一次性 token。远端：创建票后发布 Answer 为 resolution comment 并关闭。
+- 2026-11-09：Answer「交付路径」的 Codex 布局由票 74 修订（产品提交 `8b0db90c`，[整合记录](../integrations/repair74-codex-layout-2026-11-09/README.md)）：Mach-O 留在 `Contents/Helpers/codex/`，Codex 原签名不变；非代码文件（LICENSE、NOTICE、ripgrep 许可、`package.json`、`codex-package.json`）放在 `Contents/Resources/durio/codex/`；包根原位放相对符号链接指向 Resources 中的 `codex-package.json`。原因是 R3 外层签名失败：codesign 不接受 `Helpers` 中的非代码文件（[R3 记录](../deliveries/r3-signing-2026-11-09/README.md)）。已实测 Tauri 2.12.4 保留该符号链接。Answer 中「附 Apache-2.0 LICENSE、NOTICE 与 ripgrep 许可」于 `Contents/Helpers/codex/` 一类表述以本条为准，正文不改写。

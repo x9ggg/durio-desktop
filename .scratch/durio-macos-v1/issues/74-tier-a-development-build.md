@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
-Updated: 2026-11-09（隔离壳原生核验结果与 Go to Folder 观察项追加，保持 open）
+Sync: pending（追加 2026-11-09 Codex 入包布局修订评论；未同步远端）
+Updated: 2026-11-09（Codex 入包布局修订评论追加，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -43,6 +43,7 @@ Updated: 2026-11-09（隔离壳原生核验结果与 Go to Folder 观察项追�
 
 - 2026-11-06：独立只读准备已归档，[准备报告](../deliveries/74-tier-a-development-build/preparation-20261106/README.md)与[源码快照](../deliveries/74-tier-a-development-build/preparation-20261106/source-snapshot.json)绑定 `a4e346d4`。整理随包运行时、资源定位、五步启动、单实例和诊断的现有接缝及缺口，保留特定旧72/v33分叉经真实 CoreStore 入口拒绝迁移的既有合成证据；不扩大为通用 schema 指纹门槛，不表示真实默认数据已核验或修复。未实施、编译、启动应用或执行签名／凭证／TCC动作；74保持open／未认领并等待73。
 - 2026-11-09：Go to Folder 观察项（未定因，不阻塞技术实现）：导出诊断包时，在保存面板中按 ⌘⇧G 打开 Go to Folder，再用 Return 或 Escape 结束它，整个保存面板会一起关闭，`export_diagnostics` 返回 `Ok(None)`，界面无提示、不写文件；从 Go to Folder 的候选行双击进入目录则面板保留，之后可正常保存。根因未确认，可能在 rfd 的 sheet 方式（`set_parent(main)`）与嵌套 sheet 的交互，也可能是 macOS 27 面板服务的行为；未与非 sheet 面板或其他 App 对照。协调者裁定为观察项（COORDINATOR-LOG 第 64 步），要求在 Tier A 真实环境中复核。 证据：[原生观察记录](../deliveries/p1-native-final-run-2026-11-09/OBSERVED.md)「系统保存面板的自动化尝试」第 6、7、9、11、13 次与「补跑 normal-2」。
+- 2026-11-09：Codex 入包布局修订（[整合记录](../integrations/repair74-codex-layout-2026-11-09/README.md) · [交付](../deliveries/repair74-codex-layout-2026-11-09/README.md)，产品提交 `8b0db90c`）：Mach-O 留在 `Contents/Helpers/codex/`（保留 OpenAI 原签名）；非代码文件（`LICENSE`、`NOTICE`、`RIPGREP-LICENSE-MIT`、`package.json`、`vendor/aarch64-apple-darwin/codex-package.json`）移到 `Contents/Resources/durio/codex/`；包根原位放相对符号链接 `Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json` → `../../../../Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json`（Codex 运行时靠它把 `codex-path/rg` 加入 PATH）。原因：R3 对 A 的外层签名失败（`code object is not signed at all`，subcomponent 为 `Helpers/codex/…/codex-package.json`），codesign 要求 `Helpers` 只放代码，见 [R3 记录](../deliveries/r3-signing-2026-11-09/README.md)。已实测 Tauri 2.12.4（`tauri build --no-sign`）保留 `bundle.macOS.files` 中的相对符号链接；adhoc 签名副本 `codesign --verify --deep --strict` 通过。本票及票 32 正文中「附许可文件于 Helpers/codex」一类表述以本条为准，正文不改写。R3 需在本修复整合后重新冻结 A 再继续签名。本票保持 open。
 
 ## Question（2026-11-06，Gateway首次启动次数）
 

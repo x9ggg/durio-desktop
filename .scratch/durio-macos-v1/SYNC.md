@@ -1035,3 +1035,7 @@ INT 快进到原生证据 `f6f6c36b`（只改 `.scratch/`），产品 tree 与�
 ## K1 合成 Keychain 与本地关票，票 69／70／71／75（2026-11-09）
 
 用户在聊天中原话授权「授权 K1，开始合成 Keychain A/B 测试」（2026-11-09），只覆盖 K1。K1 证据 `64397ee0`（只改 `.scratch/`）本地快进整合，产品字节与 `d530c3b2` 一致。69 追加 K1 结果评论（A／B 每步 PASS、无系统提示、清理回验通过、授权原文、5bdf4c00 当前候选补证），随后 69、70、71 依次本地 closed／completed 并清除认领，各票追加逐项证据的 Closeout record；70 记「v1 不升 v2」待用户确认。75 追加复判，仍待 68，保持 open。恢复 GitHub 后按各票最新本地状态同步评论与关闭，保留原关闭、重开、失败及最终记账历史，再回读；本地关闭不代表远端关闭，也不代表 P1 整体通过。[当前接续](deliveries/p1-coordinator/CURRENT.md)
+
+## 74 Codex 入包布局修复与 R3 部分签名证据整合，票 74／32（2026-11-09）
+
+产品 `8b0db90c`（`scripts/tier-a/` 3 个文件）经 `3ec4c3fb` 快进进入 INT，R3 证据 `cd303b98`（只改 `.scratch/`）以 `--no-ff` 并入，非 `.scratch/` 与 `8b0db90c` 逐字节一致。74、32 各追加一条 Comments（Codex 布局改为 Mach-O 在 `Helpers`、非代码文件在 `Resources/durio/codex`、包根相对符号链接指向 `codex-package.json`；原因 R3 外层签名失败；Tauri 2.12.4 实测保留符号链接；正文相关表述以该条为准），`Sync:` 更新为 pending；74 保持 open，32 状态不变。P76-PLAN §5 追记全部用户授权。恢复 GitHub 后为 74、32 同步这两条评论并回读；未同步不代表远端已更新。[整合记录](integrations/repair74-codex-layout-2026-11-09/README.md)
