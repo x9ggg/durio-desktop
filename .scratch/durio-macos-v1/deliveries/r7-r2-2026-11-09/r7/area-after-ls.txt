@@ -1,0 +1,289 @@
+total 952
+drwxr-xr-x@  10 nineofour  staff     320 Nov  9 17:42 .
+drwx------+ 118 nineofour  staff    3776 Nov  8 01:04 ..
+drwxr-xr-x@   4 nineofour  staff     128 Nov  9 17:42 backups
+drwxr-xr-x@  36 nineofour  staff    1152 Nov  3 00:30 blobs
+-rw-r--r--@   1 nineofour  staff  483328 Nov  9 17:42 core.db
+-rw-r--r--@   1 nineofour  staff       0 Nov  2 00:12 durio.lock
+-rw-r--r--@   1 nineofour  staff       5 Nov  9 17:42 exit.marker
+drwx------@   5 nineofour  staff     160 Nov  9 17:42 logs
+drwxr-xr-x@   3 nineofour  staff      96 Nov  2 03:37 providers
+drwx------@   5 nineofour  staff     160 Nov  9 17:42 run
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/backups:
+total 1240
+drwxr-xr-x@  4 nineofour  staff     128 Nov  9 17:42 .
+drwxr-xr-x@ 10 nineofour  staff     320 Nov  9 17:42 ..
+-rw-r--r--@  1 nineofour  staff  483328 Nov  9 17:42 core-v33-01a1bfaf-a4c1-70d5-a128-447533b4dc84.db
+-rw-r--r--@  1 nineofour  staff  151552 Nov  6 06:06 core-v7-01a1adc0-251a-7702-bc83-07f963e40051.db
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs:
+total 0
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 .
+drwxr-xr-x@ 10 nineofour  staff   320 Nov  9 17:42 ..
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:43 03
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:43 05
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:25 0b
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:56 0d
+drwxr-xr-x@  3 nineofour  staff    96 Nov  3 00:30 0f
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:16 12
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:43 23
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:27 25
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 21:47 2e
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:56 3e
+drwxr-xr-x@  3 nineofour  staff    96 Nov  3 00:30 3f
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 03:39 45
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:25 55
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:43 64
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:27 6f
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:56 76
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:25 84
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:27 98
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:25 99
+drwxr-xr-x@  4 nineofour  staff   128 Nov  3 00:30 a7
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:58 af
+drwxr-xr-x@  3 nineofour  staff    96 Nov  3 00:30 b3
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:56 b8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  3 00:30 bf
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:27 c6
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:27 d2
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 21:47 db
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 21:47 e0
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 21:47 e8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 03:39 eb
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:16 ed
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:25 f0
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:43 f2
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:58 f6
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/03:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:43 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff   835 Nov  2 18:43 030f0e77df746b50a4a6f834a31288c6a078e5eeafb78c8bc98709a8b2f6ec2e
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/05:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:43 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2429 Nov  2 18:43 05b6d7de71b8fdd5cd187056a1ffafda5ccf916ed32625060a19a05fd1ad267f
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/0b:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:25 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2429 Nov  2 18:25 0ba9b33e91f27bf9b95331da8321233a146dc56572e70eeda9a30e42cfdc391d
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/0d:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:56 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2061 Nov  2 04:56 0d658e6b19a115d1ea017bd0ec17f7f6efb0bda6086ae18823baf33c94b2b422
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/0f:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  3 00:30 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff   127 Nov  3 00:30 0f6d8642964d3ea7630b02eb42c197387578d53cdec3abb4d5dccdc9396d6fc7
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/12:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:16 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  1272 Nov  2 04:16 128eb810defeb67fb3d3e41b98fd5c080479a878f54e096fa937737c6db33cbf
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/23:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:43 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2230 Nov  2 18:43 23a464d19a0547890dd0a929c5f22dda7661f258f5f6cb2c540a47ad4c555fb2
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/25:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:27 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2251 Nov  2 18:27 25c2e422dbf4daa185ac9de116cdd74ca89ab4a41742e36abc40d441614d71aa
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/2e:
+total 32
+drwxr-xr-x@  3 nineofour  staff     96 Nov  2 21:47 .
+drwxr-xr-x@ 36 nineofour  staff   1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  13893 Nov  2 21:47 2e57c67a8bbe706a08d6638ec67da02b67b3743ae7d35948cbcf8d1f45cae0a5
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/3e:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:56 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  1280 Nov  2 04:56 3e499b799aab7e9d6c4275c85e2d5331d6146e154b885f4324bf1765903e204d
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/3f:
+total 48
+drwxr-xr-x@  3 nineofour  staff     96 Nov  3 00:30 .
+drwxr-xr-x@ 36 nineofour  staff   1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  22973 Nov  3 00:30 3ff591d43a65db3701f1d02a0e0366f6bf3292feb7b3b4be9a234d6f5d8de16c
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/45:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 03:39 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2233 Nov  2 03:39 45051a4d139fbceb89851219e172bfcc3e9b7bc597a5512bc64cdd4981b52aba
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/55:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:25 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2904 Nov  2 18:25 55d4a30f4e438c30ea4f403b580d8f4fe9d7c32966bc629b4aeab9515270f3ad
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/64:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:43 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2105 Nov  2 18:43 6417eb129e02defa8b935fef643df5c6b34f6c5de14249f9d5942935b3ea91fa
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/6f:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:27 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2339 Nov  2 18:27 6fa84275321dcc9f30bf11b15113be2f2c4abac39257963752f4d73d0cadf43f
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/76:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:56 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  1325 Nov  2 04:56 76868065f070fdfedd87d5835572975209a7a83298f5e83416ab2603d7aa4eab
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/84:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:25 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff   478 Nov  2 18:25 842426e00d3b48b8c2cdaeb9df41778dfe44cca904975eaa5e3067f4d35542d9
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/98:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:27 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2437 Nov  2 18:27 98577d17e5801901041092a4a127d551d39befbdc35086da9ba6c13dc2d8a9e9
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/99:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:25 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2230 Nov  2 18:25 99ac652fc5f4e0de79ed45e74af0a249e73e6139d56972edaaba483689bb144e
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/a7:
+total 136
+drwxr-xr-x@  4 nineofour  staff    128 Nov  3 00:30 .
+drwxr-xr-x@ 36 nineofour  staff   1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  61741 Nov  3 00:30 a71e4e6918f4da848244a543467829c43da62682f464bda6f7a1a5aec99045cf
+-rw-------@  1 nineofour  staff   2248 Nov  2 21:47 a78b28e4d375a420aa6a6788379db51ce54f0a946b6d5bf2b780abccb4abad60
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/af:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:58 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  1274 Nov  2 04:58 af8aef7164297decf274952ef6e0d361305fbbbf0ddf1787b0f8fb9d3e0f0006
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/b3:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  3 00:30 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2171 Nov  3 00:30 b3b44eb51503245ef81e2d1e250c17769eedf030f1aa865a1b74028bb1759bb4
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/b8:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:56 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  1275 Nov  2 04:56 b8f62c7ed76b227ffd013fe537a24860a6c1c87704e4f4a5c7ff8ef653088b90
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/bf:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  3 00:30 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  3053 Nov  3 00:30 bfb9c1d3774cef904b28f5d06a8daeeb92c7a2b90e54e8783269d4b8de1f6e8c
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/c6:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:27 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff    17 Nov  2 18:27 c6e2f575a2bf1b9b06db5258315343f46e6fa834d6d4ffbf54389b2d1d432d92
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/d2:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:27 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2099 Nov  2 18:27 d2eb60527b4ac73ed22b679b89fdabd933449b045fd46393edba91c2402f740e
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/db:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 21:47 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2247 Nov  2 21:47 db5fc053dbf1f2422549208c2bcbe39b5f77a59b95a11b2475327c77479bec67
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/e0:
+total 40
+drwxr-xr-x@  3 nineofour  staff     96 Nov  2 21:47 .
+drwxr-xr-x@ 36 nineofour  staff   1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  16448 Nov  2 21:47 e0134093419bed8b2f9ecb8bf0d9da3d187b19ea6badabcf328eba2408729ff2
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/e8:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 21:47 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2099 Nov  2 21:47 e8663771118dffff511143c98ad80b9e12c0a6e40ceca8598be3fd2f007fc019
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/eb:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 03:39 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  1262 Nov  2 03:39 eb1c4c11422885d4cc7e636c30cf7e480be61c55f5a3411ccd8cb69ecdffcd1c
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/ed:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:16 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  1325 Nov  2 04:16 ed5a5acfe6cbd68ba1a8aad456d675d86fcead69e5889880714bf7cae3fa1c8b
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/f0:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:25 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  2103 Nov  2 18:25 f0ac9bfc84f5d291c81f4236b91b7f4f8666effb4db8faacf6a12e87476c154a
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/f2:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 18:43 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff  3271 Nov  2 18:43 f21eb515ff31bb7c13b2b536e2055deb32e7aecc60d11691a4c67e84fc0d03fd
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/blobs/f6:
+total 8
+drwxr-xr-x@  3 nineofour  staff    96 Nov  2 04:58 .
+drwxr-xr-x@ 36 nineofour  staff  1152 Nov  3 00:30 ..
+-rw-------@  1 nineofour  staff   266 Nov  2 04:58 f6586b4d4763194bd15c3665a41d34e6e4c50ba304dfa155fa92160a8f4bcd58
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/logs:
+total 24
+drwx------@  5 nineofour  staff   160 Nov  9 17:42 .
+drwxr-xr-x@ 10 nineofour  staff   320 Nov  9 17:42 ..
+-rw-------@  1 nineofour  staff  1471 Nov  6 06:06 gateway.log
+-rw-r--r--@  1 nineofour  staff  1142 Nov  9 17:42 host.log
+-rw-r--r--@  1 nineofour  staff   995 Nov  3 00:30 supervisor.log
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/providers:
+total 0
+drwxr-xr-x@  3 nineofour  staff   96 Nov  2 03:37 .
+drwxr-xr-x@ 10 nineofour  staff  320 Nov  9 17:42 ..
+drwx------@  2 nineofour  staff   64 Nov  2 03:37 gateway-home
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/providers/gateway-home:
+total 0
+drwx------@ 2 nineofour  staff  64 Nov  2 03:37 .
+drwxr-xr-x@ 3 nineofour  staff  96 Nov  2 03:37 ..
+
+/Users/nineofour/Library/Application Support/app.durio.desktop.dev/run:
+total 0
+drwx------@  5 nineofour  staff  160 Nov  9 17:42 .
+drwxr-xr-x@ 10 nineofour  staff  320 Nov  9 17:42 ..
+srwxr-xr-x@  1 nineofour  staff    0 Nov  9 17:42 activate.sock
+srwxr-xr-x@  1 nineofour  staff    0 Nov  6 06:06 gateway.sock
+srwxr-xr-x@  1 nineofour  staff    0 Nov  6 06:06 supervisor.sock
