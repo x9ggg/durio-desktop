@@ -135,3 +135,10 @@ fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5
 - 64 追加两轮修复结果，保持 open。
 - 74、76 追加更正：「打开文件夹」面板点不动撤回，用户无自动化干扰时复现「可以正常点」；原因是 cmux 全屏终端挡在前面加上 agent 光标覆盖窗压在侧栏，不是产品缺陷。
 - 下一步：在含 `7c6fdd20` 的最终候选上重新冻结、重签并完整重跑 76，含交付说明原生步骤 1–8 与 R5、S6、S12。P1 整体未通过。[整合记录](../../integrations/repair64-smart-dash-2026-11-09/README.md)
+
+## 2026-11-09：R3 final 与 76 最终重跑整合，50／51／64／67 再次关闭
+
+- 整合：INT `9c8d8c95`（clean）快进到 `codex/p1-r3-signing` `9ebaf99f`（tree `b9d901e9`），只改 `.scratch/`，非 `.scratch/` 与 `7c6fdd20` 逐条目一致；复用 R3 final 在 `9c8d8c95` 上的普通 hook（Rust 1122/0/26，desktop 423、gateway 48、scripts 142）。
+- 76 最终重跑：S6 失败（Agent 实际命令与计划命令不一致，必需条件未验证），S14 通过（用户按值计数 8 处 0），其余 S 步骤、K2、T1、64 步骤 1–8、R8、R5 通过；MR 28／Attempt 30，首个失败是上游 520。
+- 50、51、64、67 再次本地关闭（原生步骤 1–8 全部通过）。62 保持 open（两种来源标签仍无原生证据），63、68、75 随依赖链保持 open；74 保持 open（Go to Folder、最终 A 空数据区首次使用、Tier A 上的诊断与降级未复核）。76 只追加事实，47 未改。
+- 待用户决定：S6 命令不一致；等宽字体 ` --` 渲染；`offline-try1-noaction` 173 MB 截图去留；R5 三次 Attempt 约 5.4 s 与 relay 原始 JSON 错误文本。P1 整体未通过。[整合记录](../../integrations/76-final-2026-11-09/README.md)

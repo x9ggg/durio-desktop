@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 Codex 入包布局修订及复审修复评论、签名身份变更及 K2／T1 结果评论、R7／R2 与 76 Tier A 运行结果评论、「打开文件夹」面板观察更正；未同步远端）
-Updated: 2026-11-09（撤回「打开文件夹」面板缺陷观察，保持 open）
+Sync: pending（追加 2026-11-09 Codex 入包布局修订及复审修复评论、签名身份变更及 K2／T1 结果评论、R7／R2 与 76 Tier A 运行结果评论、「打开文件夹」面板观察更正、最终 R3 与 76 最终重跑结果评论；未同步远端）
+Updated: 2026-11-09（最终 R3 与 76 最终重跑结果追加；Go to Folder 复核与最终候选首次使用仍缺，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -49,6 +49,7 @@ Updated: 2026-11-09（撤回「打开文件夹」面板缺陷观察，保持 ope
 - 2026-11-09：R7／R2 结果（[R7／R2 交付](../deliveries/r7-r2-2026-11-09/README.md)）：A′（CDHash `bec636f2…`，Team `4WSZ5T33CY`）在 Finder 双击首启固定开发数据区时，票 72 的 v33 分叉升 v34 迁移被拒（`duplicate column name: process_started`），整个升级已回滚，核心库仍为 v33，启动被阻止在第 2 步，无数据损坏；迁移前快照 `backups/core-v33-01a1bfaf-a4c1-70d5-a128-447533b4dc84.db` 已生成，界面、host.log 与磁盘重算的 SHA-256 一致（`7a961f79…`）。这是 [21](21-macos-deployment.md):215「新构建首启迁移前快照」的正面证据；迁移进度界面未观察到（失败早于首次截图），「旧构建拒绝新 schema」不在本次范围。用户选择「归档分叉，用全新数据区（推荐）」：按产品流程退出后，原数据区改名为同级 `app.durio.desktop.dev.v33-fork-20261109`（改名前后 43 个文件 SHA 一致，不删除；另有只读完整备份 `~/Durio-artifacts/2026-11-09/r7-backup/`）。新数据区双击首启成功：直接建库 v40（无需快照），五步 ①–④ ✓、⑤ 工具链「–」（尚未登记），无系统提示。R2 已完成：用户本人在设置页输入并保存凭证，凭证引用 `opendesign-p1`，设置修订 1 显示「可用」，全程无 SecurityAgent 提示；0 次模型请求，凭证值未被读取。
 - 2026-11-09：76 Tier A 运行中与本票相关的事实（[76 运行](../deliveries/76-run-2026-11-09/README.md)，A′，产品 `d347ecba`）：S1 Finder 双击首启通过（重开 5/5 ✓，无系统提示）；S13 ⌘Q 协调退出与双击重开通过；R8 强杀 Gateway 后约 1 秒自动拉起、重开核对通过（降级态未观察到）。新发现：「打开文件夹」系统面板 cmux 与用户本人都无法操作（撤掉 cmux 光标覆盖窗后用户仍点不动），Workspace 最终经打开请求（`open -a`，单实例转交）进入，系统面板路径本轮未验证；原因待复现（协调者日志第 140 步），与上文 Go to Folder 观察项是否相关未确认。逐项判断：Tier A 双击首启已有 R7 证据（含新 v40 数据区首启）和 S1 证据，但都绑定在 A′／`d347ecba` 上；因票 64 重开修复，剩余缺口（验收 1、3、4 在最终候选上的复核，Go to Folder 观察项复核，「打开文件夹」面板问题复现）要等最终候选重新冻结、重签后完整重跑 76 再判定。本票保持 open。
 - 2026-11-09：更正（只追加，上文原记录不删）：上文「打开文件夹」系统面板「cmux 与用户本人都无法操作」一项撤回。用户在没有自动化干扰时复现，原话是面板「可以正常点」。当时点不动，是因为 cmux 全屏终端挡在前面，加上 agent 光标覆盖窗压在侧栏上，不是产品缺陷，不再待复现。本票其余缺口与继续条件不变，保持 open。
+- 2026-11-09：最终 R3 与 76 最终重跑（[R3 final](../deliveries/r3-final-2026-11-09/README.md) · [76 最终重跑](../deliveries/76-final-2026-11-09/README.md) · [K2](../deliveries/76-final-2026-11-09/k2/README.md) · [T1](../deliveries/76-final-2026-11-09/t1/README.md)）：R3 final 从最终候选 `9c8d8c95` 冻结 A、重建 B，以 Apple Development `97D3EFB6…`（Team `4WSZ5T33CY`）签名，A `5dfe72ac…`、B `5656207c…`，`codesign --verify --deep --strict` 均 exit 0，A／B 互相满足对方 DR，全程无提示（验收 6 的构建与签名身份记录）。K2 PASS（A 建合成条目、B 读取，SecurityAgent 0 命中）；T1 PASS（A、B 访问 `~/Documents/durio-t1-20261109` 均不弹 TCC）；真实凭证 `opendesign-p1` 由 A′ 创建，换成 A 后读取不重弹（验收 5）。S1 Finder 双击 A 首启五步全 ✓、无系统提示；S3 `open -a` 单实例转交；S9 工作台；S13 ⌘Q 协调退出与双击重开；R8 强杀 Gateway 后约 2 s 自动拉起。剩余缺口，保持 open：(1) 继续条件 3 的 Go to Folder 观察项在 Tier A 上未复核，76-final 证据中没有相关记录；(2) 验收 4 的「首次模型设置、工具链登记」在最终 A 上沿用 A′（产品 `d347ecba`）时建立的设置修订 1 与工具链登记，空数据区首次使用只在 A′ 上有证据（R7／R2），最终 A 未从空数据区走过；(3) 验收 3 的启动诊断导出与隔离自检降级只在隔离壳 N 上验证，Tier A 上未复核。是否接受 A′ 的首次使用证据（两者产品差异只有 `LITERAL` 输入属性）交协调者或用户判断。[整合记录](../integrations/76-final-2026-11-09/README.md)。未推送、未写 GitHub。
 
 ## Question（2026-11-06，Gateway首次启动次数）
 
