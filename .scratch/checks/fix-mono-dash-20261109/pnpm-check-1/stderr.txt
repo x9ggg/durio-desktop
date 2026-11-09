@@ -1,0 +1,12 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+$ node scripts/agent-checks/documents.mjs
+$ pnpm -r typecheck && tsc -p scripts/tier-a
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in /Users/nineofour/.codex/worktrees/durio-p1-
+  │ fix-mono-dash/Durio-desktop/apps/desktop
+
+[ELIFECYCLE] Command failed with exit code 1.
+[ELIFECYCLE] Command failed with exit code 1.

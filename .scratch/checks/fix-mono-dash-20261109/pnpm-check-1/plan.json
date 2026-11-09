@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "pnpm",
+    "check"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "packages/protocol",
+    "packages/gateway/src",
+    "scripts",
+    "Cargo.toml",
+    "Cargo.lock",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "timeoutMs": 3600000,
+  "environment": "macOS arm64；本树 ./target（APFS 克隆自 INT）；CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2；heavy.lock 包裹"
+}

@@ -1,0 +1,13 @@
+Checking formatting...
+All matched files use Prettier code style!
+{"status":"SKIP","checked":[],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/fix-mono-dash-2026-11-09/README.md"]}
+apps/desktop typecheck$ tsc -p .
+packages/gateway typecheck$ tsc -p .
+apps/desktop typecheck: src/font.test.ts(17,76): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+apps/desktop typecheck:   Type 'undefined' is not assignable to type 'string'.
+apps/desktop typecheck: src/font.test.ts(20,5): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+apps/desktop typecheck:   Type 'undefined' is not assignable to type 'string'.
+apps/desktop typecheck: Failed
+[ELIFECYCLE] Command failed with exit code 2.
+packages/gateway typecheck: Failed
+[ELIFECYCLE] Command failed with signal SIGKILL.
