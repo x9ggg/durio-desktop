@@ -72,3 +72,16 @@ marker：blocked-1 启动时 controller 按 RUNBOOK 写入新的限时 marker（
 ## 其他观察
 
 恢复后编辑器提示「来源未知」，这是 `externalView` 的既定文案（事件不证明写入者），不是缺陷。
+
+## 补跑 normal-2（协调者裁定，14:15–14:17）
+
+同一个已绑定的 N 二进制和 normal profile，没有重建；controller 写了新 marker，`params.lock.json` 未变。整轮在 `lockf heavy.lock` 内。实例 pid 30868（启动时间 14:15:02），子进程监督器 30875、Gateway 30884。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| Go to Folder 对照 | 本机 macOS 27 的 Go to Folder **没有「前往」按钮**，只有路径框和候选列表，所以改为像素点击候选行。前提是 App 已置前（`bring_to_front`）。单击没有效果；双击候选行后 Go to Folder 关闭，**保存面板保留**，Where 变为 `out-normal-2`。结论：之前整面板关闭由 Return／Escape 引起，从候选行进入目录不会关闭面板。根因没有再深挖，也没改代码 | 截图 `n2-goto1.png`～`n2-goto4.png`（只裁剪面板区域） |
+| 74 正常诊断导出 | **PASS**：对面板服务 pid 31738 单按 Return，写出 `/private/tmp/dnf1109/out-normal-2/durio-diagnostics.jsonl`，SHA `dcc389b4…51c7`，3507 B。内容 10 行：metadata（`logsAvailable=true`，`startup=finished`，id `app.durio.tnf1109r`）、8 条持锁实例的 host／gateway／supervisor 日志、summary（`invalidLogRecords=0`）。文件在数据区外，未匹配到 bearer／key／secret／password | [export-normal-2.json](run-1/rounds/normal-2/export-normal-2.json) |
+| 正常退出 | PASS：前台 ⌘Q → 「退出 durio」→ 确认 → exit 0，无残留子进程，launcher 拒绝 64 | [exit.json](run-1/rounds/normal-2/exit.json) |
+| 四个回调覆盖（四份 profraw） | **PASS**：`setup` 14/14，`setup_window` 19/19，`claim_instance` 11/12（845 行是启动打开请求超限分支，不属必需），`export_diagnostics` **28/28**，Owned 分支 main.rs:198 计 1 次。上一版覆盖结果改名保留为 `coverage-checkpoint2/` | [callbacks.json](run-1/coverage/callbacks.json)、[coverage-checkpoint2/callbacks.json](run-1/coverage-checkpoint2/callbacks.json) |
+
+协调者裁定：53 关闭期批次卡片、62「归属不确定」「不在 Agent 写入范围」记为**未验证**，原因是合成数据造不出，不再尝试。checkpoint 2 中「74 正常诊断导出 未验证」由本节 PASS 取代，原记录保留。
