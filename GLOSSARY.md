@@ -501,8 +501,8 @@ _Avoid_：loopback 代理端口、项目进程可达的接口
 _Avoid_：远程遥测、崩溃上报、Trace 导出、完整备份
 
 **开发构建（Development Build）**：
-以本机自签名证书「Durio Dev」和 `.dev` identifier 构建、初版唯一的安装形态。
-_Avoid_：`tauri dev` 的未签名运行、ad-hoc 签名的包、Developer ID 发行构建
+以开发者本机的 Apple Development 身份（带 Team ID）签名、使用 `.dev` identifier 构建、初版唯一的安装形态。
+_Avoid_：`tauri dev` 的未签名运行、ad-hoc 签名的包、自签名「Durio Dev」包、Developer ID 发行构建
 
 **支持矩阵（Support Matrix）**：
 durio 声明的平台、Provider 与入口、模型服务路径三个维度的取值（已验证、未验证、不支持），只列实测或已裁定的结果。

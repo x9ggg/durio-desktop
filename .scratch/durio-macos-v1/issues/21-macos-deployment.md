@@ -8,8 +8,8 @@ Blocked by: 16, 15, 19, 25
 Parent: 01
 GitHub: https://github.com/nineofoursyrup/durio-desktop/issues/21
 GitHub last known: open
-Sync: pending（追加 2026-11-09 Codex 布局裁定评论；未同步远端）
-Updated: 2026-11-09（Codex 布局裁定评论追加）
+Sync: pending（追加 2026-11-09 Codex 布局裁定评论、Tier A 签名身份变更评论；未同步远端）
+Updated: 2026-11-09（Tier A 签名身份变更评论追加）
 
 地图：[durio macOS 初版：产品与架构规格决策地图](../map.md)。导入依据与状态含义见 [来源说明](../IMPORT.md)；同步动作见 [同步清单](../SYNC.md)。
 
@@ -241,3 +241,4 @@ Rust workspace 与 pnpm workspace 都放仓库根。没有第二个消费者就�
 - 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：Answer 改写为现行决议。远端：追加澄清评论，保持 CLOSED。
 - 2026-11-02：用户在票 45 独立评审修复 R3 中裁定 Gateway 读取 Blob 的接缝（同一 Unix socket 地址上的读取短连接、每 Run 读取 token、头行＋原始字节、Gateway 核对长度与哈希），作为「帧与载荷」的补充写入 Answer；不是 TCP 或内联大对象的例外。远端：追加澄清评论，保持 CLOSED。
 - 2026-11-09：Codex 入包布局裁定（票 74，产品提交 `8b0db90c` 与复审修复 `d347ecba`，[整合记录](../integrations/repair74-codex-layout-2026-11-09/README.md#第二次整合)）：Codex 的 Mach-O 留在 `Contents/Helpers/codex/`（保留 OpenAI 原签名）；非代码文件（`LICENSE`、`NOTICE`、`RIPGREP-LICENSE-MIT`、`package.json`、`vendor/aarch64-apple-darwin/codex-package.json`）放在 `Contents/Resources/durio/codex/`；包根原位放一个相对符号链接 `Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json` → `../../../../Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json`。Stage 只精确放行这一个链接，其他符号链接（前端、Gateway、Helpers 中任何别的路径）一律拒绝；`--verify` 按磁盘遍历 `Contents/Helpers`，除该链接外每个文件都必须是 arm64 Mach-O。本票第 109 行「Codex CLI」一行「经 `bundle.macOS.files` 放入 `Contents/Helpers/codex/`，附许可与校验和」的原表述以本条为准，正文不改写。
+- 2026-11-09：Tier A 签名身份变更（[ADR 0003](../../../docs/adr/0003-apple-silicon-only-bundled-runtime-developer-id.md) 2026-11-09 修订，用户选择「改用 Apple Development（推荐）」；[R3 签名](../deliveries/r3-signing-2026-11-09/README.md) · [K2／T1（Durio Dev）](../deliveries/k2-t1-2026-11-09/RESULT.md) · [K2（Apple Development）](../deliveries/k2-appledev-2026-11-09/RESULT.md) · [T1（Apple Development）](../deliveries/t1-appledev-2026-11-09/RESULT.md) · [整合记录](../integrations/signing-identity-2026-11-09/README.md)）：由自签名「Durio Dev」改为本机 Apple Development 身份（SHA-1 `97D3EFB6F2741CE2124928DD9DF16FD00071FA23`，Team ID `4WSZ5T33CY`，2027-08-10 到期）。Durio Dev（无 Team ID）签名的 A／B：K2 FAIL（重建的 B 读取 A 建的合成条目时弹出 SecurityAgent 钥匙串提示；推断 partition list 对无 Team ID 签名按 cdhash 记录），T1 PASS，Node 冒烟 PASS。同一冻结件改用 Apple Development 签名的 A′／B′（cdhash 不同、DR 与 Team 相同）：K2 PASS（B′ 读取全程无钥匙串提示），T1 PASS（A′ 首次 TCC 提示由用户允许，B′ 不重弹）。Team ID 是唯一变量；partition list 未直接读取。 本票 Answer「分发」「证书」、开发验收与交接清单中的「Durio Dev」表述以本条为准，验收含义不变（重建后 Keychain／TCC 不重弹），正文不改写；identifier `app.durio.desktop.dev` 不变。代价：证书每年续签，签名带开发者 Apple ID 标识，身份只在本机，不分发、不公证。

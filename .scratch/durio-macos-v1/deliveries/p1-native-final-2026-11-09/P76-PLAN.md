@@ -118,3 +118,15 @@
 | R5 断网 | 已授权，未执行 | 用户原话「授权 R5」 | 由用户亲手操作；放在主样本证据归档之后、R8 之后 |
 
 R4（76 的 TCC 实测）按原表默认不做，未单独申请。
+
+#### 追记 3（2026-11-09，签名身份变更与 K2／T1 结果；只追加，上表与追记 2 不改，状态以本节为准）
+
+来源：协调者日志第 103–121 步（只有日期，无具体时刻，此处不补造）；[整合记录](../../integrations/signing-identity-2026-11-09/README.md)。
+
+| 编号 | 状态 | 授权（B15） | 结果／备注 |
+| --- | --- | --- | --- |
+| R3 签名 | **已完成（Apple Development）** | 追记 2 的 R3 授权；用户先选「先用 Apple Development 试一轮」，后选「改用 Apple Development（推荐）」 | 先以 Durio Dev 在 `ccd84d80` 上重新冻结 A、重建 B 并签名（[R3 记录](../r3-signing-2026-11-09/README.md)）；按 [ADR 0003](../../../../docs/adr/0003-apple-silicon-only-bundled-runtime-developer-id.md) 2026-11-09 修订，B4 身份改为 Apple Development SHA-1 `97D3EFB6F2741CE2124928DD9DF16FD00071FA23`（Team `4WSZ5T33CY`，2027-08-10 到期），同一冻结件签出的 A′／B′ 即 R3 产物：外层 cdhash A′ `bec636f2…`、B′ `70165cdf…`，`verify --deep --strict` 通过；保存在 `~/Durio-artifacts/2026-11-09/k2ad/{a,b}/durio.app`（不在 iCloud 同步范围） |
+| K2 合成 Keychain | **已完成** | 追记 2「授权 K2 和 T1」；Apple Development 重跑属于用户「先用 Apple Development 试一轮」 | Durio Dev 签名：FAIL（B 重弹 SecurityAgent，[结果](../k2-t1-2026-11-09/RESULT.md)）；Apple Development 签名：PASS（B′ 无提示，[结果](../k2-appledev-2026-11-09/RESULT.md)）。合成条目均已删除，回验 44 |
+| T1 TCC | **已完成** | 同上 | Durio Dev 签名 PASS；Apple Development 签名 PASS（A′ 首次提示由用户允许，B′ 不重弹，[结果](../t1-appledev-2026-11-09/RESULT.md)）。系统隐私设置可能留下 `app.durio.desktop.dev` 对「文稿」的授权记录，T1 目录保留 |
+| B6／B7／B8 | **已由用户给出**（经协调者转达；协调者日志未记原文） | — | B6 Base URL＝`https://amr-link.open-design.ai/v1`；B7 model ID＝`deepseek-v4.1-flash`；B8 真实 account 名＝`opendesign-p1` |
+| R7、R2、R1、R6、R8、R9、R5 | 已授权，未执行 | 见追记 2 | 顺序不变：R7 → R2 → R1／R6／R9 → R8 → R5；R1 的预算与截止按追记 2 |

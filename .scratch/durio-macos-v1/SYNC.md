@@ -1043,3 +1043,7 @@ INT 快进到原生证据 `f6f6c36b`（只改 `.scratch/`），产品 tree 与�
 ## 74 Codex 布局复审修复第二次整合，票 21／32／74（2026-11-09）
 
 复审修复产品 `d347ecba`（`scripts/tier-a/` 3 个文件）经修复分支 `b5d98ea9` 以 `--no-ff` 并入 INT，非 `.scratch/` 与 `d347ecba` 逐字节一致。21、32 各追加一条 Comments（Codex 布局裁定：Mach-O 在 `Helpers`，非代码文件在 `Resources/durio/codex`，包根一个相对符号链接；Stage 只精确放行该链接，`--verify` 按磁盘强制 `Helpers` 只含 Mach-O；21:109、32:43 原表述以此为准），74 追加复审修复结果；三票 `Sync:` 为 pending，74 保持 open，21、32 状态不变。恢复 GitHub 后为 21、32、74 同步这些评论并回读；未同步不代表远端已更新。[整合记录](integrations/repair74-codex-layout-2026-11-09/README.md#第二次整合)
+
+## Tier A 签名身份改为 Apple Development，票 21／32／74（2026-11-09）
+
+R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `.scratch/` 与 `d347ecba` 逐字节一致。用户选择「改用 Apple Development（推荐）」：ADR 0003 修订为 Tier A 以本机 Apple Development 身份（Team `4WSZ5T33CY`）签名，GLOSSARY「开发构建」同步；验收与交接文档只追加注记。21、32、74 各追加一条 Comments（身份变更、Durio Dev 下 K2 FAIL／T1 PASS、Apple Development 下 K2／T1 PASS、证据指针；正文「Durio Dev」表述以该条为准），`Sync:` 为 pending；74 保持 open，21、32 状态不变。恢复 GitHub 后为 21、32、74 同步这些评论并回读；未同步不代表远端已更新。[整合记录](integrations/signing-identity-2026-11-09/README.md)

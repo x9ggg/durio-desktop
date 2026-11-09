@@ -110,3 +110,11 @@ fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5
 - 复审 `3ec4c3fb` 的四项确定问题已修复：Stage 只精确放行 Codex 清单链接，`--verify` 按磁盘强制 `Helpers` 只含 Mach-O，manifest 条目边界解析，链接诊断带标签。
 - 裁定回写：21、32 的 Comments 追加 Codex 布局裁定（21:109、32:43 原表述以此为准，正文不改写）；74 追加复审修复结果。
 - 74 保持 open。下一步：在本修复上重新冻结 A，重做 R3，再按 K2／T1 → R7 → R2 → R1 推进。P1 整体未通过。
+
+## 2026-11-09：Tier A 签名身份改为 Apple Development，R3／K2／T1 证据整合
+
+- 整合：INT 从 `ccd84d80`（clean）`--ff-only` 快进到 `codex/p1-r3-signing` `3a2cf24264ba0742e3267d28b1e3abef97018eb7`（4 个提交，只改 `.scratch/`）。非 `.scratch/` 与 `d347ecba` 逐字节一致（382 路径），无产品改动。[整合记录](../../integrations/signing-identity-2026-11-09/README.md)
+- 证据：Durio Dev（无 Team ID）签名 K2 FAIL（B 重弹钥匙串提示）、T1 PASS、Node 冒烟 PASS；Apple Development `97D3EFB6…`（Team `4WSZ5T33CY`）签名 K2 PASS、T1 PASS。
+- 裁定：用户选择「改用 Apple Development（推荐）」。ADR 0003 修订（Tier A 改用本机 Apple Development 身份；代价为每年续签、签名带 Apple ID 标识、身份只在本机），GLOSSARY「开发构建」更新；p1／p4 验收与实现交接文档只追加注记，验收含义不变。
+- 记账：74、21、32 的 Comments 追加；P76-PLAN §5 追记 3（R3、K2、T1 已完成；B6／B7／B8 已给出；R7、R2、R1、R6、R8、R9、R5 已授权未执行）。
+- 74 保持 open，缺口：双击首启、R7 迁移观察、Go to Folder 复核。下一步 R7。P1 整体未通过。

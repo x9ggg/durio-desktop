@@ -15,6 +15,7 @@ macOS 本机单用户的 AI Coding Agent 工作台。13 个 Core 模块的覆盖
 - 隔离：每 Run 一份 Seatbelt profile（deny-default 文件规则＋禁区清单，网络只拒本机与控制 socket），启动时一次自检。见[票 25](../../.scratch/durio-macos-v1/issues/25-isolation-route.md#answer) 与其「实现交接事实」。
 - 持久化：应用数据区单一核心库（rusqlite，WAL＋FULL）＋内容寻址 Blob 库；只有宿主打开核心库。见[票 19](../../.scratch/durio-macos-v1/issues/19-storage.md#answer)。
 - 构建与签名：只有 Tier A 开发构建（自签名「Durio Dev」、`.dev` identifier）；随包 Node／Codex 经 `bundle.macOS.files` 放 `Contents/Helpers/`。见票 21「签名」与[票 32](../../.scratch/durio-macos-v1/issues/32-bundled-binary-signing-pipeline.md#answer)。
+  - 注（2026-11-09）：「Durio Dev」签名按 [ADR 0003](../adr/0003-apple-silicon-only-bundled-runtime-developer-id.md) 2026-11-09 修订改为本机 Apple Development 身份（带 Team ID），重建后 Keychain／TCC 不重弹的要求不变。
 
 ## 当前实现起点：P0 已完成，P1 规格已发布
 
