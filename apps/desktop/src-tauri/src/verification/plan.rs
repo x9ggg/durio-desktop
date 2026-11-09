@@ -649,7 +649,7 @@ pub(super) fn command_identity(command: &str) -> String {
     let (mut quote, mut escaped) = (None, false);
     let mut gap = None;
     for (at, c) in command.char_indices() {
-        if !escaped && quote.is_none() && matches!(c, ' ' | '\t' | '\n') {
+        if !escaped && quote.is_none() && is_blank(c) {
             gap = Some(separator(gap, c));
             continue;
         }
@@ -687,14 +687,15 @@ fn verbatim_from(quote: Option<char>, rest: &str) -> bool {
     starts.iter().any(|start| rest.starts_with(start))
 }
 
-/// 去掉末尾的空白，但不去掉紧跟在反斜杠之后的那个（它是被转义的参数内容）。
+/// bash 分隔词的空白：空格、制表符与换行。`\r`、NBSP、U+3000 等其他空白字符在 bash 中是参数内容。
+fn is_blank(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\n')
+}
+
+/// 去掉末尾的 bash 空白（[`is_blank`]），但不去掉紧跟在反斜杠之后的那个（它是被转义的参数内容）。
 fn without_trailing_blanks(text: &str) -> &str {
     let mut end = text.len();
-    while let Some(c) = text[..end]
-        .chars()
-        .next_back()
-        .filter(|c| c.is_whitespace())
-    {
+    while let Some(c) = text[..end].chars().next_back().filter(|c| is_blank(*c)) {
         if text[..end - c.len_utf8()].ends_with('\\') {
             break;
         }

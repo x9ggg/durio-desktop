@@ -632,6 +632,50 @@ fn whitespace_inside_substitutions_ansi_c_quotes_comments_and_heredocs_is_compar
     }
 }
 
+/// 复审 7a4c2243：只有 bash 的分隔空白（空格、制表符、换行）可以去掉或合并。`\r`、NBSP、U+3000 是参数内容，
+/// 在首尾和逐字比较的尾部都要保留。
+#[test]
+fn only_bash_blanks_are_trimmed_at_either_end() {
+    let items = todo_sample().plan(&[("Turn 1 输入", "go")]);
+    let key = |plan: &str, run: &str| {
+        let planned = adjust(
+            &items,
+            2,
+            &AdjustPlan {
+                task_id: "t".into(),
+                based_on: 1,
+                item_key: "script:test".into(),
+                necessity: Necessity::Required,
+                command: Some(plan.into()),
+                reason: "blanks".into(),
+            },
+        )
+        .unwrap();
+        matching(&planned, run).map(|i| i.key.clone())
+    };
+    for other in ['\r', '\u{a0}', '\u{3000}'] {
+        for (plan, run) in [
+            ("echo $(pwd)".to_owned(), format!("echo $(pwd){other}")),
+            ("echo x".to_owned(), format!("{other}echo x")),
+            ("echo x".to_owned(), format!("echo x{other}")),
+        ] {
+            assert_eq!(key(&plan, &run), None, "{plan:?} vs {run:?}");
+        }
+    }
+    for run in [" \t\necho $(pwd) \t\n", " echo x\n"] {
+        let plan = if run.contains("pwd") {
+            "echo $(pwd)"
+        } else {
+            "echo x"
+        };
+        assert_eq!(
+            key(plan, run).as_deref(),
+            Some("script:test"),
+            "{plan:?} vs {run:?}"
+        );
+    }
+}
+
 // —— 分类 ——
 
 fn exited(code: i32) -> CheckExecution {
