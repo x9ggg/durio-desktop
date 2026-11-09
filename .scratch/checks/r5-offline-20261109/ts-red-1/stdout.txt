@@ -1,0 +1,36 @@
+TAP version 13
+# Subtest: a run that failed because the model service could not be reached says so in plain words
+not ok 1 - a run that failed because the model service could not be reached says so in plain words
+  ---
+  duration_ms: 1.186292
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-r5-offline/Durio-desktop/apps/desktop/src/runView.test.ts:419:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'durio-relay API error (502): {"message":"durio relay: 无法连接上游","type":"durio_relay"}'
+    - '无法连接模型服务：网络不可用，或服务地址无法访问。请检查网络后重新发送；连接错误原文见 Trace 中各次 Attempt 的记录'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '无法连接模型服务：网络不可用，或服务地址无法访问。请检查网络后重新发送；连接错误原文见 Trace 中各次 Attempt 的记录'
+  actual: 'durio-relay API error (502): {"message":"durio relay: 无法连接上游","type":"durio_relay"}'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-r5-offline/Durio-desktop/apps/desktop/src/runView.test.ts:424:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81.25375

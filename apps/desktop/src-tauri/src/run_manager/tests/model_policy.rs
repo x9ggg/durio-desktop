@@ -466,6 +466,10 @@ async fn pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_ne
             ..
         }
     ));
+    assert!(
+        unreachable.run.last_attempt_unreachable && !failed.run.last_attempt_unreachable,
+        "the run summary carries the structured reason, an HTTP error does not count"
+    );
     assert_eq!(fx.upstream.captured().await.len(), 1);
     assert_eq!(
         failed.binding.service_id, unreachable.binding.service_id,

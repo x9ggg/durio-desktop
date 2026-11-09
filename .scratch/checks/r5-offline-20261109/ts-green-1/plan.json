@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=could not be reached says so in plain words",
+    "apps/desktop/src/runView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a run that failed because the model service could not be reached says so in plain words"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64 27.x; pinned Node sidecar cloned from INT and verified; pure view functions, no host"
+}

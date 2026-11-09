@@ -1,0 +1,7 @@
+
+running 2 tests
+test store::runs::tests::the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream ... ok
+test run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1011 filtered out; finished in 9.52s
+

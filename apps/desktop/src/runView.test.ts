@@ -60,6 +60,7 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   stopRequest: null,
   unsettledProcesses: 0,
   reconciledAt: null,
+  lastAttemptUnreachable: false,
   pause: null,
   ...over,
 });
@@ -412,6 +413,28 @@ test('a run row shows status, output and any trace gap', () => {
   assert.equal(
     runRow(run({ status: { state: 'failed', stage: 'model', detail: 'HTTP 500' } }), '', false).note,
     'HTTP 500',
+  );
+});
+
+test('a run that failed because the model service could not be reached says so in plain words', () => {
+  const relay = 'durio-relay API error (502): {"message":"durio relay: 无法连接上游","type":"durio_relay"}';
+  const offline = run({ status: { state: 'failed', stage: 'model', detail: relay }, lastAttemptUnreachable: true });
+  const row = runRow(offline, undefined, false);
+  assert.equal(row.label, '失败 · 模型调用');
+  assert.equal(
+    row.note,
+    '无法连接模型服务：网络不可用，或服务地址无法访问。请检查网络后重新发送；连接错误原文见 Trace 中各次 Attempt 的记录',
+  );
+  const answered = run({ status: { state: 'failed', stage: 'model', detail: 'HTTP 500' } });
+  assert.equal(runRow(answered, undefined, false).note, 'HTTP 500');
+  const gateway = run({
+    status: { state: 'failed', stage: 'gateway', detail: 'Gateway 退出' },
+    lastAttemptUnreachable: true,
+  });
+  assert.equal(
+    runRow(gateway, undefined, false).note,
+    'Gateway 退出',
+    'only a model-stage failure is explained this way',
   );
 });
 

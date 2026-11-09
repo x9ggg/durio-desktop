@@ -394,7 +394,7 @@ impl CoreStore {
 
 /// 列按 0 起计：第 12–15 列：Task、Session、Turn 与它在 Task 中的序号（每个 Turn 触发一个 Run，按受理顺序）；
 /// 第 16–18 列：未结束的暂停（票 58）；第 19–20 列：停止请求；第 21 列：收束未确认的 ToolCall 数（票 59）；
-/// 第 22 列：重开后启动时宿主把它结束的时刻（票 72）。
+/// 第 22 列：重开后启动时宿主把它结束的时刻（票 72）；第 23 列：最后一个模型调用的最后一次 Attempt 是否连不上上游。
 const SUMMARY_SELECT: &str =
     "SELECT r.id, r.workspace_id, r.workspace_root, t.input, r.status, r.failure_stage,
     r.status_detail, r.output, r.trace_gap, r.accepted_at, r.ended_at,
@@ -404,7 +404,9 @@ const SUMMARY_SELECT: &str =
     p.id, p.requested_at, p.paused_at, r.stop_requested_at, r.stop_reason,
     (SELECT count(*) FROM tool_call c WHERE c.run_id = r.id
         AND json_extract(c.collection, '$.state') = 'pending'
-        AND NOT EXISTS (SELECT 1 FROM recovery_process_release x WHERE x.kind = 'toolCall' AND x.holder_id = c.id)), r.reconciled_at
+        AND NOT EXISTS (SELECT 1 FROM recovery_process_release x WHERE x.kind = 'toolCall' AND x.holder_id = c.id)), r.reconciled_at,
+    coalesce((SELECT a.state = 'upstreamUnreachable' FROM attempt a JOIN model_request m ON m.id = a.model_request_id
+        WHERE m.run_id = r.id ORDER BY m.seq DESC, a.attempt_no DESC LIMIT 1), 0)
     FROM run r JOIN turn t ON t.id = r.turn_id
     LEFT JOIN run_pause p ON p.run_id = r.id AND p.ended_at IS NULL";
 
@@ -427,6 +429,7 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
     let (id, workspace_id, workspace_root, input) = leading_text_columns(r)?;
     let (output, trace_gap, accepted_at, ended_at, model_request_count) = record_columns(r)?;
     let (task_id, session_id, turn_id, turn_seq) = turn_columns(r)?;
+    let (reconciled_at, last_attempt_unreachable) = closing_columns(r)?;
     Ok(RunSummary {
         id,
         task_id,
@@ -445,8 +448,14 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<RunSummary> {
         pause: super::pauses::pause_columns(r, 16)?,
         stop_request: stop_request(r)?,
         unsettled_processes: unsettled(r)?,
-        reconciled_at: r.get(22)?,
+        reconciled_at,
+        last_attempt_unreachable,
     })
+}
+
+/// [`SUMMARY_SELECT`] 的第 22–23 列：重开后启动时宿主把它结束的时刻（票 72），最后一次 Attempt 是否连不上上游。
+fn closing_columns(r: &rusqlite::Row<'_>) -> rusqlite::Result<(Option<i64>, bool)> {
+    Ok((r.get(22)?, r.get(23)?))
 }
 
 /// [`SUMMARY_SELECT`] 的第 7–11 列：输出、Trace 缺口、受理与结束时间、模型调用数。
@@ -1178,6 +1187,71 @@ pub(super) mod tests {
 
         let detail = fx.store.run_detail("run-1").unwrap().unwrap();
         assert_eq!(detail.model_requests[0].attempts[0].usage, usage);
+    }
+
+    /// R5：只看本 Run 最后一个模型调用的最后一次 Attempt；之前连不上、之后又连上的不算。
+    #[test]
+    fn the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream() {
+        let mut fx = fx();
+        accept(&mut fx, "run-1");
+        accept(&mut fx, "run-2");
+        let blob = fx.blobs.put(b"req", "application/json").unwrap();
+        let none = AttemptUsage::default();
+        let end = |state| AttemptEnd {
+            state,
+            http_status: None,
+            usage: &none,
+            error: Some("client error (Connect)"),
+            response: None,
+            proposed_calls: &[],
+        };
+        let unreachable = |fx: &Fx| {
+            let detail = fx.store.run_detail("run-1").unwrap().unwrap();
+            detail.run.last_attempt_unreachable
+        };
+        assert!(!unreachable(&fx), "no attempt yet");
+
+        let first = fx
+            .store
+            .begin_attempt("run-1", "POST", "/responses", &blob, &[])
+            .unwrap();
+        fx.store
+            .finish_attempt(&first.attempt_id, &end(AttemptState::UpstreamUnreachable))
+            .unwrap();
+        assert!(unreachable(&fx));
+        let other = fx.store.run_detail("run-2").unwrap().unwrap();
+        assert!(!other.run.last_attempt_unreachable, "another run's attempt");
+
+        let retry = fx
+            .store
+            .retry_attempt(&first.model_request_id, "/responses", &blob)
+            .unwrap();
+        fx.store
+            .finish_attempt(&retry.attempt_id, &end(AttemptState::Completed))
+            .unwrap();
+        assert!(!unreachable(&fx), "the retry got through");
+
+        let second = fx
+            .store
+            .begin_attempt("run-1", "POST", "/responses", &blob, &[])
+            .unwrap();
+        fx.store
+            .finish_attempt(&second.attempt_id, &end(AttemptState::UpstreamUnreachable))
+            .unwrap();
+        assert!(
+            unreachable(&fx),
+            "the later model request could not connect"
+        );
+
+        let third = fx
+            .store
+            .begin_attempt("run-1", "POST", "/responses", &blob, &[])
+            .unwrap();
+        assert!(!unreachable(&fx), "the newest call is still in flight");
+        fx.store
+            .finish_attempt(&third.attempt_id, &end(AttemptState::HttpError))
+            .unwrap();
+        assert!(!unreachable(&fx));
     }
 
     /// 票 71（Q2）：上次进程留下的进行中 Attempt 记为未记录（结束事实、响应与 usage 都未知），只记一次；已结束的

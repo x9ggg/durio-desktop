@@ -42,7 +42,14 @@ const STAGE: Record<RunFailureStage, string> = {
   model: '模型调用',
 };
 
-export function describeRun(status: RunStatus): { tone: Tone; label: string; detail: string } {
+/** 中继连不上上游时，Provider 转述的是中继自造的错误正文；按宿主记录的结构化结果换成用户能照做的说明。 */
+const UNREACHABLE =
+  '无法连接模型服务：网络不可用，或服务地址无法访问。请检查网络后重新发送；连接错误原文见 Trace 中各次 Attempt 的记录';
+
+export function describeRun(
+  status: RunStatus,
+  lastAttemptUnreachable = false,
+): { tone: Tone; label: string; detail: string } {
   switch (status.state) {
     case 'accepted':
       return { tone: 'active', label: '已接受', detail: '宿主已登记，等待 Pi 开始' };
@@ -51,7 +58,11 @@ export function describeRun(status: RunStatus): { tone: Tone; label: string; det
     case 'completed':
       return { tone: 'ok', label: '已完成', detail: '' };
     case 'failed':
-      return { tone: 'err', label: `失败 · ${STAGE[status.stage]}`, detail: status.detail };
+      return {
+        tone: 'err',
+        label: `失败 · ${STAGE[status.stage]}`,
+        detail: status.stage === 'model' && lastAttemptUnreachable ? UNREACHABLE : status.detail,
+      };
     case 'aborted':
       return { tone: 'err', label: '已中止', detail: status.detail };
   }
@@ -270,7 +281,7 @@ export const DOT: Record<Tone, string> = { ok: 'bg-ok', err: 'bg-err', active: '
 
 /** Run 列表的一行：有未结束的暂停时显示暂停两态（票 58），否则显示执行状态。 */
 export function runRow(run: RunSummary, live: string | undefined, selected: boolean) {
-  const shown = pauseLine(run) ?? describeRun(run.status);
+  const shown = pauseLine(run) ?? describeRun(run.status, run.lastAttemptUnreachable);
   const gap = run.traceGap === null ? '' : `Trace 记录缺口：${run.traceGap}`;
   const stop = stopView(run);
   return {

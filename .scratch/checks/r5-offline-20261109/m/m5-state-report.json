@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-r5-offline/Durio-desktop/.scratch/checks/r5-offline-20261109/m/baseline/receipt.json",
+    "sha256": "c6afae705dd2db2d6de6b80b4d126376a3cbe89954182642fbebef594cf231d3"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-r5-offline/Durio-desktop/.scratch/checks/r5-offline-20261109/m/m5-state/receipt.json",
+    "sha256": "05276144bc1c8abffa683be373d4cb08fd0d57f200806585f552fb4996b9057f"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/runs.rs"
+  ],
+  "failureContains": [
+    "panicked"
+  ],
+  "killedBy": []
+}

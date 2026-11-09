@@ -799,7 +799,12 @@ pause: RunPause | null,
  * 宿主重开后启动时把它结束的时刻（票 72）：上次退出时它仍未结束，原执行已随之结束，不能重连；需要继续时由用户
  * 在该 Task 中发送，宿主创建新 Run。正常结束的 Run 为 None。
  */
-reconciledAt: number | null, };
+reconciledAt: number | null, 
+/**
+ * 本 Run 最后一次 Attempt 以无法连接上游结束（[`AttemptState::UpstreamUnreachable`]）。界面据此把模型阶段的失败
+ * 说成连不上模型服务，不去解析 Provider 转述的错误文本；错误原文仍在各 Attempt 记录里。
+ */
+lastAttemptUnreachable: boolean, };
 
 /**
  * 用户对一个 Run 的停止请求：请求事实与它实际让哪些东西停下分开记录。

@@ -1,0 +1,18 @@
+
+running 1 test
+test store::runs::tests::the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream ... FAILED
+
+failures:
+
+---- store::runs::tests::the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream stdout ----
+
+thread 'store::runs::tests::the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream' (5174275) panicked at apps/desktop/src-tauri/src/store/runs.rs:1212:9:
+no attempt yet
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    store::runs::tests::the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1012 filtered out; finished in 0.08s
+

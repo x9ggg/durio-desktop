@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/r5-offline-20261109/m/baseline/receipt.json",
+  "mutant": ".scratch/checks/r5-offline-20261109/m/m2-attempt-order/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/store/runs.rs"
+  ],
+  "failureContains": [
+    "the retry got through"
+  ]
+}
