@@ -62,3 +62,62 @@ A′ 首启时先写好了迁移前快照，但升到 v34 的迁移失败（`dup
 - R2 全部未执行。没有打开设置，没有查询或写入钥匙串，也没有 SendMessage 请用户输入。
 - 「迁移进度界面」没有观察到，「旧构建拒绝新 schema」不在本次范围内。
 - 后续处理需要用户裁定，例如：保留现场；换用新数据区；从备份或快照恢复；为这条 72/v33 分叉提供迁移或修复路径。本单不预设。
+
+## 6. 用户裁定后续接（「归档分叉，用全新数据区（推荐）」）
+
+### 6.1 关闭被阻止的实例
+- 对 pid 30339 发送 ⌘Q，弹出「退出 durio」对话框（`shots/r7-03-quit-dialog.png`），用 AX 点击「确认退出并停止活动」。
+- 进程已退出，没有发送信号。`lsof +D` 无输出。
+- 退出后 `exit.marker` 恢复为 `51289`：产品在退出时还原了启动被阻止前的标记。
+
+### 6.2 归档（`archive/`）
+- 09:45:28Z 用 `mv` 把 `app.durio.desktop.dev` 改名为同级的 `app.durio.desktop.dev.v33-fork-20261109`。
+- 改名前后 43 个文件的 SHA 一致（`pre-mv.sha256` 与 `post-mv.sha256` 逐字节相同），非普通文件清单也一致。
+- 原路径已不存在。`r7-backup` 保持只读，未改动。
+
+### 6.3 新数据区首启
+- 09:45:36Z 在 Finder 中用前台像素双击 A′。启动后宿主 pid 为 31982（ppid 1），Gateway pid 为 32000（随包 Node）。截图为 `shots/r7-04-fresh-launch.png`，日志为 `archive/fresh-host.log`。
+- **建库**：直接建立 v40（`schema.kind=created`）。界面显示「已建立新的核心库：新数据区，核心库 v40」。
+- **快照**：没有生成，也没有 `backups/` 目录。界面显示「迁移前快照：新数据区，没有需要保护的数据」，与 `protect()` 对新数据区的处理一致。
+- **五步**：
+  - ① 单实例 ✓
+  - ② 数据目录与迁移 ✓：上次退出为正常，完整性核对未执行
+  - ③ 隔离自检 ✓
+  - ④ Gateway ✓：1 次尝试，协议 v11，Node v26.13.0，控制通道握手成功
+  - ⑤ 工具链核对「–」：状态为 checked，CLT present，已登记工具 0 个
+- **Run 面板**：显示「不可派发 Run：未配置模型服务」，隔离自检通过，尚未打开文件夹。这是未配置状态下的预期结果。
+- **系统提示**：没有，SecurityAgent 无命中。
+
+## 7. R2
+
+- **前置**：用 service `app.durio.desktop.dev.model-service` 和 account `opendesign-p1` 精确查询，exit 44，stdout 为空，说明不存在同名条目（`r2/precheck.*`）。
+- **填写**：用 cmux 先通过 AX 聚焦输入框，再前台键入。填写内容：地址 `https://amr-link.open-design.ai/v1`，model ID `deepseek-v4.1-flash`，凭证引用名 `opendesign-p1`；服务名称保留默认值 OpenDesign。截图 `shots/r2-01-fields-filled.png` 核对无误，没有首字符被吞，截图时凭证框为空。
+- **交接**：已用 SendMessage 告知 main，等用户本人输入凭证。
+- **用户输入**：用户本人输入了凭证并保存，协调者转述原话为「已保存」，没有提到弹窗。用户操作期间我没有截图，也没有触碰窗口。等待期间每 0.5 秒运行一次 `pgrep -x SecurityAgent`，并对条目做精确存在性查询，命中即止（`r2/securityagent-watch.txt`），全程 0 次命中。
+- **条目创建**：条目在 09:50:26Z 出现。只读了属性，没有读值：位于 `login.keychain-db`，类型 `genp`，`acct=opendesign-p1`，`svce=app.durio.desktop.dev.model-service`，`cdat`／`mdat` 为 `20261109095026Z`。
+- **保存后**（`shots/r2-02-after-save.png`，凭证框为空，只显示占位文字）：
+  - 「新 Run 此刻会选用」：设置修订 1，`OpenDesign · deepseek-v4.1-flash · https://amr-link.open-design.ai/v1`，凭证为登录钥匙串中的 opendesign-p1。
+  - 已保存设置修订 1（17:50:26）的命名凭证状态为 **可用**，说明为「登录钥匙串中有命名凭证「opendesign-p1」；值不显示」。
+  - 服务状态为 **启用**。
+- **精确回验**：09:51Z 再查一次，exit 为 0（`r2/postcheck.*`），没有读取值。
+- **脱敏检查**（`r2/redaction.txt`）：
+  - 我不知道凭证值，所以无法按值 grep，只能做以下几项检查：
+    - 在数据区和本证据目录的文本文件中查找类凭证模式，`sk-…`、`Bearer <token>`、`api_key=` 的命中数均为 0；
+    - 在 core.db 副本中查看 `model_settings`，只含 label、base_url、model_id、credential_name 和时间，没有值列；
+    - 人工查看两张 R2 截图，凭证框都是空的。
+  - 限制：截图是 PNG，无法 grep；如果凭证不符合上述模式，扫描检测不到。要按值核对，需要用户本人在本机自行 grep。
+- **模型请求**：0 次。没有打开文件夹，也没有发送任何输入。
+
+## 8. 退出
+
+- 09:51 对 pid 31982 发送 ⌘Q，然后点击「确认退出并停止活动」。31982 和 Gateway 32000 均已退出，没有发送信号。
+- `lsof +D` 无输出。`exit.marker` 为空（0 B，表示正常退出）。`run/` 下只剩 `activate.sock`。
+- gateway.log 末行为 `control channel closed; exiting`。最终 host.log 存为 `r2/host.log.final`。
+- 退出前后 SecurityAgent 均无命中。
+
+## 9. 现场
+
+- 归档：`~/Library/Application Support/app.durio.desktop.dev.v33-fork-20261109/`（v33 分叉，含 v7 与 v33 两份快照）。
+- 只读备份：`/Users/nineofour/Durio-artifacts/2026-11-09/r7-backup/`。
+- 新数据区 `app.durio.desktop.dev/`：v40，设置修订 1，正常退出。
+- 钥匙串条目 `app.durio.desktop.dev.model-service`／`opendesign-p1` 保留，供 76 使用。
