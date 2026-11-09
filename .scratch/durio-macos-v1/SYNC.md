@@ -1071,3 +1071,7 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 ## 两分支合并与候选 048ea270 签名，票 62／68／76 追加（2026-11-10）
 
 `codex/p1-fix-plan-row-stale` `cf2e079c` 快进进入 INT，随后 `codex/p1-fix-review-card-layout` `a63c45e8` 以 `--no-ff` 合入，得到 `048ea270`（tree `69d5ffa9`），无冲突。合并后完整 `pnpm check` PASS。A、B 已构建并签名，均未启动。68、62 各追加修复合入记录，保持 closed。76 Comments 追加事实，保持 open。三票 `Sync:` 为 pending，47 未改。恢复 GitHub 后为这三票同步评论并回读。[合并与签名记录](deliveries/final-048ea270-2026-11-10/README.md)
+
+## 候选 048ea270 原生复核整合，票 74 关闭，票 76 追加（2026-11-10）
+
+`codex/p1-native-048ea270` `ec42d0ea`（只改 `.scratch/`）本地快进整合，非 `.scratch/` 与 `048ea270` 一致，复用 048ea270 的 `pnpm check` 收据。74：Tier A 诊断导出与隔离降级通过，六项验收逐项有证据，State 改为 closed，清除认领，追加 Closeout record（含 Go to Folder 观察与 Escape 更正，原记录不改）。76 Comments 追加事实、四项异常（其一为可能的跨 Workspace 发送目标缺陷，未复现，提请用户）与 E0 前置复算（50–75 全部 closed），保持 open。两票 `Sync:` 为 pending，47 未改。恢复 GitHub 后为 74 同步关闭状态与记录，为 76 同步评论并回读；本地关闭不代表远端关闭，也不代表 P1 整体通过。[原生复核](deliveries/native-048ea270-2026-11-10/README.md)

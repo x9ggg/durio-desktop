@@ -3,15 +3,16 @@
 ID: 74
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh resume74_host_assets，gpt-6.1-sol max）
+State: closed
+Resolution: completed（2026-11-10 候选 048ea270 签名 A 上 Tier A 诊断导出、隔离降级与 Go to Folder 复核后，六项验收均有证据，本地关闭）
+Assignee: none
 Blocked by: 73
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 Codex 入包布局修订及复审修复评论、签名身份变更及 K2／T1 结果评论、R7／R2 与 76 Tier A 运行结果评论、「打开文件夹」面板观察更正、最终 R3 与 76 最终重跑结果评论；未同步远端；追加 2026-11-10 候选 60014fae 空数据区首次使用原生核验）
-Updated: 2026-11-10（候选 60014fae 签名 A 空数据区首次使用通过；Go to Folder 与 Tier A 上诊断导出／隔离降级仍未复核，保持 open）
+Sync: pending（追加 2026-11-09 Codex 入包布局修订及复审修复评论、签名身份变更及 K2／T1 结果评论、R7／R2 与 76 Tier A 运行结果评论、「打开文件夹」面板观察更正、最终 R3 与 76 最终重跑结果评论；未同步远端；追加 2026-11-10 候选 60014fae 空数据区首次使用原生核验；追加 2026-11-10 Closeout record：候选 048ea270 原生复核后本地关闭，Go to Folder 观察与 Escape 更正）
+Updated: 2026-11-10（候选 048ea270 签名 A 原生复核补齐验收 3 的 Tier A 诊断导出与隔离降级，六项验收逐项有证据，本地 closed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -163,3 +164,21 @@ Stage 1 RED → 1 GREEN，Host 2 RED → 3 GREEN，含实际 Supervisor 自检�
 
 - 仍缺：(1) Go to Folder 观察项未在 Tier A 复核；(2) 验收 3 的诊断导出与隔离降级未在 Tier A 复核。用户尚未要求执行这两项。**保持 open**。
 - 继续条件：在 Tier A 上复核 Go to Folder（Return／Escape 是否关闭整个保存面板并静默 `Ok(None)`）以及诊断导出、隔离降级。其余证据不重做。未推送、未合主线、未写 GitHub。
+
+## Closeout record（2026-11-10，候选 048ea270 原生复核后本地关闭）
+
+签名 A `~/Durio-artifacts/2026-11-10/final-048ea270/signed/a/durio.app`（外层 CDHash `e98400f41caa74d2f232ed9e37361e7e8f431b29`，Apple Development，Team `4WSZ5T33CY`，`verify --deep --strict` 0，外层 DR 与 60014fae 逐字相同），沿用 60014fae 轮 v40 数据区。[原生复核](../deliveries/native-048ea270-2026-11-10/README.md)（`codex/p1-native-048ea270` `ec42d0ea`，仅 `.scratch/`，已快进进入 INT）。INT 产品字节等于 `048ea270`，相对 60014fae 只改 `verificationView.ts`／`.test.ts` 与 `ReviewPanel.tsx`，不涉及本票的宿主、打包与签名接缝。SecurityAgent 0 命中；本轮 MR 3／Attempt 3，均 200。
+
+| 验收项                                              | 结论 | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 稳定签名双击启动、.dev identifier、独立开发数据区 | 通过 | 60014fae 首次使用轮：`app.durio.desktop.dev`、空数据区新建 v40；Finder 双击沿用 76-final S1、S13（同一 Apple Development 身份，签名身份按 ADR 0003 修订）                                                                                                                                                                                                                                                                           |
+| 2 随包运行时与资产                                  | 通过 | 60014fae 首次使用轮：随包 Node v26.13.0、Gateway 协议 v11、pi-sdk 1.4.0／adapter 0.1.0，Monaco／xterm 正常，随包 Node 只供 durio 自身；自动部分为 `scripts/tier-a/stage.ts` 及测试（048ea270 stage --verify PASS）                                                                                                                                                                                                                  |
+| 3 五步启动、独占、二次聚焦、诊断、降级              | 通过 | 本轮（Tier A）：五步诊断全 ✓（v40 无需迁移、单实例、隔离自检、Gateway 1 次、工具链）；独占与无锁失败诊断见 D2 blocked profile（「启动已阻止 · 单实例核对失败」，导出 501 B、`logsAvailable=false`）；二次聚焦见 D1 第二个同 HOME 实例经 activate.sock 转交（另有 60014fae 轮 `open -a` 转交）；诊断导出见 3b（8063 B、`logsAvailable=true`、扫描无凭证样式）；隔离降级见 D1（「降级模式」、终端被拒、编辑可存、发送区不开始新 Run） |
+| 4 首次模型设置、工具链登记、目录打开、工作台        | 通过 | 60014fae 首次使用轮：设置修订 1 绑定 `opendesign-p1`「可用」，登记 Node／npm，`open -a` 打开 `ws-60014fae`，Run／编辑器／终端可用，首个 MR 即 200                                                                                                                                                                                                                                                                                   |
+| 5 稳定签名重建前后 Keychain／TCC 不重弹             | 通过 | Keychain：60014fae 轮新 CDHash 读取既有条目、19 次请求无 SecurityAgent，本轮 048ea270 新 CDHash 同样「可用」无提示、SecurityAgent 0；TCC：60014fae 轮未触及，沿用同一身份的 76-final T1（A、B 访问 `~/Documents/durio-t1-20261109` 均不弹 TCC）                                                                                                                                                                                     |
+| 6 记录构建、SDK、签名身份                           | 通过 | 60014fae 轮 `binding/a-precheck.txt` 与[合并与签名记录](../deliveries/final-60014fae-2026-11-09/README.md)；本轮 [binding/a-precheck.txt](../deliveries/native-048ea270-2026-11-10/binding/a-precheck.txt) 与[048ea270 合并与签名记录](../deliveries/final-048ea270-2026-11-10/README.md)                                                                                                                                           |
+
+- 验收 3 的未覆盖部分（不改变结论，记录在此）：D1 隔离 HOME 是新数据区，「降级时已有 Run 可查询」没有原生演示；隔离 HOME 未配置模型服务（配置需写钥匙串，属禁止项），「新 Run 被隔离门控拒绝」只有发送区文案为证，没有实际发送。D1 退出后隔离数据区残留 `run/activate.sock`（下次启动先删除残留 socket，影响很小）。
+- Go to Folder 观察项（继续条件 3，Tier A 复核结果；仍是观察项，不是验收行，未做产品修改）：在保存面板按 ⇧⌘G 键入路径后按 Return，整个保存面板关闭，不写文件、界面无提示（推断 `Ok(None)`，未插桩），与原观察一致；按 Escape（2/2）只关闭 Go to Folder，保存面板保留，Where 不变；双击候选行后再按 Return，真实导出成功（Tier A 正常与 blocked 各 1 次）。未与非 sheet 面板或其他 App 对照，根因仍未确认。是否需要提示或修复按 COORDINATOR-LOG 第 64 步的观察项裁定处理，交用户决定。
+- 更正（只追加，上文原记录不删）：上文 2026-11-09 Comments 与「原生核验结果与继续条件」中「用 Return 或 Escape 结束它，整个保存面板会一起关闭」的 Escape 部分，在候选 048ea270 签名 A（macOS 27.3，Tier A）上不成立：Escape 只关闭 Go to Folder。Return 部分成立。
+- 本次关闭不改父票 47，不代表 P1 阶段或 18 行验收通过；76 保持 open。未推送、未合 main、未写 GitHub。
