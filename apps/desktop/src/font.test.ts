@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 const css = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8');
 
-test('the bundled code font face switches off ligatures, so `--` keeps two cells on every monospace surface', () => {
+test("the Geist Mono @font-face that --font-mono selects declares font-feature-settings 'liga' 0", () => {
   const mono = /--font-mono:\s*([^;]+);/.exec(css('./tokens.css'))?.[1];
   const family = /^\s*["']([^"']+)["']/.exec(mono ?? '')?.[1];
   assert.equal(family, 'Geist Mono', `--font-mono 的首选字体不是打包的 Geist Mono：${mono}`);
