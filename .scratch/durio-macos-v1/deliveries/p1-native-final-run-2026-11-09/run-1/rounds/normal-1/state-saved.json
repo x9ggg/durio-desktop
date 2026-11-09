@@ -1,0 +1,240 @@
+{
+  "at": 1794185883462570000,
+  "dataListing": {
+    "blobs": {
+      "mode": "0o40755",
+      "size": 224,
+      "symlink": false
+    },
+    "blobs/4d": {
+      "mode": "0o40755",
+      "size": 96,
+      "symlink": false
+    },
+    "blobs/4d/4d0e684b90569576569c920c6f0fcaf32f04fd67b60035a29470bbf50c43c1a5": {
+      "mode": "0o100600",
+      "size": 26,
+      "symlink": false
+    },
+    "blobs/68": {
+      "mode": "0o40755",
+      "size": 96,
+      "symlink": false
+    },
+    "blobs/68/686ca6a3bb4c9bd5b5d2ea032fe0acfbd6fbca172903a9ea443751c078f083a4": {
+      "mode": "0o100600",
+      "size": 21,
+      "symlink": false
+    },
+    "blobs/6c": {
+      "mode": "0o40755",
+      "size": 96,
+      "symlink": false
+    },
+    "blobs/6c/6ca9d5edb68deaadc1d3130c5fc3ec36e12db72ad54e93edcd63bdfb40a83300": {
+      "mode": "0o100600",
+      "size": 21,
+      "symlink": false
+    },
+    "blobs/84": {
+      "mode": "0o40755",
+      "size": 96,
+      "symlink": false
+    },
+    "blobs/84/84ede6122e7500c92fce25ee2a5224d372c3e207ab129ebffbe9e4cbf8d91c50": {
+      "mode": "0o100600",
+      "size": 55,
+      "symlink": false
+    },
+    "blobs/ed": {
+      "mode": "0o40755",
+      "size": 96,
+      "symlink": false
+    },
+    "blobs/ed/edc88163cd1c48583beb3d92540eb585996cdd568a50cd4fc10308a05c9ff5ed": {
+      "mode": "0o100600",
+      "size": 26,
+      "symlink": false
+    },
+    "core.db": {
+      "mode": "0o100644",
+      "size": 512000,
+      "symlink": false
+    },
+    "core.db-shm": {
+      "mode": "0o100644",
+      "size": 32768,
+      "symlink": false
+    },
+    "core.db-wal": {
+      "mode": "0o100644",
+      "size": 78312,
+      "symlink": false
+    },
+    "durio.lock": {
+      "mode": "0o100644",
+      "size": 0,
+      "symlink": false
+    },
+    "exit.marker": {
+      "mode": "0o100644",
+      "size": 5,
+      "symlink": false
+    },
+    "logs": {
+      "mode": "0o40700",
+      "size": 160,
+      "symlink": false
+    },
+    "logs/gateway.log": {
+      "mode": "0o100600",
+      "size": 131,
+      "symlink": false
+    },
+    "logs/host.log": {
+      "mode": "0o100600",
+      "size": 494,
+      "symlink": false
+    },
+    "logs/supervisor.log": {
+      "mode": "0o100600",
+      "size": 210,
+      "symlink": false
+    },
+    "providers": {
+      "mode": "0o40755",
+      "size": 96,
+      "symlink": false
+    },
+    "providers/gateway-home": {
+      "mode": "0o40700",
+      "size": 64,
+      "symlink": false
+    },
+    "run": {
+      "mode": "0o40700",
+      "size": 160,
+      "symlink": false
+    },
+    "run/activate.sock": {
+      "mode": "0o140755",
+      "size": 0,
+      "symlink": false
+    },
+    "run/gateway.sock": {
+      "mode": "0o140755",
+      "size": 0,
+      "symlink": false
+    },
+    "run/supervisor.sock": {
+      "mode": "0o140755",
+      "size": 0,
+      "symlink": false
+    }
+  },
+  "db": {
+    "counts": {
+      "activeRuns": 0,
+      "attempts": 0,
+      "backgroundJobs": 0,
+      "commandReceipts": 0,
+      "modelRequests": 0,
+      "modelSettings": 0,
+      "runs": 1,
+      "terminals": 0,
+      "toolCalls": 0
+    },
+    "present": true,
+    "rows": {
+      "buffer_decision": [
+        {
+          "asked_at": 1794185711834,
+          "choice": "writeFirst",
+          "decided_at": 1794185765897,
+          "files": "[{\"target\":\"/private/tmp/dnf1109/ws/edit.txt\",\"base\":\"84ede6122e7500c92fce25ee2a5224d372c3e207ab129ebffbe9e4cbf8d91c50\"}]",
+          "id": "01a1bdcd-50da-7613-a813-72a53c897fc3",
+          "occasion": "hostWrite",
+          "run_id": null,
+          "turn_id": null,
+          "workspace_id": "01a1bdca-dbcf-777f-a6dd-5f7a2191e46c"
+        }
+      ],
+      "buffer_draft": [],
+      "checkpoint_restore": [
+        {
+          "basis_checkpoint": "01a1bdca-dc5e-766c-9bcb-412e4fcc99a2",
+          "batch_id": "01a1bdca-dc44-730d-9e28-54dcd56e9a3f",
+          "ended_at": 1794185765905,
+          "id": "01a1bdce-240f-70de-b054-a0a9a994a525",
+          "on_conflict": "holdBatch",
+          "requested_at": 1794185765903,
+          "scope": "file"
+        }
+      ],
+      "quit_completion": [],
+      "restore_item": [
+        {
+          "before": "{\"state\":\"read\",\"version\":{\"kind\":\"file\",\"sha256\":\"84ede6122e7500c92fce25ee2a5224d372c3e207ab129ebffbe9e4cbf8d91c50\",\"size\":55}}",
+          "change": "{\"kind\":\"modified\"}",
+          "ended_at": 1794185765905,
+          "outcome": "{\"outcome\":\"restored\"}",
+          "path": "edit.txt",
+          "restore_id": "01a1bdce-240f-70de-b054-a0a9a994a525",
+          "seq": 0,
+          "target": "{\"kind\":\"file\",\"sha256\":\"6ca9d5edb68deaadc1d3130c5fc3ec36e12db72ad54e93edcd63bdfb40a83300\",\"size\":21}"
+        }
+      ]
+    },
+    "userVersion": 40
+  },
+  "editTxt": {
+    "isSeedBaseline": false,
+    "isSeedBatchResult": false
+  },
+  "exitMarker": "15084",
+  "identity": {
+    "at": 1794185559178922000,
+    "image": "/private/tmp/dnf1109/n/DurioNativeFinal.app/Contents/MacOS/durio-desktop-nf",
+    "pid": 15084,
+    "started": "Mon Nov  9 08:52:39 2026"
+  },
+  "marker": {
+    "appSha256": "ced7fc1052919171bd3395aced18e14f0137f91d0e94949e444c8ad9437afe55",
+    "enabled": true,
+    "identifier": "app.durio.tnf1109r",
+    "nonce": "ee5b13a7d781f6822c8eaf8d17a1c211",
+    "notAfter": 1794189159,
+    "paths": {
+      "account": "/private/tmp/dnf1109/n/normal/acct",
+      "cache": "/private/tmp/dnf1109/n/normal/cache",
+      "config": "/private/tmp/dnf1109/n/normal/cfg",
+      "data": "/private/tmp/dnf1109/n/normal/data",
+      "home": "/private/tmp/dnf1109/n/normal/home",
+      "localData": "/private/tmp/dnf1109/n/normal/ldata",
+      "log": "/private/tmp/dnf1109/n/normal/log"
+    },
+    "profile": "normal",
+    "supervisorSha256": "d99f7709a02628abe9f8d063968dd3a9eb7b1c8077c0e8c2cda7fee3e09418c2",
+    "testMarker": "durio-native-final-20261109"
+  },
+  "profile": "normal",
+  "webview": {
+    "isPersistent": false,
+    "label": "main",
+    "pid": 15084
+  },
+  "workspace": {
+    "edit.txt": {
+      "sha256": "10edabf2b3793703f9f335064fdf09d37cafa4632b770f9b73a7e1fb3cbd7d4f",
+      "text": "NF-M1-0856 NF-M2-0857 line 1\nline 2 changed by the batch\nline 3\nline 4 added\n"
+    },
+    "made.txt": {
+      "sha256": "686ca6a3bb4c9bd5b5d2ea032fe0acfbd6fbca172903a9ea443751c078f083a4",
+      "text": "created by the batch\n"
+    },
+    "new.txt": {
+      "sha256": "edc88163cd1c48583beb3d92540eb585996cdd568a50cd4fc10308a05c9ff5ed",
+      "text": "this file will be renamed\n"
+    }
+  }
+}

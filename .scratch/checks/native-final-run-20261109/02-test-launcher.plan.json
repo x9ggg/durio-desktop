@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "python3",
+    "-B",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/test_launcher.py",
+    "-v"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts"
+  ],
+  "timeoutMs": 60000,
+  "environment": "final tree 78ce373d; /bin/sh fake binary"
+}

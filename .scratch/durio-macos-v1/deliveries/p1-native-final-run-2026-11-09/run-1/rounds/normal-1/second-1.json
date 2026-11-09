@@ -1,0 +1,13 @@
+{
+  "launchedAt": 1794185950080679000,
+  "pid": 20558,
+  "primaryAfter": {
+    "at": 1794185559178922000,
+    "image": "/private/tmp/dnf1109/n/DurioNativeFinal.app/Contents/MacOS/durio-desktop-nf",
+    "pid": 15084,
+    "started": "Mon Nov  9 08:52:39 2026"
+  },
+  "status": 0,
+  "stderr": "[native-final] before Builder checked profile=normal\n[native-final] before claim checked profile=normal data=/private/tmp/dnf1109/n/normal/data\n",
+  "stdout": ""
+}

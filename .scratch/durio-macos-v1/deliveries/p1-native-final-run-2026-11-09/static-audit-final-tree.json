@@ -1,0 +1,242 @@
+{
+  "anchors": {
+    "Cargo.lock": {
+      "addedOrRemovedLines": 12,
+      "ok": true
+    },
+    "apps/desktop/src-tauri/Cargo.toml": {
+      "addedOrRemovedLines": 6,
+      "ok": true
+    },
+    "apps/desktop/src-tauri/src/main.rs": {
+      "addedOrRemovedLines": 15,
+      "ok": true
+    },
+    "apps/desktop/src-tauri/tauri.conf.json": {
+      "addedOrRemovedLines": 4,
+      "ok": true
+    },
+    "crates/platform/Cargo.toml": {
+      "addedOrRemovedLines": 2,
+      "ok": true
+    },
+    "crates/platform/src/macos.rs": {
+      "addedOrRemovedLines": 2,
+      "ok": true
+    },
+    "crates/supervisor/Cargo.toml": {
+      "addedOrRemovedLines": 4,
+      "ok": true
+    },
+    "native_final_guard.rs": {
+      "ok": true
+    }
+  },
+  "findings": [
+    {
+      "allowed": true,
+      "file": "controller.py",
+      "line": 156,
+      "rule": "signals",
+      "text": "second.kill()",
+      "why": "仅二次实例超时时对本控制器刚启动且 image 已核对的子进程"
+    },
+    {
+      "allowed": true,
+      "file": "native_final_guard.rs.txt",
+      "line": 58,
+      "rule": "no-credential-env",
+      "text": "let profile = check_marker(Path::new(BASE), &|name| std::env::var(name).ok(), now)?;",
+      "why": "只读 HOME、DURIO_NF_ACCOUNT_HOME、DURIO_NF_NONCE"
+    },
+    {
+      "allowed": true,
+      "file": "native_final_guard.rs.txt",
+      "line": 146,
+      "rule": "keychain-paths",
+      "text": "&profile.account.join(\"Library/Keychains\"),",
+      "why": "只核对私有 profile 账户下的空目录"
+    },
+    {
+      "allowed": true,
+      "file": "native_final_guard.rs.txt",
+      "line": 281,
+      "rule": "keychain-paths",
+      "text": "&profile.account.join(\"Library/Keychains\"),",
+      "why": "只核对私有 profile 账户下的空目录"
+    },
+    {
+      "allowed": true,
+      "file": "native_final_guard.rs.txt",
+      "line": 344,
+      "rule": "default-app-area",
+      "text": "(\"identifier\", serde_json::json!(\"app.durio.desktop.dev\")),",
+      "why": "负例夹具：重定向到默认区的 marker 必须被拒"
+    },
+    {
+      "allowed": true,
+      "file": "native_final_guard.rs.txt",
+      "line": 353,
+      "rule": "default-app-area",
+      "text": "serde_json::json!(\"/Users/someone/Library/Application Support/app.durio.desktop.dev\");",
+      "why": "负例夹具：重定向到默认区的 marker 必须被拒"
+    },
+    {
+      "allowed": true,
+      "file": "native_final_guard.rs.txt",
+      "line": 370,
+      "rule": "keychain-paths",
+      "text": "&profile.account.join(\"Library/Keychains\"),",
+      "why": "只核对私有 profile 账户下的空目录"
+    },
+    {
+      "allowed": true,
+      "file": "nf_common.py",
+      "line": 24,
+      "rule": "default-app-area",
+      "text": "DEFAULT_ID = \"app.durio.desktop.dev\"",
+      "why": "DEFAULT_ID 与禁区常量，只做词法比较"
+    },
+    {
+      "allowed": true,
+      "file": "nf_common.py",
+      "line": 58,
+      "rule": "default-app-area",
+      "text": "home / \"Library/Application Support\" / DEFAULT_ID,",
+      "why": "DEFAULT_ID 与禁区常量，只做词法比较"
+    },
+    {
+      "allowed": true,
+      "file": "nf_common.py",
+      "line": 61,
+      "rule": "keychain-paths",
+      "text": "home / \"Library/Keychains\",",
+      "why": "forbidden_roots 禁区常量与私有 acct/Library/Keychains 布局"
+    },
+    {
+      "allowed": true,
+      "file": "nf_common.py",
+      "line": 127,
+      "rule": "keychain-paths",
+      "text": "\"keychains\": root / \"acct/Library/Keychains\",",
+      "why": "forbidden_roots 禁区常量与私有 acct/Library/Keychains 布局"
+    },
+    {
+      "allowed": true,
+      "file": "pipeline.py",
+      "line": 85,
+      "rule": "no-credential-env",
+      "text": "env = {k: os.environ[k] for k in (\"USER\", \"LOGNAME\", \"LANG\") if k in os.environ}",
+      "why": "构建子进程只继承 USER／LOGNAME／LANG／HOME，不含凭证变量"
+    },
+    {
+      "allowed": true,
+      "file": "pipeline.py",
+      "line": 86,
+      "rule": "no-credential-env",
+      "text": "env.update(HOME=os.environ[\"HOME\"], TMPDIR=str(scratch), CARGO_TARGET_DIR=params[\"targetDir\"],",
+      "why": "构建子进程只继承 USER／LOGNAME／LANG／HOME，不含凭证变量"
+    },
+    {
+      "allowed": true,
+      "file": "pipeline.py",
+      "line": 88,
+      "rule": "no-real-home-reads",
+      "text": "PATH=f\"{node.parent}:{Path.home()}/.cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin\")",
+      "why": "构建 PATH 加入 ~/.cargo/bin（只用于定位 cargo，不读取内容）"
+    },
+    {
+      "allowed": true,
+      "file": "prepare.py",
+      "line": 56,
+      "rule": "no-credential-env",
+      "text": "source = once(source, \"        Box::new(|name| std::env::var(name).ok()),\", \"        Box::new(|_: &str| None::<String>),\")",
+      "why": "锚点文本：删除产品的模型环境读取改为空来源；账户主目录改读 launcher 给出的私有变量"
+    },
+    {
+      "allowed": true,
+      "file": "prepare.py",
+      "line": 57,
+      "rule": "no-keychain-api",
+      "text": "source = once(source, \"        Arc::new(durio_platform::login_keychain()),\", \"        Arc::new(native_final_guard::NoCredentials),\")",
+      "why": "锚点文本：把产品的 login_keychain() 替换为 NoCredentials"
+    },
+    {
+      "allowed": true,
+      "file": "prepare.py",
+      "line": 79,
+      "rule": "no-credential-env",
+      "text": "'std::env::var_os(\"DURIO_NF_ACCOUNT_HOME\").map(PathBuf::from)'",
+      "why": "锚点文本：删除产品的模型环境读取改为空来源；账户主目录改读 launcher 给出的私有变量"
+    },
+    {
+      "allowed": true,
+      "file": "test_launcher.py",
+      "line": 81,
+      "rule": "default-app-area",
+      "text": "self.marker(identifier=\"app.durio.desktop.dev\")",
+      "why": "负例：默认 identifier／默认区路径必须被拒"
+    },
+    {
+      "allowed": true,
+      "file": "test_launcher.py",
+      "line": 85,
+      "rule": "default-app-area",
+      "text": "marker[\"paths\"][\"data\"] = \"/Users/x/Library/Application Support/app.durio.desktop.dev\"",
+      "why": "负例：默认 identifier／默认区路径必须被拒"
+    }
+  ],
+  "ok": true,
+  "rustParse": {
+    "apps/desktop/src-tauri/src/main.rs": {
+      "diffFiles": [
+        "apps/desktop/src-tauri/src/main.rs:14:",
+        "apps/desktop/src-tauri/src/main.rs:1:"
+      ],
+      "errors": 0,
+      "exit": 1,
+      "formatDiffs": 2
+    },
+    "crates/platform/src/lib.rs": {
+      "diffFiles": [
+        "crates/platform/src/macos.rs:201:"
+      ],
+      "errors": 0,
+      "exit": 1,
+      "formatDiffs": 1
+    }
+  },
+  "socketBudget": {
+    "longestAllowedBase": {
+      "blocked": {
+        "activate.sock": 58,
+        "gateway.sock": 57,
+        "supervisor.sock": 60
+      },
+      "normal": {
+        "activate.sock": 57,
+        "gateway.sock": 56,
+        "supervisor.sock": 59
+      }
+    },
+    "ok": true
+  },
+  "syntax": {
+    "controller.py": "ok",
+    "coverage.py": "ok",
+    "guard.py": "ok",
+    "holder.py": "ok",
+    "launcher.py": "ok",
+    "nf_common.py": "ok",
+    "pipeline.py": "ok",
+    "prepare.py": "ok",
+    "readback.py": "ok",
+    "rustc-llvm-wrapper.sh": "ok",
+    "seed.py": "ok",
+    "shellcheck": "not installed (skipped)",
+    "static_audit.py": "ok",
+    "test_launcher.py": "ok"
+  },
+  "unallowed": [],
+  "worktreeHead": "78ce373dc9bddc3c789fa1fdec0e172d06a61e04"
+}

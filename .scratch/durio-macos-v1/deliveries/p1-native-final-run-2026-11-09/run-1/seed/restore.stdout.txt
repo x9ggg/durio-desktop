@@ -1,0 +1,7 @@
+
+running 1 test
+test restore::tests::seed_a_settled_batch_for_a_desktop_check ... SEEDED batch 01a1bdca-dc44-730d-9e28-54dcd56e9a3f run 01a1bdca-dc43-7245-8522-6fec88d241c0
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1011 filtered out; finished in 0.05s
+

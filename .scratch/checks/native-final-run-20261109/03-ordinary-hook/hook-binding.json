@@ -1,0 +1,24 @@
+{
+  "hookCommit": "78ce373dc9bddc3c789fa1fdec0e172d06a61e04",
+  "hookTree": "865f09580e99c75a2192b3023bda675fcd724184",
+  "productTreeEqualTo": "d530c3b2e (product bytes identical outside .scratch/)",
+  "command": "pnpm check (product branch of .githooks/pre-commit) under lockf heavy.lock; CARGO_TARGET_DIR=<worktree>/target CARGO_BUILD_JOBS=2 RUST_TEST_THREADS=4",
+  "exit": 0,
+  "stdoutSha256": "bf3ad5f479f9d568c52af83375d5e2dde489af33cad177aba43509d38f1f5094",
+  "stderrSha256": "20cb72bf420dddfb15f26269d0bd2a9682a6ca06129dd99f71baaa022a2cf32c",
+  "desktopTestBinary": {
+    "original": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix-a9928e98/Durio-desktop/target/debug/deps/durio_desktop-7e6e7978d41c9216",
+    "preserved": "/private/tmp/dnfhook1109/desktop-test.bin",
+    "sha256": "0880ae3e06cb44ea33e3fd2952a83458814a0b2c48040bad4fc29189546290d9",
+    "originalSha256": "0880ae3e06cb44ea33e3fd2952a83458814a0b2c48040bad4fc29189546290d9",
+    "evidence": "stderr 'Running unittests src/main.rs (target/debug/deps/durio_desktop-7e6e7978d41c9216)'; 990 passed 22 ignored"
+  },
+  "supervisor": {
+    "original": "/Users/nineofour/.codex/worktrees/durio-p1-review-fix-a9928e98/Durio-desktop/target/debug/durio-supervisor",
+    "preserved": "/private/tmp/dnfhook1109/durio-supervisor",
+    "sha256": "d99f7709a02628abe9f8d063968dd3a9eb7b1c8077c0e8c2cda7fee3e09418c2",
+    "originalSha256": "d99f7709a02628abe9f8d063968dd3a9eb7b1c8077c0e8c2cda7fee3e09418c2",
+    "evidence": "mtime 08:46:07+08 within hook window; stderr 'Compiling durio-supervisor'"
+  },
+  "preservedWith": "cp -c (APFS clonefile)"
+}

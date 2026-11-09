@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "python3",
+    "-B",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts/static_audit.py",
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-run-2026-11-09/static-audit-final-tree.json"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    ".scratch/durio-macos-v1/deliveries/p1-native-final-2026-11-09/scripts",
+    "apps/desktop/src-tauri/src/main.rs",
+    "apps/desktop/src-tauri/tauri.conf.json",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates/platform/Cargo.toml",
+    "crates/platform/src/macos.rs",
+    "crates/supervisor/Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 60000,
+  "environment": "final tree 78ce373d; static anchors/ban words/rustfmt parse; no build"
+}

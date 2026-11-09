@@ -1,0 +1,4 @@
+head=78ce373dc9bddc3c789fa1fdec0e172d06a61e04
+productDirty=0
+endedAt=2026-11-09T00:48:51Z
+/dev/disk3s3s1   460Gi    13Gi    12Gi    53%    490k  125M    0%   /

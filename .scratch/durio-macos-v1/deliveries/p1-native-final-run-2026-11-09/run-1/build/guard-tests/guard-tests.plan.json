@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "durio-desktop-nf",
+    "native_final_guard::tests",
+    "--",
+    "--test-threads=1"
+  ],
+  "cwd": "/private/tmp/dnf1109/src-n",
+  "envKeys": [
+    "CARGO_BUILD_JOBS",
+    "CARGO_INCREMENTAL",
+    "CARGO_NET_OFFLINE",
+    "CARGO_TARGET_DIR",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "TAURI_CONFIG",
+    "TMPDIR",
+    "USER"
+  ],
+  "startedAt": 1794185423839881000
+}
