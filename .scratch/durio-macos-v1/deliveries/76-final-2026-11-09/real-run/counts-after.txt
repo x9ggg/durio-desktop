@@ -1,0 +1,7 @@
+run|3
+model_request|58
+attempt|58
+tool_call|88
+01a1bfc8-4118-7433-b94f-e799796de049|failed|31|31
+01a1c00f-ffc8-77ff-9190-39bc4e213da8|failed|16|16
+01a1c015-72c1-7308-8f8c-b91e1019aeab|completed|11|11

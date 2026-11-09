@@ -1,0 +1,22 @@
+Executable=/Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/MacOS/durio-desktop
+Identifier=app.durio.desktop.dev
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=154265 flags=0x0(none) hashes=4810+7 location=embedded
+Hash type=sha256 size=32
+CandidateCDHash sha256=5dfe72ac668e2930a04a50747f1a13c768926c37
+CandidateCDHashFull sha256=5dfe72ac668e2930a04a50747f1a13c768926c37f1e49a72c7b680a8110d9962
+Hash choices=sha256
+CMSDigest=5dfe72ac668e2930a04a50747f1a13c768926c37f1e49a72c7b680a8110d9962
+CMSDigestType=2
+CDHash=5dfe72ac668e2930a04a50747f1a13c768926c37
+Signature size=4788
+Authority=Apple Development: tzp960806@outlook.com (5KXW2QU399)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA
+Signed Time=Nov 9, 2026 at 19:12:36
+Info.plist entries=20
+TeamIdentifier=4WSZ5T33CY
+Sealed Resources version=2 rules=13 files=203
+Internal requirements count=1 size=196
+Total signatures=1
+Chosen signature=1

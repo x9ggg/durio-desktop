@@ -1,0 +1,3 @@
+2026-11-09T11:26:08Z
+84950     1 /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/MacOS/durio-desktop
+84978 84950 /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/Helpers/node /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/Resources/durio/gatew

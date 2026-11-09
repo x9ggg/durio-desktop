@@ -1,0 +1,7 @@
+dist
+it's--a.txt
+node_modules
+---
+dist 64697374
+it's--a.txt 697427732d2d612e747874
+node_modules 6e6f64655f6d6f64756c6573

@@ -1,0 +1,5 @@
+2026-11-09T11:49:48Z
+CDHash=5dfe72ac668e2930a04a50747f1a13c768926c37
+verify0
+  226     1 /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/MacOS/durio-desktop
+  254   226 /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/Helpers/node /Users/nineofour/Durio-artif

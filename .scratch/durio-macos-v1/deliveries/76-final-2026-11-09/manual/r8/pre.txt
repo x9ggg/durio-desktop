@@ -1,0 +1,7 @@
+2026-11-09T11:52:22Z
+  PID  PPID STARTED                      COMMAND
+  254   226 Mon Nov  9 19:49:51 2026     /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/Helpers/node /Users/nineofour/Durio-artifacts/2026-11-09/final-9c8d8c95/signed/a/durio.app/Contents/Re
+Identifier=app.durio.desktop.dev.node
+TeamIdentifier=4WSZ5T33CY
+active runs:
+0
