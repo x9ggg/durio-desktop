@@ -642,31 +642,69 @@ pub fn matching<'a>(items: &'a [PlanItem], command: &str) -> Option<&'a PlanItem
 
 /// 比较命令用的身份（票 67「只归一空白」、票 68「归一空白比较」）：去掉首尾空白，引号外、未转义的空格／制表符
 /// 连续段合并为一个空格，含换行的连续段合并为一个换行（换行在 shell 中分隔命令）。引号内与反斜杠转义的字符
-/// 照原样保留：它们会改变 shell 的实际参数。
+/// 照原样保留：它们会改变 shell 的实际参数。从第一个这里不解析的结构（[`verbatim_from`]）起，其余部分逐字保留，
+/// 只去掉末尾未转义的空白。
 pub(super) fn command_identity(command: &str) -> String {
     let mut identity = String::with_capacity(command.len());
     let (mut quote, mut escaped) = (None, false);
     let mut gap = None;
-    for c in command.chars() {
+    for (at, c) in command.char_indices() {
         if !escaped && quote.is_none() && matches!(c, ' ' | '\t' | '\n') {
-            gap = Some(if c == '\n' || gap == Some('\n') {
-                '\n'
-            } else {
-                ' '
-            });
+            gap = Some(separator(gap, c));
             continue;
         }
-        if let Some(separator) = gap.take().filter(|_| !identity.is_empty()) {
-            identity.push(separator);
+        if let Some(joined) = gap.take().filter(|_| !identity.is_empty()) {
+            identity.push(joined);
+        }
+        if !escaped && verbatim_from(quote, &command[at..]) {
+            identity.push_str(without_trailing_blanks(&command[at..]));
+            break;
         }
         identity.push(c);
-        (quote, escaped) = after(quote, escaped, c);
+        (quote, escaped) = quote_state_after(quote, escaped, c);
     }
     identity
 }
 
+/// 空白连续段读到 `c` 之后合并成的分隔符：段中有换行时是换行（shell 的命令分隔），否则是一个空格。
+fn separator(gap: Option<char>, c: char) -> char {
+    if c == '\n' || gap == Some('\n') {
+        '\n'
+    } else {
+        ' '
+    }
+}
+
+/// `rest` 以这个简单引号状态机不解析、其中空白对 bash 有意义的结构开头：命令替换（`$(`、反引号）、参数展开
+/// （`${`），以及引号外的 `$'…'`、heredoc／herestring（`<<`）和 `#`（保守起见，任何引号外的 `#` 都算，不只是
+/// 词首的注释）。
+fn verbatim_from(quote: Option<char>, rest: &str) -> bool {
+    let starts: &[&str] = match quote {
+        None => &["$(", "`", "${", "$'", "<<", "#"],
+        Some('"') => &["$(", "`", "${"],
+        _ => &[],
+    };
+    starts.iter().any(|start| rest.starts_with(start))
+}
+
+/// 去掉末尾的空白，但不去掉紧跟在反斜杠之后的那个（它是被转义的参数内容）。
+fn without_trailing_blanks(text: &str) -> &str {
+    let mut end = text.len();
+    while let Some(c) = text[..end]
+        .chars()
+        .next_back()
+        .filter(|c| c.is_whitespace())
+    {
+        if text[..end - c.len_utf8()].ends_with('\\') {
+            break;
+        }
+        end -= c.len_utf8();
+    }
+    &text[..end]
+}
+
 /// 读过 `c` 之后的引号与转义状态：单引号内没有转义，双引号内与引号外反斜杠转义下一个字符。
-fn after(quote: Option<char>, escaped: bool, c: char) -> (Option<char>, bool) {
+fn quote_state_after(quote: Option<char>, escaped: bool, c: char) -> (Option<char>, bool) {
     match (quote, c) {
         _ if escaped => (quote, false),
         (Some('\''), '\'') | (Some('"'), '"') => (None, false),

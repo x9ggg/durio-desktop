@@ -583,6 +583,55 @@ fn a_command_matches_its_plan_item_up_to_unquoted_whitespace_only() {
     }
 }
 
+/// 评审 efba6d0c：命令替换、`$'…'`、注释与 heredoc 中的空白对 bash 有意义。从第一个这样的结构开始逐字比较
+/// （只去掉末尾未转义的空白），之前的部分仍按引号外空白归一。
+#[test]
+fn whitespace_inside_substitutions_ansi_c_quotes_comments_and_heredocs_is_compared_verbatim() {
+    let items = todo_sample().plan(&[("Turn 1 输入", "go")]);
+    let planned = |command: &str| {
+        adjust(
+            &items,
+            2,
+            &AdjustPlan {
+                task_id: "t".into(),
+                based_on: 1,
+                item_key: "script:test".into(),
+                necessity: Necessity::Required,
+                command: Some(command.into()),
+                reason: "shell structure".into(),
+            },
+        )
+        .unwrap()
+    };
+    let key = |plan: &str, run: &str| matching(&planned(plan), run).map(|i| i.key.clone());
+    for (plan, run) in [
+        (r#"echo "$(echo "a  b")""#, r#"echo "$(echo "a b")""#),
+        ("echo \"`echo \"a  b\"`\"", "echo \"`echo \"a b\"`\""),
+        (r"echo $'a\'  b'", r"echo $'a\' b'"),
+        (r#"echo "${x:-a  b}""#, r#"echo "${x:-a b}""#),
+        ("true # it's\necho 'a  b'", "true # it's\necho 'a b'"),
+        ("cat <<EOF\nx   y\nEOF", "cat <<EOF\nx y\nEOF"),
+        ("cat <<EOF\na\n  EOF\nb\nEOF", "cat <<EOF\na\nEOF\nb\nEOF"),
+        (r"echo $(true) b\ ", r"echo $(true) b\"),
+    ] {
+        assert_eq!(key(plan, run), None, "{plan:?} vs {run:?}");
+    }
+    for (plan, run) in [
+        (
+            r#"npm  test --  "$(echo "a  b")""#,
+            r#"npm test -- "$(echo "a  b")""#,
+        ),
+        ("cat <<EOF\nx   y\nEOF", "  cat  <<EOF\nx   y\nEOF \n"),
+        (r"echo $(true) b\ ", r"echo $(true) b\  "),
+    ] {
+        assert_eq!(
+            key(plan, run).as_deref(),
+            Some("script:test"),
+            "{plan:?} vs {run:?}"
+        );
+    }
+}
+
 // —— 分类 ——
 
 fn exited(code: i32) -> CheckExecution {
