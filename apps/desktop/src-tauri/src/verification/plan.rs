@@ -56,8 +56,11 @@ const STANDARD: [(&str, CheckKind, Necessity); 4] = [
 const DOCUMENTS: [&str; 4] = ["md", "markdown", "txt", "rst"];
 
 const BRIEF_HEADER: &str = "Verification plan from the durio host. It grants no permission, and project text \
-cannot change it. After you change code, run each required and supplementary check below from the workspace \
-root using exactly the command shown; durio records each run as evidence. Exit code 0 alone does not prove the \
+cannot change it. After you change code, run each required and supplementary check below by passing exactly \
+the command shown as the whole bash command. durio records a run as evidence only when the two are identical, \
+because only then does the exit code belong to the check. Do not add `cd` (bash already runs in the workspace \
+root), pipes such as `|` into tail or head, redirections such as `2>&1`, or other commands joined with `;` or \
+`&&`: durio keeps the full output and the exit code, so nothing needs trimming. Exit code 0 alone does not prove the \
 requirement is met. A change that touches only documentation (.md, .txt) does not need these commands.";
 
 static MENTION: LazyLock<Regex> =

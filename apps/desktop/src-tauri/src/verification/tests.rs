@@ -401,6 +401,38 @@ fn the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_pro
     assert!(brief.contains("documentation"), "{brief}");
 }
 
+/// 76 最终重跑 S6：计划命令为 `npm run test`／`npm run build`，Pi 实际交给 bash 的是
+/// `cd <Workspace> && npm run test 2>&1 | tail -30; echo "EXIT=${PIPESTATUS[0]}"`。整条命令的退出码属于
+/// `echo`，不属于检查，所以它不能成为证据；摘要必须让 Pi 不再这样包装。
+#[test]
+fn a_check_wrapped_like_the_s6_run_is_not_evidence_and_the_brief_rules_out_each_wrapper() {
+    let s = todo_sample();
+    let items = s.plan(&[("Turn 1 输入", "go")]);
+    let root = s.root.display();
+    for planned in ["pnpm run test", "pnpm run build"] {
+        assert!(matching(&items, planned).is_some(), "{planned}");
+        let recorded =
+            format!("cd {root} && {planned} 2>&1 | tail -30; echo \"EXIT=${{PIPESTATUS[0]}}\"");
+        assert_eq!(
+            matching(&items, &recorded).map(|i| i.key.clone()),
+            None,
+            "the exit status of `{recorded}` belongs to echo, not to the check"
+        );
+    }
+    let brief = brief(&items);
+    for wrapper in ["`cd`", "`|`", "`2>&1`", "`;`", "`&&`"] {
+        assert!(
+            brief.contains(wrapper),
+            "{wrapper} is not ruled out: {brief}"
+        );
+    }
+    assert!(
+        brief.contains("already runs in the workspace root"),
+        "{brief}"
+    );
+    assert!(brief.contains("full output"), "{brief}");
+}
+
 #[test]
 fn checks_are_selected_by_the_impact_of_the_latest_changes() {
     let items = todo_sample().plan(&[("Turn 1 输入", "go")]);
