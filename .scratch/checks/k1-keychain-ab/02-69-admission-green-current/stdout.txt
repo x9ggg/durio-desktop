@@ -1,0 +1,8 @@
+
+running 3 tests
+test model_settings::tests::a_failed_keychain_write_saves_nothing ... ok
+test model_settings::tests::a_refused_credential_does_not_block_a_later_valid_save ... ok
+test model_settings::tests::overlapping_saves_protect_pending_inputs_and_keep_independently_observed_credentials ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1009 filtered out; finished in 0.25s
+

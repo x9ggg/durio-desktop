@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-k1-keychain-ab/Durio-desktop",
+  "git": {
+    "head": "555cabe058b89cc0cc402614998c77d14aa66441",
+    "branch": "codex/p1-k1-keychain-ab"
+  },
+  "node": "v26.13.0",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-09T06:36:35.974Z",
+  "finishedAt": "2026-11-09T06:36:52.882Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/keychain-acceptance/",
+      "scripts/fake-upstream/serve.test.mjs"
+    ],
+    "parser": "command",
+    "phase": "check",
+    "inputs": [
+      "scripts/keychain-acceptance",
+      "scripts/fake-upstream"
+    ],
+    "timeoutMs": 600000,
+    "environment": "macOS arm64 27.x；HEAD 555cabe0；pinned Node sidecar；假 security 回放与临时目录，不访问真实钥匙串；umask 022"
+  },
+  "inputs": {
+    "scripts/fake-upstream/fake-model.d.mts": "77baf9f3f86d297cf605c290378abedd9966bb9f184f2d2534e5d7d30d563819",
+    "scripts/fake-upstream/fake-model.mjs": "bf63746be81fb0545db800a3f7f65a4c2580b120c22dda9aab5d7148d474d40b",
+    "scripts/fake-upstream/fake-model.test.mjs": "91675b81a0a06b7379f6c83d8a988148e527c6c418959286e79a4632f6df8961",
+    "scripts/fake-upstream/serve.mjs": "671a7b6b338f6a0554704480fd26943fad0f3afa6859b9a4e654c77b06f4d8a4",
+    "scripts/fake-upstream/serve.test.mjs": "3e7910e6ac4c6ce9c7175ec81d1c5cb28e1a488ed92de0e9c3975d93fdc500ad",
+    "scripts/keychain-acceptance/keychain-acceptance.test.mjs": "1153c419652cf1e58b2e43669d2e94e40e0d96fc6fb6a2cf9061583db6383a47",
+    "scripts/keychain-acceptance/product-item.sh": "ba4e6d04a3843b2db3bf8bff80f373fb81b93c46d41da86985228eaf1ea95679",
+    "scripts/keychain-acceptance/run-seam-probe.sh": "d13ae0bbd5abae5897de2a8b6cdd0523cf9a842d771a1364497211ceaac60549"
+  },
+  "inputsAfter": {
+    "scripts/fake-upstream/fake-model.d.mts": "77baf9f3f86d297cf605c290378abedd9966bb9f184f2d2534e5d7d30d563819",
+    "scripts/fake-upstream/fake-model.mjs": "bf63746be81fb0545db800a3f7f65a4c2580b120c22dda9aab5d7148d474d40b",
+    "scripts/fake-upstream/fake-model.test.mjs": "91675b81a0a06b7379f6c83d8a988148e527c6c418959286e79a4632f6df8961",
+    "scripts/fake-upstream/serve.mjs": "671a7b6b338f6a0554704480fd26943fad0f3afa6859b9a4e654c77b06f4d8a4",
+    "scripts/fake-upstream/serve.test.mjs": "3e7910e6ac4c6ce9c7175ec81d1c5cb28e1a488ed92de0e9c3975d93fdc500ad",
+    "scripts/keychain-acceptance/keychain-acceptance.test.mjs": "1153c419652cf1e58b2e43669d2e94e40e0d96fc6fb6a2cf9061583db6383a47",
+    "scripts/keychain-acceptance/product-item.sh": "ba4e6d04a3843b2db3bf8bff80f373fb81b93c46d41da86985228eaf1ea95679",
+    "scripts/keychain-acceptance/run-seam-probe.sh": "d13ae0bbd5abae5897de2a8b6cdd0523cf9a842d771a1364497211ceaac60549"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {},
+  "artifacts": {
+    "plan.json": "32e0dab5353183a2e7f6cf487ca5f8f0d4d35c74d7d1eb96cf7a7eab1753397f",
+    "stdout.txt": "d6064d717d291256f23c465cb9ca0cced848a82ee7e347a2b97a3644688ae957",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "model_settings::tests::a_refused_credential_does_not_block_a_later_valid_save",
+    "model_settings::tests::a_failed_keychain_write_saves_nothing",
+    "model_settings::tests::overlapping_saves_protect_pending_inputs_and_keep_independently_observed_credentials",
+    "--test-threads",
+    "4"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "expectedTests": [
+    "model_settings::tests::a_refused_credential_does_not_block_a_later_valid_save",
+    "model_settings::tests::a_failed_keychain_write_saves_nothing",
+    "model_settings::tests::overlapping_saves_protect_pending_inputs_and_keep_independently_observed_credentials"
+  ],
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 3600000,
+  "environment": "macOS arm64 27.x；HEAD 555cabe0（与 d530c3b2 非 .scratch 字节一致）；worktree 本地 CARGO_TARGET_DIR=<worktree>/target，CARGO_BUILD_JOBS=2，CARGO_INCREMENTAL=0，经 heavy.lock；umask 022；内存 FakeCredentials 与临时数据区，不访问真实钥匙串。对 5bdf4c00 缺失原件的当前补证，不是原件"
+}
