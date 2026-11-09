@@ -103,3 +103,10 @@ fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5
 - 布局：Codex 的 Mach-O 留在 `Helpers/codex`，非代码文件移到 `Resources/durio/codex`，包根放相对符号链接指向 `codex-package.json`；Tauri 2.12.4 实测保留符号链接。74、32 的 Comments 已追加，正文不改写。
 - 授权：P76-PLAN §5 追记 2 记录 R3（已授权，部分完成，Durio Dev SHA-1 `EFC2B5B7F91074669E864535CF3863AA27F75C2A`，由用户本人导入）及 K2、T1、R7、R2、R1（按建议值；B6、B7、B8 待用户提供）、R6、R8、R9、R5（均已授权，未执行）。
 - 74 保持 open。下一步：受影响复审后重新冻结 A，重做 R3，再按 K2／T1 → R7 → R2 → R1 推进。P1 整体未通过。
+
+## 2026-11-09：74 Codex 布局复审修复第二次整合
+
+- 整合：INT 从 `b556f149`（clean）`--no-ff` 并入 `codex/p1-repair74-codex-layout` `b5d98ea9843e2038a0fdb35230ce5110efbe4d96`（产品 `d347ecba`，`scripts/tier-a/` 3 个文件），合并提交 `e13d6f6b`，无冲突。非 `.scratch/` 与 `d347ecba` 逐字节一致（382／382），复用来源 hook：Rust 1122／0／26 ignored，desktop 421、gateway 48、scripts 142，与交付数字一致。[整合记录](../../integrations/repair74-codex-layout-2026-11-09/README.md#第二次整合)
+- 复审 `3ec4c3fb` 的四项确定问题已修复：Stage 只精确放行 Codex 清单链接，`--verify` 按磁盘强制 `Helpers` 只含 Mach-O，manifest 条目边界解析，链接诊断带标签。
+- 裁定回写：21、32 的 Comments 追加 Codex 布局裁定（21:109、32:43 原表述以此为准，正文不改写）；74 追加复审修复结果。
+- 74 保持 open。下一步：在本修复上重新冻结 A，重做 R3，再按 K2／T1 → R7 → R2 → R1 推进。P1 整体未通过。

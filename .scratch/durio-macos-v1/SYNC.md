@@ -1039,3 +1039,7 @@ INT 快进到原生证据 `f6f6c36b`（只改 `.scratch/`），产品 tree 与�
 ## 74 Codex 入包布局修复与 R3 部分签名证据整合，票 74／32（2026-11-09）
 
 产品 `8b0db90c`（`scripts/tier-a/` 3 个文件）经 `3ec4c3fb` 快进进入 INT，R3 证据 `cd303b98`（只改 `.scratch/`）以 `--no-ff` 并入，非 `.scratch/` 与 `8b0db90c` 逐字节一致。74、32 各追加一条 Comments（Codex 布局改为 Mach-O 在 `Helpers`、非代码文件在 `Resources/durio/codex`、包根相对符号链接指向 `codex-package.json`；原因 R3 外层签名失败；Tauri 2.12.4 实测保留符号链接；正文相关表述以该条为准），`Sync:` 更新为 pending；74 保持 open，32 状态不变。P76-PLAN §5 追记全部用户授权。恢复 GitHub 后为 74、32 同步这两条评论并回读；未同步不代表远端已更新。[整合记录](integrations/repair74-codex-layout-2026-11-09/README.md)
+
+## 74 Codex 布局复审修复第二次整合，票 21／32／74（2026-11-09）
+
+复审修复产品 `d347ecba`（`scripts/tier-a/` 3 个文件）经修复分支 `b5d98ea9` 以 `--no-ff` 并入 INT，非 `.scratch/` 与 `d347ecba` 逐字节一致。21、32 各追加一条 Comments（Codex 布局裁定：Mach-O 在 `Helpers`，非代码文件在 `Resources/durio/codex`，包根一个相对符号链接；Stage 只精确放行该链接，`--verify` 按磁盘强制 `Helpers` 只含 Mach-O；21:109、32:43 原表述以此为准），74 追加复审修复结果；三票 `Sync:` 为 pending，74 保持 open，21、32 状态不变。恢复 GitHub 后为 21、32、74 同步这些评论并回读；未同步不代表远端已更新。[整合记录](integrations/repair74-codex-layout-2026-11-09/README.md#第二次整合)
