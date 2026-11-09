@@ -1,0 +1,3 @@
+[native-final] before Builder checked profile=blocked
+[native-final] before claim checked profile=blocked data=/private/tmp/dnf1109/n/blocked/data
+[durio] 启动受阻：单实例核对失败（无法转交打开请求：原实例没有接收打开请求）

@@ -1,0 +1,8 @@
+normal-1 pid 15084 window 248 snapshot s001d, after foreground cmd+Q (14:02 CST)
+[2] AXHeading "退出 durio"
+[4] AXStaticText "确认退出后会停止各 Workspace 的 Run、终端和 Background Job。请逐项处理未保存的内容。"
+[5] AXButton "取消"
+[6] AXButton "确认退出并停止活动"
+(no unsaved-buffer rows: edit.txt had been saved earlier; no batch/Run rows in the quit dialog)
+menu bar subtree omitted (system menus list unrelated user items)
+screenshot n1-22-quit-review.png

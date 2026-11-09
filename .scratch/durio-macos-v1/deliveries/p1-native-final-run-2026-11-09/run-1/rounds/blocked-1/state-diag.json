@@ -1,0 +1,93 @@
+{
+  "at": 1794204209081538000,
+  "dataListing": {
+    "core.db": {
+      "mode": "0o100644",
+      "size": 44,
+      "symlink": false
+    },
+    "durio.lock": {
+      "mode": "0o100644",
+      "size": 34,
+      "symlink": false
+    },
+    "exit.marker": {
+      "mode": "0o100644",
+      "size": 15,
+      "symlink": false
+    },
+    "logs": {
+      "mode": "0o40700",
+      "size": 96,
+      "symlink": false
+    },
+    "logs/host.log": {
+      "mode": "0o100644",
+      "size": 41,
+      "symlink": false
+    },
+    "run": {
+      "mode": "0o40700",
+      "size": 96,
+      "symlink": false
+    },
+    "run/activate.sock": {
+      "mode": "0o140755",
+      "size": 0,
+      "symlink": false
+    }
+  },
+  "holderReceipts": [
+    "{\"at\": 1794204186617736000, \"requestBase64\": \"W10=\", \"reply\": 0}"
+  ],
+  "identity": {
+    "at": 1794204186540393000,
+    "image": "/private/tmp/dnf1109/n/DurioNativeFinal.app/Contents/MacOS/durio-desktop-nf",
+    "pid": 23842,
+    "started": "Mon Nov  9 14:03:06 2026"
+  },
+  "lock": "held",
+  "marker": {
+    "appSha256": "ced7fc1052919171bd3395aced18e14f0137f91d0e94949e444c8ad9437afe55",
+    "enabled": true,
+    "identifier": "app.durio.tnf1109r",
+    "nonce": "12f2d39dd02927e0434af9f1955a8e56",
+    "notAfter": 1794207786,
+    "paths": {
+      "account": "/private/tmp/dnf1109/n/blocked/acct",
+      "cache": "/private/tmp/dnf1109/n/blocked/cache",
+      "config": "/private/tmp/dnf1109/n/blocked/cfg",
+      "data": "/private/tmp/dnf1109/n/blocked/data",
+      "home": "/private/tmp/dnf1109/n/blocked/home",
+      "localData": "/private/tmp/dnf1109/n/blocked/ldata",
+      "log": "/private/tmp/dnf1109/n/blocked/log"
+    },
+    "profile": "blocked",
+    "supervisorSha256": "d99f7709a02628abe9f8d063968dd3a9eb7b1c8077c0e8c2cda7fee3e09418c2",
+    "testMarker": "durio-native-final-20261109"
+  },
+  "profile": "blocked",
+  "sentinels": {
+    "core.db": {
+      "sha256": "ae9381a047480cb2e96a82b38348ab0241d6a37241db22ee49cc7e6b1927b69d",
+      "unchanged": true
+    },
+    "durio.lock": {
+      "sha256": "8dd9529e7621e285f07fbecaa63141b84b8c2e5d55a128bde0afb9701a6e54a1",
+      "unchanged": true
+    },
+    "exit.marker": {
+      "sha256": "cd803eb4bf8a200f221e0f56bb6e0df97aface954b49711a4e875d92a7ff8684",
+      "unchanged": true
+    },
+    "logs/host.log": {
+      "sha256": "1cbf54d2736390327be04aef0d2f12d526d1524529e0b4abe6dc826539a21170",
+      "unchanged": true
+    }
+  },
+  "webview": {
+    "isPersistent": false,
+    "label": "main",
+    "pid": 23842
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "at": 1794204186384764000,
+  "dataListing": {},
+  "holderReceipts": [],
+  "lock": "absent",
+  "marker": {
+    "appSha256": "ced7fc1052919171bd3395aced18e14f0137f91d0e94949e444c8ad9437afe55",
+    "enabled": false,
+    "identifier": "app.durio.tnf1109r",
+    "supervisorSha256": "d99f7709a02628abe9f8d063968dd3a9eb7b1c8077c0e8c2cda7fee3e09418c2",
+    "testMarker": "durio-native-final-20261109"
+  },
+  "profile": "blocked",
+  "sentinels": {
+    "core.db": {
+      "sha256": null,
+      "unchanged": false
+    },
+    "durio.lock": {
+      "sha256": null,
+      "unchanged": false
+    },
+    "exit.marker": {
+      "sha256": null,
+      "unchanged": false
+    },
+    "logs/host.log": {
+      "sha256": null,
+      "unchanged": false
+    }
+  },
+  "webview": null
+}

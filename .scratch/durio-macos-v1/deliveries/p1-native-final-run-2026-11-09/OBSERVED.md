@@ -1,4 +1,4 @@
-# P1 最终原生核验：观察记录（2026-11-09，checkpoint 1，未完成）
+# P1 最终原生核验：观察记录（2026-11-09，checkpoint 2）
 
 > 适用范围：未签名隔离测试壳 N（`app.durio.tnf1109r`，NoCredentials、空模型来源、私有 HOME／data／log、incognito WebView、宿主 LLVM 插桩）。**不是** Tier A 稳定签名，**不是**真实 Keychain／TCC 证据。普通 A 只构建、冻结，未启动。
 
@@ -31,19 +31,44 @@
 | 50 Monaco 编辑、保存 | PASS：编辑见上；保存先因依据版本过时被拒（「没有保存：磁盘上的文件已改变…」），选「用我的内容覆盖磁盘版本」后状态「已保存 · 磁盘版本 10edabf2 · 77 B」，磁盘内容 = 缓冲 | `n1-11-save.json`、`n1-12-saved.json`、[state-saved.json](run-1/rounds/normal-1/state-saved.json) |
 | 62 来源标签与接受 | 部分 PASS：卡片出现「已恢复」（恢复后）与「含你的修改」（保存后）；Diff 内「接受此文件（磁盘现在的版本）」后卡片「已接受 · 10edabf2b379」、批次 3 项待审阅。「归属不确定」「不在 Agent 写入范围」**未验证**：合成批次只有夹具写入与本次用户保存，无法产生这两种来源。Inline Diff 头部不显示来源标签（产品设计只在卡片显示，非缺陷） | `n1-08-restored.json`、`n1-12-saved.json`、`n1-13-diff.json`、`n1-14-accepted.json`、截图 `n1-14-accepted.png`／`n1-15-after-second.png` |
 | 74 二次实例转交与聚焦 | PASS（可见性）：⌘W 后窗口 248 `is_on_screen=false`；二次进程 pid 20558 exit 0，主实例同 pid 15084／同 lstart；之后窗口 248 `is_on_screen=true`。是否成为前台 App 未单独断言 | [second-1.json](run-1/rounds/normal-1/second-1.json)、[n1-15-second-windows.txt](run-1/ax/n1-15-second-windows.txt) |
-| 74 正常诊断导出 | **未验证（阻塞）**：点「导出诊断包」弹出系统保存面板（窗口 289，默认位置为真实账户 Documents）。面板跨进程托管，AX 树只有菜单栏；按 pid 的前台 ⌘⇧G、窗口内像素点击、桌面级 HID 点击 Cancel 三次均无效果。未保存任何文件 | 截图 `n1-17/18/19-savepanel.png`（三张同 SHA，面板未变） |
-| 73 退出路径（步 6、8） | **未验证**：保存面板为模态，经菜单 AX「Quit DurioNativeFinal」后未出现退出审阅，App 仍存活 | `n1-20-after-quit-menu.json`、`n1-20-after-quit-menu.png` |
-| 53 关闭期间的批次卡片 | **未验证**：依赖退出流程 | — |
-| blocked profile（无锁失败诊断导出） | **未验证**：未开始（normal-1 未结束，且导出同样依赖保存面板） | — |
-| 四个回调 LLVM 覆盖 | **未验证**：App 未退出，profraw 未写出；coverage.py 未运行 | — |
+| 74 正常诊断导出 | **未验证**：checkpoint 1 后用户在面板中操作并报告已选 `/private/tmp/dnf1109/out-normal/` 保存；回读时目录为空，私有根内无任何 `durio-diagnostics*`，界面无「诊断包」结果提示。LLVM 计数显示该次 `export_diagnostics` 走了 `return Ok(None)`（面板未交回路径）。按协调者指示未再弹面板 | [export-normal.json](run-1/rounds/normal-1/export-normal.json)（files=[]）、`n1-21-after-user-save.json`、[callbacks.json](run-1/coverage/callbacks.json)（第 198 行 Owned 分支 0 次） |
+| 73 退出路径（步 6、8） | PASS：前台 ⌘Q → 「退出 durio」审阅（取消／确认退出并停止活动；缓冲已保存故无未保存行）→ 确认 → App 自然退出 0；监督器 15109、Gateway 15118 收束且无残留；禁用 marker 后 launcher 拒绝 64；`activeRuns=0`，`buffer_draft` 清空。步 6 ⌘W 隐藏见二次实例一行。checkpoint 1 时经菜单 AX Quit 未生效，是因为当时保存面板模态在前 | [n1-22-quit-review.txt](run-1/ax/n1-22-quit-review.txt)、`n1-22-quit-review.png`、[exit.json](run-1/rounds/normal-1/exit.json)、[data.after.json](run-1/rounds/normal-1/data.after.json) |
+| 53 关闭期间的批次卡片 | **未验证**：退出时批次早已收束、无活动 Run，退出审阅中不出现批次行；合成 seed 无法在关闭期间保留进行中的批次 | `n1-22-quit-review.txt` |
+| blocked profile（无锁失败诊断导出） | PASS：合成持锁者取锁并拒绝转交（收到 1 条请求 `[]`，回 0）；N 只出「durio · 启动诊断」窗口，「启动已阻止 · 单实例核对失败（无法转交打开请求：原实例没有接收打开请求）」，无子进程（seenChildren={}），WebView `isPersistent=false`；导出写到 `/private/tmp/dnf1109/out-blocked/durio-diagnostics.jsonl`（SHA `419e758c…84d5`），`logsAvailable=false`，含启动失败与版本，不含持锁者日志；⌘Q → 退出审阅 → 确认 → 自然退出 0；4 个哨兵 unchanged、锁 free，holder 退出 0；launcher 禁用后拒绝 64 | [state-diag.json](run-1/rounds/blocked-1/state-diag.json)、[export-blocked.json](run-1/rounds/blocked-1/export-blocked.json)、[exit.json](run-1/rounds/blocked-1/exit.json)、[data.after.json](run-1/rounds/blocked-1/data.after.json)、[b1-01-diag.txt](run-1/ax/b1-01-diag.txt)、`b1-07-exported.png` |
+| 四个回调 LLVM 覆盖（三个 profraw：normal 主实例、二次实例、blocked） | 部分 PASS：`setup` 14/14（Primary 与 Err 两支均命中），`setup_window` 19/19，`claim_instance` 11/12（Primary／Forwarded／Err 均命中；未命中的 845 行是启动打开请求超限分支），`export_diagnostics` 27/28：WithoutDataArea 与 `Ok(None)` 命中，**Owned 分支（198 行）未命中**，因为 normal 导出没有拿到路径 | [callbacks.json](run-1/coverage/callbacks.json)、[main.product.lcov](run-1/coverage/main.product.lcov)；`native.lcov`／`native.profdata` 同目录 |
+| readback 残留 | PASS：两个 profile 的私有 home／cfg／ldata／log／tmp 为空；normal cache 只有隔离 shell 的 `exec/{home,tmp}`；acct 只有自建空 `Library/Keychains` | [residue-normal.json](run-1/rounds/residue-normal.json)、[residue-blocked.json](run-1/rounds/residue-blocked.json) |
 
-## 未发现产品缺陷
+marker：blocked-1 启动时 controller 按 RUNBOOK 写入新的限时 marker（新 nonce、新 notAfter），结束后禁用；参数绑定 `params.lock.json` 未变，未重新绑定，原绑定记录保留。
 
-本轮观察到的行为均与设计一致：恢复后编辑器提示「来源未知」是 `externalView` 的既定文案（事件不证明写入者）；保存面板阻塞是系统面板对自动化不可达。
+## 系统保存面板的自动化尝试（cmux-cua；未改任何 TCC／系统设置）
 
-## 现场（checkpoint 时）
+| # | 时间 | 方法 | 目标 | 结果 |
+| --- | --- | --- | --- | --- |
+| 1 | 08:59 | App pid 的 AX 树 | pid 15084 窗口 289 | 只有菜单栏，面板控件不可见 |
+| 2 | 08:59 | 前台 ⌘⇧G | pid 15084 窗口 289 | 无效果 |
+| 3 | 09:00 | 窗口内像素点击 Save As | pid 15084 窗口 289 | 无效果 |
+| 4 | 09:00 | 桌面级点击 Cancel（当时 capture_scope=window，点击实际未生效） | 屏幕坐标 | 无效果 |
+| — | 约 14:00 | 用户手动操作 normal 面板 | — | 面板关闭，但 `export_diagnostics` 返回 None，未写文件 |
+| 5 | 14:03 | 找到真正宿主 `openAndSavePanelService` pid 24357，AX | 窗口 335 | AX 树为空（degraded，建议像素） |
+| 6 | 14:04 | 对服务 pid 前台 ⌘⇧G → type_text 路径 → 前台 Return | pid 24357 窗口 335／338 | ⌘⇧G 打开 Go to Folder，路径正确输入；Return 后**整个保存面板关闭**，返回 None，无文件 |
+| 7 | 14:05 | 同上，Return 用后台投递 | pid 25376 窗口 353 | 同 6：整个面板关闭，返回 None |
+| 8 | 14:07 | capture_scope=desktop＋get_desktop_state（只裁剪面板区域存档，全屏截图已删）；Go to Folder 中桌面级双击候选行 | pid 26069 窗口 364 | 无效果（面板非前台） |
+| 9 | 14:07 | bring_to_front 后 `osascript` System Events `keystroke return` | Go to Folder | 允许执行；整个面板关闭，返回 None |
+| 10 | 14:08 | System Events 键入路径 | Go to Folder | 中文输入法把「/」变为「、」，路径错误；Escape 撤销 |
+| 11 | 14:09 | 桌面级点击清除钮＋type_text（AX）输入路径＋桌面级双击候选行 | pid 27498 窗口 377 | 清除和输入生效，双击无效果；随后 Escape **同样关闭整个面板**，返回 None |
+| 12 | 14:10 | 重新打开面板（Where 已记住 out-blocked）；桌面级点击 Save 两次 | 屏幕坐标 | 无效果 |
+| 13 | 14:11 | 对服务 pid 后台 Return（无 Go to Folder sheet） | pid 27498 | **成功**：写出 `/private/tmp/dnf1109/out-blocked/durio-diagnostics.jsonl`，界面显示「已导出到 …」 |
 
-- N 主实例 pid **15084**（lstart `Mon Nov  9 08:52:39 2026`）存活，系统保存面板（窗口 289）打开等待用户。Gateway pid 15118 为其子进程。
-- `controller.py run … normal-1` 在 `lockf heavy.lock` 内前台等待 App 退出，**全局重型锁被本轮占用**；marker 启用中，`notAfter` 为启动后 3600 s。
-- 继续条件：用户在保存面板中选择 `/private/tmp/dnf1109/out-normal/` 并保存（可完成步 7），或点 Cancel；之后由执行者继续步 8（⌘Q → 退出审阅）、blocked-1（其导出同样需要用户操作保存面板）、coverage.py、readback。
-- 放弃条件：如需立即释放锁，只能向自有精确 PID 15084 发送终止信号（非自然退出，步 8／73 记 FAIL/未验证）。本执行者未这样做。
+所有尝试只针对 `/private/tmp/dnf1109/out-*`；没有文件写到私有根之外。capture_scope 用后已恢复为 window。
+
+## 疑似产品缺陷（待协调者裁定，未修）
+
+**触发链：** 点「导出诊断包」→ 保存面板（rfd `AsyncFileDialog::save_file`，`set_parent(main)` 以 sheet 方式挂在主窗口）→ 按 ⌘⇧G 打开 Go to Folder → 用 Return（前台、后台、System Events 均试过）或 Escape 结束 Go to Folder → **整个保存面板随之关闭，`choose_path` 得到 None**，`export_diagnostics` 返回 `Ok(None)`。界面没有任何提示，也没有写文件。不经 Go to Folder、直接在面板上按 Return 可以正常保存（第 13 次）。
+
+- 影响：用户用 ⌘⇧G 选目录时导出静默失败。normal 轮用户手动「选择目录并保存」也落在 `Ok(None)` 分支（LLVM 计数：第 185 行共 5 次，第 198 行 0 次），与此一致，但用户当时的具体操作未被观察到。
+- 未确认根因：可能是 rfd sheet 回调与嵌套 sheet 的交互，也可能是 macOS 27 面板服务的行为；本轮没有在非 sheet（无 parent）面板或其他 App 上做对照。
+- 证据：本节尝试 6、7、9、11、13；截图 `gotocrop3.png`／`gotocrop5.png`（Go to Folder）、`panelcrop.png`／`where2.png`（面板），`b1-07-exported.png`（成功）。
+
+## 其他观察
+
+恢复后编辑器提示「来源未知」，这是 `externalView` 的既定文案（事件不证明写入者），不是缺陷。

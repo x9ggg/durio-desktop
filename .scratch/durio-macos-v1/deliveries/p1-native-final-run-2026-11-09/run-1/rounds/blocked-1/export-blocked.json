@@ -1,0 +1,32 @@
+{
+  "at": 1794204687370426000,
+  "files": [
+    {
+      "lines": 2,
+      "logsAvailable": [
+        false
+      ],
+      "path": "/private/tmp/dnf1109/out-blocked/durio-diagnostics.jsonl",
+      "sha256": "419e758c6e329134cfe2577e919c6fee8107c5a74e7462c1d097dab25c1684d5",
+      "topLevelKeys": [
+        [
+          "application",
+          "exportedAt",
+          "formatVersion",
+          "gatewayProtocolVersion",
+          "logsAvailable",
+          "startup",
+          "supportMatrix",
+          "system",
+          "type"
+        ],
+        [
+          "invalidLogRecords",
+          "logsTruncated",
+          "type"
+        ]
+      ]
+    }
+  ],
+  "profile": "blocked"
+}

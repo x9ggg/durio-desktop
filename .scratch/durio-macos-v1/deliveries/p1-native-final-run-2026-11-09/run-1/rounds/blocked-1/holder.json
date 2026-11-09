@@ -1,0 +1,11 @@
+{
+  "at": 1794204186423121000,
+  "holder": 23841,
+  "pid": 23841,
+  "sentinels": {
+    "core.db": "ae9381a047480cb2e96a82b38348ab0241d6a37241db22ee49cc7e6b1927b69d",
+    "durio.lock": "8dd9529e7621e285f07fbecaa63141b84b8c2e5d55a128bde0afb9701a6e54a1",
+    "exit.marker": "cd803eb4bf8a200f221e0f56bb6e0df97aface954b49711a4e875d92a7ff8684",
+    "logs/host.log": "1cbf54d2736390327be04aef0d2f12d526d1524529e0b4abe6dc826539a21170"
+  }
+}

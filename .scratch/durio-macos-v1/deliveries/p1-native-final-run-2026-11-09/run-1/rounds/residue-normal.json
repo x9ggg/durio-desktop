@@ -1,0 +1,36 @@
+{
+  "account": {
+    "Library": {
+      "mode": "0o40755",
+      "size": 96,
+      "symlink": false
+    },
+    "Library/Keychains": {
+      "mode": "0o40700",
+      "size": 64,
+      "symlink": false
+    }
+  },
+  "cache": {
+    "exec": {
+      "mode": "0o40755",
+      "size": 128,
+      "symlink": false
+    },
+    "exec/home": {
+      "mode": "0o40700",
+      "size": 64,
+      "symlink": false
+    },
+    "exec/tmp": {
+      "mode": "0o40755",
+      "size": 64,
+      "symlink": false
+    }
+  },
+  "config": {},
+  "home": {},
+  "localData": {},
+  "log": {},
+  "tmp": {}
+}

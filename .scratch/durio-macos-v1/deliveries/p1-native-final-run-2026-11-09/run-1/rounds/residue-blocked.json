@@ -1,0 +1,20 @@
+{
+  "account": {
+    "Library": {
+      "mode": "0o40755",
+      "size": 96,
+      "symlink": false
+    },
+    "Library/Keychains": {
+      "mode": "0o40700",
+      "size": 64,
+      "symlink": false
+    }
+  },
+  "cache": {},
+  "config": {},
+  "home": {},
+  "localData": {},
+  "log": {},
+  "tmp": {}
+}
