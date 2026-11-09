@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/checks/review-card-layout-harness/layout.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/vite.config.ts",
+    ".scratch/checks/review-card-layout-harness"
+  ],
+  "expectedTests": [
+    "config.txt status text is at most two lines in the real card width",
+    "mixed.txt status text is at most two lines in the real card width",
+    "the two-label superseded status keeps a phrase-wide column, not one character per line",
+    "every file card stays within six text lines of height"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；Playwright WebKit（~/Library/Caches/ms-playwright/webkit-2359，playwright-core 1.64.0-alpha 取自 ~/.npm/_npx，仓库外）；vite build 应用 vite.config.ts＋styles.css；视口 1100×760，App 同款 max-w-3xl 容器，卡片宽 638px；合成批次（复刻 62 原生 05／06），无 Rust、无原生"
+}

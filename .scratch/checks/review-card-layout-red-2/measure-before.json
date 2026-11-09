@@ -1,0 +1,65 @@
+[
+  {
+    "path": "bye.txt",
+    "status": "待审阅",
+    "statusWidth": 239,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 94,
+    "cardWidth": 638
+  },
+  {
+    "path": "config.txt",
+    "status": "待审阅 · 请重新确认当前磁盘版本",
+    "statusWidth": 15,
+    "statusLines": 15,
+    "lineHeight": 16,
+    "cardHeight": 308,
+    "cardWidth": 638
+  },
+  {
+    "path": "hello.txt",
+    "status": "待审阅 · 请重新确认当前磁盘版本",
+    "statusWidth": 149,
+    "statusLines": 2,
+    "lineHeight": 16,
+    "cardHeight": 100,
+    "cardWidth": 638
+  },
+  {
+    "path": "mixed.txt",
+    "status": "待审阅 · 请重新确认当前磁盘版本",
+    "statusWidth": 28,
+    "statusLines": 8,
+    "lineHeight": 16,
+    "cardHeight": 230,
+    "cardWidth": 638
+  },
+  {
+    "path": "src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx",
+    "status": "待审阅 · 请重新确认当前磁盘版本",
+    "statusWidth": 330,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 142,
+    "cardWidth": 638
+  },
+  {
+    "path": "gone.txt",
+    "status": "待审阅",
+    "statusWidth": 37,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 118,
+    "cardWidth": 638
+  },
+  {
+    "path": "ok.txt",
+    "status": "已接受 · 49be9fa9eec6",
+    "statusWidth": 177,
+    "statusLines": 1,
+    "lineHeight": 16,
+    "cardHeight": 128,
+    "cardWidth": 638
+  }
+]
