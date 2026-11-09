@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/private/tmp/m04a/src/apps/desktop/sidecars/node/bin/node",
+    "/private/tmp/m04a/src/node_modules/typescript/bin/tsc",
+    "-p",
+    "/private/tmp/m04a/src/apps/desktop"
+  ],
+  "cwd": "/private/tmp/m04a/src",
+  "envKeys": [
+    "CARGO_BUILD_JOBS",
+    "CARGO_INCREMENTAL",
+    "CARGO_NET_OFFLINE",
+    "CARGO_TARGET_DIR",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "TMPDIR",
+    "USER"
+  ],
+  "startedAt": 1794246366344738000
+}

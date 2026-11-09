@@ -1067,3 +1067,7 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 ## 候选 60014fae 原生复核整合，票 68／75 关闭，票 74／64／15／76 追加（2026-11-10）
 
 `codex/p1-native-60014fae` `70fbbd07`（只改 `.scratch/`）本地快进整合，非 `.scratch/` 与 `60014fae` 一致。68：S6 在签名 A `bace8705…` 上原生通过，State 改为 closed，追加 Closeout record（逐项映射）。75：前置 68 关闭后复核，State 改为 closed。74 追加空数据区首次使用逐项结果，保持 open（Go to Folder、Tier A 诊断导出／隔离降级未复核）；64 追加 mono-dash 原生 PASS（保持 closed）；15 Comments 追加 R5 原生 PASS；76 Comments 追加事实与两项观察，保持 open。六票 `Sync:` 为 pending，47 未改。恢复 GitHub 后为 68、75 同步关闭状态与记录，为其余票同步评论并回读；本地关闭不代表远端关闭，也不代表 P1 整体通过。[原生复核](deliveries/native-60014fae-2026-11-10/README.md)
+
+## 两分支合并与候选 048ea270 签名，票 62／68／76 追加（2026-11-10）
+
+`codex/p1-fix-plan-row-stale` `cf2e079c` 快进进入 INT，随后 `codex/p1-fix-review-card-layout` `a63c45e8` 以 `--no-ff` 合入，得到 `048ea270`（tree `69d5ffa9`），无冲突。合并后完整 `pnpm check` PASS。A、B 已构建并签名，均未启动。68、62 各追加修复合入记录，保持 closed。76 Comments 追加事实，保持 open。三票 `Sync:` 为 pending，47 未改。恢复 GitHub 后为这三票同步评论并回读。[合并与签名记录](deliveries/final-048ea270-2026-11-10/README.md)

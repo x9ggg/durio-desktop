@@ -1,0 +1,13 @@
+{
+ "productFiles": 340,
+ "productEqual": true,
+ "frontendEqual": true,
+ "stageDiff": [
+  "resource-manifest.json",
+  "tauri.tier-a.json"
+ ],
+ "bundleFiles": 204,
+ "bundleDiff": [
+  "Contents/MacOS/durio-desktop"
+ ]
+}

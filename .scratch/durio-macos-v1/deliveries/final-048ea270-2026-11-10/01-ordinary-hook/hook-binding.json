@@ -1,0 +1,27 @@
+{
+  "hookCommit": "048ea2708b913467293d3b181661e5ebb7eb88bb",
+  "hookTree": "69d5ffa994de2484d95746131fbfa121a1b0a6fe",
+  "command": "pnpm check (product branch of .githooks/pre-commit) under lockf heavy.lock; CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/target CARGO_BUILD_JOBS=2 RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0",
+  "exit": 0,
+  "window": "2026-11-09T17:40:28Z..2026-11-09T17:45:02Z",
+  "stdoutSha256": "39621676448608511979c4a91c3894bcb980e8ab10263e31e0125275406fe2b1",
+  "stderrSha256": "f367366a299f9215c08b9caca8286e0146375e9c6f487d6e5ba3b412ca2218ee",
+  "counts": {
+    "rust": {"testResults": 23, "passed": 1128, "failed": 0, "ignored": 26, "desktopUnit": "996 passed 22 ignored"},
+    "node": {"apps/desktop": "426/426", "packages/gateway": "48/48", "scripts": "142/142"}
+  },
+  "desktopTestBinary": {
+    "original": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/target/debug/deps/durio_desktop-b959a74dbc7cfee6",
+    "preserved": "/Users/nineofour/Durio-artifacts/2026-11-10/final-048ea270/hook/desktop-test.bin",
+    "sha256": "18ea10c85a4c9451ef91ac0b82ee3b730dd66972d5b8cfa58f7629d720803d4e",
+    "evidence": "stderr 'Running unittests src/main.rs (target/debug/deps/durio_desktop-b959a74dbc7cfee6)'; 996 passed 22 ignored"
+  },
+  "supervisor": {
+    "original": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop/target/debug/durio-supervisor",
+    "preserved": "/Users/nineofour/Durio-artifacts/2026-11-10/final-048ea270/hook/durio-supervisor",
+    "sha256": "ad4d01418abfc6173b00d3574bd4540c3ef07112d8e1d9ab9ad49f25cfc46958",
+    "evidence": "not recompiled in this hook (no Rust change since 60014fae; mtime 2026-11-09T15:47Z); cargo freshness check inside this hook accepted it; bytes equal the 60014fae hook-preserved supervisor"
+  },
+  "sidecars": "INT apps/desktop/sidecars present; fetch-sidecars --verify-only PASS before run (hook-run/sidecars-verify.txt)",
+  "preservedWith": "cp -c (APFS clonefile)"
+}

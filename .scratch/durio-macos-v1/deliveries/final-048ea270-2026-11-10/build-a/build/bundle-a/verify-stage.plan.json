@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/private/tmp/m04a/src/apps/desktop/sidecars/node/bin/node",
+    "scripts/tier-a/stage.ts",
+    "--verify",
+    "/private/tmp/m04a/work/stage"
+  ],
+  "cwd": "/private/tmp/m04a/src",
+  "envKeys": [
+    "CARGO_BUILD_JOBS",
+    "CARGO_INCREMENTAL",
+    "CARGO_NET_OFFLINE",
+    "CARGO_TARGET_DIR",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "TMPDIR",
+    "USER"
+  ],
+  "startedAt": 1794246391408734000
+}

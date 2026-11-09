@@ -11,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对，仍缺两种来源标签；未同步远端；追加 2026-11-09 Closeout record：两种来源标签原生补证后本地关闭）
-Updated: 2026-11-09（两种来源标签原生补证 53df1c61 合入 INT，验收逐项有证据，本地关闭）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对，仍缺两种来源标签；未同步远端；追加 2026-11-09 Closeout record：两种来源标签原生补证后本地关闭；追加 2026-11-10 卡片布局修复合入记录）
+Updated: 2026-11-10（卡片布局修复 a63c45e8 合入 INT 048ea270，保持 closed）
 Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3；2026-11-07 恢复边界修复产品 `bf9a9d4f`。2026-11-08 展示对象身份产品 `c627f2c1`，来源档案 `b8daa5b6`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -179,3 +179,12 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 - 判定：五项验收都有适用证据，前置 51、55 已关闭，**本地关闭**。关闭后解除 63 的前置。
 - 补证报告中的布局观察（config.txt 卡片「请重新确认当前磁盘版本」被挤成窄列）是显示问题，不影响判定，交协调者决定是否另开。
 - 本次关闭是 50–75 授权内的技术交付，不代表 P1 整体通过；47、76 不变。未推送、未合主线、未写 GitHub。
+
+## 卡片布局修复合入（2026-11-10，保持 closed）
+
+上条 Closeout 记下的布局观察（config.txt 卡片的状态文字被挤成一字一行）已经修复，并合入 INT。分支 `codex/p1-fix-review-card-layout` 的 `a63c45e8` 以 `--no-ff` 并入 INT，得到候选 `048ea270`（tree `69d5ffa9`）。修复只改了 `ReviewPanel.tsx` 的 `FileRowView` 与 `BatchCardView` 两处布局：状态文字按内容取宽，按钮放进 `ml-auto flex flex-wrap` 组。WebKit 实测 1100、560、460、400px 四个宽度，状态文字都不会一字一行，按钮文字也都不会被拆开。审阅、接受与来源判定都没有改。
+
+- 证据：[修复说明](../deliveries/review-card-layout-2026-11-09/README.md)；RED `review-card-layout-red-4`；GREEN `review-card-layout-green-5`（18/18）；变异 `.scratch/checks/review-card-layout-mutants`（收据加 compare，7 KILLED，3 等价存活）；评审 handoff `review-dd38875a/REVIEW.md`，含受影响复审，无硬缺陷。
+- 协调者接受的两项评审结论：(a) 最后一次变异之后没有带收据的恢复检查。评审者用 18/18，以及 `ReviewPanel.tsx` 与 `4b62c3e1` 一致，确认源码已经恢复。(b) H3 只在 ≥400px 的宽度内等价。
+- 合并后完整 `pnpm check` exit 0（Rust 1128／0／26，desktop 426、gateway 48、scripts 142）。见[合并与签名记录](../deliveries/final-048ea270-2026-11-10/README.md)。新签名 A 的 CDHash 为 `e98400f4…`，尚未启动，原生复核待做。
+- 未推送、未合主线、未写 GitHub。

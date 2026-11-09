@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅本地发布；追加 2026-11-09 R7／R2 与 Tier A 固定样本运行结果评论、「打开文件夹」面板观察更正、76 最终重跑结果评论；恢复后按真实映射同步正文、父子、阻塞关系及评论；追加 2026-11-09 用户裁定 R5 重试间隔维持票 15 现状；追加 2026-11-10 候选 60014fae 原生复核事实与两项观察）
-Updated: 2026-11-10（候选 60014fae 原生复核：S6、mono-dash、R5 通过，74 首次使用通过；18 行仍未验证，保持 open）
+Sync: pending（仅本地发布；追加 2026-11-09 R7／R2 与 Tier A 固定样本运行结果评论、「打开文件夹」面板观察更正、76 最终重跑结果评论；恢复后按真实映射同步正文、父子、阻塞关系及评论；追加 2026-11-09 用户裁定 R5 重试间隔维持票 15 现状；追加 2026-11-10 候选 60014fae 原生复核事实与两项观察；追加 2026-11-10 候选 048ea270 合并与签名事实）
+Updated: 2026-11-10（候选 048ea270 合并、hook PASS、A／B 签名未启动；18 行仍未验证，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -56,3 +56,5 @@ Updated: 2026-11-10（候选 60014fae 原生复核：S6、mono-dash、R5 通过�
 - 2026-11-09（四分支合并与新候选）：上条待决 (4) R5 的两项：重试间隔由用户在对话中裁定**维持票 15 现状**（AskUserQuestion「维持现状（推荐）」，协调者转述），`RetryPolicy::DEFAULT` 不改，裁定已追加到[票 15](15-model-services.md) Comments；卡片显示 relay 原始 JSON 已修（`RunSummary.last_attempt_unreachable`，断网时显示「无法连接模型服务…请检查网络后重新发送」，复审 review-25e2bb45 无硬缺陷）。待决 (1) S6 命令不一致与 (2) 等宽字体 ` --` 粘连也已修复。四条分支（62 标签补证 `53df1c61`、mono-dash `08bfc9fb`、R5 `25e2bb45`、S6 `4116eb9e`）已合入 INT `60014fae`，合并后完整 `pnpm check` PASS（Rust 1128／0／26，desktop 425、gateway 48、scripts 142）；新 A／B 已构建并以 Apple Development（Team `4WSZ5T33CY`）签名，外层 CDHash A `bace8705…`、B `cf443a4b…`，**均未启动**。62、63 已本地关闭；68（待新 A 上 S6 原生复验）、74、75 仍 open。原生复核顺序：74 首次使用 → S6 → mono-dash → R5。本票与 47 不关闭。[R5 断网修复](../deliveries/r5-offline-2026-11-09/README.md) · [合并与签名记录](../deliveries/final-60014fae-2026-11-09/README.md)。未推送、未写 GitHub。
 
 - 2026-11-10（候选 60014fae 原生复核，只记事实）：签名 A CDHash `bace8705…`，空数据区（旧区改名 `*.v40-76final-20261110`），[原生复核](../deliveries/native-60014fae-2026-11-10/README.md)（`70fbbd07`，仅 `.scratch/`，已快进进入 INT）。74 首次使用通过（Go to Folder 与 Tier A 诊断导出／隔离降级未复核）；SecurityAgent 0 命中；**S6 原生通过**：第 2 轮 Pi 逐字运行 `npm run test`／`npm run build`，VerifyReport 计划 v2 test、build 均「通过」，只余 requirement；mono-dash 五个表面通过；**R5 通过**：间隔 1.220 s、4.707 s，failed／model，卡片为确切纯文本、无 JSON，Trace 显示原文 dns error，恢复后无续发。计数 MR 20／Attempt 22。76-final 记录的 S1–S14 其余各行结果不变（对象仍为候选 9c8d8c95 签名 A `5dfe72ac…`）。68、75 已据此本地关闭；74 仍 open。两项观察：(a) 测试命令调整为计划 v3 后，计划「测试」行仍显示绿色「通过 · 计划 v2」，而总结论正确显示「证据已失效」，容易误读，是否修改由用户决定；(b) 核心库 `run.status_detail` 仍存 relay JSON（`durio-relay API error (502): {"message":…,"type":"durio_relay"}`），卡片不显示。18 行仍为未验证（E0 前置 74 open）。本票与 47 不关闭，未推送、未写 GitHub。
+
+- 2026-11-10（候选 048ea270 合并与签名，只记事实）：上条观察 (a) 已修复。修复的是计划行与判断同源（`codex/p1-fix-plan-row-stale` `cf2e079c`，快进进入 INT），排除项显示「未判断」。62 的卡片布局修复（`codex/p1-fix-review-card-layout` `a63c45e8`，`--no-ff`）也一并合入，INT 现为 `048ea270`（tree `69d5ffa9`）。相对 60014fae，产品改动只有 `verificationView.ts`／`.test.ts` 与 `ReviewPanel.tsx`。合并后完整 `pnpm check` PASS：Rust 1128／0／26，desktop 426、gateway 48、scripts 142。新 A、B 都从 `048ea270` 构建，以 Apple Development `97D3EFB6…`（Team `4WSZ5T33CY`）签名，外层 CDHash A 为 `e98400f4…`，B 为 `77fd8675…`。deep strict 两者都是 exit 0，外层 DR 与 60014fae 相同，两者**均未启动**。观察 (b)（`run.status_detail` 存 relay JSON）未改。18 行仍未验证（E0 前置 74 open）。本票与 47 不关闭。[合并与签名记录](../deliveries/final-048ea270-2026-11-10/README.md)。未推送、未写 GitHub。

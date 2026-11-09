@@ -12,8 +12,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 S6 修复合入与复判；追加 2026-11-10 Closeout record：S6 原生通过后本地关闭）
-Updated: 2026-11-10（S6 在签名 A bace8705 上原生通过，验收逐项有证据，本地关闭）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 S6 修复合入与复判；追加 2026-11-10 Closeout record：S6 原生通过后本地关闭；追加 2026-11-10 计划行显示修复合入记录）
+Updated: 2026-11-10（计划行显示修复 cf2e079c 合入 INT 048ea270，保持 closed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -168,3 +168,12 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 - 判定：六项验收都有适用证据，前置 63、67 已关闭，**本地关闭**。关闭后解除 75 的前置。
 - 观察（不影响判定，交用户决定是否修）：计划 v3 时同页「测试」行仍显示绿色「通过 · … 计划 v2」，与总结论「证据已失效」并列，容易误读（原生复核「异常与观察」1，已记入 76）。
 - 本次关闭是 50–75 授权内的技术交付，不代表 P1 整体通过；47、76 不变。未推送、未合主线、未写 GitHub。
+
+## 计划行显示修复合入（2026-11-10，保持 closed）
+
+上条 Closeout 的观察（计划 v3 下「测试」行仍是绿色「通过 · 计划 v2」）已经修复，并合入 INT。分支 `codex/p1-fix-plan-row-stale` 的 `cf2e079c`（产品提交 `ac74f18f`）快进进入 INT，随后与卡片布局修复以 `--no-ff` 合成候选 `048ea270`（tree `69d5ffa9`）。修复后，计划行的结论只取宿主同一份 `ItemJudgment`（经 `judgmentRow`，与 VerifyReport 同源）；证据降为灰色事实行，写作「采用的证据：…」或「历史证据（不计入当前结论）：…」；排除项显示「未判断」，这个显示词已由协调者接受。判断规则、schema、协议和 Rust 都没有改，所以本票六项验收的判定不受影响，不重开。
+
+- 证据：[修复说明](../deliveries/plan-row-stale-2026-11-10/README.md)；RED `.scratch/checks/plan-row-stale-red`；GREEN `.scratch/checks/plan-row-stale-green`；质量 `.scratch/checks/plan-row-stale-quality`；评审 handoff `review-cf2e079c/REVIEW.md`，无硬缺陷。
+- 合并后在 heavy.lock 内跑完整 `pnpm check`，exit 0：Rust 1128／0／26 ignored，desktop 426、gateway 48、scripts 142。target 用本树 `./target`，`CARGO_INCREMENTAL=0`。见[合并与签名记录](../deliveries/final-048ea270-2026-11-10/README.md)。
+- 新签名 A 的外层 CDHash 为 `e98400f4…`，**尚未启动**。修复说明里的「原生复核步骤」1–4 待在新 A 上执行。
+- 未推送、未合主线、未写 GitHub。
