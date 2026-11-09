@@ -56,3 +56,22 @@ GREEN 之后只跑过 `cargo fmt`（只改测试排版）；完整 hook 在格�
 | 完整 hook | `.scratch/checks/s6-whitespace-hook/` | PASS，exit 0：Rust 1125／0／26 ignored，desktop 423，gateway 48，脚本夹具 142；产品提交 `d38dcbf7` |
 
 以上都在本树私有 `./target`、`CARGO_INCREMENTAL=0`、heavy lock 下运行。
+
+## 补充：不解析的 shell 结构逐字比较（2026-11-09，评审 review-efba6d0c 之后）
+
+评审发现上一条规则会误判相等：引号状态机只认 `'`、`"`、`\`，于是 `$(…)` 里的嵌套引号、`$'…'` 中的 `\'`、注释里的引号、heredoc 正文都被当成引号外处理，其中的空白被合并了。现在的规则：
+
+- 遇到下面任一结构，从它开始其余部分逐字保留，只去掉末尾未被反斜杠转义的空白：
+  - 引号外或双引号内：第一个 `$(`、反引号、`${`；
+  - 引号外：第一个 `$'`、`<<`、`#`。
+- 任何引号外的 `#` 都停止归一，不只是词首的注释，比评审要求的更保守。
+- 这个结构之前的部分仍按上一节的规则归一。
+- `after` 改名为 `quote_state_after`；分隔符的选择提到 `separator`，以降低 `command_identity` 的复杂度。
+
+| 阶段 | 目录 | 结果 |
+| --- | --- | --- |
+| RED | `.scratch/checks/s6-opaque-red/run` | TEST_FAILED：`$(…)` 那一对被判相等 |
+| GREEN 第 1 次 | `.scratch/checks/s6-opaque-green-1-FAILED-test-pair-wrong/run` | 失败，原因在测试：`b\  ` 与 `b\ ` 在 bash 中等价。已改为 `b\ ` 对 `b\`（不相等），等价的那一对移到相等一侧 |
+| GREEN | `.scratch/checks/s6-opaque-green/run`、`-green-2/run`（提取 `separator` 后） | PASS：`verification::` 55 项 |
+| 质量 | `.scratch/checks/s6-opaque-quality/` | `crapper.txt` 中 `command_identity` 为 10.0，拆出 `separator` 后 `crapper-2.txt` 为 8.0（`quote_state_after` 7.0、`verbatim_from` 4.0、`separator` 3.0、`without_trailing_blanks` 3.0、`matching` 2.0）；Dryer 0.8 无候选；mutator 20／20 KILLED（`verbatim_from` 没有可变异的位置，由测试中的反例覆盖） |
+| 完整 hook | `.scratch/checks/s6-opaque-hook/` | PASS，exit 0：Rust 1126 通过／0 失败／26 ignored，desktop 423，gateway 48，脚本夹具 142；产品提交 `d7509ca6` |
