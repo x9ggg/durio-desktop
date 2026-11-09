@@ -548,6 +548,169 @@ async fn an_unrecorded_file_tree_operation_in_a_directory_that_is_gone_holds_the
     held_with_conflict_on(&record, "agent.txt");
 }
 
+/// 结果没能记下的文件树操作登记在批次之前：批次的基线扫描要等在途的用户写入退出（宿主重启时操作随进程结束），
+/// 它可能的写入都在基线里。之后的纯 Agent 批次不因它暂缓，即使它所在的目录已经不在了。
+#[tokio::test]
+async fn an_unrecorded_file_tree_operation_before_a_batch_does_not_hold_it() {
+    let fx = fx().await;
+    fx.r.write("agent.txt", "a1\n");
+    fx.r.store
+        .lock()
+        .unwrap()
+        .begin_file_operation(
+            &fx.r.workspace_id,
+            &FileOperation::CreateFile {
+                parent: "gone".into(),
+                name: "x".into(),
+            },
+        )
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(2));
+    let batch = fx.r.open_batch();
+    fx.r.write("agent.txt", "a2\n");
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(record.state, RestoreState::Restored, "{record:?}");
+    assert_eq!(fx.bytes("agent.txt").as_deref(), Some(&b"a1\n"[..]));
+}
+
+/// 与批次打开落在同一毫秒登记的、结果没能记下的文件树操作：分不出先后，仍按批次期间的用户写入暂缓。
+#[tokio::test]
+async fn an_unrecorded_file_tree_operation_in_the_millisecond_the_batch_opens_still_holds_it() {
+    let fx = fx().await;
+    fx.r.write("agent.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("agent.txt", "a2\n");
+    fx.r.store
+        .lock()
+        .unwrap()
+        .begin_file_operation(
+            &fx.r.workspace_id,
+            &FileOperation::CreateFile {
+                parent: "gone".into(),
+                name: "x".into(),
+            },
+        )
+        .unwrap();
+    fx.r.store.lock().unwrap().inject_failure_for_test(&format!(
+        "UPDATE file_operation SET requested_at = (SELECT opened_at FROM change_batch WHERE id = '{batch}');"
+    ));
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(
+        fx.bytes("agent.txt").as_deref(),
+        Some(&b"a2\n"[..]),
+        "whole-batch Restore went ahead past a user write registered as the batch opened: {record:?}"
+    );
+    held_with_conflict_on(&record, "agent.txt");
+}
+
+/// 结果没能记下的保存登记在批次之前：同样在基线扫描前已结束，之后 Agent 改同一文件的批次照常恢复。
+#[tokio::test]
+async fn an_unrecorded_save_before_a_batch_does_not_hold_it() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a0\n");
+    fx.r.store.lock().unwrap().inject_failure_for_test(
+        "CREATE TEMP TRIGGER lose_save_outcome BEFORE UPDATE ON file_save
+         BEGIN SELECT RAISE(ABORT, 'synthetic outcome failure'); END;",
+    );
+    fx.r.user_saves("a.txt", "a1\n");
+    fx.r.store
+        .lock()
+        .unwrap()
+        .inject_failure_for_test("DROP TRIGGER temp.lose_save_outcome;");
+    std::thread::sleep(Duration::from_millis(2));
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "agent\n");
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(record.state, RestoreState::Restored, "{record:?}");
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a1\n"[..]));
+}
+
+/// 保存打开文件就失败（还没截断）：失败后读回的磁盘版本仍是依据的版本，用户没有写入任何字节，Agent 的改动照常恢复。
+#[tokio::test]
+async fn a_save_that_failed_before_touching_the_disk_does_not_hold_the_restore() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    let target = fx.r.ws.join("a.txt");
+    handed_pi_writes(&fx, "call_pi", &[Some(&target)]);
+    fx.r.write("a.txt", "agent\n");
+    fs::set_permissions(&target, fs::Permissions::from_mode(0o444)).unwrap();
+    let path = target.to_str().unwrap().to_owned();
+    let failed =
+        fx.r.editor
+            .save(&SaveFile {
+                path: path.clone(),
+                target: path,
+                base: sha(b"agent\n"),
+                text: "mine\n".into(),
+                eol: LineEnding::Lf,
+                decision: None,
+            })
+            .unwrap();
+    assert!(
+        matches!(&failed, SaveOutcome::WriteFailed { disk: Some(disk), .. } if disk.sha256 == sha(b"agent\n")),
+        "{failed:?}"
+    );
+    fs::set_permissions(&target, fs::Permissions::from_mode(0o644)).unwrap();
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(record.state, RestoreState::Restored, "{record:?}");
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a1\n"[..]));
+}
+
+/// 保存写入失败后连磁盘也读不回来：证明不了没有写入，仍按结果未知的用户写入暂缓。
+#[tokio::test]
+async fn a_failed_save_whose_disk_could_not_be_read_back_holds_the_restore() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    let target = fx.r.ws.join("a.txt");
+    handed_pi_writes(&fx, "call_pi", &[Some(&target)]);
+    fx.r.write("a.txt", "agent\n");
+    let failed = SaveOutcome::WriteFailed {
+        problem: FileProblem::Other {
+            detail: "Input/output error".into(),
+        },
+        disk: None,
+    };
+    {
+        let mut store = fx.r.store.lock().unwrap();
+        let id = store
+            .begin_save(
+                crate::store::SaveKind::Save,
+                target.to_str().unwrap(),
+                Some(&sha(b"agent\n")),
+                None,
+            )
+            .unwrap();
+        fs::write(&target, "half of the us").unwrap();
+        store
+            .end_save(id, &serde_json::to_string(&failed).unwrap(), None)
+            .unwrap();
+    }
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(
+        fx.bytes("a.txt").as_deref(),
+        Some(&b"half of the us"[..]),
+        "whole-batch Restore overwrote what a failed save may have left on disk: {record:?}"
+    );
+    held_with_conflict_on(&record, "a.txt");
+}
+
 /// 保存中途写入失败（截断后只写了一部分）：磁盘内容已被用户的保存改变，结果是「写入失败」也不能当作没有用户
 /// 写入，整批恢复按结果未知的用户写入暂缓。
 #[tokio::test]

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut-b55/mutation/01-baseline/receipt.json",
+    "sha256": "c9c39b7568c0700a72655c771049335fddbd83ce593bd8d3870d6084b1c96d85"
+  },
+  "mutant": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut-b55/mutation/m02-unended-dropped/receipt.json",
+    "sha256": "a859a56681e5fad3dd78d0e8bc141c9143f9d6c9ba75b283d0517edfacdccd15"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/review.rs"
+  ],
+  "failureContains": [
+    "whole-batch Restore"
+  ],
+  "killedBy": [
+    "restore::tests::provenance::a_save_with_an_unrecorded_outcome_on_a_pi_target_holds_the_restore",
+    "restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore",
+    "restore::tests::provenance::an_unrecorded_file_tree_operation_in_a_directory_that_is_gone_holds_the_whole_root"
+  ]
+}

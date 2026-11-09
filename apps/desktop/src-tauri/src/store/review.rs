@@ -93,6 +93,13 @@ const REVIEW_BATCH: &str = "
     WHERE b.state IN ('open', 'released')
       AND NOT EXISTS (SELECT 1 FROM checkpoint_gap g WHERE g.checkpoint_id = b.baseline_id)";
 
+/// 用户写入记录（保存、文件树操作）与批次窗口 `[?1, ?2]` 重叠：登记不晚于窗口结束，且结束不早于窗口开始。
+/// 结果没能记下的记录（`ended_at` 为空）以登记时刻为界：用户磁盘操作在登记前取得发布阶段、记下结果后才退出，
+/// 而批次的基线扫描要等重叠的发布阶段全部退出，扫描期间新的发布等它结束（[`crate::write_lease`]）；宿主重启时
+/// 操作随进程结束。所以登记早于批次打开的操作在基线扫描前已经结束，它可能的写入都在基线里，不属于这个批次。
+/// 不重叠的 Workspace 中的操作不受这一互斥约束，但它们只写在自己的根目录下，到不了这个批次的根目录。
+const USER_WRITE_WINDOW: &str = "requested_at <= ?2 AND coalesce(ended_at, requested_at) >= ?1";
+
 impl CoreStore {
     /// 记下批次的结果（一个检查点）。批次已有结果、或不是可审阅的批次时什么都不写，返回 Err。
     pub fn record_batch_result(
@@ -208,15 +215,17 @@ impl CoreStore {
             .collect()
     }
 
-    /// 批次期间写入了内容、结果没能记下或中途写入失败（可能留下部分内容）的保存；后两种是结果未知的用户写入。
+    /// 批次期间写入了内容、结果没能记下或写入失败后磁盘不能证明未变（可能留下部分内容）的保存；后两种是结果
+    /// 未知的用户写入。失败后读回的版本仍是依据的版本时，用户没有写入任何字节。
     fn user_saves(&self, (opened, until): (i64, i64)) -> rusqlite::Result<Vec<UserWrite>> {
         self.conn
-            .prepare(
+            .prepare(&format!(
                 "SELECT path, written_sha256 IS NOT NULL FROM file_save
-                 WHERE requested_at <= ?2 AND (ended_at IS NULL OR ended_at >= ?1)
+                 WHERE {USER_WRITE_WINDOW}
                    AND (written_sha256 IS NOT NULL OR outcome IS NULL
-                        OR json_extract(outcome, '$.outcome') = 'writeFailed')",
-            )?
+                        OR json_extract(outcome, '$.outcome') = 'writeFailed'
+                           AND coalesce(json_extract(outcome, '$.disk.sha256') <> base_sha256, 1))"
+            ))?
             .query_map(params![opened, until], |r| {
                 Ok(UserWrite {
                     path: PathBuf::from(r.get::<_, String>(0)?),
@@ -232,11 +241,11 @@ impl CoreStore {
     ) -> rusqlite::Result<Vec<UserWrite>> {
         let rows: Vec<(String, String, Option<String>)> = self
             .conn
-            .prepare(
+            .prepare(&format!(
                 "SELECT w.root_path, f.operation, f.outcome FROM file_operation f
                  JOIN workspace w ON w.id = f.workspace_id
-                 WHERE f.requested_at <= ?2 AND (f.ended_at IS NULL OR f.ended_at >= ?1)",
-            )?
+                 WHERE {USER_WRITE_WINDOW}"
+            ))?
             .query_map(params![opened, until], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?))
             })?

@@ -1,0 +1,4 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-review-fix-a9928e98/Durio-desktop/.metrics/dry.edn
+DUPLICATE score=0.84
+  apps/desktop/src-tauri/src/restore/tests/provenance.rs:394-412
+  apps/desktop/src-tauri/src/restore/tests/provenance.rs:416-430

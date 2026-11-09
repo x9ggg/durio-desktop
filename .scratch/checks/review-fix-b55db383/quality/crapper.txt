@@ -1,0 +1,29 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                                 CC    Cov%     CRAP
+--------------------------------------------------------------------------------------------
+acceptances                    durio_desktop::store::review::CoreStore    9  94.1%      9.0
+user_file_operations           durio_desktop::store::review::CoreStore    9 100.0%      9.0
+exact_targets                  durio_desktop::store::review               8 100.0%      8.0
+intended                       durio_desktop::store::review               6  94.1%      6.0
+batch_identity                 durio_desktop::store::review               6 100.0%      6.0
+review_batch                   durio_desktop::store::review               6 100.0%      6.0
+checkpoint_objects             durio_desktop::store::review::CoreStore    5  91.7%      5.0
+written_saves                  durio_desktop::store::review::CoreStore    5  91.7%      5.0
+handed_steps                   durio_desktop::store::review::CoreStore    5  93.3%      5.0
+batch_result                   durio_desktop::store::review               5 100.0%      5.0
+record_acceptance              durio_desktop::store::review::CoreStore    5 100.0%      5.0
+user_saves                     durio_desktop::store::review::CoreStore    5 100.0%      5.0
+insert_result                  durio_desktop::store::review               4  94.1%      4.0
+file_operation_writes          durio_desktop::store::review               4  95.5%      4.0
+batch_writers                  durio_desktop::store::review::CoreStore    4 100.0%      4.0
+record_batch_result            durio_desktop::store::review::CoreStore    4 100.0%      4.0
+agent_servers                  durio_desktop::store::review::CoreStore    3  92.3%      3.0
+recorded_file_operation        durio_desktop::store::review               3 100.0%      3.0
+agent_targets                  durio_desktop::store::review::CoreStore    3 100.0%      3.0
+checkpoint_gaps                durio_desktop::store::review::CoreStore    1 100.0%      1.0
+review_batch                   durio_desktop::store::review::CoreStore    1 100.0%      1.0
+review_batches                 durio_desktop::store::review::CoreStore    1 100.0%      1.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-review-fix-a9928e98/Durio-desktop/.metrics/crap.edn

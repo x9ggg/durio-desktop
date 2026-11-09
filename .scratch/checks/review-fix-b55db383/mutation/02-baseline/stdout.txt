@@ -1,0 +1,55 @@
+
+running 50 tests
+test restore::tests::provenance::a_failed_save_whose_disk_could_not_be_read_back_holds_the_restore ... ok
+test restore::tests::provenance::a_file_tree_operation_on_a_directory_covers_the_files_under_it ... ok
+test restore::tests::provenance::a_file_tree_rename_with_an_unrecorded_outcome_holds_the_restore ... ok
+test restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore ... ok
+test restore::tests::provenance::a_pi_write_without_a_recorded_target_reaches_the_whole_root ... ok
+test restore::tests::provenance::a_rename_is_not_inferred_across_the_agent_writes ... ok
+test restore::tests::provenance::a_save_as_recreating_the_rename_source_marks_the_rename_as_including_your_edits ... ok
+test restore::tests::provenance::a_pi_batch_restores_only_its_recorded_targets ... ok
+test restore::tests::provenance::a_save_that_failed_before_touching_the_disk_does_not_hold_the_restore ... ok
+test restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_save_through_an_alias_of_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_save_with_an_unrecorded_outcome_on_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes ... ok
+test restore::tests::provenance::a_whole_root_batch_holds_instead_of_overwriting_a_save_made_while_it_ran ... ok
+test restore::tests::provenance::a_whole_root_batch_holds_instead_of_removing_what_the_file_tree_created ... ok
+test restore::tests::provenance::an_agent_dev_server_during_a_pi_batch_reaches_the_whole_root ... ok
+test restore::tests::provenance::an_unexplained_recreation_of_the_rename_source_is_uncertain ... ok
+test restore::tests::provenance::an_unrecorded_file_tree_operation_before_a_batch_does_not_hold_it ... ok
+test restore::tests::provenance::an_unrecorded_file_tree_operation_in_a_directory_that_is_gone_holds_the_whole_root ... ok
+test restore::tests::provenance::an_unrecorded_file_tree_operation_in_the_millisecond_the_batch_opens_still_holds_it ... ok
+test restore::tests::provenance::an_unrecorded_save_before_a_batch_does_not_hold_it ... ok
+test review::tests::a_batch_keeps_its_first_result ... ok
+test review::tests::a_batch_review_cannot_accept_a_replacement_directory ... ok
+test review::tests::a_directory_replaced_by_a_link_is_not_read_through_the_link ... ok
+test review::tests::a_replacement_file_does_not_inherit_a_same_content_acceptance ... ok
+test review::tests::a_result_that_could_not_be_captured_is_unconfirmed_and_cannot_be_accepted ... ok
+test review::tests::a_save_after_acceptance_makes_the_file_pending_again_with_your_edits ... ok
+test review::tests::a_save_during_the_batch_marks_its_result_as_including_your_edits ... ok
+test review::tests::a_view_older_than_the_disk_records_no_acceptance ... ok
+test review::tests::a_settled_batch_shows_what_was_created_modified_deleted_and_renamed_against_its_baseline ... ok
+test review::tests::accepting_a_file_binds_the_decision_to_the_version_shown ... ok
+test review::tests::an_acceptance_requires_one_file_or_a_nonempty_batch ... ok
+test review::tests::an_acceptance_that_cannot_be_recorded_is_an_error_not_an_acceptance ... ok
+test review::tests::accepting_the_whole_batch_takes_every_change_at_its_shown_version_or_nothing ... ok
+test review::tests::an_inline_diff_cannot_accept_a_same_content_replacement ... ok
+test review::tests::an_old_view_without_object_identity_cannot_accept_a_present_file ... ok
+test review::tests::an_unexplained_change_after_acceptance_is_pending_with_uncertain_attribution ... ok
+test review::tests::batches_of_other_workspaces_and_blocked_batches_are_not_listed ... ok
+test review::tests::files_moved_to_identical_contents_at_once_stay_deletions_and_creations ... ok
+test review::tests::old_acceptances_without_identity_are_preserved_as_history_for_present_objects ... ok
+test review::tests::only_the_batchs_own_changes_can_be_accepted ... ok
+test review::tests::rename_review_does_not_infer_a_missing_source_for_legacy_acceptances ... ok
+test review::tests::rename_review_rechecks_the_source_version_and_identity_of_a_saved_acceptance ... ok
+test review::tests::rename_review_rejects_open_views_after_the_source_is_recreated ... ok
+test review::tests::the_inline_diff_compares_the_baseline_with_what_is_on_disk_now ... ok
+test review::tests::while_the_writer_holds_the_batch_there_is_nothing_to_accept ... ok
+test store::review::tests::an_unknown_step_action_reaches_the_whole_root ... ok
+test review::tests::workspace_boundary_result_does_not_capture_another_root ... ok
+test review::tests::workspace_boundary_review_keeps_history_but_rejects_a_replaced_root ... ok
+test review::tests::a_five_mib_text_still_has_an_inline_diff_but_one_more_byte_does_not ... ok
+
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 962 filtered out; finished in 3.99s
+

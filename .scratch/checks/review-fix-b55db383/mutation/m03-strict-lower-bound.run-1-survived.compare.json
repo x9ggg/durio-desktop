@@ -1,0 +1,1 @@
+{"baseline":"mutation/01-baseline/receipt.json","mutant":"mutation/m03-strict-lower-bound.run-1-survived/receipt.json","changedInputs":["apps/desktop/src-tauri/src/store/review.rs"],"failureContains":["x"]}

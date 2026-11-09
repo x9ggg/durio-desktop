@@ -1,0 +1,39 @@
+
+running 3 tests
+test restore::tests::provenance::an_unrecorded_file_tree_operation_before_a_batch_does_not_hold_it ... FAILED
+test restore::tests::provenance::a_save_that_failed_before_touching_the_disk_does_not_hold_the_restore ... FAILED
+test restore::tests::provenance::an_unrecorded_save_before_a_batch_does_not_hold_it ... FAILED
+
+failures:
+
+---- restore::tests::provenance::an_unrecorded_file_tree_operation_before_a_batch_does_not_hold_it stdout ----
+
+thread 'restore::tests::provenance::an_unrecorded_file_tree_operation_before_a_batch_does_not_hold_it' (2624776) panicked at apps/desktop/src-tauri/src/restore/tests/provenance.rs:575:5:
+assertion `left == right` failed: RestoreRecord { id: "01a1bdad-4c9a-748e-a465-aca84071e86a", batch_id: "01a1bdad-4c7e-7500-a45f-3de1bc4ab742", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1bdad-4c97-7542-bfed-64ab872b141c", requested_at: 1794183613594, ended_at: Some(1794183613596), state: Held, items: [RestoreItem { path: "agent.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "333d36c15ed252b52c66eda5bf9c1ad3e730b6d6eef9401a336db63ccf7558e7", size: 3 } }, outcome: Some(Conflict { conflict: MixedSource }) }] }
+  left: Held
+ right: Restored
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- restore::tests::provenance::a_save_that_failed_before_touching_the_disk_does_not_hold_the_restore stdout ----
+
+thread 'restore::tests::provenance::a_save_that_failed_before_touching_the_disk_does_not_hold_the_restore' (2624775) panicked at apps/desktop/src-tauri/src/restore/tests/provenance.rs:635:5:
+assertion `left == right` failed: RestoreRecord { id: "01a1bdad-4c9d-70c5-8456-d1f3785603ed", batch_id: "01a1bdad-4c7b-7203-80eb-fb5a459a97fa", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1bdad-4c9b-763a-9a99-e4b904881274", requested_at: 1794183613597, ended_at: Some(1794183613601), state: Held, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "d20bc21bb3c7736d8d03ade3ddb4c68b665cdfbca6f6df0f7fdd192f37f59060", size: 6 } }, outcome: Some(Conflict { conflict: MixedSource }) }] }
+  left: Held
+ right: Restored
+
+---- restore::tests::provenance::an_unrecorded_save_before_a_batch_does_not_hold_it stdout ----
+[durio] 保存记录 1 的结果没有记下（结果未知）：synthetic outcome failure
+
+thread 'restore::tests::provenance::an_unrecorded_save_before_a_batch_does_not_hold_it' (2624777) panicked at apps/desktop/src-tauri/src/restore/tests/provenance.rs:600:5:
+assertion `left == right` failed: RestoreRecord { id: "01a1bdad-4ca2-7504-849a-2599d8a29f75", batch_id: "01a1bdad-4c89-7447-9e06-e8602605fb03", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1bdad-4ca0-714c-81e2-73b8cac177db", requested_at: 1794183613602, ended_at: Some(1794183613603), state: Held, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "d20bc21bb3c7736d8d03ade3ddb4c68b665cdfbca6f6df0f7fdd192f37f59060", size: 6 } }, outcome: Some(Conflict { conflict: MixedSource }) }] }
+  left: Held
+ right: Restored
+
+
+failures:
+    restore::tests::provenance::a_save_that_failed_before_touching_the_disk_does_not_hold_the_restore
+    restore::tests::provenance::an_unrecorded_file_tree_operation_before_a_batch_does_not_hold_it
+    restore::tests::provenance::an_unrecorded_save_before_a_batch_does_not_hold_it
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 1007 filtered out; finished in 0.30s
+

@@ -1,0 +1,1 @@
+{"baseline": "mutation/01-baseline/receipt.json", "mutant": "mutation/m04-disk-ignored/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/store/review.rs"], "failureContains": ["right: Restored"]}

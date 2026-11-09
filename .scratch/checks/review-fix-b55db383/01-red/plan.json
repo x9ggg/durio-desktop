@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "restore::tests::provenance::an_unrecorded_file_tree_operation_before_a_batch_does_not_hold_it",
+    "restore::tests::provenance::an_unrecorded_save_before_a_batch_does_not_hold_it",
+    "restore::tests::provenance::a_save_that_failed_before_touching_the_disk_does_not_hold_the_restore",
+    "--color",
+    "never",
+    "--test-threads",
+    "4"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "restore::tests::provenance::an_unrecorded_file_tree_operation_before_a_batch_does_not_hold_it",
+    "restore::tests::provenance::an_unrecorded_save_before_a_batch_does_not_hold_it",
+    "restore::tests::provenance::a_save_that_failed_before_touching_the_disk_does_not_hold_the_restore"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；本树独立 target，CARGO_INCREMENTAL=0，CARGO_BUILD_JOBS=2；临时目录与合成记录"
+}

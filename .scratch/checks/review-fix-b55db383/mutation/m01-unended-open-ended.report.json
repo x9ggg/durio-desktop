@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut-b55/mutation/01-baseline/receipt.json",
+    "sha256": "c9c39b7568c0700a72655c771049335fddbd83ce593bd8d3870d6084b1c96d85"
+  },
+  "mutant": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut-b55/mutation/m01-unended-open-ended/receipt.json",
+    "sha256": "de8efa178bd60b5d60eaa5924ab529a9a5dd74733a4c14885ecc5f629cb8ab06"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/review.rs"
+  ],
+  "failureContains": [
+    "right: Restored"
+  ],
+  "killedBy": [
+    "restore::tests::provenance::an_unrecorded_file_tree_operation_before_a_batch_does_not_hold_it",
+    "restore::tests::provenance::an_unrecorded_save_before_a_batch_does_not_hold_it"
+  ]
+}

@@ -1,0 +1,1 @@
+{"baseline": "mutation/02-baseline/receipt.json", "mutant": "mutation/m05-missing-disk-proves/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/store/review.rs"], "failureContains": ["may have left on disk"]}

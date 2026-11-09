@@ -1,0 +1,8 @@
+
+running 3 tests
+test restore::tests::provenance::an_unrecorded_file_tree_operation_before_a_batch_does_not_hold_it ... ok
+test restore::tests::provenance::a_save_that_failed_before_touching_the_disk_does_not_hold_the_restore ... ok
+test restore::tests::provenance::an_unrecorded_save_before_a_batch_does_not_hold_it ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1007 filtered out; finished in 0.31s
+

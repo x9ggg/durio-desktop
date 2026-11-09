@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut-b55/mutation/01-baseline/receipt.json",
+    "sha256": "c9c39b7568c0700a72655c771049335fddbd83ce593bd8d3870d6084b1c96d85"
+  },
+  "mutant": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut-b55/mutation/m03-strict-lower-bound.run-1-survived/receipt.json",
+    "sha256": "2f9c7590041e31264fe6441d6f3758a14ed523fd7fb92c70b30d41c58f6b34db"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/review.rs"
+  ],
+  "failureContains": [
+    "x"
+  ],
+  "killedBy": []
+}

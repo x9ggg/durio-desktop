@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut-b55/mutation/02-baseline/receipt.json",
+    "sha256": "749fcbb1740f2eebecfee704d1feef1db79877024f94118275ee063bde5f8c67"
+  },
+  "mutant": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut-b55/mutation/m05-missing-disk-proves/receipt.json",
+    "sha256": "a4c6a11124942f9ca1e37cbbdc9b1573f265ec02b30c949830e828ab112a5bc2"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/review.rs"
+  ],
+  "failureContains": [
+    "may have left on disk"
+  ],
+  "killedBy": [
+    "restore::tests::provenance::a_failed_save_whose_disk_could_not_be_read_back_holds_the_restore"
+  ]
+}
