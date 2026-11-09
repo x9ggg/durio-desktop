@@ -113,3 +113,5 @@ Stage 1 RED → 1 GREEN，Host 2 RED → 3 GREEN，含实际 Supervisor 自检�
 ## 日志按记录时间保留修复整合（2026-11-09，保持 open）
 
 产品 `43b1621dcfde40bba19cd43259d0a9098935b6ae` 经合并提交 `1976336d1df96293c67fe8826318aea9bf981b4d` 与 69 修复后的 INT 合并并快进整合，无冲突。Host 入口（Ready 与持锁 Blocked）先清理一次再每小时周期清理，按每行记录时间保留七天，无锁失败不触碰旧持有者归档。合并结果普通 hook 与独立 `pnpm check` 证据均 PASS：Rust 1091／0／26 ignored，前端／Gateway／夹具 419／48／136。既有 `RollingLog::write` 同次覆盖 CC 11、CRAP 11.0，待处理。仍待受影响 Spec／Standards 独立复审及最终候选原生核验（正常启动、无锁失败诊断）。[整合记录](../integrations/74-log-retention-2026-11-09/README.md) · [交付原件](../deliveries/repair74-log-retention-2026-11-09/RESULT.md)
+
+2026-11-09：a9928e98 最终复审缺陷修复整合。产品 `8b15659e` 与交付记录 `8b14d6d6` 从 INT `a9928e98` 快进进入 INT。非 `.scratch/` 字节与执行位与 `8b15659e` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136。本票相关项：持锁后早期失败也先清理过期日志（A-1）、清理遇错不中止（S3）、`RollingLog::write` 拆分后 CRAP 5.0。第 10 项只改进 services 测试的失败说明，gateway-loss 偶发失败根因仍未确认，诊断已归档。本票保持 open。[整合记录](../integrations/review-fix-a9928e98-2026-11-09/README.md) · [交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)

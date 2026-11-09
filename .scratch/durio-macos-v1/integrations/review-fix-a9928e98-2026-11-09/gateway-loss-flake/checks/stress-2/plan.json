@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--bin",
+    "durio-desktop",
+    "--",
+    "--test-threads",
+    "16"
+  ],
+  "parser": "cargo",
+  "phase": "check",
+  "expectedTests": [
+    "run_manager::tests::services::when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it"
+  ],
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64 27.x, 10 cores; HEAD c66b8f92 (product bytes = INT a9928e98); worktree-local CARGO_TARGET_DIR=<worktree>/target, CARGO_BUILD_JOBS=2, CARGO_INCREMENTAL=0; umask 022; full durio-desktop bin tests at --test-threads 16 as parallel load; synthetic data and fake credentials"
+}

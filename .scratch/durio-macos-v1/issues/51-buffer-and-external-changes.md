@@ -188,3 +188,5 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 2026-11-09：发布／捕获协调产品 `beab473c` 及归档 `13811a94` 已随 69 产品 `5bdf4c00` 快进进入 INT。非 `.scratch/` 字节和执行位与 `5bdf4c00` 一致，归档 59 项哈希复核匹配。该修复只证明半写内容不再进入扫描；扫描之后的用户新保存仍可能被归为 Agent 修改，这一残余 P1 待 53／62 实现者修复。本票保持 open。[整合记录](../integrations/69-53-admission-2026-11-09/README.md)
 
 2026-11-09：53／62 批次来源与 Agent 写入范围修复（交付 `8cb9509b`）经合并提交 `c66b8f92` 进入 INT。合并后普通 hook 通过：Rust 1106／0／26 ignored，前端／Gateway／夹具 421／48／136。产品字节与执行位已核对。整批恢复把范围外改动作为保留项写入既有 `restore_item` 表的 JSON 结局列，不新增迁移。三条已知限制按协调者裁定不改：Terminal／shell 外部写入无法区分，毫秒窗口取保守判定，旧保存记录按请求路径。本票保持 open，待最终独立复审。[整合记录](../integrations/53-62-provenance-2026-11-09/README.md)
+
+2026-11-09：a9928e98 最终复审缺陷修复整合。产品 `8b15659e` 与交付记录 `8b14d6d6` 从 INT `a9928e98` 快进进入 INT。非 `.scratch/` 字节与执行位与 `8b15659e` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136。与本票相关的是 C-1：写到一半失败的保存（`writeFailed`）算作结果未知的用户写入，在范围内时整批恢复暂缓。本票保持 open。[整合记录](../integrations/review-fix-a9928e98-2026-11-09/README.md) · [交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)

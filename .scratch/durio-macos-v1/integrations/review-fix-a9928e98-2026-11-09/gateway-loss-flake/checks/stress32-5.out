@@ -1,0 +1,2 @@
+$ node scripts/agent-checks/evidence.mjs run .scratch/checks/gateway-loss-flake-20261109/stress32-plan.json .scratch/checks/gateway-loss-flake-20261109/stress32-5
+{"verdict":"PASS","out":"/Users/nineofour/.codex/worktrees/durio-p1-repair53-batch-user-provenance/Durio-desktop/.scratch/checks/gateway-loss-flake-20261109/stress32-5"}

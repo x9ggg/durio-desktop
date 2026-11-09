@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-b959a74dbc7cfee6)
+kill: 98555: No such process
+kill: 98619: No such process
+kill: 98652: No such process
+kill: 98661: No such process
+kill: 98710: No such process
+kill: 98665: No such process
+kill: 99985: No such process

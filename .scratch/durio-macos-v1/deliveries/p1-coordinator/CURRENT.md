@@ -69,3 +69,7 @@ fresh merger 在 70 树把 INT `6a25861b` 正常合入 70 分支，得到合并�
 ## 2026-11-09：53／62 批次来源修复与原生／76 静态准备已整合
 
 fresh merger 在 53 树把 INT `b60ea3eb` 正常合入 53／62 分支，得到合并提交 `c66b8f9203e6f0b4fb78bd6b9df9946570f5c44c`（tree `8a48ae63044540ad896c4753b33569f7087e77c3`）。两侧产品文件不相交，没有冲突，协议文件沿用 53／62 原样，`protocol:check` 通过。独立 target 上第一次 `pnpm check` 证据有一项未改动的 services 用例偶发失败，单跑 5/5 通过，失败如实保留。第二次证据与合并提交的普通 hook 均 PASS：Rust 1106／0／26 ignored，前端／Gateway／夹具 421／48／136。INT 随后快进到该提交，再用 `--no-ff` 合入原生／76 静态准备 `50167533`，得到 `7ac84e3eba25bb890ae21168728809cca69186d5`。该分支只有 `.scratch/`，`git merge` 不触发 pre-commit，事后按 hook 规则判定为 SKIP。非 `.scratch/` 382 个路径的字节与执行位与 `c66b8f92` 一致，69／70／74／53 的文件分别等于各自的产品提交。协调者裁定已记入整合记录：范围外改动作为保留项写入既有 `restore_item` 表的 JSON 结局列，不新增迁移；三条已知限制不改；两处 Dryer 候选在未改动的既有代码中，不阻塞。51、53、61、62 保持 open，待最终独立复审。[整合记录](../../integrations/53-62-provenance-2026-11-09/README.md)
+
+## 2026-11-09：a9928e98 最终复审缺陷修复已整合
+
+fresh merger 把来源分支 `codex/p1-review-fix-a9928e98` 的 `8b14d6d6bca28faf7d25c4cecc238a8325b2ad7b`（产品 `8b15659e29a5ec29d4aa9fa8de107d4a13b32914`，tree `ef1491da`）从 INT `a9928e98` 用 `--ff-only` 快进进入 INT，没有合并提交。非 `.scratch/` 382 个路径的字节与执行位与 `8b15659e` 一致，因此按 testing.md 绑定复用来源普通 hook（提交 `8b15659e` 本身触发）：PASS，Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136，没有重跑重型检查。协调者裁定：接受 D2 偏离（真实路径含已知秘密时不登记目标、按整根处理，不把秘密写入核心库）；接受 S1 改为选用时判定不可用；第 10 项只改进可诊断性，gateway-loss 偶发失败根因仍未确认。诊断原件归档在整合记录目录 `gateway-loss-flake/`，两轴评审原文归档在 [review-a9928e98-20261109](review-a9928e98-20261109/)，附 `SHA256SUMS`。51、53、61、62、70、74 保持 open。[整合记录](../../integrations/review-fix-a9928e98-2026-11-09/README.md)

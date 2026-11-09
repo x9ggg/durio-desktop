@@ -204,3 +204,5 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票
 产品 `9c1996fa` 经合并提交 `e5a62ee07988b5f350ca7386ab70a3e34f8070cd` 与含 74 修复的 INT 合并，并快进整合，没有冲突。现在认证用途与中继实际请求目标都来自对 base URL 的同一次解析；用途相同，请求就必定发往同一目标。反斜杠、点段、`%2e` 等解析器视为等价的写法照常轮换，同源不同路由仍然拒发。合并结果的普通 hook 与独立 `pnpm check` 证据均 PASS：Rust 1092／0／26 ignored，前端／Gateway／夹具 419／48／136。实测 CRAP：`endpoint` 2.0，`credential_purpose`／`request_target` 1.0，`forward` 6.0。
 
 协调者决定：一、修复前用非常规地址写入的 v1 记录不升为 v2，用户可推翻，推翻时的备选做法是升标记，让 v1 全部失效并要求重新保存；二、地址带 query／fragment 时的目标问题是既有行为，超出本票。仍待受影响的独立 Spec／Standards 复审。[整合记录](../integrations/70-url-target-2026-11-09/README.md) · [交付记录](../deliveries/repair70-url-target-2026-11-09/README.md)
+
+2026-11-09：a9928e98 最终复审缺陷修复整合。产品 `8b15659e` 与交付记录 `8b14d6d6` 从 INT `a9928e98` 快进进入 INT。非 `.scratch/` 字节与执行位与 `8b15659e` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136。本票相关项：S1 base_url 类型化为 `model_service::Endpoint`。协调者裁定接受行为差异：无法解析的已存地址或环境地址在选用时就判定不可用，不再等到发送时被拒。本票保持 open。[整合记录](../integrations/review-fix-a9928e98-2026-11-09/README.md) · [交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)
