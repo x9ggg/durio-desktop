@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
-Updated: 2026-11-09（自身证据齐备，前置 68、71 open，保持 open）
+Sync: pending（追加 2026-11-09 K1 后复判：71 已关闭，仍待 68，保持 open；未同步远端）
+Updated: 2026-11-09（K1 后复判：前置 71 已关闭，68 仍 open，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -257,3 +257,9 @@ M35 保存稳定服务身份，原 34 条迁移保留。旧价格规则保持未
 - 自身验收 1–5 有适用证据：[计价顺序修复](../deliveries/75-usage-cost-and-results/pricing-order-fix/RESULT.md)与[整合](../integrations/75-pricing-order-2026-11-08/README.md)；review-final-20261108 明确核对「75 M40 同毫秒计价顺序」无发现。`1baa4951` 之后 relay、model_service 又改过，hook 身份过时，由当前 hook 覆盖。
 - 缺口：前置 **68、71 仍 open**。
 - 继续条件：68、71 关闭后复核并关闭。
+
+## K1 后复判（2026-11-09，保持 open）
+
+- 候选 INT `64397ee0`。前置 [71](71-history-and-trace.md) 已于本日在 69、70 关闭后本地关闭。
+- 仍卡在前置 **[68](68-verification-and-bounded-repair.md) open**：68 待 63，63 待 62，62 需在 76 的 Tier A 真实运行中由真实 Pi 产生两种来源标签后核验。
+- 自身验收 1–5 的证据判断不变（见上节最终记账）。继续条件：68 关闭后复核并关闭。

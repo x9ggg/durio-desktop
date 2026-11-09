@@ -3,15 +3,16 @@
 ID: 69
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair70_credential_purpose，gpt-6.1-sol max；待独立复审）
+State: closed
+Resolution: completed（2026-11-09 K1 合成 Keychain A／B 完成后，INT `64397ee0` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 48, 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
-Updated: 2026-11-09（最终记账：真实 Keychain 与 5bdf4c00 证据缺口，保持 open）
+Sync: pending（追加 2026-11-09 K1 结果评论与 K1 后关闭记录，保留原关闭、重开、修复、复审与最终记账历史；未同步远端）
+Updated: 2026-11-09（K1 已授权并完成，5bdf4c00 当前候选补证 GREEN；逐项核对后本地关闭）
 Implementation commits: e0708541, 5ddccae5, 2808c9c9；执行前准备 4f038a86, 7d948865；记录见本票最后一个 docs 提交；真实执行后修复 5fa5da57；修正口径变异修复 54b2a734；凭证用途修复 c1d5e72d
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -286,6 +287,13 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - 2026-11-05：协调者在用户授权下完成 B 第二轮（第 4 步因操作失误停止，无副作用）与第三轮（通过，含续发一条与清理），证据入库，见 Delivery record「B 第二、三轮执行」。本票 Rust mutator 结论按旧口径取得，等待全轮复核（`deliveries/p1-coordinator/mutator-sweep-1/`）后再决定关闭；State 保持 open。未推送、未写 GitHub。
 - 2026-11-05：修正口径变异复核与修复（分支 `codex/p1-fix-69-mutants`，提交 `54b2a734`）：3 个真存活已补测试杀死，15 个位点全部 KILLED，手工抽样未证伪；见 Delivery record「修正口径变异复核与修复」。未访问真实钥匙串，未推送、未写 GitHub；State 保持 open，由协调者关闭。
 - 2026-11-05：协调者整合核对通过，本地 closed／completed，清除认领；见 Closeout record。
+- 2026-11-09（K1 结果，merger 登记）：用户在聊天中原话授权「授权 K1，开始合成 Keychain A/B 测试」，时间 2026-11-09，只覆盖 P76-PLAN §5 的 K1（按 B15 约定记录原文与时间）。K1 在基线 `555cabe0`（产品字节与 `d530c3b2` 一致）上执行，证据分支 `codex/p1-k1-keychain-ab` `64397ee0`（只改 `.scratch/`）已快进进入 INT，非 `.scratch/` 与 `d530c3b2` 逐字节一致。[结果](../deliveries/k1-keychain-ab-2026-11-09/RESULT.md) · [计划](../deliveries/k1-keychain-ab-2026-11-09/PLAN.md) · [固定对象](../deliveries/k1-keychain-ab-2026-11-09/pinned-identities.txt)
+  - A 接缝探测（`runs/A-20261109T064005Z/`）：precheck 44 → Missing／创建／独立确认／读取／覆盖／读取／删除／Missing（`1 passed`）→ postcheck 44 → 脱敏，每步 PASS。
+  - B 产品路径（`runs/B-20261109T064014Z/`）：precheck、seed、假上游、设置面板保存（修订 1，凭证「可用」）、verify-created、⌘Q 重开后仍选用修订 1、Run 经中继到假上游（1 条请求，`authOk: true`，Trace「凭证来源」为登录钥匙串条目、输出 `[REDACTED]`）、脱敏 grep 无命中、删除与 postcheck 44、隔离区清理、默认区 `stat` 前后一致，每步 PASS；`DURIO_MODEL_*` 变量数为 0，走的是设置修订而非开发接缝。
+  - 系统提示或授权对话框：无。仅有 durio 自身的「退出 durio」网页模态框，不属系统类提示。偏差两项（重开后需先登记工具链；cmux-cua 首字母丢失，保存前已重输并截图核对）如实记于结果。
+  - 清理回验：`final-recheck.txt` 两对 service＋account 精确查询均为 exit 44；协调者另行独立复核两个条目均 exit 44、47069 端口无监听。
+  - 5bdf4c00 补证：原件（RED、最终 hook、覆盖、seed binding）缺失不变。在当前候选上补跑受理相关 3 个用例，3/3 GREEN（`../../checks/k1-keychain-ab/02-69-admission-green-current/`，verdict PASS）。这是对当前字节的补证，不是原件，未制造 RED。
+  - 证明边界：宿主为 debug、adhoc 签名，不证明 Tier A 稳定签名下 ACL 与重建后不重弹（属 74／K2／R3）；真实凭证 R2、真实模型 R1 未涉及。
 
 ## 独立评审后续（2026-11-07，候选 7dfd0a07）
 
@@ -311,3 +319,21 @@ worktree：`/Users/nineofour/.codex/worktrees/durio-p1-t69/Durio-desktop`。记�
 - 缺口一：验收 5 的实际 Keychain 操作。`c1d5e72d` 改变了条目内容，11-04 的 A／B 真实运行是旧格式，身份过时；新格式下的真实登录钥匙串路径未验证。本轮原生 N 为 NoCredentials，不构成 Keychain 证据。
 - 缺口二：`5bdf4c00` 的 RED、最终 hook、覆盖与 seed binding 原件已确认不可恢复，只能以当前 hook 证明用例在当前字节上通过；原件缺失事实保留，不补写。
 - 继续条件：用户授权 P76-PLAN §5 的 K1（唯一合成 service＋account：A 创建／读取 → B 读取 → 清理回验）并完成回读；协调者决定 5bdf4c00 的补证方式（新目录，对当前候选做有效的逆向或变异对照）。关闭后解除 70 的前置。
+
+## Closeout record（2026-11-09，K1 后本地关闭）
+
+候选为 INT `64397ee09cc260c6927bfdd6dbfdf58389a28cba`，产品字节与 `d530c3b2` 一致，较上次记账 `555cabe0` 只增加 K1 的 `.scratch/` 证据。「当前 hook」沿用 59 本日关闭记录所述两份：`d530c3b2` 来源普通 hook（Rust 1122／0／26 ignored）与 `78ce373d` 原生核验的独立 target 普通 hook。
+
+| 验收项                                                                                         | 适用证据                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 配置地址、model ID、引用名；重开读回；显示实际选用及可用／缺失                               | Delivery record「验收逐项」第 1 行用例；当前 hook；K1 B 第 5–7 步真实登录钥匙串下保存、⌘Q 重开仍选用修订 1、凭证「可用」（`shots/05-saved.png`、`07-reopened.png`、`07b-run-panel.png`）                                                                                                                                                                                                                                |
+| 2 宿主经登录钥匙串接缝解析注入；日志／Trace 不露明文；Gateway、监督器、项目进程不得秘密        | 第 2 行用例；当前 hook；K1 B 第 8 步 Trace「凭证来源」与 `echo Bearer [REDACTED]`、假上游 `authOk: true`（`fake-upstream-requests.txt`），第 11 步脱敏 grep 退出码 1                                                                                                                                                                                                                                                    |
+| 3 缺失、拒绝、不可用、敏感配置被拒可诊断，不回落                                               | 第 3 行用例；`c1d5e72d` 五项业务 RED→GREEN（[原始交付](../deliveries/69-70-credential-purpose-2026-11-08/original/RESULT.md)）；当前 hook；`5bdf4c00` 受理残留的当前候选补证 3/3 GREEN（`checks/k1-keychain-ab/02-69-admission-green-current/`，补证不是原件）                                                                                                                                                          |
+| 4 P0 环境引用保留为明确开发接缝，不替代双击构建的设置与稳定 Keychain 验收；变更不改写历史来源  | 第 4 行用例（显式选择接缝时不读钥匙串、Run 保留受理时的凭证来源、修订追加不改写）；当前 hook；K1 B 在 `DURIO_MODEL_*` 为 0 时经设置修订完成闭环。判定：本项对 69 的要求是「接缝不得冒充」，不要求本票自带双击构建证据；双击构建的首次模型设置与稳定签名 Keychain 验收在[票 74](74-tier-a-development-build.md) 验收 4、5 及 47 的 18 行映射第 17 行（责任 11）中独立承担，74 保持 open，本关闭不把 debug 证据计为该验收 |
+| 5 平台接缝与合成凭证验证保存、读取、缺失、拒绝；实际 Keychain 按授权；签名重建稳定性由 74 验证 | 合成部分同上；实际 Keychain：K1 已授权并完成（A、B 每步 PASS，无系统提示，清理回验 44，见本票 Comments 2026-11-09 K1 结果）；签名重建前后稳定性归 74（K2／R3）                                                                                                                                                                                                                                                          |
+
+- 复审：review-a9928e98、review-8b14d6d6 覆盖 69，无未决发现（见本票「最终记账」）；K1 只增加 `.scratch/` 证据，不触发新复审。
+- 补证口径：上次记账的继续条件写了「有效的逆向或变异对照」；协调者本次采用当前候选 GREEN 补证，原件 RED、hook、覆盖与 seed binding 缺失事实保留，不补写、不冒充。
+- 解除：[票 70](70-model-send-policy.md) 的前置 69 已满足。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A、76 或 P1 整体通过；原关闭、重开、首次失败、INVALID 与最终记账均保留。未推送、未合主线、未写 GitHub。

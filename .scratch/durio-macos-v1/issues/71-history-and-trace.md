@@ -3,15 +3,16 @@
 ID: 71
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair70_review_send_boundary，gpt-6.1-sol max）
+State: closed
+Resolution: completed（2026-11-09 前置 70 关闭后，INT `64397ee0` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 60, 70
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
-Updated: 2026-11-09（自身证据齐备，前置 70 open，保持 open）
+Sync: pending（追加 2026-11-09 前置解除后的关闭记录，保留原关闭、重开、修复、复审与最终记账历史；未同步远端）
+Updated: 2026-11-09（前置 70 已关闭，逐项核对后本地关闭）
 Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94, d82f351a；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -244,3 +245,20 @@ Codex implementer 在 `codex/p1-fix-71-usage-metrics`、基线 `ed7f19e0789afbab
 - 自身验收 1–5 有适用证据：[71 交付](../deliveries/71-history-and-trace/)（含 quality-fix）、`5b54693f`（M39）；relay.rs 之后在 `c1d5e72d`、`9c1996fa`、`8b15659e` 又改过，旧 GREEN 身份过时，由当前 hook 覆盖。review-final-20261108 的 Standards 覆盖 69／70／71，无 71 发现。
 - 缺口：前置 **70 仍 open**（依赖 69）；60 已关闭。
 - 继续条件：70 关闭后复核并关闭。
+
+## Closeout record（2026-11-09，前置 70 关闭后本地关闭）
+
+候选为 INT `64397ee09cc260c6927bfdd6dbfdf58389a28cba`，产品字节与 `d530c3b2` 一致；「当前 hook」同 [69 本日关闭记录](69-model-settings-keychain.md#closeout-record2026-11-09k1-后本地关闭)。前置 60 已关闭，70 本日关闭，本票卡点解除。
+
+| 验收项                                                                          | 适用证据                                                                                                                           |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1 重开或离线可查询 Session／Task／Turn／Run、工具与逐次 ModelRequest／Attempt   | Delivery record「验收项」1（`checks/green-reopen-history`）；当前 hook                                                             |
+| 2 打开脱敏请求／响应、完整工具结果与附件／说明快照，不依赖短期 token            | 验收项 2、HITL 裁定实施与原生观察（`native/`）；`5b54693f` 每次 Attempt 保存非秘密观察版本、M39 保留旧 Attempt 未知版本；当前 hook |
+| 3 所有模型入口经同一中继采集契约；记录失败阻止依赖动作                          | 验收项 3；`5b54693f` 重试按当时已知凭证重新脱敏、首重定向按真实响应记录；当前 hook                                                 |
+| 4 partial／final／未返回／真实零值／缺口分显；迟到 usage 去重不覆盖可信终值     | HITL 裁定实施（Q1）与 2026-11-06 质量补修关闭记录；当前 hook                                                                       |
+| 5 重开回读、上下文变化、Blob 缺失／损坏、迟到 usage、记录失败；不以内存副本补造 | 验收项 5、HITL 实施与质量补修；当前 hook                                                                                           |
+
+- 复审：review-final-20261108 的 Standards 覆盖 69／70／71，无 71 发现；review-a9928e98、review-8b14d6d6 之后无新发现。relay.rs 在 `c1d5e72d`、`9c1996fa`、`8b15659e` 再改，旧 GREEN 身份过时，由当前 hook 覆盖。
+- 前置变化：[票 75](75-usage-cost-and-results.md) 的前置 71 已满足，75 仍待 68。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过；原关闭、重开与失败记录均保留。未推送、未合主线、未写 GitHub。

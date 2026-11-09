@@ -33,6 +33,13 @@
 - 待用户授权（[P76-PLAN §5](deliveries/p1-native-final-2026-11-09/P76-PLAN.md)）：R1 真实 Provider／模型（含预算、截止、重试边界）、K1／K2 合成 Keychain、R2 真实凭证、R3 签名、T1 TCC、R4 76 的 TCC（默认不做）、R5 断网、R6 registry／corepack、R7 固定开发数据区、R8 强杀、R9 桌面操作；建议顺序 K1 → R3 → K2／T1 → R7 → R2 → R1／R6／R9 → R8 → R5。
 - **P1 整体未通过**：47 的 18 行中第 1 行（跨模块 1：空目录到真实运行）、第 3 行（跨模块 3：断网手动）、第 6 行（跨模块 6：Tier A 强杀重启）、第 7 行（责任 1：系统对话框与 TCC）、第 10 行（责任 4：Tier A 退出）、第 17 行（责任 11：部署 Tier A）未满足；其余 12 行有自动证据，正式结论待 76 绑定 Tier A 候选后登记。[关票审计](deliveries/p1-coordinator/TICKET-AUDIT.md) · [当前接续](deliveries/p1-coordinator/CURRENT.md)
 
+### 2026-11-09 K1 授权与票状态变化（追加）
+
+- 授权：用户在聊天中原话授权「授权 K1，开始合成 Keychain A/B 测试」（2026-11-09），只覆盖 K1，按 [P76-PLAN §5](deliveries/p1-native-final-2026-11-09/P76-PLAN.md) B15 约定记录。
+- K1 结果：A、B 每步 PASS，无系统提示，清理回验 exit 44；69 的 5bdf4c00 受理用例在当前候选补证 3/3 GREEN（补证，不是原件）。证据分支 `64397ee0` 快进进入 INT，非 `.scratch/` 与 `d530c3b2` 一致。[K1 结果](deliveries/k1-keychain-ab-2026-11-09/RESULT.md)
+- 本地 closed／completed：69 → 70 → 71。70 的「v1 记录不升 v2」待用户确认，不影响关闭。
+- 保持 open：75（仍待 68 ← 63 ← 62）、62、63、68、74；76 与父票 47 交用户。P1 整体仍未通过（18 行第 1、3、6、7、10、17 行未满足）。
+
 ## P0 实现子票
 
 父规格：[42：P0 骨架](issues/42-p0-skeleton.md)。用户于 2026-11-01 确认以下四个纵向切片；一票一文件，完成前置后再开始下一票。`ready-for-agent` 表示规格就绪，有未完成前置的票仍不可开始。

@@ -3,15 +3,16 @@
 ID: 70
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair70_credential_purpose，gpt-6.1-sol max；待独立复审）
+State: closed
+Resolution: completed（2026-11-09 前置 69 关闭后，INT `64397ee0` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 59, 69
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
-Updated: 2026-11-09（自身证据齐备，前置 69 open，保持 open）
+Sync: pending（追加 2026-11-09 前置解除后的关闭记录，保留原关闭、重开、修复、复审与最终记账历史；未同步远端）
+Updated: 2026-11-09（前置 69 已关闭，逐项核对后本地关闭；v1 不升 v2 待用户确认）
 Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票最后一个 docs 提交；凭证用途修复 c1d5e72d
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -213,3 +214,23 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票
 - 缺口：前置 **69 仍 open**（真实 Keychain 待 K1 授权）；59 已于本日关闭。
 - 需用户单独可见的裁定：v1 记录不升 v2，用户可推翻（[协调者决定 1](../integrations/70-url-target-2026-11-09/README.md)）；query／fragment 判为超出本票。
 - 继续条件：69 关闭后复核并关闭。
+
+## Closeout record（2026-11-09，前置 69 关闭后本地关闭）
+
+候选为 INT `64397ee09cc260c6927bfdd6dbfdf58389a28cba`，产品字节与 `d530c3b2` 一致；「当前 hook」同 [69 本日关闭记录](69-model-settings-keychain.md#closeout-record2026-11-09k1-后本地关闭)。前置 59 已于本日关闭，69 在 K1 完成后关闭，本票卡点解除。
+
+| 验收项                                                                              | 适用证据                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 修订供后续 Run，在途 Binding 保持原选择；参数、限制、规则版本可追溯               | Delivery record「验收项」1；[凭证用途](../deliveries/69-70-credential-purpose-2026-11-08/original/RESULT.md)（旧 Run 冻结地址、引用与服务身份）；当前 hook                                        |
+| 2 轮换在下一发送生效；停用阻止旧 Run 后续发送与重试；撤权收束；删除保留历史         | 验收项 2；`5b54693f` 轮换与最终发送顺序（[交付](../deliveries/70-model-send-policy/review-7dfd-20261107/RESULT.md)）；2026-11-05 原生验收 `native-acceptance/runs/N-20261105T142710Z/`；当前 hook |
+| 3 最终发送边界重验，与停止／撤销一致；失败不换秘密、账号、模型或服务                | 验收项 3；`c1d5e72d` 认证用途核对；[请求目标同一解析](../deliveries/repair70-url-target-2026-11-09/README.md) `9c1996fa`；S1 `model_service::Endpoint` 类型化（`8b15659e`）；当前 hook            |
+| 4 ModelRequest 与 Attempt 关联；重试只限明确未执行，SDK 内部重试计入次数与 deadline | 验收项 4；当前 hook                                                                                                                                                                               |
+| 5 部分流、未知效果、鉴权或参数错误不自动重发；缺口与 usage 缺失保持原意             | 验收项 5；`5b54693f` 中继不跟随 307／308、保留首响应事实；当前 hook                                                                                                                               |
+| 6 假上游验证冻结、轮换、停用、取消／发送交错与重试边界                              | 验收项 6 所列用例；当前 hook。真实 Keychain 下的轮换前提由 69 的 K1 补齐                                                                                                                          |
+
+- 复审：review-final-20261108、review-a9928e98、review-8b14d6d6 覆盖本票，无未决发现。
+- **待用户确认（不影响本次关闭）**：修复前用非常规地址写入的 v1 记录不升为 v2，用户可推翻；推翻时的备选是升标记让 v1 全部失效并要求重新保存（[协调者决定 1](../integrations/70-url-target-2026-11-09/README.md)）。地址带 query／fragment 的目标问题判为既有行为、超出本票。
+- 保留：Q4 时限残留风险、readiness 不刷新、开发接缝不能停用等原关闭记录中的保留项不变。
+- 解除：[票 71](71-history-and-trace.md) 的前置 70 已满足。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过；原关闭、重开与失败记录均保留。未推送、未合主线、未写 GitHub。
