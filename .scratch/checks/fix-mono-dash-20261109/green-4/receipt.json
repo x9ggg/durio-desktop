@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-fix-mono-dash/Durio-desktop",
+  "git": {
+    "head": "fa4941b28427fee0464919b903e33ee42bbd05e4",
+    "branch": "codex/p1-fix-mono-dash"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-09T14:47:09.263Z",
+  "finishedAt": "2026-11-09T14:47:09.398Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/font.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "green",
+    "inputs": [
+      "apps/desktop/src/font.test.ts",
+      "apps/desktop/src/styles.css",
+      "apps/desktop/src/tokens.css"
+    ],
+    "expectedTests": [
+      "the Geist Mono @font-face that --font-mono selects declares font-feature-settings 'liga' 0"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64；仓库内 Node sidecar；无网络"
+  },
+  "inputs": {
+    "apps/desktop/src/font.test.ts": "f07aa97f2d5e01369b25b94bec577cab7b5ba431d6f848ad0ef74238af36a2ff",
+    "apps/desktop/src/styles.css": "d160a8efd35613374a3547f3ef0b1a3a5cb3604679524e355e33feaeb216d0c5",
+    "apps/desktop/src/tokens.css": "255e4cc204dd1a09f0e117a94901689cc503791846623306ca5ec948eb91438b"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/font.test.ts": "f07aa97f2d5e01369b25b94bec577cab7b5ba431d6f848ad0ef74238af36a2ff",
+    "apps/desktop/src/styles.css": "d160a8efd35613374a3547f3ef0b1a3a5cb3604679524e355e33feaeb216d0c5",
+    "apps/desktop/src/tokens.css": "255e4cc204dd1a09f0e117a94901689cc503791846623306ca5ec948eb91438b"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "PASS",
+  "tests": {
+    "the Geist Mono @font-face that --font-mono selects declares font-feature-settings 'liga' 0": "passed"
+  },
+  "artifacts": {
+    "plan.json": "eb6b976277889bbc73270f4a6695b32e94aeba7ff21b27a5b48203f32e7ae1f6",
+    "stdout.txt": "620753de0d788d6fc73fb32af3cb4c9b08b70658ea7bb7af5749e7f8f9c03c44",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-mono-dash/Durio-desktop/.scratch/checks/fix-mono-dash-20261109/green-2/receipt.json",
+    "sha256": "b2b0322a6bf2815ba5f82b6e439954b0e70a393f7a3b6dc97b4437f9cdb351a7"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-mono-dash/Durio-desktop/.scratch/checks/fix-mono-dash-20261109/mutant-liga1/receipt.json",
+    "sha256": "fc0b69b31aa364c160f25dd84d281d9e77ef8f999b53654a9878fefbdaffdf14"
+  },
+  "actualChanges": [
+    "apps/desktop/src/styles.css"
+  ],
+  "failureContains": [
+    "的 @font-face 未关闭 liga"
+  ],
+  "killedBy": [
+    "the bundled code font face switches off ligatures, so `--` keeps two cells on every monospace surface"
+  ]
+}

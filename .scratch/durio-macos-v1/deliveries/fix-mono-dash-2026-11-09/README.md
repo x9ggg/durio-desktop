@@ -32,3 +32,9 @@
 - `hook-commit-05eea61a.log`：提交 05eea61a 时 pre-commit 运行完整 `pnpm check`，在 heavy.lock 下 PASS，exit 0。Rust 1122 通过、0 失败、26 忽略；desktop 424/424；scripts 142/142。
 
 crapper 和 dryer 只分析 TS 函数，这次改动的产品代码只有 CSS，不适用；变异检查改为上面手工做的 `mutant-liga1`。
+
+## 评审后追加（2026-11-09）
+
+- 变异结论：用 `pnpm check:evidence compare` 对比 `green-2` 和 `mutant-liga1`，结果为 KILLED。配置在 `compare-liga1.json`，报告在 `compare-liga1-report.json`，killedBy 为原测试名，唯一的变更输入是 `apps/desktop/src/styles.css`。上面「变异被杀死」的判断以这份报告为依据。
+- 测试改名为 `the Geist Mono @font-face that --font-mono selects declares font-feature-settings 'liga' 0`，只描述它实际核对的内容。元素级的 `'liga' 1` 不在核对范围内。`green-4` 用新名字运行，PASS。
+- 改正 styles.css 的注释：Monaco 默认 `fontLigatures:false`，本来就没受影响，不是这次修复带来的变化。
