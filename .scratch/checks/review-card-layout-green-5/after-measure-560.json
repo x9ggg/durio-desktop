@@ -1,0 +1,239 @@
+{
+  "rows": [
+    {
+      "buttonGaps": [
+        8,
+        8
+      ],
+      "buttonTops": 1,
+      "buttonsRightGap": 0,
+      "buttonLabels": [
+        [
+          "查看 Diff",
+          1
+        ],
+        [
+          "接受此文件",
+          1
+        ],
+        [
+          "拒绝此文件（恢复）",
+          1
+        ]
+      ],
+      "path": "bye.txt",
+      "status": "待审阅",
+      "statusWidth": 36,
+      "statusLines": 1,
+      "lineHeight": 16,
+      "cardHeight": 118,
+      "cardWidth": 430
+    },
+    {
+      "buttonGaps": [
+        8,
+        8
+      ],
+      "buttonTops": 1,
+      "buttonsRightGap": 0,
+      "buttonLabels": [
+        [
+          "查看 Diff",
+          1
+        ],
+        [
+          "接受此文件",
+          1
+        ],
+        [
+          "拒绝此文件（恢复）",
+          1
+        ]
+      ],
+      "path": "config.txt",
+      "status": "待审阅 · 请重新确认当前磁盘版本",
+      "statusWidth": 179,
+      "statusLines": 1,
+      "lineHeight": 16,
+      "cardHeight": 142,
+      "cardWidth": 430
+    },
+    {
+      "buttonGaps": [
+        8,
+        8
+      ],
+      "buttonTops": 1,
+      "buttonsRightGap": 0,
+      "buttonLabels": [
+        [
+          "查看 Diff",
+          1
+        ],
+        [
+          "接受此文件",
+          1
+        ],
+        [
+          "拒绝此文件（恢复）",
+          1
+        ]
+      ],
+      "path": "hello.txt",
+      "status": "待审阅 · 请重新确认当前磁盘版本",
+      "statusWidth": 179,
+      "statusLines": 1,
+      "lineHeight": 16,
+      "cardHeight": 118,
+      "cardWidth": 430
+    },
+    {
+      "buttonGaps": [
+        8,
+        8
+      ],
+      "buttonTops": 1,
+      "buttonsRightGap": 0,
+      "buttonLabels": [
+        [
+          "查看 Diff",
+          1
+        ],
+        [
+          "接受此文件",
+          1
+        ],
+        [
+          "拒绝此文件（恢复）",
+          1
+        ]
+      ],
+      "path": "mixed.txt",
+      "status": "待审阅 · 请重新确认当前磁盘版本",
+      "statusWidth": 179,
+      "statusLines": 1,
+      "lineHeight": 16,
+      "cardHeight": 142,
+      "cardWidth": 430
+    },
+    {
+      "buttonGaps": [
+        8,
+        8
+      ],
+      "buttonTops": 1,
+      "buttonsRightGap": 0,
+      "buttonLabels": [
+        [
+          "查看 Diff",
+          1
+        ],
+        [
+          "接受此文件",
+          1
+        ],
+        [
+          "拒绝此文件（恢复）",
+          1
+        ]
+      ],
+      "path": "src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx",
+      "status": "待审阅 · 请重新确认当前磁盘版本",
+      "statusWidth": 179,
+      "statusLines": 1,
+      "lineHeight": 16,
+      "cardHeight": 198,
+      "cardWidth": 430
+    },
+    {
+      "buttonGaps": [
+        8,
+        8
+      ],
+      "buttonTops": 1,
+      "buttonsRightGap": 0,
+      "buttonLabels": [
+        [
+          "查看 Diff",
+          1
+        ],
+        [
+          "接受此文件",
+          1
+        ],
+        [
+          "拒绝此文件（恢复）",
+          1
+        ]
+      ],
+      "path": "gone.txt",
+      "status": "待审阅",
+      "statusWidth": 36,
+      "statusLines": 1,
+      "lineHeight": 16,
+      "cardHeight": 142,
+      "cardWidth": 430
+    },
+    {
+      "buttonGaps": [
+        8,
+        8
+      ],
+      "buttonTops": 1,
+      "buttonsRightGap": 0,
+      "buttonLabels": [
+        [
+          "查看 Diff",
+          1
+        ],
+        [
+          "接受此文件",
+          1
+        ],
+        [
+          "拒绝此文件（恢复）",
+          1
+        ]
+      ],
+      "path": "ok.txt",
+      "status": "已接受 · 49be9fa9eec6",
+      "statusWidth": 132,
+      "statusLines": 1,
+      "lineHeight": 16,
+      "cardHeight": 142,
+      "cardWidth": 430
+    }
+  ],
+  "headers": [
+    {
+      "buttonLabels": [
+        [
+          "整批接受",
+          1
+        ],
+        [
+          "整批拒绝（恢复）",
+          1
+        ]
+      ],
+      "status": "7 项改动 · 6 项待审阅",
+      "statusWidth": 117,
+      "statusLines": 1
+    },
+    {
+      "buttonLabels": [
+        [
+          "整批接受",
+          1
+        ],
+        [
+          "整批拒绝（恢复）",
+          1
+        ]
+      ],
+      "status": "写入者仍持有写入归属：命令结束、写入者收束后才能审阅",
+      "statusWidth": 310,
+      "statusLines": 1
+    }
+  ]
+}

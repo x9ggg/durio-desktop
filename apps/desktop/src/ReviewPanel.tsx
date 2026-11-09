@@ -156,21 +156,23 @@ function BatchCardView(props: {
   const rejectAll = restoreAll(props.batch);
   return (
     <div className="rounded-md bg-subtle p-3 text-xs">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className={`size-2 rounded-full ${DOT[card.status.tone]}`} />
         <p className="font-medium text-primary">{card.title}</p>
-        <p className="flex-1 text-body">{card.status.label}</p>
-        <button
-          type="button"
-          disabled={!card.acceptAll}
-          onClick={() => props.accept(card.acceptAll!)}
-          className={BUTTON}
-        >
-          整批接受
-        </button>
-        <button type="button" disabled={!rejectAll} onClick={() => props.restore(rejectAll!)} className={BUTTON}>
-          整批拒绝（恢复）
-        </button>
+        <p className="text-body">{card.status.label}</p>
+        <span className="ml-auto flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={!card.acceptAll}
+            onClick={() => props.accept(card.acceptAll!)}
+            className={BUTTON}
+          >
+            整批接受
+          </button>
+          <button type="button" disabled={!rejectAll} onClick={() => props.restore(rejectAll!)} className={BUTTON}>
+            整批拒绝（恢复）
+          </button>
+        </span>
       </div>
       <Facts facts={[...card.facts, ...restoreHistory(props.batch)]} />
       <ul className="mt-2 flex flex-col gap-2">
@@ -210,7 +212,7 @@ function FileRowView(props: {
           </span>
         ))}
         <span className={REVIEW_COLOR[row.review.tone]}>{row.review.label}</span>
-        <span className="ml-auto flex gap-2">
+        <span className="ml-auto flex flex-wrap gap-2">
           <button type="button" onClick={props.open} className={BUTTON}>
             查看 Diff
           </button>
