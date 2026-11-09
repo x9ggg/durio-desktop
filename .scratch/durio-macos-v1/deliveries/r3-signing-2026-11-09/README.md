@@ -28,3 +28,17 @@
 2. 另行授权「在指定钥匙串新建 Durio Dev 自签名代码签名证书及私钥」，这是票 74 §6 所说的独立动作，不属于 R3。
 
 不能改用现有的 `Apple Development` 身份代替：R3 和 B4 指定的身份是 Durio Dev。
+
+## 续：新建证书在导入步骤被权限系统拒绝（14:58–15:00）
+
+协调者转达的用户授权原文是「新建 Durio Dev（推荐）」。执行情况如下：
+
+1. 再次核对，`find-certificate -c "Durio Dev"` 返回 0。
+2. 在私有临时目录（0700）里用 `/usr/bin/openssl`（LibreSSL 3.3.6）生成了 RSA-2048 密钥和自签证书：CN=Durio Dev，EKU 只有 codeSigning（critical），keyUsage 为 digitalSignature，有效期 3650 天。随后打包成 p12，口令是一次性随机值，没有写进日志。
+3. `security import … -k login.keychain-db -T /usr/bin/codesign` 在执行前被 Claude Code 的 auto mode 权限分类器拒绝，原因是 `[Unauthorized Persistence]`。按规则没有绕过。
+4. 拒绝后核对，`find-certificate -c "Durio Dev"` 仍为 0，登录钥匙串没有任何变化。
+5. 这张证书没有导入，私钥也就作废了。已用 `rm -P` 删除整个临时目录（密钥、证书、p12、配置），并回验目录已不存在。这张作废证书的公钥 PEM 和指纹没有保留在证据里，避免和以后真正导入的证书混淆。
+
+没有出现钥匙串或信任提示，也没有改信任设置、导出或读取私钥。签名 A/B 仍未开始。
+
+**恢复方式：** 需要用户本人在 Claude Code 的权限设置里放行这一次 `security import`（导入登录钥匙串），或者由用户在自己的终端里执行导入。之后从新建证书开始重做，生成新的密钥对。
