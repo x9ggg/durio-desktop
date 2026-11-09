@@ -1,0 +1,136 @@
+# repair74 codex layout probe, 2026-11-09 15:12:11 +0800
+## source sidecar sha256 (Codex 0.166.0-darwin-arm64, from k1 worktree)
+39acf979729dd290f9a24ee38b2914e036c91b65952872e28ae2a6b88a7db7c1  vendor/aarch64-apple-darwin/bin/codex
+fd37051bfdce0b65cf22a7077e265720a7bd6709d5e400dcbc26197f3041400a  vendor/aarch64-apple-darwin/bin/codex-code-mode-host
+db94328a1765b7d5fd4ee6a94442ebf24a78d1fce246fe3219b578561ab3dfc1  vendor/aarch64-apple-darwin/codex-path/rg
+384d5773b5570ae3afddc33bfeeb12fd704d1b7220b18bd737edcd7a833b4110  vendor/aarch64-apple-darwin/codex-package.json
+f225d91554ea50b3d209a08e34bc7f3be5cabd7aac8daad2d936f08b9356aafa  package.json
+d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc  LICENSE
+9d71575ecfd9a843fc1677b0efb08053c6ba9fd686a0de1a6f5382fd3c220915  NOTICE
+0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f  RIPGREP-LICENSE-MIT
+
+## repo references to Codex launch (git grep -il codex, excluding .scratch/docs)
+GLOSSARY.md
+scripts/tier-a/runtime-lock.json
+scripts/tier-a/runtimeAssets.test.ts
+scripts/tier-a/stage.test.ts
+scripts/tier-a/stage.ts
+
+## codex binary strings mentioning package manifest
+codex-package.jsoncodex-code-mode-hostcodex-resourcescodex-path
+struct CodexPackageManifest
+this CLI has no complete local package; install a packaged Codex CLI or use the standalone installercodex-package
+
+## runtime probe: codex sandbox -- sh -c 'echo PATH; command -v rg'  (CODEX_HOME/HOME = scratch, env -i)
+### variant=full
+bin
+codex-package.json
+codex-path
+$ env -i PATH=/usr/bin:/bin CODEX_HOME=<codex-probe>/home HOME=<codex-probe>/home timeout 20 <codex-probe>/full/bin/codex sandbox -- /bin/sh -c echo PATH=$PATH; command -v rg
+PATH=<codex-probe>/home/tmp/arg0-macos/codex-arg0ivEghI:<codex-probe>/full/codex-path:/usr/bin:/bin
+<codex-probe>/full/codex-path/rg
+[exit 0]
+### variant=nopkg
+bin
+codex-path
+$ env -i PATH=/usr/bin:/bin CODEX_HOME=<codex-probe>/home HOME=<codex-probe>/home timeout 20 <codex-probe>/nopkg/bin/codex sandbox -- /bin/sh -c echo PATH=$PATH; command -v rg
+PATH=<codex-probe>/home/tmp/arg0-macos/codex-arg0z1ANgC:/usr/bin:/bin
+[exit 1]
+### variant=sym
+bin
+codex-package.json
+codex-path
+$ env -i PATH=/usr/bin:/bin CODEX_HOME=<codex-probe>/home HOME=<codex-probe>/home timeout 20 <codex-probe>/sym/bin/codex sandbox -- /bin/sh -c echo PATH=$PATH; command -v rg
+PATH=<codex-probe>/home/tmp/arg0-macos/codex-arg0SKNACN:<codex-probe>/sym/codex-path:/usr/bin:/bin
+<codex-probe>/sym/codex-path/rg
+[exit 0]
+### variant=nopkg + CODEX_MANAGED_PACKAGE_ROOT=dir holding only codex-package.json
+$ env -i PATH=/usr/bin:/bin CODEX_HOME=<codex-probe>/home HOME=<codex-probe>/home CODEX_MANAGED_PACKAGE_ROOT=<codex-probe>/res timeout 20 <codex-probe>/nopkg/bin/codex sandbox -- /bin/sh -c echo PATH=$PATH; command -v rg
+PATH=<codex-probe>/home/tmp/arg0-macos/codex-arg02qOYFx:/usr/bin:/bin
+[exit 1]
+
+## adhoc sign probe on toy .app copies (codesign --force -s - --timestamp=none), no launch
+### layout=base
+Contents/Helpers/codex/LICENSE
+Contents/Helpers/codex/NOTICE
+Contents/Helpers/codex/package.json
+Contents/Helpers/codex/RIPGREP-LICENSE-MIT
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-path/rg
+Contents/Info.plist
+$ codesign --force -s - --timestamp=none <sign-probe>/base/Toy.app
+<sign-probe>/base/Toy.app: replacing existing signature
+<sign-probe>/base/Toy.app: code object is not signed at all
+In subcomponent: <sign-probe>/base/Toy.app/Contents/Helpers/codex/package.json
+[exit 1]
+$ codesign --verify --deep --strict <sign-probe>/base/Toy.app
+<sign-probe>/base/Toy.app: code has no resources but signature indicates they must be present
+[exit 1]
+### layout=moved
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-path/rg
+Contents/Info.plist
+Contents/Resources/durio/codex/LICENSE
+Contents/Resources/durio/codex/NOTICE
+Contents/Resources/durio/codex/package.json
+Contents/Resources/durio/codex/RIPGREP-LICENSE-MIT
+Contents/Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json
+$ codesign --force -s - --timestamp=none <sign-probe>/moved/Toy.app
+<sign-probe>/moved/Toy.app: replacing existing signature
+[exit 0]
+$ codesign --verify --deep --strict <sign-probe>/moved/Toy.app
+[exit 0]
+### layout=sym
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json
+Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-path/rg
+Contents/Info.plist
+Contents/Resources/durio/codex/LICENSE
+Contents/Resources/durio/codex/NOTICE
+Contents/Resources/durio/codex/package.json
+Contents/Resources/durio/codex/RIPGREP-LICENSE-MIT
+Contents/Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json
+$ codesign --force -s - --timestamp=none <sign-probe>/sym/Toy.app
+<sign-probe>/sym/Toy.app: replacing existing signature
+[exit 0]
+$ codesign --verify --deep --strict <sign-probe>/sym/Toy.app
+[exit 0]
+### layout=res
+Contents/Info.plist
+Contents/Resources/durio/codex/LICENSE
+Contents/Resources/durio/codex/NOTICE
+Contents/Resources/durio/codex/package.json
+Contents/Resources/durio/codex/RIPGREP-LICENSE-MIT
+Contents/Resources/durio/codex/vendor/aarch64-apple-darwin/bin/codex
+Contents/Resources/durio/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host
+Contents/Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json
+Contents/Resources/durio/codex/vendor/aarch64-apple-darwin/codex-path/rg
+$ codesign --force -s - --timestamp=none <sign-probe>/res/Toy.app
+<sign-probe>/res/Toy.app: replacing existing signature
+[exit 0]
+$ codesign --verify --deep --strict <sign-probe>/res/Toy.app
+[exit 0]
+### moved: codex keeps OpenAI signature
+Identifier=codex
+TeamIdentifier=2DC432GLL2
+### moved: rg resolution inside signed copy
+$ env -i PATH=/usr/bin:/bin CODEX_HOME=<codex-probe>/home HOME=<codex-probe>/home timeout 20 <sign-probe>/moved/Toy.app/Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex sandbox -- /bin/sh -c command -v rg
+[exit 1]
+### sym: codex keeps OpenAI signature
+Identifier=codex
+TeamIdentifier=2DC432GLL2
+### sym: rg resolution inside signed copy
+$ env -i PATH=/usr/bin:/bin CODEX_HOME=<codex-probe>/home HOME=<codex-probe>/home timeout 20 <sign-probe>/sym/Toy.app/Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex sandbox -- /bin/sh -c command -v rg
+<sign-probe>/sym/Toy.app/Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-path/rg
+[exit 0]
+### res: codex keeps OpenAI signature
+Identifier=codex
+TeamIdentifier=2DC432GLL2
+### res: rg resolution inside signed copy
+$ env -i PATH=/usr/bin:/bin CODEX_HOME=<codex-probe>/home HOME=<codex-probe>/home timeout 20 <sign-probe>/res/Toy.app/Contents/Resources/durio/codex/vendor/aarch64-apple-darwin/bin/codex sandbox -- /bin/sh -c command -v rg
+<sign-probe>/res/Toy.app/Contents/Resources/durio/codex/vendor/aarch64-apple-darwin/codex-path/rg
+[exit 0]
