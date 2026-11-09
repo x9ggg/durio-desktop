@@ -1,5 +1,6 @@
 // 在 WebKit（Playwright WebKit，与 WKWebView 同一引擎）里渲染真实 ReviewPanel 与应用 CSS，
-// 按 App 的 max-w-3xl 容器、1100px 视口量每个文件卡的状态文字与卡片高度。
+// 按 App 的 max-w-3xl 容器，在 1100px（默认窗口）与 560／460／400px（tauri.conf 无 minWidth，可拖到）视口
+// 量每个文件卡与批次头的状态文字、卡片高度和按钮文字行数。
 // 依赖仓库外的 playwright-core（PLAYWRIGHT_CORE 指向其入口），所以不进 pnpm test，只作原生前的渲染证据。
 import { strict as assert } from 'node:assert';
 import fs from 'node:fs/promises';
@@ -13,6 +14,8 @@ const desktop = path.join(repo, 'apps/desktop');
 const out = process.env.LAYOUT_OUT ?? path.join(here, 'dist');
 
 let browser;
+const NARROW = [560, 460, 400];
+const measured = {};
 let rows;
 let headers;
 
@@ -42,7 +45,7 @@ before(async () => {
   });
   const { webkit } = await import(process.env.PLAYWRIGHT_CORE);
   browser = await webkit.launch({ executablePath: process.env.WEBKIT_EXECUTABLE });
-  const page = await browser.newPage({ viewport: { width: Number(process.env.LAYOUT_WIDTH ?? 1100), height: 760 } });
+  const page = await browser.newPage({ viewport: { width: 1100, height: 760 } });
   await page.route('http://layout.test/**', async (route) => {
     const url = new URL(route.request().url());
     const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
@@ -58,43 +61,60 @@ before(async () => {
   await page.goto('http://layout.test/');
   await page.waitForSelector('li');
   await page.evaluate(() => document.fonts.ready);
-  rows = await page.$$eval('li', (items) =>
-    items.map((li) => {
-      const line = li.querySelector('p');
-      const spans = [...line.children].filter((el) => el.tagName === 'SPAN' && !el.querySelector('button'));
-      const status = spans[spans.length - 1];
-      const lh = parseFloat(getComputedStyle(status).lineHeight);
-      const r = status.getBoundingClientRect();
-      const buttons = [...line.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
-      const content = line.getBoundingClientRect();
-      return {
-        buttonGaps: buttons.slice(1).map((b, i) => Math.round(b.left - buttons[i].right)),
-        buttonTops: [...new Set(buttons.map((b) => Math.round(b.top)))].length,
-        buttonsRightGap: Math.round(content.right - Math.max(...buttons.map((b) => b.right))),
-        path: spans[0].textContent,
-        status: status.textContent,
-        statusWidth: Math.round(r.width),
-        statusLines: Math.round(r.height / lh),
-        lineHeight: lh,
-        cardHeight: Math.round(li.getBoundingClientRect().height),
-        cardWidth: Math.round(li.getBoundingClientRect().width),
-      };
-    }),
-  );
-  headers = await page.$$eval('main div.rounded-md > div:first-child', (items) =>
-    items.map((div) => {
-      const status = div.children[2];
-      return {
-        status: status.textContent,
-        statusWidth: Math.round(status.getBoundingClientRect().width),
-        statusLines: Math.round(status.getBoundingClientRect().height / parseFloat(getComputedStyle(status).lineHeight)),
-      };
-    }),
-  );
-  console.log(JSON.stringify(headers, null, 2));
-  await page.screenshot({ path: path.join(out, 'review.png'), fullPage: true });
-  await fs.writeFile(path.join(out, 'measure.json'), JSON.stringify(rows, null, 2));
-  console.log(JSON.stringify(rows, null, 2));
+  for (const width of [1100, ...NARROW]) {
+    await page.setViewportSize({ width, height: 760 });
+    const rowsAt = await page.$$eval('li', (items) =>
+      items.map((li) => {
+        const line = li.querySelector('p');
+        const spans = [...line.children].filter((el) => el.tagName === 'SPAN' && !el.querySelector('button'));
+        const status = spans[spans.length - 1];
+        const lh = parseFloat(getComputedStyle(status).lineHeight);
+        const r = status.getBoundingClientRect();
+        const buttons = [...line.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+        const content = line.getBoundingClientRect();
+        const labelLines = (button) => {
+          const range = document.createRange();
+          range.selectNodeContents(button);
+          return [...new Set([...range.getClientRects()].map((r) => Math.round(r.top)))].length;
+        };
+        return {
+          buttonGaps: buttons.slice(1).map((b, i) => Math.round(b.left - buttons[i].right)),
+          buttonTops: [...new Set(buttons.map((b) => Math.round(b.top)))].length,
+          buttonsRightGap: Math.round(content.right - Math.max(...buttons.map((b) => b.right))),
+          buttonLabels: [...line.querySelectorAll('button')].map((b) => [b.textContent, labelLines(b)]),
+          path: spans[0].textContent,
+          status: status.textContent,
+          statusWidth: Math.round(r.width),
+          statusLines: Math.round(r.height / lh),
+          lineHeight: lh,
+          cardHeight: Math.round(li.getBoundingClientRect().height),
+          cardWidth: Math.round(li.getBoundingClientRect().width),
+        };
+      }),
+    );
+    const headersAt = await page.$$eval('main div.rounded-md > div:first-child', (items) =>
+      items.map((div) => {
+        const status = div.children[2];
+        const labelLines = (button) => {
+          const range = document.createRange();
+          range.selectNodeContents(button);
+          return [...new Set([...range.getClientRects()].map((r) => Math.round(r.top)))].length;
+        };
+        return {
+          buttonLabels: [...div.querySelectorAll('button')].map((b) => [b.textContent, labelLines(b)]),
+          status: status.textContent,
+          statusWidth: Math.round(status.getBoundingClientRect().width),
+          statusLines: Math.round(status.getBoundingClientRect().height / parseFloat(getComputedStyle(status).lineHeight)),
+        };
+      }),
+    );
+    measured[width] = { rows: rowsAt, headers: headersAt };
+    const suffix = width === 1100 ? '' : `-${width}`;
+    await page.screenshot({ path: path.join(out, `review${suffix}.png`), fullPage: true });
+    await fs.writeFile(path.join(out, `measure${suffix}.json`), JSON.stringify(measured[width], null, 2));
+  }
+  console.log(JSON.stringify(measured));
+  ({ rows, headers } = measured[1100]);
 });
 
 after(() => browser?.close());
@@ -135,3 +155,24 @@ test('the three file actions stay together on one line at the card right edge', 
     assert.ok(row.buttonsRightGap <= 1, `${row.path}: actions end ${row.buttonsRightGap}px before the edge`);
   }
 });
+
+for (const width of NARROW) {
+  test(`at ${width}px no file status breaks into a column`, () => {
+    for (const row of measured[width].rows) {
+      assert.ok(row.statusLines <= 2, `${width}px ${row.path}: status took ${row.statusLines} lines at ${row.statusWidth}px`);
+    }
+  });
+
+  test(`at ${width}px the batch header status keeps a phrase column`, () => {
+    for (const h of measured[width].headers) {
+      assert.ok(h.statusLines <= 3, `${width}px header "${h.status}" took ${h.statusLines} lines at ${h.statusWidth}px`);
+    }
+  });
+
+  test(`at ${width}px every action button label stays on one line`, () => {
+    const cards = [...measured[width].rows, ...measured[width].headers];
+    for (const [label, lines] of cards.flatMap((c) => c.buttonLabels)) {
+      assert.equal(lines, 1, `${width}px button "${label}" broke over ${lines} lines`);
+    }
+  });
+}
