@@ -164,3 +164,10 @@ fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5
 - 用户回复「接受并关闭 47／76」。47、76 改为 closed／completed 并追加 Closeout record；76 七项验收勾选；p1.md 追加接受一句；README、map、SYNC 同步。
 - 接受时保留三条限制（无单次端到端整跑；系统「打开文件夹」面板完整选择未在 Tier A 单独记录；S14 绑定 9c8d8c95 轮）。
 - P1 的 47–76 全部本地关闭。剩余：跟进票 77–83（open，启动时间由用户决定）；GitHub 同步待恢复与授权。未推送、未合 main、未写 GitHub。
+
+## 2026-11-10：离线备份、历史瘦身、main 合入
+
+- 备份：`git bundle --all`（853 MB，verify complete，SHA-256 `dca6c549…`）与 13 个 worktree 的未提交内容，存 iCloud `project/durio-desktop/`。
+- 瘦身：独立裸克隆按对象 ID 去掉 9 个 >50 MB 对象；847→847 提交，434 个 SHA 改变，产品树逐提交相同。[记录](history-slim-20261110/README.md)
+- main：`e7c47be5` 快进到 `f118f47c`（主 checkout 的未跟踪目录全部为被忽略的构建产物，零冲突）。`codex/p1-remaining` 仍为 `bee5d1d6`，未移动。之后新工作从 main 开分支。
+- 未推送、未写 GitHub；`gh` 令牌仍无效。

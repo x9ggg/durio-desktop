@@ -1083,3 +1083,7 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 ## 用户接受 P1 阶段判定，票 47／76 本地关闭（2026-11-10）
 
 用户回复「接受并关闭 47／76」。47、76 的 State 改为 closed、Resolution completed，各追加 Closeout record；76 的七项验收逐项映射证据并勾选，47 正文与 18 行映射未改。`docs/acceptance/stages/p1.md` 追加用户接受一句，README、map、CURRENT 同步。两票 `Sync:` 为 pending。恢复 GitHub 后：为 47、76 发布 Closeout record 并以 completed 关闭、回读；77–83 另行创建。本地关闭不代表远端关闭，也不代表完整 V1 验收。未推送、未合 main、未写 GitHub。
+
+## main 历史瘦身并合入 P1 成果（2026-11-10）
+
+用户授权后，在独立克隆中从历史去掉 9 个超过 50 MB 的对象（含一个超过 GitHub 100 MB 上限的 200 MB 文件），`main` 从 `e7c47be5` 快进到瘦身后的 `f118f47c`。847 个提交一一对应，434 个 SHA 改变，产品代码逐提交相同；原分支 `codex/p1-remaining` 仍为 `bee5d1d6`，离线备份保存原始历史。恢复 GitHub 后推送的是 `main`；记录中的旧 SHA 按[提交映射](deliveries/p1-coordinator/history-slim-20261110/README.md)换算。未推送、未写 GitHub。
