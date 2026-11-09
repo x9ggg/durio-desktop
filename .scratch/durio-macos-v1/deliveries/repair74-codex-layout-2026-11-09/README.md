@@ -94,3 +94,5 @@
 
 - Spec a-2：裁定还没有回写到票 21／32，由协调者处理。
 - 可选 smell 中的 S4、S8 已随 S1 一起消失，S5 被顺带修掉；S7 只消除了 `files.ts` 那一处，测试里的 `startsWith('..')` 还在；S6、S9、S10 未处理。
+
+提交 `d347ecbae` 的普通 hook 通过：`pnpm check` exit 0；cargo 1122 通过、26 个 ignored、0 失败；desktop 421、gateway 48、scripts 142 通过。原始日志在 `.scratch/checks/repair74-codex-layout/20-commit-hook/`。
