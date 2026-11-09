@@ -1,12 +1,15 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
+/* 等宽字面量逐字符显示：关掉 Geist Mono 的 liga，否则 `--` 成一格连字、` --` 看似粘到前一字符。
+   在字体上关，所有用 --font-mono 的输入、Run 卡片、xterm、Monaco 一并生效。 */
 @font-face {
   font-family: 'Geist Mono';
   src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
+  font-feature-settings: 'liga' 0;
 }
 
 @theme inline {
