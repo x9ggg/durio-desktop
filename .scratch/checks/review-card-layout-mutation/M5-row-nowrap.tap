@@ -1,0 +1,194 @@
+TAP version 13
+# [
+#   {
+#     "status": "7 项改动 · 6 项待审阅",
+#     "statusWidth": 321,
+#     "statusLines": 1
+#   },
+#   {
+#     "status": "写入者仍持有写入归属：命令结束、写入者收束后才能审阅",
+#     "statusWidth": 320,
+#     "statusLines": 1
+#   }
+# ]
+# [
+#   {
+#     "buttonTops": 1,
+#     "buttonsRightGap": 0,
+#     "path": "bye.txt",
+#     "status": "待审阅",
+#     "statusWidth": 36,
+#     "statusLines": 1,
+#     "lineHeight": 16,
+#     "cardHeight": 94,
+#     "cardWidth": 638
+#   },
+#   {
+#     "buttonTops": 1,
+#     "buttonsRightGap": 0,
+#     "path": "config.txt",
+#     "status": "待审阅 · 请重新确认当前磁盘版本",
+#     "statusWidth": 139,
+#     "statusLines": 2,
+#     "lineHeight": 16,
+#     "cardHeight": 110,
+#     "cardWidth": 638
+#   },
+#   {
+#     "buttonTops": 1,
+#     "buttonsRightGap": 0,
+#     "path": "hello.txt",
+#     "status": "待审阅 · 请重新确认当前磁盘版本",
+#     "statusWidth": 171,
+#     "statusLines": 2,
+#     "lineHeight": 16,
+#     "cardHeight": 110,
+#     "cardWidth": 638
+#   },
+#   {
+#     "buttonTops": 1,
+#     "buttonsRightGap": 0,
+#     "path": "mixed.txt",
+#     "status": "待审阅 · 请重新确认当前磁盘版本",
+#     "statusWidth": 117,
+#     "statusLines": 2,
+#     "lineHeight": 16,
+#     "cardHeight": 126,
+#     "cardWidth": 638
+#   },
+#   {
+#     "buttonTops": 1,
+#     "buttonsRightGap": 0,
+#     "path": "src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx",
+#     "status": "待审阅 · 请重新确认当前磁盘版本",
+#     "statusWidth": 12,
+#     "statusLines": 15,
+#     "lineHeight": 16,
+#     "cardHeight": 1236,
+#     "cardWidth": 638
+#   },
+#   {
+#     "buttonTops": 1,
+#     "buttonsRightGap": 0,
+#     "path": "gone.txt",
+#     "status": "待审阅",
+#     "statusWidth": 24,
+#     "statusLines": 3,
+#     "lineHeight": 16,
+#     "cardHeight": 126,
+#     "cardWidth": 638
+#   },
+#   {
+#     "buttonTops": 1,
+#     "buttonsRightGap": 0,
+#     "path": "ok.txt",
+#     "status": "已接受 · 49be9fa9eec6",
+#     "statusWidth": 114,
+#     "statusLines": 2,
+#     "lineHeight": 16,
+#     "cardHeight": 110,
+#     "cardWidth": 638
+#   }
+# ]
+# Subtest: config.txt status text is at most two lines in the real card width
+ok 1 - config.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 16796.149333
+  type: 'test'
+  ...
+# Subtest: hello.txt status text is at most two lines in the real card width
+ok 2 - hello.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.439875
+  type: 'test'
+  ...
+# Subtest: mixed.txt status text is at most two lines in the real card width
+ok 3 - mixed.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.086875
+  type: 'test'
+  ...
+# Subtest: gone.txt status text is at most two lines in the real card width
+not ok 4 - gone.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.504417
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:104:3'
+  failureType: 'testCodeFailure'
+  error: 'gone.txt: "待审阅" took 3 lines at 24px'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:107:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: ok.txt status text is at most two lines in the real card width
+ok 5 - ok.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.06825
+  type: 'test'
+  ...
+# Subtest: the two-label superseded status keeps a phrase-wide column, not one character per line
+not ok 6 - the two-label superseded status keeps a phrase-wide column, not one character per line
+  ---
+  duration_ms: 0.122583
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:111:1'
+  failureType: 'testCodeFailure'
+  error: 'status column is 139px wide'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:114:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: every file card stays within seven text lines of height
+not ok 7 - every file card stays within seven text lines of height
+  ---
+  duration_ms: 0.081917
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:118:1'
+  failureType: 'testCodeFailure'
+  error: 'src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx: card 1236px'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:120:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the longest batch header status wraps as a phrase column of at most three lines
+ok 8 - the longest batch header status wraps as a phrase column of at most three lines
+  ---
+  duration_ms: 0.076791
+  type: 'test'
+  ...
+# Subtest: the three file actions stay together on one line at the card right edge
+ok 9 - the three file actions stay together on one line at the card right edge
+  ---
+  duration_ms: 0.155208
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 6
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16973.030333

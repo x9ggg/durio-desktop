@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/review-card-layout-mutants/baseline/receipt.json",
+  "mutant": ".scratch/checks/review-card-layout-mutants/M4-file-group-not-flex/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/ReviewPanel.tsx"
+  ],
+  "failureContains": [
+    "action gaps"
+  ]
+}

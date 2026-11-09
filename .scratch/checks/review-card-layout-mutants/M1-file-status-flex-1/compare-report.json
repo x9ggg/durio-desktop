@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-mutants/baseline/receipt.json",
+    "sha256": "28a7c9663bf818750cedcf06bd71c7c20b04179c11408eb3fed27ee90fe6f9c5"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-mutants/M1-file-status-flex-1/receipt.json",
+    "sha256": "eafce7476bb6433544063ddaf285cd8a603da3e59554843e7a81ac4e586f764c"
+  },
+  "actualChanges": [
+    "apps/desktop/src/ReviewPanel.tsx"
+  ],
+  "failureContains": [
+    "config.txt",
+    "took"
+  ],
+  "killedBy": [
+    "config.txt status text is at most two lines in the real card width",
+    "at 460px no file status breaks into a column"
+  ]
+}

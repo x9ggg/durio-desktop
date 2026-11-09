@@ -1,0 +1,8 @@
+M1-status-flex-1 KILLED failing=3
+M2-status-flex-auto SURVIVED failing=0
+M3-drop-ml-auto KILLED failing=1
+M4-group-not-flex SURVIVED failing=0
+M5-row-nowrap KILLED failing=3
+M6-group-shrinks-0 SURVIVED failing=0
+# 第二轮（动作测试加按钮间距断言后）
+M4-group-not-flex-r2 KILLED failing=1

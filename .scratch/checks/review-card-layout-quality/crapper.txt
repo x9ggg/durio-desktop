@@ -1,0 +1,14 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+DiffView                       ReviewPanel                            2   N/A       N/A
+ReviewPanel                    ReviewPanel                            2   N/A       N/A
+useReviews                     ReviewPanel                            2   N/A       N/A
+BatchCardView                  ReviewPanel                            1   N/A       N/A
+FileRowView                    ReviewPanel                            1   N/A       N/A
+InlineDiffView                 ReviewPanel                            1   N/A       N/A
+RestoreNoticeView              ReviewPanel                            1   N/A       N/A
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.metrics/crap.edn

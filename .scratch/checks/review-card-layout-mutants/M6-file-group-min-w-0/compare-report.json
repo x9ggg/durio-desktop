@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-mutants/baseline/receipt.json",
+    "sha256": "28a7c9663bf818750cedcf06bd71c7c20b04179c11408eb3fed27ee90fe6f9c5"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-mutants/M6-file-group-min-w-0/receipt.json",
+    "sha256": "ca967251dddb31df365a0ac01fa61f7174b8e48c0021ecbfb7286e75fd4381f5"
+  },
+  "actualChanges": [
+    "apps/desktop/src/ReviewPanel.tsx"
+  ],
+  "failureContains": [
+    "broke over"
+  ],
+  "killedBy": []
+}

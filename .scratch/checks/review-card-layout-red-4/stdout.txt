@@ -1,0 +1,179 @@
+TAP version 13
+# {"400":{"rows":[{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",2],["接受此文件",2],["拒绝此文件（恢复）",2]],"path":"bye.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":166,"cardWidth":270},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",2],["接受此文件",2],["拒绝此文件（恢复）",2]],"path":"config.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":230,"cardWidth":270},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",2],["接受此文件",2],["拒绝此文件（恢复）",2]],"path":"hello.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":190,"cardWidth":270},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",2],["接受此文件",2],["拒绝此文件（恢复）",2]],"path":"mixed.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":230,"cardWidth":270},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",2],["接受此文件",2],["拒绝此文件（恢复）",2]],"path":"src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":302,"cardWidth":270},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",2],["接受此文件",2],["拒绝此文件（恢复）",2]],"path":"gone.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":230,"cardWidth":270},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",2],["接受此文件",2],["拒绝此文件（恢复）",2]],"path":"ok.txt","status":"已接受 · 49be9fa9eec6","statusWidth":132,"statusLines":1,"lineHeight":16,"cardHeight":230,"cardWidth":270}],"headers":[{"buttonLabels":[["整批接受",2],["整批拒绝（恢复）",2]],"status":"7 项改动 · 6 项待审阅","statusWidth":12,"statusLines":10},{"buttonLabels":[["整批接受",2],["整批拒绝（恢复）",2]],"status":"写入者仍持有写入归属：命令结束、写入者收束后才能审阅","statusWidth":24,"statusLines":14}]},"460":{"rows":[{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"bye.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":330},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"config.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":330},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"hello.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":330},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"mixed.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":166,"cardWidth":330},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":222,"cardWidth":330},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"gone.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":166,"cardWidth":330},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"ok.txt","status":"已接受 · 49be9fa9eec6","statusWidth":132,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":330}],"headers":[{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"7 项改动 · 6 项待审阅","statusWidth":13,"statusLines":10},{"buttonLabels":[["整批接受",2],["整批拒绝（恢复）",2]],"status":"写入者仍持有写入归属：命令结束、写入者收束后才能审阅","statusWidth":24,"statusLines":14}]},"560":{"rows":[{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"bye.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":430},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"config.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":430},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"hello.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":430},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"mixed.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":430},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":198,"cardWidth":430},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"gone.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":430},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"ok.txt","status":"已接受 · 49be9fa9eec6","statusWidth":132,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":430}],"headers":[{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"7 项改动 · 6 项待审阅","statusWidth":113,"statusLines":2},{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"写入者仍持有写入归属：命令结束、写入者收束后才能审阅","statusWidth":112,"statusLines":3}]},"1100":{"rows":[{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"bye.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":94,"cardWidth":638},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"config.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":638},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"hello.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":638},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"mixed.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":638},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":638},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"gone.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":638},{"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"ok.txt","status":"已接受 · 49be9fa9eec6","statusWidth":132,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":638}],"headers":[{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"7 项改动 · 6 项待审阅","statusWidth":321,"statusLines":1},{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"写入者仍持有写入归属：命令结束、写入者收束后才能审阅","statusWidth":320,"statusLines":1}]}}
+# Subtest: config.txt status text is at most two lines in the real card width
+ok 1 - config.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 16584.279666
+  type: 'test'
+  ...
+# Subtest: hello.txt status text is at most two lines in the real card width
+ok 2 - hello.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.131417
+  type: 'test'
+  ...
+# Subtest: mixed.txt status text is at most two lines in the real card width
+ok 3 - mixed.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.046792
+  type: 'test'
+  ...
+# Subtest: gone.txt status text is at most two lines in the real card width
+ok 4 - gone.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.04275
+  type: 'test'
+  ...
+# Subtest: ok.txt status text is at most two lines in the real card width
+ok 5 - ok.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.046667
+  type: 'test'
+  ...
+# Subtest: the two-label superseded status keeps a phrase-wide column, not one character per line
+ok 6 - the two-label superseded status keeps a phrase-wide column, not one character per line
+  ---
+  duration_ms: 0.083709
+  type: 'test'
+  ...
+# Subtest: every file card stays within seven text lines of height
+ok 7 - every file card stays within seven text lines of height
+  ---
+  duration_ms: 0.058208
+  type: 'test'
+  ...
+# Subtest: the longest batch header status wraps as a phrase column of at most three lines
+ok 8 - the longest batch header status wraps as a phrase column of at most three lines
+  ---
+  duration_ms: 0.073
+  type: 'test'
+  ...
+# Subtest: the three file actions stay together on one line at the card right edge
+ok 9 - the three file actions stay together on one line at the card right edge
+  ---
+  duration_ms: 0.09625
+  type: 'test'
+  ...
+# Subtest: at 560px no file status breaks into a column
+ok 10 - at 560px no file status breaks into a column
+  ---
+  duration_ms: 0.079
+  type: 'test'
+  ...
+# Subtest: at 560px the batch header status keeps a phrase column
+ok 11 - at 560px the batch header status keeps a phrase column
+  ---
+  duration_ms: 0.048875
+  type: 'test'
+  ...
+# Subtest: at 560px every action button label stays on one line
+ok 12 - at 560px every action button label stays on one line
+  ---
+  duration_ms: 0.072917
+  type: 'test'
+  ...
+# Subtest: at 460px no file status breaks into a column
+ok 13 - at 460px no file status breaks into a column
+  ---
+  duration_ms: 0.029417
+  type: 'test'
+  ...
+# Subtest: at 460px the batch header status keeps a phrase column
+not ok 14 - at 460px the batch header status keeps a phrase column
+  ---
+  duration_ms: 0.315041
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:166:3'
+  failureType: 'testCodeFailure'
+  error: '460px header "7 项改动 · 6 项待审阅" took 10 lines at 13px'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:168:14)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: at 460px every action button label stays on one line
+not ok 15 - at 460px every action button label stays on one line
+  ---
+  duration_ms: 0.377291
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:172:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    460px button "整批接受" broke over 2 lines
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:175:14)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: at 400px no file status breaks into a column
+ok 16 - at 400px no file status breaks into a column
+  ---
+  duration_ms: 0.031042
+  type: 'test'
+  ...
+# Subtest: at 400px the batch header status keeps a phrase column
+not ok 17 - at 400px the batch header status keeps a phrase column
+  ---
+  duration_ms: 0.043375
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:166:3'
+  failureType: 'testCodeFailure'
+  error: '400px header "7 项改动 · 6 项待审阅" took 10 lines at 12px'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:168:14)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: at 400px every action button label stays on one line
+not ok 18 - at 400px every action button label stays on one line
+  ---
+  duration_ms: 0.064916
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:172:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    400px button "查看 Diff" broke over 2 lines
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-review-card-layout/Durio-desktop/.scratch/checks/review-card-layout-harness/layout.test.mjs:175:14)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 14
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16762.794208

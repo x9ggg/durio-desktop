@@ -1,0 +1,11 @@
+--- /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/fixed2.tsx	2026-11-10 01:29:03
++++ apps/desktop/src/ReviewPanel.tsx	2026-11-10 01:31:58
+@@ -160,7 +160,7 @@
+         <span className={`size-2 rounded-full ${DOT[card.status.tone]}`} />
+         <p className="font-medium text-primary">{card.title}</p>
+         <p className="text-body">{card.status.label}</p>
+-        <span className="ml-auto flex flex-wrap gap-2">
++        <span className="ml-auto flex gap-2">
+           <button
+             type="button"
+             disabled={!card.acceptAll}

@@ -1,0 +1,4 @@
+212c212
+<         <span className={REVIEW_COLOR[row.review.tone]}>{row.review.label}</span>
+---
+>         <span className={`flex-auto ${REVIEW_COLOR[row.review.tone]}`}>{row.review.label}</span>
