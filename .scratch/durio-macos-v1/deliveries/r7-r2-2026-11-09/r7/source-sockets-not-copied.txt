@@ -1,0 +1,2 @@
+srwxr-xr-x@ 1 nineofour  staff  0 Nov  6 06:06:53 2026 ./run/supervisor.sock
+srwxr-xr-x@ 1 nineofour  staff  0 Nov  6 06:06:53 2026 ./run/gateway.sock

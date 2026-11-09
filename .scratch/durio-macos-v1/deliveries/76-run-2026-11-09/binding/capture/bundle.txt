@@ -1,0 +1,5 @@
+bundle: /Users/nineofour/Durio-artifacts/2026-11-09/k2ad/a/durio.app
+identifier: app.durio.desktop.dev
+version: 0.1.0
+executable_sha256: ea1d5470a7e03db4185ffb9b299bd6094cdd664ff863a769c92e86e7764a395d
+manifest_sha256: 997eb976b5c83bbe438c960cc1fceec85d30f1e139c7813910e0d8d657f86e30

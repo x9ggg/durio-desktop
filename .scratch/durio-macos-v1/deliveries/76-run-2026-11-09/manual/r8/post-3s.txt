@@ -1,0 +1,2 @@
+52181     1 Mon Nov  9 18:26:28 2026     /Users/nineofour/Durio-artifacts/2026-11-09/k2ad/a/durio.app/Contents/MacOS/durio-desktop
+53469 52181 Mon Nov  9 18:29:31 2026     /Users/nineofour/Durio-artifacts/2026-11-09/k2ad/a/durio.app/Contents/Helpers/node /Users/nineofour/Durio-art

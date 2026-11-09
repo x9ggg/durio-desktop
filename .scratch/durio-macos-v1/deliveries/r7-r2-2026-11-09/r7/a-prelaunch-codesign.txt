@@ -1,0 +1,6 @@
+2026-11-09T09:41:16Z
+verify=0
+Identifier=app.durio.desktop.dev
+CDHash=bec636f2375a8b3fa6b0d369831b0a233a799ffa
+Authority=Apple Development: tzp960806@outlook.com (5KXW2QU399)
+TeamIdentifier=4WSZ5T33CY

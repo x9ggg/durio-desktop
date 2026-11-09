@@ -1,0 +1,11 @@
+total 1088
+drwxr-xr-x@  10 nineofour  staff     320 Nov  9 17:45 .
+drwx------+ 119 nineofour  staff    3808 Nov  9 17:45 ..
+-rw-r--r--@   1 nineofour  staff    4096 Nov  9 17:45 core.db
+-rw-r--r--@   1 nineofour  staff   32768 Nov  9 17:45 core.db-shm
+-rw-r--r--@   1 nineofour  staff  515032 Nov  9 17:45 core.db-wal
+-rw-r--r--@   1 nineofour  staff       0 Nov  9 17:45 durio.lock
+-rw-r--r--@   1 nineofour  staff       5 Nov  9 17:45 exit.marker
+drwx------@   5 nineofour  staff     160 Nov  9 17:45 logs
+drwxr-xr-x@   3 nineofour  staff      96 Nov  9 17:45 providers
+drwx------@   5 nineofour  staff     160 Nov  9 17:45 run
