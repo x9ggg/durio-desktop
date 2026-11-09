@@ -1,0 +1,23 @@
+{
+  "hookCommit": "ccd84d80c835ad338d51fd47684688c57b7ada52",
+  "hookTree": "4db7fa4a659701a27898e4768f100097fc64efdb",
+  "command": "pnpm check (product branch of .githooks/pre-commit) under lockf heavy.lock; CARGO_TARGET_DIR=<worktree>/target CARGO_BUILD_JOBS=2 RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0",
+  "exit": 0,
+  "stdoutSha256": "e112d7047d7d243a8f00bf0d41c5f14d3b9b1e6854f37da5715b8846d7519742",
+  "stderrSha256": "63bdd26a555a100d72ead30f3258b53b4e0e2b2b33c19ca88731aae500c17dc9",
+  "desktopTestBinary": {
+    "original": "/Users/nineofour/.codex/worktrees/durio-p1-r3-signing/Durio-desktop/target/debug/deps/durio_desktop-b959a74dbc7cfee6",
+    "preserved": "/private/tmp/r3hook/desktop-test.bin",
+    "sha256": "804b69d19911ad077d0a3bec3cb1e16656426fd3b641dd88602fe84ba5f971fe",
+    "originalSha256": "804b69d19911ad077d0a3bec3cb1e16656426fd3b641dd88602fe84ba5f971fe",
+    "evidence": "stderr 'Running unittests src/main.rs (target/debug/deps/durio_desktop-b959a74dbc7cfee6)'; 990 passed 22 ignored"
+  },
+  "supervisor": {
+    "original": "/Users/nineofour/.codex/worktrees/durio-p1-r3-signing/Durio-desktop/target/debug/durio-supervisor",
+    "preserved": "/private/tmp/r3hook/durio-supervisor",
+    "sha256": "c4662d5a39fac6a4eee0a93cf1b8ac9bfb9b940ce7fe5e4a3307378f89be636c",
+    "originalSha256": "c4662d5a39fac6a4eee0a93cf1b8ac9bfb9b940ce7fe5e4a3307378f89be636c",
+    "evidence": "mtime 16:17:33+08 within hook window 16:13-16:20; stderr 'Compiling durio-supervisor'"
+  },
+  "preservedWith": "cp -c (APFS clonefile)"
+}

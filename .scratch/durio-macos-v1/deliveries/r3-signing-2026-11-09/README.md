@@ -109,3 +109,77 @@ In subcomponent: …/Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-pa
 2. 把整个 Codex 树移到 `Contents/Resources`。
 
 无论选哪个，都要按 TDD 修改 `stage.ts` 和对应测试，再走 hook 并重新冻结 A，然后才能继续 R3。
+
+## 续 3：新候选 ccd84d80 上重做 R3，完成（16:13–17:05）
+
+Codex 布局修复已经整合，INT 和本树都在 `ccd84d80c835ad338d51fd47684688c57b7ada52`（tree `4db7fa4a…`，clean）。现在 Codex 的 Mach-O 留在 `Helpers`，非代码文件移到 `Resources/durio/codex`，`Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json` 是一个指向 Resources 的相对符号链接。
+
+上一节在 dnf1109 上半签的 `signed/a/durio.app` 已作废，不要使用。
+
+### 普通 hook 与 A 的冻结
+
+- **hook**：在本树独立 `./target` 里经 `lockf heavy.lock` 跑 `pnpm check`，带 `CARGO_INCREMENTAL=0`，exit 0；Desktop 单测 990 passed／22 ignored。证据在 [../../../checks/r3-signing/01-ordinary-hook/](../../../checks/r3-signing/01-ordinary-hook/)，`hook-binding.json` 的 SHA 为 `02f4f764…6b94`。
+- **保留的二进制**：supervisor `c4662d5a…636c`，Desktop 单测二进制 `804b69d1…71fe`。都用 APFS 克隆保存在 `/private/tmp/r3hook/` 和 `native-artifacts/r3-ccd84d80/hook/`。
+- **构建 A**：参数文件 [params-a.json](params-a.json)，依次跑 `guard.py bind`、`prepare.py`、`preflight build`，然后经锁跑 `pipeline.py` 的 frontend、gateway、stage、bundle-a（`--no-sign --no-binary-patching`）。证据在 [build-a/](build-a/)。
+- **冻结 A**：`native-artifacts/r3-ccd84d80/a/durio.app.frozen-unsigned`，绑定文件 `r3-ccd84d80/a-binding.json`（SHA `fc03e6b2…2d85`）。共 204 个文件加 1 个符号链接；冻结副本与签名用克隆都复核一致。dnf1109 的旧 A 没有动。
+
+### 重建 B
+
+- **参数**：[params-b.json](params-b.json) 与 A 只差 base（`/private/tmp/r3b`）和 targetDir（全新的 `target-b`，从零编译）。B 从同一个 commit 重新 archive，前端、Gateway 和 staging 都重新生成。
+- **空间不足一次**：第一次跑 bundle-a 时可用空间是 7.96 GiB，被 pipeline 的 8 GiB 门槛拒绝。我清空了本树自己的 `./target`（3 GiB；hook 产物已经克隆保存），可用空间回到 10 GiB，然后只重跑 bundle-a。证据在 [build-b/](build-b/)。
+- **产品输入与 A 一致**：
+  - `source-binding.productSha256` 的 337 个产品文件完全相同。
+  - `frontend.json` 与 `gateway-build.json` 逐字节相同。
+  - staging 中只有 `tauri.tier-a.json` 不同，它里面写着 base 的绝对路径；`resource-manifest.json` 里唯一的差异也是这个文件的哈希。
+- **冻结 B**：`native-artifacts/r3-ccd84d80/b/durio.app.frozen-unsigned`，绑定文件 `b-binding.json`（`5e0cfcfc…`）。204 个文件中只有 `Contents/MacOS/durio-desktop` 和 A 不同（A 为 `faa17cb1…`，B 为 `da15da68…`），原因是重新编译以及源码路径不同。
+
+### 签名（[sign.sh](sign.sh)，`-s EFC2B5B7F91074669E864535CF3863AA27F75C2A`，`--timestamp=none`，不加 hardened runtime）
+
+签名顺序是 Pi `.node`、supervisor、Node、外层 `.app`。A 和 B 用的是同一份 entitlements，SHA 与源码一致：`host.plist` 为 `55a9c3db…`，`node.plist` 为 `b43515a8…`。
+
+| 对象 | Identifier | A 的 CDHash | B 的 CDHash | entitlements |
+| --- | --- | --- | --- | --- |
+| `Frameworks/durio/pi-tui/darwin-platform.node` | `darwin-platform` | `5bba5141adb0e1d9a4bb77fc82775a1d1136234a` | 与 A 相同 | 无 |
+| `MacOS/durio-supervisor` | `durio-supervisor` | `df5d47f59c43e8ddabf8ab7b5aa6784d5ccaad8a` | 与 A 相同 | 无 |
+| `Helpers/node` | `app.durio.desktop.dev.node` | `43f8903815f88b452e07a6ca019df357b9ea38e6` | 与 A 相同 | `com.apple.security.cs.allow-jit` |
+| 外层 `.app`（主程序 `durio-desktop`） | `app.durio.desktop.dev` | `65eddd3ba9a75801e87c30db8b5b8fb31ee74d2b` | `5b1805a450e3c6c36591878f8ce8cd8ef38c55a9` | 空 dict（`host.plist`） |
+
+- **DR 原文**：所有对象都是同一形式，以证书 leaf 为锚点。外层的 DR 为：
+
+  ```
+  identifier "app.durio.desktop.dev" and certificate leaf = H"efc2b5b7f91074669e864535cf3863aa27f75c2a"
+  ```
+
+  内层对象只是把 identifier 换成表中的值。
+- **Codex**：三个 Mach-O 保留 OpenAI 的原签名（Team `2DC432GLL2`），各自 `verify --strict` 都是 0。
+- **verify 结果**：A、B 的 `codesign --verify --deep --strict -v` 都是 exit 0，输出为 valid on disk，并满足 DR。证书不受信任（`CSSMERR_TP_NOT_TRUSTED`）没有影响 verify，也没有影响 DR。
+- **交叉核对**：A 满足 B 的 DR，B 也满足 A 的 DR，结果为 explicit requirement satisfied，见 [cross-dr.txt](cross-dr.txt)。这说明对稳定身份来说，A 和 B 可以互相替换。
+- **提示**：整个过程没有出现钥匙串或信任提示，90 秒看门狗没有触发。
+
+### 签名前后的哈希对应
+
+记录在 [signed-a/record.json](signed-a/record.json) 和 [signed-b/record.json](signed-b/record.json)，由 [record.py](record.py) 生成。A、B 的情况相同：
+
+- 200 个文件与冻结时的绑定一致。
+- 4 个文件改变，正好是 4 个被签的 Mach-O：Pi `.node`、supervisor、Node、主程序。
+- 新增 1 个文件 `Contents/_CodeSignature/CodeResources`，A 和 B 的这个文件相同（`1ed83411…`）。
+- 没有删除文件，符号链接不变，`explained=true`。
+- 签名后主程序的 SHA 见 [signed-key-hashes.txt](signed-key-hashes.txt)。
+
+### B1–B4
+
+| 项 | A | B |
+| --- | --- | --- |
+| B1 commit／tree | `ccd84d80c835ad338d51fd47684688c57b7ada52`／`4db7fa4a659701a27898e4768f100097fc64efdb` | 同左（重新 archive，全新 target） |
+| B2 签名后的 `.app` | `/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/ccd84d80/a/durio.app` | `…/signed/ccd84d80/b/durio.app` |
+| B3 主程序与全清单 | 未签 `faa17cb1…`；签后 `a2f88180…`；清单为 `a-binding.json`＋`signed-a/record.json` | 未签 `da15da68…`；签后 `c83b5568…`；清单为 `b-binding.json`＋`signed-b/record.json` |
+| B3 随包版本 | Node v26.13.0、Codex 0.166.0、Pi SDK `@earendil-works/pi-coding-agent` 1.4.0、Gateway adapter 0.1.0 | 同左 |
+| B4 签名身份 | Durio Dev，SHA-1 `EFC2B5B7F91074669E864535CF3863AA27F75C2A`，SHA-256 `2489739C…1FFD1B`，`login.keychain-db`，不受信任；DR 见上 | 同左 |
+
+### 给 K2/T1 的用法与注意
+
+- **使用对象**：两个已签 bundle 都在 `native-artifacts/signed/ccd84d80/{a,b}/durio.app`。它们的 identifier 都是 `app.durio.desktop.dev`，DR 相同，可以互相满足。两者都还没有启动过。
+- **启动前**：先复核本表中的 CDHash，或者重跑 `record.py`。本轮没有为 A/B 写数据区 override，启动会进入默认 `.dev` 数据区。这需要 R7 授权，或者另做隔离配置；本轮不处理。
+- **冻结副本**：`/private/tmp/r3a`、`/private/tmp/r3b`、`/private/tmp/r3hook` 重启后可能消失。可以作为冻结依据的是 `native-artifacts/r3-ccd84d80/` 下的克隆。
+- **待冒烟确认的风险**：OpenJS 原版 Node 带 hardened runtime 标志，重签后不再带。原因是如果加上 runtime，库验证会拒绝加载没有 Team ID 的 Pi `.node`。现在 `allow-jit` 在没有 runtime 的情况下不起作用，这是按 74 接缝的最小做法，需要原生冒烟来确认。
+- **已签 bundle 的状态**：签名后的 bundle 恢复了 `.app` 后缀，放在 Documents 下，LaunchServices 可能会登记它们。不要双击，也不要用 `open` 打开，直到 K2/T1 按授权执行。

@@ -1,0 +1,18 @@
+{
+  "intRepo": "/Users/nineofour/.codex/worktrees/durio-p1-remaining/Durio-desktop",
+  "candidateCommit": "ccd84d80c835ad338d51fd47684688c57b7ada52",
+  "candidateTree": "4db7fa4a659701a27898e4768f100097fc64efdb",
+  "hookCommit": "ccd84d80c835ad338d51fd47684688c57b7ada52",
+  "hookTree": "4db7fa4a659701a27898e4768f100097fc64efdb",
+  "hookBinding": "/Users/nineofour/.codex/worktrees/durio-p1-r3-signing/Durio-desktop/.scratch/checks/r3-signing/01-ordinary-hook/hook-binding.json",
+  "hookBindingSha256": "02f4f764081dfe08af50ca846d742a1ff1fd74763763c4f4e4d7707598ff6b94",
+  "supervisor": {"path": "/private/tmp/r3hook/durio-supervisor", "sha256": "c4662d5a39fac6a4eee0a93cf1b8ac9bfb9b940ce7fe5e4a3307378f89be636c"},
+  "desktopTestBinary": {"path": "/private/tmp/r3hook/desktop-test.bin", "sha256": "804b69d19911ad077d0a3bec3cb1e16656426fd3b641dd88602fe84ba5f971fe"},
+  "sidecars": "/Users/nineofour/.codex/worktrees/durio-p1-r3-signing/Durio-desktop/apps/desktop/sidecars",
+  "base": "/private/tmp/r3b",
+  "targetDir": "/Users/nineofour/.codex/worktrees/durio-p1-r3-signing/Durio-desktop/target-b",
+  "nIdentifier": "app.durio.tr3b",
+  "markerTtlSeconds": 900,
+  "heavyLock": "/Users/nineofour/Documents/Durio-handoffs/2026-11-09/heavy.lock",
+  "evidenceRoot": "/Users/nineofour/.codex/worktrees/durio-p1-r3-signing/Durio-desktop/.scratch/durio-macos-v1/deliveries/r3-signing-2026-11-09/build-b"
+}

@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "/private/tmp/r3a/src/apps/desktop/sidecars/node/bin/node",
+    "/private/tmp/r3a/src/apps/desktop/node_modules/@tauri-apps/cli/tauri.js",
+    "build",
+    "--debug",
+    "--bundles",
+    "app",
+    "--no-sign",
+    "--no-binary-patching",
+    "--config",
+    "/private/tmp/r3a/work/stage/tauri.tier-a.json"
+  ],
+  "cwd": "/private/tmp/r3a/src/apps/desktop",
+  "envKeys": [
+    "CARGO_BUILD_JOBS",
+    "CARGO_INCREMENTAL",
+    "CARGO_NET_OFFLINE",
+    "CARGO_TARGET_DIR",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "TMPDIR",
+    "USER"
+  ],
+  "startedAt": 1794212482987148000
+}

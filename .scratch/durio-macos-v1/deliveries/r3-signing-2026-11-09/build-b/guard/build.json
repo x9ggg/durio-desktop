@@ -1,0 +1,22 @@
+{
+  "at": 1794212600314842000,
+  "dirty": "",
+  "forbiddenHits": [],
+  "freeBytes": 9111560192,
+  "head": "ccd84d80c835ad338d51fd47684688c57b7ada52",
+  "label": "build",
+  "markerEnabled": false,
+  "processesUnderBase": [],
+  "socketUtf8Bytes": {
+    "blocked": {
+      "activate.sock": 49,
+      "gateway.sock": 48,
+      "supervisor.sock": 51
+    },
+    "normal": {
+      "activate.sock": 48,
+      "gateway.sock": 47,
+      "supervisor.sock": 50
+    }
+  }
+}
