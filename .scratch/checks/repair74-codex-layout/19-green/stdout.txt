@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+ok 1 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 2612.077084
+  type: 'test'
+  ...
+# Subtest: Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest
+ok 2 - Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest
+  ---
+  duration_ms: 1559.221459
+  type: 'test'
+  ...
+# Subtest: the Codex package manifest link must name the Resources manifest, even when the manifest agrees
+ok 3 - the Codex package manifest link must name the Resources manifest, even when the manifest agrees
+  ---
+  duration_ms: 2755.206709
+  type: 'test'
+  ...
+# Subtest: no link other than the Codex package manifest is accepted in a candidate or its sources, even when the manifest agrees
+ok 4 - no link other than the Codex package manifest is accepted in a candidate or its sources, even when the manifest agrees
+  ---
+  duration_ms: 2015.479792
+  type: 'test'
+  ...
+# Subtest: resource verification refuses non-code files in Helpers even when the manifest lists them
+ok 5 - resource verification refuses non-code files in Helpers even when the manifest lists them
+  ---
+  duration_ms: 1486.586541
+  type: 'test'
+  ...
+# Subtest: resource verification refuses manifest entries that are neither exactly a file digest nor exactly a link
+ok 6 - resource verification refuses manifest entries that are neither exactly a file digest nor exactly a link
+  ---
+  duration_ms: 1063.42525
+  type: 'test'
+  ...
+# Subtest: a missing or flattened Codex package manifest link is reported with its asset label
+ok 7 - a missing or flattened Codex package manifest link is reported with its asset label
+  ---
+  duration_ms: 1948.500708
+  type: 'test'
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 8 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1351.517459
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 9 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.280625
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a manifest with no staged resources
+ok 10 - resource verification rejects a manifest with no staged resources
+  ---
+  duration_ms: 72.994625
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+ok 11 - resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+  ---
+  duration_ms: 1376.578083
+  type: 'test'
+  ...
+# Subtest: resource verification refuses a redirected Node bundle source even with an updated manifest
+ok 12 - resource verification refuses a redirected Node bundle source even with an updated manifest
+  ---
+  duration_ms: 1888.4185
+  type: 'test'
+  ...
+# Subtest: staging rejects a missing HTML entrypoint without publishing a partial candidate
+ok 13 - staging rejects a missing HTML entrypoint without publishing a partial candidate
+  ---
+  duration_ms: 371.288625
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a missing HTML entrypoint even when the manifest agrees
+ok 14 - resource verification rejects a missing HTML entrypoint even when the manifest agrees
+  ---
+  duration_ms: 1486.135625
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a replaced locked runtime even when the manifest agrees
+ok 15 - resource verification rejects a replaced locked runtime even when the manifest agrees
+  ---
+  duration_ms: 2143.595166
+  type: 'test'
+  ...
+# Subtest: frontend entry validation refuses missing styles and unusable module references
+ok 16 - frontend entry validation refuses missing styles and unusable module references
+  ---
+  duration_ms: 3679.662292
+  type: 'test'
+  ...
+# Subtest: staging rejects a Gateway build that omits its declared ESM entrypoint
+ok 17 - staging rejects a Gateway build that omits its declared ESM entrypoint
+  ---
+  duration_ms: 342.439625
+  type: 'test'
+  ...
+# Subtest: an output parent alias into source assets is rejected before creating staging work
+ok 18 - an output parent alias into source assets is rejected before creating staging work
+  ---
+  duration_ms: 1.068583
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 19 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 367.368084
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 20 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 734.383625
+  type: 'test'
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+ok 21 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 979.590958
+  type: 'test'
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+ok 22 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 1151.456334
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29520.437459

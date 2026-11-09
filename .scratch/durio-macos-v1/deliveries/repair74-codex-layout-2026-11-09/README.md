@@ -54,3 +54,43 @@
 - 提交 `8b0db90cb` 的普通 hook 通过（`pnpm check` exit 0：cargo 1119 通过、26 ignored、0 失败；desktop 421、gateway 48、scripts 138 通过），原始日志见 `.scratch/checks/repair74-codex-layout/09-commit-hook/`。
 - 没有用 Durio Dev 身份签名，没有启动 App，没有重新冻结 A，也没有构建真实产品 `.app`。R3 需要在本修复整合后重新冻结 A，再继续签名。
 - 前端或 Gateway 源目录中合法的包内链接，会被 `copyFile` 跟随并复制成普通文件。目前这两个源目录都不含链接。
+
+## 复审修复（候选 3ec4c3fb 的 Standards／Spec 复审）
+
+复审原文：`/Users/nineofour/Documents/Durio-handoffs/2026-11-09/review-3ec4c3fb/`。四项确定问题都已修复，可选 smell 未处理。
+
+1. **S1／Spec b（P2）：符号链接放行范围过宽。**
+   - `filesIn` 恢复为遇到符号链接一律拒绝，前端、Gateway 和 gatewayBundle 都适用。新增的可选参数 `link` 只放行一个指定的相对路径。
+   - stage 只把 `codexManifestLink` 传给 `filesIn`、`inventory` 和 `verifyInventory`；manifest 中其他路径的链接条目会报 `unexpected link`。
+   - 原来的 `assertPackageLink` 已删除。链接是否越界不再单独判断，改为要求链接目标与常量完全相同：`../../../../Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json`，它落在 `Contents/` 内。
+2. **Spec a（P3）：Helpers 只放代码。** `verifyStaged` 按真实磁盘遍历 `Contents/Helpers`。除那一条已知链接外，每个文件都要通过 `assertArm64Executable`；该函数加了标签参数，supervisor 也复用它。
+3. **S3（P3）：manifest 在边界只解析一次。** 新增 `parseIdentity`，把条目解析成判别联合。条目必须恰好是 `{path, sha256}` 或恰好是 `{path, link}`；两种字段都有、或都没有，就报 `invalid <manifest> entry`。`verifyInventory` 返回的 map 顺带只保留 sha 条目（S5）。
+4. **S2／Spec c（P3）：带标签的诊断。** 新增 `verifyLink`，`verifyFiles` 和 `verifyStagedRuntimes` 共用它。链接缺失时报 `<label>: missing asset`，被换成普通文件或目标不对时报 `<label>: link target mismatch`，不再抛原始的 ENOENT 或 EINVAL。
+
+### RED／GREEN（`.scratch/checks/repair74-codex-layout/`）
+
+| 目录 | 阶段 | 内容 |
+| --- | --- | --- |
+| `10-red` | INVALID（保留） | 夹具路径多写了一层 `../`，失败原因与被测行为无关 |
+| `11-red` | 被 12 取代（保留） | Codex 链接改指向时，报错被通用链接规则抢先，未拆分观察 |
+| `12-red` | RED | 用例拆分后，「额外链接（Gateway 入口改成链接、Helpers 里新增指向 frontend 的链接）在 manifest 同步改写后被接受」实际复现 |
+| `13-green` | GREEN | 19/19 |
+| `14-red` | RED | Helpers 下多出非 Mach-O 文件，manifest 同步改写后 `--verify` 的 exit 为 0 |
+| `15-green` | GREEN | 20/20 |
+| `16-red` | RED | 同时带 `link` 和 `sha256` 的条目被接受 |
+| `17-green` | GREEN | 21/21 |
+| `18-red-on-3ec4c3fb` | RED | 诊断格式已随 S1 修复一并落地，所以在复审候选 3ec4c3fb 的源码克隆上跑新测试：原始 ENOENT 被复现。该次运行中，本轮全部 5 个新增或改写的用例都失败 |
+| `19-green` | GREEN | 22/22 |
+
+`scripts/tier-a/` 全部 35 个用例通过，tsc 和 prettier 均通过。用最终代码重新 staging 真实布局后，`--verify` 通过，布局清单与之前一致，见 [review-fix-restage.txt](review-fix-restage.txt)。打包层面的 adhoc 签名和 `rg` 探测沿用前一轮结果：布局字节完全相同，本轮只改了校验。
+
+### 质量（`quality-review/`、`mutation-review/`）
+
+- **CRAP**：变更函数最高为 `parseIdentity` 和 `verifyInventory`，各 7.0；`verifyStagedRuntimes` 6.0，`filesIn` 和 `verifyStaged` 5.0，`verifyLink` 4.0，其余都低于 4。
+- **Dryer**：阈值 0.8，无候选。
+- **变异**：自动变异 22 个，全部 KILLED；手工变异 N1–N10，全部 KILLED。在 APFS 克隆中运行，结束后源码逐字节恢复。
+
+### 仍未处理
+
+- Spec a-2：裁定还没有回写到票 21／32，由协调者处理。
+- 可选 smell 中的 S4、S8 已随 S1 一起消失，S5 被顺带修掉；S7 只消除了 `files.ts` 那一处，测试里的 `startsWith('..')` 还在；S6、S9、S10 未处理。

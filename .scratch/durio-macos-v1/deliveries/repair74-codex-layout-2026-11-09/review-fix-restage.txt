@@ -1,0 +1,13 @@
+staged <scratch>/stage-run/out3/stage
+Tier A resource verification passed
+verify exit=0
+-rw-r--r--@ Contents/Resources/durio/codex/LICENSE  
+-rw-r--r--@ Contents/Resources/durio/codex/NOTICE  
+-rw-r--r--@ Contents/Resources/durio/codex/package.json  
+-rw-r--r--@ Contents/Resources/durio/codex/RIPGREP-LICENSE-MIT  
+-rw-r--r--@ Contents/Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json  
+-rwxr-xr-x@ Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex  
+-rwxr-xr-x@ Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex-code-mode-host  
+-rwxr-xr-x@ Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-path/rg  
+-rwxr-xr-x@ Contents/Helpers/node  
+lrwxr-xr-x@ Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json -> ../../../../Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json

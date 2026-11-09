@@ -1,0 +1,27 @@
+N1 KILLED exit=1 scripts/tier-a/files.ts: 'stat.isSymbolicLink() && relative(root, path) === link' -> 'stat.isSymbolicLink()'
+    ✖ no link other than the Codex package manifest is accepted in a candidate or its sources, even when the manifest agrees (2666.444125ms)
+N2 KILLED exit=1 scripts/tier-a/stage.ts: 'else verifyLink(path, file.link, label);' -> ''
+    ✖ a missing or flattened Codex package manifest link is reported with its asset label (1353.084083ms)
+N3 KILLED exit=1 scripts/tier-a/stage.ts: "assertArm64Executable(path, 'Helpers code');" -> '{}'
+    ✖ resource verification refuses non-code files in Helpers even when the manifest lists them (1448.30825ms)
+N4 KILLED exit=1 scripts/tier-a/stage.ts: "filesIn(join(output, 'Contents/Helpers'), relative('Contents/Helpers'," -> "filesIn(join(output, 'Contents/Helpers')"
+    ✖ Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest (1421.621625ms)
+    ✖ resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files (1732.848833ms)
+    ✖ resource verification refuses a redirected Node bundle source even with an updated manifest (1417.709708ms)
+N5 KILLED exit=1 scripts/tier-a/stage.ts: 'files: inventory(work, codexManifestLink),' -> 'files: inventory(work),'
+    ✖ Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest (782.338917ms)
+    ✖ a destination created at atomic publication is preserved and the losing staging directory is discarded (662.775791ms)
+    ✖ a missing or flattened Codex package manifest link is reported with its asset label (739.986167ms)
+N6 KILLED exit=1 scripts/tier-a/stage.ts: 'throw new Error(`invalid ${manifest} entry: ${JSON.stringify(entry)}`)' -> 'return entry as Identity;'
+    ✖ resource verification refuses manifest entries that are neither exactly a file digest nor exactly a link (1423.492958ms)
+N7 KILLED exit=1 scripts/tier-a/stage.ts: 'if (!stat) throw new Error(`${label}: missing asset ${path}`);' -> ''
+    ✖ a missing or flattened Codex package manifest link is reported with its asset label (1251.993333ms)
+N8 KILLED exit=1 scripts/tier-a/stage.ts: "verifyLink(join(output, codexManifestLink), codexManifestTarget, 'Code" -> ''
+    ✖ a missing or flattened Codex package manifest link is reported with its asset label (1613.174708ms)
+    ✖ the Codex package manifest link must name the Resources manifest, even when the manifest agrees (1417.4805ms)
+N9 KILLED exit=1 scripts/tier-a/stage.ts: 'throw new Error(`${label} is not an arm64 Mach-O executable: ${path}`)' -> 'throw new Error(`supervisor is not an ar'
+    ✖ resource verification refuses non-code files in Helpers even when the manifest lists them (1422.158959ms)
+N10 KILLED exit=1 scripts/tier-a/files.ts: 'relative(root, path) === link' -> 'name === link'
+    ✖ Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest (764.2285ms)
+    ✖ a destination created at atomic publication is preserved and the losing staging directory is discarded (681.386375ms)
+    ✖ a missing or flattened Codex package manifest link is reported with its asset label (794.918125ms)

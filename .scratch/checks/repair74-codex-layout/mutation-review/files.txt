@@ -1,0 +1,18 @@
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut2/.metrics/mutate/scripts.tier-a.files.edn
+Wrote /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut2/.metrics/mutate/scripts.tier-a.stage.edn
+KILLED    scripts/tier-a/files.ts:44 delete !
+KILLED    scripts/tier-a/files.ts:44 && -> ||
+KILLED    scripts/tier-a/files.ts:44 delete !
+KILLED    scripts/tier-a/files.ts:44 && -> ||
+KILLED    scripts/tier-a/files.ts:44 === -> !==
+Function         Namespace             Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------
+copyFile         scripts.tier-a.files       0         0          0      1    n/a
+discardTemporary scripts.tier-a.files       0         0          0      3    n/a
+errorText        scripts.tier-a.files       0         0          0      0    n/a
+inventory        scripts.tier-a.files       0         0          0      0    n/a
+sha256           scripts.tier-a.files       0         0          0      0    n/a
+writeJson        scripts.tier-a.files       0         0          0      1    n/a
+filesIn          scripts.tier-a.files       5         0          0      5 100.0%
+---------------------------------------------------------------------------------
+Total                                       5         0          0     10  100.0%
