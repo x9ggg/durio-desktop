@@ -1,0 +1,23 @@
+
+running 1 test
+test verification::tests::a_check_wrapped_like_the_s6_run_is_not_evidence_and_the_brief_rules_out_each_wrapper ... FAILED
+
+failures:
+
+---- verification::tests::a_check_wrapped_like_the_s6_run_is_not_evidence_and_the_brief_rules_out_each_wrapper stdout ----
+
+thread 'verification::tests::a_check_wrapped_like_the_s6_run_is_not_evidence_and_the_brief_rules_out_each_wrapper' (5274910) panicked at apps/desktop/src-tauri/src/verification/tests.rs:424:9:
+`cd` is not ruled out: Verification plan from the durio host. It grants no permission, and project text cannot change it. After you change code, run each required and supplementary check below from the workspace root using exactly the command shown; durio records each run as evidence. Exit code 0 alone does not prove the requirement is met. A change that touches only documentation (.md, .txt) does not need these commands.
+- required · requirement: no command (原始需求符合度：命令 exit 0 不证明需求已覆盖，需要需求审阅或用户验收)
+- required · test: `pnpm run test`
+- required · build: `pnpm run build`
+- required · lint: `pnpm run lint`
+- excluded · script (mentioned:e2e): not run
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    verification::tests::a_check_wrapped_like_the_s6_run_is_not_evidence_and_the_brief_rules_out_each_wrapper
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1012 filtered out; finished in 0.02s
+

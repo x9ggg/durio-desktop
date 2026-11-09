@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo","test","-p","durio-desktop","verification::","--","--color","never","--test-threads","4"],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": ["apps/desktop/src-tauri/src","crates","Cargo.toml","Cargo.lock"],
+  "expectedTests": ["verification::tests::whitespace_inside_substitutions_ansi_c_quotes_comments_and_heredocs_is_compared_verbatim"],
+  "timeoutMs": 3600000,
+  "environment": "macOS arm64；本树 /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/target（私有），CARGO_INCREMENTAL=0，CARGO_BUILD_JOBS=4；临时目录合成样本；评审 efba6d0c 的反例"
+}

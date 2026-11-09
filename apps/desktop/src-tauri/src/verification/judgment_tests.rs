@@ -191,6 +191,36 @@ fn evidence_is_reused_while_its_inputs_method_and_toolchain_match_and_documents_
     }
 }
 
+/// 68「计划命令（归一空白比较）」：只差引号外空白的证据仍适用；引号内空白不同则方法已变。
+#[test]
+fn evidence_whose_command_differs_only_in_unquoted_whitespace_still_applies() {
+    let tested = project();
+    let tools = tools();
+    let current = Current {
+        manifest: &tested,
+        tools: Ok(&tools),
+        restored: &[],
+    };
+    let item = test_item(r#"pnpm run test -- "a b""#);
+    let spaced = evidence(
+        "script:test",
+        " pnpm  run\ttest -- \"a b\"\n",
+        passed(),
+        10,
+        0,
+    );
+    assert_eq!(
+        stale(&item, &spaced, Some(&tested), &current),
+        Vec::<String>::new()
+    );
+    let quoted = evidence("script:test", r#"pnpm run test -- "a  b""#, passed(), 10, 0);
+    let reasons = stale(&item, &quoted, Some(&tested), &current);
+    assert!(
+        reasons.iter().any(|r| r.contains("检查方法已变")),
+        "{reasons:?}"
+    );
+}
+
 #[test]
 fn file_dependency_config_method_toolchain_and_restore_changes_each_make_the_evidence_stale() {
     let item = test_item("pnpm run test");

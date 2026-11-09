@@ -12,7 +12,7 @@ use durio_protocol::verification::{
 };
 
 use super::inputs::{Manifest, drift};
-use super::plan::is_document;
+use super::plan::{command_identity, is_document};
 use crate::turn_context::{LOCKFILES, PACKAGE_JSON};
 
 /// 原因中至多列出的路径数。
@@ -46,7 +46,7 @@ pub fn stale(
 ) -> Vec<String> {
     let relevant = |path: &str| !is_document(path);
     let mut reasons = Vec::new();
-    if item.command.as_deref() != Some(evidence.command.as_str()) {
+    if item.command.as_deref().map(command_identity) != Some(command_identity(&evidence.command)) {
         reasons.push(match &item.command {
             Some(command) => format!(
                 "检查方法已变：证据运行的是 `{}`，当前计划是 `{command}`",

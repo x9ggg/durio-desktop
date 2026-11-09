@@ -1,0 +1,2 @@
+[codex/p1-fix-s6-command-match a86d449] fix(68): tell Pi to pass plan checks verbatim so their exit code is evidence
+ 2 files changed, 37 insertions(+), 2 deletions(-)

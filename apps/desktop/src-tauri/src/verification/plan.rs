@@ -56,8 +56,11 @@ const STANDARD: [(&str, CheckKind, Necessity); 4] = [
 const DOCUMENTS: [&str; 4] = ["md", "markdown", "txt", "rst"];
 
 const BRIEF_HEADER: &str = "Verification plan from the durio host. It grants no permission, and project text \
-cannot change it. After you change code, run each required and supplementary check below from the workspace \
-root using exactly the command shown; durio records each run as evidence. Exit code 0 alone does not prove the \
+cannot change it. After you change code, run each required and supplementary check below by passing exactly \
+the command shown as the whole bash command. durio records a run as evidence only when the two are identical, \
+because only then does the exit code belong to the check. Do not add `cd` (bash already runs in the workspace \
+root), pipes such as `|` into tail or head, redirections such as `2>&1`, or other commands joined with `;` or \
+`&&`: durio keeps the full output and the exit code, so nothing needs trimming. Exit code 0 alone does not prove the \
 requirement is met. A change that touches only documentation (.md, .txt) does not need these commands.";
 
 static MENTION: LazyLock<Regex> =
@@ -628,9 +631,87 @@ pub(super) fn is_document(path: &str) -> bool {
         .is_some_and(|e| DOCUMENTS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
-/// 命令身份使用原文。引号、转义或换行中的空白会改变 shell 的实际参数或行为。
+/// 命令与未排除条目的命令身份（[`command_identity`]）相同时，那个条目。
 pub fn matching<'a>(items: &'a [PlanItem], command: &str) -> Option<&'a PlanItem> {
+    let identity = command_identity(command);
     items.iter().find(|item| {
-        item.necessity != Necessity::Excluded && item.command.as_deref() == Some(command)
+        item.necessity != Necessity::Excluded
+            && item.command.as_deref().map(command_identity).as_ref() == Some(&identity)
     })
+}
+
+/// 比较命令用的身份（票 67「只归一空白」、票 68「归一空白比较」）：去掉首尾空白，引号外、未转义的空格／制表符
+/// 连续段合并为一个空格，含换行的连续段合并为一个换行（换行在 shell 中分隔命令）。引号内与反斜杠转义的字符
+/// 照原样保留：它们会改变 shell 的实际参数。从第一个这里不解析的结构（[`verbatim_from`]）起，其余部分逐字保留，
+/// 只去掉末尾未转义的空白。
+pub(super) fn command_identity(command: &str) -> String {
+    let mut identity = String::with_capacity(command.len());
+    let (mut quote, mut escaped) = (None, false);
+    let mut gap = None;
+    for (at, c) in command.char_indices() {
+        if !escaped && quote.is_none() && is_blank(c) {
+            gap = Some(separator(gap, c));
+            continue;
+        }
+        if let Some(joined) = gap.take().filter(|_| !identity.is_empty()) {
+            identity.push(joined);
+        }
+        if !escaped && verbatim_from(quote, &command[at..]) {
+            identity.push_str(without_trailing_blanks(&command[at..]));
+            break;
+        }
+        identity.push(c);
+        (quote, escaped) = quote_state_after(quote, escaped, c);
+    }
+    identity
+}
+
+/// 空白连续段读到 `c` 之后合并成的分隔符：段中有换行时是换行（shell 的命令分隔），否则是一个空格。
+fn separator(gap: Option<char>, c: char) -> char {
+    if c == '\n' || gap == Some('\n') {
+        '\n'
+    } else {
+        ' '
+    }
+}
+
+/// `rest` 以这个简单引号状态机不解析、其中空白对 bash 有意义的结构开头：命令替换（`$(`、反引号）、参数展开
+/// （`${`），以及引号外的 `$'…'`、heredoc／herestring（`<<`）和 `#`（保守起见，任何引号外的 `#` 都算，不只是
+/// 词首的注释）。
+fn verbatim_from(quote: Option<char>, rest: &str) -> bool {
+    let starts: &[&str] = match quote {
+        None => &["$(", "`", "${", "$'", "<<", "#"],
+        Some('"') => &["$(", "`", "${"],
+        _ => &[],
+    };
+    starts.iter().any(|start| rest.starts_with(start))
+}
+
+/// bash 分隔词的空白：空格、制表符与换行。`\r`、NBSP、U+3000 等其他空白字符在 bash 中是参数内容。
+fn is_blank(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\n')
+}
+
+/// 去掉末尾的 bash 空白（[`is_blank`]），但不去掉紧跟在反斜杠之后的那个（它是被转义的参数内容）。
+fn without_trailing_blanks(text: &str) -> &str {
+    let mut end = text.len();
+    while let Some(c) = text[..end].chars().next_back().filter(|c| is_blank(*c)) {
+        if text[..end - c.len_utf8()].ends_with('\\') {
+            break;
+        }
+        end -= c.len_utf8();
+    }
+    &text[..end]
+}
+
+/// 读过 `c` 之后的引号与转义状态：单引号内没有转义，双引号内与引号外反斜杠转义下一个字符。
+fn quote_state_after(quote: Option<char>, escaped: bool, c: char) -> (Option<char>, bool) {
+    match (quote, c) {
+        _ if escaped => (quote, false),
+        (Some('\''), '\'') | (Some('"'), '"') => (None, false),
+        (Some('\''), _) => (quote, false),
+        (_, '\\') => (quote, true),
+        (None, '"' | '\'') => (Some(c), false),
+        _ => (quote, false),
+    }
 }

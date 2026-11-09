@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "verification::tests::a_check_wrapped_like_the_s6_run_is_not_evidence_and_the_brief_rules_out_each_wrapper",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "verification::tests::a_check_wrapped_like_the_s6_run_is_not_evidence_and_the_brief_rules_out_each_wrapper"
+  ],
+  "timeoutMs": 3600000,
+  "environment": "macOS arm64；临时检出 /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/s6-red2（detached 28b17475 = a86d449c^，只从 a86d449c 取 verification/tests.rs，BRIEF_HEADER 为修复前原文）；CARGO_TARGET_DIR=/Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/target（本树私有 target），CARGO_INCREMENTAL=0，CARGO_BUILD_JOBS=4；临时目录合成 todo 样本"
+}
