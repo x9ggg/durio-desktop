@@ -3,8 +3,7 @@
 ID: 67
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+State: open
 Assignee: none
 Blocked by: 61
 Implementation commits: 42e60dae（实现）、3ad220b9（CRAP／变异整改）、76b1eefc（核对退回后：计划来源脱敏）；记录与证据另以 docs 提交
@@ -12,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
-Updated: 2026-11-09（最终候选逐项核对后本地关闭）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，以及 WebKit 文本检查改写「改用的命令」后的重开；保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（WebKit 文本检查改写字面量输入，与 64 同根因，重开；修复已整合，待最终 76 原生核验）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -131,6 +130,7 @@ RED／green：`checks/red-units`→`green-units`、`red-store`→`green-store`�
 - 2026-11-05：修正口径全轮复核（协调者派发，只测量；产出在 `durio-p1-mutator-sweep` worktree 的 `deliveries/p1-coordinator/mutator-sweep-1/`：`checks/b1-67/`，基线 `ff82a86a`，这些文件到 `f6fe8e5c` 未改；`checks/b6-67/`，基线 `f6fe8e5c`）。本票 109 个位点，97 KILLED、12 SURVIVED、超时 0；原报告 107/107 KILLED。`verification.rs` 的 9 个位点经 `795aa5e6` 补测后 9/9 KILLED。真存活经前任手工复核（`manual-b12-2`）确认。`verification/outcome.rs`：82 `|| -> &&`（退出码 126／127 不再判为基础设施失败）、175 `delete !`（首行诊断取空串）、196 `true -> false`（node／TAP 汇总计数被丢弃）、209 第 2 个 `+ -> -`（缺 `tests` 行时总数算错）、242 `1 -> 0`（vitest／jest 汇总段改从整段匹配取）、274 `>= -> >`（问题条数上限多 1）。`verification/plan.rs`：203 `false -> true`（README 提及被当成项目说明）、278 `&& -> ||`（非说明中的同名提及也使脚本成为必需）、383 `0 -> 1`（无 scripts 行时来源行号起点偏移）、483 `0 -> 1`（记录的命令只剩第 1 捕获组）、588 `false -> true`（无可执行命令的条目被选中）、609 `> -> >=`（恰好 5 项改动时多显示「等 5 项」）。抽查的 KILLED 全部成立。本票保持 open，待派修复 implementer。未推送、未写 GitHub。
 - 2026-11-05：重开修复 2（`codex/p1-fix-67-mutants-2`，本地提交 `0a795dc7`，未推送、未写 GitHub）：修正口径的 12 个真存活核对后无产品缺陷，11 个补断言后 KILLED，1 个等价；补测后 `outcome.rs` 46／47（余下 1 个为等价）、`plan.rs` 37／37 KILLED。见 Delivery record「修正口径变异复核与修复」。State 保持 open，待协调者核对。
 - 2026-11-05：协调者整合核对通过，再次本地 closed／completed，清除认领；见第二份 Closeout record。
+- 2026-11-09：协调者重开（此前全部 Closeout record、接受记录与证据保留不改）。缺陷：Verification 必需条件行的「改用的命令」输入框（`VerificationPanel.tsx`）是普通 `<input>`，没有关闭 WebKit 文本检查。WKWebView 会按 macOS「智能引号和破折号」设置，在用户逐键键入时把 `--` 替换成破折号、把直引号替换成弯引号，记入 Verification Plan 并执行的命令会被改写。这与 76 Tier A 运行中命中[64](64-interactive-terminal.md)终端命令输入框的是同一根因。修复：`7c6fdd20`（分支 `codex/p1-repair64-smart-dash`，`1664d014` 已以 `--no-ff` 并入 INT，合并 `0ecbe7ad`），所有字面量输入改为展开共享的 `LITERAL`（`apps/desktop/src/literalInput.ts`：`autoCapitalize="off" autoCorrect="off" spellCheck={false}`），并新增扫描测试 `literalInput.test.ts`：`apps/desktop/src/*.tsx` 中每个非复选框的 `<input>`／`<textarea>` 都必须展开 `LITERAL` 或写明 `spellCheck={false}`，否则须列入自然语言白名单。RED `03-red`、GREEN `04-green`，手工变异 17/17 KILLED，提交 hook desktop 423、gateway 48、脚本 142、Rust 1122/0/26 通过（[交付说明](../deliveries/repair64-smart-dash-2026-11-09/README.md)、[整合记录](../integrations/repair64-smart-dash-2026-11-09/README.md)）。WebKit 的替换本身无法在单测中复现。继续条件：最终候选重新冻结、重签后完整重跑 76 时，完成交付说明中的原生核验步骤 7、8 并通过，再核对关闭。认领已清除。未推送、未写 GitHub。
 
 ## 独立评审后续（2026-11-07，候选 7dfd0a07）
 

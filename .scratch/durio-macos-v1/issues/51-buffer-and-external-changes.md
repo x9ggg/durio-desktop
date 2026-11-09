@@ -3,17 +3,16 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+State: open
 Assignee: none
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，以及 WebKit 文本检查改写另存为路径后的重开；保留原关闭、重开、修复与复审历史；未同步远端）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-09（最终候选逐项核对后本地关闭）
+Updated: 2026-11-09（WebKit 文本检查改写字面量输入，与 64 同根因，重开；修复已整合，待最终 76 原生核验）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -94,6 +93,7 @@ RED／GREEN、crapper、dryer、mutator 与手工变异的结论见交付 README
 - 2026-11-06：候选 `1d17fb81` 的有效基线运行后，旧用例允许恢复草稿的混合换行标志由 false 变成 true，也允许监听器在仅 Workspace id 或仅根路径相同时跳过重建。对照目录 `deliveries/p1-coordinator/mutator-sweep-1/checks/manual-50-51-resume1-valid/`（原始材料当前保存在独立 sweep worktree），报告 `buffers-205-false_to_true-1.report.json` 和 `file_watch-50-and_to_or-1.report.json` 均为 SURVIVED。复核各自真实入口与可达性；相邻票 50 重开，按原依赖推进。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：50 再次本地关闭后，按依赖认领修复。7 个存活及 3 个真杀抽样已冻结在 `70c82114`（集成 `a0b5bd0e`）；逐点依据见[原始对照](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-1/50-51-manual.md)。
+- 2026-11-09：协调者重开（此前全部 Closeout record、接受记录与证据保留不改）。缺陷：编辑器的「另存为路径」「文件路径」输入框（`EditorPanel.tsx`）是普通 `<input>`，没有关闭 WebKit 文本检查。WKWebView 会按 macOS「智能引号和破折号」设置，在用户逐键键入时把 `--` 替换成破折号、把直引号替换成弯引号，另存为的目标路径会被改写。这与 76 Tier A 运行中命中[64](64-interactive-terminal.md)终端命令输入框的是同一根因。修复：`7c6fdd20`（分支 `codex/p1-repair64-smart-dash`，`1664d014` 已以 `--no-ff` 并入 INT，合并 `0ecbe7ad`），所有字面量输入改为展开共享的 `LITERAL`（`apps/desktop/src/literalInput.ts`：`autoCapitalize="off" autoCorrect="off" spellCheck={false}`），并新增扫描测试 `literalInput.test.ts`：`apps/desktop/src/*.tsx` 中每个非复选框的 `<input>`／`<textarea>` 都必须展开 `LITERAL` 或写明 `spellCheck={false}`，否则须列入自然语言白名单。RED `03-red`、GREEN `04-green`，手工变异 17/17 KILLED，提交 hook desktop 423、gateway 48、脚本 142、Rust 1122/0/26 通过（[交付说明](../deliveries/repair64-smart-dash-2026-11-09/README.md)、[整合记录](../integrations/repair64-smart-dash-2026-11-09/README.md)）。WebKit 的替换本身无法在单测中复现。继续条件：最终候选重新冻结、重签后完整重跑 76 时，完成交付说明中的原生核验步骤 7、8 并通过，再核对关闭。认领已清除。未推送、未写 GitHub。
 
 ## Reopened repair delivery（2026-11-06，本地提交、待整合）
 

@@ -1051,3 +1051,7 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 ## R7／R2 与 76 Tier A 样本运行，票 64 重开，票 74／76 评论（2026-11-09）
 
 证据 `da074c12`（只改 `.scratch/`）以 `--no-ff` 本地并入 INT，产品代码与 `d347ecba` 一致。64 重开：State 改为 open，原 Closeout record 与证据保留，Comments 追加智能破折号改写终端命令的事实及修复分支 `codex/p1-repair64-smart-dash`。74、76 的 Comments 追加 R7（v34 迁移被拒回滚、快照、归档分叉、v40 首启）与 R2 结果；76 追加样本运行摘要（S1–S14、31／31 超限及上限取消、18 行未验证、R8 PASS），74、76 记「打开文件夹」面板问题待复现。三票 `Sync:` 为 pending，74、76 保持 open。恢复 GitHub 后为 64 同步重开状态与评论、为 74、76 同步评论并回读；未同步不代表远端已更新。[R7／R2 交付](deliveries/r7-r2-2026-11-09/README.md) · [76 运行](deliveries/76-run-2026-11-09/README.md)
+
+## repair64 智能破折号修复整合，票 50／51／67 重开，票 64 评论，票 74／76 更正（2026-11-09）
+
+修复分支 `codex/p1-repair64-smart-dash` `1664d014` 以 `--no-ff` 本地并入 INT（合并 `0ecbe7ad`），非 `.scratch/` 与 `7c6fdd20` 逐字节一致。50、51、67 重开：State 改为 open，原 Closeout record 与证据保留，Comments 追加 WebKit 文本检查替换 `--` 与引号的缺陷、修复 `7c6fdd20`（共享 `LITERAL`、扫描测试）及继续条件（最终 76 重跑时完成原生步骤 7、8）。64 Comments 追加两轮修复结果，保持 open。74、76 Comments 追加更正：「打开文件夹」面板问题撤回，非产品缺陷。六票 `Sync:` 为 pending；68、75 不变。恢复 GitHub 后为 50、51、67 同步重开状态与评论，为 64、74、76 同步评论并回读；未同步不代表远端已更新。[整合记录](integrations/repair64-smart-dash-2026-11-09/README.md)

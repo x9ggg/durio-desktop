@@ -3,17 +3,16 @@
 ID: 50
 Type: task
 Status: ready-for-agent
-State: closed
-Resolution: completed（修正口径重开后，协调者再次本地关闭）
+State: open
 Assignee: none
 Blocked by: 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终候选原生复核结果，保留原关闭；未同步远端）
+Sync: pending（追加 2026-11-09 最终候选原生复核结果，保留原关闭；追加 2026-11-09 WebKit 文本检查改写路径输入后的重开；未同步远端）
 Implementation commits: 88aeb5e8（修正口径存活补测，最终代码；hook `pnpm check` PASS）；4c60415c（宿主：协议、打开分类、版本核对保存、平台接缝）、12f9979b（界面：Monaco 编辑器面板）、ae0ea6c4（变异引出的边界测试；最终代码）；记录 fd4d9239；合并 1a3e8de7、合并树检查记录 1e5a75e0（集成分支快进至此）
-Updated: 2026-11-06（整合复核完成，再次关闭）
+Updated: 2026-11-09（WebKit 文本检查改写字面量输入，与 64 同根因，重开；修复已整合，待最终 76 原生核验）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -149,6 +148,7 @@ Updated: 2026-11-06（整合复核完成，再次关闭）
 
 - 2026-11-06：修正口径补测交付：代码 `88aeb5e8`，7 个原 SURVIVED 全部有效 KILLED，61 项未变异基线 PASS，最终代码 hook `pnpm check` PASS。详见 Reopen repair record；不改本票关闭状态。
 - 2026-11-09：最终候选原生复核（只追加，不改关闭状态）。在从 `78ce373d` 构建的隔离测试壳 N 中，normal-1 用 Monaco 键入并保存：保存先因依据版本过时被拒（「没有保存：磁盘上的文件已改变…」），选「用我的内容覆盖磁盘版本」后显示「已保存 · 磁盘版本 10edabf2 · 77 B」，磁盘内容等于缓冲。验收 5「真实 WebView 中 Monaco 可编辑」原先过时的原生身份由此在最终候选上重新取得，PASS，不重开。[原生观察记录](../deliveries/p1-native-final-run-2026-11-09/OBSERVED.md)
+- 2026-11-09：协调者重开（此前全部 Closeout record、接受记录与证据保留不改）。缺陷：编辑器的「另存为路径」「文件路径」输入框（`EditorPanel.tsx`）是普通 `<input>`，没有关闭 WebKit 文本检查。WKWebView 会按 macOS「智能引号和破折号」设置，在用户逐键键入时把 `--` 替换成破折号、把直引号替换成弯引号，路径会被改写，保存或打开的不是用户键入的文件名。这与 76 Tier A 运行中命中[64](64-interactive-terminal.md)终端命令输入框的是同一根因。修复：`7c6fdd20`（分支 `codex/p1-repair64-smart-dash`，`1664d014` 已以 `--no-ff` 并入 INT，合并 `0ecbe7ad`），所有字面量输入改为展开共享的 `LITERAL`（`apps/desktop/src/literalInput.ts`：`autoCapitalize="off" autoCorrect="off" spellCheck={false}`），并新增扫描测试 `literalInput.test.ts`：`apps/desktop/src/*.tsx` 中每个非复选框的 `<input>`／`<textarea>` 都必须展开 `LITERAL` 或写明 `spellCheck={false}`，否则须列入自然语言白名单。RED `03-red`、GREEN `04-green`，手工变异 17/17 KILLED，提交 hook desktop 423、gateway 48、脚本 142、Rust 1122/0/26 通过（[交付说明](../deliveries/repair64-smart-dash-2026-11-09/README.md)、[整合记录](../integrations/repair64-smart-dash-2026-11-09/README.md)）。WebKit 的替换本身无法在单测中复现。继续条件：最终候选重新冻结、重签后完整重跑 76 时，完成交付说明中的原生核验步骤 7、8 并通过，再核对关闭。认领已清除。未推送、未写 GitHub。
 
 ## Closeout record（2026-11-06，重开后再次本地关闭）
 

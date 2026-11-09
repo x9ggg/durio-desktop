@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 Codex 入包布局修订及复审修复评论、签名身份变更及 K2／T1 结果评论、R7／R2 与 76 Tier A 运行结果评论；未同步远端）
-Updated: 2026-11-09（R7／R2 与 76 Tier A 运行结果评论追加，保持 open）
+Sync: pending（追加 2026-11-09 Codex 入包布局修订及复审修复评论、签名身份变更及 K2／T1 结果评论、R7／R2 与 76 Tier A 运行结果评论、「打开文件夹」面板观察更正；未同步远端）
+Updated: 2026-11-09（撤回「打开文件夹」面板缺陷观察，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -48,6 +48,7 @@ Updated: 2026-11-09（R7／R2 与 76 Tier A 运行结果评论追加，保持 op
 - 2026-11-09：签名身份变更与 K2／T1 结果（[R3 签名](../deliveries/r3-signing-2026-11-09/README.md) · [K2／T1（Durio Dev）](../deliveries/k2-t1-2026-11-09/RESULT.md) · [K2（Apple Development）](../deliveries/k2-appledev-2026-11-09/RESULT.md) · [T1（Apple Development）](../deliveries/t1-appledev-2026-11-09/RESULT.md) · [整合记录](../integrations/signing-identity-2026-11-09/README.md)）：用户选择「改用 Apple Development（推荐）」，[ADR 0003](../../../docs/adr/0003-apple-silicon-only-bundled-runtime-developer-id.md) 2026-11-09 修订，Tier A 改用本机 Apple Development 身份（SHA-1 `97D3EFB6F2741CE2124928DD9DF16FD00071FA23`，Team ID `4WSZ5T33CY`，2027-08-10 到期）；产品代码无 Durio Dev 引用，不需改代码。Durio Dev（无 Team ID）签名的 A／B：K2 FAIL（重建的 B 读取 A 建的合成条目时弹出 SecurityAgent 钥匙串提示；推断 partition list 对无 Team ID 签名按 cdhash 记录），T1 PASS，Node 冒烟 PASS。同一冻结件改用 Apple Development 签名的 A′／B′（cdhash 不同、DR 与 Team 相同）：K2 PASS（B′ 读取全程无钥匙串提示），T1 PASS（A′ 首次 TCC 提示由用户允许，B′ 不重弹）。Team ID 是唯一变量；partition list 未直接读取。 本票正文中「稳定 Durio Dev 自签名」一类表述以本条为准，正文不改写。逐项判断：验收 5「稳定签名重建前后 Keychain／TCC 不重弹」在 Apple Development 身份下已有 K2、T1 实测证据（A′／B′ 以隔离 HOME 经 `open -n --env HOME` 启动，不是双击，未进默认 `.dev` 数据区），签名与 entitlements 接缝见 R3；验收 1「双击启动、独立开发数据区」与验收 4「首次使用流程」仍需 R7 之后在 Tier A 上实跑。剩余缺口：(1) 双击 Tier A 首启及首次使用流程；(2) R7 固定开发数据区的迁移与快照观察；(3) Tier A 真实环境中 Go to Folder 观察项复核。本票保持 open。
 - 2026-11-09：R7／R2 结果（[R7／R2 交付](../deliveries/r7-r2-2026-11-09/README.md)）：A′（CDHash `bec636f2…`，Team `4WSZ5T33CY`）在 Finder 双击首启固定开发数据区时，票 72 的 v33 分叉升 v34 迁移被拒（`duplicate column name: process_started`），整个升级已回滚，核心库仍为 v33，启动被阻止在第 2 步，无数据损坏；迁移前快照 `backups/core-v33-01a1bfaf-a4c1-70d5-a128-447533b4dc84.db` 已生成，界面、host.log 与磁盘重算的 SHA-256 一致（`7a961f79…`）。这是 [21](21-macos-deployment.md):215「新构建首启迁移前快照」的正面证据；迁移进度界面未观察到（失败早于首次截图），「旧构建拒绝新 schema」不在本次范围。用户选择「归档分叉，用全新数据区（推荐）」：按产品流程退出后，原数据区改名为同级 `app.durio.desktop.dev.v33-fork-20261109`（改名前后 43 个文件 SHA 一致，不删除；另有只读完整备份 `~/Durio-artifacts/2026-11-09/r7-backup/`）。新数据区双击首启成功：直接建库 v40（无需快照），五步 ①–④ ✓、⑤ 工具链「–」（尚未登记），无系统提示。R2 已完成：用户本人在设置页输入并保存凭证，凭证引用 `opendesign-p1`，设置修订 1 显示「可用」，全程无 SecurityAgent 提示；0 次模型请求，凭证值未被读取。
 - 2026-11-09：76 Tier A 运行中与本票相关的事实（[76 运行](../deliveries/76-run-2026-11-09/README.md)，A′，产品 `d347ecba`）：S1 Finder 双击首启通过（重开 5/5 ✓，无系统提示）；S13 ⌘Q 协调退出与双击重开通过；R8 强杀 Gateway 后约 1 秒自动拉起、重开核对通过（降级态未观察到）。新发现：「打开文件夹」系统面板 cmux 与用户本人都无法操作（撤掉 cmux 光标覆盖窗后用户仍点不动），Workspace 最终经打开请求（`open -a`，单实例转交）进入，系统面板路径本轮未验证；原因待复现（协调者日志第 140 步），与上文 Go to Folder 观察项是否相关未确认。逐项判断：Tier A 双击首启已有 R7 证据（含新 v40 数据区首启）和 S1 证据，但都绑定在 A′／`d347ecba` 上；因票 64 重开修复，剩余缺口（验收 1、3、4 在最终候选上的复核，Go to Folder 观察项复核，「打开文件夹」面板问题复现）要等最终候选重新冻结、重签后完整重跑 76 再判定。本票保持 open。
+- 2026-11-09：更正（只追加，上文原记录不删）：上文「打开文件夹」系统面板「cmux 与用户本人都无法操作」一项撤回。用户在没有自动化干扰时复现，原话是面板「可以正常点」。当时点不动，是因为 cmux 全屏终端挡在前面，加上 agent 光标覆盖窗压在侧栏上，不是产品缺陷，不再待复现。本票其余缺口与继续条件不变，保持 open。
 
 ## Question（2026-11-06，Gateway首次启动次数）
 
