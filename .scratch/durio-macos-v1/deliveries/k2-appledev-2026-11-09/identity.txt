@@ -1,0 +1,22 @@
+== a
+Identifier=app.durio.desktop.dev
+CDHash=bec636f2375a8b3fa6b0d369831b0a233a799ffa
+Authority=Apple Development: tzp960806@outlook.com (5KXW2QU399)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA
+TeamIdentifier=4WSZ5T33CY
+designated => identifier "app.durio.desktop.dev" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: tzp960806@outlook.com (5KXW2QU399)" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */
+/private/tmp/k2ad/a/durio.app: valid on disk
+/private/tmp/k2ad/a/durio.app: satisfies its Designated Requirement
+verify exit 0
+== b
+Identifier=app.durio.desktop.dev
+CDHash=70165cdf07ea673bc49859590a6644b5731fc475
+Authority=Apple Development: tzp960806@outlook.com (5KXW2QU399)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA
+TeamIdentifier=4WSZ5T33CY
+designated => identifier "app.durio.desktop.dev" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: tzp960806@outlook.com (5KXW2QU399)" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */
+/private/tmp/k2ad/b/durio.app: valid on disk
+/private/tmp/k2ad/b/durio.app: satisfies its Designated Requirement
+verify exit 0

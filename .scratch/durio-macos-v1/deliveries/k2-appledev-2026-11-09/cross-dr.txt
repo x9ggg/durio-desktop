@@ -1,0 +1,8 @@
+/private/tmp/k2ad/b/durio.app: valid on disk
+/private/tmp/k2ad/b/durio.app: satisfies its Designated Requirement
+/private/tmp/k2ad/b/durio.app: explicit requirement satisfied
+b satisfies DR of a: exit 0
+/private/tmp/k2ad/a/durio.app: valid on disk
+/private/tmp/k2ad/a/durio.app: satisfies its Designated Requirement
+/private/tmp/k2ad/a/durio.app: explicit requirement satisfied
+a satisfies DR of b: exit 0

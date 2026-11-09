@@ -1,0 +1,10 @@
+a Contents/Frameworks/durio/pi-tui/darwin-platform.node darwin-platform f40f105eb351c08dd395cb9df4301b3a8761792d 4WSZ5T33CY 0
+a Contents/MacOS/durio-supervisor durio-supervisor c78815b312b4fdfe135789b4120748627271deec 4WSZ5T33CY 0
+a Contents/Helpers/node app.durio.desktop.dev.node ba4878b61f2fdffb01899454cb180afc05fafae0 4WSZ5T33CY 0
+a Contents/MacOS/durio-desktop app.durio.desktop.dev bec636f2375a8b3fa6b0d369831b0a233a799ffa 4WSZ5T33CY 0
+a .app app.durio.desktop.dev bec636f2375a8b3fa6b0d369831b0a233a799ffa 4WSZ5T33CY 0
+b Contents/Frameworks/durio/pi-tui/darwin-platform.node darwin-platform f40f105eb351c08dd395cb9df4301b3a8761792d 4WSZ5T33CY 0
+b Contents/MacOS/durio-supervisor durio-supervisor c78815b312b4fdfe135789b4120748627271deec 4WSZ5T33CY 0
+b Contents/Helpers/node app.durio.desktop.dev.node ba4878b61f2fdffb01899454cb180afc05fafae0 4WSZ5T33CY 0
+b Contents/MacOS/durio-desktop app.durio.desktop.dev 70165cdf07ea673bc49859590a6644b5731fc475 4WSZ5T33CY 0
+b .app app.durio.desktop.dev 70165cdf07ea673bc49859590a6644b5731fc475 4WSZ5T33CY 0
