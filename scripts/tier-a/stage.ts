@@ -66,7 +66,7 @@ function copyDirectory(source: string, target: string): void {
   for (const file of filesIn(source)) copyFile(file, join(target, relative(source, file)));
 }
 
-function assertArm64Executable(path: string): void {
+function assertArm64Executable(path: string, label: string): void {
   const bytes = readFileSync(path);
   if (
     bytes.length < 32 ||
@@ -74,7 +74,7 @@ function assertArm64Executable(path: string): void {
     bytes.readUInt32LE(4) !== 0x0100000c ||
     bytes.readUInt32LE(12) !== 2
   ) {
-    throw new Error(`supervisor is not an arm64 Mach-O executable: ${path}`);
+    throw new Error(`${label} is not an arm64 Mach-O executable: ${path}`);
   }
 }
 
@@ -137,24 +137,42 @@ function safeFile(root: string, path: string): string {
   return join(root, path);
 }
 
-function verifyFiles(root: string, files: Identity[], label: string): void {
+function verifyLink(path: string, target: string, label: string): void {
+  const stat = lstatSync(path, { throwIfNoEntry: false });
+  if (!stat) throw new Error(`${label}: missing asset ${path}`);
+  if (!stat.isSymbolicLink() || readlinkSync(path) !== target)
+    throw new Error(`${label}: link target mismatch for ${path}; expected ${target}`);
+}
+
+function verifyFiles(root: string, files: Identity[], label: string, link?: string): void {
   for (const file of files) {
     const path = safeFile(root, file.path);
     if (!('link' in file)) verifyFile(path, file.sha256, label);
-    else if (readlinkSync(path) !== file.link) throw new Error(`${label}: link target mismatch for ${path}`);
+    else if (file.path !== link) throw new Error(`${label}: unexpected link ${path}`);
+    else verifyLink(path, file.link, label);
   }
+}
+
+/** Manifest JSON is outside data: each entry is exactly a file digest or exactly a link. */
+function parseIdentity(entry: { path?: unknown; sha256?: unknown; link?: unknown }, manifest: string): Identity {
+  const { path, sha256, link } = entry;
+  if (typeof path === 'string' && typeof sha256 === 'string' && link === undefined) return { path, sha256 };
+  if (typeof path === 'string' && typeof link === 'string' && sha256 === undefined) return { path, link };
+  throw new Error(`invalid ${manifest} entry: ${JSON.stringify(entry)}`);
 }
 
 function verifyInventory(
   root: string,
-  files: Identity[],
+  entries: { path?: unknown; sha256?: unknown; link?: unknown }[],
   manifest: string,
   label: string,
   required: string[],
+  link?: string,
 ): Map<string, string> {
-  verifyFiles(root, files, label);
+  const files = entries.map((entry) => parseIdentity(entry, manifest));
+  verifyFiles(root, files, label, link);
   const expected = new Map(files.map((file) => [file.path, 'link' in file ? file.link : file.sha256]));
-  for (const file of filesIn(root)) {
+  for (const file of filesIn(root, link)) {
     const path = relative(root, file);
     if (path !== manifest && !expected.has(path)) throw new Error(`unlisted ${label}: ${file}`);
   }
@@ -202,7 +220,7 @@ function validateInputs(input: StageInput): void {
     `frameworks/${gatewayNativeModule}`,
   ]);
   validateFrontend(input.frontend);
-  assertArm64Executable(input.supervisor);
+  assertArm64Executable(input.supervisor, 'supervisor');
 }
 
 function verifyStagedRuntimes(output: string, checked: Map<string, string>): void {
@@ -214,9 +232,7 @@ function verifyStagedRuntimes(output: string, checked: Map<string, string>): voi
     if (file.executable && !(lstatSync(path).mode & 0o111))
       throw new Error(`${file.label}: asset is not executable: ${path}`);
   }
-  const link = join(output, codexManifestLink);
-  if (readlinkSync(link) !== codexManifestTarget)
-    throw new Error(`Codex package manifest link must name ${codexManifestTarget}: ${link}`);
+  verifyLink(join(output, codexManifestLink), codexManifestTarget, 'Codex package manifest link');
   const sources = JSON.parse(readFileSync(join(output, runtimeSources), 'utf8'));
   if (JSON.stringify(sources) !== JSON.stringify(runtimeLock))
     throw new Error('staged runtime provenance differs from runtime-lock.json');
@@ -283,7 +299,7 @@ export function stageResources(
       schemaVersion: 1,
       target: input.target,
       signing: 'unsigned resources; no application executable',
-      files: inventory(work),
+      files: inventory(work, codexManifestLink),
     });
     publish(work, input.output);
   } catch (error) {
@@ -301,8 +317,12 @@ export function verifyStaged(output: string): void {
     'resource-manifest.json',
     'staged resource',
     requiredStagedFiles,
+    codexManifestLink,
   );
   verifyStagedRuntimes(output, checked);
+  // codesign seals the outer app only when Helpers holds nothing but code.
+  for (const path of filesIn(join(output, 'Contents/Helpers'), relative('Contents/Helpers', codexManifestLink)))
+    if (path !== join(output, codexManifestLink)) assertArm64Executable(path, 'Helpers code');
   const configPath = join(output, 'tauri.tier-a.json');
   const config = JSON.parse(readFileSync(configPath, 'utf8'));
   if (!isDeepStrictEqual(config, tauriConfig(output)))

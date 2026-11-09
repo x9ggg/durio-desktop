@@ -142,45 +142,138 @@ test('Codex keeps only code in Helpers, ships its other files from Resources and
   verifyStaged(output);
 });
 
-test('only relative links to existing files inside the candidate are accepted, even when the manifest agrees', () => {
+test('the Codex package manifest link must name the Resources manifest, even when the manifest agrees', () => {
   const output = join(candidates, 'candidate with redirected links');
   const result = stage(output);
   assert.equal(result.status, 0, result.stderr);
   const link = 'Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json';
   const manifestPath = join(output, 'resource-manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  // One level outside the candidate: the shallowest escape must still be refused.
+  const relink = (path: string, target: string) => {
+    rmSync(join(output, path), { force: true });
+    symlinkSync(target, join(output, path));
+    manifest.files = manifest.files.filter((file: { path: string }) => file.path !== path);
+    manifest.files.push({ path, link: target });
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+  };
   const outside = join(candidates, 'outside codex-package.json');
   writeFileSync(outside, '{}');
-  const escapes = '../../../../../../outside codex-package.json';
-  assert.equal(resolve(dirname(join(output, link)), escapes), outside);
-  const otherFile = '../../../../Resources/durio/codex/package.json';
-  rmSync(join(output, link));
-  symlinkSync(otherFile, join(output, link));
-  assert.throws(() => verifyStaged(output), /staged resource: link target mismatch/);
-  for (const [target, reason] of [
-    [otherFile, /Codex package manifest link .*codex-package\.json/],
-    [outside, /link is not relative/],
-    [escapes, /link leaves its package/],
-    ['../../../../Resources/durio/codex/vendor/aarch64-apple-darwin/missing.json', /link target is missing/],
-    ['bin', /link target is not a regular file/],
-  ] as const) {
-    rmSync(join(output, link));
-    symlinkSync(target, join(output, link));
-    manifest.files.find((file: { path: string }) => file.path === link).link = target;
-    writeFileSync(manifestPath, JSON.stringify(manifest));
-    assert.throws(() => verifyStaged(output), reason, target);
+  for (const target of [
+    '../../../../Resources/durio/codex/package.json',
+    '../../../../../frontend/index.html',
+    outside,
+    '../../../../../../outside codex-package.json',
+    '../../../../Resources/durio/codex/vendor/aarch64-apple-darwin/missing.json',
+    'bin',
+  ]) {
+    relink(link, target);
+    assert.throws(() => verifyStaged(output), /Codex package manifest link/, target);
   }
+});
 
-  const escaping = join(frontend, 'assets/escaping.js');
-  symlinkSync(outside, escaping);
+test('no link other than the Codex package manifest is accepted in a candidate or its sources, even when the manifest agrees', () => {
+  const output = join(candidates, 'candidate with extra links');
+  const result = stage(output);
+  assert.equal(result.status, 0, result.stderr);
+  const manifestPath = join(output, 'resource-manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const relink = (path: string, target: string) => {
+    rmSync(join(output, path), { force: true });
+    symlinkSync(target, join(output, path));
+    manifest.files = manifest.files.filter((file: { path: string }) => file.path !== path);
+    manifest.files.push({ path, link: target });
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+  };
+  const gatewayEntry = 'Contents/Resources/durio/gateway/dist/main.mjs';
+  const entry = readFileSync(join(output, gatewayEntry));
+  const entryRecord = manifest.files.find((file: { path: string }) => file.path === gatewayEntry);
+  relink(gatewayEntry, '../../gateway-build.json');
+  assert.throws(() => verifyStaged(output), /staged resource: unexpected link .*main\.mjs/);
+  rmSync(join(output, gatewayEntry));
+  writeFileSync(join(output, gatewayEntry), entry);
+  manifest.files = manifest.files.filter((file: { path: string }) => file.path !== gatewayEntry);
+  manifest.files.push(entryRecord);
+
+  relink('Contents/Helpers/codex/frontend-index', '../../../frontend/index.html');
+  assert.throws(() => verifyStaged(output), /staged resource: unexpected link .*frontend-index/);
+
+  const alias = join(frontend, 'assets/alias.js');
+  symlinkSync('index-fixture.js', alias);
   try {
-    const rejected = stage(join(candidates, 'candidate from escaping source'));
-    assert.equal(rejected.status, 1, 'staging copied a source link that leaves its package');
-    assert.match(rejected.stderr, /link is not relative/);
+    const rejected = stage(join(candidates, 'candidate from a linked source'));
+    assert.equal(rejected.status, 1, 'staging dereferenced a source link');
+    assert.match(rejected.stderr, /asset is not a regular file: .*alias\.js/);
   } finally {
-    rmSync(escaping);
+    rmSync(alias);
   }
+});
+
+test('resource verification refuses non-code files in Helpers even when the manifest lists them', () => {
+  const output = join(candidates, 'candidate with a document in Helpers');
+  const result = stage(output);
+  assert.equal(result.status, 0, result.stderr);
+  const manifestPath = join(output, 'resource-manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const notes = 'Contents/Helpers/codex/NOTES.txt';
+  writeFileSync(join(output, notes), 'not code');
+  manifest.files.push({ path: notes, sha256: sha256(Buffer.from('not code')) });
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  const rejected = command(['--verify', output]);
+  assert.equal(rejected.status, 1, 'verification accepted a document that codesign refuses in Helpers');
+  assert.match(rejected.stderr, /Helpers code is not an arm64 Mach-O executable: .*NOTES\.txt/);
+});
+
+test('resource verification refuses manifest entries that are neither exactly a file digest nor exactly a link', () => {
+  const output = join(candidates, 'candidate with ambiguous entries');
+  const result = stage(output);
+  assert.equal(result.status, 0, result.stderr);
+  const manifestPath = join(output, 'resource-manifest.json');
+  const original = readFileSync(manifestPath, 'utf8');
+  const link = 'Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json';
+  const entry = 'Contents/Resources/durio/codex/NOTICE';
+  for (const [path, change] of [
+    [link, { sha256: '0'.repeat(64) }],
+    [entry, { link: 'LICENSE' }],
+    [entry, { sha256: undefined }],
+  ] as const) {
+    const manifest = JSON.parse(original);
+    Object.assign(
+      manifest.files.find((file: { path: string }) => file.path === path),
+      change,
+    );
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+    assert.throws(
+      () => verifyStaged(output),
+      /invalid resource-manifest\.json entry/,
+      `${path} ${JSON.stringify(change)}`,
+    );
+  }
+});
+
+test('a missing or flattened Codex package manifest link is reported with its asset label', () => {
+  const output = join(candidates, 'candidate with a flattened link');
+  const result = stage(output);
+  assert.equal(result.status, 0, result.stderr);
+  const manifestPath = join(output, 'resource-manifest.json');
+  const original = readFileSync(manifestPath, 'utf8');
+  const link = 'Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json';
+  const resource = join(output, 'Contents/Resources/durio/codex/vendor/aarch64-apple-darwin/codex-package.json');
+  const record = (entry?: object) => {
+    const manifest = JSON.parse(original);
+    manifest.files = manifest.files.filter((file: { path: string }) => file.path !== link);
+    if (entry) manifest.files.push({ path: link, ...entry });
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+  };
+  rmSync(join(output, link));
+  writeFileSync(manifestPath, original);
+  assert.throws(() => verifyStaged(output), /staged resource: missing asset .*codex-package\.json/);
+  record();
+  assert.throws(() => verifyStaged(output), /Codex package manifest link: missing asset .*codex-package\.json/);
+  copyFile(resource, join(output, link));
+  writeFileSync(manifestPath, original);
+  assert.throws(() => verifyStaged(output), /staged resource: link target mismatch .*codex-package\.json/);
+  record({ sha256: sha256(readFileSync(resource)) });
+  assert.throws(() => verifyStaged(output), /Codex package manifest link: link target mismatch .*codex-package\.json/);
 });
 
 test('staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying', () => {

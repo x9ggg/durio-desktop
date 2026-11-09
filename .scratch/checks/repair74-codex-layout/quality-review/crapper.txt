@@ -1,0 +1,34 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+frontendEntryAssets            scripts.tier-a.stage                   9 100.0%      9.0
+frontendAssetPath              scripts.tier-a.stage                   8 100.0%      8.0
+validateFrontend               scripts.tier-a.stage                   7  88.9%      7.1
+parseIdentity                  scripts.tier-a.stage                   7 100.0%      7.0
+verifyInventory                scripts.tier-a.stage                   7 100.0%      7.0
+verifyStagedRuntimes           scripts.tier-a.stage                   6 100.0%      6.0
+filesIn                        scripts.tier-a.files                   5 100.0%      5.0
+assertArm64Executable          scripts.tier-a.stage                   5 100.0%      5.0
+validateInputs                 scripts.tier-a.stage                   5 100.0%      5.0
+verifyStaged                   scripts.tier-a.stage                   5 100.0%      5.0
+discardTemporary               scripts.tier-a.files                   4 100.0%      4.0
+htmlAttributes                 scripts.tier-a.stage                   4 100.0%      4.0
+stagedRuntimePath              scripts.tier-a.stage                   4 100.0%      4.0
+validateOutputLocation         scripts.tier-a.stage                   4 100.0%      4.0
+verifyFiles                    scripts.tier-a.stage                   4 100.0%      4.0
+verifyLink                     scripts.tier-a.stage                   4 100.0%      4.0
+copyFrontendLicenses           scripts.tier-a.stage                   3  83.3%      3.0
+safeFile                       scripts.tier-a.stage                   3 100.0%      3.0
+stageResources                 scripts.tier-a.stage                   3 100.0%      3.0
+errorText                      scripts.tier-a.files                   2  50.0%      2.5
+inventory                      scripts.tier-a.files                   2 100.0%      2.0
+copyDirectory                  scripts.tier-a.stage                   2 100.0%      2.0
+physicalLocation               scripts.tier-a.stage                   2 100.0%      2.0
+copyFile                       scripts.tier-a.files                   1 100.0%      1.0
+sha256                         scripts.tier-a.files                   1 100.0%      1.0
+writeJson                      scripts.tier-a.files                   1 100.0%      1.0
+tauriConfig                    scripts.tier-a.stage                   1 100.0%      1.0
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-repair74-codex-layout/Durio-desktop/.metrics/crap.edn

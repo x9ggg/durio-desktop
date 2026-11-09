@@ -1,0 +1,1 @@
+Superseded by 12-red: test split so the behavioural gap (extra links accepted) is observed separately from the Codex-link message.

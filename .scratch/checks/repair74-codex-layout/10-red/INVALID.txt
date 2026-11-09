@@ -1,0 +1,1 @@
+INVALID: test fixture bug — the frontend target used six '../' and so left the candidate instead of naming frontend/index.html inside it; failure came from that typo, not from the behaviour under test.

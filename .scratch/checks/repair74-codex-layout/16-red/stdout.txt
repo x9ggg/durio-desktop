@@ -1,0 +1,149 @@
+TAP version 13
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+ok 1 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 2768.534292
+  type: 'test'
+  ...
+# Subtest: Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest
+ok 2 - Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest
+  ---
+  duration_ms: 1589.976875
+  type: 'test'
+  ...
+# Subtest: the Codex package manifest link must name the Resources manifest, even when the manifest agrees
+ok 3 - the Codex package manifest link must name the Resources manifest, even when the manifest agrees
+  ---
+  duration_ms: 2858.702208
+  type: 'test'
+  ...
+# Subtest: no link other than the Codex package manifest is accepted in a candidate or its sources, even when the manifest agrees
+ok 4 - no link other than the Codex package manifest is accepted in a candidate or its sources, even when the manifest agrees
+  ---
+  duration_ms: 1946.791125
+  type: 'test'
+  ...
+# Subtest: resource verification refuses non-code files in Helpers even when the manifest lists them
+ok 5 - resource verification refuses non-code files in Helpers even when the manifest lists them
+  ---
+  duration_ms: 1556.92075
+  type: 'test'
+  ...
+# Subtest: resource verification refuses manifest entries that are neither exactly a file digest nor exactly a link
+not ok 6 - resource verification refuses manifest entries that are neither exactly a file digest nor exactly a link
+  ---
+  duration_ms: 1455.727459
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-repair74-codex-layout/Durio-desktop/scripts/tier-a/stage.test.ts:226:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception: Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json {"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-repair74-codex-layout/Durio-desktop/scripts/tier-a/stage.test.ts:245:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 7 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1360.8265
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 8 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.236792
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a manifest with no staged resources
+ok 9 - resource verification rejects a manifest with no staged resources
+  ---
+  duration_ms: 69.585417
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+ok 10 - resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+  ---
+  duration_ms: 1357.688666
+  type: 'test'
+  ...
+# Subtest: resource verification refuses a redirected Node bundle source even with an updated manifest
+ok 11 - resource verification refuses a redirected Node bundle source even with an updated manifest
+  ---
+  duration_ms: 1903.21675
+  type: 'test'
+  ...
+# Subtest: staging rejects a missing HTML entrypoint without publishing a partial candidate
+ok 12 - staging rejects a missing HTML entrypoint without publishing a partial candidate
+  ---
+  duration_ms: 376.748709
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a missing HTML entrypoint even when the manifest agrees
+ok 13 - resource verification rejects a missing HTML entrypoint even when the manifest agrees
+  ---
+  duration_ms: 1549.252833
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a replaced locked runtime even when the manifest agrees
+ok 14 - resource verification rejects a replaced locked runtime even when the manifest agrees
+  ---
+  duration_ms: 2181.183291
+  type: 'test'
+  ...
+# Subtest: frontend entry validation refuses missing styles and unusable module references
+ok 15 - frontend entry validation refuses missing styles and unusable module references
+  ---
+  duration_ms: 3687.866041
+  type: 'test'
+  ...
+# Subtest: staging rejects a Gateway build that omits its declared ESM entrypoint
+ok 16 - staging rejects a Gateway build that omits its declared ESM entrypoint
+  ---
+  duration_ms: 351.231167
+  type: 'test'
+  ...
+# Subtest: an output parent alias into source assets is rejected before creating staging work
+ok 17 - an output parent alias into source assets is rejected before creating staging work
+  ---
+  duration_ms: 1.165417
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 18 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 368.941125
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 19 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 729.093542
+  type: 'test'
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+ok 20 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 1023.694541
+  type: 'test'
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+ok 21 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 1102.491042
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 20
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28378.738792
