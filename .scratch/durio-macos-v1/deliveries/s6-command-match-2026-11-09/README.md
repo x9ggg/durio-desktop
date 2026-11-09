@@ -75,3 +75,14 @@ GREEN 之后只跑过 `cargo fmt`（只改测试排版）；完整 hook 在格�
 | GREEN | `.scratch/checks/s6-opaque-green/run`、`-green-2/run`（提取 `separator` 后） | PASS：`verification::` 55 项 |
 | 质量 | `.scratch/checks/s6-opaque-quality/` | `crapper.txt` 中 `command_identity` 为 10.0，拆出 `separator` 后 `crapper-2.txt` 为 8.0（`quote_state_after` 7.0、`verbatim_from` 4.0、`separator` 3.0、`without_trailing_blanks` 3.0、`matching` 2.0）；Dryer 0.8 无候选；mutator 20／20 KILLED（`verbatim_from` 没有可变异的位置，由测试中的反例覆盖） |
 | 完整 hook | `.scratch/checks/s6-opaque-hook/` | PASS，exit 0：Rust 1126 通过／0 失败／26 ignored，desktop 423，gateway 48，脚本夹具 142；产品提交 `d7509ca6` |
+
+## 补充：只去掉 bash 的分隔空白（2026-11-09，复审 7a4c2243 之后）
+
+复审发现 `without_trailing_blanks` 用的是 `char::is_whitespace`，逐字尾部末尾的 `\r`、NBSP、U+3000 会被去掉，但 bash 把它们当作参数内容。现在「空白」只在 `is_blank` 一处定义，指空格、制表符和换行。主循环（开头的空白也由它丢掉）和末尾修剪都用它。所以首尾的 `\r`、NBSP、U+3000 都保留；首尾的空格、制表符、换行仍去掉，因为 bash 本来就忽略它们。
+
+| 阶段 | 目录 | 结果 |
+| --- | --- | --- |
+| RED | `.scratch/checks/s6-blank-red/run` | TEST_FAILED：`echo $(pwd)` 与 `echo $(pwd)\r` 被判相等 |
+| GREEN | `.scratch/checks/s6-blank-green/run` | PASS：`verification::` 56 项 |
+| 质量 | `.scratch/checks/s6-blank-quality/` | CRAP 最大 8.0（`command_identity`），`is_blank` 1.0；Dryer 0.8 无候选；mutator 20／20 KILLED（`is_blank` 没有可变异的位置，由 RED 中的字符覆盖） |
+| 完整 hook | `.scratch/checks/s6-blank-hook/` | PASS，exit 0：Rust 1127 通过／0 失败／26 ignored，desktop 423，gateway 48，脚本夹具 142；产品提交 `daf6b7df` |
