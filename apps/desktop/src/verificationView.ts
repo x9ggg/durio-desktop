@@ -89,7 +89,7 @@ export function itemRows(view: VerificationView | null): ItemRow[] {
   if (!view?.plan) return [];
   return view.plan.items.map((item) => {
     const selected = view.selection.find((s) => s.itemKey === item.key);
-    const evidence = view.latest.find((e) => e.itemKey === item.key);
+    const judgment = view.report?.items.find((j) => j.itemKey === item.key);
     return {
       key: item.key,
       kind: KIND[item.kind],
@@ -101,8 +101,11 @@ export function itemRows(view: VerificationView | null): ItemRow[] {
       adjustment: adjustmentText(item),
       evidence:
         item.kind === 'requirement'
-          ? requirementCell(view.report?.items.find((j) => j.itemKey === item.key))
-          : evidenceCell(evidence),
+          ? requirementCell(judgment)
+          : checkCell(
+              judgment,
+              view.latest.find((e) => e.itemKey === item.key),
+            ),
     };
   });
 }
@@ -140,27 +143,45 @@ const REQUIREMENT: EvidenceCell = {
 
 function requirementCell(judgment: ItemJudgment | undefined): EvidenceCell {
   if (!judgment) return REQUIREMENT;
-  const row = judgmentRow(judgment);
-  return {
-    conclusion: row.conclusion,
-    tone: row.tone,
-    outcome: row.basis,
-    facts: judgment.evidence ? `用户确认 ${head(judgment.evidence)}` : '',
-    notes: [...row.stale, row.held].filter(Boolean),
-  };
+  return { ...judgedCell(judgment), facts: judgment.evidence ? `用户确认 ${head(judgment.evidence)}` : '' };
 }
 
-function evidenceCell(evidence: CheckEvidence | undefined): EvidenceCell {
-  if (!evidence) return { conclusion: '未验证', tone: 'muted', outcome: '还没有检查证据', facts: '', notes: [] };
-  const [conclusion, tone] = CONCLUSION[evidence.result.conclusion];
+const UNJUDGED: EvidenceCell = {
+  conclusion: '未判断',
+  tone: 'muted',
+  outcome: '当前完成判断不含这一条目',
+  facts: '',
+  notes: [],
+};
+
+/**
+ * 命令条目：结论只取宿主按当前计划重算的判断（票 68，与 VerifyReport 同一份），检查证据自身的结论不进入这一行；
+ * 最近的证据只作事实列出，没被当前判断采用时标为历史。
+ */
+function checkCell(judgment: ItemJudgment | undefined, evidence: CheckEvidence | undefined): EvidenceCell {
+  const current = judgment ? judgedCell(judgment) : UNJUDGED;
+  if (!evidence) return current;
+  const label = judgment?.evidence === evidence.toolCallId ? '采用的证据' : '历史证据（不计入当前结论）';
   const facts = [
+    `${label}：${outcomeText(evidence.result.outcome)}`,
     executionText(evidence.execution),
     `计划 v${evidence.planVersion}`,
     `Run ${head(evidence.runId)}`,
     `ToolCall ${head(evidence.toolCallId)}`,
     `被测输入 ${evidence.inputs.files} 个文件`,
   ].join(' · ');
-  return { conclusion, tone, outcome: outcomeText(evidence.result.outcome), facts, notes: notes(evidence) };
+  return { ...current, facts, notes: [...current.notes, ...notes(evidence)] };
+}
+
+function judgedCell(judgment: ItemJudgment): EvidenceCell {
+  const row = judgmentRow(judgment);
+  return {
+    conclusion: row.conclusion,
+    tone: row.tone,
+    outcome: row.basis,
+    facts: '',
+    notes: [...row.stale, row.held].filter(Boolean),
+  };
 }
 
 function executionText(execution: CheckExecution): string {

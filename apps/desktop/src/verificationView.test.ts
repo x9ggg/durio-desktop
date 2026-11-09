@@ -166,7 +166,24 @@ test('the heading names the task and the plan version with where it came from', 
 test('each item shows its sources, necessity, selection, adjustment and latest evidence', () => {
   assert.deepEqual(itemRows(null), []);
   assert.deepEqual(itemRows(view({ plan: null })), []);
-  const rows = itemRows(view());
+  const failed = 'ToolCall tc-12345 的结果「断言失败」：被测输入、方法与工具链未变，仍适用';
+  const rows = itemRows(
+    view({
+      report: report({
+        conclusion: 'failed',
+        items: [
+          judgment({ itemKey: 'script:test', conclusion: 'failed', basis: failed }),
+          judgment({
+            itemKey: 'script:lint',
+            kind: 'lint',
+            conclusion: 'unverified',
+            basis: '尚未检查',
+            evidence: null,
+          }),
+        ],
+      }),
+    }),
+  );
   assert.deepEqual(
     rows.map((r) => [r.key, r.kind, r.command, r.necessity]),
     [
@@ -185,16 +202,27 @@ test('each item shows its sources, necessity, selection, adjustment and latest e
   assert.equal(test_!.adjustment, 'v2 用户调整：必需，命令 sh durio-check.sh（run the check script）');
   assert.deepEqual(
     [test_!.evidence.conclusion, test_!.evidence.tone, test_!.evidence.outcome],
-    ['失败', 'err', '断言失败或规则违反：1 个用例失败（Tap，共 2）'],
+    ['失败', 'err', failed],
   );
-  assert.equal(test_!.evidence.facts, '退出码 1 · 计划 v2 · Run run-abcd · ToolCall tc-12345 · 被测输入 4 个文件');
+  assert.equal(
+    test_!.evidence.facts,
+    '采用的证据：断言失败或规则违反：1 个用例失败（Tap，共 2） · 退出码 1 · 计划 v2 · Run run-abcd · ToolCall tc-12345 · 被测输入 4 个文件',
+  );
   assert.equal(lint!.selection, '未选：只改动了文档（README.md）');
-  assert.deepEqual([lint!.evidence.conclusion, lint!.evidence.outcome], ['未验证', '还没有检查证据']);
+  assert.deepEqual(
+    [lint!.evidence.conclusion, lint!.evidence.outcome, lint!.evidence.facts],
+    ['未验证', '尚未检查', ''],
+  );
 });
 
 test('outcomes keep infrastructure, missing output, zero tests and required skips apart from a pass', () => {
   const outcome = (result: CheckEvidence['result'], execution?: CheckEvidence['execution']) =>
-    itemRows(view({ latest: [evidence({ result, ...(execution && { execution }) })] }))[1]!.evidence;
+    itemRows(
+      view({
+        latest: [evidence({ result, ...(execution && { execution }) })],
+        report: report({ items: [judgment({ conclusion: result.conclusion })] }),
+      }),
+    )[1]!.evidence;
   const base = { changedDuring: [], createdDuring: [], problems: [] };
   const cases: [CheckEvidence['result'], string, string][] = [
     [{ ...base, outcome: { kind: 'passed', counts: null }, conclusion: 'passed' }, '通过', '通过：只有退出码作依据'],
@@ -230,12 +258,13 @@ test('outcomes keep infrastructure, missing output, zero tests and required skip
   ];
   for (const [result, conclusion, text] of cases) {
     const cell = outcome(result);
-    assert.deepEqual([cell.conclusion, cell.outcome], [conclusion, text]);
+    assert.equal(cell.conclusion, conclusion);
+    assert.equal(cell.facts.split(' · ')[0], `采用的证据：${text}`);
   }
   const signal = outcome(cases[2]![0], { kind: 'exited', exitCode: 137, signal: 9 });
-  assert.match(signal.facts, /^信号 9/);
+  assert.equal(signal.facts.split(' · ')[1], '信号 9');
   const notStarted = outcome(cases[2]![0], { kind: 'notStarted', detail: '监督器不可用' });
-  assert.match(notStarted.facts, /^未执行：监督器不可用/);
+  assert.equal(notStarted.facts.split(' · ')[1], '未执行：监督器不可用');
 });
 
 test('unsaved buffers and inputs that changed during the check are spelled out', () => {
@@ -254,6 +283,7 @@ test('unsaved buffers and inputs that changed during the check are spelled out',
           },
         }),
       ],
+      report: report({ conclusion: 'unverified', items: [judgment({ conclusion: 'unverified' })] }),
     }),
   )[1]!;
   assert.equal(row.evidence.conclusion, '未验证');
@@ -468,10 +498,62 @@ test('requirement plan rows without a current judgment do not infer confirmation
     assert.match(rows[0]!.evidence.outcome, /需要需求审阅或用户验收；exit 0 不证明需求覆盖/);
     assert.equal(rows[0]!.evidence.facts, '');
     assert.deepEqual(rows[0]!.evidence.notes, []);
-    assert.equal(rows[1]!.evidence.conclusion, '通过');
-    assert.equal(rows[1]!.evidence.outcome, '通过：只有退出码作依据');
-    assert.match(rows[1]!.evidence.facts, /退出码 0 · 计划 v2 · Run run-abcd · ToolCall tc-12345/);
+    assert.equal(
+      rows[1]!.evidence.conclusion,
+      current ? '通过' : '未判断',
+      'a command row shows only the host judgment',
+    );
+    assert.match(
+      rows[1]!.evidence.facts,
+      /通过：只有退出码作依据 · 退出码 0 · 计划 v2 · Run run-abcd · ToolCall tc-12345/,
+    );
   }
+});
+
+test('a command plan row whose passing evidence is stale under the current plan shows the current verdict, not 通过', () => {
+  // 原生 60014fae：计划 v3 改用 `npm test -- --run "a b"` 后，VerifyReport 判 test 证据已失效，计划行却仍绿「通过 · 计划 v2」。
+  const adjusted = view({
+    plan: {
+      ...view().plan!,
+      version: 3,
+      items: items.map((i) => (i.key === 'script:test' ? { ...i, command: 'npm test -- --run "a b"' } : i)),
+    },
+    latest: [
+      evidence({
+        command: 'npm run test',
+        execution: { kind: 'exited', exitCode: 0, signal: null },
+        result: {
+          ...evidence().result,
+          conclusion: 'passed',
+          outcome: { kind: 'passed', counts: { format: 'vitest', passed: 16, failed: 0, skipped: 0, total: 16 } },
+        },
+      }),
+    ],
+    report: report({
+      planVersion: 3,
+      conclusion: 'unverified',
+      gaps: ['script:test'],
+      items: [
+        judgment({ itemKey: 'requirement', kind: 'requirement', basis: '用户确认：tried it', evidence: 'c1' }),
+        judgment({
+          conclusion: 'unverified',
+          basis: '最近的证据（ToolCall tc-12345）已不适用于当前对象，需要重新检查',
+          evidence: null,
+          stale: ['检查方法已变：证据运行的是 `npm run test`，当前计划是 `npm test -- --run "a b"`'],
+        }),
+      ],
+    }),
+  });
+  const cell = itemRows(adjusted)[1]!.evidence;
+  const summary = reportView(adjusted).rows.find((r) => r.key === 'script:test')!;
+  assert.equal(cell.conclusion, '未验证', 'the plan row must not read as a pass once its evidence is stale');
+  assert.notEqual(cell.tone, 'ok');
+  assert.deepEqual([cell.conclusion, cell.tone, cell.outcome], [summary.conclusion, summary.tone, summary.basis]);
+  assert.ok(cell.notes.includes(summary.stale[0]!), 'the stale reason is on the row');
+  assert.match(
+    cell.facts,
+    /^历史证据（不计入当前结论）：通过：vitest 报告 通过 16／失败 0／跳过 0（共 16） · 退出码 0 · 计划 v2/,
+  );
 });
 
 test('the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done', () => {
