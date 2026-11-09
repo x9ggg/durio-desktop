@@ -10,9 +10,9 @@ Parent: 01
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅发布本地实施规格；远端恢复后创建真实映射）
+Sync: pending（仅发布本地实施规格；远端恢复后创建真实映射；追加 2026-11-10 阶段判定评论，正文与 18 行映射未改）
 Implementation baseline: ea2f5b476cbb3ca5d4707e85a0babd9bfc46528b
-Updated: 2026-11-03
+Updated: 2026-11-10（追加阶段判定评论；正文未改）
 
 地图：[durio macOS 初版](../map.md)。本票为 P1 实施父规格，使用实现票分诊角色；不采用决策票的 open／claimed／resolved 角色。本地编号不预占 GitHub 编号。P0 子票 43–46 已本地接受关闭，直接前置 [46](46-opendesign-p0-acceptance.md#closeout-record2026-11-03本地接受与关闭)已满足；父规格票 42 的开放状态和 P2 Git 讨论票 41 不阻塞本票。
 
@@ -240,3 +240,4 @@ Tier A 为稳定自签名「Durio Dev」、既定 `.dev` identifier、arm64／ma
 ## Comments
 
 - 2026-11-03：用户调用 `to-spec`，指定基线 `ea2f5b47` 与票 02／40、实现交接、P1 清单，要求沿用已确认范围、核对差距并发布本地实施规格。本票完成该汇总，标为 `ready-for-agent`；未实现、未运行产品测试／真实模型、未读取凭证、未提交／推送／写 GitHub。详细接口和既有证据按需复用，P1 验收结果尚未产生。
+- 2026-11-10：协调者按用户裁定「都按你建议」，在候选 048ea270（签名 A CDHash `e98400f4…`）上逐行判定本规格映射的 18 行，均通过，结果登记于 [docs/acceptance/stages/p1.md 结果表](../../../docs/acceptance/stages/p1.md#结果)，依据与限制见 [76 阶段判定](../deliveries/76-stage-judgment-2026-11-10/README.md)。本票正文、Implementation／Testing Decisions 与 18 行映射未改；接受与关闭交用户。同日两轴复审无阻断项，跟进票 77–83 已新建，不阻塞本票。未推送、未写 GitHub。
