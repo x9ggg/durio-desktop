@@ -59,3 +59,26 @@ Go to Folder 观察项本轮未复核。
 - 新任务框（点「新任务」后）已键入「列出当前目录中的文件」，未发送（`manual/r5/r5-00-prepared-task.png`）。
 - 采集脚本 `manual/r5/r5-collect.sh`：与 76-final 的版本相比，只改了路径，时长改为 25 分钟，Attempt 查询改为 limit 3。窗口 1826，PID 52383，16:20:40Z 启动，输出写到 `manual/r5/offline/`。
 - SecurityAgent 监视（PID 40746）继续运行，等 R5 结束后由执行者停止。
+
+## R5 判定（2026-11-10 追记，用户亲手断网）
+
+**结论：通过。** 用户回复「已恢复」后，执行者创建 `manual/r5/STOP`，采集器在 16:37:47Z 退出（日志末行 `exit (stop=yes)`）。核心库副本回读见 `manual/r5/r5-readback.txt`。
+
+| 时间（UTC） | 事实 | 来源 |
+| --- | --- | --- |
+| 16:29:08.230Z | Run `01a1c124-5d06-70e0-8f59-287a4a3c5f14` 受理（新 Task，输入「列出当前目录中的文件」，凭证来源为登录钥匙串 opendesign-p1） | readback |
+| 16:29:08.247Z | ModelRequest #1 的 Attempt 1 为 upstreamUnreachable | readback |
+| 16:29:09.467Z | Attempt 2 为 upstreamUnreachable，与上一次间隔 **1.220 s** | readback |
+| 16:29:14.174Z | Attempt 3 为 upstreamUnreachable，与上一次间隔 **4.707 s** | readback |
+| 16:29:14.188Z | Run 结束：failed／model。ToolCall 0 个，stop_requested_at 为空，说明是自然失败 | readback |
+| 16:29:09–16:29:22Z | 采集器探测：curl 报 `Could not resolve host`，网络处于断开状态 | `offline/collect.log` |
+| 16:29:29Z 起 | 网络恢复：首次 TLS 035，16:29:38Z 起 curl 返回 404 | 同上 |
+| 16:29:16Z–16:37:44Z | 计数一直是 Run 3／MR 20／Attempt 22，网络恢复后没有续发 | 同上 |
+
+- 计数：1 个 ModelRequest、3 个 Attempt，都是 upstreamUnreachable。两次间隔 1.22 s 和 4.71 s，分别落在票 15 保留的 0.75–1.25 s 和 3–5 s 区间内。
+- 卡片（`manual/r5/r5-01-card-failed.png`，16:29:19Z）原文为「● 失败 · 模型调用 · 第 1 轮 · 列出当前目录中的文件」，正文是「无法连接模型服务：网络不可用，或服务地址无法访问。请检查网络后重新发送；连接错误原文见 Trace 中各次 Attempt 的记录」，与要求逐字一致，不含 JSON。
+- Trace（`manual/r5/r5-02-trace-attempts-dns.png`）里每次 Attempt 都标为「无法连接上游」，并显示原文 `error sending request for url (https://amr-link.open-design.ai/v1/responses)：client error (Connect)：dns error：error resolving DNS：failed to lookup address information: nodename nor servname provided, or not known`。
+- 注意：核心库中 `run.status_detail` 仍是 `durio-relay API error (502): {"message":"durio relay: 无法连接上游","type":"durio_relay"}`。界面卡片不显示这段文字，所以只记录，不影响判定。
+- SecurityAgent 监视：在 16:38:28Z 通过 STOP 文件停止，全程 0 次命中。
+
+最终计数：本轮 ModelRequest 20／Attempt 22（S4–S6 共 19/19，R5 1/3）。

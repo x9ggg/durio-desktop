@@ -1,1 +1,2 @@
 watch start 2026-11-09T16:02:58Z (pgrep -x SecurityAgent every 0.5s; only hits are logged)
+2026-11-09T16:38:28Z watch stopped by executor
