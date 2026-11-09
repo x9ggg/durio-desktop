@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "verification::tests::a_check_wrapped_like_the_s6_run_is_not_evidence_and_the_brief_rules_out_each_wrapper",
+    "--",
+    "--exact",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "verification::tests::a_check_wrapped_like_the_s6_run_is_not_evidence_and_the_brief_rules_out_each_wrapper"
+  ],
+  "timeoutMs": 3600000,
+  "environment": "macOS arm64；临时目录合成 todo 样本（pnpm），76 最终重跑 S6 记录的命令形状；本树 ./target，CARGO_INCREMENTAL=0"
+}

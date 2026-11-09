@@ -1,0 +1,30 @@
+# S6 命令不一致修复（2026-11-09）
+
+实施者：Claude Code implementer 子 agent；worktree `/Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop`，分支 `codex/p1-fix-s6-command-match`，基线 INT `28b17475`。未推送、未写 GitHub、未改 INT 与 main；未调用真实模型，未读写 Keychain。
+
+## 缺陷与根因
+
+[76 最终重跑](../76-final-2026-11-09/README.md) S6：计划 v2 的命令是 `npm run test`／`npm run build`，Pi 实际交给 bash 的是 `cd /Users/nineofour/Durio-artifacts/2026-11-09/76-ws-final && npm run test 2>&1 | tail -30; echo "EXIT=${PIPESTATUS[0]}"`（`real-run/tool-calls-run2.txt` 第 6、7 行）。这条命令的退出码属于 `echo`，不属于检查，宿主按精确命令拒绝记为证据是对的。根因在交给模型的计划摘要：它写「from the workspace root using exactly the command shown」，「from the workspace root」诱导了 `cd` 前缀；它也没说明包装会使证据无效，没说 durio 已保存完整输出（不需要 `tail`）。
+
+## 方案与规格依据
+
+- 保持精确命令匹配。67 实现要点：「命令与 Task 当前计划中未排除条目的命令相同（只归一空白）时……记为该 ToolCall 的证据」；68：「计划命令（归一空白比较）」。所以掩盖退出码的管道仍然不能成为通过证据。
+- 只改 Agent 侧契约（摘要）。67：「摘要随项目事实交给模型，不增加审批」。摘要现在要求把所示命令作为整条 bash 命令，说明只有这样退出码才属于检查，并点名不要加 `cd`、`|`（接 tail／head）、`2>&1`、`;`、`&&`；同时说明 bash 已在 Workspace 根运行、durio 保存完整输出和退出码。
+- 未采用：归一 `cd <dir> &&` 前缀（超出「只归一空白」，而且 S6 的命令还有管道，单独归一也修不好）；宿主自行运行计划命令（67 记录「宿主侧独立执行入口需另定」）；拒绝运行近似命令（68「Agent 仍可……运行计划外命令」）；在工具结果里附加提示（`ToolExecResult::Exited` 没有提示字段，需要协议变更）。
+
+## 证据
+
+| 阶段 | 目录 | 结果 |
+| --- | --- | --- |
+| RED | `.scratch/checks/s6-command-match-red/run` | TEST_FAILED：两条 S6 形状命令均不匹配（断言通过），摘要断言失败：`` `cd` is not ruled out `` |
+| 无效 | `.scratch/checks/s6-command-match-green-INVALID-no-sidecars/run` | RUNNER_ERROR：本树缺 node sidecar（`pinned node; run pnpm sidecars:fetch`），属基础设施失败，保留不清洗 |
+| GREEN | `.scratch/checks/s6-command-match-green/run` | PASS：`verification::` 52 项通过（含 run_manager 端到端 verification 用例） |
+| 质量 | `.scratch/checks/s6-command-match-quality/` | CRAP：plan.rs 全部函数小于 10（`brief` 5.0，`matching` 2.0）；Dryer 0.8：无候选；mutator：改动行没有变异位置，`matching` 3／3 KILLED |
+| 完整 hook（第 1 次） | `.scratch/checks/s6-command-match-hook-1-INVALID-no-codex-sidecar/` | 无效：本树缺 Codex sidecar，脚本夹具 20 项失败，cargo test 未运行；提交未产生 |
+| 完整 hook（第 2 次） | `.scratch/checks/s6-command-match-hook-2/` | PASS，exit 0（Codex sidecar 从其他树 APFS 克隆，`--verify-only` 通过）：Rust 1123 通过／0 失败／26 ignored，desktop 423，gateway 48，脚本夹具 142；产品提交 `a86d449c` |
+
+GREEN 之后只跑过 `cargo fmt`（只改测试排版）；完整 hook 在格式化后的源码上重跑全部测试。
+
+## 原生复验需要核对
+
+在重建签名的 A 上重跑 S4–S6：Pi 是否按原样运行计划命令（`npm run test`、`npm run build`，没有 `cd`／管道），VerifyReport 的 test／build 是否从「尚未检查」变为有证据。本修复只改提示，Pi 是否遵守取决于模型；若仍不遵守，确定性的方案（工具结果提示需要协议字段，或宿主自行运行计划命令）需要用户决定。

@@ -1,0 +1,40 @@
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Material.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Mention.edn
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/.metrics/mutate/durio_desktop/verification/plan/Pm.edn
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:637 != -> ==
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:637 && -> ||
+KILLED    apps/desktop/src-tauri/src/verification/plan.rs:637 == -> !=
+Function         Namespace                                    Killed  Survived  Uncovered  Sites   Score
+--------------------------------------------------------------------------------------------------------
+adjust           durio_desktop::verification::plan                 0         0          0      5    n/a
+brief            durio_desktop::verification::plan                 0         0          0      0    n/a
+carry            durio_desktop::verification::plan                 0         0          0      1    n/a
+changed_reason   durio_desktop::verification::plan                 0         0          0      5    n/a
+discover         durio_desktop::verification::plan                 0         0          0      1    n/a
+excerpt          durio_desktop::verification::plan                 0         0          0      0    n/a
+has              durio_desktop::verification::plan::Material       0         0          0      0    n/a
+is_document      durio_desktop::verification::plan                 0         0          0      0    n/a
+items            durio_desktop::verification::plan::Material       0         0          0      5    n/a
+kind_word        durio_desktop::verification::plan                 0         0          0      0    n/a
+mentions         durio_desktop::verification::plan                 0         0          0      4    n/a
+mentions_of      durio_desktop::verification::plan::Material       0         0          0      1    n/a
+missing_item     durio_desktop::verification::plan::Material       0         0          0      1    n/a
+necessity_word   durio_desktop::verification::plan                 0         0          0      0    n/a
+package          durio_desktop::verification::plan                 0         0          0      0    n/a
+pm               durio_desktop::verification::plan                 0         0          0      0    n/a
+read             durio_desktop::verification::plan::Material       0         0          0      2    n/a
+redacted         durio_desktop::verification::plan                 0         0          0      0    n/a
+requirement_item durio_desktop::verification::plan                 0         0          0      0    n/a
+run              durio_desktop::verification::plan::Pm             0         0          0      0    n/a
+script_item      durio_desktop::verification::plan::Material       0         0          0      2    n/a
+script_source    durio_desktop::verification::plan::Material       0         0          0      3    n/a
+scripts          durio_desktop::verification::plan::Material       0         0          0      0    n/a
+select           durio_desktop::verification::plan                 0         0          0      3    n/a
+source           durio_desktop::verification::plan::Mention        0         0          0      0    n/a
+test_item        durio_desktop::verification::plan::Material       0         0          0      0    n/a
+tsc              durio_desktop::verification::plan::Pm             0         0          0      0    n/a
+tsc_item         durio_desktop::verification::plan::Material       0         0          0      1    n/a
+matching         durio_desktop::verification::plan                 3         0          0      3 100.0%
+--------------------------------------------------------------------------------------------------------
+Total                                                              3         0          0     37  100.0%

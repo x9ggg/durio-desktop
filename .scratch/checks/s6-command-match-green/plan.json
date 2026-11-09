@@ -1,0 +1,14 @@
+{
+  "argv": ["cargo","test","-p","durio-desktop","verification::","--","--color","never","--test-threads","4"],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": ["apps/desktop/src-tauri/src","crates","Cargo.toml","Cargo.lock"],
+  "expectedTests": [
+    "verification::tests::a_check_wrapped_like_the_s6_run_is_not_evidence_and_the_brief_rules_out_each_wrapper",
+    "verification::tests::the_brief_lists_each_check_with_its_command_and_says_what_exit_0_does_not_prove",
+    "verification::tests::a_command_matches_the_plan_item_with_the_same_command_only",
+    "run_manager::tests::verification::a_planned_check_run_by_pi_is_evidence_bound_to_its_tool_call_inputs_environment_and_exit"
+  ],
+  "timeoutMs": 3600000,
+  "environment": "macOS arm64；临时目录合成样本与假上游；本树 target，CARGO_INCREMENTAL=0；node sidecar 从 INT APFS 克隆并 verify-only（--only node）通过"
+}

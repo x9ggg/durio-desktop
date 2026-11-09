@@ -1,0 +1,1291 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+$ node scripts/agent-checks/documents.mjs
+{"status":"SKIP","checked":[],"failed":[],"excluded":[]}
+$ pnpm -r typecheck && tsc -p scripts/tier-a
+packages/gateway typecheck$ tsc -p .
+apps/desktop typecheck$ tsc -p .
+apps/desktop typecheck: Done
+packages/gateway typecheck: Done
+$ cargo clippy --workspace --all-targets -- -D warnings
+    Checking libc v0.2.191
+    Checking serde_core v1.0.229
+    Checking cfg-if v1.0.5
+    Checking bytes v1.12.1
+    Checking pin-project-lite v0.2.17
+    Checking core-foundation-sys v0.8.7
+   Compiling siphasher v1.0.4
+    Checking once_cell v1.21.4
+   Compiling phf_shared v0.13.1
+    Checking itoa v1.0.18
+    Checking errno v0.3.14
+    Checking getrandom v0.4.3
+    Checking mio v1.2.4
+    Checking signal-hook-registry v1.4.8
+    Checking core-foundation v0.10.1
+    Checking socket2 v0.6.5
+   Compiling phf_generator v0.13.1
+    Checking memchr v2.8.3
+    Checking tokio v1.54.1
+    Checking bitflags v2.13.2
+    Checking serde v1.0.229
+    Checking rustix v1.1.6
+    Checking security-framework-sys v2.17.0
+   Compiling zerofrom v0.1.8
+    Checking fastrand v2.5.0
+   Compiling yoke v0.8.4
+    Checking security-framework v3.7.0
+    Checking stable_deref_trait v1.2.1
+    Checking tempfile v3.27.0
+   Compiling zerovec v0.11.9
+   Compiling time-core v0.1.9
+   Compiling num-conv v0.2.2
+   Compiling objc2-exception-helper v0.1.1
+   Compiling phf_macros v0.13.1
+   Compiling tinystr v0.8.5
+   Compiling phf_codegen v0.13.1
+    Checking thiserror v2.0.21
+    Checking zmij v1.0.23
+    Checking objc2-encode v4.1.0
+   Compiling objc2 v0.6.5
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling litemap v0.8.3
+   Compiling icu_locale_core v2.4.0
+   Compiling utf8_iter v1.1.0
+    Checking durio-platform v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/crates/platform)
+    Checking serde_json v1.0.154
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+    Checking smallvec v1.16.4
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling parking_lot_core v0.9.12
+   Compiling phf v0.13.1
+   Compiling string_cache_codegen v0.6.1
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling web_atoms v0.2.6
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling parking_lot v0.12.5
+    Checking objc2-core-foundation v0.3.2
+   Compiling winnow v1.0.4
+   Compiling string_cache v0.9.0
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling idna_adapter v1.2.2
+    Checking block2 v0.6.2
+   Compiling toml_datetime v1.1.2+spec-1.1.0
+   Compiling serde_spanned v1.1.2
+   Compiling log v0.4.35
+   Compiling toml_writer v1.1.3+spec-1.1.0
+    Checking percent-encoding v2.3.2
+   Compiling form_urlencoded v1.2.2
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling uuid v1.29.0
+   Compiling idna v1.1.0
+   Compiling selectors v0.38.0
+   Compiling aho-corasick v1.1.5
+    Checking http v1.5.0
+   Compiling alloc-no-stdlib v3.0.0
+   Compiling regex-syntax v0.8.11
+   Compiling alloc-stdlib v0.3.0
+   Compiling cssparser v0.37.0
+   Compiling url v2.5.8
+   Compiling markup5ever v0.39.0
+    Checking objc2-foundation v0.3.2
+   Compiling swift-rs v1.0.9
+   Compiling regex-automata v0.4.18
+   Compiling typeid v1.0.3
+   Compiling deranged v0.5.9
+   Compiling equivalent v1.0.3
+   Compiling web-time v1.1.0
+   Compiling fnv v1.0.7
+   Compiling powerfmt v0.2.1
+    Checking futures-core v0.3.34
+   Compiling hashbrown v0.17.1
+   Compiling time v0.3.55
+   Compiling indexmap v2.14.2
+   Compiling regex v1.13.1
+   Compiling cfb v0.14.0
+   Compiling erased-serde v0.4.11
+    Checking objc2-quartz-core v0.3.2
+   Compiling html5ever v0.39.0
+   Compiling brotli-decompressor v6.2.0
+    Checking ts-rs v12.0.1
+   Compiling jsonptr v0.7.1
+   Compiling time-macros v0.2.32
+   Compiling quick-xml v0.42.0
+    Checking base64 v0.23.1
+   Compiling dunce v1.0.5
+   Compiling same-file v1.0.6
+   Compiling schemars v0.8.22
+   Compiling plist v1.10.3
+   Compiling dom_query v0.28.0
+   Compiling walkdir v2.5.0
+   Compiling brotli v9.1.1
+   Compiling json-patch v4.2.0
+   Compiling cargo_metadata v0.19.2
+    Checking objc2-app-kit v0.3.2
+   Compiling serde-untagged v0.1.9
+   Compiling infer v0.22.0
+   Compiling urlpattern v0.6.0
+   Compiling serde_with v3.24.0
+   Compiling anyhow v1.0.104
+   Compiling simd-adler32 v0.3.10
+   Compiling glob v0.3.4
+   Compiling ctor v1.0.13
+    Checking crossbeam-utils v0.8.23
+   Compiling tauri-utils v2.10.2
+    Checking durio-protocol v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/crates/protocol)
+   Compiling adler2 v2.0.1
+   Compiling typenum v1.20.1
+   Compiling option-ext v0.2.0
+   Compiling dirs-sys v0.5.0
+   Compiling embed-resource v3.0.12
+    Checking raw-window-handle v0.6.2
+   Compiling generic-array v0.14.7
+   Compiling heck v0.5.0
+   Compiling tauri-winres v0.3.7
+   Compiling dirs v7.0.0
+   Compiling miniz_oxide v0.9.1
+    Checking http-body v1.1.0
+   Compiling crc32fast v1.5.3
+   Compiling cargo_toml v1.0.1
+    Checking dpi v0.1.2
+    Checking slab v0.4.12
+    Checking futures-task v0.3.34
+    Checking futures-util v0.3.34
+   Compiling tauri-build v2.7.4
+   Compiling flate2 v1.1.10
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+    Checking try-lock v0.2.5
+    Checking tower-service v0.3.3
+    Checking foreign-types-shared v0.3.1
+    Checking foreign-types v0.5.0
+    Checking want v0.3.2
+   Compiling png v0.18.1
+   Compiling digest v0.10.7
+   Compiling wry v0.57.1
+    Checking cookie v0.18.2
+    Checking httparse v1.10.1
+    Checking objc2-web-kit v0.3.2
+    Checking crossbeam-channel v0.5.17
+    Checking dispatch2 v0.3.1
+   Compiling cpufeatures v0.2.17
+    Checking core-graphics-types v0.2.0
+    Checking tracing-core v0.1.36
+    Checking httpdate v1.0.3
+    Checking semver v1.0.28
+    Checking atomic-waker v1.1.2
+    Checking hyper v1.12.0
+    Checking tracing v0.1.44
+   Compiling ico v0.6.0
+    Checking core-graphics v0.25.0
+   Compiling sha2 v0.10.9
+   Compiling tauri v2.12.5
+    Checking native-tls v0.2.18
+    Checking durio-supervisor v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/crates/supervisor)
+    Checking futures-channel v0.3.34
+    Checking sync_wrapper v1.0.2
+    Checking foldhash v0.1.5
+    Checking tower-layer v0.3.3
+    Checking ipnet v2.12.2
+    Checking zeroize v1.9.1
+    Checking tower v0.5.3
+    Checking rustls-pki-types v1.15.1
+    Checking hyper-util v0.1.21
+    Checking hashbrown v0.15.5
+    Checking tokio-native-tls v0.3.1
+   Compiling tauri-codegen v2.7.4
+    Checking tao v0.37.2
+    Checking crossbeam-epoch v0.9.21
+   Compiling libsqlite3-sys v0.35.0
+    Checking tauri-runtime v2.12.2
+    Checking http-body-util v0.1.5
+    Checking keyboard-types v0.8.3
+    Checking bstr v1.13.1
+    Checking futures-sink v0.3.34
+    Checking tokio-util v0.7.20
+    Checking globset v0.4.21
+    Checking serialize-to-javascript v0.1.2
+   Compiling ring v0.17.14
+    Checking tauri-runtime-wry v2.12.3
+    Checking muda v0.20.0
+   Compiling tauri-macros v2.7.4
+    Checking hyper-tls v0.6.0
+    Checking crossbeam-deque v0.8.8
+    Checking hashlink v0.10.0
+    Checking tower-http v0.6.11
+    Checking getrandom v0.3.4
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/src-tauri)
+    Checking window-vibrancy v0.8.1
+    Checking objc2-core-services v0.3.2
+    Checking notify-types v2.2.0
+    Checking getrandom v0.2.17
+    Checking fallible-iterator v0.3.0
+    Checking embed_plist v1.2.2
+    Checking untrusted v0.9.0
+    Checking mime v0.3.17
+    Checking fallible-streaming-iterator v0.1.9
+    Checking notify v8.2.1
+    Checking rusqlite v0.37.0
+    Checking reqwest v0.13.5
+    Checking ignore v0.4.34
+    Checking rfd v0.17.2
+    Checking yasna v0.6.0
+    Checking pem v4.0.0
+    Checking rcgen v0.14.10
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 38.69s
+$ pnpm -r test && pnpm test:fixtures && cargo test --workspace
+Scope: 3 of 4 workspace projects
+apps/desktop test$ sidecars/node/bin/node --test 'src/**/*.test.ts'
+packages/gateway test$ ../../apps/desktop/sidecars/node/bin/node --test 'test/**/*.test.ts'
+apps/desktop test: ✔ a waiting approval shows the actual resources, purpose, run, deadline and rule version, and can be answered (7.463833ms)
+apps/desktop test: ✔ an answered, expired or stale approval shows its real state and can no longer be answered (0.283459ms)
+apps/desktop test: ✔ an answer is sent as the decision the user chose, and the host reply says whether it took effect (0.169708ms)
+apps/desktop test: ✔ a command shows the access granted beyond the default scope and where each came from (0.105292ms)
+apps/desktop test: ✔ a running command whose run gained access after it started is marked as needing a restart for it (1.086167ms)
+apps/desktop test: ✔ saved workspace rules show their version and whether each still applies (0.463167ms)
+apps/desktop test: ✔ 票 59: only an approval in force, in a run that still runs, can be revoked, and the reply says what happened (0.330125ms)
+apps/desktop test: ✔ 票 66: a keep asks to keep one server as a background job, says what the job will hold, and is never saved as a rule (0.336042ms)
+packages/gateway test: ✔ sends the host-issued identity and stays connected until the host goes away (63.043083ms)
+packages/gateway test: ✔ reports the rejection reason and does not treat it as connected (1.252625ms)
+packages/gateway test: ✔ control config names every missing variable (0.362333ms)
+packages/gateway test: ✔ host frames that break the protocol end the channel with an explicit error, never as connected (12.194834ms)
+packages/gateway test: ✔ a second welcome after the handshake is a protocol error, not silently ignored (1.134958ms)
+apps/desktop test: ✔ coalesced same-path reopen replaces the previous model for w1 (22.512917ms)
+apps/desktop test: ✔ coalesced same-path reopen replaces the previous model for w2 (0.233959ms)
+apps/desktop test: ✔ a save waiting for drop cannot approve a same-owner reopened buffer (0.735625ms)
+apps/desktop test: ✔ a save waiting for check cannot approve a same-owner reopened buffer (0.379583ms)
+apps/desktop test: ✔ restoring a draft after close replaces the old model and ignores its late loaded report (0.32825ms)
+apps/desktop test: ✔ saving still succeeds when its own disk check reloads the saved buffer (0.337958ms)
+apps/desktop test: ✔ renaming onto a recently closed path replaces the old destination model (0.469041ms)
+apps/desktop test: ✔ switching Workspace keeps the original owner when persisting and discarding an existing buffer (0.312125ms)
+apps/desktop test: ✔ a late draft acknowledgement cannot mark a new buffer at the same path as drafted (13.987667ms)
+apps/desktop test: ✔ queued draft operations keep their accepted owner and file instance after replacement at the same path (3.758084ms)
+apps/desktop test: ✔ an old close decision cannot remove a replacement buffer owned by another Workspace when model marks match (0.650541ms)
+apps/desktop test: ✔ a rename serializes old draft cleanup after the accepted put and before the new-path draft (0.726875ms)
+apps/desktop test: ✔ prepareQuit waits for old-path draft work after save as has already replaced the visible tab (1.303875ms)
+apps/desktop test: ✔ a completed old-path draft deletion failure remains part of the final quit barrier until a real retry succeeds (0.439958ms)
+apps/desktop test: ✔ quit keeps the original Workspace recovery owner and preserves the actual outside-Workspace save refusal (1.4315ms)
+apps/desktop test: ✔ a late save cannot change the base or delete the draft of a new Workspace buffer at the same path (0.271459ms)
+apps/desktop test: ✔ a save-as completion after changing Workspace keeps the original buffer and draft with a precise notice (0.225833ms)
+apps/desktop test: ✔ new edits made while save as is pending keep their original buffer and recovery draft (0.195166ms)
+apps/desktop test: ✔ save as into the selected Workspace captures its owner before deleting the old draft (0.153417ms)
+apps/desktop test: ✔ a clean tab changed on disk is read again quietly and says so briefly (0.1945ms)
+apps/desktop test: ✔ a dirty tab changed on disk keeps the buffer and offers compare, replace or save as (0.174ms)
+apps/desktop test: ✔ only tabs at or under the changed paths are checked, and other workspaces are ignored (0.109375ms)
+apps/desktop test: ✔ a file deleted on disk keeps its tab and content, and can be recreated or saved as (0.17075ms)
+apps/desktop test: ✔ a resync checks every open tab: no event is not proof that nothing changed (0.144542ms)
+apps/desktop test: ✔ when the disk is back at the base version the external mark goes away (0.081208ms)
+apps/desktop test: ✔ a check answered while the tab is saving is not applied, and the tab is checked again after the save (0.125333ms)
+apps/desktop test: ✔ compare reads the disk version for a side-by-side view; overwriting uses the version that was compared (0.634709ms)
+apps/desktop test: ✔ replacing with the disk version reloads the tab and forgets its draft (0.103584ms)
+apps/desktop test: ✔ save as never overwrites: an existing target is reported and the tab is unchanged (0.119125ms)
+apps/desktop test: ✔ save as moves the buffer to the new file and leaves the original on disk alone (0.092333ms)
+apps/desktop test: ✔ quit confirmation protects real buffers before stopping and again before the final host exit (0.327792ms)
+apps/desktop test: ✔ the final quit barrier cancels a delayed draft and suppresses new debounce writes until returning (3.032458ms)
+apps/desktop test: ✔ pending quit leaves the real buffer usable and requires a second explicit force choice (0.49375ms)
+apps/desktop test: ✔ force is only a second choice after unresolved stop (0.091916ms)
+apps/desktop test: ✔ committing or exiting cannot be canceled through a stale UI action (0.13175ms)
+apps/desktop test: ✔ a pending cancellation invalidates the earlier confirm before its acknowledgement (5.257291ms)
+apps/desktop test: ✔ duplicate quit confirmation during an ongoing stop does not issue a second host stop (5.975542ms)
+apps/desktop test: ✔ cancel during resource stop ignores its late ready result and never commits the host exit (0.746916ms)
+apps/desktop test: ✔ quit snapshots and late actions cannot move a newer authoritative attempt backwards (1.942709ms)
+apps/desktop test: ✔ a refused quit command restores editing and a pending attempt cannot be confirmed twice (0.350666ms)
+apps/desktop test: ✔ a refused quit cancellation stays visible without an unhandled rejection or a stale acknowledgement (0.241208ms)
+apps/desktop test: ✔ a quit save handles the current snapshot without closing the buffer before the app exits (0.142667ms)
+apps/desktop test: ✔ final quit waits for an earlier draft write without deleting it while quit can still be canceled (10.057458ms)
+apps/desktop test: ✔ a newer edit makes an in-flight quit save require another decision (0.98625ms)
+apps/desktop test: ✔ an explicit quit discard does not require writing the discarded content as a new draft (0.235458ms)
+apps/desktop test: ✔ quit buffer approvals expire on new content, model generations, attempts, and cancellation (0.258708ms)
+apps/desktop test: ✔ cancelled quit buffer work cannot approve a later attempt (0.523917ms)
+apps/desktop test: ✔ the final quit buffer barrier refuses to proceed after an in-flight draft fails or the buffer changes (0.518875ms)
+apps/desktop test: ✔ a draft already being written cannot return after the buffer has been saved (0.31075ms)
+apps/desktop test: ✔ an edit made while the close choice is saving remains open for another decision (1.797167ms)
+apps/desktop test: ✔ saving an older revision keeps the newer draft already committed during the save (0.227625ms)
+apps/desktop test: ✔ a draft deletion failure keeps the buffer open for either explicit close choice (0.279208ms)
+apps/desktop test: ✔ an edit made while a close discard waits for draft deletion needs another decision (0.478542ms)
+apps/desktop test: ✔ an older close save cannot remove a different model created while it was waiting (0.154208ms)
+apps/desktop test: ✔ an unsaved buffer is kept as a draft with its base version, and the draft goes once it is saved (0.156208ms)
+apps/desktop test: ✔ undoing back to the saved text drops the draft; a clean tab never writes one (0.103292ms)
+apps/desktop test: ✔ a draft that cannot be kept is reported: the buffer would not survive a forced exit (0.132042ms)
+apps/desktop test: ✔ a recovery answered after switching Workspace cannot import old buffers or replace the current recovery material (0.20375ms)
+apps/desktop test: ✔ discarding damaged recovery material keeps its owner and cannot remove a newer Workspace question (0.12675ms)
+apps/desktop test: ✔ after a forced exit, drafts come back as unsaved recovered tabs without writing the disk (0.172625ms)
+apps/desktop test: ✔ damaged or unreadable recovery material is shown, not silently skipped (0.169959ms)
+apps/desktop test: ✔ without unsaved buffers a task is sent without asking (0.062667ms)
+apps/desktop test: ✔ with unsaved buffers sending waits for a choice; cancelling records the decision and sends nothing (0.131125ms)
+apps/desktop test: ✔ using only the disk version sends, keeps the buffer and keeps saying the task did not include it (0.163125ms)
+apps/desktop test: ✔ saving before sending saves every unsaved buffer under the recorded decision (0.294375ms)
+apps/desktop test: ✔ a save that fails before sending does not send and keeps the gate open with the reason (0.151959ms)
+apps/desktop test: ✔ a decision that cannot be recorded sends nothing and saves nothing (0.106042ms)
+apps/desktop test: ✔ sending in a Workspace gates only its own buffers and records no other Workspace files (0.12ms)
+apps/desktop test: ✔ a send decision answered after changing Workspace neither saves old files nor sends into the new selection (0.144833ms)
+apps/desktop test: ✔ a send choice cannot approve a newly reopened buffer while an earlier file is being saved (16.629084ms)
+apps/desktop test: ✔ save-as from a send gate cannot record another Workspace buffer as a current-Workspace decision (0.255583ms)
+apps/desktop test: ✔ a host write over an unsaved buffer waits for the user and never chooses on its own (0.642167ms)
+apps/desktop test: ✔ save and continue saves under the request before answering; a failed save does not answer (0.355292ms)
+apps/desktop test: ✔ discarding reloads the buffer from disk before answering; writing first keeps the buffer (0.119167ms)
+apps/desktop test: ✔ a host gate for one Workspace cannot save or discard a buffer owned by another Workspace (0.094459ms)
+apps/desktop test: ✔ changing Workspace during a host-gate save stops before saving another buffer or answering the old request (0.154375ms)
+apps/desktop test: ✔ a disk check from an old Workspace cannot reload a new owner buffer at the same path and base (0.107458ms)
+apps/desktop test: ✔ a withdrawn host write closes its question (0.074416ms)
+apps/desktop test: ✔ the watch state says when external changes are only found on save and resync (0.127083ms)
+apps/desktop test: ✔ a task waiting at the gate is sent only after a choice that allows it (0.128375ms)
+apps/desktop test: ✔ the gate decision that let a task through is handed to the send, and none without a gate (0.110291ms)
+apps/desktop test: ✔ a workspace change restores its drafts and then follows the watch state, or says the watch failed (0.14775ms)
+apps/desktop test: ✔ save as from the send gate is recorded as that choice for that file (0.128916ms)
+apps/desktop test: ✔ every save-as outcome other than saved has its own message and keeps the buffer (0.316375ms)
+apps/desktop test: ✔ a path now leading elsewhere or a file that cannot be read is marked, and only save as is offered (0.130833ms)
+apps/desktop test: ✔ compare and workspace keys give the components only what they render (0.110667ms)
+apps/desktop test: ✔ a recovered tab that is saved forgets its draft; duplicate and excess drafts do not add tabs (0.299625ms)
+apps/desktop test: ✔ an event naming the link a tab was opened through checks that tab (0.091041ms)
+apps/desktop test: ✔ a check answer that arrives after the tab started saving or moved to a new base is not applied (0.244375ms)
+apps/desktop test: ✔ drafts are only kept for editable tabs of the current workspace (0.54375ms)
+apps/desktop test: ✔ saving as the path of another open tab replaces that tab, and closes a comparison of the moved tab (0.231625ms)
+apps/desktop test: ✔ navigating opens the file and moves the cursor to the position, again on each navigation (0.224833ms)
+apps/desktop test: ✔ navigating to an open tab checks the disk again first (0.111458ms)
+apps/desktop test: ✔ opening from the tree without a position checks an open tab again and leaves the cursor where it was (0.077625ms)
+apps/desktop test: ✔ a search result whose file changed since the search says the position may be off (0.321667ms)
+apps/desktop test: ✔ a file that cannot be opened is explained and nothing is revealed (0.11175ms)
+apps/desktop test: ✔ renaming in the tree moves open tabs to the new path and keeps unsaved buffers unsaved (11.300042ms)
+apps/desktop test: ✔ a delayed rename redraft cannot persist an old snapshot into a new Workspace buffer at the destination (5.941917ms)
+apps/desktop test: ✔ a rename elsewhere or of a sibling with a common prefix leaves tabs alone (0.1975ms)
+apps/desktop test: ✔ deleting in the tree marks open tabs at or under it as deleted and keeps their content (0.158417ms)
+apps/desktop test: ✔ the tabs with unsaved changes at or under a path are named before deleting it (0.108875ms)
+apps/desktop test: ✔ the editor reveals a navigation once, and only while its tab is shown (0.050875ms)
+apps/desktop test: ✔ navigation opens as text only when asked, and reveals nothing when the tab limit refuses the file (0.800084ms)
+apps/desktop test: ✔ a pending rename redraft stays before a later edit at its destination (3.935875ms)
+apps/desktop test: ✔ a pending rename redraft stays before a later discard at its destination (1.123ms)
+apps/desktop test: ✔ 票 75: price scope follows the stable service through a rename and never a deleted namesake (0.720291ms)
+apps/desktop test: ✔ 票 75: legacy rules and calls without a provable service identity stay unknown (0.190542ms)
+apps/desktop test: ✔ 票 75: without an applicable price rule the cost is unknown, never 0 and never a share of the subscription (0.378708ms)
+apps/desktop test: ✔ 票 75: an attempt is priced by the rule in effect when it was sent, with the version, time and source shown (4.065417ms)
+apps/desktop test: ✔ 票 75: a late usage report is never priced and does not change the cost of the final report (1.064792ms)
+apps/desktop test: ✔ 票 75: a same-millisecond revision only prices attempts sent after it was saved (0.310167ms)
+apps/desktop test: ✔ 票 75: the first price and rate may fill a historical gap while legacy same-millisecond revisions stay unknown (0.217084ms)
+apps/desktop test: ✔ 票 75: conversion sits beside the original amount as an estimate, and is unknown without a rate in effect (0.101958ms)
+apps/desktop test: ✔ 票 75: a scope adds known costs per currency and names the attempts it could not price (0.297208ms)
+apps/desktop test: ✔ an opened file becomes the active tab with the content the host read (4.090458ms)
+apps/desktop test: ✔ an open answered after leaving and returning to its Workspace does not replace the current selection (0.42975ms)
+apps/desktop test: ✔ opening the same file again, even through another path, switches to its tab and keeps the buffer (0.249833ms)
+apps/desktop test: ✔ a refused open leaves the tabs as they were and says why (0.368708ms)
+apps/desktop test: ✔ an edit makes the tab unsaved, undoing back to the saved revision or line ending makes it clean again (0.172792ms)
+apps/desktop test: ✔ a save sends the buffer with the version it is based on and then shows the disk version it wrote (0.560834ms)
+apps/desktop test: ✔ a conflict keeps the buffer unsaved on its old version and offers overwriting that disk version or reloading (0.385792ms)
+apps/desktop test: ✔ reloading replaces the buffer with what the disk holds now (2.47575ms)
+apps/desktop test: ✔ write failures, refusals and host errors are never shown as saved (0.755584ms)
+apps/desktop test: ✔ read-only and binary tabs are never sent to the host to save (0.164958ms)
+apps/desktop test: ✔ closing an unsaved tab asks first: cancel keeps it, discard closes it, save closes it only once saved (0.437959ms)
+apps/desktop test: ✔ a binary tab can be reopened as read-only text in place (0.154ms)
+apps/desktop test: ✔ no more than the tab limit are open; the next one is refused with a notice (0.695458ms)
+apps/desktop test: ✔ the language comes from the file name, and only local language features are claimed (0.145375ms)
+apps/desktop test: ✔ the status bar names the encoding, line ending, disk version and whether the buffer is saved (0.131667ms)
+apps/desktop test: ✔ problems are labelled as local editor diagnostics without project type checking (0.107125ms)
+apps/desktop test: ✔ the tab strip names each file, marks the active and the unsaved ones and labels the close button (0.140083ms)
+apps/desktop test: ✔ the file header says where the file is, how it was reached, what can be done and what went wrong (0.230417ms)
+apps/desktop test: ✔ the card for an image previews it and the card for other binary files offers read-only text (0.080834ms)
+apps/desktop test: ✔ models are made for each new text tab or new content and released for closed or non-text tabs (0.212708ms)
+apps/desktop test: ✔ the editor shows the active text tab, read-only when the host said so, and hides for other tabs (0.139458ms)
+apps/desktop test: ✔ every refusal, file problem and read-only reason has its own message (0.148875ms)
+apps/desktop test: ✔ a reload that cannot read the file, or finds the path now leads elsewhere, keeps the buffer and says why (0.121792ms)
+apps/desktop test: ✔ the status bar says when a save is in flight and when binary content is shown as text (0.123084ms)
+apps/desktop test: ✔ sizes switch units exactly at a kibibyte and a mebibyte (0.041625ms)
+apps/desktop test: ✔ only a permission failure suggests checking permissions in Finder (0.160041ms)
+apps/desktop test: ✔ dotfiles and languages without a display name are still recognised (0.062834ms)
+apps/desktop test: ✔ before the model reports in, the status bar and header use the line ending the host read (0.134708ms)
+apps/desktop test: ✔ opening is never left in progress, whatever the outcome (0.158125ms)
+apps/desktop test: ✔ a save that is not possible reports false, and a successful one says it was saved (0.1375ms)
+apps/desktop test: ✔ closing the active tab in the middle makes the next one active, closing another keeps the active one (0.11375ms)
+apps/desktop test: ✔ overwriting is only possible after a conflict that named the disk version (0.066042ms)
+apps/desktop test: ✔ attaching lists the root, and folders are listed only when expanded (1.478ms)
+apps/desktop test: ✔ ignored entries are marked and folders, ignored or not, start collapsed (0.157458ms)
+apps/desktop test: ✔ a folder that shows only part of its entries says how many there are, and unnamed entries are counted (0.183ms)
+apps/desktop test: ✔ a folder that cannot be listed says why in place (0.175625ms)
+apps/desktop test: ✔ without a workspace nothing is listed (0.093458ms)
+apps/desktop test: ✔ activating a file opens it in the editor and activating a folder toggles it (0.203084ms)
+apps/desktop test: ✔ creating a file in the selected folder lists it again, then selects and opens the new file (0.494041ms)
+apps/desktop test: ✔ creating at the root without a selection, and a new folder is expanded (0.138625ms)
+apps/desktop test: ✔ an existing name keeps the dialog open with the reason and nothing is claimed as done (0.153583ms)
+apps/desktop test: ✔ renaming sends the listed object, then open tabs and expanded folders follow the new name (0.339875ms)
+apps/desktop test: ✔ deleting asks first, naming unsaved tabs, then moves to the trash and checks the open tabs (0.396458ms)
+apps/desktop test: ✔ a changed object, an outside target, a refusal or a failure is reported and the folder is listed again (0.281542ms)
+apps/desktop test: ✔ a host error is reported and not shown as done (0.129417ms)
+apps/desktop test: ✔ cancel closes the dialog, and rename or delete without a selection does nothing (0.07925ms)
+apps/desktop test: ✔ a file event lists again the shown folders it touches, and a resync lists every shown folder (0.185584ms)
+apps/desktop test: ✔ switching workspaces starts the tree afresh (0.091042ms)
+apps/desktop test: ✔ the dialog confirms by its kind, Escape cancels, and only entries respond to a click (2.057166ms)
+apps/desktop test: ✔ rows carry what the component shows: marks, tones and expansion only for folders (0.182167ms)
+apps/desktop test: ✔ the panel shows a page only for a usable workspace, and follows only an available folder (0.172875ms)
+apps/desktop test: ✔ confirming without a dialog and renaming a selection whose folder is not shown do nothing (0.069166ms)
+apps/desktop test: ✔ the tree is marked working while the host performs an operation, and only the selected row is selected (0.115708ms)
+apps/desktop test: ✔ one unnamed entry is reported too, and note rows are never selected (0.078166ms)
+apps/desktop test: ✔ a file durio is writing carries a busy mark that follows the host, and only for the current workspace (0.146292ms)
+apps/desktop test: ✔ renaming, deleting or creating over a file durio is writing warns first; waiting does nothing, going ahead performs it (0.321375ms)
+apps/desktop test: ✔ a busy list that cannot be read or answers for another workspace leaves the tree unmarked, and notes are never busy (0.189333ms)
+apps/desktop test: ✔ a change before the subscription is registered still reaches the UI (7.391417ms)
+apps/desktop test: ✔ a snapshot that answers late never rolls back a newer event (4.372291ms)
+apps/desktop test: ✔ stopping before registration completes unsubscribes and delivers nothing more (2.798292ms)
+apps/desktop test: ✔ a failed status query is reported instead of leaving the panel silent (1.6555ms)
+apps/desktop test: ✔ the gateway panel never claims Run dispatch by itself; it names what the gateway declared (1.667916ms)
+apps/desktop test: ✔ a connection shows what the host observed about the gateway process (3.116542ms)
+apps/desktop test: ✔ each failure names its cause with the observed details (0.271375ms)
+apps/desktop test: ✔ a restart after a crash says when it comes and that the earlier runs are not resumed by it (0.083208ms)
+apps/desktop test: ✔ LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash (7.523958ms)
+apps/desktop test: ✔ every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it (3.527875ms)
+apps/desktop test: ✔ the credential line names the reference and keeps the keychain status code (0.946084ms)
+apps/desktop test: ✔ the active line says which source this launch uses, and why it cannot be used (0.201792ms)
+apps/desktop test: ✔ a saved revision applies to new runs at once; only the development seam or a deleted service is explained (0.1105ms)
+apps/desktop test: ✔ each refusal says what to fix and never claims the keychain changed when it did not (0.127334ms)
+apps/desktop test: ✔ until the settings are read the panel shows neither the current settings nor the form (0.090542ms)
+apps/desktop test: ✔ the read settings show what this launch uses, the saved revision with its credential, and when it applies (51.188208ms)
+apps/desktop test: ✔ the service line says what each state blocks, and only the changes that apply are offered (0.163084ms)
+apps/desktop test: ✔ the form keeps the draft, names the keychain service, disables saving while busy and shows the latest notice (0.12625ms)
+apps/desktop test: ✔ the form starts from the saved revision, or from defaults when nothing is saved (0.3ms)
+apps/desktop test: ✔ saving sends the form, leaves an empty credential out, and clears the credential once saved (0.284792ms)
+apps/desktop test: ✔ a refused save keeps the form and the shown settings and says why (0.118125ms)
+apps/desktop test: ✔ a failing host call is reported and the panel can save again (0.123917ms)
+apps/desktop test: ✔ a service change shows the state the host reports and the running runs it affects (0.26175ms)
+packages/gateway test: ✔ after the handshake run commands reach the handler and its events reach the host (205.359083ms)
+packages/gateway test: ✔ run commands missing fields are protocol errors (10.19325ms)
+packages/gateway test: ✔ a tool result from the host is accepted only with its run, call and a complete result of a known kind (0.447708ms)
+apps/desktop test: ✔ a delayed old model edit cannot initialize or dirty the same-path reopened buffer (3.492916ms)
+apps/desktop test: ✔ a snapshot taken before model synchronization cannot save old bytes through the reopened tab (0.797041ms)
+apps/desktop test: ✔ an old displayed model selection cannot be attached with the reopened file version (0.417625ms)
+apps/desktop test: ✔ an old model snapshot cannot discard a new dirty buffer through the close dialog (0.686834ms)
+apps/desktop test: ✔ model replacement cancels the old draft timer and ignores edits from the disposed model (3.340125ms)
+apps/desktop test: ✔ an obsolete snapshot cannot persist a draft or start save as for the fresh dirty buffer (0.4215ms)
+apps/desktop test: ✔ a tree move cannot carry text from an obsolete model into the fresh buffer (0.381709ms)
+apps/desktop test: ✔ quit decisions and the final barrier reject snapshots from a replaced Monaco model (0.500542ms)
+apps/desktop test: ✔ a rejected final command keeps the actual Monaco barrier while the Host remains committing (0.669916ms)
+apps/desktop test: ✔ canceling quit from review preserves the existing draft before another debounce can run (0.978291ms)
+apps/desktop test: ✔ canceling quit from pending preserves the existing draft before another debounce can run (0.4345ms)
+apps/desktop test: ✔ a host probe follows the dirty model owner across Workspace switches without waiting for a draft (0.656958ms)
+apps/desktop test: ✔ a live host write protects a target even when its tab is opened after the reply (0.249917ms)
+apps/desktop test: ✔ a lost probe response keeps both editor surfaces protected until the host confirms completion (0.703833ms)
+apps/desktop test: ✔ a reloaded editor waits for existing host writes before accepting input or a recovered draft (0.470083ms)
+apps/desktop test: ✔ a handoff waits for an already submitted save before reporting the target (0.224916ms)
+apps/desktop test: ✔ a multi-file Monaco edit waits as a unit if one target is protected (0.34625ms)
+apps/desktop test: ✔ a delayed multi-file edit refuses to apply to a replacement model (0.332875ms)
+apps/desktop test: ✔ a canceled Monaco edit leaves its model unchanged when host protection ends (0.158541ms)
+packages/gateway test: ✔ dev_server is declared with its background semantics and its actions (94.362125ms)
+packages/gateway test: ✔ a start is handed to the host as a service request and Pi goes on from the host’s result (22.081834ms)
+packages/gateway test: ✔ a start the host could not confirm and a host failure both reach Pi as failed results (31.312584ms)
+packages/gateway test: ✔ each action takes only its own arguments, and a call missing one is refused before the host (0.19925ms)
+packages/gateway test: ✔ Pi builds and changes a small project one host step at a time and goes on from each actual result (128.569125ms)
+packages/gateway test: ✔ an edit whose text is not in the file ends its call without a write and Pi gets the reason (16.8075ms)
+packages/gateway test: ✔ a write the host refuses and a step the host fails both reach Pi as the failed result of that call (26.526542ms)
+packages/gateway test: ✔ while the host has not confirmed recorded events no file step is handed to it (17.003792ms)
+packages/gateway test: ✔ aborting a run mid-step asks the host to stop that step and nothing follows it (10.275625ms)
+packages/gateway test: ✔ grep and find say plainly when nothing matches, report host failures, and point at the limit when reached (1.852833ms)
+apps/desktop test: ✔ pausing and paused are two states, neither of them an end, a suspended process or a stopped resource (0.589042ms)
+apps/desktop test: ✔ the run row shows the pause in place of the running label and still says the run has not ended (0.159083ms)
+apps/desktop test: ✔ a run that may be paused offers pause; a paused or pausing one offers resume of that very pause (0.399833ms)
+apps/desktop test: ✔ pause mints a new idempotency key for each click and resume names the pause it continues (0.114666ms)
+apps/desktop test: ✔ the host answer to a control request is shown as it is, including a rebuild that is not started for the user (0.137417ms)
+apps/desktop test: ✔ every control request is listed in order with what became of it (0.111ms)
+apps/desktop test: ✔ 票 75: the price rule form becomes a request; a blank time means from now and a bad time is not sent (0.872334ms)
+apps/desktop test: ✔ 票 75: the exchange rate form becomes a request the same way (0.103041ms)
+apps/desktop test: ✔ 票 75: every saved version is listed with its scope, unit prices, time and user-configured source (6.825458ms)
+apps/desktop test: ✔ 票 75: the host answer is shown as recorded or as the reason it was refused (0.115583ms)
+apps/desktop test: ✔ 票 75: a form is sent only when it parses; the answer, the new book or the failure comes back to show (0.6565ms)
+apps/desktop test: ✔ an explicit stopped confirmation and explanation bind the release to the displayed Run and object (0.723375ms)
+apps/desktop test: ✔ an explanation alone, an unchecked stop assertion, and a stale object cannot release a writer (0.116917ms)
+apps/desktop test: ✔ only an available pending object exposes the two-step confirmation flow (0.126042ms)
+apps/desktop test: ✔ the view keeps a user confirmation distinct from the original unknown process facts (47.465375ms)
+apps/desktop test: ✔ a historical confirmation that no longer matches the object remains visibly inapplicable (0.106209ms)
+apps/desktop test: ✔ visible recorded process clues remain clues and an unavailable object has no confirmation action (0.140666ms)
+apps/desktop test: ✔ a run the host ended on restart says its execution is gone and how to rebuild it with a new run (0.541666ms)
+apps/desktop test: ✔ once selected the note says the composer is continuing this task with a new run (0.075834ms)
+apps/desktop test: ✔ a run that ended on its own has no rebuild note (0.085375ms)
+apps/desktop test: ✔ rejecting asks the host to restore with the whole batch held on any conflict by default (0.89825ms)
+apps/desktop test: ✔ changes outside the Agent writes cannot be rejected and a mixed source is a conflict (0.381292ms)
+apps/desktop test: ✔ a held restore says nothing was written and offers only the clean items or a manual merge (0.152667ms)
+apps/desktop test: ✔ a held restore with nothing clean offers no partial restore (0.086375ms)
+apps/desktop test: ✔ a partial restore never reads as a whole-batch restore and lists every real outcome (0.173333ms)
+apps/desktop test: ✔ a complete restore says what now needs review again (0.072083ms)
+apps/desktop test: ✔ a restore lists the changes it kept outside the Agent writes without counting them as restored (4.30825ms)
+apps/desktop test: ✔ nothing restored and an interrupted restore are reported as such (0.136417ms)
+apps/desktop test: ✔ a refused restore says why nothing started (0.133208ms)
+apps/desktop test: ✔ the batch card keeps each restore as history with its real result (0.140208ms)
+apps/desktop test: ✔ a settled batch lists each change with its versions, sources and review state (5.454084ms)
+apps/desktop test: ✔ versions name the object: a file by its digest and size, a link by its target (0.140042ms)
+apps/desktop test: ✔ a batch still held by its writer, or without a recorded result, offers nothing to accept (0.193708ms)
+apps/desktop test: ✔ an acceptance whose version is no longer on disk shows the file pending again in red, with its source (0.098792ms)
+apps/desktop test: ✔ an unconfirmed result or an unreadable file cannot be accepted (0.121875ms)
+apps/desktop test: ✔ whole-batch acceptance sends every change at its current version, and is not offered when all are accepted (0.127792ms)
+apps/desktop test: ✔ rename review shows the source on disk and sends both sides for every acceptance entry point (0.201667ms)
+apps/desktop test: ✔ accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing (6.162041ms)
+apps/desktop test: ✔ the inline diff compares the batch baseline with the disk now; non-text sides compare versions only (0.272917ms)
+apps/desktop test: ✔ the review never claims a Git HEAD or index (0.3145ms)
+apps/desktop test: ✔ a Workspace without reviewable batches says so; with batches nothing extra is shown (0.084625ms)
+apps/desktop test: ✔ Trace presents the credential observation of the individual Attempt and reports older gaps (0.667166ms)
+apps/desktop test: ✔ run status names the stage and detail that the host recorded (0.399167ms)
+apps/desktop test: ✔ usage shows missing fields as not returned, never as zero (0.212167ms)
+apps/desktop test: ✔ an interrupted attempt shows its partial usage and says the final usage is unknown (0.086208ms)
+apps/desktop test: ✔ the final report wins field by field; a field it leaves out keeps the partial value, marked as such (0.076333ms)
+apps/desktop test: ✔ 票 71: late reports are listed apart as not adopted and change none of the values (0.081708ms)
+apps/desktop test: ✔ 票 71: a model call left in flight by the last run reads as unrecorded, never as still recording (0.126834ms)
+apps/desktop test: ✔ trace state reports gaps and unfinished records instead of claiming completeness (0.127791ms)
+apps/desktop test: ✔ attempt labels carry the HTTP status and failure (0.083291ms)
+apps/desktop test: ✔ output: live text while running, the stored output once the run has ended (0.111542ms)
+apps/desktop test: ✔ a reopened view shows the output the host recorded so far until live text arrives (0.063958ms)
+apps/desktop test: ✔ a submission keeps its idempotency key until the host has received it, and changed content gets a new one (0.141708ms)
+apps/desktop test: ✔ a submission to the host carries its content, key and the gate decision that let it through (0.069ms)
+apps/desktop test: ✔ the host’s reply to a submission: the received run, the original run of a repeat, or a conflict (0.091125ms)
+apps/desktop test: ✔ request bodies are shown as formatted JSON when they are JSON (0.081166ms)
+apps/desktop test: ✔ only the latest of overlapping reads is applied (2.02475ms)
+apps/desktop test: ✔ the composer sends only with input, an available current workspace and a host that can dispatch (0.149667ms)
+apps/desktop test: ✔ the composer sends to the current workspace and says where, or that no folder is open (0.087708ms)
+apps/desktop test: ✔ the binding facts show the chosen source and the parameters with where they came from (0.19175ms)
+apps/desktop test: ✔ the readiness line states why dispatch is blocked, or which model path is used (0.117291ms)
+apps/desktop test: ✔ the isolation line says what the startup self-check found and what still works after a failure (0.079417ms)
+apps/desktop test: ✔ a run row shows status, output and any trace gap (0.122708ms)
+apps/desktop test: ✔ saved records render as the request payload and ordered response events (0.16225ms)
+apps/desktop test: ✔ 票 71: a record whose content is gone, one still to come and one never saved read apart (0.055792ms)
+apps/desktop test: ✔ trace details are shown only for the selected run (0.048166ms)
+apps/desktop test: ✔ a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains (0.284792ms)
+apps/desktop test: ✔ a tool call shows its command, executor, workspace and the requests it came from and went to (0.069167ms)
+apps/desktop test: ✔ a failed, unknown or unstarted command is never shown as a success (0.144125ms)
+apps/desktop test: ✔ a stop request is shown next to how the command actually ended, never instead of it (0.107125ms)
+apps/desktop test: ✔ 票 59: why the host stopped a command and how its process group was collected are shown beside its real end (0.077958ms)
+apps/desktop test: ✔ 票 59: a live run can be stopped once; stopping, ended-by-stop and unsettled collection read apart (0.13275ms)
+apps/desktop test: ✔ a model request names the tool calls whose results it first carried (0.05475ms)
+apps/desktop test: ✔ the full output and the model view are shown separately, with missing records said as missing (0.087209ms)
+apps/desktop test: ✔ 票 71: a saved output or a delivered result whose record is gone is a missing record, not unsaved or undelivered (0.0415ms)
+apps/desktop test: ✔ a change batch shows its identity, baseline version and what is protected (1.872458ms)
+apps/desktop test: ✔ an incomplete baseline is shown as blocked with every unprotected path and why (0.372959ms)
+apps/desktop test: ✔ a capturing batch has no baseline and an ended batch claims no process collection or lease release (0.1895ms)
+apps/desktop test: ✔ quick open matches characters in order and prefers file names, runs and word starts (1.048958ms)
+apps/desktop test: ✔ an empty query lists the files in walk order, up to the limit (0.124916ms)
+apps/desktop test: ✔ quick open walks the folder each time it is shown and says what it could not list (0.39975ms)
+apps/desktop test: ✔ a disk change while quick open is shown marks the list as possibly out of date (0.124792ms)
+apps/desktop test: ✔ a list that cannot be read is explained (0.212584ms)
+apps/desktop test: ✔ the form becomes a query, with globs split on commas and spaces (0.191458ms)
+apps/desktop test: ✔ search results are grouped by file with line, column and the surrounding text (0.314583ms)
+apps/desktop test: ✔ the summary says what was not searched and whether the results are complete (0.23425ms)
+apps/desktop test: ✔ an invalid pattern or glob, a refusal and a host error are explained, not shown as no matches (0.283208ms)
+apps/desktop test: ✔ an empty search text does not ask the host (0.116917ms)
+apps/desktop test: ✔ a disk change after a search marks the results as possibly out of date until searched again (0.153292ms)
+apps/desktop test: ✔ a disk change before any search, or switching workspaces, leaves no stale results behind (0.11575ms)
+apps/desktop test: ✔ command-P opens quick open, and Escape closes it (0.12175ms)
+apps/desktop test: ✔ the score adds word starts, runs and file-name hits, and falls back to the whole path (0.094208ms)
+apps/desktop test: ✔ equal scores prefer the shorter file name, then the shorter path, then walk order (0.117916ms)
+apps/desktop test: ✔ quick open and search start closed and idle, and show loading or running only while the host works (0.119084ms)
+apps/desktop test: ✔ an upgrade shows where it went and the snapshot that protects the old store (1.251458ms)
+apps/desktop test: ✔ a fresh data area and an up-to-date store need no snapshot (0.184ms)
+apps/desktop test: ✔ a newer store is refused, nothing after it ran, and the diagnosis says nothing was written (0.159958ms)
+apps/desktop test: ✔ a failed migration says which step failed, that it rolled back, and where the snapshot is (0.15925ms)
+apps/desktop test: ✔ a snapshot failure stops before migrating (0.086292ms)
+apps/desktop test: ✔ damage found after an abnormal exit is shown with its findings, and an unreadable store before any check (0.11ms)
+apps/desktop test: ✔ a version that cannot be read after the check passed keeps the check and fails at the version step (0.08425ms)
+apps/desktop test: ✔ after an abnormal exit the check is never explained as skipped for a clean exit (0.136666ms)
+apps/desktop test: ✔ a new data area whose first migration fails had nothing to protect (0.073542ms)
+apps/desktop test: ✔ a store that cannot be opened for writing keeps the check and snapshot already done and says what failed (0.156416ms)
+apps/desktop test: ✔ a current store or a new data area that cannot be opened for writing had no snapshot to make (0.087333ms)
+apps/desktop test: ✔ failed startup checks show a degraded workbench and the three actual causes in order (0.166458ms)
+apps/desktop test: ✔ startup distinguishes a toolchain awaiting registration from a registered tool that disappeared (0.213041ms)
+apps/desktop test: ✔ a user-confirmed lost job releases only its Workspace write hold and keeps the original unknown process state (0.821875ms)
+apps/desktop test: ✔ each instance shows its real state, the exit or signal, and a stop request apart from the end (0.472875ms)
+apps/desktop test: ✔ a wider grant after the start is shown as waiting for a restart only while the instance runs (0.086584ms)
+apps/desktop test: ✔ input and stop go only to a running instance; a restart waits until the old group is collected (0.116958ms)
+apps/desktop test: ✔ reopening reads back the kept output and then follows only newer chunks of the same instance (1.387833ms)
+apps/desktop test: ✔ terminal bytes are written as they are; stderr through pipes is marked, not merged into stdout (0.209125ms)
+apps/desktop test: ✔ a refused answer becomes the notice; an accepted one clears it (0.074ms)
+apps/desktop test: ✔ closing the view only hides it; the process keeps running and the view can be reopened (0.226709ms)
+apps/desktop test: ✔ start, restart and stop go to the host and the list is read back from it (0.242459ms)
+apps/desktop test: ✔ a start or restart the host refuses is shown and nothing else changes (0.195041ms)
+apps/desktop test: ✔ a row says how the terminal runs and whether its view is open; the open view is the listed one (0.139333ms)
+apps/desktop test: ✔ toggling a view opens it, toggling again only closes it (0.094709ms)
+apps/desktop test: ✔ a terminal view replays the kept output, follows newer chunks and sends typed input for its own instance (8.77375ms)
+apps/desktop test: ✔ a pipes view takes lines and an end of input but has no terminal size to change (1.236458ms)
+apps/desktop test: ✔ a dev server shows starting, ready, unconfirmed, exited and failed apart, with its port exception (0.266125ms)
+apps/desktop test: ✔ only a running, ready dev server offers to open the browser (0.065625ms)
+apps/desktop test: ✔ a port in the run form makes a dev server; a port outside 1–65535 is refused before the host (0.096209ms)
+apps/desktop test: ✔ opening the browser goes to the host for that instance; a refusal is shown (0.098958ms)
+apps/desktop test: ✔ the run form starts a dev server with its port; an invalid port is only shown and never sent (0.110708ms)
+apps/desktop test: ✔ 票 65: a dev server an agent started belongs to its run until the run ends and cannot be restarted here (0.070958ms)
+apps/desktop test: ✔ 票 66: a server kept as a background job shows its own identity, grant and held resources apart from its run (0.169875ms)
+apps/desktop test: ✔ 票 66: only a running server its run still owns can be kept; a job is stopped here but not restarted (0.086958ms)
+apps/desktop test: ✔ 票 66: keeping a server goes to the host for that instance and the list is read back; a refusal is shown (0.136584ms)
+apps/desktop test: ✔ a registered tool that matches is described by its path and identity, never as having run (0.630708ms)
+apps/desktop test: ✔ a missing, changed or unusable tool is an error that says what happened (0.40675ms)
+apps/desktop test: ✔ every problem has its own explanation and keeps the facts it carries (0.174333ms)
+apps/desktop test: ✔ the summary follows only this readback: an earlier match does not hide a missing tool (0.155ms)
+apps/desktop test: ✔ the execution basis is shown as it will be used (0.124041ms)
+apps/desktop test: ✔ a tool is shown with its command, real file, source, read-only directories and identity (0.1005ms)
+apps/desktop test: ✔ command line tools are named when present and come with guidance when missing (0.080667ms)
+apps/desktop test: ✔ a missing tool comes with install guidance and durio does not install it (0.078584ms)
+apps/desktop test: ✔ the login shell probe is reported whether it worked or not (0.136833ms)
+apps/desktop test: ✔ each refusal of a selection says why (0.167917ms)
+apps/desktop test: ✔ the panel disables discovery while busy, shows only the latest notice, and no discovery before one (0.123375ms)
+apps/desktop test: ✔ a discovery can be confirmed only with a complete selection and while nothing else is running (0.17725ms)
+apps/desktop test: ✔ only one tool of each kind can be chosen and choosing again unchooses it (6.324334ms)
+apps/desktop test: ✔ before any discovery nothing can be chosen and confirming only asks for a Node (0.535833ms)
+apps/desktop test: ✔ an incomplete selection is refused without asking the host (0.155458ms)
+apps/desktop test: ✔ a confirmed selection is sent as discovered and the host readback replaces the view (0.248042ms)
+apps/desktop test: ✔ a refused confirmation keeps the registration shown and the choices made (0.14675ms)
+apps/desktop test: ✔ a status read started before a confirmation never replaces what the host just registered (0.108833ms)
+apps/desktop test: ✔ a host failure while discovering is shown and the panel is usable again (0.122375ms)
+apps/desktop test: ✔ a second discovery while one is running is not started (0.875ms)
+apps/desktop test: ✔ attachments keep the order they were added in and the same file or selection is added once (0.915792ms)
+apps/desktop test: ✔ a selection in a saved buffer becomes an attachment bound to the disk version the buffer shows (0.240125ms)
+apps/desktop test: ✔ a selection that the host could not match to a disk version is not added, with the reason (0.154209ms)
+apps/desktop test: ✔ the composer says whether the next input continues a task or starts a new goal (0.152292ms)
+apps/desktop test: ✔ each context record shows its source, version and whether its content reached the model (0.341792ms)
+apps/desktop test: ✔ a turn accepted before context was recorded says so instead of showing an empty context (0.083584ms)
+apps/desktop test: ✔ a snapshot that is gone reads as missing, not as empty content (0.086166ms)
+apps/desktop test: ✔ the file selected in the tree can be added to the next turn; a folder or nothing cannot (0.140542ms)
+apps/desktop test: ✔ an editor selection reads its range and text; no range or an empty one is no selection (0.108167ms)
+apps/desktop test: ✔ adding the editor selection uses the active tab, and without one says there is nothing to add (0.134834ms)
+apps/desktop test: ✔ 票 75: a request whose attempts all reported every field shows complete totals; a reported zero stays 0 (1.072292ms)
+apps/desktop test: ✔ 票 75: missing usage is unknown, never zero; known values are a subtotal that names what it lacks (0.190625ms)
+apps/desktop test: ✔ 票 75: a final report that leaves a field out makes that field a subtotal even when every attempt reported (0.099583ms)
+apps/desktop test: ✔ 票 75: late reports and partial snapshots are not added on top of the final values (0.119916ms)
+apps/desktop test: ✔ 票 75: the reference cost is unknown without a price rule, never zero and never a share of the subscription (0.086667ms)
+apps/desktop test: ✔ 票 75: the task scope adds every request of every run once, and says how many runs and requests it covers (0.379917ms)
+apps/desktop test: ✔ 票 75: a scope without any model call says so instead of showing zero usage (0.130792ms)
+apps/desktop test: ✔ 票 75: the task scope is read from every run of the selected run’s task and no other (0.237625ms)
+apps/desktop test: ✔ the heading names the task and the plan version with where it came from (0.770666ms)
+apps/desktop test: ✔ each item shows its sources, necessity, selection, adjustment and latest evidence (0.64975ms)
+apps/desktop test: ✔ outcomes keep infrastructure, missing output, zero tests and required skips apart from a pass (0.329708ms)
+apps/desktop test: ✔ unsaved buffers and inputs that changed during the check are spelled out (0.105333ms)
+apps/desktop test: ✔ problems name their command and tested version, and only current ones count in the badge (0.222125ms)
+apps/desktop test: ✔ an adjustment preserves exact command bytes, uses the version shown and needs a reason (0.109958ms)
+apps/desktop test: ✔ submitting an adjustment shows why it was not made and nothing once the host adjusted (0.14475ms)
+apps/desktop test: ✔ requirement plan rows follow the current confirmation judgment and its invalidation reasons (0.278833ms)
+apps/desktop test: ✔ requirement plan rows without a current judgment do not infer confirmation from a passing command (0.130334ms)
+apps/desktop test: ✔ the report is its own verdict, separate from Run end and acceptance, and only a full pass reads as done (0.221333ms)
+apps/desktop test: ✔ each judgment shows its conclusion, basis, why older evidence no longer applies and why a rerun is held (0.117042ms)
+apps/desktop test: ✔ the repair budget shows use against the limit, why it stopped and what can be done next (0.129125ms)
+apps/desktop test: ✔ ending with gaps keeps the gaps and says it is neither a pass nor a stage waiver (0.119166ms)
+apps/desktop test: ✔ only the decisions that hold are offered (0.108ms)
+apps/desktop test: ✔ decisions are based on the plan version shown and need text; the host refusal is shown (0.197208ms)
+apps/desktop test: ✔ 票 75: the result rate is passes over passes and failures, with its scope, numerator, denominator and gaps (3.27675ms)
+apps/desktop test: ✔ 票 75: with no task that has a verdict the rate says there is no usable result, never 0% or 100% (0.462167ms)
+apps/desktop test: ✔ workbench startup receives a folder forwarded before its window started listening (0.859459ms)
+apps/desktop test: ✔ a forwarded folder waits for the open panel and becomes current after it closes (0.175083ms)
+apps/desktop test: ✔ an opened folder becomes the current workspace and the notice says whether it was registered before (0.249208ms)
+apps/desktop test: ✔ cancelling keeps the current workspace and leaves no earlier success notice behind (0.11725ms)
+apps/desktop test: ✔ a refusal keeps the current workspace and replaces the earlier success with the reason (0.149916ms)
+apps/desktop test: ✔ a read started before an open never replaces the folder that open just made current (0.118333ms)
+apps/desktop test: ✔ a second open is not started while one is in flight (2.926666ms)
+apps/desktop test: ✔ a host that cannot open is shown as an error and the current workspace stays (0.147292ms)
+apps/desktop test: ✔ a failed read is reported and does not invent a current workspace (0.169834ms)
+apps/desktop test: ✔ an available folder is shown with whether it is empty (0.452417ms)
+apps/desktop test: ✔ an unavailable folder says why, keeps the OS error and states that new runs are blocked (0.147833ms)
+apps/desktop test: ✔ a different folder at the registered path, or a record without its folder identity, is not taken as the registered folder (0.063625ms)
+apps/desktop test: ✔ a macOS refusal points to the privacy settings while a file permission failure is not called one (0.06475ms)
+apps/desktop test: ✔ every reason a folder was not opened has its own message (0.191125ms)
+apps/desktop test: ✔ the current-workspace area shows a loading line, an invitation, or the folder with its identity (11.972917ms)
+apps/desktop test: ✔ the workbench panel disables the button while opening and shows only the latest notice and error (0.183708ms)
+apps/desktop test: ✔ a refusal names the chosen path, and where it really is only when that differs (0.066292ms)
+apps/desktop test: ℹ tests 423
+apps/desktop test: ℹ suites 0
+apps/desktop test: ℹ pass 423
+apps/desktop test: ℹ fail 0
+apps/desktop test: ℹ cancelled 0
+apps/desktop test: ℹ skipped 0
+apps/desktop test: ℹ todo 0
+apps/desktop test: ℹ duration_ms 1025.701584
+apps/desktop test: Done
+packages/gateway test: ✔ ls answers Pi from one listing: folders are those marked so, and a refused listing is Pi’s error (7.969375ms)
+packages/gateway test: ✔ a read asks the host for exactly the path Pi was given: the Gateway probes no file, inside or outside the workspace (43.530917ms)
+packages/gateway test: ✔ the host-backed read words its result exactly as Pi’s own read does for the same content (2.723958ms)
+packages/gateway test: ✔ declares the Pi SDK version it actually loaded (0.8785ms)
+packages/gateway test: ✔ Pi describes the relayed model with the limits the host chose (0.402583ms)
+packages/gateway test: ✔ a text run streams Pi output and finishes with the reply (92.372ms)
+packages/gateway test: ✔ the host-prepared context reaches Pi: instruction files, project facts and the earlier turns of the task (15.808208ms)
+packages/gateway test: ✔ model failures are reported as failed at the model stage with what Pi saw (24.161667ms)
+packages/gateway test: ✔ the outcome follows the last assistant message, keeping streamed text when Pi stops short (0.217125ms)
+packages/gateway test: ✔ a bash call is handed to the host by its tool call id and Pi continues from the host result (17.483417ms)
+packages/gateway test: ✔ a bash call that declares resources outside the workspace hands them and its purpose to the host as a request (19.096125ms)
+packages/gateway test: ✔ a non-zero exit and a host failure both reach Pi as failed tool results (22.741584ms)
+packages/gateway test: ✔ a bash call that is already aborted is never sent to the host (0.477625ms)
+packages/gateway test: ✔ aborting or timing out asks the host to stop the command and reports it the way Pi expects, whatever its exit (352.860166ms)
+packages/gateway test: ✔ the host decides where and how the command runs: neither Pi cwd nor env is sent (0.983084ms)
+packages/gateway test: ✔ an output that cannot be read back in full never reaches Pi and is reported to the host (0.357333ms)
+packages/gateway test: ✔ when the host refuses the output read the run stops without another model request (19.225708ms)
+packages/gateway test: ✔ aborting a run mid-command asks the host to stop it and the run does not complete (13.393375ms)
+packages/gateway test: ✔ a run numbers its events 1, 2, 3… in the order the host receives them (18.632584ms)
+packages/gateway test: ✔ while the host has not confirmed recorded events no new command is handed to it and the run is told to stop (0.29525ms)
+packages/gateway test: ✔ a run the host stops acknowledging is aborted instead of asking for its command (8.474958ms)
+packages/gateway test: ✔ an acknowledgement for a run that has already ended or never ran here is ignored (0.180667ms)
+packages/gateway test: ✔ a run whose adapter fails while the host lags still reports its failure (0.373292ms)
+packages/gateway test: ✔ each run numbers its events from 1 in the order they are sent (0.808083ms)
+packages/gateway test: ✔ too many unacknowledged events make the stream lag and the run is told to stop (0.546167ms)
+packages/gateway test: ✔ an unacknowledged event older than the limit makes the stream lag (0.2275ms)
+packages/gateway test: ✔ the full output is read back over a short connection that names the run, call, blob and read token (5.022041ms)
+packages/gateway test: ✔ a refused read fails with the host reason and yields no content (1.448667ms)
+packages/gateway test: ✔ anything short of the exact referenced bytes is a failure, never partial content (10.18ms)
+packages/gateway test: ✔ a host that cannot be reached is a failure (0.745125ms)
+packages/gateway test: ℹ tests 48
+packages/gateway test: ℹ suites 0
+packages/gateway test: ℹ pass 48
+packages/gateway test: ℹ fail 0
+packages/gateway test: ℹ cancelled 0
+packages/gateway test: ℹ skipped 0
+packages/gateway test: ℹ todo 0
+packages/gateway test: ℹ duration_ms 1964.755625
+packages/gateway test: Done
+$ apps/desktop/sidecars/node/bin/node --test scripts/
+✔ maintained Markdown is checked even when the legacy ignore file excludes it (225.80625ms)
+✔ a formatted working copy cannot hide malformed staged Markdown (134.825ms)
+✔ product changes run the existing check and partial staging cannot mask failures (119.869417ms)
+✔ no selected documents is an explicit skip, not a zero-file pass (81.17575ms)
+✔ hook installation preserves existing hook ownership (176.299167ms)
+✔ path aliases cannot format original archives or follow a document symlink (24.120167ms)
+✔ unstaged formatting configuration cannot mask a malformed staged document (180.363416ms)
+✔ executable formatting configuration cannot import unstaged code for a document commit (86.116917ms)
+✔ a JSON configuration cannot transitively load plugins for staged Markdown (66.983417ms)
+✔ a real failing mutant requires a passing baseline and the expected assertion (292.224625ms)
+✔ unmatched and skipped targets never count as a successful test run (303.709708ms)
+✔ compiler errors, timeouts and launch errors retain distinct evidence (363.533625ms)
+✔ argv remains literal and attempts cannot overwrite previous evidence (82.755334ms)
+✔ source changes during execution invalidate the receipt (50.154ms)
+✔ an unmodified or surviving mutant is never reported killed (389.124459ms)
+✔ a passing test cannot supply diagnostics for an unrelated failing target (259.092917ms)
+✔ Rust comparison diagnostics come from the named failed test panic, not other output (0.345542ms)
+✔ tool errors and malformed success payloads are bounded failures (1.285ms)
+✔ only requests, final answers and the latest progress reach the compact view (0.45325ms)
+✔ the complete serialized result obeys the budget without corrupting cursors (12.426709ms)
+✔ the exported loader function is self-contained and uses the same projection (0.377458ms)
+✔ the CLI projects a tool response received on stdin (50.400375ms)
+✔ captures the full request body and headers it actually received (21.540541ms)
+✔ accepts each of several comma-separated synthetic keys and refuses any other (13.485875ms)
+✔ the default stream ends with response.completed whose usage is final, after a cumulative decoy (2.109916ms)
+✔ 票 71: the late-usage stream repeats its completion, then revises it and reports usage once more (1.754167ms)
+✔ a wrong key is refused (1.540708ms)
+✔ the fake can report a redirect and keep an unauthenticated destination request observable (3.30675ms)
+✔ scenario markers in the request select a controlled fault (5.315208ms)
+✔ the observation endpoint returns captured requests without capturing itself (2.301459ms)
+✔ a non-streaming request gets the whole JSON response, and unknown routes are 404 (2.438666ms)
+✔ only POST /responses is answered, and a body that is not JSON gets the whole response (2.8135ms)
+✔ the default stream is a fixed, well-formed Responses event sequence (3.441375ms)
+✔ echo scenarios put the received credential in a header, an event name and across transport chunks (33.970667ms)
+✔ stream endings without a terminal event: an empty stream and a half frame both end normally (2.226042ms)
+✔ a query string does not change the route (1.762167ms)
+✔ a shell scenario first proposes one bash call whose arguments and call id are in the stream (1.664291ms)
+✔ the final reply comes only after the matching call id carries the expected tool result (5.915625ms)
+✔ the failing and long-output scenarios each accept only their own kind of result (8.043959ms)
+✔ a held scenario stops its stream after the first event until it is released (213.622791ms)
+✔ the pause scenario accepts only the result of the command that wrote its file (2.05275ms)
+✔ the fake upstream listens on the port it is given (73.034375ms)
+✔ an occupied port stops the fake upstream instead of moving it to another port (67.859167ms)
+✔ the seam probe does nothing without authorization (287.812583ms)
+✔ an explicit item-not-found before and after lets the fixed probe run in the login keychain only (780.507667ms)
+✔ an existing probe item stops the seam probe before it runs (277.649083ms)
+✔ a precheck that ends in an authorization failure (-25293) stops the seam probe and keeps the security output (265.472208ms)
+✔ a precheck that ends in a cancelled prompt (-128) stops the seam probe and keeps the security output (267.9315ms)
+✔ a precheck that ends in no user interaction allowed (-25308) stops the seam probe and keeps the security output (259.223417ms)
+✔ a precheck that ends in a failed unlock stops the seam probe and keeps the security output (262.792209ms)
+✔ a precheck that ends in an unknown status stops the seam probe and keeps the security output (268.210042ms)
+✔ a precheck that ends in a missing keychain reported with 44 stops the seam probe and keeps the security output (266.070833ms)
+✔ a precheck that ends in a 44 without its message stops the seam probe and keeps the security output (258.711583ms)
+✔ a probe binary other than the fixed one is not run and nothing is queried (28.388167ms)
+✔ a missing login keychain file stops the seam probe before any query (26.938833ms)
+✔ an existing output directory stops the seam probe before any query (9.274625ms)
+✔ a probe item still there afterwards is reported and left in place (701.267666ms)
+✔ a cleanup check that is not an explicit item-not-found leaves cleanup unconfirmed with its output (649.189542ms)
+✔ the probe failure is passed on once cleanup is confirmed (681.823833ms)
+✔ a synthetic value in the probe output fails the redaction check (641.545125ms)
+✔ the product item helper does nothing without authorization (384.406875ms)
+✔ precheck accepts only an explicit item-not-found in the login keychain and marks the round (264.463875ms)
+✔ precheck stops on an existing product item (251.548875ms)
+✔ a product precheck that ends in an authorization failure (-25293) stops and keeps the security output (245.360875ms)
+✔ a product precheck that ends in a cancelled prompt (-128) stops and keeps the security output (257.244042ms)
+✔ a product precheck that ends in no user interaction allowed (-25308) stops and keeps the security output (240.740333ms)
+✔ a product precheck that ends in a failed unlock stops and keeps the security output (312.423375ms)
+✔ a product precheck that ends in an unknown status stops and keeps the security output (272.832125ms)
+✔ a product precheck that ends in a missing keychain reported with 44 stops and keeps the security output (285.402792ms)
+✔ a product precheck that ends in a 44 without its message stops and keeps the security output (248.934167ms)
+✔ verify-created needs this round’s precheck (6.237708ms)
+✔ verify-created confirms an item in the login keychain created after the precheck (297.868875ms)
+✔ an item created before the precheck is not taken as this round’s (303.904041ms)
+✔ an item reported from another keychain is not taken as this round’s (287.841625ms)
+✔ an item that is still missing is not confirmed as created (294.291459ms)
+✔ a creation check that is refused stops and keeps the security output (324.989459ms)
+✔ delete is refused until this round’s creation is confirmed (312.62025ms)
+✔ delete removes only the confirmed item in the login keychain and confirms it is gone (336.565917ms)
+✔ a delete that ends in an authorization failure (-25293) stops without retrying and keeps the security output (287.905ms)
+✔ a delete that ends in a cancelled prompt (-128) stops without retrying and keeps the security output (316.82525ms)
+✔ a delete that ends in no user interaction allowed (-25308) stops without retrying and keeps the security output (342.331583ms)
+✔ a delete that ends in a failed unlock stops without retrying and keeps the security output (295.182459ms)
+✔ a delete that ends in an unknown status stops without retrying and keeps the security output (314.216667ms)
+✔ a delete that ends in a missing keychain reported with 44 stops without retrying and keeps the security output (324.180792ms)
+✔ a delete that ends in a 44 without its message stops without retrying and keeps the security output (298.543166ms)
+✔ a product item still there after delete is reported (355.225958ms)
+✔ a check after delete that is not an explicit item-not-found leaves cleanup unconfirmed (322.800333ms)
+✔ a confirmed cleanup is not repeated (340.85675ms)
+✔ both helpers are interpreted by /bin/sh (0.187875ms)
+✔ in the C locale a product precheck that finds nothing exits 0 and names the item and the login keychain (298.496042ms)
+✔ in the C locale a product precheck without the login keychain file exits 5 and names the path (9.568583ms)
+✔ in the C locale verify-created without this round’s precheck exits 9 and names the marker (6.142959ms)
+✔ in the C locale verify-created exits 0 and names the item and its creation time (374.909583ms)
+✔ in the C locale an item created before the precheck exits 7 and names its creation time (293.415125ms)
+✔ in the C locale delete exits 0 and names the item, and a second delete exits 9 (336.782125ms)
+✔ in the C locale the seam probe exits 0 after an explicit item-not-found before and after (646.024959ms)
+✔ in the C locale the seam probe without the login keychain file exits 5 and names the path (27.79875ms)
+✔ in a UTF-8 locale a product precheck that finds nothing exits 0 and names the item and the login keychain (264.258959ms)
+✔ in a UTF-8 locale a product precheck without the login keychain file exits 5 and names the path (12.442875ms)
+✔ in a UTF-8 locale verify-created without this round’s precheck exits 9 and names the marker (6.596959ms)
+✔ in a UTF-8 locale verify-created exits 0 and names the item and its creation time (277.252042ms)
+✔ in a UTF-8 locale an item created before the precheck exits 7 and names its creation time (299.216208ms)
+✔ in a UTF-8 locale delete exits 0 and names the item, and a second delete exits 9 (350.6905ms)
+✔ in a UTF-8 locale the seam probe exits 0 after an explicit item-not-found before and after (613.843ms)
+✔ in a UTF-8 locale the seam probe without the login keychain file exits 5 and names the path (28.788541ms)
+✔ the product item helper can be pointed at ticket 70’s item for the whole round (341.563292ms)
+✔ any other account is refused before the round starts or security runs (28.998666ms)
+✔ a failed Gateway compilation reports the compiler error and discards the partial resource directory (366.587458ms)
+✔ a relocated production Gateway reports the actual adapter and Pi SDK versions (1221.549541ms)
+✔ runtime verification refuses a replaced Node even when it reports the pinned version (83.732542ms)
+✖ runtime identity requires regular executable files and the complete license layout (105.544584ms)
+✔ verified local archives install executable bytes and licenses, repair replacement, and reuse cache offline (143.096084ms)
+✔ HTTP errors, truncated transfers, wrong digests and invalid archives leave no installed or temporary runtime (121.356ms)
+✔ license download and rename failures preserve verified runtime bytes and remove the temporary license (148.832292ms)
+✔ repairing a missing runtime notice preserves the file linked from the old temporary path (210.195833ms)
+✔ updating cached runtime provenance replaces a symlink without modifying its target (116.370833ms)
+✔ an installation replacement failure is explicit, cleans incoming files and can be retried after permission repair (216.136042ms)
+✔ the production CLI rejects catalog overrides and its default curl refuses local HTTP (139.308834ms)
+✔ a failed download preserves its first HTTP error when temporary cleanup also fails (73.155542ms)
+✔ a successful transfer with failed cleanup is reported as incomplete and never writes completion provenance (88.618084ms)
+✖ resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files (1133.543709ms)
+✖ Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest (175.622458ms)
+✖ the Codex package manifest link must name the Resources manifest, even when the manifest agrees (168.113708ms)
+✖ no link other than the Codex package manifest is accepted in a candidate or its sources, even when the manifest agrees (157.753333ms)
+✖ resource verification refuses non-code files in Helpers even when the manifest lists them (153.338167ms)
+✖ resource verification refuses manifest entries that are neither exactly a file digest nor exactly a link (153.956875ms)
+✖ a missing or flattened Codex package manifest link is reported with its asset label (155.635625ms)
+✖ staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying (80.649666ms)
+✔ resource verification rejects unknown schemas, escaped manifest paths and unlisted files (2.494291ms)
+✔ resource verification rejects a manifest with no staged resources (77.77275ms)
+✖ resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees (157.448291ms)
+✖ resource verification refuses a redirected Node bundle source even with an updated manifest (158.141542ms)
+✖ staging rejects a missing HTML entrypoint without publishing a partial candidate (154.676458ms)
+✖ resource verification rejects a missing HTML entrypoint even when the manifest agrees (157.77375ms)
+✖ resource verification rejects a replaced locked runtime even when the manifest agrees (157.711666ms)
+✖ frontend entry validation refuses missing styles and unusable module references (157.164375ms)
+✖ staging rejects a Gateway build that omits its declared ESM entrypoint (154.775667ms)
+✔ an output parent alias into source assets is rejected before creating staging work (1.169208ms)
+✖ missing frontend workers abort staging without leaving a partial candidate (156.847792ms)
+✖ tampered Gateway assets abort staging with the exact failed hash (169.631333ms)
+✖ a destination created at atomic publication is preserved and the losing staging directory is discarded (81.745083ms)
+✖ publication and cleanup permission failures retain the first rename failure and identify residual files (77.834208ms)
+ℹ tests 142
+ℹ suites 0
+ℹ pass 122
+ℹ fail 20
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18350.860167
+
+✖ failing tests:
+
+test at scripts/tier-a/runtimeAssets.test.ts:31:1
+✖ runtime identity requires regular executable files and the complete license layout (105.544584ms)
+  Error: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+      at verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:42:32)
+      at verifyArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:53:5)
+      at verifyRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:62:58)
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.test.ts:42:5)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at scripts/tier-a/stage.test.ts:86:1
+✖ resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files (1133.543709ms)
+  Error: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+      at verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:42:32)
+      at verifyArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:53:5)
+      at verifyRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:62:58)
+      at validateInputs (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.ts:213:3)
+      at stageResources (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.ts:283:3)
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:88:3)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at scripts/tier-a/stage.test.ts:113:1
+✖ Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest (175.622458ms)
+  AssertionError [ERR_ASSERTION]: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:116:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:145:1
+✖ the Codex package manifest link must name the Resources manifest, even when the manifest agrees (168.113708ms)
+  AssertionError [ERR_ASSERTION]: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:148:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:174:1
+✖ no link other than the Codex package manifest is accepted in a candidate or its sources, even when the manifest agrees (157.753333ms)
+  AssertionError [ERR_ASSERTION]: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:177:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:211:1
+✖ resource verification refuses non-code files in Helpers even when the manifest lists them (153.338167ms)
+  AssertionError [ERR_ASSERTION]: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:214:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:226:1
+✖ resource verification refuses manifest entries that are neither exactly a file digest nor exactly a link (153.956875ms)
+  AssertionError [ERR_ASSERTION]: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:229:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:253:1
+✖ a missing or flattened Codex package manifest link is reported with its asset label (155.635625ms)
+  AssertionError [ERR_ASSERTION]: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:256:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:279:1
+✖ staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying (80.649666ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /not the production ESM layout/. Input:
+  
+  'Error: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex'
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:296:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+        at verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:42:32)
+        at verifyArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:53:5)
+        at verifyRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:62:58)
+        at validateInputs (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.ts:213:3)
+        at stageResources (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.ts:283:3)
+        at file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:296:27
+        at getActual (node:assert:580:5)
+        at strict.throws (node:assert:728:24)
+        at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:296:14)
+        at Test.runInAsyncScope (node:async_hooks:226:14),
+    expected: /not the production ESM layout/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:344:1
+✖ resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees (157.448291ms)
+  AssertionError [ERR_ASSERTION]: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:347:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:357:1
+✖ resource verification refuses a redirected Node bundle source even with an updated manifest (158.141542ms)
+  AssertionError [ERR_ASSERTION]: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:360:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:380:1
+✖ staging rejects a missing HTML entrypoint without publishing a partial candidate (154.676458ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /frontend: missing asset .*assets\/index-fixture\.js/. Input:
+  
+  'Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex\n'
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:386:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex\n',
+    expected: /frontend: missing asset .*assets\/index-fixture\.js/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:393:1
+✖ resource verification rejects a missing HTML entrypoint even when the manifest agrees (157.77375ms)
+  AssertionError [ERR_ASSERTION]: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:396:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:409:1
+✖ resource verification rejects a replaced locked runtime even when the manifest agrees (157.711666ms)
+  AssertionError [ERR_ASSERTION]: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:412:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:440:1
+✖ frontend entry validation refuses missing styles and unusable module references (157.164375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /frontend: missing asset/. Input:
+  
+  'Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex\n'
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:448:14)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex\n',
+    expected: /frontend: missing asset/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:476:1
+✖ staging rejects a Gateway build that omits its declared ESM entrypoint (154.775667ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /missing Gateway build: .*gateway\/dist\/main\.mjs/. Input:
+  
+  'Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex\n'
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:487:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex\n',
+    expected: /missing Gateway build: .*gateway\/dist\/main\.mjs/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:516:1
+✖ missing frontend workers abort staging without leaving a partial candidate (156.847792ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /missing Monaco ts worker/. Input:
+  
+  'Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex\n'
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:523:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex\n',
+    expected: /missing Monaco ts worker/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:530:1
+✖ tampered Gateway assets abort staging with the exact failed hash (169.631333ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Gateway build: sha256 mismatch.*dist\/main.mjs/. Input:
+  
+  'Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex\n'
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:538:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex\n',
+    expected: /Gateway build: sha256 mismatch.*dist\/main.mjs/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:555:1
+✖ a destination created at atomic publication is preserved and the losing staging directory is discarded (81.745083ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /ENOTEMPTY|EEXIST/. Input:
+  
+  'Error: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex'
+  
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:566:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: Codex: missing asset /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/apps/desktop/sidecars/codex/vendor/aarch64-apple-darwin/bin/codex
+        at verifyFile (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:42:32)
+        at verifyArchive (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:53:5)
+        at verifyRuntimes (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/runtimeAssets.ts:62:58)
+        at validateInputs (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.ts:213:3)
+        at stageResources (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.ts:283:3)
+        at file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:568:7
+        at getActual (node:assert:580:5)
+        at strict.throws (node:assert:728:24)
+        at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:566:10)
+        at Test.runInAsyncScope (node:async_hooks:226:14),
+    expected: /ENOTEMPTY|EEXIST/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at scripts/tier-a/stage.test.ts:579:1
+✖ publication and cleanup permission failures retain the first rename failure and identify residual files (77.834208ms)
+  Error: ENOENT: no such file or directory, chmod '/private/tmp/durio-stage-vuGCpQ/candidates/publication permissions'
+      at chmodSync (node:fs:2570:11)
+      at TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/scripts/tier-a/stage.test.ts:607:5)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'chmod',
+    path: '/private/tmp/durio-stage-vuGCpQ/candidates/publication permissions'
+  }
+[ELIFECYCLE] Command failed with exit code 1.
+[ELIFECYCLE] Test failed. See above for more details.
+[ELIFECYCLE] Command failed with exit code 1.
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":1}
