@@ -1,0 +1,9 @@
+/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/a/durio.app/Contents/Frameworks/durio/pi-tui/darwin-platform.node: valid on disk
+/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/a/durio.app/Contents/Frameworks/durio/pi-tui/darwin-platform.node: satisfies its Designated Requirement
+rc=0
+/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/a/durio.app/Contents/MacOS/durio-supervisor: valid on disk
+/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/a/durio.app/Contents/MacOS/durio-supervisor: satisfies its Designated Requirement
+rc=0
+/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/a/durio.app/Contents/Helpers/node: valid on disk
+/Users/nineofour/Documents/Durio-handoffs/2026-11-09/native-artifacts/signed/a/durio.app/Contents/Helpers/node: satisfies its Designated Requirement
+rc=0

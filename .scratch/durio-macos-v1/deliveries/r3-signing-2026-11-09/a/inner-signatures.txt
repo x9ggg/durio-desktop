@@ -1,0 +1,33 @@
+== Contents/Frameworks/durio/pi-tui/darwin-platform.node
+Identifier=darwin-platform
+CodeDirectory v=20400 size=296 flags=0x0(none) hashes=4+2 location=embedded
+CDHash=5bba5141adb0e1d9a4bb77fc82775a1d1136234a
+Signature size=1644
+Authority=Durio Dev
+TeamIdentifier=not set
+designated => identifier "darwin-platform" and certificate leaf = H"efc2b5b7f91074669e864535cf3863aa27f75c2a"
+
+== Contents/MacOS/durio-supervisor
+Identifier=durio-supervisor
+CodeDirectory v=20400 size=9737 flags=0x0(none) hashes=299+2 location=embedded
+CDHash=f020bbd49d335351e94cd95d80a51ec018dbcfd8
+Signature size=1644
+Authority=Durio Dev
+TeamIdentifier=not set
+designated => identifier "durio-supervisor" and certificate leaf = H"efc2b5b7f91074669e864535cf3863aa27f75c2a"
+
+== Contents/Helpers/node
+Identifier=app.durio.desktop.dev.node
+CodeDirectory v=20400 size=285875 flags=0x0(none) hashes=8923+7 location=embedded
+CDHash=43f8903815f88b452e07a6ca019df357b9ea38e6
+Signature size=1644
+Authority=Durio Dev
+TeamIdentifier=not set
+designated => identifier "app.durio.desktop.dev.node" and certificate leaf = H"efc2b5b7f91074669e864535cf3863aa27f75c2a"
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>com.apple.security.cs.allow-jit</key><true/></dict></plist>
+== Contents/MacOS/durio-desktop
+Identifier=durio_desktop-e77e7e0d3fd857c6
+CodeDirectory v=20400 size=615831 flags=0x20002(adhoc,linker-signed) hashes=19241+0 location=embedded
+CDHash=25413cc07471109728f3aadf4947f304c4471507
+TeamIdentifier=not set
+
