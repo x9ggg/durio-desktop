@@ -1,0 +1,11 @@
+# S14 按值计数：用户本人运行 manual/s14-value-count.coordinator.sh 的输出（约 2026-11-09T13:57Z）
+# 钥匙串授权选「允许」（非「始终允许」）；securityagent-watch.txt 记录 SecurityAgent 13:57:25–27Z。
+# 只有计数，凭证值从未读取或输出。
+$HOME/Library/Application Support/app.durio.desktop.dev : 0
+$HOME/Library/Caches/app.durio.desktop.dev : 0
+$HOME/Durio-artifacts/2026-11-09/76-ws : 0
+$HOME/Durio-artifacts/2026-11-09/76-ws-final : 0
+$HOME/Durio-artifacts/2026-11-09/76-data-before : 0
+$HOME/Durio-artifacts/2026-11-09/76-final-data-before : 0
+.../deliveries/76-final-2026-11-09 : 0
+.../deliveries/76-run-2026-11-09 : 0
