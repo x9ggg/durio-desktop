@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/fix-mono-dash-20261109/green-2/receipt.json",
+  "mutant": ".scratch/checks/fix-mono-dash-20261109/mutant-liga1/receipt.json",
+  "changedInputs": ["apps/desktop/src/styles.css"],
+  "failureContains": ["的 @font-face 未关闭 liga"]
+}

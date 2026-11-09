@@ -215,4 +215,5 @@ State 保持 open，待独立 merger 与协调者核对。无迁移、协议或�
 - 当前字节上的 hook：R3 final 在 `9c8d8c95` 上用独立 `./target` 跑普通 hook `pnpm check`，exit 0（Rust 1122／0／26 ignored，desktop 423、gateway 48、scripts 142），见 [01-ordinary-hook](../deliveries/r3-final-2026-11-09/01-ordinary-hook/)。之后 INT 只快进了 `.scratch/` 证据（`82a69de1`、`9ebaf99f`），本次关票复用该结果，不重跑。
 - 其余验收项沿用重开前最近一次 Closeout record 的逐项证据。重开后的产品改动只给字面量输入加上 `LITERAL` 属性和扫描测试，不涉及这些项。
 - 显示观察（不阻塞，交用户决定）：产品的等宽字体把 ` --` 渲染得像粘连（空格看似消失），存储字节和输出字节都是原样，判断为字体连字问题，与智能替换无关。
+  - 追记（2026-11-09）：用户在对话中同意一并修复（「等字体问题也一起修了」，由协调者转述）。根因：打包的 Geist Mono 1.700 默认开 `liga`，把 `--` 换成一格宽的连字。修复在分支 `codex/p1-fix-mono-dash`：`styles.css` 的 Geist Mono `@font-face` 加了 `font-feature-settings: 'liga' 0`。证据见 [fix-mono-dash](../deliveries/fix-mono-dash-2026-11-09/README.md)。还没合入 INT，要等重签 A 后原生复核。
 - 本次关闭是 50–75 授权内的技术交付，不代表 P1 整体通过；47、76 不变。原关闭、重开、首次失败与证据保留。[整合记录](../integrations/76-final-2026-11-09/README.md)。未推送、未合主线、未写 GitHub。

@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: the bundled code font face switches off ligatures, so `--` keeps two cells on every monospace surface
+ok 1 - the bundled code font face switches off ligatures, so `--` keeps two cells on every monospace surface
+  ---
+  duration_ms: 0.939792
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75.351958
