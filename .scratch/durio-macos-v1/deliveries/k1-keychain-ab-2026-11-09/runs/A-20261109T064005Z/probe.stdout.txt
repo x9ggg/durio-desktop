@@ -1,0 +1,9 @@
+
+running 1 test
+test the_login_keychain_keeps_what_the_seam_writes_and_reports_a_missing_item ... LOGIN_KEYCHAIN /Users/nineofour/Library/Keychains/login.keychain-db
+CREATED app.durio.desktop.dev.keychain-probe-69/durio-probe
+DELETED app.durio.desktop.dev.keychain-probe-69/durio-probe
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
