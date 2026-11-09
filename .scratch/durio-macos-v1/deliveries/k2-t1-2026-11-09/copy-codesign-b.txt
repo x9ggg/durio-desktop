@@ -1,0 +1,9 @@
+Identifier=app.durio.desktop.dev
+CDHash=5b1805a450e3c6c36591878f8ce8cd8ef38c55a9
+Authority=Durio Dev
+TeamIdentifier=not set
+designated => identifier "app.durio.desktop.dev" and certificate leaf = H"efc2b5b7f91074669e864535cf3863aa27f75c2a"
+/private/tmp/k2t1-bundles/b/durio.app: valid on disk
+/private/tmp/k2t1-bundles/b/durio.app: satisfies its Designated Requirement
+verify-exit=0
+com.apple.provenance: 

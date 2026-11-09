@@ -1,0 +1,7 @@
+total 8
+drwxr-xr-x@  3 nineofour  staff   96 Nov  9 17:05 .
+drwx------@ 25 nineofour  staff  800 Nov  9 17:05 ..
+-rw-r--r--@  1 nineofour  staff   36 Nov  9 17:05 probe.txt
+e27bc5e1f442eb2e51a39b1e93c327e73c715c169bfbbc55d2ba6b14d41d1250  /Users/nineofour/Documents/durio-t1-20261109/probe.txt
+/Users/nineofour/Documents/durio-t1-20261109: com.apple.provenance: 
+/Users/nineofour/Documents/durio-t1-20261109/probe.txt: com.apple.provenance: 
