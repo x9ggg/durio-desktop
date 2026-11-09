@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/.codex/worktrees/durio-p1-repair64-smart-dash/Durio-desktop",
+  "git": {
+    "head": "fa7a15fb2afd37440cff05fa01c1e40c523dbc60",
+    "branch": "codex/p1-repair64-smart-dash"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-09T10:38:59.080Z",
+  "finishedAt": "2026-11-09T10:39:02.538Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/terminalPanel.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/TerminalPanel.tsx",
+      "apps/desktop/src/terminalPanel.test.ts"
+    ],
+    "expectedTests": [
+      "every text field of the terminal panel opts out of macOS text substitution, so `--` is sent as typed"
+    ],
+    "timeoutMs": 60000,
+    "environment": "macOS arm64; pinned Node sidecar cloned from repair74-codex-layout worktree (fetch-sidecars --verify-only passed); source-level check, no WebView"
+  },
+  "inputs": {
+    "apps/desktop/src/terminalPanel.test.ts": "3eacdd8d3b8279da800a80b8ef06ff4c7547d66d6ea25c510eeb1d7315da0ee2",
+    "apps/desktop/src/TerminalPanel.tsx": "46fc522bc05d56f026ab0f25fb918724f482f4a88a02662322438c26acd632e5"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/terminalPanel.test.ts": "3eacdd8d3b8279da800a80b8ef06ff4c7547d66d6ea25c510eeb1d7315da0ee2",
+    "apps/desktop/src/TerminalPanel.tsx": "46fc522bc05d56f026ab0f25fb918724f482f4a88a02662322438c26acd632e5"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "every text field of the terminal panel opts out of macOS text substitution, so `--` is sent as typed": "failed"
+  },
+  "artifacts": {
+    "plan.json": "d172229d8a99a12abc605292c2e8fb74c13435011044b5f12b157f6a1f9ce66c",
+    "stdout.txt": "28cdb2f879b650088a2f8c2569fce28ab4ddd86d3df5d1868f9699d582ed6df8",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

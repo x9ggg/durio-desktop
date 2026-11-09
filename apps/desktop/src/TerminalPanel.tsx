@@ -2,6 +2,7 @@
 // 填了端口的是开发服务器（票 65）：另显示宿主核对的服务状态，就绪后可由宿主在外部浏览器打开实际地址。
 // Run 的开发服务器可在该 Run 仍在执行时保留为后台作业（票 66），作业另显示身份、授权与占用。
 // 输入、尺寸与停止带上当前显示的实例身份；关闭视图只是不再显示，进程继续运行，重新打开从宿主读回同一实例的输出。
+// 命令、端口与标准输入都是字面量输入，展开 LITERAL（见 literalInput.ts；76 实机中 `--` 曾被换成破折号）。
 // 判断都在 terminalView.ts。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -21,6 +22,7 @@ import {
 } from '@durio/protocol';
 import { DOT } from './runView.ts';
 import { codeFont } from './font.ts';
+import { LITERAL } from './literalInput.ts';
 import {
   followScreen,
   followTerminals,
@@ -121,6 +123,7 @@ function StartForm({
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-sm">
       <input
         aria-label="终端命令"
+        {...LITERAL}
         value={command}
         onChange={(e) => setCommand(e.target.value)}
         placeholder="在 Workspace 根目录运行的命令，例如 pnpm install"
@@ -128,6 +131,7 @@ function StartForm({
       />
       <input
         aria-label="开发服务器端口"
+        {...LITERAL}
         value={port}
         onChange={(e) => setPort(e.target.value)}
         placeholder="开发服务器端口（可选）"
@@ -340,6 +344,7 @@ function LineInput({ onLine, onClose }: { onLine: (line: string) => void; onClos
     <form onSubmit={submit} className="flex gap-2 text-sm">
       <input
         aria-label="标准输入"
+        {...LITERAL}
         value={line}
         onChange={(e) => setLine(e.target.value)}
         className="flex-1 rounded-md border border-line bg-subtle px-2 py-1 font-mono"

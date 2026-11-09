@@ -16,6 +16,7 @@ import {
   type WorkspaceView,
 } from '@durio/protocol';
 import type { Editor } from './editorView.ts';
+import { LITERAL } from './literalInput.ts';
 import { composerTarget, latestOnly } from './runView.ts';
 import {
   itemRows,
@@ -195,6 +196,7 @@ function ItemView({ row, adjust }: { row: ItemRow; adjust: (key: string, form: A
         </select>
         <input
           aria-label={`${row.key} 改用的命令`}
+          {...LITERAL}
           placeholder="改用的命令（留空沿用）"
           value={command}
           onChange={(e) => setCommand(e.target.value)}

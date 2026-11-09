@@ -1,0 +1,51 @@
+TAP version 13
+# Subtest: LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash
+ok 1 - LITERAL turns WebKit text checking off, which is what stops `--` becoming an em dash
+  ---
+  duration_ms: 0.587417
+  type: 'test'
+  ...
+# Subtest: every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it
+not ok 2 - every literal text field (command, path, name, pattern) opts out of macOS text substitution; only prose keeps it
+  ---
+  duration_ms: 0.783458
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-repair64-smart-dash/Durio-desktop/apps/desktop/src/literalInput.test.ts:33:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+    + actual - expected
+    
+    + [
+    +   'EditorPanel.tsx: "另存为路径"',
+    +   'EditorPanel.tsx: "文件路径"',
+    +   'VerificationPanel.tsx: {`${row.key}'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'EditorPanel.tsx: "另存为路径"'
+    1: 'EditorPanel.tsx: "文件路径"'
+    2: 'VerificationPanel.tsx: {`${row.key}'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-repair64-smart-dash/Durio-desktop/apps/desktop/src/literalInput.test.ts:41:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 76.2515
