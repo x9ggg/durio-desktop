@@ -5,16 +5,17 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  readlinkSync,
   realpathSync,
   renameSync,
+  symlinkSync,
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { copyFile, discardTemporary, filesIn, inventory, writeJson } from './files.ts';
+import { copyFile, discardTemporary, filesIn, inventory, writeJson, type Identity } from './files.ts';
 import { repository, runtimeLock, verifyFile, verifyFont, verifyRuntimes } from './runtimeAssets.ts';
 
-type Identity = { path: string; sha256: string };
 export type StageInput = {
   target: string;
   sidecars: string;
@@ -34,11 +35,15 @@ const stagedRuntimes = [
   ...runtimeLock.documents.map((document) => ({ ...document, executable: false })),
 ].map(({ id, path, sha256, executable, label }) => ({
   source: `${id}/${path}`,
-  staged: stagedRuntimePath(id, path),
+  staged: stagedRuntimePath(id, path, executable),
   sha256,
   executable,
   label,
 }));
+const codexManifest = `vendor/${runtimeLock.target}/codex-package.json`;
+/** Codex finds `codex-path/rg` through the manifest beside `bin/`, but codesign allows only code in Helpers. */
+const codexManifestLink = `Contents/Helpers/codex/${codexManifest}`;
+const codexManifestTarget = relative(dirname(codexManifestLink), stagedRuntimePath('codex', codexManifest, false));
 const requiredStagedFiles = [
   ...stagedRuntimes.map((file) => file.staged),
   `Contents/Resources/durio/${gatewayEntrypoint}`,
@@ -51,8 +56,8 @@ const requiredStagedFiles = [
   'tauri.tier-a.json',
 ];
 
-function stagedRuntimePath(id: string, path: string): string {
-  if (id === 'codex') return `Contents/Helpers/codex/${path}`;
+function stagedRuntimePath(id: string, path: string, executable: boolean): string {
+  if (id === 'codex') return `Contents/${executable ? 'Helpers' : 'Resources/durio'}/codex/${path}`;
   if (path === 'bin/node') return 'Contents/Helpers/node';
   return 'Contents/Resources/durio/licenses/node-LICENSE';
 }
@@ -133,7 +138,11 @@ function safeFile(root: string, path: string): string {
 }
 
 function verifyFiles(root: string, files: Identity[], label: string): void {
-  for (const file of files) verifyFile(safeFile(root, file.path), file.sha256, label);
+  for (const file of files) {
+    const path = safeFile(root, file.path);
+    if (!('link' in file)) verifyFile(path, file.sha256, label);
+    else if (readlinkSync(path) !== file.link) throw new Error(`${label}: link target mismatch for ${path}`);
+  }
 }
 
 function verifyInventory(
@@ -144,7 +153,7 @@ function verifyInventory(
   required: string[],
 ): Map<string, string> {
   verifyFiles(root, files, label);
-  const expected = new Map(files.map((file) => [file.path, file.sha256]));
+  const expected = new Map(files.map((file) => [file.path, 'link' in file ? file.link : file.sha256]));
   for (const file of filesIn(root)) {
     const path = relative(root, file);
     if (path !== manifest && !expected.has(path)) throw new Error(`unlisted ${label}: ${file}`);
@@ -205,6 +214,9 @@ function verifyStagedRuntimes(output: string, checked: Map<string, string>): voi
     if (file.executable && !(lstatSync(path).mode & 0o111))
       throw new Error(`${file.label}: asset is not executable: ${path}`);
   }
+  const link = join(output, codexManifestLink);
+  if (readlinkSync(link) !== codexManifestTarget)
+    throw new Error(`Codex package manifest link must name ${codexManifestTarget}: ${link}`);
   const sources = JSON.parse(readFileSync(join(output, runtimeSources), 'utf8'));
   if (JSON.stringify(sources) !== JSON.stringify(runtimeLock))
     throw new Error('staged runtime provenance differs from runtime-lock.json');
@@ -258,6 +270,7 @@ export function stageResources(
   try {
     const contents = join(work, 'Contents');
     for (const file of stagedRuntimes) copyFile(join(input.sidecars, file.source), join(work, file.staged));
+    symlinkSync(codexManifestTarget, join(work, codexManifestLink));
     copyFrontendLicenses(contents);
     copyDirectory(join(input.gateway, 'gateway'), join(contents, 'Resources/durio/gateway'));
     copyDirectory(join(input.gateway, 'frameworks'), join(contents, 'Frameworks'));

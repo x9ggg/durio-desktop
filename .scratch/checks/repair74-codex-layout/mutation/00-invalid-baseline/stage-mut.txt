@@ -1,0 +1,21 @@
+Baseline failed for scripts/tier-a/stage.ts: apps/desktop/sidecars/node/bin/node --test scripts/tier-a/stage.test.ts
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/pnpm-lock.yaml'
+  }
+
+test at scripts/tier-a/stage.test.ts:480:1
+✖ publication and cleanup permission failures retain the first rename failure and identify residual files (0.031375ms)
+  Error: ENOENT: no such file or directory, open '/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/pnpm-lock.yaml'
+      at Object.openSync (node:fs:782:18)
+      at readFileSync (node:fs:628:35)
+      at buildGateway (file:///private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/scripts/tier-a/gatewayBundle.ts:189:26)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/scripts/tier-a/stage.test.ts:40:3)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/pnpm-lock.yaml'
+  }

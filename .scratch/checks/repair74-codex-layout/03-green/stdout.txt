@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+ok 1 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 2544.018166
+  type: 'test'
+  ...
+# Subtest: Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest
+ok 2 - Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest
+  ---
+  duration_ms: 1477.353875
+  type: 'test'
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 3 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1434.643875
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 4 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.421333
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a manifest with no staged resources
+ok 5 - resource verification rejects a manifest with no staged resources
+  ---
+  duration_ms: 70.386083
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+ok 6 - resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+  ---
+  duration_ms: 1341.826791
+  type: 'test'
+  ...
+# Subtest: resource verification refuses a redirected Node bundle source even with an updated manifest
+ok 7 - resource verification refuses a redirected Node bundle source even with an updated manifest
+  ---
+  duration_ms: 1775.371708
+  type: 'test'
+  ...
+# Subtest: staging rejects a missing HTML entrypoint without publishing a partial candidate
+ok 8 - staging rejects a missing HTML entrypoint without publishing a partial candidate
+  ---
+  duration_ms: 376.207958
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a missing HTML entrypoint even when the manifest agrees
+ok 9 - resource verification rejects a missing HTML entrypoint even when the manifest agrees
+  ---
+  duration_ms: 1408.662042
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a replaced locked runtime even when the manifest agrees
+ok 10 - resource verification rejects a replaced locked runtime even when the manifest agrees
+  ---
+  duration_ms: 2167.367542
+  type: 'test'
+  ...
+# Subtest: frontend entry validation refuses missing styles and unusable module references
+ok 11 - frontend entry validation refuses missing styles and unusable module references
+  ---
+  duration_ms: 3716.70375
+  type: 'test'
+  ...
+# Subtest: staging rejects a Gateway build that omits its declared ESM entrypoint
+ok 12 - staging rejects a Gateway build that omits its declared ESM entrypoint
+  ---
+  duration_ms: 347.34325
+  type: 'test'
+  ...
+# Subtest: an output parent alias into source assets is rejected before creating staging work
+ok 13 - an output parent alias into source assets is rejected before creating staging work
+  ---
+  duration_ms: 1.1825
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 14 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 373.073625
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 15 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 746.311667
+  type: 'test'
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+ok 16 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 977.60225
+  type: 'test'
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+ok 17 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 980.753125
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19874.139334

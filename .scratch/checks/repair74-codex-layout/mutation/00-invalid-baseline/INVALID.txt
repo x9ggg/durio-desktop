@@ -1,0 +1,1 @@
+RUNNER_ERROR: clone lacked pnpm-lock.yaml (buildGateway reads it); baseline failed before any mutant. Kept as invalid.

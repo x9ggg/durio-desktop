@@ -1,0 +1,150 @@
+TAP version 13
+# Subtest: resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+not ok 1 - resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files
+  ---
+  duration_ms: 3849.354834
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-repair74-codex-layout/Durio-desktop/scripts/tier-a/stage.test.ts:86:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(existsSync(join(output, 'Contents/Resources/durio/codex/NOTICE')))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-repair74-codex-layout/Durio-desktop/scripts/tier-a/stage.test.ts:100:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest
+not ok 2 - Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest
+  ---
+  duration_ms: 1255.00675
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-repair74-codex-layout/Durio-desktop/scripts/tier-a/stage.test.ts:113:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    /private/tmp/durio-stage-HlZrWd/candidates/codex layout/Contents/Helpers/codex/LICENSE is not Mach-O code
+    + actual - expected
+    
+    + 538976288
+    - 4277009103
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 4277009103
+  actual: 538976288
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-repair74-codex-layout/Durio-desktop/scripts/tier-a/stage.test.ts:127:14)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+ok 3 - staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying
+  ---
+  duration_ms: 1432.777666
+  type: 'test'
+  ...
+# Subtest: resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+ok 4 - resource verification rejects unknown schemas, escaped manifest paths and unlisted files
+  ---
+  duration_ms: 1.4085
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a manifest with no staged resources
+ok 5 - resource verification rejects a manifest with no staged resources
+  ---
+  duration_ms: 71.701875
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+ok 6 - resource verification rejects a candidate missing its Gateway entrypoint even when the manifest agrees
+  ---
+  duration_ms: 1343.627667
+  type: 'test'
+  ...
+# Subtest: resource verification refuses a redirected Node bundle source even with an updated manifest
+ok 7 - resource verification refuses a redirected Node bundle source even with an updated manifest
+  ---
+  duration_ms: 1799.068541
+  type: 'test'
+  ...
+# Subtest: staging rejects a missing HTML entrypoint without publishing a partial candidate
+ok 8 - staging rejects a missing HTML entrypoint without publishing a partial candidate
+  ---
+  duration_ms: 384.766
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a missing HTML entrypoint even when the manifest agrees
+ok 9 - resource verification rejects a missing HTML entrypoint even when the manifest agrees
+  ---
+  duration_ms: 1534.128625
+  type: 'test'
+  ...
+# Subtest: resource verification rejects a replaced locked runtime even when the manifest agrees
+ok 10 - resource verification rejects a replaced locked runtime even when the manifest agrees
+  ---
+  duration_ms: 2121.889709
+  type: 'test'
+  ...
+# Subtest: frontend entry validation refuses missing styles and unusable module references
+ok 11 - frontend entry validation refuses missing styles and unusable module references
+  ---
+  duration_ms: 3731.985542
+  type: 'test'
+  ...
+# Subtest: staging rejects a Gateway build that omits its declared ESM entrypoint
+ok 12 - staging rejects a Gateway build that omits its declared ESM entrypoint
+  ---
+  duration_ms: 354.945708
+  type: 'test'
+  ...
+# Subtest: an output parent alias into source assets is rejected before creating staging work
+ok 13 - an output parent alias into source assets is rejected before creating staging work
+  ---
+  duration_ms: 1.113042
+  type: 'test'
+  ...
+# Subtest: missing frontend workers abort staging without leaving a partial candidate
+ok 14 - missing frontend workers abort staging without leaving a partial candidate
+  ---
+  duration_ms: 376.372708
+  type: 'test'
+  ...
+# Subtest: tampered Gateway assets abort staging with the exact failed hash
+ok 15 - tampered Gateway assets abort staging with the exact failed hash
+  ---
+  duration_ms: 748.585708
+  type: 'test'
+  ...
+# Subtest: a destination created at atomic publication is preserved and the losing staging directory is discarded
+ok 16 - a destination created at atomic publication is preserved and the losing staging directory is discarded
+  ---
+  duration_ms: 987.604792
+  type: 'test'
+  ...
+# Subtest: publication and cleanup permission failures retain the first rename failure and identify residual files
+ok 17 - publication and cleanup permission failures retain the first rename failure and identify residual files
+  ---
+  duration_ms: 1059.398458
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 15
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21186.9835

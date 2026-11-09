@@ -1,0 +1,24 @@
+M1 KILLED exit=1 scripts/tier-a/files.ts: 'if (isAbsolute(target)) throw new Error(`link is not relative: ${path}' -> ''
+    ✖ only relative links to existing files inside the candidate are accepted, even when the manifest agrees (1759.891042ms)
+M2 KILLED exit=1 scripts/tier-a/files.ts: 'if (stat.isSymbolicLink()) assertPackageLink(root, path);' -> 'if (stat.isSymbolicLink()) {}'
+    ✖ only relative links to existing files inside the candidate are accepted, even when the manifest agrees (1757.855542ms)
+M3 KILLED exit=1 scripts/tier-a/files.ts: 'lstatSync(path).isSymbolicLink()' -> 'false'
+    ✖ Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest (1247.706458ms)
+    ✖ only relative links to existing files inside the candidate are accepted, even when the manifest agrees (1212.6515ms)
+    ✖ resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files (1630.022042ms)
+M4 KILLED exit=1 scripts/tier-a/stage.ts: "`Contents/${executable ? 'Helpers' : 'Resources/durio'}/codex/${path}`" -> '`Contents/Helpers/codex/${path}`'
+    ✖ Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest (757.699875ms)
+    ✖ a destination created at atomic publication is preserved and the losing staging directory is discarded (533.458583ms)
+    ✖ only relative links to existing files inside the candidate are accepted, even when the manifest agrees (708.775584ms)
+M5 KILLED exit=1 scripts/tier-a/stage.ts: 'else if (readlinkSync(path) !== file.link)' -> 'else if (false)'
+    ✖ only relative links to existing files inside the candidate are accepted, even when the manifest agrees (1298.4735ms)
+M6 KILLED exit=1 scripts/tier-a/stage.ts: 'symlinkSync(codexManifestTarget, join(work, codexManifestLink));' -> ''
+    ✖ Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest (1019.616667ms)
+    ✖ only relative links to existing files inside the candidate are accepted, even when the manifest agrees (1012.816083ms)
+    ✖ resource staging supports spaces and verifies the exact Helpers, Frameworks and UI files (1678.17425ms)
+M7 KILLED exit=1 scripts/tier-a/files.ts: 'assertPackageLink(root, path)' -> 'assertPackageLink(directory, path)'
+    ✖ Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest (818.8445ms)
+    ✖ a destination created at atomic publication is preserved and the losing staging directory is discarded (676.167833ms)
+    ✖ only relative links to existing files inside the candidate are accepted, even when the manifest agrees (713.178875ms)
+M8 SURVIVED exit=0 scripts/tier-a/stage.ts: 'codexManifestLink,\n  `Contents/Resources/durio/${gatewayEntrypoint}`' -> '`Contents/Resources/durio/${gatewayEntry'
+M8 follow-up: entry removed from requiredStagedFiles as redundant (verifyStagedRuntimes readlinkSync already fails when the link is absent); equivalent mutant eliminated by subtraction.

@@ -7,13 +7,15 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  readlinkSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
 import { buildGateway } from './gatewayBundle.ts';
 import { copyFile, sha256 } from './files.ts';
@@ -95,7 +97,7 @@ test('resource staging supports spaces and verifies the exact Helpers, Framework
   assert.equal(JSON.parse(readFileSync(join(output, 'resource-manifest.json'), 'utf8')).schemaVersion, 1);
   assert.equal(command(['--verify', output]).status, 0);
   assert.ok(existsSync(join(output, 'Contents/Frameworks/durio/pi-tui/darwin-platform.node')));
-  assert.ok(existsSync(join(output, 'Contents/Helpers/codex/NOTICE')));
+  assert.ok(existsSync(join(output, 'Contents/Resources/durio/codex/NOTICE')));
   assert.ok(existsSync(join(output, 'Contents/Helpers/codex/vendor/aarch64-apple-darwin/bin/codex')));
   assert.ok(!existsSync(join(output, 'Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-resources/voice')));
   assert.ok(existsSync(join(output, 'external-bin/durio-supervisor-aarch64-apple-darwin')));
@@ -106,6 +108,79 @@ test('resource staging supports spaces and verifies the exact Helpers, Framework
   assert.match(rejected.stderr, /staged resource: sha256 mismatch.*Helpers\/node/);
   assert.throws(() => verifyStaged(output), /staged resource: sha256 mismatch.*Helpers\/node/);
   assert.equal(readFileSync(node).length, 147346864, 'staging must not mutate the source runtime');
+});
+
+test('Codex keeps only code in Helpers, ships its other files from Resources and still resolves its package manifest', () => {
+  const output = join(candidates, 'codex layout');
+  const result = stage(output);
+  assert.equal(result.status, 0, result.stderr);
+  const helpers = join(output, 'Contents/Helpers');
+  const helperEntries = readdirSync(helpers, { recursive: true, withFileTypes: true }).filter(
+    (entry) => !entry.isDirectory(),
+  );
+  assert.ok(helperEntries.length >= 5);
+  for (const entry of helperEntries) {
+    const path = join(entry.parentPath, entry.name);
+    if (entry.isSymbolicLink()) {
+      const target = readlinkSync(path);
+      assert.ok(!isAbsolute(target), `${path} links to an absolute path`);
+      assert.ok(!relative(output, resolve(dirname(path), target)).startsWith('..'), `${path} leaves the candidate`);
+    } else {
+      assert.equal(readFileSync(path).readUInt32LE(0), 0xfeedfacf, `${path} is not Mach-O code`);
+    }
+  }
+  const resources = join(output, 'Contents/Resources/durio/codex');
+  for (const name of ['LICENSE', 'NOTICE', 'RIPGREP-LICENSE-MIT', 'package.json'])
+    assert.ok(statSync(join(resources, name)).isFile(), `${name} missing from Resources`);
+  const packageRoot = join(helpers, 'codex/vendor/aarch64-apple-darwin');
+  assert.equal(JSON.parse(readFileSync(join(packageRoot, 'codex-package.json'), 'utf8')).pathDir, 'codex-path');
+  assert.equal(
+    realpathSync(join(packageRoot, 'codex-package.json')),
+    realpathSync(join(resources, 'vendor/aarch64-apple-darwin/codex-package.json')),
+  );
+  assert.ok(statSync(join(packageRoot, 'codex-path/rg')).mode & 0o111);
+  verifyStaged(output);
+});
+
+test('only relative links to existing files inside the candidate are accepted, even when the manifest agrees', () => {
+  const output = join(candidates, 'candidate with redirected links');
+  const result = stage(output);
+  assert.equal(result.status, 0, result.stderr);
+  const link = 'Contents/Helpers/codex/vendor/aarch64-apple-darwin/codex-package.json';
+  const manifestPath = join(output, 'resource-manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  // One level outside the candidate: the shallowest escape must still be refused.
+  const outside = join(candidates, 'outside codex-package.json');
+  writeFileSync(outside, '{}');
+  const escapes = '../../../../../../outside codex-package.json';
+  assert.equal(resolve(dirname(join(output, link)), escapes), outside);
+  const otherFile = '../../../../Resources/durio/codex/package.json';
+  rmSync(join(output, link));
+  symlinkSync(otherFile, join(output, link));
+  assert.throws(() => verifyStaged(output), /staged resource: link target mismatch/);
+  for (const [target, reason] of [
+    [otherFile, /Codex package manifest link .*codex-package\.json/],
+    [outside, /link is not relative/],
+    [escapes, /link leaves its package/],
+    ['../../../../Resources/durio/codex/vendor/aarch64-apple-darwin/missing.json', /link target is missing/],
+    ['bin', /link target is not a regular file/],
+  ] as const) {
+    rmSync(join(output, link));
+    symlinkSync(target, join(output, link));
+    manifest.files.find((file: { path: string }) => file.path === link).link = target;
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+    assert.throws(() => verifyStaged(output), reason, target);
+  }
+
+  const escaping = join(frontend, 'assets/escaping.js');
+  symlinkSync(outside, escaping);
+  try {
+    const rejected = stage(join(candidates, 'candidate from escaping source'));
+    assert.equal(rejected.status, 1, 'staging copied a source link that leaves its package');
+    assert.match(rejected.stderr, /link is not relative/);
+  } finally {
+    rmSync(escaping);
+  }
 });
 
 test('staging refuses unsupported targets, reused output, non-ESM Gateway and incompatible supervisor before copying', () => {

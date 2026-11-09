@@ -1,0 +1,11 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "scripts/tier-a/stage.test.ts"],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": ["scripts/tier-a", "apps/desktop/sidecars/runtime-provenance.json"],
+  "expectedTests": [
+    "only relative links to existing files inside the candidate are accepted, even when the manifest agrees"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64; pinned Node sidecar cloned from k1 worktree (verify-only passed); real pinned Codex 0.166.0 sidecar; synthetic frontend/supervisor fixtures under /private/tmp"
+}
