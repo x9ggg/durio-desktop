@@ -109,6 +109,8 @@ Updated: 2026-11-07
 
 - [票 73：关窗继续与协调退出](issues/73-window-and-quit.md)已本地技术关闭：关窗保留活动，恢复同一视图，首次确认后未决须显式二次退出；74 的 Host 前置满足，P1 阶段验收待 76。
 
+- [票 47：P1 创建并运行](issues/47-p1-create-and-run.md)与[票 76：P1 固定样本与阶段验收](issues/76-p1-stage-acceptance.md)已于 2026-11-10 由用户接受并本地关闭：18 行在候选 048ea270 上逐行判定均通过，结果见 [P1 阶段清单](../../docs/acceptance/stages/p1.md#结果)；跟进票 77–83 不阻塞。
+
 ## Not yet specified
 
 - LangGraph 编排图的具体形状与 checkpoint 粒度（主协调者节点划分、子 Run 节点的输入输出、恢复点）：P3 第一张原型票前再定。

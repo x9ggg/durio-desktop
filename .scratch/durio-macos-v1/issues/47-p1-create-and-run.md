@@ -3,16 +3,17 @@
 ID: 47
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-10 用户接受 P1 阶段判定并本地关闭；正文与 18 行映射未改）
 Assignee: none
 Blocked by: 46
 Parent: 01
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅发布本地实施规格；远端恢复后创建真实映射；追加 2026-11-10 阶段判定评论，正文与 18 行映射未改）
+Sync: pending（仅发布本地实施规格；远端恢复后创建真实映射；追加 2026-11-10 阶段判定评论，正文与 18 行映射未改；追加 2026-11-10 Closeout record：用户接受并本地关闭）
 Implementation baseline: ea2f5b476cbb3ca5d4707e85a0babd9bfc46528b
-Updated: 2026-11-10（追加阶段判定评论；正文未改）
+Updated: 2026-11-10（用户接受 P1 阶段判定，本地 closed／completed；正文未改）
 
 地图：[durio macOS 初版](../map.md)。本票为 P1 实施父规格，使用实现票分诊角色；不采用决策票的 open／claimed／resolved 角色。本地编号不预占 GitHub 编号。P0 子票 43–46 已本地接受关闭，直接前置 [46](46-opendesign-p0-acceptance.md#closeout-record2026-11-03本地接受与关闭)已满足；父规格票 42 的开放状态和 P2 Git 讨论票 41 不阻塞本票。
 
@@ -241,3 +242,15 @@ Tier A 为稳定自签名「Durio Dev」、既定 `.dev` identifier、arm64／ma
 
 - 2026-11-03：用户调用 `to-spec`，指定基线 `ea2f5b47` 与票 02／40、实现交接、P1 清单，要求沿用已确认范围、核对差距并发布本地实施规格。本票完成该汇总，标为 `ready-for-agent`；未实现、未运行产品测试／真实模型、未读取凭证、未提交／推送／写 GitHub。详细接口和既有证据按需复用，P1 验收结果尚未产生。
 - 2026-11-10：协调者按用户裁定「都按你建议」，在候选 048ea270（签名 A CDHash `e98400f4…`）上逐行判定本规格映射的 18 行，均通过，结果登记于 [docs/acceptance/stages/p1.md 结果表](../../../docs/acceptance/stages/p1.md#结果)，依据与限制见 [76 阶段判定](../deliveries/76-stage-judgment-2026-11-10/README.md)。本票正文、Implementation／Testing Decisions 与 18 行映射未改；接受与关闭交用户。同日两轴复审无阻断项，跟进票 77–83 已新建，不阻塞本票。未推送、未写 GitHub。
+
+## Closeout record（2026-11-10，用户接受并本地关闭）
+
+**授权与候选**：用户回复「接受并关闭 47／76」。接受绑定候选 `048ea2708b913467293d3b181661e5ebb7eb88bb`（tree `69d5ffa9`），签名 A 外层 CDHash `e98400f41caa74d2f232ed9e37361e7e8f431b29`，Apple Development，Team `4WSZ5T33CY`，记录位于 INT `88816880c58e786b9b61ac942446f7733194b673`。本规格正文、Implementation／Testing Decisions、18 行映射与 Out of Scope 均未改。
+
+**阶段结果**：本规格映射的 18 行在该候选上逐行判定均通过，登记于 [P1 阶段清单结果表](../../../docs/acceptance/stages/p1.md#结果)，依据与限制见[76 阶段判定](../deliveries/76-stage-judgment-2026-11-10/README.md)。子票 48–76 全部本地 `closed／completed`；`pnpm check` 在 048ea270 上 exit 0（Rust 1128／0／26 ignored，desktop 426，gateway 48，scripts 142）。
+
+**独立复审**：`fa714c1b...1ee2fa12` 的 Standards／Spec 两轴复审无阻断项，已接受偏差与原文见[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)。
+
+**保留项与后续**：接受时保留三条限制（无单次端到端整跑；系统「打开文件夹」面板完整选择未在 Tier A 单独记录；S14 按值计数绑定 9c8d8c95 轮）。跟进票 77–83 以本票为父，属接受后的小修，不重开本票；修复产生新候选时按 74／76 流程重签并做必要原生复核。Tier A 签名身份按 ADR 0003 2026-11-09 修订为 Apple Development。接受范围是 P1 阶段的本地技术交付，不延伸到 P2 及之后阶段，也不代表完整 V1 验收。
+
+本地状态 `closed／completed`，认领为空。GitHub 仍为 `not-created`、`Sync: pending`，恢复后按 SYNC 发布并回读，不把本地关闭写成远端已关闭；未推送、未合 main。之后发现使 18 行不再成立的回归时，追加事实并重新打开，保留本记录。

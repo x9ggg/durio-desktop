@@ -158,3 +158,9 @@ fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5
 - 疑似跨 Workspace 发送缺陷：静态核对宿主 `store/turns.rs` 以 `TaskElsewhere` 拒收，有测试；缺陷为 RunsPanel `task` 状态不随 Workspace 重置，开票 77，不先复现。
 - 新建跟进票 77–83；53、62、67、68、70、74 追加处置小节；README、SYNC 更新。173 MB 截图保留，不改写历史（只在本地分支，origin 仅 22298882；重写需用户另行授权）。
 - 未运行测试、构建、原生操作；运行中的 A（pid 11208，048ea270）、数据区、钥匙串、TCC 未动。未推送、未合 main、未写 GitHub。Durio Dev 证书文件由用户自行处理。
+
+## 2026-11-10：用户接受，47／76 本地关闭
+
+- 用户回复「接受并关闭 47／76」。47、76 改为 closed／completed 并追加 Closeout record；76 七项验收勾选；p1.md 追加接受一句；README、map、SYNC 同步。
+- 接受时保留三条限制（无单次端到端整跑；系统「打开文件夹」面板完整选择未在 Tier A 单独记录；S14 绑定 9c8d8c95 轮）。
+- P1 的 47–76 全部本地关闭。剩余：跟进票 77–83（open，启动时间由用户决定）；GitHub 同步待恢复与授权。未推送、未合 main、未写 GitHub。
