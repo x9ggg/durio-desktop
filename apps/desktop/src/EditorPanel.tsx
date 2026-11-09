@@ -38,6 +38,7 @@ import {
   type SaveProblem,
   type Tab,
 } from './editorView.ts';
+import { LITERAL } from './literalInput.ts';
 import { MonacoBinding, languages } from './monacoBinding.ts';
 
 const reveal = (path: string, inFinder: boolean) => invoke<void>('show_file', { path, reveal: inFinder });
@@ -208,6 +209,7 @@ function SaveAsForm({ state, editor, binding }: { state: EditorState; editor: Ed
       <div className="flex gap-2">
         <input
           aria-label="另存为路径"
+          {...LITERAL}
           value={path}
           onChange={(e) => setPath(e.target.value)}
           placeholder="相对当前文件夹的路径，或绝对路径"
@@ -334,6 +336,7 @@ function OpenForm({ state, editor, enabled }: { state: EditorState; editor: Edit
     >
       <input
         aria-label="文件路径"
+        {...LITERAL}
         value={path}
         onChange={(e) => setPath(e.target.value)}
         placeholder="相对当前文件夹的路径，或绝对路径"

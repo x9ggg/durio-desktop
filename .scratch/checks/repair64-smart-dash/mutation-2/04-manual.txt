@@ -1,0 +1,17 @@
+KILLED  literalInput.ts spellCheck: false -> spellCheck: true  | autoCapitalize: 'off',
+KILLED  literalInput.ts autoCorrect: 'off' -> autoCorrect: 'on'  | autoCapitalize: 'off',
+KILLED  literalInput.ts autoCapitalize: 'off' -> autoCapitalize: 'on'  | +   autoCapitalize: 'on',
+KILLED  FilesPanel.tsx delete line 33: import { LITERAL } from './literalInput.ts';  | AssertionError [ERR_ASSERTION]: FilesPanel.tsx 的 LITERAL 不是共享的那一份
+KILLED  FilesPanel.tsx delete line 309: {...LITERAL}  | AssertionError [ERR_ASSERTION]: 这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  FilesPanel.tsx delete line 365: {...LITERAL}  | AssertionError [ERR_ASSERTION]: 这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  FilesPanel.tsx delete line 412: {...LITERAL}  | AssertionError [ERR_ASSERTION]: 这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  FilesPanel.tsx delete line 474: {...LITERAL}  | AssertionError [ERR_ASSERTION]: 这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  TerminalPanel.tsx delete line 25: import { LITERAL } from './literalInput.ts';  | AssertionError [ERR_ASSERTION]: TerminalPanel.tsx 的 LITERAL 不是共享的那一份
+KILLED  TerminalPanel.tsx delete line 126: {...LITERAL}  | AssertionError [ERR_ASSERTION]: 这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  TerminalPanel.tsx delete line 134: {...LITERAL}  | AssertionError [ERR_ASSERTION]: 这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  TerminalPanel.tsx delete line 347: {...LITERAL}  | AssertionError [ERR_ASSERTION]: 这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  EditorPanel.tsx delete line 41: import { LITERAL } from './literalInput.ts';  | AssertionError [ERR_ASSERTION]: EditorPanel.tsx 的 LITERAL 不是共享的那一份
+KILLED  EditorPanel.tsx delete line 212: {...LITERAL}  | AssertionError [ERR_ASSERTION]: 这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  EditorPanel.tsx delete line 339: {...LITERAL}  | AssertionError [ERR_ASSERTION]: 这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  VerificationPanel.tsx delete line 19: import { LITERAL } from './literalInput.ts';  | AssertionError [ERR_ASSERTION]: VerificationPanel.tsx 的 LITERAL 不是共享的那一份
+KILLED  VerificationPanel.tsx delete line 199: {...LITERAL}  | AssertionError [ERR_ASSERTION]: 这些字面量输入未关闭 spellcheck，WebKit 会把 -- 替换成破折号

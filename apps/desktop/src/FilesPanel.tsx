@@ -30,6 +30,7 @@ import {
   type Tree,
   type TreeState,
 } from './fileTreeView.ts';
+import { LITERAL } from './literalInput.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import { treeAttachment } from './turnContextView.ts';
 import {
@@ -45,9 +46,6 @@ import {
 } from './searchView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-50';
-
-/** 文件名、搜索内容与 glob 原样提交：关掉 macOS 的自动大写与自动更正（实机中「src」曾被改成「Source」）。 */
-const LITERAL = { autoCapitalize: 'off', autoCorrect: 'off', spellCheck: false } as const;
 
 type Files = ReturnType<typeof useFiles>;
 

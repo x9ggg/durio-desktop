@@ -1,0 +1,69 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+ActiveFile                     EditorPanel                            2   N/A       N/A
+CloseDialog                    EditorPanel                            2   N/A       N/A
+Compare                        EditorPanel                            2   N/A       N/A
+External                       EditorPanel                            2   N/A       N/A
+HostGateDialog                 EditorPanel                            2   N/A       N/A
+OpenForm                       EditorPanel                            2   N/A       N/A
+Problem                        EditorPanel                            2   N/A       N/A
+Recovery                       EditorPanel                            2   N/A       N/A
+SaveAsForm                     EditorPanel                            2   N/A       N/A
+onEscape                       EditorPanel                            2   N/A       N/A
+refocus                        EditorPanel                            2   N/A       N/A
+useHostSignals                 EditorPanel                            2   N/A       N/A
+QuickOpenDialog                FilesPanel                             2   N/A       N/A
+SearchPanel                    FilesPanel                             2   N/A       N/A
+TreeDialogForm                 FilesPanel                             2   N/A       N/A
+TreeRow                        FilesPanel                             2   N/A       N/A
+TreeToolbar                    FilesPanel                             2   N/A       N/A
+useQuickOpenKey                FilesPanel                             2   N/A       N/A
+BrowserButton                  TerminalPanel                          2   N/A       N/A
+JobLine                        TerminalPanel                          2   N/A       N/A
+KeepButton                     TerminalPanel                          2   N/A       N/A
+OpenScreen                     TerminalPanel                          2   N/A       N/A
+PipesInput                     TerminalPanel                          2   N/A       N/A
+ServiceLine                    TerminalPanel                          2   N/A       N/A
+StartForm                      TerminalPanel                          2   N/A       N/A
+TerminalPanel                  TerminalPanel                          2   N/A       N/A
+TerminalScreen                 TerminalPanel                          2   N/A       N/A
+useScreen                      TerminalPanel                          2   N/A       N/A
+ResultRateSection              VerificationPanel                      2   N/A       N/A
+useVerification                VerificationPanel                      2   N/A       N/A
+CloseChoices                   EditorPanel                            1   N/A       N/A
+CompareBody                    EditorPanel                            1   N/A       N/A
+EditorPanel                    EditorPanel                            1   N/A       N/A
+FileHeader                     EditorPanel                            1   N/A       N/A
+MonacoView                     EditorPanel                            1   N/A       N/A
+NonText                        EditorPanel                            1   N/A       N/A
+Notice                         EditorPanel                            1   N/A       N/A
+Problems                       EditorPanel                            1   N/A       N/A
+SyncLine                       EditorPanel                            1   N/A       N/A
+Tabs                           EditorPanel                            1   N/A       N/A
+reveal                         EditorPanel                            1   N/A       N/A
+useDialogFocus                 EditorPanel                            1   N/A       N/A
+useEditor                      EditorPanel                            1   N/A       N/A
+useWorkspaceWatch              EditorPanel                            1   N/A       N/A
+DialogBody                     FilesPanel                             1   N/A       N/A
+FileTree                       FilesPanel                             1   N/A       N/A
+FilesPanel                     FilesPanel                             1   N/A       N/A
+GlobInput                      FilesPanel                             1   N/A       N/A
+MatchList                      FilesPanel                             1   N/A       N/A
+PageButton                     FilesPanel                             1   N/A       N/A
+QuickOpenBody                  FilesPanel                             1   N/A       N/A
+reveal                         FilesPanel                             1   N/A       N/A
+useFileEvents                  FilesPanel                             1   N/A       N/A
+useFiles                       FilesPanel                             1   N/A       N/A
+useFollowWorkspace             FilesPanel                             1   N/A       N/A
+LineInput                      TerminalPanel                          1   N/A       N/A
+TerminalRow                    TerminalPanel                          1   N/A       N/A
+sizeText                       TerminalPanel                          1   N/A       N/A
+DecisionForm                   VerificationPanel                      1   N/A       N/A
+ItemView                       VerificationPanel                      1   N/A       N/A
+ReportSection                  VerificationPanel                      1   N/A       N/A
+VerificationPanel              VerificationPanel                      1   N/A       N/A
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-repair64-smart-dash/Durio-desktop/.metrics/crap.edn
