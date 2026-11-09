@@ -1,0 +1,79 @@
+# DB read-back from a copy of core.db(+wal/shm) taken 2026-11-09 22:27:45 +0800; live file never queried
+-- workspace
+                 id                                       root_path
+------------------------------------  -------------------------------------------------
+01a1c0b0-cd2b-752c-a39e-ed767aff78e0  /Users/nineofour/Durio-artifacts/2026-11-09/62-ws
+
+-- run
+                 id                    status         model_id         accepted_at     ended_at                                        output
+------------------------------------  ---------  -------------------  -------------  -------------  ----------------------------------------------------------------------------
+01a1c0b2-1505-777e-ac2b-fad71da02338  completed  deepseek-v4.1-flash  1794234258694  1794234266897  已用 write 工具分别创建了内容为 hello 的 hello.txt 和内容为 bye 的 bye.txt。
+
+-- model_request
+                 id                   seq  purpose   created_at
+------------------------------------  ---  -------  -------------
+01a1c0b2-1558-715f-b346-5c042221c482    1  agent    1794234258776
+01a1c0b2-2d7d-7502-a602-abc55a3a0992    2  agent    1794234264957
+
+-- attempt
+          model_request_id            attempt_no    state    http_status     sent_at       ended_at     input_tokens  output_tokens
+------------------------------------  ----------  ---------  -----------  -------------  -------------  ------------  -------------
+01a1c0b2-1558-715f-b346-5c042221c482           1  completed          200  1794234258782  1794234264538          2456            136
+01a1c0b2-2d7d-7502-a602-abc55a3a0992           1  completed          200  1794234264958  1794234268462          2624             26
+
+-- tool_call_steps
+                 id                   tool   state   requested_at   handed_over_at    ended_at     step   op                              target                             step_state
+------------------------------------  -----  ------  -------------  --------------  -------------  ----  -----  -----------------------------------------------------------  ----------
+01a1c0b2-2be0-7656-a7df-90bb74c4f830  write  exited  1794234264544   1794234264856  1794234264882     0  write  /Users/nineofour/Durio-artifacts/2026-11-09/62-ws/bye.txt    exited
+01a1c0b2-2be3-778a-a516-8396e22bbb58  write  exited  1794234264547   1794234264801  1794234264866     0  write  /Users/nineofour/Durio-artifacts/2026-11-09/62-ws/hello.txt  exited
+
+-- change_batch
+                 id                    state      opened_at      ended_at                 baseline_id                        result_checkpoint            result_captured_at
+------------------------------------  --------  -------------  -------------  ------------------------------------  ------------------------------------  ------------------
+01a1c0b2-2c51-7106-9948-b87a45e1b990  released  1794234264657  1794234266899  01a1c0b2-2ce0-704e-964b-17be63237246  01a1c0b2-3554-7701-99bf-8f985094e6bc       1794234266964
+
+-- baseline_entries
+   path     kind      blob      byte_len
+----------  ----  ------------  --------
+README.md   file  97a154faa6c1        63
+config.txt  file  ce51d3271d8e        18
+
+-- result_entries
+   path     kind      blob      byte_len
+----------  ----  ------------  --------
+README.md   file  97a154faa6c1        63
+bye.txt     file  abc6fd595fc0         4
+config.txt  file  5fc1052c16b7        54
+hello.txt   file  5891b5b522d5         6
+
+-- user_saves_in_window
+n
+-
+0
+
+-- user_file_operations_in_window
+n
+-
+0
+
+-- agent_servers_in_window
+n
+-
+0
+
+-- user_saves_after_result_on_paths
+n
+-
+0
+
+-- restore_items_touching_62-ws (select count(*) from restore_item where path like '%62-ws%' or target like '%62-ws%')
+n
+-
+0
+
+-- change_acceptance
+              batch_id                   path                                                                                              version                                                                                           scope   accepted_at
+------------------------------------  ----------  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------  -----  -------------
+01a1c0b2-2c51-7106-9948-b87a45e1b990  hello.txt   {"kind":"file","sha256":"5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03","size":6,"objectIdentity":"1bfcfde4f305b86fef3cb6cd43c49998cda7233467bf21598325fededfcc9a7c"}   file   1794234400418
+01a1c0b2-2c51-7106-9948-b87a45e1b990  config.txt  {"kind":"file","sha256":"5fc1052c16b73999896d0806021e76386bab5e97dd776cff16b8b8b39c97788a","size":54,"objectIdentity":"143d01f9123bc6556288ad344d508b9c2e198e226075bbb1bc18c1a7a99534c3"}  file   1794234401748
+
