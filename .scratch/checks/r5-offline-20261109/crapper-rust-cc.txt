@@ -1,0 +1,61 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                          Namespace                                CC    Cov%     CRAP
+----------------------------------------------------------------------------------------------
+attempt_row                       durio_desktop::store::runs                9   N/A       N/A
+binding_row                       durio_desktop::store::runs                9   N/A       N/A
+summary_row                       durio_desktop::store::runs                9   N/A       N/A
+begin_attempt                     durio_desktop::store::runs::CoreStore     9   N/A       N/A
+run_detail                        durio_desktop::store::runs::CoreStore     9   N/A       N/A
+parse_status                      durio_desktop::store::runs                8   N/A       N/A
+usage_columns                     durio_desktop::store::runs                8   N/A       N/A
+accept_in                         durio_desktop::store::runs                7   N/A       N/A
+model_requests                    durio_desktop::store::runs                7   N/A       N/A
+abandon_attempts_left_by_last_run durio_desktop::store::runs::CoreStore     7   N/A       N/A
+fail_unfinished_runs              durio_desktop::store::runs::CoreStore     7   N/A       N/A
+finish_attempt                    durio_desktop::store::runs::CoreStore     7   N/A       N/A
+chosen_columns                    durio_desktop::store::runs                6   N/A       N/A
+record_columns                    durio_desktop::store::runs                6   N/A       N/A
+status_columns                    durio_desktop::store::runs                6   N/A       N/A
+request_run_stop                  durio_desktop::store::runs::CoreStore     6   N/A       N/A
+retry_attempt                     durio_desktop::store::runs::CoreStore     6   N/A       N/A
+attempt_identity                  durio_desktop::store::runs                5   N/A       N/A
+attempt_timing                    durio_desktop::store::runs                5   N/A       N/A
+attempt_usage                     durio_desktop::store::runs                5   N/A       N/A
+insert_turn_and_run               durio_desktop::store::runs                5   N/A       N/A
+leading_text_columns              durio_desktop::store::runs                5   N/A       N/A
+turn_columns                      durio_desktop::store::runs                5   N/A       N/A
+attempt_state                     durio_desktop::store::runs                4   N/A       N/A
+claim_key                         durio_desktop::store::runs                4   N/A       N/A
+model_request                     durio_desktop::store::runs                4   N/A       N/A
+new_chain                         durio_desktop::store::runs                4   N/A       N/A
+next_attempt                      durio_desktop::store::runs                4   N/A       N/A
+run_status                        durio_desktop::store::runs                4   N/A       N/A
+workspace_target                  durio_desktop::store::runs                4   N/A       N/A
+accept                            durio_desktop::store::runs::CoreStore     4   N/A       N/A
+chain_for                         durio_desktop::store::runs                3   N/A       N/A
+closing_columns                   durio_desktop::store::runs                3   N/A       N/A
+enum_text                         durio_desktop::store::runs                3   N/A       N/A
+stop_request                      durio_desktop::store::runs                3   N/A       N/A
+attempt_blobs                     durio_desktop::store::runs::CoreStore     3   N/A       N/A
+mark_attempt_sent                 durio_desktop::store::runs::CoreStore     3   N/A       N/A
+runs                              durio_desktop::store::runs::CoreStore     3   N/A       N/A
+insert_blob                       durio_desktop::store::runs                2   N/A       N/A
+finish_run                        durio_desktop::store::runs::CoreStore     2   N/A       N/A
+mark_run_running                  durio_desktop::store::runs::CoreStore     2   N/A       N/A
+record_trace_gap                  durio_desktop::store::runs::CoreStore     2   N/A       N/A
+binding                           durio_desktop::store::runs                1   N/A       N/A
+json                              durio_desktop::store::runs                1   N/A       N/A
+parse_enum                        durio_desktop::store::runs                1   N/A       N/A
+parsed_json                       durio_desktop::store::runs                1   N/A       N/A
+run_summary                       durio_desktop::store::runs                1   N/A       N/A
+store_error                       durio_desktop::store::runs                1   N/A       N/A
+unsettled                         durio_desktop::store::runs                1   N/A       N/A
+usage_params                      durio_desktop::store::runs                1   N/A       N/A
+from                              durio_desktop::store::runs::BeginError    1   N/A       N/A
+accept_run                        durio_desktop::store::runs::CoreStore     1   N/A       N/A
+accept_run_once                   durio_desktop::store::runs::CoreStore     1   N/A       N/A
+has_unknown_model_attempts        durio_desktop::store::runs::CoreStore     1   N/A       N/A
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-fix-r5-offline/Durio-desktop/.metrics/crap.edn

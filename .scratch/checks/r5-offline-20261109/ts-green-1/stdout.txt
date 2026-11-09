@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: a run that failed because the model service could not be reached says so in plain words
+ok 1 - a run that failed because the model service could not be reached says so in plain words
+  ---
+  duration_ms: 0.724125
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 83.177

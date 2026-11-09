@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "store::runs::tests::the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream",
+    "--test-threads",
+    "4",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "apps/desktop/src-tauri/Cargo.toml",
+    "crates",
+    "packages/gateway/src",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pnpm-lock.yaml"
+  ],
+  "expectedTests": [
+    "store::runs::tests::the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream"
+  ],
+  "timeoutMs": 600000,
+  "environment": "macOS arm64 27.x; own ./target cloned from INT, CARGO_INCREMENTAL=0, CARGO_BUILD_JOBS=4; pinned Node/Codex sidecars cloned and verified; synthetic core store, no network"
+}

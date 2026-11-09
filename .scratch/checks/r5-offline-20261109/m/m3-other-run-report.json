@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-r5-offline/Durio-desktop/.scratch/checks/r5-offline-20261109/m/baseline/receipt.json",
+    "sha256": "c6afae705dd2db2d6de6b80b4d126376a3cbe89954182642fbebef594cf231d3"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/.codex/worktrees/durio-p1-fix-r5-offline/Durio-desktop/.scratch/checks/r5-offline-20261109/m/m3-other-run/receipt.json",
+    "sha256": "09f88c79c6cf4936e11de09a50713b262314998601565236c938af30e7f84ff9"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/runs.rs"
+  ],
+  "failureContains": [
+    "another run's attempt"
+  ],
+  "killedBy": [
+    "store::runs::tests::the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream"
+  ]
+}

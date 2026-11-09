@@ -1,0 +1,6 @@
+
+running 1 test
+test store::runs::tests::the_run_summary_says_whether_its_last_attempt_could_not_reach_the_upstream ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1012 filtered out; finished in 0.10s
+
