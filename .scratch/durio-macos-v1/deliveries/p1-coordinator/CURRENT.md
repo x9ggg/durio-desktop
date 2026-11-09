@@ -73,3 +73,7 @@ fresh merger 在 53 树把 INT `b60ea3eb` 正常合入 53／62 分支，得到�
 ## 2026-11-09：a9928e98 最终复审缺陷修复已整合
 
 fresh merger 把来源分支 `codex/p1-review-fix-a9928e98` 的 `8b14d6d6bca28faf7d25c4cecc238a8325b2ad7b`（产品 `8b15659e29a5ec29d4aa9fa8de107d4a13b32914`，tree `ef1491da`）从 INT `a9928e98` 用 `--ff-only` 快进进入 INT，没有合并提交。非 `.scratch/` 382 个路径的字节与执行位与 `8b15659e` 一致，因此按 testing.md 绑定复用来源普通 hook（提交 `8b15659e` 本身触发）：PASS，Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136，没有重跑重型检查。协调者裁定：接受 D2 偏离（真实路径含已知秘密时不登记目标、按整根处理，不把秘密写入核心库）；接受 S1 改为选用时判定不可用；第 10 项只改进可诊断性，gateway-loss 偶发失败根因仍未确认。诊断原件归档在整合记录目录 `gateway-loss-flake/`，两轴评审原文归档在 [review-a9928e98-20261109](review-a9928e98-20261109/)，附 `SHA256SUMS`。51、53、61、62、70、74 保持 open。[整合记录](../../integrations/review-fix-a9928e98-2026-11-09/README.md)
+
+## 2026-11-09：b55db383 受影响 Spec 复审修复已整合
+
+fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5ec220681a6f09a7e2465b5c26`（产品 `d530c3b2ea2f1a93fa087005b5722ae7fcbf4c4c`，tree `b4ba93e8`）从 INT `b55db383` 用 `--ff-only` 快进进入 INT，没有合并提交。非 `.scratch/` 382 个路径的字节与执行位与 `d530c3b2` 一致，因此按 testing.md 绑定复用来源普通 hook（`d530c3b2` 提交时触发）：PASS，Rust 1122／0／26 ignored，前端／Gateway／夹具 421／48／136，没有重跑重型检查。日志缺提交行，绑定依据见整合记录。协调者裁定：接受 `user_saves` 与文件树共用同一个 `USER_WRITE_WINDOW`，一个判定只放在一处。Spec／Standards 复审原文归档在 [review-8b14d6d6-20261109](review-8b14d6d6-20261109/)，附 `SHA256SUMS`。53、62 保持 open。[整合记录](../../integrations/review-fix-b55db383-2026-11-09/README.md)

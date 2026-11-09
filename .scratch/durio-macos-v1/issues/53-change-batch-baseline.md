@@ -148,3 +148,5 @@ Updated: 2026-11-08（另存为目标与首次写前基线修复已本地整合�
 2026-11-09：已知限制补充（只追加，按 a9928e98 Spec 复审附带建议）：第一条「批次期间没有逐文件记录的外部写入无法与 Agent 区分」不只适用于 Terminal／shell，也适用于外部编辑器等其他程序在批次期间写入 Pi 的写入目标。这类写入落在 Agent 写入范围内，会被视为 Agent 改动并被整批恢复覆盖，属于票 09「未经协调的外部写竞争」的范围。[交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)
 
 2026-11-09：a9928e98 最终复审缺陷修复整合。产品 `8b15659e` 与交付记录 `8b14d6d6` 从 INT `a9928e98` 快进进入 INT。非 `.scratch/` 字节与执行位与 `8b15659e` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136。本票相关项：写入范围（D1、D2、C-2、C-3）、C-1 半写失败保存、已知限制补充。协调者裁定接受 D2 偏离：真实路径含已知秘密时不登记目标，按整根处理，不把秘密写入核心库。本票保持 open。[整合记录](../integrations/review-fix-a9928e98-2026-11-09/README.md) · [交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)
+
+2026-11-09：b55db383 受影响 Spec 复审修复整合。产品 `d530c3b2` 与交付记录 `72438546` 从 INT `b55db383` 快进进入 INT。非 `.scratch/` 字节与执行位与 `d530c3b2` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1122／0／26 ignored，前端／Gateway／夹具 421／48／136。本票相关项：结果没能记下的文件树操作和保存只影响登记时刻落在窗口内的批次（P2），不再让之后每个批次整根暂缓。协调者裁定接受 `user_saves` 与文件树共用同一个 `USER_WRITE_WINDOW`。本票保持 open。[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md) · [交付](../deliveries/review-fix-b55db383-2026-11-09/README.md)
