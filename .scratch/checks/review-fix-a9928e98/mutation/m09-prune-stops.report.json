@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/mutation/01-baseline/receipt.json",
+    "sha256": "131c170163b88ec0d1689907f559e03229938e0dd74292ce9a3992c0b678971a"
+  },
+  "mutant": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/mutation/m09-prune-stops/receipt.json",
+    "sha256": "273dce54fc65c6a62e0ea66de114730a349bb23c0ab09fa3064b30ec6d59da59"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/diagnostics.rs"
+  ],
+  "failureContains": [
+    "left unpruned"
+  ],
+  "killedBy": [
+    "diagnostics::tests::a_file_pruning_cannot_handle_does_not_stop_the_other_archives"
+  ]
+}

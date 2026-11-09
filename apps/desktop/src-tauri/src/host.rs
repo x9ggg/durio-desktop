@@ -173,6 +173,8 @@ impl Host {
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
         boot: &Boot,
     ) -> Result<Launched, String> {
+        // 持有数据区的启动先清理日志，再做之后任何可能失败的准备：失败时诊断窗口仍持有数据区（票 74）。
+        crate::diagnostics::maintain_retention(&area);
         // 执行侧数据区（票 25）：`~/Library/Caches/<identifier>/exec/`，与应用数据区分离。
         let exec_area = cache_dir
             .map(|dir| dir.join("exec"))
@@ -200,6 +202,7 @@ impl Host {
         model: ModelSources,
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Launched, String> {
+        crate::diagnostics::maintain_retention(&area);
         Self::start_in_account(area, launch, supervisor, model, notify, None, &Boot::new()).await
     }
 
@@ -212,6 +215,7 @@ impl Host {
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
         home: PathBuf,
     ) -> Result<Launched, String> {
+        crate::diagnostics::maintain_retention(&area);
         Self::start_in_account(
             area,
             launch,
@@ -233,8 +237,6 @@ impl Host {
         test_home: Option<PathBuf>,
         boot: &Boot,
     ) -> Result<Launched, String> {
-        // 就绪与受阻的启动都持有数据区，各自负责日志保留；未取得数据区的失败不会到这里。
-        crate::diagnostics::maintain_retention(&area);
         let opened = CoreStore::open(area.clone());
         let mut startup = StartupReport {
             data_area: area.root().display().to_string(),
@@ -589,6 +591,27 @@ mod tests {
             panic!("the host must not start without an execution area");
         };
         assert!(reason.contains("无法确定执行侧数据区：no cache directory"));
+    }
+
+    /// 取得数据区之后、核心库打开之前就失败的启动（诊断窗口仍持有数据区）同样先清理过期日志。
+    #[tokio::test]
+    async fn a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs() {
+        let data = tempfile::tempdir().unwrap();
+        let expired = expired_archive(&data.path().join("logs"), "host.log.1");
+
+        let launched = Host::launch(
+            Ok(data.path().to_path_buf()),
+            Err("no cache directory".into()),
+            ModelSources::unconfigured(),
+            Box::new(|_| {}),
+        )
+        .await;
+
+        assert!(launched.is_err(), "fixture INVALID: startup must fail");
+        assert!(
+            !expired.exists(),
+            "an owner that failed after claiming the data area left expired logs in place"
+        );
     }
 
     #[tokio::test]

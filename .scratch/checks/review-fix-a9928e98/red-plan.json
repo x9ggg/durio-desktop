@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo", "test", "-p", "durio-desktop", "--",
+    "--exact",
+    "restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore",
+    "restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore",
+    "file_tools::tests::a_step_target_is_recorded_only_where_it_is_the_real_location",
+    "store::review::tests::an_unknown_step_action_reaches_the_whole_root",
+    "host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs",
+    "diagnostics::tests::a_file_pruning_cannot_handle_does_not_stop_the_other_archives",
+    "--color", "never", "--test-threads", "4"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore",
+    "restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore",
+    "file_tools::tests::a_step_target_is_recorded_only_where_it_is_the_real_location",
+    "store::review::tests::an_unknown_step_action_reaches_the_whole_root",
+    "host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs",
+    "diagnostics::tests::a_file_pruning_cannot_handle_does_not_stop_the_other_archives"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；本树独立 target，CARGO_INCREMENTAL=0，CARGO_BUILD_JOBS=2；临时目录与合成记录"
+}

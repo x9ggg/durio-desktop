@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/mutation/01-baseline/receipt.json",
+    "sha256": "131c170163b88ec0d1689907f559e03229938e0dd74292ce9a3992c0b678971a"
+  },
+  "mutant": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/mutation/m08-no-early-retention/receipt.json",
+    "sha256": "f784bb264862701137b6fe74bb3efb07dbee5da59ce360667a596c4fc23120b6"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/host.rs"
+  ],
+  "failureContains": [
+    "failed after claiming"
+  ],
+  "killedBy": [
+    "host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs"
+  ]
+}

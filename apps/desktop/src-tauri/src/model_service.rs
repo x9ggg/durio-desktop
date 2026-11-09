@@ -31,28 +31,48 @@ const CREDENTIAL_RECORD: &str = "durio-model-credential-v1\n";
 pub(crate) const CREDENTIAL_PURPOSE_CHANGED: &str =
     "凭证的认证用途与所选模型服务不一致；请保存适用的凭证";
 
-/// 上游端点：按真实 URL 解析器解析一次，路径末尾的斜杠不计。认证用途与实际请求目标都只由它得出，
-/// 用途相同的地址必定发往同一目标。
-fn endpoint(base_url: &str) -> Option<reqwest::Url> {
-    let mut url = reqwest::Url::parse(base_url).ok()?;
-    let path = url.path().trim_end_matches('/').to_owned();
-    url.set_path(&path);
-    Some(url)
+/// 上游端点（票 70）：在地址进入宿主的地方（设置保存、设置读出、开发接缝、旧凭证的已存地址）按真实 URL 解析器解析
+/// 一次，路径末尾的斜杠不计。认证用途与实际请求目标都只由它得出，用途相同的地址必定发往同一目标。原文只用于展示。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Endpoint {
+    text: String,
+    url: reqwest::Url,
 }
 
-/// 认证用途包含协议、认证方式和端点（含路径）。
-pub(crate) fn credential_purpose(base_url: &str) -> Option<String> {
-    endpoint(base_url).map(|url| format!("{PROTOCOL} bearer {url}"))
-}
+impl Endpoint {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let mut url = reqwest::Url::parse(text).map_err(|e| e.to_string())?;
+        let path = url.path().trim_end_matches('/').to_owned();
+        url.set_path(&path);
+        Ok(Self {
+            text: text.to_owned(),
+            url,
+        })
+    }
 
-/// 冻结地址上一次请求的实际目标；`path` 为 Provider 请求 `/v1` 之后的路径与查询串。
-pub(crate) fn request_target(base_url: &str, path: &str) -> Option<String> {
-    endpoint(base_url).map(|url| format!("{}{path}", url.as_str().trim_end_matches('/')))
-}
+    /// 地址原文（展示用，不拿去发送）。
+    pub fn as_str(&self) -> &str {
+        &self.text
+    }
 
-pub(crate) fn same_credential_purpose(first: &str, second: &str) -> bool {
-    credential_purpose(first)
-        .is_some_and(|purpose| credential_purpose(second).as_deref() == Some(purpose.as_str()))
+    pub(crate) fn url(&self) -> &reqwest::Url {
+        &self.url
+    }
+
+    /// 认证用途包含协议、认证方式和端点（含路径）。
+    pub(crate) fn purpose(&self) -> String {
+        format!("{PROTOCOL} bearer {}", self.url)
+    }
+
+    /// 一次请求的实际目标；`path` 为 Provider 请求 `/v1` 之后的路径与查询串。
+    pub(crate) fn target(&self, path: &str) -> String {
+        format!("{}{path}", self.url.as_str().trim_end_matches('/'))
+    }
+
+    /// 已存的地址原文（旧格式凭证所配的地址）是否与本端点同一认证用途；读不出地址时不是。
+    pub(crate) fn same_purpose_as(&self, stored: &str) -> bool {
+        Endpoint::parse(stored).is_ok_and(|other| other.purpose() == self.purpose())
+    }
 }
 
 /// Pi adapter 描述所选模型用的固定默认值（票 70）：没有针对任何模型验证过，记入 Binding 时如实标为 adapter 默认。
@@ -147,7 +167,7 @@ impl ModelSources {
     ) -> Result<PreparedCredential<'a>, String> {
         let slot = self.slot(&upstream.credential);
         let observed = unpoisoned(&slot).record(self.load_credential(&upstream.credential))?;
-        observed.check_purpose(&upstream.base_url)?;
+        observed.check_purpose(&upstream.endpoint)?;
         Ok(PreparedCredential {
             sources: self,
             upstream,
@@ -171,7 +191,8 @@ impl ModelSources {
             .ok_or_else(|| format!("凭证环境变量 {var} 未设置或为空"))?;
         self.secrets.learn(&secret);
         let purpose = (self.environment)(ENV_BASE_URL)
-            .and_then(|address| credential_purpose(&address))
+            .and_then(|address| Endpoint::parse(&address).ok())
+            .map(|endpoint| endpoint.purpose())
             .ok_or_else(|| "凭证的开发来源没有有效的模型服务地址".to_owned())?;
         Ok(CredentialValue {
             secret,
@@ -275,9 +296,9 @@ impl ObservedCredential {
         self.value.purpose.as_deref()
     }
 
-    fn check_purpose(&self, address: &str) -> Result<(), String> {
+    fn check_purpose(&self, endpoint: &Endpoint) -> Result<(), String> {
         if let Some(purpose) = self.purpose()
-            && credential_purpose(address).as_deref() != Some(purpose)
+            && endpoint.purpose() != purpose
         {
             return Err(CREDENTIAL_PURPOSE_CHANGED.to_owned());
         }
@@ -312,7 +333,7 @@ impl PreparedCredential<'_> {
             }
             _ => observation.record(self.sources.load_credential(reference))?,
         };
-        credential.check_purpose(&self.upstream.base_url)?;
+        credential.check_purpose(&self.upstream.endpoint)?;
         let result = use_credential(credential);
         drop(observation);
         Ok(result)
@@ -331,7 +352,7 @@ pub enum CredentialRef {
 /// Run 冻结的上游（票 70）：地址、凭证引用与服务身份，不含凭证值。中继按它发送这个 Run 的每一次请求。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Upstream {
-    pub base_url: String,
+    pub endpoint: Endpoint,
     pub credential: CredentialRef,
     /// 设置修订所属的服务；开发接缝没有服务身份，为 None。
     pub service_id: Option<i64>,
@@ -509,7 +530,7 @@ impl ModelService {
                 label: redactor.redact(label),
                 model_id: model_id.to_owned(),
                 protocol: PROTOCOL.to_owned(),
-                base_url: redactor.redact(&upstream.base_url),
+                base_url: redactor.redact(upstream.endpoint.as_str()),
                 credential_source: redactor.redact(credential_source),
             },
             source: ModelSource::Environment,
@@ -537,8 +558,10 @@ impl ModelService {
     /// 非秘密设置以明文存在核心库里，不能成为凭证的旁路。
     fn from_settings(saved: &SavedModelSettings, sources: &ModelSources) -> Result<Self, String> {
         let settings = &saved.settings;
+        let endpoint = Endpoint::parse(&settings.base_url)
+            .map_err(|e| format!("设置修订 {} 的地址无效：{e}", saved.revision))?;
         let upstream = Upstream {
-            base_url: settings.base_url.clone(),
+            endpoint,
             credential: CredentialRef::Keychain(settings.credential_name.clone()),
             service_id: Some(saved.service_id),
         };
@@ -590,12 +613,14 @@ impl ModelService {
         let credential = get(&credential_var)
             .ok_or_else(|| format!("凭证环境变量 {credential_var} 未设置或为空"))?;
         let label = get(ENV_LABEL).unwrap_or_else(|| base_url.clone());
+        let endpoint = Endpoint::parse(&base_url)
+            .map_err(|e| format!("{ENV_BASE_URL} 不是有效的地址：{e}"))?;
         Self::new(
             &label,
             &model_id,
             &format!("环境变量 {credential_var}"),
             Upstream {
-                base_url,
+                endpoint,
                 credential: CredentialRef::Environment(credential_var),
                 service_id: None,
             },
@@ -655,6 +680,21 @@ mod tests {
         assert!(no_key.is_err_and(|e| e.contains("MY_KEY")));
     }
 
+    /// 开发接缝的地址在入口解析一次：解析不了的地址不成为可选用的服务。
+    #[test]
+    fn an_environment_address_that_is_not_a_url_is_reported_when_selected() {
+        let selected = ModelService::from_env(env(&[
+            (ENV_BASE_URL, "not a url"),
+            (ENV_MODEL_ID, "m"),
+            (ENV_CREDENTIAL_VAR, "MY_KEY"),
+            ("MY_KEY", "sk-synthetic"),
+        ]));
+        assert!(
+            selected.is_err_and(|e| e.contains(ENV_BASE_URL)),
+            "an unparsable address must not be selected"
+        );
+    }
+
     #[test]
     fn shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured()
     {
@@ -672,7 +712,7 @@ mod tests {
         assert_eq!(service.view.base_url, "http://127.0.0.1:9/k/[REDACTED]/v1");
         assert_eq!(service.view.label, "svc [REDACTED]");
         assert_eq!(
-            service.upstream().base_url,
+            service.upstream().endpoint.as_str(),
             "http://127.0.0.1:9/k/sk-synthetic/v1"
         );
         assert_eq!(service.model_id(), "fake-model");
@@ -804,7 +844,10 @@ mod tests {
 
             let service = selected.service.unwrap().unwrap();
             assert_eq!(service.credential(), SECRET);
-            assert_eq!(service.upstream().base_url, "https://api.example.test/v1");
+            assert_eq!(
+                service.upstream().endpoint.as_str(),
+                "https://api.example.test/v1"
+            );
             assert_eq!(service.model_id(), "model-a");
             assert_eq!(
                 service.view.credential_source,
@@ -994,7 +1037,7 @@ mod tests {
             assert_eq!(
                 service.upstream(),
                 &Upstream {
-                    base_url: "https://api.example.test/v1".into(),
+                    endpoint: Endpoint::parse("https://api.example.test/v1").unwrap(),
                     credential: CredentialRef::Keychain("opendesign".into()),
                     service_id: Some(1),
                 }
@@ -1010,6 +1053,53 @@ mod tests {
             let (source, reason) = unusable(&selected);
             assert_eq!(source, &ModelSource::Settings { revision: None });
             assert!(reason.contains("disk I/O error"), "{reason}");
+            assert!(credentials.reads().is_empty());
+        }
+
+        /// 开发接缝的凭证每次读取都按此刻的地址得出认证用途：地址变了不能发往新地址，地址读不出时不可用。
+        #[test]
+        fn an_environment_credential_is_bound_to_the_address_set_when_it_is_read() {
+            let credentials = Arc::new(FakeCredentials::default());
+            let upstream = |address: &str| Upstream {
+                endpoint: Endpoint::parse(address).unwrap(),
+                credential: CredentialRef::Environment("MY_KEY".into()),
+                service_id: None,
+            };
+            let set = sources(
+                &credentials,
+                &[(ENV_BASE_URL, "https://a.test/v1/"), ("MY_KEY", SECRET)],
+            );
+            let same = upstream("https://a.test/v1");
+            assert_eq!(set.prepare_credential(&same).unwrap().secret(), SECRET);
+            let moved = upstream("https://b.test/v1");
+            assert_eq!(
+                set.prepare_credential(&moved).err().as_deref(),
+                Some(CREDENTIAL_PURPOSE_CHANGED)
+            );
+            let broken = sources(
+                &credentials,
+                &[(ENV_BASE_URL, "not a url"), ("MY_KEY", SECRET)],
+            );
+            assert!(
+                broken
+                    .prepare_credential(&same)
+                    .is_err_and(|e| e.contains("没有有效的模型服务地址"))
+            );
+        }
+
+        /// 读出的设置在入口解析地址：解析不了时不可用，也不读凭证。
+        #[test]
+        fn a_saved_address_that_is_not_a_url_leaves_the_service_unusable() {
+            let credentials = keychain("opendesign", Ok(SECRET));
+            let settings = ModelSettings {
+                base_url: "not a url".into(),
+                ..opendesign()
+            };
+
+            let selected = select(&sources(&credentials, &[]), saved(3, settings));
+
+            let (_, reason) = unusable(&selected);
+            assert!(reason.contains("地址无效"), "{reason}");
             assert!(credentials.reads().is_empty());
         }
 

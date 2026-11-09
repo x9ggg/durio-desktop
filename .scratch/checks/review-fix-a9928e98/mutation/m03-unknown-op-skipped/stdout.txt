@@ -1,0 +1,142 @@
+
+running 117 tests
+test diagnostics::tests::pruning_neither_follows_a_special_archive_nor_replaces_a_log_it_cannot_stage ... ok
+test diagnostics::tests::a_record_that_would_overflow_the_log_rotates_it_first ... ok
+test diagnostics::tests::a_file_pruning_cannot_handle_does_not_stop_the_other_archives ... ok
+test diagnostics::tests::pruning_rewrites_only_changed_files_privately_and_keeps_their_age_bound ... ok
+test file_tools::tests::a_step_target_is_recorded_only_where_it_is_the_real_location ... ok
+test file_tools::tests::a_write_beyond_the_limit_is_refused_before_anything_runs ... ok
+test file_tools::tests::a_read_gives_the_exact_content_and_a_missing_file_says_why ... ok
+test file_tools::tests::a_write_target_is_its_real_location_and_its_path_in_the_workspace ... ok
+test file_tools::tests::a_listing_marks_folders_shows_dotfiles_and_says_why_it_cannot_list ... ok
+test file_tools::tests::each_step_is_recorded_by_what_it_does_and_where ... ok
+test file_tools::tests::a_name_with_quotes_and_shell_syntax_is_one_argument ... ok
+test file_tools::tests::find_matches_names_or_paths_relative_to_where_it_looks_and_keeps_to_its_limit ... ok
+test file_tools::tests::only_what_lies_outside_the_workspace_is_declared_by_its_nearest_existing_location ... ok
+test file_tools::tests::grep_finds_lines_skips_git_and_node_modules_and_keeps_to_its_limit ... ok
+test file_tools::tests::a_write_creates_missing_folders_and_writes_exactly_what_it_was_given ... ok
+test model_service::tests::a_complete_configuration_resolves_the_credential_by_variable_name ... ok
+test model_service::tests::a_model_id_carrying_the_credential_is_refused_because_the_gateway_would_receive_it ... ok
+test model_service::tests::a_partial_configuration_or_missing_credential_is_reported ... ok
+test model_service::tests::an_environment_address_that_is_not_a_url_is_reported_when_selected ... ok
+test model_service::tests::nothing_set_means_not_configured ... ok
+test file_tools::tests::an_edit_write_checks_the_file_is_still_what_was_read_and_otherwise_writes_nothing ... ok
+test model_service::tests::selection::a_broken_development_seam_is_reported_and_the_saved_settings_are_not_used_instead ... ok
+test model_service::tests::selection::a_credential_the_keychain_cannot_give_is_diagnosed_and_no_other_credential_is_tried ... ok
+test model_service::tests::selection::a_disabled_or_revoked_service_is_not_selected_and_a_deleted_one_leaves_nothing ... ok
+test model_service::tests::selection::a_saved_address_that_is_not_a_url_leaves_the_service_unusable ... ok
+test model_service::tests::selection::a_selected_revision_freezes_its_address_and_credential_reference_for_the_run ... ok
+test model_service::tests::selection::an_environment_credential_is_bound_to_the_address_set_when_it_is_read ... ok
+test model_service::tests::selection::keychain_failures_map_to_their_protocol_problem ... ok
+test model_service::tests::selection::saved_settings_take_their_credential_from_the_keychain_by_its_reference ... ok
+test model_service::tests::selection::saved_settings_that_carry_the_credential_are_refused_without_showing_it ... ok
+test model_service::tests::selection::settings_that_cannot_be_read_leave_the_service_unusable ... ok
+test model_service::tests::selection::the_development_seam_is_chosen_explicitly_and_the_keychain_is_not_read ... ok
+test model_service::tests::selection::without_the_development_seam_or_saved_settings_nothing_is_configured ... ok
+test model_service::tests::shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured ... ok
+test host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs ... ok
+test model_settings::tests::a_credential_name_may_have_64_characters_but_not_65 ... ok
+test model_settings::tests::a_failed_keychain_write_saves_nothing ... ok
+test model_settings::tests::a_failed_store_write_keeps_the_settings_and_says_the_credential_was_written ... ok
+test model_settings::tests::a_refused_credential_does_not_block_a_later_valid_save ... ok
+test model_settings::tests::a_saved_revision_is_what_new_runs_select_without_restarting ... ok
+test model_settings::tests::a_save_without_a_new_key_cannot_commit_settings_containing_a_concurrently_saved_key ... ok
+test model_settings::tests::before_anything_is_saved_the_view_says_so_and_shows_what_this_launch_uses ... ok
+test model_settings::tests::overlapping_saves_protect_pending_inputs_and_keep_independently_observed_credentials ... ok
+test model_settings::tests::rotating_a_reference_refuses_non_secret_settings_containing_a_previously_observed_key ... ok
+test model_settings::tests::saving_puts_the_credential_in_the_keychain_and_only_its_reference_in_the_store ... ok
+test model_settings::tests::plain_http_is_accepted_only_for_a_loopback_address ... ok
+test model_settings::tests::saving_without_a_credential_keeps_the_one_already_in_the_keychain ... ok
+test model_settings::tests::settings_that_carry_the_credential_already_in_the_keychain_are_refused_too ... ok
+test model_settings::tests::settings_that_carry_the_credential_are_refused_before_anything_is_written ... ok
+test model_settings::tests::the_view_reports_a_reference_the_keychain_cannot_give ... ok
+test relay::tests::a_credential_that_cannot_be_read_at_send_time_is_not_replaced_and_nothing_is_sent ... ok
+test relay::tests::a_crlf_stream_split_across_chunks_yields_whole_events ... ok
+test relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request ... ok
+test model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written ... ok
+test relay::tests::a_failure_after_the_connection_opened_is_never_resent ... ok
+test relay::tests::a_proposed_tool_call_is_recorded_and_its_result_is_not_forwarded_until_recorded ... ok
+test relay::tests::a_relayed_request_reaches_an_https_upstream_and_streams_back_completed ... ok
+test relay::tests::a_request_record_that_cannot_be_saved_is_never_sent_and_closes_the_run ... ok
+test relay::tests::a_relayed_request_reaches_the_upstream_with_the_host_credential_and_is_recorded_in_order ... ok
+test relay::tests::a_response_that_cannot_be_recorded_leaves_a_gap_and_stops_further_requests ... ok
+test relay::tests::a_service_disabled_revoked_or_deleted_after_the_run_opened_refuses_its_next_send ... ok
+test relay::tests::a_rotated_credential_is_used_by_the_next_send_of_the_same_run ... ok
+test relay::tests::a_tool_call_proposed_by_a_response_that_could_not_be_saved_is_not_registered ... ok
+test relay::tests::a_stream_that_ends_cleanly_without_a_terminal_event_is_interrupted_not_completed ... ok
+test relay::tests::a_wrong_or_missing_token_is_refused_without_reaching_the_upstream ... ok
+test relay::tests::classification_covers_whole_json_bodies_failed_streams_and_unreachable_upstreams ... ok
+test relay::tests::an_unreachable_upstream_is_recorded_as_such_without_leaking_the_address_credential ... ok
+test relay::tests::a_stop_a_disable_or_a_lost_credential_between_attempts_ends_the_retries ... ok
+test relay::tests::routes_only_accept_a_run_scoped_v1_path ... ok
+test relay::tests::known_secrets_never_reach_the_core_store_blobs_or_error_summaries ... ok
+test relay::tests::send_boundary::a_307_to_a_closed_address_does_not_resend_the_original_post ... ok
+test relay::tests::retries_share_one_limit_and_one_deadline ... ok
+test relay::tests::send_boundary::a_308_to_a_second_https_endpoint_keeps_the_business_body_at_the_configured_endpoint ... ok
+test relay::tests::send_boundary::a_credential_written_for_another_endpoint_cannot_pair_with_settings_reopened_after_failure ... ok
+test relay::tests::send_boundary::a_failed_rotation_cannot_dispatch_prepared_material_if_the_credential_is_now_unreadable ... ok
+test relay::tests::send_boundary::a_keychain_write_survives_a_failed_settings_save_and_replaces_prepared_material ... ok
+test relay::tests::send_boundary::a_saved_credential_for_a_second_endpoint_cannot_be_sent_to_the_frozen_endpoint ... ok
+test relay::tests::send_boundary::a_saved_rotation_after_the_first_read_changes_the_credential_sent ... ok
+test relay::tests::send_boundary::a_saved_rotation_after_the_retry_read_changes_only_the_retry_credential ... ok
+test relay::tests::send_boundary::a_send_admitted_before_a_saved_rotation_keeps_its_actual_result ... ok
+test relay::tests::snapshots_merge_field_by_field_and_the_final_report_wins_without_being_added ... ok
+test relay::tests::sse_blocks_keep_event_names_and_multi_line_data ... ok
+test relay::tests::send_boundary::history_retains_the_effective_credential_version_for_each_attempt ... ok
+test relay::tests::the_wait_before_a_retry_keeps_to_the_jitter_the_count_and_the_deadline ... ok
+test relay::tests::the_upstream_credential_never_reaches_the_provider_in_headers_bodies_or_split_chunks ... ok
+test relay::tests::usage_after_the_first_terminal_event_is_kept_apart_and_never_rewrites_the_final_report ... ok
+test relay::tests::send_boundary::an_old_run_receives_a_rotated_credential_only_when_both_addresses_reach_the_same_route ... ok
+test restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore ... ok
+test relay::tests::upstream_faults_are_recorded_as_what_actually_happened ... ok
+test restore::tests::provenance::a_file_tree_operation_on_a_directory_covers_the_files_under_it ... ok
+test restore::tests::provenance::a_file_tree_rename_with_an_unrecorded_outcome_holds_the_restore ... ok
+test restore::tests::provenance::a_pi_write_without_a_recorded_target_reaches_the_whole_root ... FAILED
+test restore::tests::provenance::a_pi_batch_restores_only_its_recorded_targets ... ok
+test restore::tests::provenance::a_rename_is_not_inferred_across_the_agent_writes ... ok
+test restore::tests::provenance::a_save_as_recreating_the_rename_source_marks_the_rename_as_including_your_edits ... ok
+test restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_save_through_an_alias_of_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_save_with_an_unrecorded_outcome_on_a_pi_target_holds_the_restore ... ok
+test restore::tests::provenance::a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes ... ok
+test restore::tests::provenance::a_whole_root_batch_holds_instead_of_overwriting_a_save_made_while_it_ran ... ok
+test restore::tests::provenance::a_whole_root_batch_holds_instead_of_removing_what_the_file_tree_created ... ok
+test restore::tests::provenance::an_agent_dev_server_during_a_pi_batch_reaches_the_whole_root ... ok
+test restore::tests::provenance::an_unexplained_recreation_of_the_rename_source_is_uncertain ... ok
+test restore::tests::provenance::an_unrecorded_file_tree_operation_in_a_directory_that_is_gone_holds_the_whole_root ... ok
+test store::model_settings::tests::a_new_revision_of_a_disabled_service_stays_disabled ... ok
+test store::model_settings::tests::a_run_keeps_the_credential_source_it_was_accepted_with_when_the_settings_change ... ok
+test store::model_settings::tests::a_run_keeps_the_source_and_parameters_it_was_accepted_with ... ok
+test store::model_settings::tests::a_store_that_never_saved_settings_has_none ... ok
+test store::model_settings::tests::each_save_adds_a_revision_and_the_latest_reads_back_after_reopening ... ok
+test store::model_settings::tests::saving_after_a_delete_starts_another_service_and_the_deleted_one_stays_deleted ... ok
+test store::model_settings::tests::there_is_no_service_to_change_before_anything_is_saved ... ok
+test store::model_settings::tests::service_changes_are_kept_in_order_and_the_latest_is_the_state ... ok
+test store::model_settings::tests::upgrading_a_store_from_before_model_settings_keeps_its_runs_without_a_credential_source ... ok
+test store::review::tests::an_unknown_step_action_reaches_the_whole_root ... FAILED
+test store::model_settings::tests::upgrading_a_store_from_before_service_states_puts_its_revisions_in_one_enabled_service ... ok
+test run_manager::tests::without_a_model_service_or_a_pi_capable_gateway_no_run_is_accepted ... ok
+test host::tests::a_launched_host_reports_the_missing_model_service_and_keeps_the_gateway ... ok
+
+failures:
+
+---- restore::tests::provenance::a_pi_write_without_a_recorded_target_reaches_the_whole_root stdout ----
+
+thread 'restore::tests::provenance::a_pi_write_without_a_recorded_target_reaches_the_whole_root' (2493018) panicked at apps/desktop/src-tauri/src/restore/tests.rs:93:24:
+the restore was carried out: Refused { reason: InvalidRequest }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- store::review::tests::an_unknown_step_action_reaches_the_whole_root stdout ----
+
+thread 'store::review::tests::an_unknown_step_action_reaches_the_whole_root' (2493122) panicked at apps/desktop/src-tauri/src/store/review.rs:475:9:
+assertion `left == right` failed
+  left: Some(["/w/a"])
+ right: None
+
+
+failures:
+    restore::tests::provenance::a_pi_write_without_a_recorded_target_reaches_the_whole_root
+    store::review::tests::an_unknown_step_action_reaches_the_whole_root
+
+test result: FAILED. 115 passed; 2 failed; 0 ignored; 0 measured; 890 filtered out; finished in 7.66s
+

@@ -1,0 +1,1 @@
+{"baseline": "mutation/01-baseline/receipt.json", "mutant": "mutation/m08-no-early-retention/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/host.rs"], "failureContains": ["failed after claiming"]}

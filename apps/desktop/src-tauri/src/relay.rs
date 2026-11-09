@@ -45,8 +45,8 @@ use tokio::task::{JoinError, JoinHandle};
 
 use crate::blob_store::{BlobRef, BlobStore};
 use crate::model_service::{
-    CREDENTIAL_PURPOSE_CHANGED, CredentialRef, ModelSources, ObservedCredential,
-    PreparedCredential, Upstream, request_target, same_credential_purpose,
+    CREDENTIAL_PURPOSE_CHANGED, CredentialRef, Endpoint, ModelSources, ObservedCredential,
+    PreparedCredential, Upstream,
 };
 use crate::redact::{REDACTED, Redactor};
 use crate::shared::{constant_time_eq, now_millis, unpoisoned};
@@ -692,7 +692,7 @@ impl Shared {
         let response = loop {
             let (response, connected) = self
                 .clone()
-                .forward(attempt, &call.upstream.base_url, &outgoing)
+                .forward(attempt, &call.upstream.endpoint, &outgoing)
                 .await;
             let Some(wait) = (!connected)
                 .then(|| self.deps.retry.next_wait(retries, call.started.elapsed()))
@@ -844,10 +844,10 @@ impl Shared {
     async fn forward(
         self: Arc<Self>,
         attempt: Attempt,
-        base_url: &str,
+        endpoint: &Endpoint,
         outgoing: &Outgoing,
     ) -> (Response<Body>, bool) {
-        let url = request_target(base_url, &outgoing.path).expect("发送判定已按认证用途解析地址");
+        let url = endpoint.target(&outgoing.path);
         let mut request = self
             .client
             .post(url)
@@ -1045,7 +1045,7 @@ fn usable(
         let address = store
             .named_credential_address(name)
             .map_err(|error| Unsent::Unrecorded(format!("命名凭证地址读取失败：{error}")))?;
-        if !address.is_some_and(|address| same_credential_purpose(&address, &upstream.base_url)) {
+        if !address.is_some_and(|address| upstream.endpoint.same_purpose_as(&address)) {
             return Err(Unsent::Credential(CREDENTIAL_PURPOSE_CHANGED.to_owned()));
         }
     }

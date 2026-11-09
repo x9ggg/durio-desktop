@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/mutation/01-baseline/receipt.json",
+    "sha256": "131c170163b88ec0d1689907f559e03229938e0dd74292ce9a3992c0b678971a"
+  },
+  "mutant": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/mutation/m05-writefailed-dropped/receipt.json",
+    "sha256": "3610394fa7cd96c81b2393301761da923636afa1da934d7a8108a59bd94b2e2c"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/store/review.rs"
+  ],
+  "failureContains": [
+    "failed save left on disk"
+  ],
+  "killedBy": [
+    "restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore"
+  ]
+}

@@ -215,14 +215,12 @@ impl RunManager {
         let Some(step) = &request.file else {
             return Ok(());
         };
-        let target = file_tools::path_of(&step.op).map(|path| {
-            let real = file_tools::real_location(Path::new(path));
-            redactor.redact(&real.map_or_else(|| path.to_owned(), |p| p.display().to_string()))
-        });
+        let target = file_tools::path_of(&step.op)
+            .and_then(|path| file_tools::recorded_target(Path::new(path), redactor));
         let new = NewToolStep {
             tool_call_id,
             step: step.step,
-            op: file_tools::op_name(&step.op),
+            op: file_tools::StepOp::of(&step.op).name(),
             target: target.as_deref(),
         };
         self.store()

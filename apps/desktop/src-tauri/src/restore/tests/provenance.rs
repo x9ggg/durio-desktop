@@ -4,9 +4,12 @@
 
 use std::path::Path;
 
-use durio_protocol::app::{FileOperation, FileOperationOutcome, SaveAs, SaveAsOutcome, SaveFile};
+use durio_protocol::app::{
+    FileOperation, FileOperationOutcome, FileProblem, SaveAs, SaveAsOutcome, SaveFile, SaveOutcome,
+};
 
 use super::*;
+use crate::editor::version;
 use crate::review::tests::sha;
 use crate::store::{NewToolCall, NewToolStep};
 
@@ -480,6 +483,112 @@ async fn a_file_tree_rename_with_an_unrecorded_outcome_holds_the_restore() {
         fx.r.file("kept.txt").sources,
         [ChangeSource::AttributionUncertain]
     );
+}
+
+/// 经目录链接（别名）的文件树新建，结果没能记下：执行侧在链接解析后的真实目录里新建，用户写入也要按同一真实
+/// 位置认出，不能按字面路径匹配不上而把新建的文件当作 Agent 改动删掉。
+#[tokio::test]
+async fn a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore() {
+    let fx = fx().await;
+    fx.r.write("real/kept.txt", "kept\n");
+    std::os::unix::fs::symlink("real", fx.r.ws.join("alias")).unwrap();
+    fx.r.write("agent.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("agent.txt", "a2\n");
+    fx.r.store
+        .lock()
+        .unwrap()
+        .begin_file_operation(
+            &fx.r.workspace_id,
+            &FileOperation::CreateFile {
+                parent: "alias".into(),
+                name: "made.txt".into(),
+            },
+        )
+        .unwrap();
+    fs::write(fx.r.ws.join("real/made.txt"), "").unwrap();
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert!(
+        fx.exists("real/made.txt"),
+        "whole-batch Restore removed a file the user created through an alias: {record:?}"
+    );
+    held_with_conflict_on(&record, "real/made.txt");
+}
+
+/// 结果没能记下的文件树操作，其所在目录此刻已解析不了：说明不了用户写到了哪里，按整个根目录都有结果未知的用户写入。
+#[tokio::test]
+async fn an_unrecorded_file_tree_operation_in_a_directory_that_is_gone_holds_the_whole_root() {
+    let fx = fx().await;
+    fx.r.write("agent.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("agent.txt", "a2\n");
+    fx.r.store
+        .lock()
+        .unwrap()
+        .begin_file_operation(
+            &fx.r.workspace_id,
+            &FileOperation::CreateDirectory {
+                parent: "gone".into(),
+                name: "made".into(),
+            },
+        )
+        .unwrap();
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(
+        fx.bytes("agent.txt").as_deref(),
+        Some(&b"a2\n"[..]),
+        "whole-batch Restore went ahead although where the user wrote is unknown: {record:?}"
+    );
+    held_with_conflict_on(&record, "agent.txt");
+}
+
+/// 保存中途写入失败（截断后只写了一部分）：磁盘内容已被用户的保存改变，结果是「写入失败」也不能当作没有用户
+/// 写入，整批恢复按结果未知的用户写入暂缓。
+#[tokio::test]
+async fn a_save_that_failed_halfway_on_a_pi_target_holds_the_restore() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    let target = fx.r.ws.join("a.txt");
+    handed_pi_writes(&fx, "call_pi", &[Some(&target)]);
+    fx.r.write("a.txt", "agent\n");
+    let failed = SaveOutcome::WriteFailed {
+        problem: FileProblem::Other {
+            detail: "No space left on device".into(),
+        },
+        disk: Some(version(b"half of the us")),
+    };
+    {
+        let mut store = fx.r.store.lock().unwrap();
+        let id = store
+            .begin_save(
+                crate::store::SaveKind::Save,
+                target.to_str().unwrap(),
+                Some(&sha(b"agent\n")),
+                None,
+            )
+            .unwrap();
+        fs::write(&target, "half of the us").unwrap();
+        store
+            .end_save(id, &serde_json::to_string(&failed).unwrap(), None)
+            .unwrap();
+    }
+    fx.r.settle(&batch);
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(
+        fx.bytes("a.txt").as_deref(),
+        Some(&b"half of the us"[..]),
+        "whole-batch Restore overwrote what a failed save left on disk: {record:?}"
+    );
+    held_with_conflict_on(&record, "a.txt");
 }
 
 /// Agent 经 dev_server 启动的进程仍在运行：它能写整个根目录，Pi 的精确目标不再说明范围。

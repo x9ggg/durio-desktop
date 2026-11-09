@@ -205,12 +205,9 @@ impl ProjectFiles {
         parent: &Path,
         name: &OsStr,
     ) -> Result<PathBuf, FileOperationOutcome> {
-        let real = root
-            .join(parent)
-            .canonicalize()
-            .map_err(|e| FileOperationOutcome::Refused {
-                reason: unreadable(&e),
-            })?;
+        let real = real_dir(root, parent).map_err(|e| FileOperationOutcome::Refused {
+            reason: unreadable(&e),
+        })?;
         let at = real.join(name);
         if self.workbench.protected().holds(&real) {
             return Err(FileOperationOutcome::Refused {
@@ -284,6 +281,12 @@ impl ProjectFiles {
             },
         }
     }
+}
+
+/// 根目录下目录 `parent` 的真实路径（跟随链接）：文件树操作的对象在它里面，对象本身不跟随。执行与解读结果未知的
+/// 操作记录（[`crate::store`]）共用这一解析。
+pub(crate) fn real_dir(root: &Path, parent: &Path) -> io::Result<PathBuf> {
+    root.join(parent).canonicalize()
 }
 
 /// 核对通过、要执行的操作（都是真实路径）。

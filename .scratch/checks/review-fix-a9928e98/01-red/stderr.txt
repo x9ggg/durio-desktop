@@ -1,0 +1,3 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.15s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-b959a74dbc7cfee6)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

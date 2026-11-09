@@ -1,0 +1,1 @@
+{"baseline": "mutation/01-baseline/receipt.json", "mutant": "mutation/m06-literal-parent/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/store/review.rs"], "failureContains": ["through an alias"]}

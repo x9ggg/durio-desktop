@@ -1,0 +1,11 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "apps/desktop/src/reviewView.test.ts"],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": ["apps/desktop/src", "packages/protocol/src"],
+  "expectedTests": [
+    "rename review shows the source on disk and sends both sides for every acceptance entry point"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；固定 Node sidecar；纯函数视图用例"
+}

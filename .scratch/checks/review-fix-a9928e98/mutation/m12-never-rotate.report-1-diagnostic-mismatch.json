@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/mutation/01-baseline/receipt.json",
+    "sha256": "131c170163b88ec0d1689907f559e03229938e0dd74292ce9a3992c0b678971a"
+  },
+  "mutant": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/mutation/m12-never-rotate/receipt.json",
+    "sha256": "ebd58a374a273de8a260e90eef91bb01e562c43984478e1b74de3a439e5af8e8"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/diagnostics.rs"
+  ],
+  "failureContains": [
+    "left == right"
+  ],
+  "killedBy": []
+}

@@ -13,8 +13,8 @@ use durio_protocol::app::{
 };
 
 use crate::model_service::{
-    CREDENTIAL_PURPOSE_CHANGED, ModelSources, NamedCredential, ObservedCredential, carrying,
-    credential_problem, credential_purpose, field_name, same_credential_purpose, select,
+    CREDENTIAL_PURPOSE_CHANGED, Endpoint, ModelSources, NamedCredential, ObservedCredential,
+    carrying, credential_problem, field_name, select,
 };
 use crate::redact::SettingsSecrets;
 use crate::store::CoreStore;
@@ -82,7 +82,7 @@ impl ModelConfig {
         settings: ModelSettings,
         credential: Option<String>,
     ) -> Result<SavedModelSettings, NotSavedReason> {
-        let settings = validate(settings)?;
+        let (settings, endpoint) = validate(settings)?;
         let new_secret = credential.as_deref();
         let _pending = if let Some(secret) = new_secret {
             check_token(ModelSettingsField::Credential, secret)?;
@@ -93,13 +93,14 @@ impl ModelConfig {
         #[cfg(test)]
         self.before_persist();
         self.sources.with_named(&settings.credential_name, |named| {
-            self.persist(&settings, new_secret, named)
+            self.persist(&settings, &endpoint, new_secret, named)
         })
     }
 
     fn persist(
         &self,
         settings: &ModelSettings,
+        endpoint: &Endpoint,
         new_secret: Option<&str>,
         named: &mut NamedCredential<'_>,
     ) -> Result<SavedModelSettings, NotSavedReason> {
@@ -108,9 +109,8 @@ impl ModelConfig {
         let known = self.sources.known_secrets();
         if let Some(secret) = new_secret {
             known.with_settings_secrets(|known| reject_sensitive(settings, known, false))?;
-            let purpose = credential_purpose(&settings.base_url).expect("已核对设置地址");
             named
-                .write(&purpose, secret)
+                .write(&endpoint.purpose(), secret)
                 .map_err(|failure| NotSavedReason::Keychain {
                     problem: credential_problem(failure),
                 })?;
@@ -121,7 +121,7 @@ impl ModelConfig {
         known.with_settings_secrets(|known| {
             reject_sensitive(settings, known, credential_written)?;
             if !credential_written {
-                check_reused_credential(&store, settings, current.as_deref())?;
+                check_reused_credential(&store, settings, endpoint, current.as_deref())?;
             }
             store
                 .save_model_settings(settings)
@@ -141,14 +141,15 @@ impl ModelConfig {
 fn check_reused_credential(
     store: &CoreStore,
     settings: &ModelSettings,
+    endpoint: &Endpoint,
     current: Option<&ObservedCredential>,
 ) -> Result<(), NotSavedReason> {
     let permitted = match current.and_then(ObservedCredential::purpose) {
-        Some(purpose) => credential_purpose(&settings.base_url).as_deref() == Some(purpose),
+        Some(purpose) => endpoint.purpose() == purpose,
         None => store
             .named_credential_address(&settings.credential_name)
             .map_err(|error| store_failed(error.to_string(), false))?
-            .is_none_or(|previous| same_credential_purpose(&previous, &settings.base_url)),
+            .is_none_or(|previous| endpoint.same_purpose_as(&previous)),
     };
     if permitted {
         Ok(())
@@ -189,8 +190,8 @@ fn invalid(field: ModelSettingsField, detail: impl Into<String>) -> NotSavedReas
     }
 }
 
-/// 核对并规整用户提交的设置（去掉首尾空白）。
-fn validate(settings: ModelSettings) -> Result<ModelSettings, NotSavedReason> {
+/// 核对并规整用户提交的设置（去掉首尾空白），连同解析出的端点。
+fn validate(settings: ModelSettings) -> Result<(ModelSettings, Endpoint), NotSavedReason> {
     let settings = ModelSettings {
         label: settings.label.trim().to_owned(),
         base_url: settings.base_url.trim().to_owned(),
@@ -198,10 +199,10 @@ fn validate(settings: ModelSettings) -> Result<ModelSettings, NotSavedReason> {
         credential_name: settings.credential_name.trim().to_owned(),
     };
     check_label(&settings.label)?;
-    check_base_url(&settings.base_url)?;
+    let endpoint = check_base_url(&settings.base_url)?;
     check_token(ModelSettingsField::ModelId, &settings.model_id)?;
     check_credential_name(&settings.credential_name)?;
-    Ok(settings)
+    Ok((settings, endpoint))
 }
 
 fn check_label(label: &str) -> Result<(), NotSavedReason> {
@@ -216,10 +217,11 @@ fn check_label(label: &str) -> Result<(), NotSavedReason> {
 }
 
 /// https；http 只用于本机回环地址（开发与测试用的上游）。地址里不能带用户名或密码：凭证只经命名引用保存。
-fn check_base_url(base_url: &str) -> Result<(), NotSavedReason> {
+fn check_base_url(base_url: &str) -> Result<Endpoint, NotSavedReason> {
     let field = ModelSettingsField::BaseUrl;
-    let url = reqwest::Url::parse(base_url)
-        .map_err(|e| invalid(field, format!("不是有效的地址：{e}")))?;
+    let endpoint =
+        Endpoint::parse(base_url).map_err(|e| invalid(field, format!("不是有效的地址：{e}")))?;
+    let url = endpoint.url();
     if !url.username().is_empty() || url.password().is_some() {
         return Err(invalid(
             field,
@@ -227,8 +229,8 @@ fn check_base_url(base_url: &str) -> Result<(), NotSavedReason> {
         ));
     }
     match url.scheme() {
-        "https" => Ok(()),
-        "http" if loopback(&url) => Ok(()),
+        "https" => Ok(endpoint),
+        "http" if loopback(url) => Ok(endpoint),
         _ => Err(invalid(field, "只接受 https 地址；http 只用于本机回环地址")),
     }
 }

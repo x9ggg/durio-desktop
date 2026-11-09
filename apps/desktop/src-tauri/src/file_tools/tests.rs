@@ -323,6 +323,39 @@ fn a_write_target_is_its_real_location_and_its_path_in_the_workspace() {
     );
 }
 
+/// 登记的目标是写入实际落到的位置；说明不了时不登记目标（写入范围按整个根目录），不拿另一个位置充数。
+#[test]
+fn a_step_target_is_recorded_only_where_it_is_the_real_location() {
+    let (_dir, root) = ws();
+    std::fs::create_dir(root.join("real")).unwrap();
+    std::os::unix::fs::symlink(root.join("real"), root.join("alias")).unwrap();
+    std::os::unix::fs::symlink(root.join("x"), root.join("dangling")).unwrap();
+    std::fs::create_dir(root.join("k3y-in-path")).unwrap();
+    let none = Redactor::default();
+
+    assert_eq!(
+        recorded_target(&root.join("alias/new.txt"), &none),
+        Some(at(&root, "real/new.txt"))
+    );
+    assert_eq!(
+        recorded_target(&root.join("dangling"), &none),
+        None,
+        "a write through a dangling link creates the file it points to, not the link"
+    );
+    assert_eq!(
+        recorded_target(&root.join("dangling/deeper.txt"), &none),
+        None
+    );
+    assert_eq!(
+        recorded_target(
+            &root.join("k3y-in-path/a.txt"),
+            &Redactor::new(["k3y".to_owned()])
+        ),
+        None,
+        "a redacted path is not where the write lands"
+    );
+}
+
 #[test]
 fn each_step_is_recorded_by_what_it_does_and_where() {
     let root = Path::new("/w");
@@ -374,7 +407,7 @@ fn each_step_is_recorded_by_what_it_does_and_where() {
     ];
     for (tool, op, described, name) in cases {
         assert_eq!(
-            (describe(tool, &op, root).as_str(), op_name(&op)),
+            (describe(tool, &op, root).as_str(), StepOp::of(&op).name()),
             (described, name)
         );
     }

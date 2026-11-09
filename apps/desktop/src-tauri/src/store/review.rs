@@ -4,6 +4,7 @@
 //! - 改动接受：对所展示对象及版本的审阅决定，只追加。重命名同时记下原路径的观察，读取方核对两侧。
 //! - 用户保存：票 51 的保存记录（意图与实际结果分开），这里只读实际写入了内容的那些。
 
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use durio_protocol::app::{
@@ -17,6 +18,8 @@ use super::batches::{BaselineEntry, entry_row, gaps, insert_checkpoint, parse_js
 use super::runs::{enum_text, parse_enum};
 use super::{CoreStore, checkpoint_root};
 use crate::baseline::Capture;
+use crate::file_tools::StepOp;
+use crate::project_files::real_dir;
 use crate::shared::now_millis;
 use crate::workspace_files::RegisteredRoot;
 
@@ -205,13 +208,14 @@ impl CoreStore {
             .collect()
     }
 
-    /// 批次期间写入了内容或结果没能记下的保存。
+    /// 批次期间写入了内容、结果没能记下或中途写入失败（可能留下部分内容）的保存；后两种是结果未知的用户写入。
     fn user_saves(&self, (opened, until): (i64, i64)) -> rusqlite::Result<Vec<UserWrite>> {
         self.conn
             .prepare(
                 "SELECT path, written_sha256 IS NOT NULL FROM file_save
                  WHERE requested_at <= ?2 AND (ended_at IS NULL OR ended_at >= ?1)
-                   AND (written_sha256 IS NOT NULL OR outcome IS NULL)",
+                   AND (written_sha256 IS NOT NULL OR outcome IS NULL
+                        OR json_extract(outcome, '$.outcome') = 'writeFailed')",
             )?
             .query_map(params![opened, until], |r| {
                 Ok(UserWrite {
@@ -330,8 +334,8 @@ pub(super) fn insert_result(
     Ok(checkpoint_id)
 }
 
-/// 交出记录说明的写入目标。没有步骤的调用（shell、dev_server）、没有记下或不在根目录下的写入目标、与根目录重叠的
-/// Agent 进程，以及根本找不到交出记录时，范围都是整个根目录（None）。
+/// 交出记录说明的写入目标。没有步骤的调用（shell、dev_server）、不认得的动作、没有记下或不在根目录下的写入目标、
+/// 与根目录重叠的 Agent 进程，以及根本找不到交出记录时，范围都是整个根目录（None）。
 fn exact_targets(
     root: &Path,
     steps: Vec<(Option<String>, Option<String>)>,
@@ -343,12 +347,12 @@ fn exact_targets(
     }
     let mut targets = Vec::new();
     for (op, target) in steps {
-        match (op.as_deref(), target) {
-            (Some("write"), Some(target)) if Path::new(&target).starts_with(root) => {
+        match (op.as_deref().and_then(StepOp::parse), target) {
+            (Some(op), _) if !op.writes() => {}
+            (Some(_), Some(target)) if Path::new(&target).starts_with(root) => {
                 targets.push(PathBuf::from(target));
             }
-            (None | Some("write"), _) => return None,
-            _ => {}
+            _ => return None,
         }
     }
     Some(targets)
@@ -391,17 +395,25 @@ fn file_operation_writes(
         .collect()
 }
 
+/// 结果没能记下的操作按意图：所在目录与执行时同样解析（[`real_dir`]）。解析不了时说明不了写到哪里，按整个根目录。
 fn intended(root: &Path, operation: &FileOperation) -> Vec<PathBuf> {
-    match operation {
+    let place = |parent: &Path, name: &OsStr| real_dir(root, parent).ok().map(|dir| dir.join(name));
+    let existing = |path: &str| {
+        let path = Path::new(path);
+        place(path.parent()?, path.file_name()?)
+    };
+    let paths = match operation {
         FileOperation::CreateFile { parent, name }
-        | FileOperation::CreateDirectory { parent, name } => vec![root.join(parent).join(name)],
-        FileOperation::Rename { path, name, .. } => {
-            let from = root.join(path);
+        | FileOperation::CreateDirectory { parent, name } => {
+            place(Path::new(parent), OsStr::new(name)).map(|at| vec![at])
+        }
+        FileOperation::Rename { path, name, .. } => existing(path).map(|from| {
             let to = from.with_file_name(name);
             vec![from, to]
-        }
-        FileOperation::Delete { path, .. } => vec![root.join(path)],
-    }
+        }),
+        FileOperation::Delete { path, .. } => existing(path).map(|at| vec![at]),
+    };
+    paths.unwrap_or_else(|| vec![root.to_path_buf()])
 }
 
 fn review_batch(r: &rusqlite::Row<'_>) -> rusqlite::Result<ReviewBatch> {
@@ -434,5 +446,42 @@ fn batch_result(r: &rusqlite::Row<'_>) -> rusqlite::Result<Option<(String, i64)>
     match r.get::<_, Option<String>>(7)? {
         Some(checkpoint) => Ok(Some((checkpoint, r.get(8)?))),
         None => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn step(op: Option<&str>, target: Option<&str>) -> (Option<String>, Option<String>) {
+        (op.map(str::to_owned), target.map(str::to_owned))
+    }
+
+    /// 写入范围只按认得的动作收窄：不认得的动作说明不了写到哪里，按整个根目录。
+    #[test]
+    fn an_unknown_step_action_reaches_the_whole_root() {
+        let root = Path::new("/w");
+        assert_eq!(
+            exact_targets(
+                root,
+                vec![
+                    step(Some("write"), Some("/w/a")),
+                    step(Some("read"), Some("/w/b"))
+                ],
+                &[]
+            ),
+            Some(vec![PathBuf::from("/w/a")])
+        );
+        assert_eq!(
+            exact_targets(
+                root,
+                vec![
+                    step(Some("write"), Some("/w/a")),
+                    step(Some("move"), Some("/w/b"))
+                ],
+                &[]
+            ),
+            None
+        );
     }
 }

@@ -1,0 +1,42 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "restore::tests::provenance",
+    "file_tools::tests",
+    "store::review::tests",
+    "host::tests",
+    "diagnostics::tests",
+    "model_service",
+    "model_settings",
+    "relay::",
+    "--color",
+    "never",
+    "--test-threads",
+    "4"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore",
+    "restore::tests::provenance::an_unrecorded_file_tree_operation_in_a_directory_that_is_gone_holds_the_whole_root",
+    "restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore",
+    "file_tools::tests::a_step_target_is_recorded_only_where_it_is_the_real_location",
+    "store::review::tests::an_unknown_step_action_reaches_the_whole_root",
+    "host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs",
+    "diagnostics::tests::a_file_pruning_cannot_handle_does_not_stop_the_other_archives",
+    "diagnostics::tests::a_record_that_would_overflow_the_log_rotates_it_first",
+    "model_service::tests::an_environment_address_that_is_not_a_url_is_reported_when_selected"
+  ],
+  "timeoutMs": 2400000,
+  "environment": "macOS arm64；scratchpad APFS 克隆（无 .git），独立 target；合成数据"
+}

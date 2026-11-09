@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: a settled batch lists each change with its versions, sources and review state
+ok 1 - a settled batch lists each change with its versions, sources and review state
+  ---
+  duration_ms: 20.928459
+  type: 'test'
+  ...
+# Subtest: versions name the object: a file by its digest and size, a link by its target
+ok 2 - versions name the object: a file by its digest and size, a link by its target
+  ---
+  duration_ms: 0.152958
+  type: 'test'
+  ...
+# Subtest: a batch still held by its writer, or without a recorded result, offers nothing to accept
+ok 3 - a batch still held by its writer, or without a recorded result, offers nothing to accept
+  ---
+  duration_ms: 0.208542
+  type: 'test'
+  ...
+# Subtest: an acceptance whose version is no longer on disk shows the file pending again in red, with its source
+ok 4 - an acceptance whose version is no longer on disk shows the file pending again in red, with its source
+  ---
+  duration_ms: 0.100916
+  type: 'test'
+  ...
+# Subtest: an unconfirmed result or an unreadable file cannot be accepted
+ok 5 - an unconfirmed result or an unreadable file cannot be accepted
+  ---
+  duration_ms: 0.141292
+  type: 'test'
+  ...
+# Subtest: whole-batch acceptance sends every change at its current version, and is not offered when all are accepted
+ok 6 - whole-batch acceptance sends every change at its current version, and is not offered when all are accepted
+  ---
+  duration_ms: 0.133875
+  type: 'test'
+  ...
+# Subtest: rename review shows the source on disk and sends both sides for every acceptance entry point
+ok 7 - rename review shows the source on disk and sends both sides for every acceptance entry point
+  ---
+  duration_ms: 0.22925
+  type: 'test'
+  ...
+# Subtest: accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing
+ok 8 - accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing
+  ---
+  duration_ms: 0.16325
+  type: 'test'
+  ...
+# Subtest: the inline diff compares the batch baseline with the disk now; non-text sides compare versions only
+ok 9 - the inline diff compares the batch baseline with the disk now; non-text sides compare versions only
+  ---
+  duration_ms: 0.19025
+  type: 'test'
+  ...
+# Subtest: the review never claims a Git HEAD or index
+ok 10 - the review never claims a Git HEAD or index
+  ---
+  duration_ms: 0.456
+  type: 'test'
+  ...
+# Subtest: a Workspace without reviewable batches says so; with batches nothing extra is shown
+ok 11 - a Workspace without reviewable batches says so; with batches nothing extra is shown
+  ---
+  duration_ms: 0.071083
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 207.338542

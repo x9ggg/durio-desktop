@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/mutation/01-baseline/receipt.json",
+    "sha256": "131c170163b88ec0d1689907f559e03229938e0dd74292ce9a3992c0b678971a"
+  },
+  "mutant": {
+    "file": "/private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/mut/mutation/m01-dangling-check/receipt.json",
+    "sha256": "2d4bb2cde19a00507936e513c24306c16a756b0eb3cd1bf7d81fcc7d22f492fd"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/file_tools.rs"
+  ],
+  "failureContains": [
+    "dangling link"
+  ],
+  "killedBy": [
+    "file_tools::tests::a_step_target_is_recorded_only_where_it_is_the_real_location"
+  ]
+}

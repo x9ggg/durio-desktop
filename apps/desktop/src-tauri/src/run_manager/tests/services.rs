@@ -353,10 +353,15 @@ impl<'a> Asking<'a> {
 
     pub(super) async fn started(&self, run: &(String, String), port: u16) -> TerminalView {
         let tool = self.ask(run, Self::start(port)).await;
+        // 失败说明不能再 panic：NotStarted 没有输出，原因只在状态的 detail 里。
         assert!(
             matches!(tool.state, ToolCallState::Exited { exit_code: 0, .. }),
-            "{tool:?}: {}",
-            self.output(&tool).await
+            "state {:?}; output {:?}; {tool:?}",
+            tool.state,
+            self.fx
+                .manager
+                .tool_call_records(&tool.id)
+                .map(|records| records.output)
         );
         self.fx
             .run_service(&self.outside.workspace_id, &run.0, |v| {

@@ -1,0 +1,1 @@
+{"baseline": "mutation/01-baseline/receipt.json", "mutant": "mutation/m07-no-root-fallback/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/store/review.rs"], "failureContains": ["where the user wrote is unknown"]}

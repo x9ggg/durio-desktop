@@ -1,0 +1,1 @@
+{"baseline": "mutation/01-baseline/receipt.json", "mutant": "mutation/m12-never-rotate/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/diagnostics.rs"], "failureContains": ["NotFound"]}

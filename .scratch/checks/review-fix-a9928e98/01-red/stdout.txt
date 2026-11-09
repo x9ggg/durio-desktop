@@ -1,0 +1,61 @@
+
+running 6 tests
+test file_tools::tests::a_step_target_is_recorded_only_where_it_is_the_real_location ... FAILED
+test diagnostics::tests::a_file_pruning_cannot_handle_does_not_stop_the_other_archives ... FAILED
+test store::review::tests::an_unknown_step_action_reaches_the_whole_root ... FAILED
+test host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs ... FAILED
+test restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore ... FAILED
+test restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore ... FAILED
+
+failures:
+
+---- file_tools::tests::a_step_target_is_recorded_only_where_it_is_the_real_location stdout ----
+
+thread 'file_tools::tests::a_step_target_is_recorded_only_where_it_is_the_real_location' (2446601) panicked at apps/desktop/src-tauri/src/file_tools/tests.rs:340:5:
+assertion `left == right` failed: a write through a dangling link creates the file it points to, not the link
+  left: Some("/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEUyaT1/dangling")
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- diagnostics::tests::a_file_pruning_cannot_handle_does_not_stop_the_other_archives stdout ----
+
+thread 'diagnostics::tests::a_file_pruning_cannot_handle_does_not_stop_the_other_archives' (2446600) panicked at apps/desktop/src-tauri/src/diagnostics.rs:479:9:
+assertion `left == right` failed: archives after the one that failed were left unpruned
+  left: "{\"at\":1793490140450,\"event\":\"old\"}\n{\"at\":1794181340450,\"event\":\"new\"}\n"
+ right: "{\"at\":1794181340450,\"event\":\"new\"}\n"
+
+---- store::review::tests::an_unknown_step_action_reaches_the_whole_root stdout ----
+
+thread 'store::review::tests::an_unknown_step_action_reaches_the_whole_root' (2446605) panicked at apps/desktop/src-tauri/src/store/review.rs:377:9:
+assertion `left == right` failed
+  left: Some(["/w/a"])
+ right: None
+
+---- host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs stdout ----
+
+thread 'host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs' (2446602) panicked at apps/desktop/src-tauri/src/host.rs:609:9:
+an owner that failed after claiming the data area left expired logs in place
+
+---- restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore stdout ----
+
+thread 'restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore' (2446603) panicked at apps/desktop/src-tauri/src/restore/tests/provenance.rs:514:5:
+whole-batch Restore removed a file the user created through an alias: RestoreRecord { id: "01a1bd8a-9dcc-73dc-b236-b13070f15fa9", batch_id: "01a1bd8a-9daa-7458-b5d0-aad042588fdd", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1bd8a-9dc9-756e-a6ff-3c0a449c92ee", requested_at: 1794181340620, ended_at: Some(1794181340626), state: Restored, items: [RestoreItem { path: "agent.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "333d36c15ed252b52c66eda5bf9c1ad3e730b6d6eef9401a336db63ccf7558e7", size: 3 } }, outcome: Some(Restored) }, RestoreItem { path: "real/made.txt", change: Created, target: Absent, before: Read { version: File { sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", size: 0 } }, outcome: Some(Restored) }] }
+
+---- restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore stdout ----
+
+thread 'restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore' (2446604) panicked at apps/desktop/src-tauri/src/restore/tests/provenance.rs:556:5:
+assertion `left == right` failed: whole-batch Restore overwrote what a failed save left on disk: RestoreRecord { id: "01a1bd8a-9dd2-738c-a5c5-9d946d1ae491", batch_id: "01a1bd8a-9db3-76c7-afc2-ee0d0de325b3", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1bd8a-9dd1-77db-9a6b-ba5d1bdb338c", requested_at: 1794181340626, ended_at: Some(1794181340627), state: Restored, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "3fb7b623df9a31c6393b7f0d9e5138e14b442d5b4f307e8900e4e69fcd4c8efe", size: 14 } }, outcome: Some(Restored) }] }
+  left: Some([97, 49, 10])
+ right: Some([104, 97, 108, 102, 32, 111, 102, 32, 116, 104, 101, 32, 117, 115])
+
+
+failures:
+    diagnostics::tests::a_file_pruning_cannot_handle_does_not_stop_the_other_archives
+    file_tools::tests::a_step_target_is_recorded_only_where_it_is_the_real_location
+    host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs
+    restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore
+    restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore
+    store::review::tests::an_unknown_step_action_reaches_the_whole_root
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 996 filtered out; finished in 0.18s
+

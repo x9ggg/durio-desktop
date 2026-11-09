@@ -158,7 +158,7 @@ impl Fx {
     /// 本 fixture 的上游：凭证经命名引用读取；`service_id` 为设置修订所属的服务。
     fn upstream_for(&self, service_id: Option<i64>) -> Upstream {
         Upstream {
-            base_url: self.base_url.clone(),
+            endpoint: Endpoint::parse(&self.base_url).unwrap(),
             credential: CredentialRef::Keychain(CREDENTIAL_NAME.into()),
             service_id,
         }

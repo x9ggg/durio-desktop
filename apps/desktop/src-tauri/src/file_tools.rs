@@ -12,21 +12,65 @@ use std::path::{Path, PathBuf};
 
 use durio_protocol::control::{AccessAction, FileOp, FileTool, RequestedAccess};
 
+use crate::redact::Redactor;
+
 /// 一次写入的内容上限：base64 之后仍在命令参数的长度上限（`ARG_MAX`）之内。
 pub const WRITE_LIMIT: usize = 512 * 1024;
 
 /// 写入前核对失败（文件在读取之后已改变）的退出码。
 pub const CONFLICT_EXIT: i32 = 75;
 
-/// 步骤记录里的动作名（`tool_step.op`）。
-pub fn op_name(op: &FileOp) -> &'static str {
-    match op {
-        FileOp::Read { .. } => "read",
-        FileOp::Write { .. } => "write",
-        FileOp::List { .. } => "list",
-        FileOp::Grep { .. } => "grep",
-        FileOp::Find { .. } => "find",
-        FileOp::Abandon { .. } => "abandon",
+/// 步骤记录里的动作（`tool_step.op`）。登记与读回记录都经它，动作名只在这里。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StepOp {
+    Read,
+    Write,
+    List,
+    Grep,
+    Find,
+    Abandon,
+}
+
+impl StepOp {
+    const ALL: [Self; 6] = [
+        Self::Read,
+        Self::Write,
+        Self::List,
+        Self::Grep,
+        Self::Find,
+        Self::Abandon,
+    ];
+
+    pub fn of(op: &FileOp) -> Self {
+        match op {
+            FileOp::Read { .. } => Self::Read,
+            FileOp::Write { .. } => Self::Write,
+            FileOp::List { .. } => Self::List,
+            FileOp::Grep { .. } => Self::Grep,
+            FileOp::Find { .. } => Self::Find,
+            FileOp::Abandon { .. } => Self::Abandon,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Read => "read",
+            Self::Write => "write",
+            Self::List => "list",
+            Self::Grep => "grep",
+            Self::Find => "find",
+            Self::Abandon => "abandon",
+        }
+    }
+
+    /// 记录里的动作名；不认得的名字为 None。
+    pub fn parse(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|op| op.name() == name)
+    }
+
+    /// 这一步会不会写入 Workspace。
+    pub fn writes(self) -> bool {
+        self == Self::Write
     }
 }
 
@@ -77,6 +121,21 @@ pub fn real_location(path: &Path) -> Option<PathBuf> {
         rest.push(existing.file_name()?);
         existing = existing.parent()?;
     }
+}
+
+/// 交出前登记的这一步的目标（`tool_step.target`）：实际落到的真实位置。说明不了时不登记（写入范围按整个根目录），
+/// 不拿别的位置充数：路径上第一个解析不了的部分本身存在（悬空链接，写入会跟随它在别处建出文件）、真实位置读不到，
+/// 或真实位置含宿主已知的秘密（记录只能存脱敏后的路径，与实际位置不符）。
+pub fn recorded_target(path: &Path, redactor: &Redactor) -> Option<String> {
+    let unresolved = path
+        .ancestors()
+        .take_while(|at| at.canonicalize().is_err())
+        .last();
+    if unresolved.is_some_and(|at| at.symlink_metadata().is_ok()) {
+        return None;
+    }
+    let real = real_location(path)?.display().to_string();
+    (redactor.redact(&real) == real).then_some(real)
 }
 
 /// 这一步需要声明的 Workspace 之外的资源：真实位置不在 Workspace 内时，声明最近一个存在的上级（写入新文件时是它所在

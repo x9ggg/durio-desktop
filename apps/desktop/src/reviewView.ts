@@ -91,7 +91,6 @@ function reviewText(review: ReviewState): { tone: Tone; label: string } {
 /** 可以接受时，使用卡片所展示的对象及版本。 */
 function acceptable(file: ReviewFile): ShownFile | undefined {
   if (file.change.kind === 'unconfirmed' || file.current.state !== 'read') return undefined;
-  if (file.change.kind === 'renamed' && file.renameSource?.path !== file.change.from) return undefined;
   return shownFile(file.path, file.current.version, file.currentObjectIdentity, file.renameSource);
 }
 

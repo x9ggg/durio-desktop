@@ -132,23 +132,34 @@ impl RollingLog {
     }
 
     fn write(&self, bytes: &[u8], durable: bool) -> io::Result<()> {
-        let mut file = self.open()?;
-        if file.metadata()?.len().saturating_add(bytes.len() as u64) > MAX_LOG_BYTES {
-            drop(file);
-            self.rotate()?;
-            file = self.open()?;
-        }
+        let mut file = self.open_with_room(bytes.len() as u64)?;
         file.write_all(bytes)?;
         if durable {
-            file.sync_all()?;
-            File::open(
-                self.path
-                    .parent()
-                    .expect("diagnostic logs have a directory"),
-            )?
-            .sync_all()?;
+            self.sync(&file)?;
         }
         Ok(())
+    }
+
+    /// 打开当前日志；再写 `adding` 字节会超过大小上限时先轮转。
+    fn open_with_room(&self, adding: u64) -> io::Result<File> {
+        let file = self.open()?;
+        if file.metadata()?.len().saturating_add(adding) <= MAX_LOG_BYTES {
+            return Ok(file);
+        }
+        drop(file);
+        self.rotate()?;
+        self.open()
+    }
+
+    /// 文件与所在目录都落盘。
+    fn sync(&self, file: &File) -> io::Result<()> {
+        file.sync_all()?;
+        File::open(
+            self.path
+                .parent()
+                .expect("diagnostic logs have a directory"),
+        )?
+        .sync_all()
     }
 
     fn open(&self) -> io::Result<File> {
@@ -176,10 +187,16 @@ impl RollingLog {
                 .parent()
                 .expect("diagnostic logs have a directory"),
         )?;
+        // 一个文件清理不了（不跟随、不替换）时记下，继续清理其余归档，最后报告第一个失败。
+        let mut failed = None;
         for index in 0..=MAX_ARCHIVES {
-            prune_file(&self.archive(index), now)?;
+            let path = self.archive(index);
+            if let Err(error) = prune_file(&path, now) {
+                eprintln!("[durio] 无法清理过期日志 {}：{error}", path.display());
+                failed.get_or_insert(error);
+            }
         }
-        Ok(())
+        failed.map_or(Ok(()), Err)
     }
 
     fn rotate(&self) -> io::Result<()> {
@@ -459,5 +476,61 @@ mod tests {
                 .is_symlink()
         );
         assert_eq!(fs::read_to_string(active).unwrap(), expired);
+    }
+
+    #[test]
+    fn a_record_that_would_overflow_the_log_rotates_it_first() {
+        let data = tempfile::tempdir().unwrap();
+        let logs = Logs::new(data.path());
+        logs.host.prepare().unwrap();
+        File::options()
+            .write(true)
+            .open(logs.host.path())
+            .unwrap()
+            .set_len(MAX_LOG_BYTES)
+            .unwrap();
+
+        logs.host
+            .append(serde_json::json!({ "at": 1, "event": "next" }), true)
+            .unwrap();
+
+        assert_eq!(
+            fs::metadata(logs.host.archive(1)).unwrap().len(),
+            MAX_LOG_BYTES
+        );
+        assert_eq!(
+            fs::read_to_string(logs.host.path()).unwrap(),
+            "{\"at\":1,\"event\":\"next\"}\n"
+        );
+    }
+
+    /// 一个文件清理不了（不跟随、不替换）不能让同一日志的其余归档也不再清理。
+    #[test]
+    fn a_file_pruning_cannot_handle_does_not_stop_the_other_archives() {
+        let data = tempfile::tempdir().unwrap();
+        let logs = Logs::new(data.path());
+        logs.host.prepare().unwrap();
+        let now = SystemTime::now();
+        let outside = data.path().join("outside.log");
+        fs::write(&outside, record(now - 8 * DAY, "old")).unwrap();
+        std::os::unix::fs::symlink(&outside, logs.host.archive(1)).unwrap();
+        let later = logs.host.archive(3);
+        fs::write(&later, record(now - 8 * DAY, "old") + &record(now, "new")).unwrap();
+
+        assert!(
+            logs.host.prune(now).is_err(),
+            "the failure is still reported"
+        );
+
+        assert_eq!(
+            fs::read_to_string(&later).unwrap(),
+            record(now, "new"),
+            "archives after the one that failed were left unpruned"
+        );
+        assert!(
+            fs::symlink_metadata(logs.host.archive(1))
+                .unwrap()
+                .is_symlink()
+        );
     }
 }

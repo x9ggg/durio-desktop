@@ -1,0 +1,11 @@
+
+running 6 tests
+test file_tools::tests::a_step_target_is_recorded_only_where_it_is_the_real_location ... ok
+test diagnostics::tests::a_file_pruning_cannot_handle_does_not_stop_the_other_archives ... ok
+test store::review::tests::an_unknown_step_action_reaches_the_whole_root ... ok
+test host::tests::a_startup_failing_after_it_holds_the_data_area_still_expires_old_logs ... ok
+test restore::tests::provenance::a_file_tree_create_through_an_alias_with_an_unrecorded_outcome_holds_the_restore ... ok
+test restore::tests::provenance::a_save_that_failed_halfway_on_a_pi_target_holds_the_restore ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 996 filtered out; finished in 0.18s
+
