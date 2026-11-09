@@ -1,4 +1,4 @@
-# repair64 终端输入的智能破折号（2026-11-09）
+# repair64 字面量输入的智能破折号（2026-11-09）
 
 实现者：Claude Code 子 agent。worktree `/Users/nineofour/.codex/worktrees/durio-p1-repair64-smart-dash/Durio-desktop`，分支 `codex/p1-repair64-smart-dash`，基线 INT `fa7a15fb`，修复提交 `4ccff6b4`。没有启动 Tier A，没有改系统偏好，没有动票 64／47 正文。票 64 的重开由 merger 负责。
 
@@ -19,8 +19,8 @@
 | 审批（`RunsPanel`） | 只有复选框，没有文本输入 | 不受影响 | — |
 | 文件树／搜索／快速打开（`FilesPanel`） | 已用 `LITERAL` | 不受影响 | — |
 | 模型服务、价格表 | 已设置 `spellCheck={false}` | 不受影响 | — |
-| 编辑器「另存为路径」「文件路径」（`EditorPanel.tsx:209/335`） | 没有设置 | **可能受影响**（路径中的 `--`、引号，以及自动更正） | 未修，建议另开 |
-| 验证面板「改用的命令」（`VerificationPanel.tsx:196`） | 没有设置 | **可能受影响**（命令） | 未修，建议另开 |
+| 编辑器「另存为路径」「文件路径」（`EditorPanel.tsx:209/335`） | 没有设置 | **可能受影响**（路径中的 `--`、引号，以及自动更正） | 第二轮已修（见下） |
+| 验证面板「改用的命令」（`VerificationPanel.tsx:196`） | 没有设置 | **可能受影响**（命令） | 第二轮已修（见下） |
 | Run 输入「对 Pi 说一句话」、验证「理由」、恢复备注 | 没有设置；属于自然语言 | 理论上会被替换，影响较低 | 不建议改 |
 
 ## 证据（`.scratch/checks/repair64-smart-dash/`）
@@ -56,7 +56,21 @@
 4. 对照：在「对 Pi 说一句话」里键入同样的文字。这个输入框没有改，仍会出现 `—`，说明当时系统开关确实是开着的、步骤 3 的结果有判别力。只观察，不发送。
 5. 在管道模式（不勾伪终端）下运行 `cat`，在「标准输入」里键入 `x -- y` 后点「发送一行」，输出应为 `x -- y`。
 6. 回归 76 的 S8：键入 `npm run dev -- --host 127.0.0.1`，vite 不应再报 Unused args。
+7. 编辑器「另存为」：打开任意文件，点另存为，在「另存为路径」里逐键键入 `it's--a.txt` 并保存。回读输入框的值应为 `it's--a.txt`，不能出现 `’` 或 `—`；Workspace 里应出现名为 `it's--a.txt` 的文件（用 `ls` 核对字节）。在「文件路径」里键入同一个名字打开，应能打开刚才那个文件。
+8. Verification「改用的命令」：在某个必需条件行键入 `npm test -- --run "a b"` 后点「调整」。界面和 Verification Plan 里记录的命令应为原样的 `--` 和直引号，不能出现 `—` 或 `“”`。
 
-## 未决
+## 第二轮：所有字面量输入共用一处决定（协调者裁定）
 
-- 编辑器路径和验证「改用的命令」两个输入框同样没有关闭 spellcheck（见上表）。是否另开票修复由协调者决定；本单不做。
+协调者裁定：根因相同（字面量输入框没有关闭 WebKit 文本检查），只在一处做决定。编辑器的两个路径输入和 Verification「改用的命令」在同一分支一起修。自然语言输入（Pi 输入、两处理由、恢复确认说明）不动。
+
+- **共享约束**：`LITERAL` 从 `FilesPanel.tsx` 移到新文件 `apps/desktop/src/literalInput.ts`，值不变。文件树／搜索、终端三处、编辑器两处路径、Verification 改用的命令，都展开这同一份 `{...LITERAL}`。终端在第一轮里写的内联三属性改成了展开 `LITERAL`。
+- **一处测试**：`apps/desktop/src/literalInput.test.ts` 取代第一轮的 `terminalPanel.test.ts`（已删除，第一轮的 RED／GREEN 证据保留）。测试扫描 `apps/desktop/src/*.tsx` 中所有非复选框的 `<input>`／`<textarea>`，每个都必须展开 `LITERAL` 或写明 `spellCheck={false}`，否则就要列进 `PROSE` 白名单（共 4 项，每项必须恰好命中一个输入框，防止白名单过期）。展开 `LITERAL` 的文件必须从 `./literalInput.ts` 导入。另有一个用例固定 `LITERAL` 的值。新增的字面量输入默认受约束，不需要逐处追加断言。
+- 模型服务和价格表本来就是内联 `spellCheck={false}`，测试接受这种写法，这两个文件没有改。
+
+| 目录 | 阶段 | 内容 |
+| --- | --- | --- |
+| `03-red` | RED（`TEST_FAILED`） | 未保护的输入正好是 `EditorPanel.tsx` 的「另存为路径」「文件路径」和 `VerificationPanel.tsx` 的改用的命令，共 3 处 |
+| `04-green` | GREEN（`PASS`） | 2/2 |
+| `quality-2/` | crapper／dryer | 改动的函数 SaveAsForm 和 OpenForm 都是 CC 2，ItemView CC 1，StartForm CC 2，LineInput CC 1；按覆盖率 0 计，最坏 CRAP 为 6，<10。dryer（0.8）：改动没有候选，只有原有的 KeepButton 和 RecoveryPanel 那一对（0.82） |
+| `mutation-2/` | mutator＋手工 | mutator 在 `literalInput.ts` 中找到 0 个站点（`as const` 对象字面量）。手工变异 17 个，17/17 KILLED：`LITERAL` 的三个值各改 1 次，删除 10 处 `{...LITERAL}`，删除 4 处导入。结束时源码与本树逐字节一致 |
+| `hook/pre-commit-7c6fdd20.txt` | 普通 hook | 经锁，本树 `./target`，`CARGO_INCREMENTAL=0`；pnpm check 全部通过：desktop 423/423，gateway 48/48，脚本 142/142，Rust 1122 通过、0 失败、26 ignored |
