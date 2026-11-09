@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "verification::",
+    "--",
+    "--color",
+    "never",
+    "--test-threads",
+    "4"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "verification::tests::a_command_matches_the_plan_item_with_the_same_command_only",
+    "verification::tests::a_command_matches_its_plan_item_up_to_unquoted_whitespace_only",
+    "verification::judgment_tests::evidence_whose_command_differs_only_in_unquoted_whitespace_still_applies"
+  ],
+  "timeoutMs": 3600000,
+  "environment": "macOS arm64；本树 /Users/nineofour/.codex/worktrees/durio-p1-fix-s6-command-match/Durio-desktop/target（私有），CARGO_INCREMENTAL=0，CARGO_BUILD_JOBS=4；临时目录合成样本与合成证据"
+}

@@ -38,3 +38,21 @@ GREEN 之后只跑过 `cargo fmt`（只改测试排版）；完整 hook 在格�
   - target：本树私有 `./target`（stderr 中二进制为 `target/debug/deps/durio_desktop-b959a74dbc7cfee6`），`CARGO_INCREMENTAL=0`，在 heavy lock 下运行。
   - 临时检出用完已移除。
 - 匹配规则的说法已在「方案与规格依据」末尾更正：代码做的是逐字比较。
+
+## 补充：命令比较按规格归一空白（2026-11-09，协调者批准的追加任务）
+
+上面「更正」指出代码逐字比较、规格写「只归一空白」。现在改为按规格比较，规则只在 `verification::plan::command_identity` 一处，计划命令与实际命令（`matching`）、条目命令与证据命令（`judge::stale`）两边都经过它：
+
+- 首尾空白去掉。
+- 引号外、未转义：空格／制表符连续段合并为一个空格；含换行的连续段合并为一个换行（换行在 shell 中分隔命令，`pnpm run\ntest` 仍不等于 `pnpm run test`）。
+- 单引号、双引号内的字符和反斜杠转义的字符照原样保留。规格没提引号，这里取保守做法：引号内或转义的空白会改变实际参数。所以 `"a b"` 与 `"a  b"`、`e\ f` 与 `e\  f` 都不相同。
+- `cd … &&`、`|`、`;`、`2>&1` 等包装仍不匹配。
+
+| 阶段 | 目录 | 结果 |
+| --- | --- | --- |
+| RED | `.scratch/checks/s6-whitespace-red/run` | TEST_FAILED：3 项断言失败（原有的 `"  pnpm   run\ttest \n"` 断言已翻转，因为它固化了偏差） |
+| GREEN | `.scratch/checks/s6-whitespace-green/run` | PASS：`verification::` 54 项 |
+| 质量 | `.scratch/checks/s6-whitespace-quality/` | CRAP：`command_identity` 8.0、`after` 7.0、`matching` 2.0、`stale` 8.0；Dryer 0.8 无候选；mutator 18／18 KILLED |
+| 完整 hook | `.scratch/checks/s6-whitespace-hook/` | PASS，exit 0：Rust 1125／0／26 ignored，desktop 423，gateway 48，脚本夹具 142；产品提交 `d38dcbf7` |
+
+以上都在本树私有 `./target`、`CARGO_INCREMENTAL=0`、heavy lock 下运行。
