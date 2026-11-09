@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 Codex 入包布局修订及复审修复评论、签名身份变更及 K2／T1 结果评论、R7／R2 与 76 Tier A 运行结果评论、「打开文件夹」面板观察更正、最终 R3 与 76 最终重跑结果评论；未同步远端）
-Updated: 2026-11-09（最终 R3 与 76 最终重跑结果追加；Go to Folder 复核与最终候选首次使用仍缺，保持 open）
+Sync: pending（追加 2026-11-09 Codex 入包布局修订及复审修复评论、签名身份变更及 K2／T1 结果评论、R7／R2 与 76 Tier A 运行结果评论、「打开文件夹」面板观察更正、最终 R3 与 76 最终重跑结果评论；未同步远端；追加 2026-11-10 候选 60014fae 空数据区首次使用原生核验）
+Updated: 2026-11-10（候选 60014fae 签名 A 空数据区首次使用通过；Go to Folder 与 Tier A 上诊断导出／隔离降级仍未复核，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -147,3 +147,19 @@ Stage 1 RED → 1 GREEN，Host 2 RED → 3 GREEN，含实际 Supervisor 自检�
 1. 用户授权并完成 P76-PLAN §5 的 R3、K2、T1；
 2. 完成一次实际双击 Tier A 构建的首次使用流程（验收 1、4），并在 Tier A 上复核验收 3；
 3. 在 Tier A 真实环境中复核 Go to Folder 观察项：用 Return／Escape 结束 Go to Folder 是否仍关闭整个保存面板、导出是否静默返回 `Ok(None)`；必要时与非 sheet 面板或其他 App 对照，确认根因后再判断是否需要产品修复或提示。
+
+## 候选 60014fae 空数据区首次使用原生核验（2026-11-10，保持 open）
+
+签名 A `~/Durio-artifacts/2026-11-09/final-60014fae/signed/a/durio.app`（外层 CDHash `bace870560fe3297f4c7af41a8268de1f21759cd`，Apple Development，Team `4WSZ5T33CY`，`verify --deep --strict` 0），旧数据区与缓存改名归档为 `*.v40-76final-20261110` 后从空数据区启动。[原生复核](../deliveries/native-60014fae-2026-11-10/README.md)（`codex/p1-native-60014fae` `70fbbd07`，仅 `.scratch/`，已快进进入 INT）。SecurityAgent 监视全程 0 命中。
+
+| 验收项                                          | 本次结果                                                     | 事实                                                                                                                                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 稳定签名启动、.dev identifier、独立开发数据区 | 通过（本次以 `open` 启动；Finder 双击沿用 76-final S1、S13） | identifier `app.durio.desktop.dev`，新建数据区，「已建立新的核心库 · 新数据区，核心库 v40」                                                                                                              |
+| 2 随包运行时与资产                              | 通过（观察）                                                 | 随包 Node v26.13.0、Gateway 协议 v11、pi-sdk 1.4.0／adapter 0.1.0；Monaco、xterm 正常；工具链页注明随包 Node 只供 durio 自身使用                                                                         |
+| 3 五步启动、独占、二次聚焦、诊断、降级          | 部分通过                                                     | 五步：单实例、数据目录与迁移（新建 v40）、隔离自检、Gateway 1 次尝试均 ✓，工具链「–」（首次未登记）；二次实例经 `open -a` 转交 ✓。**诊断导出与隔离降级本轮未在 Tier A 复核**（此前只在隔离壳 N 上 PASS） |
+| 4 首次模型设置、工具链登记、目录打开、工作台    | 通过                                                         | 设置修订 1，凭证框留空绑定已有 `opendesign-p1`「可用」；登记 Node 与 npm；`open -a` 打开空的非 Git `ws-60014fae`；工作台 Run／编辑器／终端可用；S4 首个 ModelRequest 即 200                              |
+| 5 稳定签名重建后 Keychain／TCC 不重弹           | 通过（Keychain）；TCC 未触及                                 | 新 CDHash 读取既有钥匙串条目，保存与 19 次请求均无 SecurityAgent；Workspace 不在受保护目录                                                                                                               |
+| 6 记录构建、SDK、签名身份                       | 通过                                                         | `binding/a-precheck.txt`；[合并与签名记录](../deliveries/final-60014fae-2026-11-09/README.md)                                                                                                            |
+
+- 仍缺：(1) Go to Folder 观察项未在 Tier A 复核；(2) 验收 3 的诊断导出与隔离降级未在 Tier A 复核。用户尚未要求执行这两项。**保持 open**。
+- 继续条件：在 Tier A 上复核 Go to Folder（Return／Escape 是否关闭整个保存面板并静默 `Ok(None)`）以及诊断导出、隔离降级。其余证据不重做。未推送、未合主线、未写 GitHub。

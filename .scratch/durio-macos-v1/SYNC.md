@@ -1063,3 +1063,7 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 ## 四分支合并与新候选 60014fae，票 62／63 关闭，票 64／68／75／15／76 追加（2026-11-09）
 
 `codex/p1-62-label-evidence` `53df1c61` 快进，`codex/p1-fix-mono-dash` `08bfc9fb`、`codex/p1-fix-r5-offline` `25e2bb45`、`codex/p1-fix-s6-command-match` `4116eb9e` 依次 `--no-ff` 并入 INT（合并 `c1456b54`、`edbf6861`、`60014fae`），无冲突；合并后完整 `pnpm check` PASS。62：State 改为 closed，追加 Closeout record（两种来源标签原生补证，逐项映射）。63：前置 62 关闭后复核，State 改为 closed。64 追加 mono-dash 合入；68 追加 S6 修复与复判，保持 open（待新 A 上 S6 原生复验）；75 复判保持 open；15 Comments 与 76 Comments 追加用户裁定 R5 重试间隔维持票 15 现状。七票 `Sync:` 为 pending，47 未改。恢复 GitHub 后为 62、63 同步关闭状态与记录，为其余票同步评论并回读；本地关闭不代表远端关闭，也不代表 P1 整体通过。[合并与签名记录](deliveries/final-60014fae-2026-11-09/README.md)
+
+## 候选 60014fae 原生复核整合，票 68／75 关闭，票 74／64／15／76 追加（2026-11-10）
+
+`codex/p1-native-60014fae` `70fbbd07`（只改 `.scratch/`）本地快进整合，非 `.scratch/` 与 `60014fae` 一致。68：S6 在签名 A `bace8705…` 上原生通过，State 改为 closed，追加 Closeout record（逐项映射）。75：前置 68 关闭后复核，State 改为 closed。74 追加空数据区首次使用逐项结果，保持 open（Go to Folder、Tier A 诊断导出／隔离降级未复核）；64 追加 mono-dash 原生 PASS（保持 closed）；15 Comments 追加 R5 原生 PASS；76 Comments 追加事实与两项观察，保持 open。六票 `Sync:` 为 pending，47 未改。恢复 GitHub 后为 68、75 同步关闭状态与记录，为其余票同步评论并回读；本地关闭不代表远端关闭，也不代表 P1 整体通过。[原生复核](deliveries/native-60014fae-2026-11-10/README.md)

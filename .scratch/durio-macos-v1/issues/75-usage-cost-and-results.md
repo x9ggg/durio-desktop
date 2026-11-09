@@ -3,15 +3,16 @@
 ID: 75
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-10 前置 68 关闭后复核，本地关闭）
 Assignee: none
 Blocked by: 68, 71
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 K1 后复判：71 已关闭，仍待 68；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 合并候选 60014fae 复判）
-Updated: 2026-11-09（76 最终重跑后复判：前置 68 仍 open，保持 open）
+Sync: pending（追加 2026-11-09 K1 后复判：71 已关闭，仍待 68；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 合并候选 60014fae 复判；追加 2026-11-10 Closeout record：68 关闭后复核并本地关闭）
+Updated: 2026-11-10（前置 68、71 均已关闭，验收逐项有证据，本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -274,3 +275,18 @@ M35 保存稳定服务身份，原 34 条迁移保留。旧价格规则保持未
 - 前置 71 已关闭；前置 **68 仍 open**：63 已于本日关闭，68 现只等新 A 上 S6 原生复验。
 - 60014fae 新增的产品改动（等宽字体、R5 断网说明、S6 命令比较）不涉及计价、usage 去重或结果率分母。合并后 INT `60014fae`（tree `ebe0ebf2`）上经 heavy.lock、本树独立 `./target`、`CARGO_INCREMENTAL=0` 跑完整 `pnpm check`，exit 0：Rust 1128／0／26 ignored（Desktop 996／22），desktop 425、gateway 48、scripts 142。自身验收判断不变。
 - 继续条件：68 关闭后复核并关闭。[合并与签名记录](../deliveries/final-60014fae-2026-11-09/README.md)。未推送、未写 GitHub。
+
+## Closeout record（2026-11-10，前置 68 关闭后复核并本地关闭）
+
+继续条件「68 关闭后复核并关闭」已满足：[68](68-verification-and-bounded-repair.md) 于本日在候选 60014fae 签名 A 上 S6 原生通过后本地关闭，[71](71-history-and-trace.md) 此前已关闭。60014fae 相对上次复判没有新的产品字节（原生复核分支只改 `.scratch/`），完整 `pnpm check` 沿用 60014fae 回执：Rust 1128／0／26 ignored，desktop 425、gateway 48、scripts 142。
+
+| 验收项                                                                                           | 证据                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 请求／任务范围的用量与参考费用保留原始值、单位、来源、价格规则版本；缺失显示未知不填零         | 沿用：[计价顺序修复](../deliveries/75-usage-cost-and-results/pricing-order-fix/RESULT.md)与[整合](../integrations/75-pricing-order-2026-11-08/README.md)用例；76-final S12 原生：逐次 usage 可见，参考费用「未知」不计 0，可在核心库回读 |
+| 2 可选币种换算保留原币种、汇率来源与适用时间／版本，标明参考估算                                 | 沿用：同上计价与换算用例、[稳定服务身份修复](../deliveries/75-usage-cost-and-results/service-identity-fix/checks/merge-20261106-01/README.md)                                                                                            |
+| 3 结果率按 Verification 事实与明确范围计算，显示分子、分母和缺口；HTTP 200／completed 不充当成功 | 沿用：结果率用例；76-final S12 原生结果率分母 0。本次原生旁证：S6 两个 Run 均 completed、请求全部 200，但 VerifyReport 仍「未完成」                                                                                                      |
+| 4 迟到 usage 去重，partial／final 与估算不重复累加，价格修订不改写原依据                         | 沿用：计价顺序修复（M40 同毫秒修订）与迟到 usage 用例；review-final-20261108 核对「75 M40 同毫秒计价顺序」无发现                                                                                                                         |
+| 5 验证缺失／零值、迟到用量、价格修订、换算与分母；不摊订阅月费                                   | 沿用上列用例                                                                                                                                                                                                                             |
+
+- 判定：五项验收都有适用证据，前置 68、71 已关闭，**本地关闭**。
+- 本次关闭是 50–75 授权内的技术交付，不代表 P1 整体通过；47、76 不变。未推送、未合主线、未写 GitHub。

@@ -8,7 +8,7 @@ Blocked by: 11
 Parent: 01
 GitHub: https://github.com/nineofoursyrup/durio-desktop/issues/15
 GitHub last known: open
-Sync: pending（2026-11-09 本地追加 R5 重试间隔裁定评论，待同步）
+Sync: pending（2026-11-09 本地追加 R5 重试间隔裁定评论，待同步；2026-11-10 追加 R5 原生复核 PASS 评论，待同步）
 Updated: 2026-10-31
 
 地图：[durio macOS 初版：产品与架构规格决策地图](../map.md)。导入依据与状态含义见 [来源说明](../IMPORT.md)；同步动作见 [同步清单](../SYNC.md)。
@@ -250,3 +250,4 @@ Token、缓存、推理、多模态、费用来源、累计／迟到修正及缺
 - 2026-11-01：收口修订（[票 40](40-scope-and-acceptance-consolidation.md#answer)）：本票数值从验收预算改回「默认值」段（实现默认，不验收）；验收场景仍按引用进入 `docs/acceptance/stages/`，证据只分自动／手动。远端：追加澄清评论。
 - 2026-11-01：研究报告已复制到主工作树 `docs/research/`（[票 40](40-scope-and-acceptance-consolidation.md#answer) Q19），上文指向 `~/.codex/worktrees` 的工作树路径仅为历史来源；链接已改指主工作树。
 - 2026-11-09：P1 76 最终重跑 R5（断网）观察到 3 次 Attempt 集中在约 5.4 s 内（退避实测约 0.9 s、4.5 s，落在本票「默认值」1 s、4 s ±25% 之内）。用户在对话中裁定**维持本票默认值现状**（AskUserQuestion 选项「维持现状（推荐）」，由协调者转述）：`RetryPolicy::DEFAULT` 不改；短暂断网的提示由 R5 修复中 Run 卡片的断网说明承担（`RunSummary.last_attempt_unreachable`，合入 INT `60014fae`）。本条只追加裁定，Answer 与默认值原文不变。[R5 断网修复](../deliveries/r5-offline-2026-11-09/README.md)
+- 2026-11-10：R5 原生复核（候选 60014fae 签名 A，CDHash `bace8705…`；[原生复核](../deliveries/native-60014fae-2026-11-10/README.md)「R5 判定」）：用户亲手断网后 1 个 ModelRequest、3 个 Attempt 均 upstreamUnreachable，间隔 1.220 s、4.707 s，落在本票默认值 1 s、4 s ±25% 区间内；Run failed／model；卡片逐字显示「无法连接模型服务：网络不可用，或服务地址无法访问。请检查网络后重新发送；连接错误原文见 Trace 中各次 Attempt 的记录」，不含 JSON；Trace 各 Attempt 显示原文 dns error；网络恢复后计数不变、没有续发。**R5 PASS**。核心库 `run.status_detail` 仍存 relay JSON（界面不显示）。Answer 与默认值原文不变。

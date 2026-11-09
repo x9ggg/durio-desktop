@@ -3,7 +3,8 @@
 ID: 68
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-10 S6 在候选 60014fae 签名 A 上原生通过后本地关闭）
 Assignee: Codex（fresh repair67_review_verification，gpt-6.1-sol max）
 Blocked by: 63, 67
 Implementation commits: cfac6631（实现）、2f4ebc90（变异整改的边界断言）、925aff739e0be7c5c66a0dacab295350d106b8ed（需求确认显示修复）；记录与证据另以 docs 提交
@@ -11,8 +12,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 S6 修复合入与复判）
-Updated: 2026-11-09（67 已再次关闭，前置 63 仍 open，保持 open）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；追加 76 最终重跑核对；未同步远端；追加 2026-11-09 S6 修复合入与复判；追加 2026-11-10 Closeout record：S6 原生通过后本地关闭）
+Updated: 2026-11-10（S6 在签名 A bace8705 上原生通过，验收逐项有证据，本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -150,3 +151,20 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 - 当前字节：合并后 INT `60014fae`（tree `ebe0ebf2`）上经 heavy.lock、本树独立 `./target`、`CARGO_INCREMENTAL=0` 跑完整 `pnpm check`，exit 0：Rust 1128／0／26 ignored（Desktop 996／22），desktop 425、gateway 48、scripts 142。
 - 复判：前置 63、67 现已都关闭。自身验收证据中，S6 那条（76-final S6 因命令不一致失败）是本次产品改动的对象：修复后 Pi 是否原样运行计划命令取决于模型，交付说明也把原生复验列为必需。新 A 已签名、未启动。**保持 open**。
 - 继续条件：在新 A（`final-60014fae/signed/a/durio.app`，CDHash `bace8705…`）上重跑 S4–S6，VerifyReport 的 test／build 从「尚未检查」变为有证据，即可关闭；Pi 仍不遵守时，确定性方案需用户决定。[合并与签名记录](../deliveries/final-60014fae-2026-11-09/README.md)。未推送、未写 GitHub。
+
+## Closeout record（2026-11-10，S6 在候选 60014fae 签名 A 上原生通过后本地关闭）
+
+继续条件是「在新 A（CDHash `bace8705…`）上重跑 S4–S6，VerifyReport 的 test／build 从『尚未检查』变为有证据」。该条件已满足：[原生复核](../deliveries/native-60014fae-2026-11-10/README.md)（`codex/p1-native-60014fae` `70fbbd07`，仅 `.scratch/`，已快进进入 INT；非 `.scratch/` 字节与 `60014fae` 一致）。S4 Run 1 VerifyReport 为计划 v1（受理时 Workspace 无 package.json）；同一 Task 第 2 轮 Run `01a1c115…` 中 Pi 逐字运行 `npm run test`、`npm run build`（无 cd、管道、`; echo`），VerifyReport（计划 v2）test「通过：vitest 16／0／0」、build「通过：只有退出码作依据」，`verification_check` 两行 passed；总结论仍为「有必需条件未验证，未完成」，唯一未过项是 requirement（按设计）。当前字节的完整 `pnpm check` 沿用 60014fae 回执：Rust 1128／0／26 ignored，desktop 425、gateway 48、scripts 142。
+
+| 验收项                                                                                                               | 证据                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 按当前必需条件重新核对；需求未覆盖或必需检查未验证／失败／skip 时不显示完整通过；Run 结束、VerifyReport 与接受分开 | **本次原生满足**：计划 v2 test／build 通过而 requirement 未验证时，总结论为「有必需条件未验证，未完成」，Run 1、Run 2 均 completed 与 VerifyReport 分开显示（`shots/s6-02…03`、`run/s6-verify.txt`）。沿用：[67／68 评审修复](../deliveries/67-68-review-evidence-2026-11-07/RESULT.md)判断用例、UI 需求修复、76-final S6（exit 0 不显示为完整通过） |
+| 2 相关输入变化使证据失效；仍适用的结果复用；恢复后重判                                                               | **本次原生补充**：mono-dash 步骤调整测试命令后，计划 v3 下 test「证据已失效：检查方法已变」（`mono/m5-verifyreport-v3-stale.png`）。沿用：失效／复用／恢复后失效的单元与端到端用例，76-final S11 恢复后不沿用旧结果，原生 68-n01／n02 外部改写失效                                                                                                   |
+| 3 自动修复限于有效策略；限额不因重试／新请求重置                                                                     | 沿用：`repair_reruns_stop_on_unchanged_inputs_and_without_progress_and_a_new_turn_does_not_reset_them` 等端到端与前端用例，原生延长预算观察（6／60／40）                                                                                                                                                                                             |
+| 4 限额／无进展／未知副作用／扩权／改目标时停止并说明下一步                                                           | 沿用：同一端到端与 `two_rechecks_without_fewer_failures_…`、`a_check_is_not_rerun_on_unchanged_inputs_…`；扩权走票 57 审批，改目标只能由用户（票 67）                                                                                                                                                                                                |
+| 5 用户可带缺口结束，报告保留缺口，不豁免阶段门槛                                                                     | 沿用：`ending_with_gaps_is_refused_until_it_holds_…`、存储 schema 用例、前端用例与原生带缺口结束观察                                                                                                                                                                                                                                                 |
+| 6 验证复用、输入变化、恢复后失效、假通过、修复停点；不新增配额                                                       | 沿用上列用例；本次 S6 原生通过是 76-final S6 失败（命令不一致）的修复复验                                                                                                                                                                                                                                                                            |
+
+- 判定：六项验收都有适用证据，前置 63、67 已关闭，**本地关闭**。关闭后解除 75 的前置。
+- 观察（不影响判定，交用户决定是否修）：计划 v3 时同页「测试」行仍显示绿色「通过 · … 计划 v2」，与总结论「证据已失效」并列，容易误读（原生复核「异常与观察」1，已记入 76）。
+- 本次关闭是 50–75 授权内的技术交付，不代表 P1 整体通过；47、76 不变。未推送、未合主线、未写 GitHub。
