@@ -631,9 +631,48 @@ pub(super) fn is_document(path: &str) -> bool {
         .is_some_and(|e| DOCUMENTS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
-/// 命令身份使用原文。引号、转义或换行中的空白会改变 shell 的实际参数或行为。
+/// 命令与未排除条目的命令身份（[`command_identity`]）相同时，那个条目。
 pub fn matching<'a>(items: &'a [PlanItem], command: &str) -> Option<&'a PlanItem> {
+    let identity = command_identity(command);
     items.iter().find(|item| {
-        item.necessity != Necessity::Excluded && item.command.as_deref() == Some(command)
+        item.necessity != Necessity::Excluded
+            && item.command.as_deref().map(command_identity).as_ref() == Some(&identity)
     })
+}
+
+/// 比较命令用的身份（票 67「只归一空白」、票 68「归一空白比较」）：去掉首尾空白，引号外、未转义的空格／制表符
+/// 连续段合并为一个空格，含换行的连续段合并为一个换行（换行在 shell 中分隔命令）。引号内与反斜杠转义的字符
+/// 照原样保留：它们会改变 shell 的实际参数。
+pub(super) fn command_identity(command: &str) -> String {
+    let mut identity = String::with_capacity(command.len());
+    let (mut quote, mut escaped) = (None, false);
+    let mut gap = None;
+    for c in command.chars() {
+        if !escaped && quote.is_none() && matches!(c, ' ' | '\t' | '\n') {
+            gap = Some(if c == '\n' || gap == Some('\n') {
+                '\n'
+            } else {
+                ' '
+            });
+            continue;
+        }
+        if let Some(separator) = gap.take().filter(|_| !identity.is_empty()) {
+            identity.push(separator);
+        }
+        identity.push(c);
+        (quote, escaped) = after(quote, escaped, c);
+    }
+    identity
+}
+
+/// 读过 `c` 之后的引号与转义状态：单引号内没有转义，双引号内与引号外反斜杠转义下一个字符。
+fn after(quote: Option<char>, escaped: bool, c: char) -> (Option<char>, bool) {
+    match (quote, c) {
+        _ if escaped => (quote, false),
+        (Some('\''), '\'') | (Some('"'), '"') => (None, false),
+        (Some('\''), _) => (quote, false),
+        (_, '\\') => (quote, true),
+        (None, '"' | '\'') => (Some(c), false),
+        _ => (quote, false),
+    }
 }

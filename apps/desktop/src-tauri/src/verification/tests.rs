@@ -502,7 +502,11 @@ fn a_command_matches_the_plan_item_with_the_same_command_only() {
     let items = todo_sample().plan(&[("Turn 1 输入", "go")]);
     let key = |command: &str| matching(&items, command).map(|i| i.key.clone());
     assert_eq!(key("pnpm run test").as_deref(), Some("script:test"));
-    assert_eq!(key("  pnpm   run\ttest \n"), None);
+    assert_eq!(
+        key("  pnpm   run\ttest \n").as_deref(),
+        Some("script:test"),
+        "67/68 compare commands after normalizing whitespace"
+    );
     assert_eq!(key("pnpm run test && rm -rf src"), None);
     assert_eq!(
         key("pnpm test"),
@@ -527,6 +531,56 @@ fn a_command_matches_the_plan_item_with_the_same_command_only() {
         None,
         "excluded items are not run"
     );
+}
+
+/// 67「命令与……相同（只归一空白）」、68「计划命令（归一空白比较）」：首尾空白去掉，引号外的空格／制表符连续段
+/// 合并为一个空格。引号内或反斜杠转义的空白、命令中间的换行（shell 的命令分隔）照原样比较；包装仍不匹配。
+#[test]
+fn a_command_matches_its_plan_item_up_to_unquoted_whitespace_only() {
+    let items = todo_sample().plan(&[("Turn 1 输入", "go")]);
+    let key = |command: &str| matching(&items, command).map(|i| i.key.clone());
+    for same in ["pnpm  run\ttest ", "\n pnpm run test\n"] {
+        assert_eq!(key(same).as_deref(), Some("script:test"), "{same:?}");
+    }
+    for different in [
+        "pnpm run\ntest",
+        "pnpm run tes t",
+        "pnpmrun test",
+        "cd . && pnpm run test",
+        "pnpm run test | tail",
+        "pnpm run test; echo ok",
+        "pnpm run test 2>&1",
+    ] {
+        assert_eq!(key(different), None, "{different:?}");
+    }
+
+    let planned = r#"npm test -- --run "a b" 'c  d' e\ f"#;
+    let quoted = adjust(
+        &items,
+        2,
+        &AdjustPlan {
+            task_id: "t".into(),
+            based_on: 1,
+            item_key: "script:test".into(),
+            necessity: Necessity::Required,
+            command: Some(planned.into()),
+            reason: "quoted arguments".into(),
+        },
+    )
+    .unwrap();
+    let key = |command: &str| matching(&quoted, command).map(|i| i.key.clone());
+    assert_eq!(
+        key(" npm  test --  --run \"a b\"\t 'c  d'   e\\ f \n").as_deref(),
+        Some("script:test")
+    );
+    for changed in [
+        r#"npm test -- --run "a  b" 'c  d' e\ f"#,
+        r#"npm test -- --run "a b" 'c d' e\ f"#,
+        r#"npm test -- --run "a b" 'c  d' e\  f"#,
+        r#"npm test -- --run "a b" 'c  d' e f"#,
+    ] {
+        assert_eq!(key(changed), None, "{changed:?}");
+    }
 }
 
 // —— 分类 ——
