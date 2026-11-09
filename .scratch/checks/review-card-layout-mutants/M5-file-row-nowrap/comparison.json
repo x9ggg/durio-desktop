@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/review-card-layout-mutants/baseline/receipt.json",
+  "mutant": ".scratch/checks/review-card-layout-mutants/M5-file-row-nowrap/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/ReviewPanel.tsx"
+  ],
+  "failureContains": [
+    "took"
+  ]
+}

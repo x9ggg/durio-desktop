@@ -1,0 +1,11 @@
+--- /private/tmp/claude-501/-Users-nineofour-Durio-desktop/1cabc645-66c7-49f5-a862-52882a63680b/scratchpad/fixed2.tsx	2026-11-10 01:29:03
++++ apps/desktop/src/ReviewPanel.tsx	2026-11-10 01:30:47
+@@ -212,7 +212,7 @@
+           </span>
+         ))}
+         <span className={REVIEW_COLOR[row.review.tone]}>{row.review.label}</span>
+-        <span className="ml-auto flex flex-wrap gap-2">
++        <span className="ml-auto flex min-w-0 flex-wrap gap-2">
+           <button type="button" onClick={props.open} className={BUTTON}>
+             查看 Diff
+           </button>

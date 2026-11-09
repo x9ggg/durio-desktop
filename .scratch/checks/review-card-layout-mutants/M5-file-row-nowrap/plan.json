@@ -1,0 +1,37 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/checks/review-card-layout-harness/layout.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/vite.config.ts",
+    ".scratch/checks/review-card-layout-harness"
+  ],
+  "expectedTests": [
+    "config.txt status text is at most two lines in the real card width",
+    "hello.txt status text is at most two lines in the real card width",
+    "mixed.txt status text is at most two lines in the real card width",
+    "gone.txt status text is at most two lines in the real card width",
+    "ok.txt status text is at most two lines in the real card width",
+    "the two-label superseded status keeps a phrase-wide column, not one character per line",
+    "every file card stays within seven text lines of height",
+    "the longest batch header status wraps as a phrase column of at most three lines",
+    "the three file actions stay together on one line at the card right edge",
+    "at 560px no file status breaks into a column",
+    "at 560px the batch header status keeps a phrase column",
+    "at 560px every action button label stays on one line",
+    "at 460px no file status breaks into a column",
+    "at 460px the batch header status keeps a phrase column",
+    "at 460px every action button label stays on one line",
+    "at 400px no file status breaks into a column",
+    "at 400px the batch header status keeps a phrase column",
+    "at 400px every action button label stays on one line"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；Playwright WebKit：PLAYWRIGHT_CORE=/Users/nineofour/.npm/_npx/31e32ef8478fbf80/node_modules/playwright-core/index.mjs（1.64.0-alpha，仓库外；默认找 webkit-2368，本机没有），WEBKIT_EXECUTABLE=/Users/nineofour/Library/Caches/ms-playwright/webkit-2359/pw_run.sh，LAYOUT_OUT=会话 scratchpad 下的新目录（产物不在 inputs 内）；vite build 使用应用 vite.config.ts 和 styles.css；视口 1100（卡宽 638）及 560／460／400，App 同款 max-w-3xl 容器；合成批次复刻 62 原生 05／06；无 Rust、无原生"
+}
