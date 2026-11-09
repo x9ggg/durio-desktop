@@ -1,0 +1,56 @@
+411	AXHeading	改动审阅	y=2053 x=367 w=354 h=24
+412	AXStaticText	改动审阅	y=2056 x=367 w=60 h=18
+413	AXStaticText	改动已在磁盘上。接受是对所展示版本的审阅决定：不写入任何文件，也不代表 Run 结束或验证通过。磁盘对象或版本变化后，需重新审阅。	y=2081 x=367 w=351 h=47
+414	AXStaticText	已接受所展示的版本。这只是审阅决定：没有写入任何文件，不代表 Run 已结束或验证已通过。	y=2137 x=367 w=348 h=38
+415	AXStaticText	Change Batch #1	y=2201 x=395 w=98 h=15
+416	AXStaticText	3 项改动 · 3 项待审阅	y=2201 x=500 w=119 h=15
+417	AXButton	整批接受	y=2224 x=521 w=67 h=27
+418	AXButton	整批拒绝（恢复）	y=2224 x=595 w=115 h=27
+419	AXList		y=2250 x=379 w=330 h=73
+420	AXStaticText	Run	y=2250 x=379 w=22 h=16
+421	AXStaticText	01a1c17b-51c5-724a-a3f4-38ab8975c0e0	y=2250 x=443 w=260 h=16
+422	AXStaticText	基线	y=2270 x=379 w=24 h=16
+423	AXStaticText	01a1c17b-5fab-732c-8087-fe0e7a774b2f	y=2270 x=443 w=260 h=16
+424	AXStaticText	批次结果	y=2290 x=379 w=48 h=16
+425	AXStaticText	01a1c17b-6756-71a3-a5db-b218dd81890f · 捕获于 2026-11-09T18:04:12.502Z	y=2290 x=443 w=260 h=32
+426	AXStaticText	bye.txt	y=2336 x=387 w=51 h=16
+427	AXStaticText	新建	y=2337 x=445 w=25 h=15
+428	AXStaticText	待审阅	y=2337 x=477 w=37 h=15
+429	AXButton	查看 Diff	y=2360 x=416 w=67 h=27
+430	AXButton	接受此文件	y=2360 x=490 w=78 h=27
+431	AXButton	拒绝此文件（恢复）	y=2360 x=575 w=127 h=27
+432	AXList		y=2386 x=387 w=314 h=57
+433	AXStaticText	基线	y=2386 x=387 w=24 h=16
+434	AXStaticText	不存在	y=2386 x=451 w=36 h=16
+435	AXStaticText	批次结果	y=2406 x=387 w=48 h=16
+436	AXStaticText	文件 · abc6fd595fc0 · 4 字节	y=2406 x=451 w=192 h=16
+437	AXStaticText	磁盘现在	y=2426 x=387 w=48 h=16
+438	AXStaticText	文件 · abc6fd595fc0 · 4 字节	y=2426 x=451 w=192 h=16
+439	AXStaticText	config.txt	y=2462 x=387 w=72 h=16
+440	AXStaticText	修改	y=2463 x=467 w=24 h=15
+441	AXStaticText	归属不确定	y=2463 x=502 w=61 h=15
+442	AXStaticText	不在 Agent 写入范围	y=2463 x=578 w=112 h=15
+443	AXStaticText	待审阅 · 请重新确认当前磁盘版本	y=2487 x=387 w=180 h=15
+444	AXButton	查看 Diff	y=2510 x=416 w=67 h=27
+445	AXButton	接受此文件	y=2510 x=490 w=78 h=27
+446	AXButton	拒绝此文件（恢复）	y=2510 x=575 w=127 h=27
+447	AXList		y=2536 x=387 w=314 h=57
+448	AXStaticText	基线	y=2536 x=387 w=24 h=16
+449	AXStaticText	文件 · 1d8f81ce0f19 · 18 字节	y=2536 x=451 w=200 h=16
+450	AXStaticText	批次结果	y=2556 x=387 w=48 h=16
+451	AXStaticText	文件 · 742177c07d9d · 54 字节	y=2556 x=451 w=200 h=16
+452	AXStaticText	磁盘现在	y=2576 x=387 w=48 h=16
+453	AXStaticText	文件 · e5cd98fb7183 · 92 字节	y=2576 x=451 w=200 h=16
+454	AXStaticText	hello.txt	y=2612 x=387 w=65 h=16
+455	AXStaticText	新建	y=2613 x=459 w=25 h=15
+456	AXStaticText	待审阅	y=2613 x=491 w=37 h=15
+457	AXButton	查看 Diff	y=2636 x=416 w=67 h=27
+458	AXButton	接受此文件	y=2636 x=490 w=78 h=27
+459	AXButton	拒绝此文件（恢复）	y=2636 x=575 w=127 h=27
+460	AXList		y=2662 x=387 w=314 h=57
+461	AXStaticText	基线	y=2662 x=387 w=24 h=16
+462	AXStaticText	不存在	y=2662 x=451 w=36 h=16
+463	AXStaticText	批次结果	y=2682 x=387 w=48 h=16
+464	AXStaticText	文件 · 5891b5b522d5 · 6 字节	y=2682 x=451 w=192 h=16
+465	AXStaticText	磁盘现在	y=2702 x=387 w=48 h=16
+466	AXStaticText	文件 · 5891b5b522d5 · 6 字节	y=2702 x=451 w=192 h=16

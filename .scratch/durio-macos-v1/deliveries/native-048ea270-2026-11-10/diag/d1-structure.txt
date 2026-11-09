@@ -1,0 +1,6 @@
+file /Users/nineofour/Durio-artifacts/2026-11-10/diag-out/goto/durio-diagnostics.jsonl
+bytes 8063 sha256 de19b1d86c4680e33a5593b9d204d5dd27218111c22fbe33c93a824e47e21acd
+lines 16
+line 1: {"application": {"identifier": "app.durio.desktop.dev", "version": "0.1.0"}, "exportedAt": 1794247886586, "formatVersion": 1, "gatewayProtocolVersion": 11, "logsAvailable": true, "startup": {"report": {"dataArea": "str", "gateway": "dict", "isolation": "dict", "previousExit": "dict", "store": "dict", "toolchain": "dict"}, "state": "finished"}, "supportMatrix": {"platform": "未验证", "tierA": "待具体构建验收"}, "system": {"architecture": "aarch64", "macOS": "27.3"}, "type": "metadata"}
+line 16: {"invalidLogRecords": 0, "logsTruncated": false, "type": "summary"}
+kinds {'metadata/': 1, 'log/supervisor': 8, 'log/gateway': 3, 'log/host': 3, 'summary/': 1}

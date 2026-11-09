@@ -1,0 +1,8 @@
+2026-11-09T17:57:55Z
+old A pid 41373 quit via cmux cmd-Q -> 确认退出并停止活动; host.log shutdown forced:false; pgrep final-60014fae none
+Identifier=app.durio.desktop.dev
+CDHash=e98400f41caa74d2f232ed9e37361e7e8f431b29
+Authority=Apple Development: tzp960806@outlook.com (5KXW2QU399)
+TeamIdentifier=4WSZ5T33CY
+verify exit=0
+e2a6b7c27308defafe254302d469a88935599ba29cf4e97617bd5a6d7275468a  /Users/nineofour/Durio-artifacts/2026-11-10/final-048ea270/signed/a/durio.app/Contents/MacOS/durio-desktop

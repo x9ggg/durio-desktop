@@ -1,0 +1,26 @@
+pattern scan of /Users/nineofour/Durio-artifacts/2026-11-10/diag-out/goto/durio-diagnostics.jsonl (values masked; only counts and masked context)
+openai_style_sk: 0
+authorization_header: 0
+bearer_token: 0
+x_api_key: 0
+api_key_word: 0
+secret_word: 0
+password_word: 0
+token_word: 0
+long_base64ish_40+: 16
+   ctx…esent"},"execution":{"env":[["SDKROOT","[MATCH len=47 masked]
+   ctx…FSEvents"],"path":["/opt/homebrew/bin","[MATCH len=43 masked]
+   ctx…d":"/opt/homebrew/bin/node","identity":"[MATCH len=41 masked]
+   ctx…8.2/bin/node","resources":[{"identity":"[MATCH len=40 masked]
+   ctx…nd":"/opt/homebrew/bin/npm","identity":"[MATCH len=41 masked]
+   ctx…3072229652670","kind":"npm","realPath":"[MATCH len=46 masked]
+long_hex_32+: 8
+   ctx…d":"/opt/homebrew/bin/node","identity":"[MATCH len=32 masked]
+   ctx…8.2/bin/node","resources":[{"identity":"[MATCH len=32 masked]
+   ctx…nd":"/opt/homebrew/bin/npm","identity":"[MATCH len=32 masked]
+   ctx…n/npm-cli.js","resources":[{"identity":"[MATCH len=32 masked]
+   ctx…d":"/opt/homebrew/bin/node","identity":"[MATCH len=32 masked]
+   ctx…8.2/bin/node","resources":[{"identity":"[MATCH len=32 masked]
+classification of long_base64ish matches: {'path@?': 4, 'path@identity': 8, 'path@realPath': 2, 'other@?': 2}
+long_hex keys: {'identity': 8}
+the 2 'other' matches (len 47) are run ids of the form self-check-<uuid> in supervisor log lines (first 8 chars 'self-che'); all 16 long matches are paths, toolchain identities (volume-uuid/inode) or self-check ids — no credential-like token. Keychain value never read.

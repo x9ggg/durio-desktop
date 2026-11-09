@@ -1,0 +1,8 @@
+# DB copy readback (core.db/-wal/-shm copied ~2026-11-09T18:01:25Z after Run 01a1c178 ended; queried 18:02:48Z)
+run|01a1c178-92e0-74a7-9829-aa68c8ad7810|01a1c110-1b31-717e-9998-a70c3e242630|completed|1794247267040|1794247270063
+plan|1|discovered|||1794240420659
+plan|2|discovered|||1794240766134
+plan|3|adjusted|script:test|mono-dash 复核|1794241118407
+plan|4|discovered|||1794247267042
+mr/attempt/toolcall for run 01a1c178|1|1|0
+totals mr/attempt/toolcall|21|23|34

@@ -1,0 +1,5 @@
+2026-11-09T17:58:40Z
+new A: open <bundle>; host pid 11208, gateway 11248; startup diagnostics: 核心库 v40 无需迁移, 单实例 ✓, 数据目录 ✓ (kept v40 data area from 60014fae run), 隔离自检 ✓, Gateway 1 attempt v11 Node v26.13.0, 工具链核对 ✓
+模型服务: 设置修订 1 OpenDesign deepseek-v4.1-flash; 凭证 可用 「登录钥匙串中有命名凭证「opendesign-p1」；值不显示。」 (AX text)
+SecurityAgent watch log:
+watch start 2026-11-09T17:57:05Z (pgrep -x SecurityAgent every 0.5s; only hits are logged)
