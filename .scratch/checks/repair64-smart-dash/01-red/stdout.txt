@@ -1,0 +1,37 @@
+TAP version 13
+# Subtest: every text field of the terminal panel opts out of macOS text substitution, so `--` is sent as typed
+not ok 1 - every text field of the terminal panel opts out of macOS text substitution, so `--` is sent as typed
+  ---
+  duration_ms: 1.114125
+  type: 'test'
+  location: '/Users/nineofour/.codex/worktrees/durio-p1-repair64-smart-dash/Durio-desktop/apps/desktop/src/terminalPanel.test.ts:10:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    <input
+            aria-label="终端命令"
+            value={command}
+            onChange={(e) => setCommand(e.target.value)}
+            placeholder="在 Workspace 根目录运行的命令，例如 pnpm install"
+            className="min-w-64 flex-1 rounded-md border border-line bg-subtle px-2 py-1 font-mono"
+          /> 未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/.codex/worktrees/durio-p1-repair64-smart-dash/Durio-desktop/apps/desktop/src/terminalPanel.test.ts:17:12)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81.0465

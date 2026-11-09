@@ -1,0 +1,9 @@
+KILLED  delete line 125: autoCapitalize="off"  | /> 未关闭 autocapitalize
+KILLED  delete line 126: autoCorrect="off"  | /> 未关闭 autocorrect
+KILLED  delete line 127: spellCheck={false}  | /> 未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  delete line 135: autoCapitalize="off"  | /> 未关闭 autocapitalize
+KILLED  delete line 136: autoCorrect="off"  | /> 未关闭 autocorrect
+KILLED  delete line 137: spellCheck={false}  | /> 未关闭 spellcheck，WebKit 会把 -- 替换成破折号
+KILLED  delete line 350: autoCapitalize="off"  | /> 未关闭 autocapitalize
+KILLED  delete line 351: autoCorrect="off"  | /> 未关闭 autocorrect
+KILLED  delete line 352: spellCheck={false}  | /> 未关闭 spellcheck，WebKit 会把 -- 替换成破折号

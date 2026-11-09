@@ -1,0 +1,20 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+BrowserButton                  TerminalPanel                          2   N/A       N/A
+JobLine                        TerminalPanel                          2   N/A       N/A
+KeepButton                     TerminalPanel                          2   N/A       N/A
+OpenScreen                     TerminalPanel                          2   N/A       N/A
+PipesInput                     TerminalPanel                          2   N/A       N/A
+ServiceLine                    TerminalPanel                          2   N/A       N/A
+StartForm                      TerminalPanel                          2   N/A       N/A
+TerminalPanel                  TerminalPanel                          2   N/A       N/A
+TerminalScreen                 TerminalPanel                          2   N/A       N/A
+useScreen                      TerminalPanel                          2   N/A       N/A
+LineInput                      TerminalPanel                          1   N/A       N/A
+TerminalRow                    TerminalPanel                          1   N/A       N/A
+sizeText                       TerminalPanel                          1   N/A       N/A
+Wrote /Users/nineofour/.codex/worktrees/durio-p1-repair64-smart-dash/Durio-desktop/.metrics/crap.edn

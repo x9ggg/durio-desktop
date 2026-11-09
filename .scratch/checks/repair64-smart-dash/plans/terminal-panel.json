@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/terminalPanel.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/TerminalPanel.tsx",
+    "apps/desktop/src/terminalPanel.test.ts"
+  ],
+  "expectedTests": [
+    "every text field of the terminal panel opts out of macOS text substitution, so `--` is sent as typed"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64; pinned Node sidecar cloned from repair74-codex-layout worktree (fetch-sidecars --verify-only passed); source-level check, no WebView"
+}
