@@ -1,0 +1,5 @@
+verify --deep --strict: 0
+Executable=/Users/nineofour/Durio-artifacts/2026-11-09/k2ad/a/durio.app/Contents/MacOS/durio-desktop
+designated => identifier "app.durio.desktop.dev" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: tzp960806@outlook.com (5KXW2QU399)" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */
+Executable=/Users/nineofour/Durio-artifacts/2026-11-09/k2ad/a/durio.app/Contents/MacOS/durio-desktop
+[Dict]
