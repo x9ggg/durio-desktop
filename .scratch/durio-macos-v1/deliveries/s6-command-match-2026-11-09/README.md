@@ -11,6 +11,7 @@
 - 保持精确命令匹配。67 实现要点：「命令与 Task 当前计划中未排除条目的命令相同（只归一空白）时……记为该 ToolCall 的证据」；68：「计划命令（归一空白比较）」。所以掩盖退出码的管道仍然不能成为通过证据。
 - 只改 Agent 侧契约（摘要）。67：「摘要随项目事实交给模型，不增加审批」。摘要现在要求把所示命令作为整条 bash 命令，说明只有这样退出码才属于检查，并点名不要加 `cd`、`|`（接 tail／head）、`2>&1`、`;`、`&&`；同时说明 bash 已在 Workspace 根运行、durio 保存完整输出和退出码。
 - 未采用：归一 `cd <dir> &&` 前缀（超出「只归一空白」，而且 S6 的命令还有管道，单独归一也修不好）；宿主自行运行计划命令（67 记录「宿主侧独立执行入口需另定」）；拒绝运行近似命令（68「Agent 仍可……运行计划外命令」）；在工具结果里附加提示（`ToolExecResult::Exited` 没有提示字段，需要协议变更）。
+- 更正（2026-11-09 追加，上面原句保留）：代码做的是逐字比较，不归一空白。`plan.rs` 的 `matching` 只在条目未排除且 `item.command.as_deref() == Some(command)` 时命中；第 634 行注释写「命令身份使用原文。引号、转义或换行中的空白会改变 shell 的实际参数或行为」，已有测试也断言 `"  pnpm   run\ttest \n"` 不匹配。上面引用的 67／68「只归一空白」比代码宽松。本修复没有改变匹配，摘要里的「identical」与代码一致。
 
 ## 证据
 
@@ -28,3 +29,12 @@ GREEN 之后只跑过 `cargo fmt`（只改测试排版）；完整 hook 在格�
 ## 原生复验需要核对
 
 在重建签名的 A 上重跑 S4–S6：Pi 是否按原样运行计划命令（`npm run test`、`npm run build`，没有 `cd`／管道），VerifyReport 的 test／build 是否从「尚未检查」变为有证据。本修复只改提示，Pi 是否遵守取决于模型；若仍不遵守，确定性的方案（工具结果提示需要协议字段，或宿主自行运行计划命令）需要用户决定。
+
+## 更正与补充（2026-11-09，评审 review-55d8fb51 之后；上文原句保留）
+
+- RED 实际用的是共享 target `/Users/nineofour/.codex/worktrees/durio-p1-mutator-sweep/Durio-desktop/target/mutator-target`，不是 `plan.json` 写的本树 `./target`。更正说明在 `.scratch/checks/s6-command-match-red/CORRECTION.md`，原记录未改。
+- red-2：`.scratch/checks/s6-command-match-red-2/run`，结果 TEST_FAILED，失败原因与原 RED 相同（`` `cd` is not ruled out ``，两条 S6 形状命令的不匹配断言通过）。运行环境：
+  - 临时检出：detached `28b17475`（= `a86d449c^`），只从 `a86d449c` 取 `verification/tests.rs`，`BRIEF_HEADER` 是修复前的原文。
+  - target：本树私有 `./target`（stderr 中二进制为 `target/debug/deps/durio_desktop-b959a74dbc7cfee6`），`CARGO_INCREMENTAL=0`，在 heavy lock 下运行。
+  - 临时检出用完已移除。
+- 匹配规则的说法已在「方案与规格依据」末尾更正：代码做的是逐字比较。
