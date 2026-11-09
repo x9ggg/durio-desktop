@@ -3,16 +3,17 @@
 ID: 61
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair57_review_dispatch，gpt-6.1-sol max）
+State: closed
+Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 58, 59, 60
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: fae5f3d4（记录与证据另以 docs 提交）；核对后修复 43102f74；缓冲门控记录失败修复候选 01b4ce0d
-Sync: pending（追加另存为目标及首次写前基线复审修复、发布／捕获协调整合，保留既有交付历史）
-Updated: 2026-11-08（另存为目标与首次写前基线修复已本地整合，open 待复审）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（最终候选逐项核对后本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -199,3 +200,22 @@ Implementation commits: `fae5f3d4`（实现、测试与生成的协议）；记�
 2026-11-09：53／62 批次来源与 Agent 写入范围修复（交付 `8cb9509b`）经合并提交 `c66b8f92` 进入 INT。合并后普通 hook 通过：Rust 1106／0／26 ignored，前端／Gateway／夹具 421／48／136。产品字节与执行位已核对。整批恢复把范围外改动作为保留项写入既有 `restore_item` 表的 JSON 结局列，不新增迁移。三条已知限制按协调者裁定不改：Terminal／shell 外部写入无法区分，毫秒窗口取保守判定，旧保存记录按请求路径。本票保持 open，待最终独立复审。[整合记录](../integrations/53-62-provenance-2026-11-09/README.md)
 
 2026-11-09：a9928e98 最终复审缺陷修复整合。产品 `8b15659e` 与交付记录 `8b14d6d6` 从 INT `a9928e98` 快进进入 INT。非 `.scratch/` 字节与执行位与 `8b15659e` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136。与本票相关的是写入步动作改为类型化 `StepOp`，认不出的动作和悬空链接目标都按整根处理；C-1 半写失败保存算作结果未知的用户写入。本票保持 open。[整合记录](../integrations/review-fix-a9928e98-2026-11-09/README.md) · [交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)
+
+## Closeout record（2026-11-09，最终候选本地关闭）
+
+最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                                 | 适用证据                                                                                                                    |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 1 真实 Pi SDK 编码循环；文件工具经 Operations 进监督器边界             | [61 交付](../deliveries/61-pi-coding-tools/)端到端用例；当前 hook                                                           |
+| 2 共享范围、授权、写入保护、来源与完整结果记录；Gateway 不执行项目程序 | 同上；`8b15659e` 的 StepOp／recorded_target；当前 hook                                                                      |
+| 3 非 Git Workspace 创建修改小项目并处理冲突、工具缺失与非零退出        | 同上；[另存为目标与首次写前基线](../integrations/51-53-61-save-as-target-2026-11-08/README.md)；当前 hook                   |
+| 4 暂停、停止、撤销、过时审批与记录失败作用于每条工具路径               | 同上；[最终派发对象核对](../deliveries/57-61-review-dispatch-2026-11-07/RESULT.md) `b4b4dd72`（身份过时，由当前 hook 覆盖） |
+| 5 模型发送经现有中继并保留 Trace；默认扩展禁用                         | 中继与 Trace 用例；当前 hook                                                                                                |
+| 6 自动检查验证闭环；真实固定样本由 76 汇总                             | 自动闭环已证；真实 P1 固定样本按票文交 76，不是本票缺口                                                                     |
+
+- 票内继续条件「适用的 51／63 最终原生长 IPC 核验」已满足（见 51 本日关闭记录）；本票自身验收项不要求原生。
+- 复审：[review-final-20261108](../deliveries/p1-coordinator/review-final-20261108/README.md) 核对「57／61 最终派发」无发现；[review-a9928e98](../deliveries/p1-coordinator/review-a9928e98-20261109/)–[review-72438546](../deliveries/p1-coordinator/review-72438546-20261109/) 报告 61 无回归。
+- 前置：58、60 已关闭；59 已于本日先行关闭。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。

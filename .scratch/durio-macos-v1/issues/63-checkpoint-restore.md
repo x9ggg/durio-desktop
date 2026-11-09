@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加编辑器交接与 Restore 实际写入复审修复与整合，保留既有交付历史）
-Updated: 2026-11-07（编辑器交接修复已本地整合，待独立复审及本轮原生交接核验）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
+Updated: 2026-11-09（OutsideAgentReach 说明与原生结果追加；前置 62 open，保持 open）
 Implementation commits: fa5887a9（宿主＋界面）、9b826429（原实施补测）、48e10572（独立版本／恢复记录补测与测试接缝）；记录见各轮交付；2026-11-07 恢复边界修复产品 `bf9a9d4f`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -146,3 +146,26 @@ Restore 每次选择后重新预检，并在实际批量写入结束前持有整
 本地产品 `8301138226cbfc1a89b77c69ccbabf085e866073`。两个宿主 RED 已复现，最终宿主定向 20/20，正常完整 hook 通过。真实浏览器验证限 Monaco，原生 App 和真人 IME 未复测。修复已整合，保持 open，待独立复审。[整合与原始证据](../integrations/51-editor-handoff-2026-11-07/README.md)
 
 真实 Tauri/WebView 长 IPC 待最终适用 74 候选原生核验。旧 q2 对应此前的交接。核验方案见[最小原生复核](../deliveries/51-63-editor-handoff-2026-11-07/NATIVE-PLAN.md)。
+
+## 本轮 OutsideAgentReach 改动说明与最终候选核对（2026-11-09，保持 open）
+
+本轮 restore 相关改动（只追加说明，未改验收）：
+
+- 53／62 交付 `8cb9509b`（产品 `7ae6f01b`，收尾 `af344cad`）经合并提交 `c66b8f92` 进入 INT。审阅来源新增 `ChangeSource::OutsideAgentReach`（不在 Agent 写入范围）；整批恢复遇到源与目标来源不一致时给出 `RestoreConflict::MixedSource`。
+- 整批 Restore 原先跳过 Agent 写入范围外的改动却报「已恢复」，违反「不得无声隐藏已观察到的变化」（COORDINATOR-LOG 第 18 步）。现改为非冲突结局 `RestoreItemOutcome::OutsideAgentReach`，作为保留项逐项列在结果中，不写回磁盘。
+- 保留项作为普通 `restore_item` 行写入，结局放在既有 `outcome` JSON 列的新 tag，不新增表、列或迁移（协调者裁定，第 27 步）；P1 尚未交付，没有旧版本读者。
+- 之后 `8b15659e`、`d530c3b2` 改了写入范围与 `USER_WRITE_WINDOW` 判定，restore 侧行为由 review-a9928e98（回归表 63:25–29 通过）、review-8b14d6d6、review-72438546 覆盖，无 63 回归。[整合记录](../integrations/53-62-provenance-2026-11-09/README.md) · [交付](../deliveries/repair53-62-provenance-2026-11-09/)
+
+最终候选核对：最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                            | 适用证据                                                                                                                                                                                             |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 恢复前核实写入者收束并预检对象、版本、权限与材料                | [恢复边界修复](../integrations/63-review-boundaries-2026-11-07/README.md)、[编辑器交接](../integrations/51-editor-handoff-2026-11-07/README.md)；当前 hook；原生 normal-1 Restore 门控出现时磁盘未变 |
+| 2 后续改动或冲突默认整批暂缓；用户可选合并或只恢复无冲突项        | 用例（含 MixedSource、OutsideAgentReach 保留项）；当前 hook                                                                                                                                          |
+| 3 逐项报告成功、未动、冲突与未知；不盲回滚                        | 同上；原生 normal-1 `restore_item` outcome=restored，提示「已恢复全部 1 项为写入前基线的版本」                                                                                                       |
+| 4 恢复新版本使接受、Verification、Provider 上下文重新判断         | 用例；Verification 部分由 68 承接（既有交接）；原生 normal-1 恢复后卡片回到待审阅                                                                                                                    |
+| 5 非 Git 基线准确恢复、删除／重命名、同名对象、材料缺失与部分失败 | 用例；当前 hook；原生 normal-1 磁盘回到 `line 1\nline 2\nline 3\n`（isSeedBaseline=true）                                                                                                            |
+
+- 原生：[原生观察记录](../deliveries/p1-native-final-run-2026-11-09/OBSERVED.md) normal-1 第 3–5 步（Restore 门控 → 让 durio 先写、缓冲保留 → 基线回读 → 再编辑）全部 PASS，票内原生长 IPC 条件已满足。
+- 判定：验收项各有适用证据，但前置 **62 仍 open**（缺两种来源标签的原生证据），按「所有前置关闭后才关闭」的既有门槛**保持 open**。
+- 继续条件：62 关闭后复核本节证据是否仍适用于当时候选，适用即关闭，不需另做原生。

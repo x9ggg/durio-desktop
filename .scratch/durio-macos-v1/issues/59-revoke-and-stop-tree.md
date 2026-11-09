@@ -3,15 +3,16 @@
 ID: 59
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair64_review_lifecycle，gpt-6.1-sol max）
+State: closed
+Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 57
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（固定候选评审、重开、终端生命周期修复及本地整合，保留既有交付历史）
-Updated: 2026-11-07（终端生命周期修复已整合，待受影响独立复审，保持 open）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（最终候选逐项核对后本地关闭）
 Implementation commits: a3c82d38, 63d9c8a5, 7164ee38；修复 8187b0ac；Gateway 与共享调用者修复 e1c985de；合并 c8280db7（并入 codex/p1-remaining 408f7630，含票 58 交叉修复）；记录见最后一个 docs 提交；剩余覆盖与阴性自检修复 cd2aa44；2026-11-07 终端生命周期修复产品 `aca3edff`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -239,3 +240,21 @@ fresh 独立 merger 将集成输入 `90a9c3a384994b7d04105b87a50bd74dc6dbf015` �
 真实删除规则入口与终端最终取授权及派发共用实例表锁。删除先提交时新实例没有旧权限。派发先发生时停止依赖实例，停止记录写入失败也拒绝新 stdin。
 
 产品 `aca3edff` 随来源 `d0126703` 快进进入本地集成分支。实现已整合，待受影响独立复审。[整合记录与验证原件](../integrations/64-review-lifecycle-2026-11-07/README.md)
+
+## Closeout record（2026-11-09，最终候选本地关闭）
+
+最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                 | 适用证据                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 停止、收窄／撤销与最终派发、模型发送同一边界生效     | Delivery record「验收逐项」`run_manager::tests::stop::*`、`store::approvals::tests::*`；终端派发与删规则同锁、撤销后拒绝输入见[终端生命周期修复](../deliveries/64-interactive-terminal/review-7dfd-20261107/RESULT.md) `aca3edff`（10 RED → 11 GREEN，[整合](../integrations/64-review-lifecycle-2026-11-07/README.md)）；当前 hook |
+| 2 宽限先协作再强制；停止请求与实际退出／信号分存       | 平台、监督器、宿主三层用例；[强杀后观察修复](../deliveries/59-revoke-and-stop-tree/checks/merge-group-eperm-20261106-1/RESULT.md)；当前 hook                                                                                                                                                                                        |
+| 3 核对后代、后台 writer 与孤儿                         | 同上，另有 2026-11-06 剩余归属覆盖、writer／fixture readiness 各轮；当前 hook                                                                                                                                                                                                                                                       |
+| 4 PID 复用或身份不明不误杀，显示停止未决并保持占用     | 同上；当前 hook                                                                                                                                                                                                                                                                                                                     |
+| 5 真实入口验证各交错、握手失败、迟到结果与缺口写入失败 | 同上；`aca3edff` 补齐终端入口的 Stop／Keep 归属与撤销后输入；当前 hook                                                                                                                                                                                                                                                              |
+
+- 复审映射：票头「待受影响独立复审」实际由 [review-fixed-20261107](../deliveries/p1-coordinator/review-fixed-20261107/README.md) 覆盖（范围 `7dfd0a07..ccf3f654`，含 `aca3edff`；`spec-evidence.md:26` 核对终端生命周期，无新发现）。其后 66 的 `1cfe57ac` 对 `services.rs` 的改动由 [review-final-20261108](../deliveries/p1-coordinator/review-final-20261108/README.md) 覆盖，`8b15659e` 的测试诊断改动由 [review-8b14d6d6](../deliveries/p1-coordinator/review-8b14d6d6-20261109/) 覆盖。`aca3edff` 的 GREEN 身份因此过时，由当前 hook 覆盖。
+- 残余风险：gateway-loss 偶发失败根因未定，诊断认定那次失败不构成 59 的证据缺陷，接受理由见 65 本日关闭记录。
+- 前置：57 已于本日先行关闭。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。

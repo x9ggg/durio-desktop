@@ -3,15 +3,16 @@
 ID: 57
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair57_review_dispatch，gpt-6.1-sol max）
+State: closed
+Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 56
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审、重开与最终派发修复整合，保留既有交付历史）
-Updated: 2026-11-07（最终派发对象修复已整合，仍 open 待独立复审）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（最终候选逐项核对后本地关闭）
 Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 0257d8e6、记录 3bbf1082（集成分支快进至此）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -121,3 +122,21 @@ Implementation commits: e762715d, 11dc5e27, fe7e84e2；记录 d21e80f2；合并 
 2026-11-07：[最终对象核对候选](../deliveries/57-61-review-dispatch-2026-11-07/RESULT.md) `b4b4dd72` 已完成。最终派发锁内重验 Workspace 登记根、实际工具链及命令声明／继承的临时批准对象，之后才记录交出并启动进程。五条真实业务 RED → 22 项 GREEN，四项定向变异 KILLED，普通提交 hook 的 `pnpm check` 通过。保存的路径型 Workspace 规则与历史验收保持原口径；本票仍 open，待本地整合和受影响复审。
 
 2026-11-07：`b4b4dd72` 已由 fresh merger [本地整合](../integrations/57-final-dispatch-2026-11-07/README.md)，本票仍 open，待受影响独立复审。
+
+## Closeout record（2026-11-09，最终候选本地关闭）
+
+最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                               | 适用证据                                                                                                                                                                                                                                                       |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 范围内自动；越界展示实际对象；只对有效操作生效                     | Delivery record「验收逐项」用例，当前 hook 通过；原生 [`57-n01`](../deliveries/57-scoped-approvals/native/)（11-04 debug 构建，审批卡片其后不在改动面，按原关闭口径适用）                                                                                      |
+| 2 拒绝、取消、超时、变化、旧 Run、迟到批准不交出；重复批准不重复执行 | 同上；记录失败修复见[整合记录](../integrations/57-56-2026-11-07/README.md)；当前 hook                                                                                                                                                                          |
+| 3 临时授权只在当前 Run；保存规则下次重验                             | 用例＋原生 `57-n02`、`57-n03`；当前 hook                                                                                                                                                                                                                       |
+| 4 文本不扩权；界面区分真实状态                                       | 用例＋原生 `57-n04`；当前 hook                                                                                                                                                                                                                                 |
+| 5 只影响新命令；长进程显示待重启                                     | 自动用例；「待重启」原生见 [64-08](../deliveries/64-interactive-terminal/screenshots/64-08-rule-widened-restart-pending.png)                                                                                                                                   |
+| 6 批准／拒绝／取消／超时、保存规则重验与最终派发前交错               | [最终对象核对](../deliveries/57-61-review-dispatch-2026-11-07/RESULT.md) `b4b4dd72`：5 RED／22 GREEN，[整合](../integrations/57-final-dispatch-2026-11-07/README.md)。之后 `run_manager.rs` 增加 `wait_for_baseline_scan`，该 GREEN 身份过时，由当前 hook 覆盖 |
+
+- 复审：此前「待受影响独立复审」由 [review-final-20261108](../deliveries/p1-coordinator/review-final-20261108/README.md) 覆盖（`spec.md:15` 明确核对「57／61 最终派发」，无发现）；其后 `run_manager.rs` 的改动由 [review-a9928e98](../deliveries/p1-coordinator/review-a9928e98-20261109/)、[review-8b14d6d6](../deliveries/p1-coordinator/review-8b14d6d6-20261109/)、[review-72438546](../deliveries/p1-coordinator/review-72438546-20261109/) 覆盖，均无 57 相关发现。
+- 前置：56 已关闭。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。

@@ -3,16 +3,17 @@
 ID: 53
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair63_review_boundaries，gpt-6.1-sol max）
+State: closed
+Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 48, 49
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
 Implementation commits: 6f4664c6570866462161c32c2febbf7cec323cd8（2026-11-06 两处存活补测与每实例测试接缝）；原实现 b5510963（宿主）, 196e7229（界面）, 6157146b（dryer 重复消除，最终代码）；记录 514bd3de；合并 8bf5359d、合并树检查记录 47d8c59f；原生补证 2dbeac93、fe45a00e（并入 37ff96cd）；2026-11-07 恢复边界修复产品 `bf9a9d4f`
-Sync: pending（追加另存为目标及首次写前基线复审修复、发布／捕获协调整合，保留既有交付历史）
-Updated: 2026-11-08（另存为目标与首次写前基线修复已本地整合，open 待复审）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（最终候选逐项核对后本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -96,6 +97,7 @@ Updated: 2026-11-08（另存为目标与首次写前基线修复已本地整合�
 - 2026-11-06：在 `1d17fb81` 产品候选的 57 个相关通过用例中，`baseline.rs:179` 把单文件超限检查从 `>` 改为 `>=` 后仍全过，而票 09 规定仅超过 50 MB 才不纳入；该变异会把恰好 50,000,000 字节的文件误报为 TooLarge。原始报告在独立 sweep 的 `mutator-sweep-1/summary/resume-6/baseline-progress-1.json` 与对应检查输出。补测应从写前批次入口证明该边界，与事先冻结的原始结果比较；未变异产品没有被报告错误。 原交付与 Closeout 保留。补测通过且整合核对后再关闭。
 
 - 2026-11-06：按完整 46 位点矩阵认领。两个可观察存活是恰好 50,000,000 字节及只改变 ctime 的读时版本一致性；其余原始结果与真正超时／编译无效分开保留。依据 [53 冻结结论](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-6/README.md)和 `53-site-matrix.json`，不重复已证实的全部位点。
+- 2026-11-09：已知限制 C-1（review-72438546 Spec，P3；协调者裁定见 COORDINATOR-LOG 第 51 步）。开批后系统时钟回拨跨过开批时刻，用户在批次期间的一次保存登记的 `requested_at` 早于 `opened_at`，且这次保存半写后结果没有记下（`ended_at` 为 NULL），这条记录会被 `USER_WRITE_WINDOW` 的下界 `coalesce(ended_at, requested_at) >= opened_at`（`store/review.rs:101`）排除，文件被判为 Agent 改动，整批恢复可能覆盖用户写了一半的内容。修复前结果未知的记录不受时钟影响，这是本轮新下界带来的；已记下结果的记录本来就依赖墙钟。需三个罕见条件同时成立，改用单调序号需新增持久化字段，超出 P1，不改代码。交付记录中「本次没有改变时钟依赖」的说法已在[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)与[交付](../deliveries/review-fix-b55db383-2026-11-09/README.md)末尾追加更正。复审原文：[SPEC.md](../deliveries/p1-coordinator/review-72438546-20261109/SPEC.md) §四。
 
 ## Sweep 补测记录（2026-11-06，本地待整合）
 
@@ -150,3 +152,22 @@ Updated: 2026-11-08（另存为目标与首次写前基线修复已本地整合�
 2026-11-09：a9928e98 最终复审缺陷修复整合。产品 `8b15659e` 与交付记录 `8b14d6d6` 从 INT `a9928e98` 快进进入 INT。非 `.scratch/` 字节与执行位与 `8b15659e` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136。本票相关项：写入范围（D1、D2、C-2、C-3）、C-1 半写失败保存、已知限制补充。协调者裁定接受 D2 偏离：真实路径含已知秘密时不登记目标，按整根处理，不把秘密写入核心库。本票保持 open。[整合记录](../integrations/review-fix-a9928e98-2026-11-09/README.md) · [交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)
 
 2026-11-09：b55db383 受影响 Spec 复审修复整合。产品 `d530c3b2` 与交付记录 `72438546` 从 INT `b55db383` 快进进入 INT。非 `.scratch/` 字节与执行位与 `d530c3b2` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1122／0／26 ignored，前端／Gateway／夹具 421／48／136。本票相关项：结果没能记下的文件树操作和保存只影响登记时刻落在窗口内的批次（P2），不再让之后每个批次整根暂缓。协调者裁定接受 `user_saves` 与文件树共用同一个 `USER_WRITE_WINDOW`。本票保持 open。[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md) · [交付](../deliveries/review-fix-b55db383-2026-11-09/README.md)
+
+## Closeout record（2026-11-09，最终候选本地关闭）
+
+最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                                                   | 适用证据                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 首次 Agent 写入前建立批次与检查点；用户已有内容属于基线                                | beab473c 归档（59 项哈希复核）、[批次来源修复](../deliveries/repair53-62-provenance-2026-11-09/)、[a9928e98 修复](../deliveries/review-fix-a9928e98-2026-11-09/README.md)、[b55db383 修复](../deliveries/review-fix-b55db383-2026-11-09/README.md)；当前 hook                                                                                                                                                             |
+| 2 内容与元数据存于受保护核心库／Blob，可回读，不用影子 Git                               | 存储与回读用例；项目脚本不能改写由票 55 在 Seatbelt 下以 OS 级拒绝证明；当前 hook                                                                                                                                                                                                                                                                                                                                         |
+| 3 保护范围、再生物排除及不可恢复后果可见；基线不完整时阻止新批次                         | 用例（含 `runView.test.ts` 的 `an incomplete baseline is shown as blocked …`）；11-03 原生观察过 `.env` 阻止（debug 构建，身份过时）。本轮没有对阻止状态做原生走查，验收项不要求原生                                                                                                                                                                                                                                      |
+| 4 恢复依据准确；不能同时满足安全与完整保护时明确失败                                     | 用例；当前 hook                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 5 验证既有内容保留、串行、持久化失败与不完整基线；用户可查看批次身份、基线版本和保护状态 | 自动：`runView.test.ts` 的 `a change batch shows its identity, baseline version and what is protected` 等；当前 hook。**原生（最终候选）**：normal-1 审阅面板显示 Change Batch #1、Run、基线与批次结果 id（含捕获时间）及逐文件版本（`run-1/ax/n1-03-opened.json`）。关闭期间的批次卡片原生未验证（合成 seed 无法在退出时保留进行中的批次），由退出路径自动用例（`run_manager/tests/recovery/quit/`）作证据，没有原生走查 |
+
+- 11-03 协调者认定的「批次卡片原生 WebView 观察」由本日 normal-1 在最终候选上重新取得；票内继续条件「适用的 51／63 最终原生长 IPC 核验」已满足（见 51 本日关闭记录）。
+- 已知限制 C-1（时钟回拨）已写入本票 Comments；交付记录「本次没有改变时钟依赖」已追加更正；review-72438546 原文已归档。
+- 复审：[review-72438546](../deliveries/p1-coordinator/review-72438546-20261109/) 结论无回归，只余 C-1，已裁定为已知限制。
+- 前置：48、49 已关闭。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。

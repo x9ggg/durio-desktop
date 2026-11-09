@@ -3,15 +3,16 @@
 ID: 64
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair64_review_lifecycle，gpt-6.1-sol max）
+State: closed
+Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 59
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（固定候选评审、重开、终端生命周期修复及本地整合，保留既有交付历史）
-Updated: 2026-11-07（终端生命周期修复已整合，待受影响独立复审，保持 open）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（最终候选逐项核对后本地关闭）
 Implementation commits: c3f13c3e, ffa043b2, 1ae25c57；复审修复 6dfb1342, 8e93594d, 3753b9ce, 7096b130；CRAP 重开修复 f63024cd；自身会话枚举与安全补测 dea92606；受控自身 session 与 errno 分类 d5c0920e；记录见本票 Delivery record 与[交付 README](../deliveries/64-interactive-terminal/README.md)；2026-11-07 终端生命周期修复产品 `aca3edff`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -186,3 +187,20 @@ State 保持 open，待独立 merger 与协调者核对。无迁移、协议或�
 ## 终端生命周期修复整合（2026-11-07，保持 open）
 
 产品 `aca3edff` 随来源 `d0126703` 快进进入本地集成分支。实现已整合，待受影响独立复审。[整合记录与验证原件](../integrations/64-review-lifecycle-2026-11-07/README.md)
+
+## Closeout record（2026-11-09，最终候选本地关闭）
+
+最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                 | 适用证据                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 流式输出与真实状态；四种身份分开                     | Delivery record「验收逐项」用例＋原生 64-01～64-09；当前 hook                                                                                                                                                                                                      |
+| 2 stdin、尺寸、停止绑定当前实例；重启建新实例          | `after_a_restart_input_resize_and_stop_for_the_old_instance_are_refused_and_never_reach_the_new_one` 等；`aca3edff` 让重启绑定原 Workspace 并只替换指定旧实例；当前 hook                                                                                           |
+| 3 非 PTY 双流与退出事实；PTY 保留字节流                | 监督器与宿主用例＋原生；当前 hook                                                                                                                                                                                                                                  |
+| 4 同一授权、Seatbelt、写入保护与收束；关视图不结束进程 | 授权与边界用例；`aca3edff` 删规则与派发同锁、开始收束即拒绝新 stdin；当前 hook                                                                                                                                                                                     |
+| 5 真实 WebView 中 xterm.js 可用                        | 原生 [64-01～64-09](../deliveries/64-interactive-terminal/screenshots/)（11-04 debug 构建）。`TerminalPanel.tsx`、`terminalView.ts` 自 `7dfd0a07` 起无改动（`git log 7dfd0a07..78ce373d` 对这两个文件为空），宿主侧改动不影响 xterm 渲染，沿用原范围，身份旧但适用 |
+
+- 复审映射：票头「待受影响独立复审」实际由 [review-fixed-20261107](../deliveries/p1-coordinator/review-fixed-20261107/README.md) 覆盖（含 `aca3edff`，无新发现）；之后终端相关产品改动由 [review-final-20261108](../deliveries/p1-coordinator/review-final-20261108/README.md) 与 [review-a9928e98](../deliveries/p1-coordinator/review-a9928e98-20261109/)–[review-72438546](../deliveries/p1-coordinator/review-72438546-20261109/) 覆盖，无 64 发现。
+- 前置：59 已于本日先行关闭。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。

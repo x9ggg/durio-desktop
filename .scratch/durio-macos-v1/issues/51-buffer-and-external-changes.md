@@ -3,16 +3,17 @@
 ID: 51
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair51_final_editor_handoff，gpt-6.1-sol max）
+State: closed
+Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 48, 50
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加另存为目标及首次写前基线复审修复、发布／捕获协调整合，保留既有交付历史）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
 Implementation commits: 5a57ba8f（宿主＋协议＋界面：监听、核对、另存为、保存意图与结果记录、草稿与恢复、两种未保存门控）、d511238f（提示语气、并排比较、变异补测；最终代码）；记录 ce2a19e1；合并 caed4949、合并树检查记录 8b8f8ab8（集成分支快进至此）；重开修复 17f1f7cc9b65d686f88c97b2b32553e64daf1ac5（恢复／另存为／监听入口补测，删除无用草稿删除返回值）
-Updated: 2026-11-08（另存为目标与首次写前基线修复已本地整合，open 待复审）
+Updated: 2026-11-09（最终候选逐项核对后本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -190,3 +191,22 @@ Codex implementer 在 `codex/p1-fix-51-sweep`、独立树 `/Users/nineofour/.cod
 2026-11-09：53／62 批次来源与 Agent 写入范围修复（交付 `8cb9509b`）经合并提交 `c66b8f92` 进入 INT。合并后普通 hook 通过：Rust 1106／0／26 ignored，前端／Gateway／夹具 421／48／136。产品字节与执行位已核对。整批恢复把范围外改动作为保留项写入既有 `restore_item` 表的 JSON 结局列，不新增迁移。三条已知限制按协调者裁定不改：Terminal／shell 外部写入无法区分，毫秒窗口取保守判定，旧保存记录按请求路径。本票保持 open，待最终独立复审。[整合记录](../integrations/53-62-provenance-2026-11-09/README.md)
 
 2026-11-09：a9928e98 最终复审缺陷修复整合。产品 `8b15659e` 与交付记录 `8b14d6d6` 从 INT `a9928e98` 快进进入 INT。非 `.scratch/` 字节与执行位与 `8b15659e` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136。与本票相关的是 C-1：写到一半失败的保存（`writeFailed`）算作结果未知的用户写入，在范围内时整批恢复暂缓。本票保持 open。[整合记录](../integrations/review-fix-a9928e98-2026-11-09/README.md) · [交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)
+
+## Closeout record（2026-11-09，最终候选本地关闭）
+
+最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                       | 适用证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 外部变化重核；脏缓冲保留两边；删除后保留标签               | 多轮交付用例；当前 hook；review-a9928e98 Spec 回归表 51:25–29 通过                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 2 监听丢失、合并、重连触发重扫，不据事件猜归属               | 同上；当前 hook                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 3 发送任务与宿主覆盖写入执行未保存门控                       | [编辑器交接](../integrations/51-editor-handoff-2026-11-07/README.md)、[另存为目标](../integrations/51-53-61-save-as-target-2026-11-08/README.md)、[发布／捕获协调](../integrations/69-53-admission-2026-11-09/README.md)；当前 hook。**原生（最终候选）**：[原生观察记录](../deliveries/p1-native-final-run-2026-11-09/OBSERVED.md) normal-1 中 Monaco 脏标记 → Restore 真实门控（磁盘未变）→ 选「让 durio 先写，我的缓冲保留待合并」后缓冲保留 → 磁盘回到基线 → 缓冲可再编辑，四步 PASS |
+| 4 强退后恢复未保存缓冲及其磁盘依据                           | 自动用例在当前 hook 通过；旧 q2 原生只绑定 `51298c75`，身份过时。验收项不要求原生，本轮没有对强退恢复做原生走查                                                                                                                                                                                                                                                                                                                                                                          |
+| 5 自动覆盖外部修改、门控、事件缺口与异常退出；决定与落盘分记 | 当前 hook；原生 normal-1 回读中 `buffer_decision.choice=writeFirst` 与 `restore_item` 结局分列（`state-restored.json`）                                                                                                                                                                                                                                                                                                                                                                  |
+
+- 票内继续条件「适用的 51／63 最终原生长 IPC 核验」已满足：N 为从最终候选 `78ce373d` 构建的未签名隔离测试壳，不是 Tier A 稳定签名，Tier A 上的复核属 74／76。
+- 复审：[review-a9928e98](../deliveries/p1-coordinator/review-a9928e98-20261109/)、[review-8b14d6d6](../deliveries/p1-coordinator/review-8b14d6d6-20261109/)、[review-72438546](../deliveries/p1-coordinator/review-72438546-20261109/) 均报告 51 无回归。
+- 残余（非阻塞）：Tauri 回调与反向竞争中已打开的异名分支未被覆盖命中；真人 IME 未测，验收不要求。
+- 前置：48、50 已关闭。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。

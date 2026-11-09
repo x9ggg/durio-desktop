@@ -3,16 +3,17 @@
 ID: 67
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair67_review_verification，gpt-6.1-sol max）
+State: closed
+Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 61
 Implementation commits: 42e60dae（实现）、3ad220b9（CRAP／变异整改）、76b1eefc（核对退回后：计划来源脱敏）；记录与证据另以 docs 提交
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审、重开、修复及本地整合，保留既有交付历史）
-Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（最终候选逐项核对后本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -142,3 +143,20 @@ RED／green：`checks/red-units`→`green-units`、`red-store`→`green-store`�
 ## 评审修复本地整合（2026-11-07）
 
 产品 `3febaaad` 与来源 `f6508c1a` 已进入 `codex/p1-remaining`。执行与证据使用同次实际工具链核对，命令保留准确字节。Workspace 输入及本地忽略规则经已登记目录句柄有界读取，外部链接、特殊文件和无法核实的输入保留为缺口。 本票保持 open，待受影响独立复审。组合检查、历史证据边界及同步待办见[整合报告](../integrations/67-68-review-evidence-2026-11-07/README.md)。
+
+## Closeout record（2026-11-09，最终候选本地关闭）
+
+最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                             | 适用证据                                                                                                                                                                                |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 从需求、说明、README、脚本与配置生成计划，带来源与必需／补充关系 | Delivery record「验收逐项」用例＋原生 n01–n05；当前 hook                                                                                                                                |
+| 2 按改动影响选择检查，走同一授权、隔离与文件保护路径               | 同上；[评审修复](../deliveries/67-68-review-evidence-2026-11-07/RESULT.md) `3febaaad`（7 RED／85 GREEN，[整合](../integrations/67-68-review-evidence-2026-11-07/README.md)）；当前 hook |
+| 3 证据绑定实际版本、命令、环境、输出与退出                         | 同上；`3febaaad` 的精确命令与同次工具链核对；当前 hook                                                                                                                                  |
+| 4 区分各类失败与 skip；问题面板展示来源与过期                      | 同上；当前 hook                                                                                                                                                                         |
+| 5 固定样本发现检查入口并用受控失败验证分类                         | 同上；当前 hook                                                                                                                                                                         |
+
+- 复审映射：票头「待受影响独立复审」实际由 [review-fixed-20261107](../deliveries/p1-coordinator/review-fixed-20261107/README.md) 覆盖（范围含 `3febaaad`，`spec-evidence.md:28` 核对，无新发现）；之后 verification 代码不在改动面。
+- 前置：61 已于本日先行关闭。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。

@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（隔离失败降级、实际入包映射和运行期旧日志清理已本地整合，待受影响独立复审及原生核验）
-Updated: 2026-11-08（隔离降级、入包来源及运行期保留修复已整合）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
+Updated: 2026-11-09（隔离壳原生核验结果与 Go to Folder 观察项追加，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -42,6 +42,7 @@ Updated: 2026-11-08（隔离降级、入包来源及运行期保留修复已整�
 - 2026-11-06：协调者交接。默认开发区当前含 72 测试分支的 v33；该序号在集成分支属于 75。仅凭 user_version 不能证明 schema 相容。先在合成副本核对 72 最终迁移顺序及拒绝不兼容库的行为，保留构建依据。稳定签名包与真实数据区的启动、核验或恢复须分别绑定候选和对象取得当次授权。 事件与隔离复现见[72 原生实验记录](../deliveries/p1-coordinator/72-native-incident/README.md)。
 
 - 2026-11-06：独立只读准备已归档，[准备报告](../deliveries/74-tier-a-development-build/preparation-20261106/README.md)与[源码快照](../deliveries/74-tier-a-development-build/preparation-20261106/source-snapshot.json)绑定 `a4e346d4`。整理随包运行时、资源定位、五步启动、单实例和诊断的现有接缝及缺口，保留特定旧72/v33分叉经真实 CoreStore 入口拒绝迁移的既有合成证据；不扩大为通用 schema 指纹门槛，不表示真实默认数据已核验或修复。未实施、编译、启动应用或执行签名／凭证／TCC动作；74保持open／未认领并等待73。
+- 2026-11-09：Go to Folder 观察项（未定因，不阻塞技术实现）：导出诊断包时，在保存面板中按 ⌘⇧G 打开 Go to Folder，再用 Return 或 Escape 结束它，整个保存面板会一起关闭，`export_diagnostics` 返回 `Ok(None)`，界面无提示、不写文件；从 Go to Folder 的候选行双击进入目录则面板保留，之后可正常保存。根因未确认，可能在 rfd 的 sheet 方式（`set_parent(main)`）与嵌套 sheet 的交互，也可能是 macOS 27 面板服务的行为；未与非 sheet 面板或其他 App 对照。协调者裁定为观察项（COORDINATOR-LOG 第 64 步），要求在 Tier A 真实环境中复核。 证据：[原生观察记录](../deliveries/p1-native-final-run-2026-11-09/OBSERVED.md)「系统保存面板的自动化尝试」第 6、7、9、11、13 次与「补跑 normal-2」。
 
 ## Question（2026-11-06，Gateway首次启动次数）
 
@@ -115,3 +116,27 @@ Stage 1 RED → 1 GREEN，Host 2 RED → 3 GREEN，含实际 Supervisor 自检�
 产品 `43b1621dcfde40bba19cd43259d0a9098935b6ae` 经合并提交 `1976336d1df96293c67fe8826318aea9bf981b4d` 与 69 修复后的 INT 合并并快进整合，无冲突。Host 入口（Ready 与持锁 Blocked）先清理一次再每小时周期清理，按每行记录时间保留七天，无锁失败不触碰旧持有者归档。合并结果普通 hook 与独立 `pnpm check` 证据均 PASS：Rust 1091／0／26 ignored，前端／Gateway／夹具 419／48／136。既有 `RollingLog::write` 同次覆盖 CC 11、CRAP 11.0，待处理。仍待受影响 Spec／Standards 独立复审及最终候选原生核验（正常启动、无锁失败诊断）。[整合记录](../integrations/74-log-retention-2026-11-09/README.md) · [交付原件](../deliveries/repair74-log-retention-2026-11-09/RESULT.md)
 
 2026-11-09：a9928e98 最终复审缺陷修复整合。产品 `8b15659e` 与交付记录 `8b14d6d6` 从 INT `a9928e98` 快进进入 INT。非 `.scratch/` 字节与执行位与 `8b15659e` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136。本票相关项：持锁后早期失败也先清理过期日志（A-1）、清理遇错不中止（S3）、`RollingLog::write` 拆分后 CRAP 5.0。第 10 项只改进 services 测试的失败说明，gateway-loss 偶发失败根因仍未确认，诊断已归档。本票保持 open。[整合记录](../integrations/review-fix-a9928e98-2026-11-09/README.md) · [交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)
+
+## 原生核验结果与继续条件（2026-11-09，保持 open）
+
+在从最终候选 `78ce373d` 构建的未签名隔离测试壳 N 上（不是 Tier A 稳定签名，不构成 Keychain／TCC 证据），[原生观察记录](../deliveries/p1-native-final-run-2026-11-09/OBSERVED.md)：
+
+- PASS：正常启动五步诊断（单实例、数据目录与迁移 v40、隔离自检、Gateway 协议 v11）；二次实例转交且主窗口重新可见；normal-2 正常诊断导出（`logsAvailable=true`，3507 B，无秘密）；blocked profile 无锁失败诊断与导出（`logsAvailable=false`，不含持锁者日志）；正常退出与 blocked 退出；残留回读。
+- 四个 Tauri 回调的同次 LLVM 覆盖：`setup` 14/14，`setup_window` 19/19，`claim_instance` 11/12（未命中的 845 行是启动打开请求超限分支），`export_diagnostics` 28/28。ub-mode 的回调覆盖门槛据此满足。
+- normal-1 的导出曾落到 `Ok(None)`（用户手动操作未被观察到），已由 normal-2 PASS 取代，原记录保留。
+- Go to Folder 观察项（未定因，不阻塞技术实现）：导出诊断包时，在保存面板中按 ⌘⇧G 打开 Go to Folder，再用 Return 或 Escape 结束它，整个保存面板会一起关闭，`export_diagnostics` 返回 `Ok(None)`，界面无提示、不写文件；从 Go to Folder 的候选行双击进入目录则面板保留，之后可正常保存。根因未确认，可能在 rfd 的 sheet 方式（`set_parent(main)`）与嵌套 sheet 的交互，也可能是 macOS 27 面板服务的行为；未与非 sheet 面板或其他 App 对照。协调者裁定为观察项（COORDINATOR-LOG 第 64 步），要求在 Tier A 真实环境中复核。
+
+| 验收项                                          | 状态                                                                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 1 稳定 Durio Dev 自签名双击启动、独立开发数据区 | 未验证：需 R3 签名授权与实际双击                                                                                |
+| 2 随包运行时与资产                              | 自动（`scripts/tier-a/stage.ts` 及测试，当前 hook）；N 与冻结的未签名 A 共享资源逐文件一致；实际 Tier A 包待 76 |
+| 3 五步启动、独占、二次聚焦、诊断、降级          | 隔离壳 N 上 PASS（见上）；Tier A 上待复核                                                                       |
+| 4 实际构建完成首次设置、工具链、目录与工作台    | 未验证：待 Tier A 实包（76 S1 等）                                                                              |
+| 5 稳定签名重建前后 Keychain／TCC 不重弹         | 未验证：待 R3＋K2＋T1 授权                                                                                      |
+| 6 记录构建、SDK、签名身份                       | 方案见 P76-PLAN §3，待执行                                                                                      |
+
+继续条件：
+
+1. 用户授权并完成 P76-PLAN §5 的 R3、K2、T1；
+2. 完成一次实际双击 Tier A 构建的首次使用流程（验收 1、4），并在 Tier A 上复核验收 3；
+3. 在 Tier A 真实环境中复核 Go to Folder 观察项：用 Return／Escape 结束 Go to Folder 是否仍关闭整个保存面板、导出是否静默返回 `Ok(None)`；必要时与非 sheet 面板或其他 App 对照，确认根因后再判断是否需要产品修复或提示。

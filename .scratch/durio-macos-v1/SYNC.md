@@ -1027,3 +1027,7 @@ Spec 2 修复产品 `b4b4dd72` 及来源档案 `f42b7d49` 已从 `65a8695f` 本�
 ## b55db383 受影响 Spec 复审修复整合，票 53／62（2026-11-09）
 
 产品 `d530c3b2` 与交付记录 `72438546` 从 `b55db383` 本地快进整合。产品字节与执行位已核对，与 `d530c3b2` 一致，来源普通 hook PASS 按字节绑定复用。协调者裁定：接受 `user_saves` 与文件树共用同一个 `USER_WRITE_WINDOW`。复审原文已归档。两票保持 open。恢复 GitHub 后同步修复、整合与裁定，保留原关闭、重开及失败历史，再按实际状态回读。[整合记录](integrations/review-fix-b55db383-2026-11-09/README.md)
+
+## 最终记账与本地关票，票 50／51／53／57／59／61–71／73–75（2026-11-09）
+
+INT 快进到原生证据 `f6f6c36b`（只改 `.scratch/`），产品 tree 与最终候选 `78ce373d`／`d530c3b2` 一致。本地 closed／completed 并清除认领：57、59、64、65、66、51、53、61、67，各票追加逐项证据的 Closeout record。保持 open 并写明缺口与继续条件：62、63、68、69、70、71、74、75；76、47 交用户。50、73 的 Comments 追加最终候选原生复核 PASS，不改关闭状态。53、62 追加已知限制 C-1；63 追加 OutsideAgentReach 说明；74 追加 Go to Folder 观察项。review-72438546 原文、关票审计与协调者日志已归档到 `deliveries/p1-coordinator/`。恢复 GitHub 后按各票最新本地状态同步关闭／评论，保留原关闭、重开及失败历史，再回读；本地关闭不代表远端关闭，也不代表 P1 整体通过。[当前接续](deliveries/p1-coordinator/CURRENT.md)

@@ -3,15 +3,16 @@
 ID: 65
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（fresh repair64_review_lifecycle，gpt-6.1-sol max）
+State: closed
+Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 64
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（固定候选评审、重开、终端生命周期修复及本地整合，保留既有交付历史）
-Updated: 2026-11-07（终端生命周期修复已整合，待受影响独立复审，保持 open）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（最终候选逐项核对后本地关闭）
 Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；核对修复 482671cc；方案 A 62ff1f5f, 9d35ab40；接手补测 02b4ad31, bb89791e, 819dd985；记录见本票 Delivery record（含「方案 A」更新）与[交付 README](../deliveries/65-development-server/README.md)；2026-11-07 终端生命周期修复产品 `aca3edff`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -181,3 +182,21 @@ Implementation commits: 34c79249, ff107689, fe3a4c25, 42cb370d；核对修复 48
 Agent Stop 在最终派发点核对并停止已登记的本 Run 实例。实际退出且进程组收束已确认才报成功。Pending、Lost 和尚未入账均报告未确认，迟到结果仍可查。
 
 产品 `aca3edff` 随来源 `d0126703` 快进进入本地集成分支。实现已整合，待受影响独立复审。[整合记录与验证原件](../integrations/64-review-lifecycle-2026-11-07/README.md)
+
+## Closeout record（2026-11-09，最终候选本地关闭，接受 gateway-loss 残余风险）
+
+最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                         | 适用证据                                                                                                                                                               |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 记录命令、实例、实际地址／端口及输出；界面区分各状态         | Delivery record「原验收逐项（方案 A 之后）」用例＋原生 `65-01..06`、`65-a01..a04`；当前 hook                                                                           |
+| 2 就绪对应受管实例；宿主在外部浏览器打开实际地址               | 同上；原生 `65-02`（用户路径）；Agent 路径浏览器打开只有自动证据，完整样本由 76 判定                                                                                   |
+| 3 本机访问与监听例外绑定方向、端口、期限与 Run；端口占用不接管 | 方案 A 各项及端口占用用例；当前 hook                                                                                                                                   |
+| 4 关视图不停；显式停止只针对登记实例；退出或控制丢失后状态一致 | `aca3edff` 的 Agent Stop 修复（实际退出且进程组收束才报成功）；`when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it` 在两份当前 hook 中均通过；残余风险见下 |
+| 5 正常启动、端口冲突、启动失败、就绪后退出、未知状态           | 方案 A 各项与原记录；[变异修正](../deliveries/65-development-server/)；当前 hook                                                                                       |
+
+- **残余风险（协调者已明文接受，COORDINATOR-LOG 第 56 步）**：`when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it` 曾在 53 整合 check-1 中失败 1 次，根因未确认。那次失败发生在准备阶段（`services.rs:343` 的 dev_server 启动调用），Gateway 尚未被 kill，没有执行到第 4 项的断言；之后单跑 5/5、全量压测 16/16 通过；测试辅助已改为失败时输出 NotStarted 的原因（`8b15659e`），下次复现可区分测试问题与产品问题。[诊断](../integrations/review-fix-a9928e98-2026-11-09/gateway-loss-flake/DIAGNOSIS.md)。
+- 复审映射：票头「待受影响独立复审」实际由 [review-fixed-20261107](../deliveries/p1-coordinator/review-fixed-20261107/README.md) 覆盖（含 `aca3edff`，无新发现）；测试诊断改动由 [review-8b14d6d6](../deliveries/p1-coordinator/review-8b14d6d6-20261109/) 覆盖。
+- 前置：64 已于本日先行关闭。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。

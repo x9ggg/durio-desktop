@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加凭证用途与设置提交修复及整合，待同步）
-Updated: 2026-11-08（用途绑定修复已本地整合，待独立复审）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
+Updated: 2026-11-09（自身证据齐备，前置 69 open，保持 open）
 Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票最后一个 docs 提交；凭证用途修复 c1d5e72d
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -206,3 +206,10 @@ Implementation commits: efdb93f2, 5c36f3ce, 45f9604c, 94aba9ea；记录见本票
 协调者决定：一、修复前用非常规地址写入的 v1 记录不升为 v2，用户可推翻，推翻时的备选做法是升标记，让 v1 全部失效并要求重新保存；二、地址带 query／fragment 时的目标问题是既有行为，超出本票。仍待受影响的独立 Spec／Standards 复审。[整合记录](../integrations/70-url-target-2026-11-09/README.md) · [交付记录](../deliveries/repair70-url-target-2026-11-09/README.md)
 
 2026-11-09：a9928e98 最终复审缺陷修复整合。产品 `8b15659e` 与交付记录 `8b14d6d6` 从 INT `a9928e98` 快进进入 INT。非 `.scratch/` 字节与执行位与 `8b15659e` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136。本票相关项：S1 base_url 类型化为 `model_service::Endpoint`。协调者裁定接受行为差异：无法解析的已存地址或环境地址在选用时就判定不可用，不再等到发送时被拒。本票保持 open。[整合记录](../integrations/review-fix-a9928e98-2026-11-09/README.md) · [交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)
+
+## 最终记账（2026-11-09，保持 open）
+
+- 自身验收 1–6 有适用证据：[发送策略交付](../deliveries/70-model-send-policy/)、[凭证用途](../deliveries/69-70-credential-purpose-2026-11-08/original/RESULT.md)、[请求目标修复](../deliveries/repair70-url-target-2026-11-09/README.md)（GREEN 身份被 `8b15659e` 改过同文件，过时）及 S1 类型化前后对照，均以当前 hook 为依据；复审由 review-final-20261108、review-a9928e98、review-8b14d6d6 覆盖。
+- 缺口：前置 **69 仍 open**（真实 Keychain 待 K1 授权）；59 已于本日关闭。
+- 需用户单独可见的裁定：v1 记录不升 v2，用户可推翻（[协调者决定 1](../integrations/70-url-target-2026-11-09/README.md)）；query／fragment 判为超出本票。
+- 继续条件：69 关闭后复核并关闭。

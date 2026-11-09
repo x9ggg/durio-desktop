@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加本地发送边界修复及整合，待同步）
-Updated: 2026-11-07（评审修复已本地整合，待独立复审）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
+Updated: 2026-11-09（自身证据齐备，前置 70 open，保持 open）
 Implementation commits: e531f4b8, 468c1cfe, a15231df, 682feb94, d82f351a；记录见本票最后一个 docs 提交
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -238,3 +238,9 @@ Codex implementer 在 `codex/p1-fix-71-usage-metrics`、基线 `ed7f19e0789afbab
 ## 评审修复本地整合（2026-11-07）
 
 产品 `5b54693f` 与来源 `0613960b` 已进入 `codex/p1-remaining`。本票保持 open，待受影响独立复审。[整合记录与复用检查](../integrations/70-review-send-2026-11-07/README.md)
+
+## 最终记账（2026-11-09，保持 open）
+
+- 自身验收 1–5 有适用证据：[71 交付](../deliveries/71-history-and-trace/)（含 quality-fix）、`5b54693f`（M39）；relay.rs 之后在 `c1d5e72d`、`9c1996fa`、`8b15659e` 又改过，旧 GREEN 身份过时，由当前 hook 覆盖。review-final-20261108 的 Standards 覆盖 69／70／71，无 71 发现。
+- 缺口：前置 **70 仍 open**（依赖 69）；60 已关闭。
+- 继续条件：70 关闭后复核并关闭。

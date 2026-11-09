@@ -3,15 +3,16 @@
 ID: 66
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: Codex（协调者，待安排受影响独立复审）
+State: closed
+Resolution: completed（2026-11-09 最终候选 `78ce373d` 逐项核对后本地关闭）
+Assignee: none
 Blocked by: 65
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（固定候选评审、重开、终端生命周期和重试 Keep 批准修复及本地整合，保留既有交付历史）
-Updated: 2026-11-08（重试 Keep 批准修复已整合，待受影响独立复审，保持 open）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（最终候选逐项核对后本地关闭）
 Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce22, 6979bcff；记录见本票 Delivery record 与[交付 README](../deliveries/66-background-job-handoff/README.md)；2026-11-07 终端生命周期修复产品 `aca3edff`；重试 Keep 批准修复产品 `1cfe57ac`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -194,3 +195,20 @@ Implementation commits: a8c11147, 44f9f942；HITL 裁定实施 b8f3f206, bbd8ce2
 第一次 Keep 获批后若作业登记失败，服务仍归原 Run。重试的 ToolCall 获得独立批准并完成接管，作业绑定这次批准。撤销它会停止该作业。作业停止后，来源 Run 持有的 Workspace 写入归属才释放。已成功接管的重复 Keep 返回原作业。
 
 产品 `1cfe57ac` 随来源 `63cd55a5` 进入本地集成分支。宿主回归的 RED 和恢复旧选择的变体均观察到撤销后 PID 存活、TCP 可连接，修复后后台作业 16 项通过。普通产品 hook 首轮既有重复 Keep 夹具失败，同一产物单例通过，第二轮完整通过。待受影响独立复审。[整合报告与原件](../integrations/66-current-keep-approval-2026-11-08/README.md)
+
+## Closeout record（2026-11-09，最终候选本地关闭）
+
+最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                           | 适用证据                                                                                                                                                                                                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ① 原临时授权到期前完成独立授权、持久记录与监督交接               | Delivery record「验收逐项」`jobs::a_kept_server_becomes_a_background_job_…`＋原生 `66-01..05`；当前 hook                                                                                                           |
+| ② Run 结束后服务独立可见，不把 Run completed 当停止              | `jobs::a_server_kept_while_its_run_works_on_keeps_serving_after_the_run_completes`＋原生；当前 hook                                                                                                                |
+| ③ 未接管或记录失败按原 Run 收束                                  | `jobs::when_the_stop_of_a_runs_server_cannot_be_recorded_…`；[重试 Keep 批准修复](../integrations/66-current-keep-approval-2026-11-08/README.md) `1cfe57ac`（登记失败时服务仍归原 Run，RED → 16 GREEN）；当前 hook |
+| ④ 停止或撤销按登记实例与进程树核对，不误杀同端口进程             | `jobs::stopping_a_job_or_removing_its_rule_…`＋原生停止；`aca3edff` 的 Keep／Stop 互斥；当前 hook                                                                                                                  |
+| ⑤ 正常接管、到期／撤销、交接失败、重复接管与停止；关视图后可找回 | 以上用例与 `jobs::a_server_is_kept_once_and_only_while_its_run_still_runs`；原生 `66-11..13`；重启核对由 72 接入                                                                                                   |
+
+- 复审映射：票头「待安排受影响独立复审」实际由两轮覆盖：`aca3edff` 的 Stop／Keep 部分由 [review-fixed-20261107](../deliveries/p1-coordinator/review-fixed-20261107/README.md) 覆盖；`1cfe57ac` 由 [review-final-20261108](../deliveries/p1-coordinator/review-final-20261108/README.md) 覆盖（`spec.md:15` 明确核对「66 本次 Keep 批准」，无发现）。其后只有测试诊断改动，由 [review-8b14d6d6](../deliveries/p1-coordinator/review-8b14d6d6-20261109/) 覆盖。
+- 前置：65 已于本日先行关闭。
+
+本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。

@@ -11,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加固定候选评审、重开、修复及本地整合，保留既有交付历史）
-Updated: 2026-11-07（固定候选独立评审后重开／保留 open）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
+Updated: 2026-11-09（67 已关，前置 63 仍 open，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -130,3 +130,10 @@ RED／green：`checks/red-host`（16 个预期失败，均为断言失败或桩�
 ## 评审修复本地整合（2026-11-07）
 
 产品 `3febaaad` 与来源 `f6508c1a` 已进入 `codex/p1-remaining`。VerifyReport 与任务结果率重判当前工具链身份、精确命令和必需性。同路径替换或重新登记会使旧证据失效，含 skip 的历史补充证据升为必需后保留原历史但当前未验证。 本票保持 open，待受影响独立复审。组合检查、历史证据边界及同步待办见[整合报告](../integrations/67-68-review-evidence-2026-11-07/README.md)。
+
+## 最终候选核对（2026-11-09，保持 open）
+
+自身验收 1–6 的证据同 67（[67／68 评审修复](../deliveries/67-68-review-evidence-2026-11-07/RESULT.md) `3febaaad`，另有 [UI 需求交付](../deliveries/68-verification-and-bounded-repair/ui-requirement-2026-11-06/)），在当前 hook（`d530c3b2` 来源 hook 与 `78ce373d` 原生核验 hook）中通过。复审映射：票头「待受影响独立复审」实际由 [review-fixed-20261107](../deliveries/p1-coordinator/review-fixed-20261107/README.md) 覆盖（范围含 `3febaaad`，无新发现）。
+
+- 缺口：前置 67 已于本日关闭，**63 仍 open**（其前置 62 缺两种来源标签的原生证据）。
+- 继续条件：63 关闭后复核证据适用性并关闭。

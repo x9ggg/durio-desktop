@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（恢复边界、展示对象身份及重命名双侧绑定已本地整合，保留既有评审、重开和交付历史）
-Updated: 2026-11-08（重命名双侧绑定已整合，待受影响独立复审与最终原生核验）
+Sync: pending（追加 2026-11-09 最终记账：保持 open 的缺口与继续条件；未同步远端）
+Updated: 2026-11-09（最终候选核对，原生缺两种来源标签，保持 open）
 Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码）；记录 6c7b939a；合并 cfcb63f0、记录 e9e95edd（集成分支快进至此）；本次补测与指定集成合并 219485b3；2026-11-07 恢复边界修复产品 `bf9a9d4f`。2026-11-08 展示对象身份产品 `c627f2c1`，来源档案 `b8daa5b6`
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -89,6 +89,7 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 - 2026-11-06：51 已再次关闭，55 已关闭。认领 `review.rs` 的两个存活和本票仍缺失的修正口径位点。依据见[33 个位点的冻结结果](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-2/README.md)与 `checks/attrib-1d17fb81.json` 的票号归属；保留旧批次无效标签。
 
 - 2026-11-06：本票 30 个归属位点已形成 29 个真实失败和一个编译无效，两个原存活已补。当前完整提交 hook 因上述 Gateway 收束断言未过，已登记于 59；保留现场，处理消费者回归后再跑正常 hook，62 继续 open。
+- 2026-11-09：已知限制 C-1（review-72438546 Spec，P3；协调者裁定见 COORDINATOR-LOG 第 51 步）。开批后系统时钟回拨跨过开批时刻，用户在批次期间的一次保存登记的 `requested_at` 早于 `opened_at`，且这次保存半写后结果没有记下（`ended_at` 为 NULL），这条记录会被 `USER_WRITE_WINDOW` 的下界 `coalesce(ended_at, requested_at) >= opened_at`（`store/review.rs:101`）排除，文件被判为 Agent 改动，整批恢复可能覆盖用户写了一半的内容。修复前结果未知的记录不受时钟影响，这是本轮新下界带来的；已记下结果的记录本来就依赖墙钟。需三个罕见条件同时成立，改用单调序号需新增持久化字段，超出 P1，不改代码。交付记录中「本次没有改变时钟依赖」的说法已在[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)与[交付](../deliveries/review-fix-b55db383-2026-11-09/README.md)末尾追加更正。复审原文：[SPEC.md](../deliveries/p1-coordinator/review-72438546-20261109/SPEC.md) §四。
 
 ## 修正口径补测交付（2026-11-06，保持 open）
 
@@ -138,3 +139,19 @@ Implementation commits: b03a0323（宿主）、6814626c（界面；最终代码�
 2026-11-09：a9928e98 最终复审缺陷修复整合。产品 `8b15659e` 与交付记录 `8b14d6d6` 从 INT `a9928e98` 快进进入 INT。非 `.scratch/` 字节与执行位与 `8b15659e` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1117／0／26 ignored，前端／Gateway／夹具 421／48／136。本票相关项：写入范围（D1、D2、C-2、C-3）与复审视图删除冗余防御检查（S2）。协调者裁定接受 D2 偏离：真实路径含已知秘密时不登记目标，按整根处理，不把秘密写入核心库。本票保持 open。[整合记录](../integrations/review-fix-a9928e98-2026-11-09/README.md) · [交付](../deliveries/review-fix-a9928e98-2026-11-09/README.md)
 
 2026-11-09：b55db383 受影响 Spec 复审修复整合。产品 `d530c3b2` 与交付记录 `72438546` 从 INT `b55db383` 快进进入 INT。非 `.scratch/` 字节与执行位与 `d530c3b2` 一致，来源普通 hook PASS 按字节绑定复用：Rust 1122／0／26 ignored，前端／Gateway／夹具 421／48／136。本票相关项：未记下结果的用户写入按登记时刻划窗（P2）；写入失败但读回磁盘等于依据版本的保存不再算用户写入（P3）；GLOSSARY 区分「含你的修改」与「归属不确定」。协调者裁定接受 `user_saves` 与文件树共用同一个 `USER_WRITE_WINDOW`。本票保持 open。[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md) · [交付](../deliveries/review-fix-b55db383-2026-11-09/README.md)
+
+## 最终候选核对（2026-11-09，保持 open）
+
+最终候选是 INT `78ce373d`（tree `865f0958`），产品字节与 `d530c3b2`（tree `b4ba93e8`）一致；之后 INT 只快进了 `.scratch/` 原生证据 `f6f6c36b`。当前字节上的全量依据有两份：`d530c3b2` 提交时的来源普通 hook（[日志](../../checks/review-fix-b55db383/hook-1.log)，Rust 1122／0／26 ignored，前端 421、Gateway 48、夹具 136，绑定见[整合记录](../integrations/review-fix-b55db383-2026-11-09/README.md)），以及原生核验在 `78ce373d` 本身上用独立 target 重跑的普通 hook `pnpm check`（[绑定](../../checks/native-final-run-20261109/03-ordinary-hook/hook-binding.json)，exit 0，Rust 共 1122 项 ok，其中 Desktop 990 passed／22 ignored）。下文「当前 hook」指这两份。逐票判定依据[关票审计](../deliveries/p1-coordinator/TICKET-AUDIT.md)与[协调者日志](../deliveries/p1-coordinator/COORDINATOR-LOG.md)。
+
+| 验收项                                                                 | 适用证据                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 按批次展示各类改动，Inline Diff 比较基线与磁盘                       | [对象身份](../deliveries/62-version-bound-review/review-object-identity-20261108/RESULT.md)、[重命名双侧](../deliveries/62-version-bound-review/rename-pair-20261108/RESULT.md)等用例；当前 hook；原生 normal-1 Diff 视图                       |
+| 2 接受前重验对象与版本                                                 | 同上；原生 normal-1：Diff 内「接受此文件（磁盘现在的版本）」后卡片「已接受 · 10edabf2b379」                                                                                                                                                     |
+| 3 保存、外部改动、恢复使旧接受失效；混合来源显示含用户修改或归属不确定 | 自动：review-a9928e98 判定混合来源已解决，review-72438546 确认 GLOSSARY 与界面映射一致；原生 normal-1 显示「已恢复」「含你的修改」。**「归属不确定」「不在 Agent 写入范围」原生未验证**：合成 seed 只有夹具写入与本次用户保存，造不出这两种来源 |
+| 4 接受与 Run 结束、Verification、磁盘写入分别表达                      | 用例；当前 hook                                                                                                                                                                                                                                 |
+| 5 受限 shell 产生改动并演示审阅／接受及混合来源导致的过时接受          | 旧原生 `62-00..62-13`（11-03 debug）身份过时；本日原生只演示了恢复与用户保存两种来源                                                                                                                                                            |
+
+- 判定：验收 3 要求界面显示「归属不确定」，验收 5 要求演示批次混合来源导致的过时接受，票内继续条件是最终原生核验；这两种标签没有原生证据，**保持 open**。
+- 继续条件：在 76 的 Tier A 真实运行中，由真实 Pi 产生「归属不确定」「不在 Agent 写入范围」状态后，核验卡片标签与旧接受失效；其余证据不重做。关闭后解除 63 的前置。
+- 已知限制 C-1 已写入本票 Comments；review-72438546 原文已归档。

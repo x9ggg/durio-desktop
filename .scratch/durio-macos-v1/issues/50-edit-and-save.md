@@ -11,7 +11,7 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（同步原关闭记录、修正口径复核、重开修复与再次关闭）
+Sync: pending（追加 2026-11-09 最终候选原生复核结果，保留原关闭；未同步远端）
 Implementation commits: 88aeb5e8（修正口径存活补测，最终代码；hook `pnpm check` PASS）；4c60415c（宿主：协议、打开分类、版本核对保存、平台接缝）、12f9979b（界面：Monaco 编辑器面板）、ae0ea6c4（变异引出的边界测试；最终代码）；记录 fd4d9239；合并 1a3e8de7、合并树检查记录 1e5a75e0（集成分支快进至此）
 Updated: 2026-11-06（整合复核完成，再次关闭）
 
@@ -148,6 +148,7 @@ Updated: 2026-11-06（整合复核完成，再次关闭）
 - 2026-11-06：认领复核修复，起始于已整合的 sweep 首批材料。7 个存活、3 个有效杀死抽样及原始对照已冻结在 `70c82114`；集成分支 `a0b5bd0e` 可回读[50／51 手工复核](../deliveries/p1-coordinator/mutator-sweep-1/summary/resume-1/50-51-manual.md)。
 
 - 2026-11-06：修正口径补测交付：代码 `88aeb5e8`，7 个原 SURVIVED 全部有效 KILLED，61 项未变异基线 PASS，最终代码 hook `pnpm check` PASS。详见 Reopen repair record；不改本票关闭状态。
+- 2026-11-09：最终候选原生复核（只追加，不改关闭状态）。在从 `78ce373d` 构建的隔离测试壳 N 中，normal-1 用 Monaco 键入并保存：保存先因依据版本过时被拒（「没有保存：磁盘上的文件已改变…」），选「用我的内容覆盖磁盘版本」后显示「已保存 · 磁盘版本 10edabf2 · 77 B」，磁盘内容等于缓冲。验收 5「真实 WebView 中 Monaco 可编辑」原先过时的原生身份由此在最终候选上重新取得，PASS，不重开。[原生观察记录](../deliveries/p1-native-final-run-2026-11-09/OBSERVED.md)
 
 ## Closeout record（2026-11-06，重开后再次本地关闭）
 

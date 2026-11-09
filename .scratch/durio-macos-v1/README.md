@@ -23,6 +23,16 @@
 
 当前入口只维护阶段、身份、授权与下一步；完整历史按上表按需读取。检查与并发回归入口见[测试约定](../../docs/agents/testing.md)。
 
+### 2026-11-09 最终候选与票状态
+
+- 最终候选：INT `78ce373dc9bddc3c789fa1fdec0e172d06a61e04`（tree `865f0958`），产品 tree 与 `d530c3b2` 一致（`b4ba93e8`）。之后 INT 只快进 `.scratch/` 原生证据 `f6f6c36b` 及本轮记账提交。
+- 本地 closed／completed（本轮）：57、59、64、65、66、51、53、61、67。之前已关闭且不重开：50、52、54、55、56、58、60、72、73；50、73 的过时原生点已在最终候选上复核 PASS。
+- 保持 open：62（「归属不确定」「不在 Agent 写入范围」两种标签无原生证据）、63（前置 62）、68（前置 63）、69（真实 Keychain 待 K1；5bdf4c00 原件缺失）、70（前置 69）、71（前置 70）、74（Tier A 签名、双击、Keychain／TCC 待授权；Go to Folder 观察项待 Tier A 复核）、75（前置 68、71）、76 与父票 47（交用户）。
+- 原生（未签名隔离测试壳 N，从最终候选构建，不是 Tier A）：74 正常启动、二次实例、正常与无锁诊断导出 PASS；51／63 长 IPC 四步 PASS；50 Monaco 保存 PASS；73 正常退出 PASS；四个回调覆盖 setup 14/14、setup_window 19/19、claim_instance 11/12、export_diagnostics 28/28。未验证：53 关闭期间的批次卡片、62 的两种来源标签。[原生观察](deliveries/p1-native-final-run-2026-11-09/OBSERVED.md)
+- 已知限制 C-1（开批后时钟回拨）已写入 53、62；Go to Folder 用 Return／Escape 结束会关掉整个保存面板，记为 74 的未定因观察项。
+- 待用户授权（[P76-PLAN §5](deliveries/p1-native-final-2026-11-09/P76-PLAN.md)）：R1 真实 Provider／模型（含预算、截止、重试边界）、K1／K2 合成 Keychain、R2 真实凭证、R3 签名、T1 TCC、R4 76 的 TCC（默认不做）、R5 断网、R6 registry／corepack、R7 固定开发数据区、R8 强杀、R9 桌面操作；建议顺序 K1 → R3 → K2／T1 → R7 → R2 → R1／R6／R9 → R8 → R5。
+- **P1 整体未通过**：47 的 18 行中第 1 行（跨模块 1：空目录到真实运行）、第 3 行（跨模块 3：断网手动）、第 6 行（跨模块 6：Tier A 强杀重启）、第 7 行（责任 1：系统对话框与 TCC）、第 10 行（责任 4：Tier A 退出）、第 17 行（责任 11：部署 Tier A）未满足；其余 12 行有自动证据，正式结论待 76 绑定 Tier A 候选后登记。[关票审计](deliveries/p1-coordinator/TICKET-AUDIT.md) · [当前接续](deliveries/p1-coordinator/CURRENT.md)
+
 ## P0 实现子票
 
 父规格：[42：P0 骨架](issues/42-p0-skeleton.md)。用户于 2026-11-01 确认以下四个纵向切片；一票一文件，完成前置后再开始下一票。`ready-for-agent` 表示规格就绪，有未完成前置的票仍不可开始。

@@ -77,3 +77,13 @@ fresh merger 把来源分支 `codex/p1-review-fix-a9928e98` 的 `8b14d6d6bca28fa
 ## 2026-11-09：b55db383 受影响 Spec 复审修复已整合
 
 fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5ec220681a6f09a7e2465b5c26`（产品 `d530c3b2ea2f1a93fa087005b5722ae7fcbf4c4c`，tree `b4ba93e8`）从 INT `b55db383` 用 `--ff-only` 快进进入 INT，没有合并提交。非 `.scratch/` 382 个路径的字节与执行位与 `d530c3b2` 一致，因此按 testing.md 绑定复用来源普通 hook（`d530c3b2` 提交时触发）：PASS，Rust 1122／0／26 ignored，前端／Gateway／夹具 421／48／136，没有重跑重型检查。日志缺提交行，绑定依据见整合记录。协调者裁定：接受 `user_saves` 与文件树共用同一个 `USER_WRITE_WINDOW`，一个判定只放在一处。Spec／Standards 复审原文归档在 [review-8b14d6d6-20261109](review-8b14d6d6-20261109/)，附 `SHA256SUMS`。53、62 保持 open。[整合记录](../../integrations/review-fix-b55db383-2026-11-09/README.md)
+
+## 2026-11-09：最终记账与本地关票
+
+- INT 从 `78ce373d`（clean）`--ff-only` 快进到原生证据分支 `f6f6c36bd765fd45f35a35b804541e8aed2d457c`（只改 `.scratch/`），非 `.scratch/` 与 `d530c3b2` 字节一致。之后的记账提交只改 `.scratch/`。
+- 归档：review-72438546 原文在 [review-72438546-20261109](review-72438546-20261109/)，附 `SHA256SUMS`（SPEC.md `486c73fd…`、STANDARDS.md `f8cfa314…`，与源文件一致）；[TICKET-AUDIT.md](TICKET-AUDIT.md)（sha256 `074edefe…`）与 [COORDINATOR-LOG.md](COORDINATOR-LOG.md)（`5d8929d0…`，截至第 65 步）按字节复制自 `/Users/nineofour/Documents/Durio-handoffs/2026-11-09/`。
+- 更正：review-fix-b55db383 的[整合记录](../../integrations/review-fix-b55db383-2026-11-09/README.md)与[交付](../review-fix-b55db383-2026-11-09/README.md)末尾追加「更正」，说明新下界让结果未知的记录开始依赖墙钟，已裁定为已知限制 C-1；53、62 的 Comments 已追加 C-1；63 追加 OutsideAgentReach 改动说明；74 追加 Go to Folder 观察项并列入继续条件。
+- 关闭（closed／completed，清除认领，Sync 已更新）：57 → 59 → 64 → 65 → 66（A 类），51、53、61（B 类，验收项不要求的点用自动用例并写明无原生走查），67（61 关闭后）。65 记录写明已接受 gateway-loss 残余风险；59、64、65、66、67、68 记录写明实际覆盖的复审轮次。
+- 保持 open 及继续条件：62 在 76 的 Tier A 真实运行中由真实 Pi 产生两种来源标签后核验；63 待 62；68 待 63；69 待 K1 授权与 5bdf4c00 补证方式；70、71、75 依次待 69、70、68／71；74 待 R3／K2／T1、实际双击首次使用与 Go to Folder 复核；76、47 交用户。
+- 已关闭的 9 张票不重开；50、73 的 Comments 追加了最终候选原生复核 PASS。
+- P1 整体未通过：18 行中第 1、3、6、7、10、17 行未满足。

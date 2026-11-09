@@ -60,3 +60,12 @@ GLOSSARY 新措辞：结果已记下的用户写入，界面显示「含你的�
 - 文件树操作的意图仍在复审时解析（上一轮已说明的残余），本次没有改动。
 - P3 的真实失败路径只覆盖了 `open` 失败（只读文件）。磁盘满导致的半写失败仍用合成记录。
 - 没有做原生 Tauri 走查。
+
+## 更正（2026-11-09，最终记账追加；原文不改）
+
+交付记录「限制」一节（`deliveries/review-fix-b55db383-2026-11-09/README.md:59`）称既有窗口判定都依赖同一时钟、「本次没有改变这一点」。这个说法不准确。
+
+- 修复前，结果未记下（`ended_at` 为 NULL）的 `file_save`／`file_operation` 只需满足 `requested_at <= until`。时钟回拨只会让它更容易进窗口，因此这类记录原本不受时钟影响。
+- 新下界 `coalesce(ended_at, requested_at) >= opened_at`（`store/review.rs:101`）让这类记录也开始依赖墙钟：开批后系统时钟回拨跨过开批时刻，用户保存登记的 `requested_at` 早于 `opened_at`，且该次保存半写后结果没有记下，记录会被排除，文件被判为 Agent 改动，整批恢复可能覆盖用户写了一半的内容。已记下结果的记录本来就受 `ended_at >= opened_at` 约束，这部分风险确属既有。
+- 依据：review-72438546 Spec C-1（P3），原文归档于 [`deliveries/p1-coordinator/review-72438546-20261109/SPEC.md`](../p1-coordinator/review-72438546-20261109/SPEC.md) §四。
+- 协调者裁定（COORDINATOR-LOG 第 51 步）：记为**已知限制 C-1**，不改代码。理由是需要「开批后时钟回拨」「结果未记下」「半写保存」三个罕见条件同时成立；原有窗口判定本来依赖墙钟；改用单调序号需新增持久化字段，超出 P1。已写入票 53、62 的 Comments。

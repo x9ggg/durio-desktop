@@ -11,7 +11,7 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加第二轮独立复审与再次技术关闭，保留修复、原生和历史失败；未同步远端）
+Sync: pending（追加 2026-11-09 最终候选原生复核结果，保留原关闭；未同步远端）
 Updated: 2026-11-07（退出修复经第二轮独立双轴复审，本地再次技术关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
@@ -40,6 +40,7 @@ Updated: 2026-11-07（退出修复经第二轮独立双轴复审，本地再次�
 - 2026-11-03：回归修复交接（协调者登记）：Gateway 关机已改为进程组确认消失后等日志写完（`deliveries/p1-fix-gateway-shutdown-log/`）；执行监督器丢弃日志写入者句柄、`close_supervisors` 只关 socket 不等监督器收束，应用退出时监督器日志可能缺尾部——属退出协调，由本票处理。
 
 - 2026-11-06：协调者交接。原生验收前先隔离真实数据区。72 的 UI 工具在应用退出后查询状态时曾无环境自动重启；后续受控壳在 Host::launch 前核对实际 data/cache 路径。关窗、Dock 重开及确认退出要观察同一受管实例；退出后回读不能让工具无条件启动默认 bundle。 事件与隔离复现见[72 原生实验记录](../deliveries/p1-coordinator/72-native-incident/README.md)。
+- 2026-11-09：最终候选原生复核（只追加，不改关闭状态）。在从 `78ce373d` 构建的隔离测试壳 N 中：⌘W 后主窗口隐藏，二次实例转交后重新可见；前台 ⌘Q 出现「退出 durio」审阅（取消／确认退出并停止活动），确认后 App 自然退出 0，监督器与 Gateway 收束无残留，`activeRuns=0`、`buffer_draft` 清空；normal-2 与 blocked profile 的退出同样 PASS。q2 原生原先只绑定 `51298c75`，身份过时，现由最终候选重新取得，不重开。关闭期间的批次行未出现（合成 seed 退出时无活动批次），未验证。[原生观察记录](../deliveries/p1-native-final-run-2026-11-09/OBSERVED.md)
 
 ## Question（2026-11-06，退出后仍有未决资源）
 
