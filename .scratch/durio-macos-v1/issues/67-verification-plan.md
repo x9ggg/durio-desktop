@@ -3,7 +3,8 @@
 ID: 67
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-09 76 最终重跑原生步骤 1–8 全部通过后再次本地关闭）
 Assignee: none
 Blocked by: 61
 Implementation commits: 42e60dae（实现）、3ad220b9（CRAP／变异整改）、76b1eefc（核对退回后：计划来源脱敏）；记录与证据另以 docs 提交
@@ -11,8 +12,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（追加 2026-11-09 最终候选关闭记录，以及 WebKit 文本检查改写「改用的命令」后的重开；保留原关闭、重开、修复与复审历史；未同步远端）
-Updated: 2026-11-09（WebKit 文本检查改写字面量输入，与 64 同根因，重开；修复已整合，待最终 76 原生核验）
+Sync: pending（追加 2026-11-09 最终候选关闭记录，以及 WebKit 文本检查改写「改用的命令」后的重开、76 最终重跑原生核验后的再次关闭；保留原关闭、重开、修复与复审历史；未同步远端）
+Updated: 2026-11-09（76 最终重跑在签名 A 上原生步骤 1–8 全部通过，重开条件满足，再次本地关闭）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其已确认范围、领域契约、验证规则与授权边界；编号为本地编号。
 
@@ -160,3 +161,13 @@ RED／green：`checks/red-units`→`green-units`、`red-store`→`green-store`�
 - 前置：61 已于本日先行关闭。
 
 本次关闭是 50–75 授权内的技术交付，不代表 Tier A 或 P1 整体通过（47 的 18 行中第 1、3、6、7、10、17 行未满足）。原关闭、重开、首次失败、INVALID 与存活记录均保留。未推送、未合主线、未写 GitHub。
+
+## Closeout record（2026-11-09，76 最终重跑原生核验后再次本地关闭）
+
+重开原因是 WebKit 文本检查改写字面量输入，继续条件是在最终候选上重新冻结、重签并完整重跑 76 时通过原生步骤。该条件已满足：最终候选 INT `9c8d8c95`（产品字节与 `7c6fdd20` 一致）经 R3 final 冻结，并以 Apple Development（Team `4WSZ5T33CY`）签名为 A（CDHash `5dfe72ac…`）；在 A 上完整重跑 76 时，repair64 交付说明的原生步骤 1–8 全部通过。系统「智能引号和破折号」为默认开启，步骤 4 的对照证明替换当时确实生效，所以其余步骤有判别力。[64 原生核验](../deliveries/76-final-2026-11-09/repair64/README.md) · [76 最终重跑](../deliveries/76-final-2026-11-09/README.md) · [R3 final](../deliveries/r3-final-2026-11-09/README.md)
+
+- 本票相关：步骤 8 在 Verification「测试」行「改用的命令」键入 `npm test -- --run "a b"`，填理由后「调整」，计划 v3（adjusted，item `script:test`）存储为原样 `npm test -- --run "a b"`，全文无 `—`、无弯引号（`step8-typed.png`、`step8-adjusted.png`、`step8-plan-v3.txt`）。另：同一重跑的 S6 中 VerifyReport 因 Agent 实际命令（`cd … && npm run test 2>&1 | tail -30; …`）与计划命令不一致而把 test／build 记为「尚未检查」、不冒充证据，符合本票验收 3、4；这个命令不一致是否需要产品改动交用户决定（见 76）。
+- 当前字节上的 hook：R3 final 在 `9c8d8c95` 上用独立 `./target` 跑普通 hook `pnpm check`，exit 0（Rust 1122／0／26 ignored，desktop 423、gateway 48、scripts 142），见 [01-ordinary-hook](../deliveries/r3-final-2026-11-09/01-ordinary-hook/)。之后 INT 只快进了 `.scratch/` 证据（`82a69de1`、`9ebaf99f`），本次关票复用该结果，不重跑。
+- 其余验收项沿用重开前最近一次 Closeout record 的逐项证据。重开后的产品改动只给字面量输入加上 `LITERAL` 属性和扫描测试，不涉及这些项。
+- 显示观察（不阻塞，交用户决定）：产品的等宽字体把 ` --` 渲染得像粘连（空格看似消失），存储字节和输出字节都是原样，判断为字体连字问题，与智能替换无关。
+- 本次关闭是 50–75 授权内的技术交付，不代表 P1 整体通过；47、76 不变。原关闭、重开、首次失败与证据保留。[整合记录](../integrations/76-final-2026-11-09/README.md)。未推送、未合主线、未写 GitHub。
