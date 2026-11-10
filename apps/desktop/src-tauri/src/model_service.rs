@@ -33,6 +33,7 @@ pub(crate) const CREDENTIAL_PURPOSE_CHANGED: &str =
 
 /// 上游端点（票 70）：在地址进入宿主的地方（设置保存、设置读出、开发接缝、旧凭证的已存地址）按真实 URL 解析器解析
 /// 一次，路径末尾的斜杠不计。认证用途与实际请求目标都只由它得出，用途相同的地址必定发往同一目标。原文只用于展示。
+/// 带查询串或片段的地址不成为端点（票 82）：请求路径接在端点之后，查询串和片段会落在路径前面或被丢弃。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Endpoint {
     text: String,
@@ -42,6 +43,9 @@ pub struct Endpoint {
 impl Endpoint {
     pub fn parse(text: &str) -> Result<Self, String> {
         let mut url = reqwest::Url::parse(text).map_err(|e| e.to_string())?;
+        if url.query().is_some() || url.fragment().is_some() {
+            return Err("不能带查询串（?）或片段（#）；请求路径会接在地址之后".to_owned());
+        }
         let path = url.path().trim_end_matches('/').to_owned();
         url.set_path(&path);
         Ok(Self {

@@ -727,7 +727,7 @@ mod tests {
 
     #[test]
     fn invalid_settings_are_refused_with_the_field_and_nothing_is_written() {
-        let cases: [(ModelSettings, Option<&str>, ModelSettingsField, &str); 12] = [
+        let cases: [(ModelSettings, Option<&str>, ModelSettingsField, &str); 15] = [
             (
                 ModelSettings {
                     label: "  ".into(),
@@ -790,6 +790,33 @@ mod tests {
                 None,
                 ModelSettingsField::BaseUrl,
                 "用户名或密码",
+            ),
+            (
+                ModelSettings {
+                    base_url: "https://api.example.test/v1?k=1".into(),
+                    ..trimmed()
+                },
+                None,
+                ModelSettingsField::BaseUrl,
+                "查询串",
+            ),
+            (
+                ModelSettings {
+                    base_url: "https://api.example.test/v1?".into(),
+                    ..trimmed()
+                },
+                None,
+                ModelSettingsField::BaseUrl,
+                "查询串",
+            ),
+            (
+                ModelSettings {
+                    base_url: "https://api.example.test/v1#".into(),
+                    ..trimmed()
+                },
+                None,
+                ModelSettingsField::BaseUrl,
+                "片段",
             ),
             (
                 ModelSettings {
