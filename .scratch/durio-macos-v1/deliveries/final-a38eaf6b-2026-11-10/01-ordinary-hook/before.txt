@@ -1,0 +1,5 @@
+head=a38eaf6b3071132b5b9f316a3cc88cd343bea78d
+tree=d3aa4387c4268615a3c0b1ce84099dc212503b8a
+dirty=0
+startedAt=2026-11-10T12:56:59Z
+/dev/disk3s3s1   460Gi    13Gi    72Gi    16%    490k  755M    0%   /

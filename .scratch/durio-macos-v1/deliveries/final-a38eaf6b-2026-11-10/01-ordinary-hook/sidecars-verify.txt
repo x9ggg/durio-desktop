@@ -1,0 +1,2 @@
+verified pinned runtimes at /Users/nineofour/Durio-desktop/.claude/worktrees/native-a38eaf6b/apps/desktop/sidecars
+exit=0

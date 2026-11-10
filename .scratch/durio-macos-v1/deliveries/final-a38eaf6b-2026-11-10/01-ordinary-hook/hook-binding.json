@@ -1,0 +1,27 @@
+{
+  "hookCommit": "a38eaf6b3071132b5b9f316a3cc88cd343bea78d",
+  "hookTree": "d3aa4387c4268615a3c0b1ce84099dc212503b8a",
+  "command": "pnpm check (product branch of .githooks/pre-commit) under scripts/agent-checks/heavy.sh (lockf -k .git/durio-heavy.lock); CARGO_TARGET_DIR=/Users/nineofour/Durio-desktop/.claude/worktrees/native-a38eaf6b/target CARGO_BUILD_JOBS=2 RUST_TEST_THREADS=4 CARGO_INCREMENTAL=0",
+  "exit": 0,
+  "window": "2026-11-10T12:56:59Z..2026-11-10T13:03:51Z",
+  "stdoutSha256": "bb3ab8f85f64cefe4ad7cb803c41faca9e390b7102a32736f591a427cd5338e4",
+  "stderrSha256": "b7f8b0196e085f8302d2c698219a84450434679698f9a2b20d2fcdc6bf074985",
+  "counts": {
+    "rust": {"testResults": 23, "passed": 1129, "failed": 0, "ignored": 26, "desktopUnit": "997 passed 22 ignored"},
+    "node": {"apps/desktop": "430/430", "packages/gateway": "48/48", "scripts": "145/145"}
+  },
+  "desktopTestBinary": {
+    "original": "/Users/nineofour/Durio-desktop/.claude/worktrees/native-a38eaf6b/target/debug/deps/durio_desktop-b959a74dbc7cfee6",
+    "preserved": "/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/hook/desktop-test.bin",
+    "sha256": "d0f0a454678a0741aad32690ae6438110e24247d5ce802032c3f333a4f81716a",
+    "evidence": "stderr 'Running unittests src/main.rs (target/debug/deps/durio_desktop-b959a74dbc7cfee6)'; 997 passed 22 ignored"
+  },
+  "supervisor": {
+    "original": "/Users/nineofour/Durio-desktop/.claude/worktrees/native-a38eaf6b/target/debug/durio-supervisor",
+    "preserved": "/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/hook/durio-supervisor",
+    "sha256": "1a62095c8dbcbdec788866d00e764f7026b828cf4abcb420461839b7231be316",
+    "evidence": "compiled in this hook from a fresh worktree target (stderr 'Compiling durio-supervisor v0.1.0'); mtime 2026-11-10T13:01Z"
+  },
+  "sidecars": "worktree apps/desktop/sidecars cloned from main checkout; fetch-sidecars --verify-only PASS before run (hook-run/sidecars-verify.txt)",
+  "preservedWith": "cp -c (APFS clonefile)"
+}

@@ -1,0 +1,41 @@
+$ codesign -dv --verbose=4 /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app
+Executable=/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/MacOS/durio-desktop
+Identifier=app.durio.desktop.dev
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=154361 flags=0x0(none) hashes=4813+7 location=embedded
+VersionPlatform=1
+VersionMin=1769472
+VersionSDK=1769984
+Hash type=sha256 size=32
+CandidateCDHash sha256=f82df176b5c6bb84eaccc8f64b4e6f562832b576
+CandidateCDHashFull sha256=f82df176b5c6bb84eaccc8f64b4e6f562832b576ae9c5337bf4d135e4fdd77b3
+Hash choices=sha256
+CMSDigest=f82df176b5c6bb84eaccc8f64b4e6f562832b576ae9c5337bf4d135e4fdd77b3
+CMSDigestType=2
+Executable Segment base=0
+Executable Segment limit=38273024
+Executable Segment flags=0x1
+Page size=16384
+CDHash=f82df176b5c6bb84eaccc8f64b4e6f562832b576
+Signature size=4788
+Authority=Apple Development: tzp960806@outlook.com (5KXW2QU399)
+Authority=Apple Worldwide Developer Relations Certification Authority
+Authority=Apple Root CA
+Signed Time=Nov 10, 2026 at 21:06:36
+Info.plist entries=20
+TeamIdentifier=4WSZ5T33CY
+Sealed Resources version=2 rules=13 files=203
+Internal requirements count=1 size=196
+Total signatures=1
+Chosen signature=1
+$ codesign -d -r- /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app
+Executable=/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/MacOS/durio-desktop
+designated => identifier "app.durio.desktop.dev" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: tzp960806@outlook.com (5KXW2QU399)" and certificate 1[field.1.2.840.113635.100.6.2.1] /* exists */
+$ codesign --verify --deep --strict -v /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app
+/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app: valid on disk
+/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app: satisfies its Designated Requirement
+exit=0
+$ spctl --assess --type execute -vv /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app  (informational)
+/Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app: rejected
+origin=Apple Development: tzp960806@outlook.com (5KXW2QU399)
+exit=3
