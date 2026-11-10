@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/restoreView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/package.json"
+  ],
+  "expectedTests": [
+    "rejecting asks the host to restore with the whole batch held on any conflict by default",
+    "changes Outside Agent Reach cannot be rejected and a mixed source is a conflict",
+    "a held restore says nothing was written and offers only the clean items or a manual merge",
+    "a held restore with nothing clean offers no partial restore",
+    "a partial restore never reads as a whole-batch restore and lists every real outcome",
+    "a complete restore says what now needs review again",
+    "a restore lists the changes it kept Outside Agent Reach without counting them as restored",
+    "nothing restored and an interrupted restore are reported as such",
+    "a refused restore says why nothing started",
+    "the batch card keeps each restore as history with its real result"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；本机固定 Node sidecar；纯测试改名证据（after）"
+}
