@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/fu-82-query-green/receipt.json",
+  "mutant": ".scratch/checks/fu-82-query-mutant-and/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/model_service.rs"],
+  "failureContains": ["expected the settings to be refused"]
+}

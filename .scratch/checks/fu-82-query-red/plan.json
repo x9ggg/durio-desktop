@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "invalid_settings_are_refused_with_the_field_and_nothing_is_written",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written"
+  ],
+  "timeoutMs": 1200000,
+  "environment": "macOS arm64；合成凭证；FakeCredentials"
+}
