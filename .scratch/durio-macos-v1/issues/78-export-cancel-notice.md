@@ -3,15 +3,16 @@
 ID: 78
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-10 签名 A 原生复核通过：取消、Go to Folder Return、正常导出、blocked 导出四项均通过，三项验收均有证据，`DiagnosticsExport` CRAP 已经协调者裁定接受，本地关闭）
 Assignee: none
 Blocked by: none
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生验收）
-Updated: 2026-11-10（并入集成分支 `ae4f7496`，保持 open）
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生验收；追加 2026-11-10 签名 A 原生复核与 Closeout record：本地关闭）
+Updated: 2026-11-10（签名 A 原生复核并入 `c2d75e26b`，本地 closed／completed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -21,9 +22,9 @@ Updated: 2026-11-10（并入集成分支 `ae4f7496`，保持 open）
 
 ## Acceptance criteria
 
-- [ ] 保存面板取消或未返回路径时，导出入口显示未导出及原因，按钮状态与事实一致。
-- [ ] 正常导出与 blocked 场景导出的既有证据与行为不变。
-- [ ] 在签名 A 上复核 Return 收起 Go to Folder 的路径。
+- [x] 保存面板取消或未返回路径时，导出入口显示未导出及原因，按钮状态与事实一致。
+- [x] 正常导出与 blocked 场景导出的既有证据与行为不变。
+- [x] 在签名 A 上复核 Return 收起 Go to Folder 的路径。
 
 ## Scope and verification
 
@@ -70,3 +71,21 @@ Updated: 2026-11-10（并入集成分支 `ae4f7496`，保持 open）
 | 在签名 A 上复核 Return 收起 Go to Folder 的路径                | 未验证（待原生验收）                                                                                                                                   |
 
 State 保持 open：剩签名 A 原生验收（原生保存面板取消提示、blocked 场景复核、Return 收起 Go to Folder），以及集成 code-review 对 `DiagnosticsExport` CRAP 的复核。未推送、未合 main、未写 GitHub。
+
+## 原生复核（2026-11-10，候选 a38eaf6b 签名 A）
+
+- 对象：签名 A（[构建与签名记录](../deliveries/final-a38eaf6b-2026-11-10/README.md)，外层 CDHash `f82df176…b576`，从集成 HEAD `a38eaf6b3` 构建；按用户授权只出 A）。
+- 记录：原生记录分支 `codex/p1-native-a38eaf6b` `c2d75e26b`（只改 `.scratch/`）快进进入 `codex/p1-followups-77-83`；复用 `a38eaf6b3` 的检查回执（[日志](../../checks/merge-review-cd4b43d9/pnpm-check.log)）。[原生复核记录](../deliveries/native-a38eaf6b-2026-11-10/README.md)「票 78」一节。
+- 界面工具 cmux-cua，保存面板经 `openAndSavePanelService` 发键与区域截图；全程未点发送，SecurityAgent 监视 0 次命中（[securityagent-watch](../deliveries/native-a38eaf6b-2026-11-10/t78/securityagent-watch.txt)）。
+
+## Closeout record（2026-11-10，签名 A 原生复核后本地关闭）
+
+| 验收项                                                                   | 结论 | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 保存面板取消或未返回路径时，导出入口显示未导出及原因，按钮状态与事实一致 | 通过 | (1) Escape 取消：显示「诊断包 未导出」及原因，按钮恢复可用，未写出文件（[c1-01](../deliveries/native-a38eaf6b-2026-11-10/t78/shots/c1-01-panel-open.png)、[c1-02](../deliveries/native-a38eaf6b-2026-11-10/t78/shots/c1-02-after-cancel.png)、[ax-c1](../deliveries/native-a38eaf6b-2026-11-10/t78/ax-c1-after-cancel.tsv)）；(2) Go to Folder 中按 Return 关闭整个面板后显示新的未导出提示，无写入（[g1](../deliveries/native-a38eaf6b-2026-11-10/t78/shots/g1-goto-opened.png)、[g3](../deliveries/native-a38eaf6b-2026-11-10/t78/shots/g3-after-return.png)、[ax-g3](../deliveries/native-a38eaf6b-2026-11-10/t78/ax-g3-after-return.tsv)、[g-no-write](../deliveries/native-a38eaf6b-2026-11-10/t78/g-no-write.txt)）。自动化：`fu-78-export-notice-red-2`／`-green-2`、`fu-78-export-webkit-green` |
+| 正常导出与 blocked 场景导出的既有证据与行为不变                          | 通过 | (3) 正常导出到数据区外，26 行、结构与 048ea270 §3b 相同，脱敏扫描无凭证样值（[n3](../deliveries/native-a38eaf6b-2026-11-10/t78/shots/n3-exported.png)、[ax-n3](../deliveries/native-a38eaf6b-2026-11-10/t78/ax-n3-exported.tsv)、[n-export-structure](../deliveries/native-a38eaf6b-2026-11-10/t78/n-export-structure.txt)）；(4) blocked 场景导出 501 B、仅 metadata 与 summary，与 048ea270 一致（[b-launch](../deliveries/native-a38eaf6b-2026-11-10/t78/b-launch.txt)、[b1](../deliveries/native-a38eaf6b-2026-11-10/t78/shots/b1-blocked-diagnostics.png)、[b6](../deliveries/native-a38eaf6b-2026-11-10/t78/shots/b6-blocked-exported.png)、[b-export-structure](../deliveries/native-a38eaf6b-2026-11-10/t78/b-export-structure.txt)）                                                           |
+| 在签名 A 上复核 Return 收起 Go to Folder 的路径                          | 通过 | 同 (2)：Return 仍关闭整个保存面板，界面如实提示未导出                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+`DiagnosticsExport` CRAP 20 已由协调者在集成 code-review 中裁定接受（见 Comments）。退出均为自然退出（[quit-real](../deliveries/native-a38eaf6b-2026-11-10/t78/quit-real.txt)、[b-quit](../deliveries/native-a38eaf6b-2026-11-10/t78/b-quit.txt)）。
+
+未推送、未合 main、未写 GitHub。

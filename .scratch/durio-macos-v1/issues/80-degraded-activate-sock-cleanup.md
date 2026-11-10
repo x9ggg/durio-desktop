@@ -3,15 +3,16 @@
 ID: 80
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-10 签名 A 原生复核通过：降级启动、运行期转交、⌘Q 后 `run/` 为空，真实数据区对照亦为空；两项验收均有证据，本地关闭；强行结束路径与下次启动清理残留本轮未原生复核）
 Assignee: none
 Blocked by: none
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生验收；评审修复已并入集成分支）
-Updated: 2026-11-10（集成 code-review 修复并入 `cd4b43d9`，保持 open）
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生验收；评审修复已并入集成分支；追加 2026-11-10 签名 A 原生复核与 Closeout record：本地关闭）
+Updated: 2026-11-10（签名 A 原生复核并入 `c2d75e26b`，本地 closed／completed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -21,8 +22,8 @@ Updated: 2026-11-10（集成 code-review 修复并入 `cd4b43d9`，保持 open�
 
 ## Acceptance criteria
 
-- [ ] 降级实例正常退出后数据区 `run/` 下不残留 activate.sock；强退路径仍由下次启动清理，行为不变。
-- [ ] 以真实入口夹具复现并覆盖降级退出路径。
+- [x] 降级实例正常退出后数据区 `run/` 下不残留 activate.sock；强退路径仍由下次启动清理，行为不变。
+- [x] 以真实入口夹具复现并覆盖降级退出路径。
 
 ## Scope and verification
 
@@ -81,3 +82,20 @@ State 保持 open：剩签名 A 上 D1 降级实例 ⌘Q 后回读 `run/`（含 
 - 仍未由自动化覆盖：`close_exiting_runtime` 按 Tauri 状态的分派与 `.manage(Activation)` 的接线——由签名 A 原生验收覆盖。
 - 验收项：AC1 降级实例正常退出后 `run/` 不残留 activate.sock：通过（自动化，经共用的收束顺序函数）；签名 A 上的实际退出：未验证（待原生验收）。AC2 以真实入口夹具复现并覆盖降级退出路径：通过（同上）。
 - 合并记录（2026-11-10）：F3 随 `codex/p1-fu-review` `fdc001e51` 并入 `codex/p1-followups-77-83`，合并提交 `cd4b43d9`，`pnpm check` 经 `scripts/agent-checks/heavy.sh` 在合并后的树上运行（pre-commit），exit 0——Rust 1129 passed／0 failed／26 ignored，desktop 430／0，gateway 48／0，scripts 145／0，文档 PASS（[日志](../../checks/merge-review-cd4b43d9/pnpm-check.log)）；State 保持 open，待签名 A 原生验收。
+
+## 原生复核（2026-11-10，候选 a38eaf6b 签名 A）
+
+- 对象：签名 A（[构建与签名记录](../deliveries/final-a38eaf6b-2026-11-10/README.md)，外层 CDHash `f82df176…b576`，从集成 HEAD `a38eaf6b3` 构建；按用户授权只出 A）。
+- 记录：原生记录分支 `codex/p1-native-a38eaf6b` `c2d75e26b`（只改 `.scratch/`）快进进入 `codex/p1-followups-77-83`；复用 `a38eaf6b3` 的检查回执（[日志](../../checks/merge-review-cd4b43d9/pnpm-check.log)）。[原生复核记录](../deliveries/native-a38eaf6b-2026-11-10/README.md)「票 80」一节。
+- 隔离 HOME `~/Durio-artifacts/dg`；全程未点发送、未向进程发信号。启动前把 048ea270 D1 遗留的 `activate.sock` 从 `run/` 移出作为旁证（stat 见 [stale](../deliveries/native-a38eaf6b-2026-11-10/t80/stale/prev-048ea270-activate.sock.stat.txt)）；该 socket 文件 git 不收录，删除记录 worktree 前已移到 `~/Durio-artifacts/2026-11-10/final-a38eaf6b/stale-activate.sock`。
+
+## Closeout record（2026-11-10，签名 A 原生复核后本地关闭）
+
+| 验收项                                                                                     | 结论                 | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 降级实例正常退出后数据区 `run/` 下不残留 activate.sock；强退路径仍由下次启动清理，行为不变 | 通过（正常退出部分） | (1) 降级启动：隔离自检 ✕（SUN_LEN），运行期 `run/` 有 `activate.sock`（[s1-startup](../deliveries/native-a38eaf6b-2026-11-10/t80/s1-startup.txt)、[s1](../deliveries/native-a38eaf6b-2026-11-10/t80/shots/s1-startup.png)）；(2) 二次打开经 `activate.sock` 转交（[s2-second-open](../deliveries/native-a38eaf6b-2026-11-10/t80/s2-second-open.txt)）；(3) ⌘Q 后 `shutdown forced:false`，`run/` 无任何条目（[s3-quit-readback](../deliveries/native-a38eaf6b-2026-11-10/t80/s3-quit-readback.txt)）；(4) 对照：真实数据区正常退出后 `run/` 亦为空（[s4-real](../deliveries/native-a38eaf6b-2026-11-10/t80/s4-real.txt)）。自动化：`fu-80` RED／GREEN 与评审修复 F3 [`fu-rv-f3`](../../checks/fu-rv-f3/)（`mutant-no-stop` KILLED） |
+| 以真实入口夹具复现并覆盖降级退出路径                                                       | 通过                 | 实施记录复用真实入口用例 `host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs`（`fu-80-degraded-exit-red`／`-green`），评审修复 F3 让它经共用收束函数 `close_exiting` 并以「a degraded exit leaves no socket it created」杀死 `mutant-no-stop`；`main.rs` 接线由上行原生 (3)(4) 覆盖；`a38eaf6b3` 上 `pnpm check` exit 0（[日志](../../checks/merge-review-cd4b43d9/pnpm-check.log)）                                                                                                                                                                                                                                                                                                      |
+
+限制：强行结束路径与「下次启动清理残留」（`remove_stale_socket`）本轮未原生复核；这部分代码未改。本轮启动前已人工移走残留，所以 (1) 也不构成对该清理的复核。
+
+未推送、未合 main、未写 GitHub。

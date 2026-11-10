@@ -3,15 +3,16 @@
 ID: 77
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-10 签名 A 原生复核通过，三项验收均有证据，本地关闭；「切回后实际续作一轮」与「受理后列表刷新前再发送」只有自动化证据）
 Assignee: none
 Blocked by: none
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生复核；评审修复已并入集成分支）
-Updated: 2026-11-10（集成 code-review 修复并入 `cd4b43d9`，保持 open）
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生复核；评审修复已并入集成分支；追加 2026-11-10 签名 A 原生复核与 Closeout record：本地关闭）
+Updated: 2026-11-10（签名 A 原生复核并入 `c2d75e26b`，本地 closed／completed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -21,9 +22,9 @@ Updated: 2026-11-10（集成 code-review 修复并入 `cd4b43d9`，保持 open�
 
 ## Acceptance criteria
 
-- [ ] 切换到另一个 Workspace 后，发送区回到「新任务」，不显示其他 Workspace 的 Task 行与卡片；原 Workspace 的 Task 可在切回后继续。
-- [ ] 旧 Task 残留时直接发送，宿主仍返回「要继续的任务属于另一个 Workspace」，既有 `TaskElsewhere` 测试保留。
-- [ ] 在签名 A 上用 `open -a` 切换两个 Workspace 复核发送区与 Run 列表。
+- [x] 切换到另一个 Workspace 后，发送区回到「新任务」，不显示其他 Workspace 的 Task 行与卡片；原 Workspace 的 Task 可在切回后继续。
+- [x] 旧 Task 残留时直接发送，宿主仍返回「要继续的任务属于另一个 Workspace」，既有 `TaskElsewhere` 测试保留。
+- [x] 在签名 A 上用 `open -a` 切换两个 Workspace 复核发送区与 Run 列表。
 
 ## Scope and verification
 
@@ -74,3 +75,21 @@ State 保持 open：剩签名 A 原生复核（第 1 项界面表现与第 3 项
 - 度量：`inWorkspace` CC 1（`--no-coverage`，单测全覆盖）。mutator（`mutator.txt`）6 个变异点 5 KILLED、1 SURVIVED：`mine?.task ?? null` → `||`，Task id 不会是空串，二者等价，不再加测。dryer 无候选。
 - 验收项：AC1 切换回到「新任务」、切回可继续：通过（自动化，既有用例与新用例）；AC2 `TaskElsewhere`：未改动，既有测试保留；AC3：未验证（待原生验收）。
 - 合并记录（2026-11-10）：F2 随 `codex/p1-fu-review` `fdc001e51` 并入 `codex/p1-followups-77-83`，合并提交 `cd4b43d9`，`pnpm check` 经 `scripts/agent-checks/heavy.sh` 在合并后的树上运行（pre-commit），exit 0——Rust 1129 passed／0 failed／26 ignored，desktop 430／0，gateway 48／0，scripts 145／0，文档 PASS（[日志](../../checks/merge-review-cd4b43d9/pnpm-check.log)）；State 保持 open，待签名 A 原生验收。
+
+## 原生复核（2026-11-10，候选 a38eaf6b 签名 A）
+
+- 对象：签名 A（[构建与签名记录](../deliveries/final-a38eaf6b-2026-11-10/README.md)，外层 CDHash `f82df176…b576`，从集成 HEAD `a38eaf6b3` 构建；按用户授权只出 A）。
+- 记录：原生记录分支 `codex/p1-native-a38eaf6b` `c2d75e26b`（只改 `.scratch/`）快进进入 `codex/p1-followups-77-83`；复用 `a38eaf6b3` 的检查回执（[日志](../../checks/merge-review-cd4b43d9/pnpm-check.log)）。[原生复核记录](../deliveries/native-a38eaf6b-2026-11-10/README.md)「0 收尾与启动」与「票 77」两节。
+- 界面工具 cmux-cua，用 `open -a` 在 ws-60014fae 与 ws-card 之间切换两个来回；全程未点发送，ModelRequest、Attempt 与 Run 数不变（[db-before](../deliveries/native-a38eaf6b-2026-11-10/t77/db-before.txt)／[db-after](../deliveries/native-a38eaf6b-2026-11-10/t77/db-after.txt)）。SecurityAgent 监视 0 次命中。
+
+## Closeout record（2026-11-10，签名 A 原生复核后本地关闭）
+
+| 验收项                                                                                                     | 结论 | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 切换到另一个 Workspace 后发送区回到「新任务」，不显示其他 Workspace 的 Task 行与卡片；切回后原 Task 可继续 | 通过 | 原生：切走两次均显示「新任务」、Run 列表只有 ws-card 的 1 张卡片（[ax-03](../deliveries/native-a38eaf6b-2026-11-10/t77/ax-03-switch1-ws-card.tsv)、[ax-05](../deliveries/native-a38eaf6b-2026-11-10/t77/ax-05-switch3-ws-card.tsv)、[s2](../deliveries/native-a38eaf6b-2026-11-10/t77/shots/s2-switch1-ws-card.png)、[s4](../deliveries/native-a38eaf6b-2026-11-10/t77/shots/s4-switch3-ws-card.png)）；切回两次续作行恢复为原 Task `01a1c110` 第 4 轮、4 张卡片且无 ws-card 卡片（[ax-04](../deliveries/native-a38eaf6b-2026-11-10/t77/ax-04-switch2-back-ws60014fae.tsv)、[ax-06](../deliveries/native-a38eaf6b-2026-11-10/t77/ax-06-switch4-back-ws60014fae.tsv)、[s3](../deliveries/native-a38eaf6b-2026-11-10/t77/shots/s3-switch2-back-ws60014fae.png)、[s5](../deliveries/native-a38eaf6b-2026-11-10/t77/shots/s5-switch4-back-ws60014fae.png)）。自动化：`fu-77-red`／`fu-77-green`、评审修复 F2 [`fu-rv-f2`](../../checks/fu-rv-f2/) |
+| 旧 Task 残留时直接发送，宿主仍返回 `TaskElsewhere`，既有测试保留                                           | 通过 | 宿主 `TaskElsewhere` 的两处既有测试未改，`a38eaf6b3` 上 `pnpm check` exit 0（[日志](../../checks/merge-review-cd4b43d9/pnpm-check.log)；builder 普通 hook 同样 exit 0，见[构建与签名记录](../deliveries/final-a38eaf6b-2026-11-10/README.md)第 2 节）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 在签名 A 上用 `open -a` 切换两个 Workspace 复核发送区与 Run 列表                                           | 通过 | [timeline](../deliveries/native-a38eaf6b-2026-11-10/t77/timeline.txt)、`t77/ax-01`–`ax-06`、`t77/shots/s1`–`s5`；退出为 `shutdown forced:false`（[quit](../deliveries/native-a38eaf6b-2026-11-10/t77/quit.txt)）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+限制：原生复核未点发送。「切回后实际续作一轮」与「受理后、列表刷新前再发送」只有自动化证据（`turnContextView.test.ts` 与评审修复 F2 用例），未在签名 A 上发真实请求。窄窗口下续作说明挤压右侧按钮的现象记为原生记录中的观察，不在本票范围。
+
+未推送、未合 main、未写 GitHub。
