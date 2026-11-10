@@ -1,0 +1,10 @@
+Function                                   Namespace                                  CC    Cov%     CRAP
+handle                                     durio_desktop::relay::Shared                7  76.5%      7.6
+stream_back                                durio_desktop::relay::Shared                7  88.6%      7.1
+status_of                                  durio_desktop::run_manager                  6  94.7%      6.0
+forward                                    durio_desktop::relay::Shared                6 100.0%      6.0
+unsent                                     durio_desktop::relay::Shared                5 100.0%      5.0
+start_exchange                             durio_desktop::relay::Shared                2  89.7%      2.0
+close_run                                  durio_desktop::relay::Relay                 1 100.0%      1.0
+take_reply                                 durio_desktop::relay::Relay                 1 100.0%      1.0
+reply                                      durio_desktop::relay::Shared                1 100.0%      1.0

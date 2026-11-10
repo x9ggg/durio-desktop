@@ -1784,7 +1784,7 @@ impl RunManager {
                 self.on_unreadable_output(run_id, &call_id, &detail);
             }
             RunEvent::Finished { outcome } if self.is_live(run_id) => {
-                let (status, output) = status_of(outcome);
+                let (status, output) = status_of(outcome, self.relay.take_reply(run_id));
                 self.end_run(run_id, &status, output.as_deref());
                 self.changed(run_id);
             }
@@ -3565,8 +3565,9 @@ fn tool_reply(end: ToolEnd, output: Option<&BlobRef>) -> ToolExecResult {
     }
 }
 
-/// Provider 报告的结果 → Run 状态与输出（纯函数）。
-fn status_of(outcome: RunOutcome) -> (RunStatus, Option<String>) {
+/// Provider 报告的结果 → Run 状态与输出（纯函数）。`relay_reply`：最近一次模型调用由中继自己答复时的原因，
+/// 失败的 Run 记它而不记 Provider 转述的答复原文。
+fn status_of(outcome: RunOutcome, relay_reply: Option<String>) -> (RunStatus, Option<String>) {
     let partial = |text: String| (!text.is_empty()).then_some(text);
     match outcome {
         RunOutcome::Completed { text } => (RunStatus::Completed, Some(text)),
@@ -3579,7 +3580,7 @@ fn status_of(outcome: RunOutcome) -> (RunStatus, Option<String>) {
                 ProviderStage::Adapter => RunFailureStage::Adapter,
                 ProviderStage::Model => RunFailureStage::Model,
             };
-            let detail = crate::relay::relay_reason(&detail).unwrap_or(detail);
+            let detail = relay_reply.unwrap_or(detail);
             (RunStatus::Failed { stage, detail }, partial(partial_text))
         }
         RunOutcome::Aborted { partial_text } => (

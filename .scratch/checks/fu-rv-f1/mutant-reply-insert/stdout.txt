@@ -1,0 +1,24 @@
+
+running 2 tests
+test relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request ... ok
+test run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened ... FAILED
+
+failures:
+
+---- run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1c494-c122-70a4-96dd-375d1e483dad", pid: 19835, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 19836 收束（Run 已结束，执行监督器已收束）：OnTerminate
+
+thread 'run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened' (9942435) panicked at apps/desktop/src-tauri/src/run_manager/tests/model_policy.rs:476:5:
+assertion `left == right` failed: the run keeps the relay's reason, not its JSON reply
+  left: "durio-relay API error (502): {\"message\":\"durio relay: 无法连接上游\",\"type\":\"durio_relay\"}"
+ right: "durio relay: 无法连接上游（HTTP 502）"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 1017 filtered out; finished in 1.06s
+
