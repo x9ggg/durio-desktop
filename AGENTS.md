@@ -19,3 +19,11 @@
 ### Checks and lifecycle regressions
 
 运行检查、保存 RED／变异证据或评审生命周期并发变更前，读取 `docs/agents/testing.md`，复用检查入口与真实入口夹具。
+
+### Orchestrating subagents
+
+派发实现者、原生验收执行者或 merger 前，读取 `docs/agents/orchestration.md`：角色划分、交回标准、重型命令锁、界面快照参数与 worktree 位置。
+
+### Local environment
+
+在本机构建、运行度量工具、驱动界面、处理 TCC 或做隔离实验前，读取 `docs/agents/environment.md`。

@@ -12,3 +12,5 @@ apps/desktop/sidecars/
 .metrics/
 # 覆盖率运行（cargo llvm-cov）中，清空环境启动的监督器在其工作目录写出的原始覆盖数据
 *.profraw
+# 子 agent 的 worktree（docs/agents/orchestration.md）
+.claude/worktrees/
