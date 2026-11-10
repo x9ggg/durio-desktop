@@ -32,3 +32,21 @@ Updated: 2026-11-10
 ## Comments
 
 - 2026-11-10：协调者按用户裁定「都按你建议」新建。来源为候选 048ea270 的两轴复审与原生复核观察（[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)）。未认领、未实施；未推送、未写 GitHub。
+
+## 实施记录（2026-11-10）
+
+分支 `codex/p1-fu-77`，基于集成分支 `codex/p1-followups-77-83`。
+
+**做了什么：** 在 `apps/desktop/src/turnContextView.ts` 新增纯函数 `inWorkspace(runs, workspaceId, picked)`：只保留当前 Workspace 的 Run；用户选过的续作 Task 与选中 Run 仅当仍在这些 Run 里时生效，否则为「新任务」／不选中。`RunsPanel.tsx` 的列表、发送区续作行、`taskId` 与 Trace 都改用它的结果。
+
+**取舍：** 票面两种方案取「前端按 Workspace 过滤 Run 列表」，同时由过滤结果推出续作目标。不改宿主 `list_runs`（不动协议与 Rust），也不加随 `workspace` 重置 state 的 effect：用户的选择留在 state 里，按当前 Workspace 推出生效值，所以切回原 Workspace 时原 Task 无需重选即可继续，这一点由同一条用例覆盖。没有打开 Workspace 时列表为空，发送本来就禁用。已知窄窗口：刚受理的 Run 进入 `list_runs` 结果之前，发送区显示并按「新任务」处理；原实现在这段时间里也显示「新任务」，现在显示与实际发送一致。宿主 `TaskElsewhere` 拒收与它的测试（`store/turns/tests.rs::a_task_that_cannot_take_the_next_turn_refuses_it_and_leaves_nothing_behind`、`run_manager/tests/turns.rs::each_refused_acceptance_reads_as_its_own_reason`）不变。
+
+**证据：** RED `.scratch/checks/fu-77-red/`（`TEST_FAILED`：别的 Workspace 的 `r1` 出现在列表中）；GREEN `.scratch/checks/fu-77-green/`（`PASS`）。用例：`turnContextView.test.ts` 的 `switching workspace shows only its runs and does not continue a task from another workspace`。
+
+**度量：** crapper：`inWorkspace` CC 3／覆盖 100%／CRAP 3.0；`RunsPanel` CC 2／CRAP 6.0（组件无覆盖；把两处 `workspace?.workspace.id` 合为一个 `workspaceId`，避免 CC 升到 3、CRAP 12）。dryer：改动范围无 ≥0.8 的重复。mutator（`--lines 108,111,112`）：3/3 KILLED；它不覆盖的两个三元分支（`: null`、`: undefined` 改为保留原选择）手工变异，均被同一用例杀死，源码已按备份还原。
+
+**验收项现状：**
+
+- 切换 Workspace 后发送区回到「新任务」、不显示别的 Workspace 的 Task 行与 Run 卡片、切回后可继续：逻辑由上述用例覆盖（通过）；界面表现未验证（待原生验收）。本仓库没有 RunsPanel 的 WebKit 布局夹具，本票只改数据来源、不改布局，未新建夹具。
+- 旧 Task 残留时直接发送仍被宿主以 `TaskElsewhere` 拒收：宿主代码与两处既有测试未改，随 `pnpm check` 通过（通过，提交 4aeb26160 的 pre-commit：`pnpm check` exit 0）。前端现在不再把别 Workspace 的 Task 作为 `taskId` 发出，这条拒收保留为宿主边界。
+- 签名 A 上用 `open -a` 切换两个 Workspace 复核：未验证（待原生验收）。
