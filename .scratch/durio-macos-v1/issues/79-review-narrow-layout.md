@@ -3,15 +3,16 @@
 ID: 79
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-10 并入集成分支 `codex/p1-followups-77-83` 合并提交 `a26a03ee`，`pnpm check` PASS，合并后 WebKit 布局夹具 24/24，两项验收按票面以夹具为证据，本地关闭）
 Assignee: none
 Blocked by: none
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射）
-Updated: 2026-11-10
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录、合并记录与 Closeout record：并入集成分支后本地关闭）
+Updated: 2026-11-10（并入集成分支 `a26a03ee`，本地 closed／completed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -60,3 +61,22 @@ Updated: 2026-11-10
 - [x] 400px 与 460px 窗宽下「重命名（自 …）」不产生横向滚动，「字节」与数值同在一行：WebKit 夹具通过（green-2）。签名 A 原生复核：未验证（待原生验收）。
 - [x] WebKit 布局夹具覆盖这两个用例，既有 1100／460／400 用例不回退：green-2 24/24。
 - 交回前已并入集成分支 `codex/p1-followups-77-83`（含 77、83；无冲突）：合并后 WebKit 夹具 `.scratch/checks/fu-79-narrow-green-3-merged/` 24/24，`pnpm check` exit 0（Rust 996／22 ignored，前端 427，Gateway 48，脚本 145，日志 `pnpm-check-merged.log`）。
+
+## 合并记录（2026-11-10）
+
+- 来源：`codex/p1-fu-79` HEAD `601e6717c`（实现提交 `cef9c829b` 夹具用例、`77d0ef875` 修复、`6b89be1c0` 长事实值用例与度量、`282c7c944` 实施记录，及两次并入集成分支的合并）。
+- 合并提交：`a26a03ee`（`--no-ff` 并入 `codex/p1-followups-77-83`，第一父 `3d80db807`），无冲突。
+- `pnpm check`：经 `scripts/agent-checks/heavy.sh` 由合并提交的 pre-commit 运行于合并后的树，PASS——Rust 1128 passed／0 failed／26 ignored，desktop 429／0，gateway 48／0，scripts 145／0，文档 PASS（[日志](../../checks/merge-79-a26a03ee/pnpm-check.log)）。实施记录中 worktree 内的 Rust 996／22 与此不符，以合并后的计数为准。
+- 合并后 WebKit 布局夹具：在集成树 `a26a03ee` 上经 `pnpm check:evidence run` 重跑，PASS 24/24（[收据](../../checks/merge-79-a26a03ee/webkit-layout/receipt.json)，Playwright WebKit 2359）。
+- 协调者裁定：`Facts` 为运行卡共用组件，运行卡事实值的断行随之改为中文词不拆，接受；运行卡其他「N 字节」处的普通空格不在本票范围。
+
+## Closeout record（2026-11-10，并入集成分支后本地关闭）
+
+两项验收按票面以 WebKit 布局夹具为证据；签名 A 原生复核不是本票必需项（协调者确认）。
+
+| 验收项                                                                        | 结论 | 证据                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400px 与 460px 窗宽下「重命名（自 …）」不产生横向滚动，「字节」与数值同在一行 | 通过 | RED [`fu-79-narrow-red-2`](../../checks/fu-79-narrow-red-2/)（460 溢出 68px、400 溢出 128px 且横滚 63px、400「54 字节」两行）；合并后夹具 [`merge-79-a26a03ee/webkit-layout`](../../checks/merge-79-a26a03ee/webkit-layout/) 中 460／400 重命名与字节用例通过；变异 R1、V1 KILLED（[`fu-79-mutants`](../../checks/fu-79-mutants/)） |
+| WebKit 布局夹具覆盖这两个用例，既有 1100／460／400 用例不回退                 | 通过 | 夹具新增 460／400 各三项用例；合并后 24/24，既有 1100／560／460／400 用例均通过；变异 F1、F2、F3-r2 KILLED                                                                                                                                                                                                                          |
+
+未推送、未合 main、未写 GitHub。
