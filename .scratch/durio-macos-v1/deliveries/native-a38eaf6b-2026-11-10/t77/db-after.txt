@@ -1,0 +1,12 @@
+run | task | ws
+01a1c110-1b30-7070-a6cb-5aa0edd73fff | 01a1c110-1b31-717e-9998-a70c3e242630 | 1-10/ws-60014fae
+01a1c115-60b4-765f-b8ea-62b71df767c4 | 01a1c110-1b31-717e-9998-a70c3e242630 | 1-10/ws-60014fae
+01a1c124-5d06-70e0-8f59-287a4a3c5f14 | 01a1c124-5d06-70e0-8f59-287ca192d92b | 1-10/ws-60014fae
+01a1c178-92e0-74a7-9829-aa68c8ad7810 | 01a1c110-1b31-717e-9998-a70c3e242630 | 1-10/ws-60014fae
+01a1c17b-51c5-724a-a3f4-38ab8975c0e0 | 01a1c17b-51c5-724a-a3f4-38ad0fd59b9f | 1-10/ws-card
+'current_workspace' | workspace_id
+current_workspace | 01a1c10f-97f8-747d-a357-40deae73779d
+'model_request' | count(*)
+model_request | 23
+'attempt' | count(*)
+attempt | 25

@@ -1,0 +1,3 @@
+quit 2026-11-10T13:15:49Z: ⌘Q (cmux foreground) → 「退出 durio」点「确认退出并停止活动」
+remaining processes of A: 0
+{"at":1794316538788,"event":"shutdown","forced":false,"gateway":"GatewayShutdown { outcomes: [GatewayExit { pid: 89769, collection: OnTerminate, log: Ok(()) }], problems: [] }","problems":[],"quit":{"
