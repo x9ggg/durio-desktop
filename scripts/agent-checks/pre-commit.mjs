@@ -2,7 +2,24 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { checkDocuments, gitFiles } from './documents.mjs';
+import { changedFiles, checkDocuments, gitFiles } from './documents.mjs';
+
+// Larger files are build outputs or captured binaries: their bytes stay outside Git and the commit records a SHA-256.
+export const MAX_STAGED_BYTES = 10 * 1024 * 1024;
+
+function oversizedStaged(root, maxBytes) {
+  const files = changedFiles(root, true);
+  if (!files.length) return [];
+  const sizes = execFileSync('git', ['cat-file', '--batch-check=%(objectsize)', '-z'], {
+    cwd: root,
+    encoding: 'utf8',
+    input: files.map((file) => `:${file}\0`).join(''),
+  })
+    .trim()
+    .split('\n')
+    .map(Number);
+  return files.map((file, index) => ({ file, bytes: sizes[index] })).filter(({ bytes }) => bytes > maxBytes);
+}
 
 export function affectsProductChecks(file) {
   return (
@@ -13,9 +30,13 @@ export function affectsProductChecks(file) {
 export async function preCommit({
   root,
   runCheck = () => spawnSync('pnpm', ['check'], { cwd: root, stdio: 'inherit' }).status,
+  maxBytes = MAX_STAGED_BYTES,
 }) {
   const staged = gitFiles(root, ['diff', '--cached', '--name-only', '-z']);
   if (!staged.length) return { status: 'SKIP', reason: 'no staged files' };
+  const oversized = oversizedStaged(root, maxBytes);
+  if (oversized.length)
+    return { status: 'FAIL', reason: `staged files exceed ${maxBytes} bytes; commit their SHA-256 instead`, oversized };
   const documents = await checkDocuments({ root, staged: true });
   if (documents.status === 'FAIL') return { status: 'FAIL', documents };
   // Removals also affect builds/tests, although there is no content left to format.

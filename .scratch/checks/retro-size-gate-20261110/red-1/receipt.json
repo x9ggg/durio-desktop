@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop",
+  "git": {
+    "head": "7fdf4569694411dc34d8fd243de16d4196f962fe",
+    "branch": "retro/p1-environment"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-10T05:56:13.594Z",
+  "finishedAt": "2026-11-10T05:56:15.490Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/agent-checks/documents.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "scripts/agent-checks"
+    ],
+    "expectedTests": [
+      "a staged file over the size limit is refused by name before the product check"
+    ],
+    "timeoutMs": 180000,
+    "environment": "macOS arm64；本机固定 Node 26.13.0；临时 Git 夹具，无网络"
+  },
+  "inputs": {
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+    "scripts/agent-checks/documents.test.mjs": "d775e8df23ae7b35c0e4e82917f7b944b4bb6226057974a779c1b270d22a0a55",
+    "scripts/agent-checks/evidence.mjs": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+    "scripts/agent-checks/evidence.test.mjs": "f64100b488a0d7db1797c60b53108a967fc5ce6caac98e9c0732d4d0e5f8372f",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486"
+  },
+  "inputsAfter": {
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+    "scripts/agent-checks/documents.test.mjs": "d775e8df23ae7b35c0e4e82917f7b944b4bb6226057974a779c1b270d22a0a55",
+    "scripts/agent-checks/evidence.mjs": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+    "scripts/agent-checks/evidence.test.mjs": "f64100b488a0d7db1797c60b53108a967fc5ce6caac98e9c0732d4d0e5f8372f",
+    "scripts/agent-checks/pre-commit.mjs": "3f831d8a3558b1230a0ce462a928d12cf0ac42aa9d909b1c3b0cb00be3a3d798",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "maintained Markdown is checked even when the legacy ignore file excludes it": "passed",
+    "a formatted working copy cannot hide malformed staged Markdown": "passed",
+    "product changes run the existing check and partial staging cannot mask failures": "passed",
+    "no selected documents is an explicit skip, not a zero-file pass": "passed",
+    "hook installation preserves existing hook ownership": "passed",
+    "path aliases cannot format original archives or follow a document symlink": "passed",
+    "unstaged formatting configuration cannot mask a malformed staged document": "passed",
+    "executable formatting configuration cannot import unstaged code for a document commit": "passed",
+    "a JSON configuration cannot transitively load plugins for staged Markdown": "passed",
+    "a staged file over the size limit is refused by name before the product check": "failed"
+  },
+  "artifacts": {
+    "plan.json": "7661b820f5a2c0219fab0bae32051f1faadf681c122dee739c95405aed518ea2",
+    "stdout.txt": "323f5e12ec7e11e703ee3bae133f5c7a931455f4820ccebd667b0dadd93f1297",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

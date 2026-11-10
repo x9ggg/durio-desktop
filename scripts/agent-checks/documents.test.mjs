@@ -176,3 +176,19 @@ test('a JSON configuration cannot transitively load plugins for staged Markdown'
   git('add', '.prettierrc.json', 'README.md');
   await assert.rejects(checkDocuments({ root, staged: true }), /self-contained JSON formatting/);
 });
+
+test('a staged file over the size limit is refused by name before the product check', async (t) => {
+  const { root, git, write } = await fixture(t);
+  await write('evidence/worker', 'x'.repeat(1025));
+  await write('evidence/at-limit', 'x'.repeat(1024));
+  git('add', '.');
+  const result = await preCommit({
+    root,
+    maxBytes: 1024,
+    runCheck: () => {
+      throw new Error('an oversized commit must not reach the product check');
+    },
+  });
+  assert.equal(result.status, 'FAIL');
+  assert.deepEqual(result.oversized, [{ file: 'evidence/worker', bytes: 1025 }]);
+});
