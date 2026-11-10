@@ -32,3 +32,30 @@
 
 1. 在 1100 宽的窗口中，发送区处于「继续任务…」状态时，续作说明较长，会把右侧两个按钮挤成窄列：「新任务」显示为「新／任／务」一字一行，「加入编辑器选区」拆成 3 行（见 s1、s3、s5）。处于「新任务」状态时，两个按钮都是单行（s2、s4）。
 2. 对 Run 卡片内的静态文本做 AX press，cmux 报告 `suspected_noop`，但界面实际选中了该 Run，续作行随之切换。点击事件冒泡到了卡片 `<li>`。这只是执行侧的记录。
+
+## 票 78：诊断导出被保存面板取消时给出可见提示
+
+执行者为票 78 原生验收执行者，界面工具为 cmux-cua（本会话没有 Claude computer-use）。保存面板由 `openAndSavePanelService` 托管，面板 AX 树为空，因此对服务 pid 后台发键（Escape、⇧⌘G、Return），Go to Folder 的候选行用前台像素双击。界面证据用 `screencapture -R` 截取窗口区域（`t78/shots/`），导出区文本另存 AX（`t78/ax-*.tsv`）。全程**没有点发送**，也没有出现钥匙串、TCC 或信任提示：SecurityAgent 监视从 13:18:21Z 运行到 13:26:43Z，**0 次命中**（[t78/securityagent-watch.txt](t78/securityagent-watch.txt)）。
+
+**启动**：13:18:30Z 时没有 durio 进程。签名 A 的外层 CDHash 为 `f82df176…b576`，与记录一致。13:18:31Z 用 `open <bundle>` 启动，沿用真实数据区。宿主 pid 93933，Gateway pid 93948（实例 `01a1c59c…4904`）。启动诊断：v40 无需迁移；单实例 ✓；上次退出为正常退出；隔离自检 ✓；Gateway 启动 1 次、协议 v11；工具链核对 ✓（[t78/launch.txt](t78/launch.txt)、[s0](t78/shots/s0-launch.png)）。
+
+| 步骤 | 操作 | 结果 | 结论 | 证据 |
+| --- | --- | --- | --- | --- |
+| (1) 保存面板直接取消 | 13:19Z 点「导出诊断包」→ 对面板服务 94384 按 Escape | 面板打开期间按钮为「正在导出诊断包…」（灰），旧提示被清空。取消后按钮恢复为「导出诊断包」，下方出现橙色 `active` 圆点和「诊断包 未导出：保存面板已取消或没有返回保存位置，未写出文件。在「前往文件夹」里按 Return 会关闭整个保存面板；请双击候选目录后再存储。」。随后再点一次按钮即可打开新的面板，说明按钮可用。没有写出文件，`diag-out/direct` 中仍只有上一轮 02:19 的文件 | **通过** | [c1-01](t78/shots/c1-01-panel-open.png)、[c1-02](t78/shots/c1-02-after-cancel.png)、[ax-c1](t78/ax-c1-after-cancel.tsv) |
+| (2) Go to Folder 中按 Return | 13:20:34Z 再次导出 → ⇧⌘G（预填上次目录）→ 键入 `…/diag-out/a38eaf6b-goto/`（候选行正确）→ 对 Go to Folder 窗口按 Return | **整个保存面板关闭**，面板服务的窗口全部消失，与 048ea270 §3a 的 R 一致。界面显示与 (1) 相同的「未导出」及原因，按钮恢复可用。因为面板打开期间提示已被清空（g1），这条是新产生的提示，不是 (1) 的残留。`a38eaf6b-goto/` 为空，`diag-out` 中没有 13:00Z 之后写入的文件，HOME 下也没有新的 `durio-diagnostics*` | **通过**（Return 关闭整个面板的行为仍在，但界面已如实提示） | [g1](t78/shots/g1-goto-opened.png)、[g2](t78/shots/g2-goto-path-typed.png)、[g3](t78/shots/g3-after-return.png)、[ax-g3](t78/ax-g3-after-return.tsv)、[g-no-write](t78/g-no-write.txt) |
+| (3) 正常导出到数据区外 | 13:21:47Z 导出 → ⇧⌘G → 键入 `~/Durio-artifacts/2026-11-10/diag-out/a38eaf6b/` → 前台双击候选行（Where 变为 a38eaf6b）→ 对面板按 Return | 界面显示绿色圆点和「已导出到 /Users/nineofour/Durio-artifacts/2026-11-10/diag-out/a38eaf6b/durio-diagnostics.jsonl」。文件大小 14024 B，sha256 `baac90cc…38f1`，权限 0600，mtime 13:22:40Z。内容共 26 行：metadata 1 行（`app.durio.desktop.dev`、`logsAvailable=true`、`startup.state=finished`、协议 11、macOS 27.3／aarch64）、日志 24 行（host 7、gateway 7、supervisor 10）、summary 1 行（`invalidLogRecords=0`、`logsTruncated=false`）。结构与 048ea270 §3b 相同 | **通过** | [n1](t78/shots/n1-goto-typed.png)、[n2](t78/shots/n2-where-a38eaf6b.png)、[n3](t78/shots/n3-exported.png)、[ax-n3](t78/ax-n3-exported.tsv)、[n-export-structure](t78/n-export-structure.txt) |
+| (4) blocked 场景导出 | 先退出真实数据区的 A。按 048ea270 §3c D2：holder.py 对 HOME=`~/Durio-artifacts/b` 的数据区持锁，13:24:18Z `open -n --env HOME=… --stdout/--stderr <bundle>` 启动 | 只出现「durio · 启动诊断」窗口，内容为「启动已阻止 · 单实例核对失败（无法转交打开请求：原实例没有接收打开请求）」，没有子进程。stderr 与 holder 的转交记录（`W10=`）都和上一轮一致。附带复核：在 blocked 窗口中取消面板，同样显示「未导出」及原因。之后经 Go to Folder 双击候选行导出到 `diag-out/a38eaf6b-blocked/`，界面显示「已导出到 …/a38eaf6b-blocked/durio-diagnostics.jsonl」。文件 501 B（与 048ea270 相同），sha256 `d1875ef9…50e6`，权限 0600，只有 metadata 与 summary 两行，`logsAvailable=false`，`startup.state=failed`，敏感模式扫描全部为 0 | **通过**（行为与 048ea270 记录一致） | [b-launch](t78/b-launch.txt)、[b1](t78/shots/b1-blocked-diagnostics.png)、[b3](t78/shots/b3-blocked-cancelled.png)、[b5](t78/shots/b5-where-blocked.png)、[b6](t78/shots/b6-blocked-exported.png)、[b-export-structure](t78/b-export-structure.txt)、[b-holder.log](t78/b-holder.log) |
+
+- **脱敏**：只做模式扫描（[t78/scripts/diagscan.py](t78/scripts/diagscan.py)），没有读取或打印内容。正常导出中 `sk-`、Authorization、Bearer、x-api-key、api_key、secret、password、token 的命中都是 0。≥40 字符的长串有 32 处，按 JSON 路径归类：28 处是工具链的 env／path／identity／realPath 路径串，4 处是 `self-check-<uuid>` Run id，没有像凭证的值（[n-export-structure](t78/n-export-structure.txt) 末尾）。
+- **验收项对应**：「取消或未返回路径时显示未导出及原因、按钮状态与事实一致」对应 (1)(2)，通过。「正常导出与 blocked 场景导出不变」对应 (3)(4)，通过。「在签名 A 上复核 Return 收起 Go to Folder 的路径」对应 (2)，通过。
+
+**退出**：
+- 真实数据区的 A：经 cmux 发 ⌘Q，在「退出 durio」中点「确认退出并停止活动」。host.log 在 13:23:56Z 记录 `shutdown forced:false`，Gateway 93948 与 supervisor 93942 的收尾方式都是 `OnTerminate`，之后没有残留进程（[t78/quit-real.txt](t78/quit-real.txt)、[q1](t78/shots/q1-quit-dialog.png)）。
+- blocked 实例：13:26Z 同样经 ⌘Q 和退出确认，进程自然退出（[t78/b-quit.txt](t78/b-quit.txt)、[b7](t78/shots/b7-quit-dialog.png)）。
+- holder：由 STOP 文件释放（日志中有 `released`）。隔离数据区只剩 `durio.lock` 和空的 `run/`。
+- 结束时没有 A 的进程。
+
+### 观察（不在本票范围）
+
+1. 未导出提示的圆点是橙色（`active`），不是红色。这与实施记录中「`null` 给出 `active` 色调」一致。
+2. cmux 对 `openAndSavePanelService` 窗口截图时得到全白图像（与 048ea270 的 g1-servicewin-blank 相同），所以面板证据改用 `screencapture -R` 截取区域。

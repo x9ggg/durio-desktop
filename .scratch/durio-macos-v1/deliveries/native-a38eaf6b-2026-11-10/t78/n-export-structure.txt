@@ -1,0 +1,31 @@
+# normal export 2026-11-10T13:22:58Z
+file /Users/nineofour/Durio-artifacts/2026-11-10/diag-out/a38eaf6b/durio-diagnostics.jsonl bytes 14024 mode -rw------- mtime 2026-11-10T21:22:40+0800
+baac90ccb1de7e13a0251cd1edb833d63ce6d36fc874a5194b8a9ec6471b38f1  /Users/nineofour/Durio-artifacts/2026-11-10/diag-out/a38eaf6b/durio-diagnostics.jsonl
+lines 26
+types {'metadata': 1, 'log': 24, 'summary': 1}
+log sources {'gateway': 7, 'host': 7, 'supervisor': 10}
+metadata keys ['application', 'exportedAt', 'formatVersion', 'gatewayProtocolVersion', 'logsAvailable', 'startup', 'supportMatrix', 'system', 'type']
+identifier app.durio.desktop.dev logsAvailable True gatewayProtocolVersion 11 system {'architecture': 'aarch64', 'macOS': '27.3'}
+startup type dict state finished
+summary {'invalidLogRecords': 0, 'logsTruncated': False, 'type': 'summary'}
+scan sk- 0
+scan authorization 0
+scan bearer 0
+scan x-api-key 0
+scan api_key 0
+scan secret 0
+scan password 0
+scan token 0
+scan long40 32
+--- long40 classification by JSON path (values not printed; kind: path = contains '/', self-check-id = self-check-<uuid> run id)
+4 self-check-id .record.line
+3 path .record.startup.toolchain.view.execution.env
+3 path .record.startup.toolchain.view.execution.path
+6 path .record.startup.toolchain.view.tools.registered.identity
+3 path .record.startup.toolchain.view.tools.registered.realPath
+6 path .record.startup.toolchain.view.tools.registered.resources.identity
+1 path .startup.report.toolchain.view.execution.env
+1 path .startup.report.toolchain.view.execution.path
+2 path .startup.report.toolchain.view.tools.registered.identity
+1 path .startup.report.toolchain.view.tools.registered.realPath
+2 path .startup.report.toolchain.view.tools.registered.resources.identity

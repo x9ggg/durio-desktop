@@ -1,0 +1,6 @@
+# g: Go to Folder + Return check 2026-11-10T13:21:27Z
+--- a38eaf6b-goto dir:
+total 0
+drwxr-xr-x@ 2 nineofour  staff   64 Nov 10 21:18 .
+drwxr-xr-x@ 6 nineofour  staff  192 Nov 10 21:18 ..
+--- durio-diagnostics* under HOME (maxdepth 2), diag-out (newer than 13:00Z):

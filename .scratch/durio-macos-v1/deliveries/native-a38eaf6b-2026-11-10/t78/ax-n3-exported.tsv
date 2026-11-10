@@ -1,0 +1,38 @@
+s01ad	4	AXHeading	启动诊断	2	
+s01ad	5	AXStaticText	启动诊断	启动诊断	
+s01ad	6	AXStaticText	核心库已就绪	核心库已就绪	
+s01ad	7	AXStaticText	核心库 v40，无需迁移	核心库 v40，无需迁移	
+s01ad	8	AXStaticText	✓	✓	
+s01ad	9	AXStaticText	单实例	单实例	
+s01ad	10	AXStaticText	已独占应用数据区	已独占应用数据区	
+s01ad	11	AXStaticText	✓	✓	
+s01ad	12	AXStaticText	数据目录与迁移	数据目录与迁移	
+s01ad	13	AXStaticText	/Users/nineofour/Library/Application Support/app.durio.desktop.dev	/Users/nineofour/Library/Application Support/app.durio.desktop.dev	
+s01ad	14	AXStaticText	✓	✓	
+s01ad	15	AXStaticText	上次退出	上次退出	
+s01ad	16	AXStaticText	正常退出	正常退出	
+s01ad	17	AXStaticText	–	–	
+s01ad	18	AXStaticText	完整性核对	完整性核对	
+s01ad	19	AXStaticText	上次正常退出，未执行	上次正常退出，未执行	
+s01ad	20	AXStaticText	✓	✓	
+s01ad	21	AXStaticText	核心库版本	核心库版本	
+s01ad	22	AXStaticText	已是 v40	已是 v40	
+s01ad	23	AXStaticText	–	–	
+s01ad	24	AXStaticText	迁移前快照	迁移前快照	
+s01ad	25	AXStaticText	无需迁移，不做快照	无需迁移，不做快照	
+s01ad	26	AXStaticText	–	–	
+s01ad	27	AXStaticText	迁移	迁移	
+s01ad	28	AXStaticText	无需迁移	无需迁移	
+s01ad	29	AXStaticText	✓	✓	
+s01ad	30	AXStaticText	隔离自检	隔离自检	
+s01ad	31	AXStaticText	工作目录、主目录和 loopback 对照已通过	工作目录、主目录和 loopback 对照已通过	
+s01ad	32	AXStaticText	✓	✓	
+s01ad	33	AXStaticText	Gateway	Gateway	
+s01ad	34	AXStaticText	共 1 次启动尝试；协议 v11，Node v26.13.0	共 1 次启动尝试；协议 v11，Node v26.13.0	
+s01ad	35	AXStaticText	✓	✓	
+s01ad	36	AXStaticText	工具链核对	工具链核对	
+s01ad	37	AXStaticText	路径与身份与登记时一致；功能核对尚未执行。	路径与身份与登记时一致；功能核对尚未执行。	
+s01ad	38	AXButton	导出诊断包		
+s01ad	39	AXStaticText	诊断包	诊断包	
+s01ad	40	AXStaticText	已导出到 /Users/nineofour/Durio-artifacts/2026-11-10/diag-out/a38eaf6b/durio-diagnostics.jsonl	已导出到 /Users/nineofour/Durio-artifacts/2026-11-10/diag-out/a38eaf6b/durio-diagnostics.jsonl	
+s01ad	41	AXStaticText	系统崩溃报告位于 ~/Library/Logs/DiagnosticReports。	系统崩溃报告位于 ~/Library/Logs/DiagnosticReports。	
