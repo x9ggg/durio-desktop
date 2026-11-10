@@ -1092,3 +1092,4 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 
 - 83：`codex/p1-fu-83` `8fd07766` 并入 `codex/p1-followups-77-83`（合并提交 `3302c8af`），`pnpm check` PASS；两项验收有证据，State closed、`Sync: pending`。恢复 GitHub 后创建 Issue 并以 completed 关闭、同步实施／合并／Closeout 记录。
 - 77：`codex/p1-fu-77` `0855c28a` 并入 `codex/p1-followups-77-83`（合并提交 `eedea72f`），`pnpm check` PASS；逻辑与宿主拒收有证据，界面表现与签名 A `open -a` 复核未验证，State 保持 open、`Sync: pending`。恢复 GitHub 后创建 Issue 并同步实施／合并记录；原生复核通过后再关闭。
+- 81：`codex/p1-fu-81` `733021be` 并入 `codex/p1-followups-77-83`（合并提交 `bdf61bee`），`pnpm check` PASS；两项验收有证据，但按协调者例外 State 保持 open、`Sync: pending`，待集成 code-review 核对「宿主反解析 Pi 包装的中继错误字符串」是否改为中继处直接记录原因。恢复 GitHub 后创建 Issue 并同步实施／合并记录；核对通过后再关闭。
