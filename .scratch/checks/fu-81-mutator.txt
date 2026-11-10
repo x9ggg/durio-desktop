@@ -1,0 +1,85 @@
+KILLED    apps/desktop/src-tauri/src/relay.rs:1161 1 -> 0
+KILLED    apps/desktop/src-tauri/src/relay.rs:1163 == -> !=
+Function                                   Namespace                          Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------------------------------------------------
+abandon                                    durio_desktop::relay::Tasks             0         0          0      1    n/a
+abandon_pending                            durio_desktop::relay::Relay             0         0          0      0    n/a
+accept_loop                                durio_desktop::relay                    0         0          0      0    n/a
+authorize                                  durio_desktop::relay::Shared            0         0          0      0    n/a
+begin                                      durio_desktop::relay::Shared            0         0          0      0    n/a
+classify                                   durio_desktop::relay                    0         0          0      1    n/a
+classify_stream                            durio_desktop::relay                    0         0          0      3    n/a
+classify_whole                             durio_desktop::relay                    0         0          0      2    n/a
+close                                      durio_desktop::relay::Relay             0         0          0      1    n/a
+close_run                                  durio_desktop::relay::Relay             0         0          0      0    n/a
+collect_connection                         durio_desktop::relay                    0         0          0      1    n/a
+completed                                  durio_desktop::relay::RelayTask         0         0          0      1    n/a
+counts                                     durio_desktop::relay                    0         0          0      0    n/a
+credential                                 durio_desktop::relay::Shared            0         0          0      0    n/a
+decide                                     durio_desktop::relay::Shared            0         0          0      1    n/a
+dispatch                                   durio_desktop::relay::Shared            0         0          0      0    n/a
+drop                                       durio_desktop::relay::Relay             0         0          0      1    n/a
+ending                                     durio_desktop::relay                    0         0          0      0    n/a
+endpoint                                   durio_desktop::relay::Relay             0         0          0      0    n/a
+error_response                             durio_desktop::relay                    0         0          0      0    n/a
+exchange                                   durio_desktop::relay::Shared            0         0          0      3    n/a
+finish                                     durio_desktop::relay::Shared            0         0          0      0    n/a
+finish                                     durio_desktop::relay::Recorder          0         0          0      1    n/a
+first_attempt                              durio_desktop::relay::Shared            0         0          0      0    n/a
+forward                                    durio_desktop::relay::Shared            0         0          0      6    n/a
+grants                                     durio_desktop::relay::Shared            0         0          0      0    n/a
+handle                                     durio_desktop::relay::Shared            0         0          0      0    n/a
+hold_next_exchange_after_response_for_test durio_desktop::relay::Relay             0         0          0      0    n/a
+is_credential                              durio_desktop::relay                    0         0          0      0    n/a
+join                                       durio_desktop::relay::RelayTask         0         0          0      0    n/a
+late                                       durio_desktop::relay                    0         0          0      1    n/a
+new                                        durio_desktop::relay::Recorder          0         0          0      0    n/a
+next_wait                                  durio_desktop::relay::RetryPolicy       0         0          0      7    n/a
+notify                                     durio_desktop::relay::Shared            0         0          0      0    n/a
+open_run                                   durio_desktop::relay::Relay             0         0          0      0    n/a
+parse_sse_block                            durio_desktop::relay                    0         0          0      1    n/a
+parsed                                     durio_desktop::relay                    0         0          0      0    n/a
+problem                                    durio_desktop::relay::RelayTask         0         0          0      0    n/a
+proposed_calls                             durio_desktop::relay                    0         0          0      2    n/a
+pump                                       durio_desktop::relay::Shared            0         0          0      1    n/a
+push                                       durio_desktop::relay::Recorder          0         0          0      6    n/a
+raw_reports                                durio_desktop::relay                    0         0          0      0    n/a
+reap                                       durio_desktop::relay::Tasks             0         0          0      2    n/a
+record                                     durio_desktop::relay::Outgoing          0         0          0      0    n/a
+record_request                             durio_desktop::relay::Shared            0         0          0      0    n/a
+recorded_headers                           durio_desktop::relay                    0         0          0      0    n/a
+redactor                                   durio_desktop::relay::Shared            0         0          0      0    n/a
+redactors                                  durio_desktop::relay::Shared            0         0          0      0    n/a
+reported                                   durio_desktop::relay                    0         0          0      0    n/a
+retry                                      durio_desktop::relay::Shared            0         0          0      0    n/a
+route                                      durio_desktop::relay                    0         0          0      3    n/a
+seam                                       durio_desktop::relay::Shared            0         0          0      1    n/a
+set_send_seam                              durio_desktop::relay::Relay             0         0          0      0    n/a
+snapshot                                   durio_desktop::relay                    0         0          0      0    n/a
+start                                      durio_desktop::relay::Relay             0         0          0      2    n/a
+start_exchange                             durio_desktop::relay::Shared            0         0          0      0    n/a
+store                                      durio_desktop::relay::Shared            0         0          0      0    n/a
+stream_back                                durio_desktop::relay::Shared            0         0          0      6    n/a
+token_for_test                             durio_desktop::relay::Relay             0         0          0      0    n/a
+tool_results                               durio_desktop::relay                    0         0          0      1    n/a
+trace_gap                                  durio_desktop::relay::Shared            0         0          0      0    n/a
+unrecorded_begin                           durio_desktop::relay                    0         0          0      0    n/a
+unsent                                     durio_desktop::relay::Shared            0         0          0      0    n/a
+upstream_client                            durio_desktop::relay                    0         0          0      0    n/a
+usable                                     durio_desktop::relay                    0         0          0      1    n/a
+usage_from                                 durio_desktop::relay                    0         0          0      0    n/a
+wait                                       durio_desktop::relay::Tasks             0         0          0      0    n/a
+wait_pumps                                 durio_desktop::relay::Relay             0         0          0      0    n/a
+with_causes                                durio_desktop::relay                    0         0          0      0    n/a
+relay_reason                               durio_desktop::relay                    2         0          0      2 100.0%
+------------------------------------------------------------------------------------------------------------------------
+Total                                                                              2         0          0     58  100.0%
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/t81/.metrics/mutate/durio_desktop/relay.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/t81/.metrics/mutate/durio_desktop/relay/Outgoing.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/t81/.metrics/mutate/durio_desktop/relay/Recorder.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/t81/.metrics/mutate/durio_desktop/relay/Relay.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/t81/.metrics/mutate/durio_desktop/relay/RelayTask.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/t81/.metrics/mutate/durio_desktop/relay/RetryPolicy.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/t81/.metrics/mutate/durio_desktop/relay/Shared.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/t81/.metrics/mutate/durio_desktop/relay/Tasks.edn
+exit=0
