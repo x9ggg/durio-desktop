@@ -259,7 +259,7 @@ async fn a_pi_batch_restores_only_its_recorded_targets() {
 /// 整批恢复不写 Agent 写入范围之外的改动，但恢复记录逐项列出它们（保留：不在 Agent 写入范围），不把它们算作
 /// 已恢复，也不因此暂缓整批。
 #[tokio::test]
-async fn a_whole_batch_restore_lists_the_changes_it_kept_outside_the_agent_writes() {
+async fn a_whole_batch_restore_lists_the_changes_it_kept_outside_agent_reach() {
     let fx = fx().await;
     fx.r.write("a.txt", "a1\n");
     fx.r.write("b.txt", "b1\n");
@@ -431,7 +431,7 @@ async fn an_unexplained_recreation_of_the_rename_source_is_uncertain() {
 
 /// 只有一侧在 Agent 的写入范围内：不把外部程序删掉的文件与 Pi 新建的同内容文件合为重命名，各自按真实观察处理。
 #[tokio::test]
-async fn a_rename_is_not_inferred_across_the_agent_writes() {
+async fn a_rename_is_not_inferred_across_the_edge_of_agent_write_reach() {
     let fx = fx().await;
     fx.r.write("old.txt", "same\n");
     let batch = fx.r.open_batch();
