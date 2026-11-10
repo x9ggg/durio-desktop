@@ -59,3 +59,4 @@ Updated: 2026-11-10
 
 - [x] 400px 与 460px 窗宽下「重命名（自 …）」不产生横向滚动，「字节」与数值同在一行：WebKit 夹具通过（green-2）。签名 A 原生复核：未验证（待原生验收）。
 - [x] WebKit 布局夹具覆盖这两个用例，既有 1100／460／400 用例不回退：green-2 24/24。
+- 交回前已并入集成分支 `codex/p1-followups-77-83`（含 77、83；无冲突）：合并后 WebKit 夹具 `.scratch/checks/fu-79-narrow-green-3-merged/` 24/24，`pnpm check` exit 0（Rust 996／22 ignored，前端 427，Gateway 48，脚本 145，日志 `pnpm-check-merged.log`）。
