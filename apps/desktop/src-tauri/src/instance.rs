@@ -143,6 +143,30 @@ impl Primary {
     }
 }
 
+/// 二次启动的接收任务。运行时到进程退出也不析构，留在其中的任务从不被丢弃；退出路径结束这个任务，
+/// 激活 socket 才随 [`Endpoint`] 一起移除。被强行结束的进程留下的 socket 由下次启动清理。
+#[derive(Default)]
+pub(crate) struct Activation(Mutex<Option<tauri::async_runtime::JoinHandle<()>>>);
+
+impl Activation {
+    pub fn serve(&self, primary: Primary, receive: impl Fn(Vec<PathBuf>) -> bool + Send + 'static) {
+        let task = tauri::async_runtime::spawn(async move {
+            if let Err(error) = primary.serve(receive).await {
+                eprintln!("[durio] 二次启动接收结束：{error}");
+            }
+        });
+        *unpoisoned(&self.0) = Some(task);
+    }
+
+    pub async fn stop(&self) {
+        let Some(task) = unpoisoned(&self.0).take() else {
+            return;
+        };
+        task.abort();
+        let _ = task.await;
+    }
+}
+
 async fn read_paths(stream: &mut UnixStream) -> io::Result<Vec<PathBuf>> {
     let mut bytes = Vec::new();
     stream.take(MAX_BYTES + 1).read_to_end(&mut bytes).await?;

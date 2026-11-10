@@ -883,8 +883,16 @@ mod tests {
         let credentials = Arc::new(crate::test_support::FakeCredentials::default());
         credentials.set(KEYCHAIN_SERVICE, &settings.credential_name, Ok(SECRET));
         let registered = Registered::default();
+        let crate::instance::Instance::Primary(primary) =
+            crate::instance::claim(data.path(), &[]).unwrap()
+        else {
+            panic!("the only launch owns the data area");
+        };
+        let area = primary.area.clone();
+        let activation = crate::instance::Activation::default();
+        activation.serve(primary, |_| true);
         Host::start(
-            Arc::new(AppDataArea::reacquire(data.path()).unwrap()),
+            area,
             GatewayLaunch::development,
             SupervisorLaunch::development(cache.path().join("exec")),
             ModelSources::new(Box::new(|_| None), credentials, KEYCHAIN_SERVICE.into()),
@@ -957,11 +965,22 @@ mod tests {
         assert!(refused.contains("隔离自检未通过"), "{refused}");
         assert_eq!(host.runs.runs().unwrap(), [prior.run]);
         let shutdown = host.shutdown().await;
+        activation.stop().await;
         assert!(shutdown.supervisors.exits.is_empty(), "{shutdown:?}");
         assert!(shutdown.problems.is_empty(), "{shutdown:?}");
         assert!(
             socket.is_dir(),
             "shutdown does not own the obstructing directory"
+        );
+        let mut run = std::fs::read_dir(data.path().join("run"))
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect::<Vec<_>>();
+        run.sort();
+        assert_eq!(
+            run,
+            ["supervisor.sock"],
+            "a degraded exit leaves no socket it created"
         );
         assert!(
             expired_before_ready,

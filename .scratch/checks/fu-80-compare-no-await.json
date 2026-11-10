@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/fu-80-degraded-exit-green/receipt.json","mutant": ".scratch/checks/fu-80-mutant-no-await/receipt.json","changedInputs": ["apps/desktop/src-tauri/src/instance.rs"],"failureContains": ["a degraded exit leaves no socket it created"]}
