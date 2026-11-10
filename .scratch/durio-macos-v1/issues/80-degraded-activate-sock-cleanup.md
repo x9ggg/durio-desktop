@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生验收）
-Updated: 2026-11-10（并入集成分支 `cb319d8e`，保持 open）
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生验收；评审修复已并入集成分支）
+Updated: 2026-11-10（集成 code-review 修复并入 `cd4b43d9`，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -80,3 +80,4 @@ State 保持 open：剩签名 A 上 D1 降级实例 ⌘Q 后回读 `run/`（含 
 - 度量：`close_exiting` CC 1（用例覆盖）；`close_exiting_runtime` CC 4，复杂度与改动前相同，仍只经 Tauri `RunEvent::Exit` 进入，没有自动化覆盖。
 - 仍未由自动化覆盖：`close_exiting_runtime` 按 Tauri 状态的分派与 `.manage(Activation)` 的接线——由签名 A 原生验收覆盖。
 - 验收项：AC1 降级实例正常退出后 `run/` 不残留 activate.sock：通过（自动化，经共用的收束顺序函数）；签名 A 上的实际退出：未验证（待原生验收）。AC2 以真实入口夹具复现并覆盖降级退出路径：通过（同上）。
+- 合并记录（2026-11-10）：F3 随 `codex/p1-fu-review` `fdc001e51` 并入 `codex/p1-followups-77-83`，合并提交 `cd4b43d9`，`pnpm check` 经 `scripts/agent-checks/heavy.sh` 在合并后的树上运行（pre-commit），exit 0——Rust 1129 passed／0 failed／26 ignored，desktop 430／0，gateway 48／0，scripts 145／0，文档 PASS（[日志](../../checks/merge-review-cd4b43d9/pnpm-check.log)）；State 保持 open，待签名 A 原生验收。

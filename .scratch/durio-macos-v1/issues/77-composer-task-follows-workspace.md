@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生复核）
-Updated: 2026-11-10（并入集成分支 `eedea72f`，保持 open）
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生复核；评审修复已并入集成分支）
+Updated: 2026-11-10（集成 code-review 修复并入 `cd4b43d9`，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -73,3 +73,4 @@ State 保持 open：剩签名 A 原生复核（第 1 项界面表现与第 3 项
 - 证据（`.scratch/checks/fu-rv-f2/`）：RED `red`（`TEST_FAILED`：受理后列表未刷新，`task` 为 null、`run` 为 undefined）；GREEN `green`（`turnContextView.test.ts` 全部通过，含既有切换 Workspace 用例）。
 - 度量：`inWorkspace` CC 1（`--no-coverage`，单测全覆盖）。mutator（`mutator.txt`）6 个变异点 5 KILLED、1 SURVIVED：`mine?.task ?? null` → `||`，Task id 不会是空串，二者等价，不再加测。dryer 无候选。
 - 验收项：AC1 切换回到「新任务」、切回可继续：通过（自动化，既有用例与新用例）；AC2 `TaskElsewhere`：未改动，既有测试保留；AC3：未验证（待原生验收）。
+- 合并记录（2026-11-10）：F2 随 `codex/p1-fu-review` `fdc001e51` 并入 `codex/p1-followups-77-83`，合并提交 `cd4b43d9`，`pnpm check` 经 `scripts/agent-checks/heavy.sh` 在合并后的树上运行（pre-commit），exit 0——Rust 1129 passed／0 failed／26 ignored，desktop 430／0，gateway 48／0，scripts 145／0，文档 PASS（[日志](../../checks/merge-review-cd4b43d9/pnpm-check.log)）；State 保持 open，待签名 A 原生验收。

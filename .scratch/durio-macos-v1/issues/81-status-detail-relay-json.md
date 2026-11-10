@@ -3,15 +3,16 @@
 ID: 81
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-10 集成 code-review 修复 F1 并入集成分支 `codex/p1-followups-77-83` 合并提交 `cd4b43d9`，`pnpm check` PASS，两项验收均有证据，协调者对 `transport_error` 的裁定已记录，本地关闭）
 Assignee: none
 Blocked by: none
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，两项验收有证据，仍 open 待协调者集成 code-review）
-Updated: 2026-11-10（并入集成分支 `bdf61bee`，保持 open）
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录、合并记录、评审修复记录与 Closeout record：集成 code-review 修复并入后本地关闭）
+Updated: 2026-11-10（集成 code-review 修复并入 `cd4b43d9`，本地 closed／completed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -66,3 +67,18 @@ State 保持 open（协调者例外）：两项验收虽都有证据，协调者
 - 度量：crapper（覆盖率取自 `cargo llvm-cov -p durio-desktop -- relay:: model_policy::`，`crapper.txt`）`handle` 7／76.5%／7.6，`stream_back` 7／88.6%／7.1，`status_of` 6／94.7%／6.0，`forward` 6／100%／6.0，`unsent` 5／100%／5.0，`start_exchange`、`take_reply`、`reply` ≤2。手工变异 3 个全部 KILLED（`compare-*-report.json`）：删 `stream_back` 的清除、删 `reply` 的记录、`status_of` 不用中继原因。dryer 无涉及改动函数的候选。
 - 协调者裁定：中继合成的 502 JSON 不含 Attempt `transport_error` 之外的事实，验收项「原文只留在 Attempt」按 `transport_error` 理解，接受。
 - 验收项现状不变：两项仍为通过（证据如上）。
+
+## 合并记录（2026-11-10，集成 code-review 修复）
+
+- 来源：`codex/p1-fu-review` HEAD `fdc001e51`（本票相关：`8e0fb6848` F1 中继记录自身答复原因、删除 `relay_reason`）。
+- 合并提交：`cd4b43d9e98ae60ee76325b0a1281109f6a8e0f1`（`--no-ff` 并入 `codex/p1-followups-77-83`，第一父 `d4dd8b8e6`），无冲突。
+- `pnpm check` 经 `scripts/agent-checks/heavy.sh` 在合并后的树上运行（pre-commit），exit 0——Rust 1129 passed／0 failed／26 ignored，desktop 430／0，gateway 48／0，scripts 145／0，文档 PASS（[日志](../../checks/merge-review-cd4b43d9/pnpm-check.log)）。
+
+## Closeout record（2026-11-10，集成 code-review 修复并入后本地关闭）
+
+| 验收项                                                                         | 结论 | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------ | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 新写入的 `status_detail` 不含 relay JSON 原文；Attempt 原文仍可在 Trace 中回读 | 通过 | 首版 RED／GREEN [`fu-81-status-detail-red`](../../checks/fu-81-status-detail-red/)／[`fu-81-status-detail-green`](../../checks/fu-81-status-detail-green/)；F1 改为中继处记录原因后，[`fu-rv-f1`](../../checks/fu-rv-f1/) 的 `green-before`／`green-after`（`pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened` 三条断言：`status_detail` 精确值、Attempt `transport_error` 经 Trace 回读、500 Run 保存原文）与 `green-baseline`（重试连上后 `take_reply` 为 None），三处手工变异 KILLED（`compare-*-report.json`）；协调者裁定「原文只留在 Attempt」按 `transport_error` 理解，接受；合并后 `pnpm check` PASS |
+| 不迁移既有行，旧值的展示路径不变                                               | 通过 | 无迁移；`runView.ts` 未改，旧行仍按 `lastAttemptUnreachable` 显示纯文本；合并后 `pnpm check` PASS                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+未推送、未合 main、未写 GitHub。
