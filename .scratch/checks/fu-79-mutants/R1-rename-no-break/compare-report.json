@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t79/.scratch/checks/fu-79-mutants/baseline/receipt.json",
+    "sha256": "143e0d08c17617f97bd52a9fffbe1c44b72e16a3b6e08f08605800b3c23e24f9"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t79/.scratch/checks/fu-79-mutants/R1-rename-no-break/run/receipt.json",
+    "sha256": "c5e5b1870f7131d882e7a82231b583079efbca1e5692adce4eb4f05b23673181"
+  },
+  "actualChanges": [
+    "apps/desktop/src/ReviewPanel.tsx"
+  ],
+  "failureContains": [
+    "overflows"
+  ],
+  "killedBy": [
+    "at 460px the renamed card label stays inside the card without horizontal scroll",
+    "at 400px the renamed card label stays inside the card without horizontal scroll"
+  ]
+}

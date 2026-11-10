@@ -198,6 +198,12 @@ for (const width of [460, 400]) {
     assert.ok(measured[width].pageOverflow <= 0, `${width}px page scrolls horizontally by ${measured[width].pageOverflow}px`);
   });
 
+  test(`at ${width}px a long unbroken fact value wraps inside its card`, () => {
+    const link = measured[width].rows.find((r) => r.path === 'link');
+    assert.ok(link, 'no symlink card');
+    assert.ok(link.overflowRight <= 0, `${width}px symlink card overflows its right edge by ${link.overflowRight}px`);
+  });
+
   test(`at ${width}px every version fact keeps the byte count and 字节 on one line`, () => {
     const sizes = measured[width].rows.flatMap((r) => r.sizeLines.map(([text, lines]) => [r.path, text, lines]));
     assert.ok(sizes.length > 0, 'no byte facts measured');

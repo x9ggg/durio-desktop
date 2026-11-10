@@ -1,0 +1,28 @@
+[durio] 隔离自检：Passed
+
+thread 'terminal::tests::a_ready_server_whose_listener_goes_away_is_unconfirmed_at_once_and_never_starting_again' (7903044) panicked at apps/desktop/src-tauri/src/terminal/tests.rs:413:46:
+called `Result::unwrap()` on an `Err` value: "端口 55217 已被其他进程占用：未启动，也不会终止或接管那个进程；改用其他端口要以新端口重新启动"
+
+
+failures:
+    terminal::tests::a_ready_server_whose_listener_goes_away_is_unconfirmed_at_once_and_never_starting_again
+
+test result: FAILED. 995 passed; 1 failed; 22 ignored; 0 measured; 0 filtered out; finished in 144.58s
+
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`
+[ELIFECYCLE] Test failed. See above for more details.
+[ELIFECYCLE] Command failed with exit code 101.
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":101}
+cef9c829b test(review-card-layout): measure rename overflow and split byte facts at 460/400px
+A  .scratch/checks/fu-79-narrow-green/after-measure-400.json
+A  .scratch/checks/fu-79-narrow-green/after-measure-460.json
+A  .scratch/checks/fu-79-narrow-green/after-review-400.png
+A  .scratch/checks/fu-79-narrow-green/after-review-460.png
+A  .scratch/checks/fu-79-narrow-green/after-review.png
+A  .scratch/checks/fu-79-narrow-green/plan.json
+A  .scratch/checks/fu-79-narrow-green/receipt.json
+A  .scratch/checks/fu-79-narrow-green/stderr.txt
+A  .scratch/checks/fu-79-narrow-green/stdout.txt
+M  apps/desktop/src/ReviewPanel.tsx
+
+[exited with code 0]

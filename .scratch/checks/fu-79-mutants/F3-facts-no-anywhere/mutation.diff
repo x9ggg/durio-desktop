@@ -1,0 +1,13 @@
+diff --git a/apps/desktop/src/RunsPanel.tsx b/apps/desktop/src/RunsPanel.tsx
+index f9715f52b..6787698be 100644
+--- a/apps/desktop/src/RunsPanel.tsx
++++ b/apps/desktop/src/RunsPanel.tsx
+@@ -795,7 +795,7 @@ export function Facts({ facts }: { facts: [string, string][] }) {
+       {facts.map(([term, value]) => (
+         <Fragment key={term}>
+           <dt>{term}</dt>
+-          <dd className="break-keep [overflow-wrap:anywhere]">{value}</dd>
++          <dd className="break-keep">{value}</dd>
+         </Fragment>
+       ))}
+     </dl>

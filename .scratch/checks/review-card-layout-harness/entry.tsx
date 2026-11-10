@@ -55,6 +55,13 @@ const batch: BatchReview = {
       review: { state: 'pending', superseded: accepted(file('5fc1052c16b7', 54)) },
     }),
     row({
+      path: 'link',
+      current: {
+        state: 'read',
+        version: { kind: 'symlink', target: 'node_modules_pnpm_virtual_store_reviewpanellayoutfixture_0123456789abcdef0123456789abcdef' },
+      },
+    }),
+    row({
       path: 'gone.txt',
       change: { kind: 'unconfirmed', reason: { kind: 'unreadable', detail: 'Permission denied (os error 13)' } },
       sources: ['attributionUncertain', 'outsideAgentReach'],

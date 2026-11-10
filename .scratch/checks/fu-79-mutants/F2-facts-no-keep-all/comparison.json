@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/fu-79-mutants/baseline/receipt.json",
+  "mutant": ".scratch/checks/fu-79-mutants/F2-facts-no-keep-all/run/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/RunsPanel.tsx"
+  ],
+  "failureContains": [
+    "broke over"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t79/.scratch/checks/fu-79-mutants/baseline-2/receipt.json",
+    "sha256": "80d03f7976d1fa4693e5caa24951735fa26f71dbbef8e23a6d27c3d16409637c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t79/.scratch/checks/fu-79-mutants/F3-facts-no-anywhere-r2/run/receipt.json",
+    "sha256": "01f477cf537e584cdacb12a3ce3a4530ce1988b5cc0823032f2ea9bc3f9f7b7c"
+  },
+  "actualChanges": [
+    "apps/desktop/src/RunsPanel.tsx"
+  ],
+  "failureContains": [
+    "symlink card overflows"
+  ],
+  "killedBy": [
+    "at 460px a long unbroken fact value wraps inside its card",
+    "at 400px a long unbroken fact value wraps inside its card"
+  ]
+}

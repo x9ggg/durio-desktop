@@ -1,0 +1,143 @@
+TAP version 13
+# {"400":{"rows":[{"overflowRight":-8,"sizeLines":[["54 字节",1],["62 字节",1]],"buttonGaps":[8,-151],"buttonTops":2,"buttonsRightGap":103,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"bye.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":184,"cardWidth":270},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,-151],"buttonTops":2,"buttonsRightGap":103,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"config.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":248,"cardWidth":270},{"overflowRight":-8,"sizeLines":[["54 字节",1],["62 字节",1]],"buttonGaps":[8,-151],"buttonTops":2,"buttonsRightGap":103,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"hello.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":208,"cardWidth":270},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,-151],"buttonTops":2,"buttonsRightGap":103,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"mixed.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":248,"cardWidth":270},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,-151],"buttonTops":2,"buttonsRightGap":103,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":320,"cardWidth":270},{"overflowRight":-8,"sizeLines":[["18 字节",1],["62 字节",1]],"buttonGaps":[8,-151],"buttonTops":2,"buttonsRightGap":103,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"gone.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":248,"cardWidth":270},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,-151],"buttonTops":2,"buttonsRightGap":103,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"ok.txt","status":"已接受 · 49be9fa9eec6","statusWidth":132,"statusLines":1,"lineHeight":16,"cardHeight":248,"cardWidth":270}],"headers":[{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"7 项改动 · 6 项待审阅","statusWidth":117,"statusLines":1},{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"写入者仍持有写入归属：命令结束、写入者收束后才能审阅","statusWidth":270,"statusLines":2}],"pageOverflow":0},"460":{"rows":[{"overflowRight":-8,"sizeLines":[["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"bye.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":330},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"config.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":330},{"overflowRight":-8,"sizeLines":[["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"hello.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":330},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"mixed.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":166,"cardWidth":330},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":222,"cardWidth":330},{"overflowRight":-8,"sizeLines":[["18 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"gone.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":166,"cardWidth":330},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"ok.txt","status":"已接受 · 49be9fa9eec6","statusWidth":132,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":330}],"headers":[{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"7 项改动 · 6 项待审阅","statusWidth":117,"statusLines":1},{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"写入者仍持有写入归属：命令结束、写入者收束后才能审阅","statusWidth":310,"statusLines":1}],"pageOverflow":0},"560":{"rows":[{"overflowRight":-8,"sizeLines":[["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"bye.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":430},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"config.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":430},{"overflowRight":-8,"sizeLines":[["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"hello.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":430},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"mixed.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":430},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":198,"cardWidth":430},{"overflowRight":-8,"sizeLines":[["18 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"gone.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":430},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"ok.txt","status":"已接受 · 49be9fa9eec6","statusWidth":132,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":430}],"headers":[{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"7 项改动 · 6 项待审阅","statusWidth":117,"statusLines":1},{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"写入者仍持有写入归属：命令结束、写入者收束后才能审阅","statusWidth":310,"statusLines":1}],"pageOverflow":0},"1100":{"rows":[{"overflowRight":-8,"sizeLines":[["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"bye.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":94,"cardWidth":638},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"config.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":638},{"overflowRight":-8,"sizeLines":[["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"hello.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":638},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"mixed.txt","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":638},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"src/components/very/deep/nested/directory/structure/ReviewPanelLayout.tsx","status":"待审阅 · 请重新确认当前磁盘版本","statusWidth":179,"statusLines":1,"lineHeight":16,"cardHeight":142,"cardWidth":638},{"overflowRight":-8,"sizeLines":[["18 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"gone.txt","status":"待审阅","statusWidth":36,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":638},{"overflowRight":-8,"sizeLines":[["18 字节",1],["54 字节",1],["62 字节",1]],"buttonGaps":[8,8],"buttonTops":1,"buttonsRightGap":0,"buttonLabels":[["查看 Diff",1],["接受此文件",1],["拒绝此文件（恢复）",1]],"path":"ok.txt","status":"已接受 · 49be9fa9eec6","statusWidth":132,"statusLines":1,"lineHeight":16,"cardHeight":118,"cardWidth":638}],"headers":[{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"7 项改动 · 6 项待审阅","statusWidth":117,"statusLines":1},{"buttonLabels":[["整批接受",1],["整批拒绝（恢复）",1]],"status":"写入者仍持有写入归属：命令结束、写入者收束后才能审阅","statusWidth":310,"statusLines":1}],"pageOverflow":0}}
+# Subtest: config.txt status text is at most two lines in the real card width
+ok 1 - config.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 17923.410875
+  type: 'test'
+  ...
+# Subtest: hello.txt status text is at most two lines in the real card width
+ok 2 - hello.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.118833
+  type: 'test'
+  ...
+# Subtest: mixed.txt status text is at most two lines in the real card width
+ok 3 - mixed.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.045541
+  type: 'test'
+  ...
+# Subtest: gone.txt status text is at most two lines in the real card width
+ok 4 - gone.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.037084
+  type: 'test'
+  ...
+# Subtest: ok.txt status text is at most two lines in the real card width
+ok 5 - ok.txt status text is at most two lines in the real card width
+  ---
+  duration_ms: 0.046958
+  type: 'test'
+  ...
+# Subtest: the two-label superseded status keeps a phrase-wide column, not one character per line
+ok 6 - the two-label superseded status keeps a phrase-wide column, not one character per line
+  ---
+  duration_ms: 0.0845
+  type: 'test'
+  ...
+# Subtest: every file card stays within seven text lines of height
+ok 7 - every file card stays within seven text lines of height
+  ---
+  duration_ms: 0.056875
+  type: 'test'
+  ...
+# Subtest: the longest batch header status wraps as a phrase column of at most three lines
+ok 8 - the longest batch header status wraps as a phrase column of at most three lines
+  ---
+  duration_ms: 0.07325
+  type: 'test'
+  ...
+# Subtest: the three file actions stay together on one line at the card right edge
+ok 9 - the three file actions stay together on one line at the card right edge
+  ---
+  duration_ms: 0.096459
+  type: 'test'
+  ...
+# Subtest: at 560px no file status breaks into a column
+ok 10 - at 560px no file status breaks into a column
+  ---
+  duration_ms: 0.089
+  type: 'test'
+  ...
+# Subtest: at 560px the batch header status keeps a phrase column
+ok 11 - at 560px the batch header status keeps a phrase column
+  ---
+  duration_ms: 0.053083
+  type: 'test'
+  ...
+# Subtest: at 560px every action button label stays on one line
+ok 12 - at 560px every action button label stays on one line
+  ---
+  duration_ms: 0.082958
+  type: 'test'
+  ...
+# Subtest: at 460px no file status breaks into a column
+ok 13 - at 460px no file status breaks into a column
+  ---
+  duration_ms: 0.031875
+  type: 'test'
+  ...
+# Subtest: at 460px the batch header status keeps a phrase column
+ok 14 - at 460px the batch header status keeps a phrase column
+  ---
+  duration_ms: 0.023875
+  type: 'test'
+  ...
+# Subtest: at 460px every action button label stays on one line
+ok 15 - at 460px every action button label stays on one line
+  ---
+  duration_ms: 0.035709
+  type: 'test'
+  ...
+# Subtest: at 400px no file status breaks into a column
+ok 16 - at 400px no file status breaks into a column
+  ---
+  duration_ms: 0.026958
+  type: 'test'
+  ...
+# Subtest: at 400px the batch header status keeps a phrase column
+ok 17 - at 400px the batch header status keeps a phrase column
+  ---
+  duration_ms: 0.022458
+  type: 'test'
+  ...
+# Subtest: at 400px every action button label stays on one line
+ok 18 - at 400px every action button label stays on one line
+  ---
+  duration_ms: 0.040958
+  type: 'test'
+  ...
+# Subtest: at 460px the renamed card label stays inside the card without horizontal scroll
+ok 19 - at 460px the renamed card label stays inside the card without horizontal scroll
+  ---
+  duration_ms: 0.045458
+  type: 'test'
+  ...
+# Subtest: at 460px every version fact keeps the byte count and 字节 on one line
+ok 20 - at 460px every version fact keeps the byte count and 字节 on one line
+  ---
+  duration_ms: 0.077458
+  type: 'test'
+  ...
+# Subtest: at 400px the renamed card label stays inside the card without horizontal scroll
+ok 21 - at 400px the renamed card label stays inside the card without horizontal scroll
+  ---
+  duration_ms: 0.022958
+  type: 'test'
+  ...
+# Subtest: at 400px every version fact keeps the byte count and 字节 on one line
+ok 22 - at 400px every version fact keeps the byte count and 字节 on one line
+  ---
+  duration_ms: 0.036625
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18124.906084
