@@ -1,0 +1,16 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/trv/apps/desktop/src-tauri)
+warning: method `stop` is never used
+   --> apps/desktop/src-tauri/src/instance.rs:161:18
+    |
+151 | impl Activation {
+    | --------------- method in this implementation
+...
+161 |     pub async fn stop(&self) {
+    |                  ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.95s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-b959a74dbc7cfee6)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

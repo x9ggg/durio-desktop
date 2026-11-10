@@ -1005,14 +1005,29 @@ fn defer_native_exit(app: &AppHandle, prevent_exit: impl FnOnce()) {
 }
 
 fn close_exiting_runtime(app: &AppHandle) {
-    if let Some(host) = app.try_state::<Host>() {
-        tauri::async_runtime::block_on(host.shutdown());
-    } else if let Some(blocked) = app.try_state::<BlockedStartup>() {
-        blocked.shutdown();
-    } else if let Some(area) = app.try_state::<Arc<AppDataArea>>() {
-        area.exit_blocked();
-    }
-    tauri::async_runtime::block_on(app.state::<instance::Activation>().stop());
+    let shutdown = async {
+        if let Some(host) = app.try_state::<Host>() {
+            host.shutdown().await;
+        } else if let Some(blocked) = app.try_state::<BlockedStartup>() {
+            blocked.shutdown();
+        } else if let Some(area) = app.try_state::<Arc<AppDataArea>>() {
+            area.exit_blocked();
+        }
+    };
+    tauri::async_runtime::block_on(close_exiting(
+        shutdown,
+        &app.state::<instance::Activation>(),
+    ));
+}
+
+/// 退出时的收束顺序（票 80）：先完成宿主（或被阻断的启动）的收束，再停二次启动接收，激活 socket 随之移除。
+async fn close_exiting<T>(
+    shutdown: impl Future<Output = T>,
+    activation: &instance::Activation,
+) -> T {
+    let closed = shutdown.await;
+    activation.stop().await;
+    closed
 }
 
 fn main() {
