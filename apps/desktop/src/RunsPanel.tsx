@@ -85,6 +85,7 @@ import {
   attachmentLabel,
   composerTask,
   contentText,
+  inWorkspace,
   pickSelection,
   turnContextView,
   type ContextRow,
@@ -146,12 +147,16 @@ export function RunsPanel({
   next: NextTurn;
   onRefused: () => void;
 }) {
-  const { runs, live, readiness, revision, error } = useHostRuns();
-  const [selected, setSelected] = useState<string>();
+  const hostRuns = useHostRuns();
+  const { live, readiness, revision, error } = hostRuns;
+  const [picked, setPicked] = useState<string>();
   // 下一输入继续的 Task（票 60）：选中或刚发送的 Run 所在的 Task；「新任务」清除。
-  const [task, setTask] = useState<string | null>(null);
+  const [pickedTask, setTask] = useState<string | null>(null);
+  const workspaceId = workspace?.workspace.id;
+  // 只显示当前 Workspace 的 Run；别的 Workspace 的 Task 与选中 Run 不在这里生效（票 77）。
+  const { runs, task, run: selected } = inWorkspace(hostRuns.runs, workspaceId, { task: pickedTask, run: picked });
   const select = (runId: string, taskId: string | null) => {
-    setSelected(runId);
+    setPicked(runId);
     setTask(taskId);
   };
 
@@ -168,7 +173,7 @@ export function RunsPanel({
         onRefused={onRefused}
       />
       <ErrorLine error={error} />
-      <RulesList workspaceId={workspace?.workspace.id} revision={revision} />
+      <RulesList workspaceId={workspaceId} revision={revision} />
       <ul className="mt-4 flex flex-col gap-2">
         {runs.map((run) => (
           <RunRow
