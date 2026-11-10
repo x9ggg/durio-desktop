@@ -869,11 +869,8 @@ fn requested_folders() -> std::io::Result<Vec<PathBuf>> {
 fn start_application(app: AppHandle, primary: instance::Primary, boot: Boot) {
     let listener = app.clone();
     let area = primary.area.clone();
-    tauri::async_runtime::spawn(async move {
-        if let Err(error) = primary.serve(|paths| activate(&listener, paths)).await {
-            eprintln!("[durio] 二次启动接收结束：{error}");
-        }
-    });
+    app.state::<instance::Activation>()
+        .serve(primary, move |paths| activate(&listener, paths));
     let notify = app.clone();
     let cache_dir = app
         .path()
@@ -1015,12 +1012,14 @@ fn close_exiting_runtime(app: &AppHandle) {
     } else if let Some(area) = app.try_state::<Arc<AppDataArea>>() {
         area.exit_blocked();
     }
+    tauri::async_runtime::block_on(app.state::<instance::Activation>().stop());
 }
 
 fn main() {
     tauri::Builder::default()
         .manage(Boot::new())
         .manage(instance::OpenRequests::default())
+        .manage(instance::Activation::default())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
             quit_view,

@@ -31,3 +31,27 @@ Updated: 2026-11-10
 ## Comments
 
 - 2026-11-10：协调者按用户裁定「都按你建议」新建。来源为候选 048ea270 的两轴复审与原生复核观察（[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)）。未认领、未实施；未推送、未写 GitHub。
+
+## 实施记录（2026-11-10）
+
+分支 `codex/p1-fu-80`（自 `codex/p1-followups-77-83`），实现者子 agent。
+
+**根因：** `gateway.sock` 由 `ControlSocket` 的 Drop 移除，`Host::shutdown` 取出并收束 Gateway 时触发。`activate.sock` 同样靠 `instance::Endpoint` 的 Drop 移除，但 Endpoint 归属 `start_application` 分离到 Tauri 全局运行时上的 `Primary::serve` 任务。这个运行时是静态的，进程退出前不会析构，任务也就从不被丢弃，没有任何退出路径收回它。所以不止降级退出，所有正常退出都会残留：R7 的正常退出也是 `run/` 下只剩 `activate.sock`（[r7-r2 README](../deliveries/r7-r2-2026-11-09/README.md)）。
+
+**修复：** `instance::Activation` 持有接收任务。`start_application` 经它开始接收；`close_exiting_runtime` 在宿主／被阻止实例收束之后中止并等待这个任务，由既有的 Endpoint Drop 在仍持有数据区锁时移除 socket。没有另加删除。被强行结束的进程不触发 `RunEvent::Exit`，残留的 socket 仍由下次启动的 `remove_stale_socket` 清理，这段代码未改。
+
+**证据：**（都在 `.scratch/checks/` 下）
+
+- 夹具：复用 `host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs`（监督器 socket 被目录占住，隔离自检失败，进入降级）。改为经 `instance::claim` 取得数据区，像 `start_application` 一样在 Tauri 运行时上接收激活，收束后回读 `run/`，只应剩占位的 `supervisor.sock`。
+- RED `fu-80-degraded-exit-red`：`left: ["activate.sock", "supervisor.sock"]`，`gateway.sock` 已清理，与原生复核现象一致。
+- GREEN `fu-80-degraded-exit-green`；rustfmt 之后重跑为 `fu-80-degraded-exit-green-fmt`。
+- 变异：删掉 `task.await`、删掉保存句柄，两处都 KILLED（`fu-80-compare-no-await-report.json`、`fu-80-compare-no-keep-report.json`）。删掉 `abort()` 时 `serve` 永不返回，`stop` 会一直挂起，按构造不跑。mutator 只给出 `self.0 → self.1` 这类编译不过的点位。
+
+**度量：** crapper：`Activation::serve` CC 2、`Activation::stop` CC 1，两者都被上述用例覆盖，CRAP 小于 10。`close_exiting_runtime` CC 4、`start_application` CC 4，只是 Tauri 胶水，没有单测入口。本次没有新增分支。dryer 没有报出涉及这些函数的重复。
+
+**验收项：**
+
+- 降级实例正常退出后 `run/` 不残留 activate.sock：宿主层通过（GREEN）。签名构建上 ⌘Q 后的回读未验证（待原生验收）。强行结束由下次启动清理，这条行为没有改动。
+- 以真实入口夹具复现并覆盖降级退出路径：通过（RED／GREEN 如上）。`main.rs` 的 `close_exiting_runtime` 这一接线没有单测入口，由原生验收覆盖。
+
+`pnpm check`：PASS（提交 f4db270a7 的 pre-commit）。

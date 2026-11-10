@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t80/.scratch/checks/fu-80-degraded-exit-green/receipt.json",
+    "sha256": "c9c13723a9d0774dfb7bee6f8ae0e94b7d88967bbb6dd531ba8481910e18bdb8"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t80/.scratch/checks/fu-80-mutant-no-await/receipt.json",
+    "sha256": "4bae611cb5391ca5e01032ef61f6f73f424d16204727b031b6eb27acbb915df5"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/instance.rs"
+  ],
+  "failureContains": [
+    "a degraded exit leaves no socket it created"
+  ],
+  "killedBy": [
+    "host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo","test","-p","durio-desktop","host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs","--","--exact","--color","never"],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": ["apps/desktop/src-tauri/src","crates","packages/gateway/src","Cargo.toml","Cargo.lock","pnpm-lock.yaml"],
+  "expectedTests": ["host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs"],
+  "timeoutMs": 1200000,
+  "environment": "macOS arm64；本机固定 Node；开发 Gateway；合成凭证"
+}
