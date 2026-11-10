@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射）
-Updated: 2026-11-10
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生验收）
+Updated: 2026-11-10（并入集成分支 `ae4f7496`，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -53,3 +53,18 @@ Updated: 2026-11-10
 - 保存面板取消或未返回路径时显示未导出及原因、按钮状态与事实一致：通过（WebKit 夹具与单元测试；原生面板上的表现未验证（待原生验收））。
 - 正常导出与 blocked 场景的既有证据与行为不变：宿主与导出接口未改，正常路径文案不变（单元测试与夹具覆盖）；blocked 场景仍走同一组件与同一宿主命令，原生复核未验证（待原生验收）。
 - 在签名 A 上复核 Return 收起 Go to Folder 的路径：未验证（待原生验收）。
+
+## 合并记录（2026-11-10）
+
+- 来源：`codex/p1-fu-78` HEAD `0585eaa6736ad80264aa992cedbdae29a5277f59`（`cbf874b7` 实现与测试、`5d3047c9` 实施记录、`0585eaa6` 合入集成分支至 77）。
+- 合并提交：`ae4f7496e0c612cc1268f3881c8685934dd84e01`（`--no-ff` 并入 `codex/p1-followups-77-83`，第一父 `20129c76`），无冲突。
+- `pnpm check`：经 `scripts/agent-checks/heavy.sh` 在合并后的树上运行，exit 0——Rust 1128 passed／0 failed／26 ignored，desktop 429／0，gateway 48／0，scripts 145／0，文档 PASS（[日志](../../checks/merge-78-ae4f7496/pnpm-check.log)）。
+- 协调者裁定：`DiagnosticsExport` CRAP 20（CC 4，只有 WebKit 夹具 `fu-78-export-harness/` 覆盖，crapper 读不到 Node 覆盖）暂接受，不为它新建 React 组件 Node 测试，留待集成 code-review 复核。
+
+| 验收项                                                         | 现状                                                                                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 保存面板取消或未返回路径时显示未导出及原因，按钮状态与事实一致 | 逻辑与布局通过（`fu-78-export-notice-red-2`／`-green-2`、`fu-78-export-webkit-green` 与合并后 `pnpm check`）；原生保存面板上的表现未验证（待原生验收） |
+| 正常导出与 blocked 场景导出的既有证据与行为不变                | 宿主与导出接口未改，正常路径文案不变（单元测试与 WebKit 夹具）；blocked 场景原生复核未验证（待原生验收）                                               |
+| 在签名 A 上复核 Return 收起 Go to Folder 的路径                | 未验证（待原生验收）                                                                                                                                   |
+
+State 保持 open：剩签名 A 原生验收（原生保存面板取消提示、blocked 场景复核、Return 收起 Go to Folder），以及集成 code-review 对 `DiagnosticsExport` CRAP 的复核。未推送、未合 main、未写 GitHub。
