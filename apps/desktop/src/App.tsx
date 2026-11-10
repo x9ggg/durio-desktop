@@ -24,6 +24,7 @@ import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { VerificationPanel } from './VerificationPanel.tsx';
 import { addAttachment, removeAttachment, type NextTurn } from './turnContextView.ts';
 import { exportNotice, viewStartup, type StartupStep, type StartupView, type StepState } from './startupView.ts';
+import type { Tone } from './runView.ts';
 import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState } from './workspaceView.ts';
 
 export function App() {
@@ -158,7 +159,7 @@ function StartupPanel({ view }: { view: StartupView }) {
 
 export function DiagnosticsExport() {
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: 'ok' | 'active' | 'err'; detail: string }>();
+  const [notice, setNotice] = useState<{ tone: Tone; detail: string }>();
   async function save() {
     setBusy(true);
     setNotice(undefined);

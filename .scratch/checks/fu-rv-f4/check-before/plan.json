@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "pnpm",
+    "--filter",
+    "@durio/desktop",
+    "typecheck"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src",
+    "GLOSSARY.md"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；随包 Node"
+}

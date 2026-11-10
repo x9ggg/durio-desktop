@@ -32,6 +32,7 @@ Updated: 2026-11-10（并入集成分支 `a26a03ee`，本地 closed／completed�
 ## Comments
 
 - 2026-11-10：协调者按用户裁定「都按你建议」新建。来源为候选 048ea270 的两轴复审与原生复核观察（[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)）。未认领、未实施；未推送、未写 GitHub。
+- 2026-11-10（集成 code-review，协调者裁定）：`Facts` 的修改连带作用于运行卡，已裁定接受，不修。
 
 ## 实施记录（2026-11-10）
 
