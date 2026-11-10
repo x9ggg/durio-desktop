@@ -1,0 +1,11 @@
+# step 1 startup (host.log startup event)
+{"at":"2026-11-10T13:29:06Z","isolation":{"detail":"无法建立执行监督器控制 socket：path must be shorter than SUN_LEN","state":"failed"},"gateway":"connected","previousExit":{"kind":"clean"}}
+--- run/ during runtime 2026-11-10T13:29:44Z
+total 0
+drwx------@  4 nineofour  staff  128 Nov 10 21:29:06 2026 .
+drwxr-xr-x@ 10 nineofour  staff  320 Nov 10 21:29:06 2026 ..
+srwxr-xr-x@  1 nineofour  staff    0 Nov 10 21:29:06 2026 activate.sock
+srwxr-xr-x@  1 nineofour  staff    0 Nov 10 21:29:06 2026 gateway.sock
+--- processes
+99752 /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/MacOS/durio-desktop
+99758 /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/Helpers/node /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/Resources/durio/gateway/dist/main.mjs

@@ -1,0 +1,25 @@
+# step 4 (optional) real data area, before launch 2026-11-10T13:30:31Z
+no durio
+total 0
+drwx------@  2 nineofour  staff   64 Nov 10 21:23:56 2026 .
+drwxr-xr-x@ 11 nineofour  staff  352 Nov 10 21:23:56 2026 ..
+launched open <bundle> at 2026-11-10T13:30:31Z
+424 /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/MacOS/durio-desktop
+440 /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/Helpers/node /Users/nineofour/Durio-artifacts/2026-11-10/final-a38eaf6b/signed/a/durio.app/Contents/Resources/durio/gateway/dist/main.mjs
+--- startup event
+{"at":"2026-11-10T13:30:32Z","isolation":"passed","gateway":"connected","previousExit":{"kind":"clean"}}
+--- run/ during runtime
+total 0
+drwx------@  5 nineofour  staff  160 Nov 10 21:30:31 2026 .
+drwxr-xr-x@ 11 nineofour  staff  352 Nov 10 21:30:31 2026 ..
+srwxr-xr-x@  1 nineofour  staff    0 Nov 10 21:30:31 2026 activate.sock
+srwxr-xr-x@  1 nineofour  staff    0 Nov 10 21:30:31 2026 gateway.sock
+srwxr-xr-x@  1 nineofour  staff    0 Nov 10 21:30:31 2026 supervisor.sock
+--- after ⌘Q + 确认退出并停止活动, readback 2026-11-10T13:31:19Z
+no durio
+{"at":"2026-11-10T13:31:08Z","forced":false,"problems":[],"gateway":"GatewayShutdown { outcomes: [GatewayExit { pid: 440, collection: OnTerminate, log: Ok(()) }], problems: [] }","supervisors":"SupervisorReport { exits: [SupervisorExit { pid: 434, collection: OnTerminate, cleanup: None }], logs: [SupervisorLog { pid: 434, result: Ok(()) }], pending: [], problems: [] }"}
+--- run/ entries
+total 0
+drwx------@  2 nineofour  staff   64 Nov 10 21:31:08 2026 .
+drwxr-xr-x@ 11 nineofour  staff  352 Nov 10 21:31:08 2026 ..
+(end)

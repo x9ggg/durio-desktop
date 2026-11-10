@@ -59,3 +59,19 @@
 
 1. 未导出提示的圆点是橙色（`active`），不是红色。这与实施记录中「`null` 给出 `active` 色调」一致。
 2. cmux 对 `openAndSavePanelService` 窗口截图时得到全白图像（与 048ea270 的 g1-servicewin-blank 相同），所以面板证据改用 `screencapture -R` 截取区域。
+
+## 票 80：降级实例退出时清理 activate.sock
+
+执行者为票 80 原生验收执行者，界面工具为 cmux-cua（本会话没有 Claude computer-use）。全程没有点发送，没有向任何进程发信号，也没有出现钥匙串、TCC 或信任提示。强行结束路径按约定不测。
+
+**前置**（[t80/precheck.txt](t80/precheck.txt)）：13:28:58Z 时没有 durio 进程。签名 A 外层 CDHash 为 `f82df176…b576`，`codesign --verify --deep --strict` 为 0。隔离 HOME `~/Durio-artifacts/dg` 的数据区 `run/` 中只有 048ea270 D1 遗留的 `activate.sock`（mtime 2026-11-09T18:14:10Z），host.log 最后一条是那一轮的 `shutdown forced:false`。为了让本轮结论不受这个残留影响，把它移到 `t80/stale/` 作为旁证（socket 文件 git 不收录，stat 见 [stale/…stat.txt](t80/stale/prev-048ea270-activate.sock.stat.txt)）。数据区其他内容没有改动，移走后 `run/` 为空。
+
+| 步骤 | 操作 | 结果 | 结论 | 证据 |
+| --- | --- | --- | --- | --- |
+| (1) 降级启动 | 13:29:05Z `open -n --env HOME=/Users/nineofour/Durio-artifacts/dg --stdout/--stderr <bundle>`（HOME 长度 35） | 宿主 pid 99752，Gateway pid 99758。启动诊断显示「**降级模式** 核心库 v40，无需迁移；仍可浏览历史与编辑文件。」，隔离自检为 ✕「无法建立执行监督器控制 socket：path must be shorter than SUN_LEN」，Gateway ✓，上次退出为正常退出。host.log 的 startup 事件中 `isolation.state=failed`，detail 相同。运行期 `run/` 中有 `activate.sock` 和 `gateway.sock`（均为 13:29:06Z），没有 `supervisor.sock` | **通过** | [s1-startup](t80/s1-startup.txt)、[s1](t80/shots/s1-startup.png) |
+| (2) 二次打开经 activate.sock 转交 | 13:29:44Z 同 HOME `open -n --env HOME=… -a <A> ~/Durio-artifacts/dg/ws` | 4 秒后只剩宿主 99752 一个 durio-desktop 进程，第二个进程的 stdout/stderr 均为空。工作台显示「已切换到已登记的文件夹 /Users/nineofour/Durio-artifacts/dg/ws」，工作目录为 dg/ws，降级提示照旧。说明转交经运行期存在的 `activate.sock` 完成 | **通过** | [s2-second-open](t80/s2-second-open.txt)、[s2](t80/shots/s2-after-second-open.png) |
+| (3) ⌘Q 后回读 `run/` | 经 cmux 发 ⌘Q，在「退出 durio」中点「确认退出并停止活动」 | host.log 在 13:30:11Z 记录 `shutdown forced:false`、`problems:[]`，Gateway 99758 的收尾方式为 `OnTerminate`，之后没有 durio 进程。13:30:23Z 回读：`run/` 目录 mtime 为 13:30:11Z，**没有任何条目**（`find run -mindepth 1` 为空），不含 `activate.sock`，也不含 `gateway.sock`。数据区顶层在本轮新写了 `exit.marker`（13:30:11Z），其余与启动前相同 | **通过** | [s3-quit-readback](t80/s3-quit-readback.txt)、[s3](t80/shots/s3-quit-dialog.png) |
+| (4) 对照：真实数据区正常退出（可选） | 13:30:31Z `open <bundle>`（真实数据区），⌘Q 后同样确认退出 | 启动前 `run/` 已为空（票 78 执行者 13:23:56Z 退出后的状态）。启动后隔离自检 passed，运行期 `run/` 中有 `activate.sock`、`gateway.sock`、`supervisor.sock`。宿主 424 在 13:31:08Z 记录 `shutdown forced:false`，Gateway 440 与 supervisor 434 的收尾方式均为 `OnTerminate`。13:31:19Z 回读 `run/` **为空**，不再像 R7 那样残留 `activate.sock` | **通过** | [s4-real](t80/s4-real.txt)、[s4](t80/shots/s4-real-quit-dialog.png) |
+
+- **验收项对应**：AC1「降级实例正常退出后 `run/` 不残留 activate.sock」在签名 A 上通过，覆盖 `close_exiting_runtime` 与 `.manage(Activation)` 的接线（见 (1)–(3)）。正常退出路径同样通过（见 (4)），与协调者「同时修正正常退出」的裁定一致。「强退路径仍由下次启动清理」按约定没有测：本轮启动前已经人工移走残留，所以 (1) 也不构成对 `remove_stale_socket` 的复核。AC2（真实入口夹具）属于自动化证据，本轮不涉及。
+- **结束**：13:31:19Z 起没有任何 durio 进程。两次退出都是自然退出，没有向进程发信号。

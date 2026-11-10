@@ -1,0 +1,26 @@
+# t80 precheck 2026-11-10T13:28:58Z
+--- durio processes:
+none
+--- codesign
+Identifier=app.durio.desktop.dev
+CDHash=f82df176b5c6bb84eaccc8f64b4e6f562832b576
+TeamIdentifier=4WSZ5T33CY
+verify exit 0
+--- dg run/ before (local CST = UTC+8; ls -laT)
+total 0
+drwx------@  3 nineofour  staff   96 Nov 10 02:16:58 2026 .
+drwxr-xr-x@ 10 nineofour  staff  320 Nov 10 02:16:59 2026 ..
+srwxr-xr-x@  1 nineofour  staff    0 Nov 10 02:14:10 2026 activate.sock
+/Users/nineofour/Durio-artifacts/dg/Library/Application Support/app.durio.desktop.dev/run/activate.sock 2026-11-10T02:14:10+0800 0
+--- dg host.log tail
+{"at":1794248050965,"event":"startup","startup":{"dataArea":"/Users/nineofour/Durio-artifacts/dg/Library/Application Support/app.durio.desktop.dev","gateway":{"attempts":1,"nodeVersion":"v26.13.0","protocolVersion":11,"state":"connected"},"isolation":{"detail":"无法建立执行监督器控制 socket：path must be shorter than SUN_LEN","state":"failed"},"previousExit":{"kind":"clean"},"store":{"integrity":"notRun","sch
+{"at":1794248218995,"event":"shutdown","forced":false,"gateway":"GatewayShutdown { outcomes: [GatewayExit { pid: 21907, collection: OnTerminate, log: Ok(()) }], problems: [] }","problems":[],"quit":{"id":"01a1c187-031a-75cf-af43-69976cd824a6","phase":"committing","problems":[],"resources":[],"revision":4},"supervisors":"SupervisorReport { exits: [], logs: [], pending: [], problems: [] }"}
+--- moved stale activate.sock to t80/stale/prev-048ea270-activate.sock at 2026-11-10T13:28:58Z
+total 0
+drwxr-xr-x@ 3 nineofour  staff   96 Nov 10 21:28:58 2026 .
+drwxr-xr-x@ 5 nineofour  staff  160 Nov 10 21:28:58 2026 ..
+srwxr-xr-x@ 1 nineofour  staff    0 Nov 10 02:14:10 2026 prev-048ea270-activate.sock
+--- dg run/ after move
+total 0
+drwx------@  2 nineofour  staff   64 Nov 10 21:28:58 2026 .
+drwxr-xr-x@ 10 nineofour  staff  320 Nov 10 02:16:59 2026 ..
