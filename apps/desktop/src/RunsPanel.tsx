@@ -90,6 +90,7 @@ import {
   turnContextView,
   type ContextRow,
   type NextTurn,
+  type Picked,
 } from './turnContextView.ts';
 
 /** 宿主的 Run 列表、实时输出与派发条件；收到宿主事件后重新查询。 */
@@ -149,16 +150,12 @@ export function RunsPanel({
 }) {
   const hostRuns = useHostRuns();
   const { live, readiness, revision, error } = hostRuns;
-  const [picked, setPicked] = useState<string>();
   // 下一输入继续的 Task（票 60）：选中或刚发送的 Run 所在的 Task；「新任务」清除。
-  const [pickedTask, setTask] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Picked>();
   const workspaceId = workspace?.workspace.id;
   // 只显示当前 Workspace 的 Run；别的 Workspace 的 Task 与选中 Run 不在这里生效（票 77）。
-  const { runs, task, run: selected } = inWorkspace(hostRuns.runs, workspaceId, { task: pickedTask, run: picked });
-  const select = (runId: string, taskId: string | null) => {
-    setPicked(runId);
-    setTask(taskId);
-  };
+  const { runs, task, run: selected } = inWorkspace(hostRuns.runs, workspaceId, picked);
+  const select = (owner: string, run: string, task: string | null) => setPicked({ workspaceId: owner, run, task });
 
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
@@ -168,7 +165,7 @@ export function RunsPanel({
         workspace={workspace}
         buffers={buffers}
         next={next}
-        task={{ id: task, line: composerTask(runs, task), reset: () => setTask(null) }}
+        task={{ id: task, line: composerTask(runs, task), reset: () => setPicked((p) => p && { ...p, task: null }) }}
         onStarted={select}
         onRefused={onRefused}
       />
@@ -180,7 +177,7 @@ export function RunsPanel({
             key={run.id}
             row={runRow(run, live[run.id], run.id === selected)}
             run={run}
-            onSelect={() => select(run.id, run.taskId)}
+            onSelect={() => select(run.workspaceId, run.id, run.taskId)}
           />
         ))}
       </ul>
@@ -223,7 +220,7 @@ function Composer(props: {
   buffers: Buffers;
   next: NextTurn;
   task: ComposerTask;
-  onStarted: (runId: string, taskId: string) => void;
+  onStarted: (workspaceId: string, runId: string, taskId: string) => void;
   onRefused: () => void;
 }) {
   const { readiness, workspace, buffers, next, task } = props;
@@ -242,7 +239,7 @@ function Composer(props: {
       pending.current = undefined;
       setInput('');
       next.clear();
-      props.onStarted(result.runId, result.taskId!);
+      props.onStarted(target.id!, result.runId, result.taskId!);
     } else {
       props.onRefused();
     }
