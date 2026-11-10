@@ -3579,6 +3579,7 @@ fn status_of(outcome: RunOutcome) -> (RunStatus, Option<String>) {
                 ProviderStage::Adapter => RunFailureStage::Adapter,
                 ProviderStage::Model => RunFailureStage::Model,
             };
+            let detail = crate::relay::relay_reason(&detail).unwrap_or(detail);
             (RunStatus::Failed { stage, detail }, partial(partial_text))
         }
         RunOutcome::Aborted { partial_text } => (
