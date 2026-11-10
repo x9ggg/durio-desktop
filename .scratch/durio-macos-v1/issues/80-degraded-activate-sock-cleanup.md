@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射）
-Updated: 2026-11-10
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生验收）
+Updated: 2026-11-10（并入集成分支 `cb319d8e`，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -55,3 +55,17 @@ Updated: 2026-11-10
 - 以真实入口夹具复现并覆盖降级退出路径：通过（RED／GREEN 如上）。`main.rs` 的 `close_exiting_runtime` 这一接线没有单测入口，由原生验收覆盖。
 
 `pnpm check`：PASS（提交 f4db270a7 的 pre-commit）。
+
+## 合并记录（2026-11-10）
+
+- 来源：`codex/p1-fu-80` HEAD `f6d3e22ed`（`f4db270a7` 修复与测试、`98d5bc9d9` 实施记录、`f6d3e22ed` 合入集成分支）。
+- 合并提交：`cb319d8e54d76f6e0231952cadf514283d1d04b0`（`--no-ff` 并入 `codex/p1-followups-77-83`，第一父 `f9b7d852`），无冲突。
+- `pnpm check`：经 `scripts/agent-checks/heavy.sh` 在合并后的树上运行，exit 0——Rust 1128 passed／0 failed／26 ignored（本票改写既有用例，未新增），desktop 429／0，gateway 48／0，scripts 145／0，文档 PASS（[日志](../../checks/merge-80-cb319d8e/pnpm-check.log)）。
+- 协调者裁定：修复针对同一根因（激活接收任务从不被收回），因此同时覆盖正常退出（R7 正常退出同样残留 `activate.sock`），接受；界面「仍然退出」走 `close_exiting_runtime`，同样清理 `activate.sock`，接受。
+
+| 验收项                                                                   | 现状                                                                                                                                                                      |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 降级实例正常退出后 `run/` 不残留 activate.sock；强退路径仍由下次启动清理 | 宿主层通过（`fu-80-degraded-exit-red`／`-green-fmt`、两处变异 KILLED 与合并后 `pnpm check`）；`remove_stale_socket` 未改；签名 A 上 ⌘Q 后回读 `run/` 未验证（待原生验收） |
+| 以真实入口夹具复现并覆盖降级退出路径                                     | 通过（复用 `host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs`，RED／GREEN 如上）；`main.rs` 接线由原生验收覆盖                |
+
+State 保持 open：剩签名 A 上 D1 降级实例 ⌘Q 后回读 `run/`（含 `close_exiting_runtime` 接线）。未推送、未合 main、未写 GitHub。
