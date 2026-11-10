@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: an upgrade shows where it went and the snapshot that protects the old store
+ok 1 - an upgrade shows where it went and the snapshot that protects the old store
+  ---
+  duration_ms: 1.253375
+  type: 'test'
+  ...
+# Subtest: a fresh data area and an up-to-date store need no snapshot
+ok 2 - a fresh data area and an up-to-date store need no snapshot
+  ---
+  duration_ms: 0.198416
+  type: 'test'
+  ...
+# Subtest: a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+ok 3 - a newer store is refused, nothing after it ran, and the diagnosis says nothing was written
+  ---
+  duration_ms: 0.17975
+  type: 'test'
+  ...
+# Subtest: a failed migration says which step failed, that it rolled back, and where the snapshot is
+ok 4 - a failed migration says which step failed, that it rolled back, and where the snapshot is
+  ---
+  duration_ms: 0.153333
+  type: 'test'
+  ...
+# Subtest: a snapshot failure stops before migrating
+ok 5 - a snapshot failure stops before migrating
+  ---
+  duration_ms: 0.084
+  type: 'test'
+  ...
+# Subtest: damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+ok 6 - damage found after an abnormal exit is shown with its findings, and an unreadable store before any check
+  ---
+  duration_ms: 0.103458
+  type: 'test'
+  ...
+# Subtest: a version that cannot be read after the check passed keeps the check and fails at the version step
+ok 7 - a version that cannot be read after the check passed keeps the check and fails at the version step
+  ---
+  duration_ms: 0.087792
+  type: 'test'
+  ...
+# Subtest: after an abnormal exit the check is never explained as skipped for a clean exit
+ok 8 - after an abnormal exit the check is never explained as skipped for a clean exit
+  ---
+  duration_ms: 0.152875
+  type: 'test'
+  ...
+# Subtest: a new data area whose first migration fails had nothing to protect
+ok 9 - a new data area whose first migration fails had nothing to protect
+  ---
+  duration_ms: 0.09
+  type: 'test'
+  ...
+# Subtest: a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+ok 10 - a store that cannot be opened for writing keeps the check and snapshot already done and says what failed
+  ---
+  duration_ms: 0.163542
+  type: 'test'
+  ...
+# Subtest: a current store or a new data area that cannot be opened for writing had no snapshot to make
+ok 11 - a current store or a new data area that cannot be opened for writing had no snapshot to make
+  ---
+  duration_ms: 0.116458
+  type: 'test'
+  ...
+# Subtest: failed startup checks show a degraded workbench and the three actual causes in order
+ok 12 - failed startup checks show a degraded workbench and the three actual causes in order
+  ---
+  duration_ms: 0.182917
+  type: 'test'
+  ...
+# Subtest: startup distinguishes a toolchain awaiting registration from a registered tool that disappeared
+ok 13 - startup distinguishes a toolchain awaiting registration from a registered tool that disappeared
+  ---
+  duration_ms: 0.29275
+  type: 'test'
+  ...
+# Subtest: a diagnostics export the save panel returned without a path says nothing was written and why
+ok 14 - a diagnostics export the save panel returned without a path says nothing was written and why
+  ---
+  duration_ms: 0.076708
+  type: 'test'
+  ...
+# Subtest: a written diagnostics export names where it went
+ok 15 - a written diagnostics export names where it went
+  ---
+  duration_ms: 0.047292
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 111.075834

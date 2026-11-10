@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/fu-78-export-webkit-green/receipt.json",
+  "mutant": ".scratch/checks/fu-78-export-webkit-mutant-silent-cancel/receipt.json",
+  "changedInputs": ["apps/desktop/src/App.tsx"],
+  "failureContains": ["未导出"]
+}

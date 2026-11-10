@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t78/.scratch/checks/fu-78-export-webkit-green/receipt.json",
+    "sha256": "429b0bdeed5126e2a9876334c6f304475f9b87ca252a8bb9a45231324aa80ed7"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t78/.scratch/checks/fu-78-export-webkit-mutant-silent-cancel/receipt.json",
+    "sha256": "fdf506ae32bafdb79dd4c92d6c80539359185b65bcded42834b2d4e5eb237cbc"
+  },
+  "actualChanges": [
+    "apps/desktop/src/App.tsx"
+  ],
+  "failureContains": [
+    "未导出"
+  ],
+  "killedBy": [
+    "a save panel that returns no path shows the export as not written and why, and re-enables the button"
+  ]
+}

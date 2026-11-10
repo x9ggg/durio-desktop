@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/checks/fu-78-export-harness/export.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/vite.config.ts",
+    ".scratch/checks/fu-78-export-harness"
+  ],
+  "expectedTests": [
+    "a save panel that returns no path shows the export as not written and why, and re-enables the button",
+    "at 400px the not-exported notice wraps inside the panel",
+    "a written export still names its path",
+    "a failed export still shows the host error"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64；Playwright WebKit：PLAYWRIGHT_CORE=/Users/nineofour/.npm/_npx/31e32ef8478fbf80/node_modules/playwright-core/index.mjs（仓库外），WEBKIT_EXECUTABLE=/Users/nineofour/Library/Caches/ms-playwright/webkit-2359/pw_run.sh，LAYOUT_OUT=会话 scratchpad 下的新目录；vite build 使用应用 vite.config.ts 与 styles.css；真实 DiagnosticsExport，Tauri invoke 合成应答；无 Rust、无原生"
+}

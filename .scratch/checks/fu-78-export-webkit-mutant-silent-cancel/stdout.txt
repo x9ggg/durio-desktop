@@ -1,0 +1,57 @@
+TAP version 13
+# Subtest: a save panel that returns no path shows the export as not written and why, and re-enables the button
+not ok 1 - a save panel that returns no path shows the export as not written and why, and re-enables the button
+  ---
+  duration_ms: 27509.081542
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/t78/.scratch/checks/fu-78-export-harness/export.test.mjs:71:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   '诊断包未导出：保存面板已取消或没有返回保存位置，未写出文件。在「前往文件夹」里按 Return 会关闭整个保存面板；请双击候选目录后再存储。'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '诊断包未导出：保存面板已取消或没有返回保存位置，未写出文件。在「前往文件夹」里按 Return 会关闭整个保存面板；请双击候选目录后再存储。'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/t78/.scratch/checks/fu-78-export-harness/export.test.mjs:79:10)
+    runNextTicks (node:internal/process/task_queues:65:5)
+    process.processImmediate (node:internal/timers:541:9)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: at 400px the not-exported notice wraps inside the panel
+ok 2 - at 400px the not-exported notice wraps inside the panel
+  ---
+  duration_ms: 6.318625
+  type: 'test'
+  ...
+# Subtest: a written export still names its path
+ok 3 - a written export still names its path
+  ---
+  duration_ms: 52.559667
+  type: 'test'
+  ...
+# Subtest: a failed export still shows the host error
+ok 4 - a failed export still shows the host error
+  ---
+  duration_ms: 52.389375
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27818.55475
