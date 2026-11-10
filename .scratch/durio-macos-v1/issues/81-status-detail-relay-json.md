@@ -11,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录、合并记录、评审修复记录与 Closeout record：集成 code-review 修复并入后本地关闭）
-Updated: 2026-11-10（集成 code-review 修复并入 `cd4b43d9`，本地 closed／completed）
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录、合并记录、评审修复记录与 Closeout record：集成 code-review 修复并入后本地关闭；追加 2026-11-10 并入 main、用户接受取舍与评审记录）
+Updated: 2026-11-10（`7a39f0337` 快进并入 main；用户接受取舍；评审跟进交票 84）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -82,3 +82,12 @@ State 保持 open（协调者例外）：两项验收虽都有证据，协调者
 | 不迁移既有行，旧值的展示路径不变                                               | 通过 | 无迁移；`runView.ts` 未改，旧行仍按 `lastAttemptUnreachable` 显示纯文本；合并后 `pnpm check` PASS                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 未推送、未合 main、未写 GitHub。
+
+## 并入 main 与评审记录（2026-11-10）
+
+`codex/p1-followups-77-83` `7a39f0337` 已快进并入 `main`。State 不变。
+
+- 用户于 2026-11-10 接受本票的取舍：删掉测不到的清理后，没有走到 `Finished` 就结束、且最后一次模型调用由中继自己答复的 Run，会在 `Shared.replies` 里留一条按 run_id 存放的短原因，进程退出时释放。两轴评审核对过这段描述属实，每个 Run 至多一条，没有别的状态会累积，两项验收都不依赖被删掉的清理。
+- 评审发现 `status_of` 不看失败阶段就采用中继原因，Adapter 阶段的失败可能记下过期的中继原因；连同在 `replies` 注释里写明上述上界，交[票 84](84-relay-reason-by-stage-review-followups.md) 第 1、2 项。
+
+未推送、未写 GitHub。

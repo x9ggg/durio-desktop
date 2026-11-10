@@ -11,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生验收；评审修复已并入集成分支；追加 2026-11-10 签名 A 原生复核与 Closeout record：本地关闭）
-Updated: 2026-11-10（签名 A 原生复核并入 `c2d75e26b`，本地 closed／completed）
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生验收；评审修复已并入集成分支；追加 2026-11-10 签名 A 原生复核与 Closeout record：本地关闭；追加 2026-11-10 并入 main 与评审记录）
+Updated: 2026-11-10（`7a39f0337` 快进并入 main；追加强退措辞澄清）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -99,3 +99,7 @@ State 保持 open：剩签名 A 上 D1 降级实例 ⌘Q 后回读 `run/`（含 
 限制：强行结束路径与「下次启动清理残留」（`remove_stale_socket`）本轮未原生复核；这部分代码未改。本轮启动前已人工移走残留，所以 (1) 也不构成对该清理的复核。
 
 未推送、未合 main、未写 GitHub。
+
+## 并入 main 与评审记录（2026-11-10）
+
+`codex/p1-followups-77-83` `7a39f0337` 已快进并入 `main`。并入前的两轴评审对 Closeout 的限制一句作一处澄清，State 不变：「强行结束路径未原生复核、代码未改」指进程被 SIGKILL 等信号结束，这时不触发 `RunEvent::Exit`，残留由下次启动的 `remove_stale_socket` 清理，该函数与 `claim` 未改。应用内的「仍然退出」走 `force_quit`，经 `RunEvent::Exit` 进入 `close_exiting_runtime`，这条路径随本票改动，现在也会移除 activate.sock（合并记录已登记协调者接受）。未推送、未写 GitHub。
