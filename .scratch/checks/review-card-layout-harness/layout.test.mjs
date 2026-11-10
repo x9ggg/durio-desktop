@@ -77,7 +77,19 @@ before(async () => {
           range.selectNodeContents(button);
           return [...new Set([...range.getClientRects()].map((r) => Math.round(r.top)))].length;
         };
+        const cardRight = li.getBoundingClientRect().right;
+        const sizeLines = [...li.querySelectorAll('dd')].flatMap((dd) => {
+          const text = dd.firstChild;
+          const size = /\d+[ \u00a0]字节/.exec(text?.textContent ?? '');
+          if (!size) return [];
+          const range = document.createRange();
+          range.setStart(text, size.index);
+          range.setEnd(text, size.index + size[0].length);
+          return [[size[0], new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size]];
+        });
         return {
+          overflowRight: Math.round(Math.max(...[...li.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right)) - cardRight),
+          sizeLines,
           buttonGaps: buttons.slice(1).map((b, i) => Math.round(b.left - buttons[i].right)),
           buttonTops: [...new Set(buttons.map((b) => Math.round(b.top)))].length,
           buttonsRightGap: Math.round(content.right - Math.max(...buttons.map((b) => b.right))),
@@ -108,7 +120,8 @@ before(async () => {
         };
       }),
     );
-    measured[width] = { rows: rowsAt, headers: headersAt };
+    const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    measured[width] = { rows: rowsAt, headers: headersAt, pageOverflow };
     const suffix = width === 1100 ? '' : `-${width}`;
     await page.screenshot({ path: path.join(out, `review${suffix}.png`), fullPage: true });
     await fs.writeFile(path.join(out, `measure${suffix}.json`), JSON.stringify(measured[width], null, 2));
@@ -173,6 +186,23 @@ for (const width of NARROW) {
     const cards = [...measured[width].rows, ...measured[width].headers];
     for (const [label, lines] of cards.flatMap((c) => c.buttonLabels)) {
       assert.equal(lines, 1, `${width}px button "${label}" broke over ${lines} lines`);
+    }
+  });
+}
+
+for (const width of [460, 400]) {
+  test(`at ${width}px the renamed card label stays inside the card without horizontal scroll`, () => {
+    const renamed = measured[width].rows.find((r) => r.path.endsWith('ReviewPanelLayout.tsx'));
+    assert.ok(renamed, 'no renamed card');
+    assert.ok(renamed.overflowRight <= 0, `${width}px renamed card overflows its right edge by ${renamed.overflowRight}px`);
+    assert.ok(measured[width].pageOverflow <= 0, `${width}px page scrolls horizontally by ${measured[width].pageOverflow}px`);
+  });
+
+  test(`at ${width}px every version fact keeps the byte count and 字节 on one line`, () => {
+    const sizes = measured[width].rows.flatMap((r) => r.sizeLines.map(([text, lines]) => [r.path, text, lines]));
+    assert.ok(sizes.length > 0, 'no byte facts measured');
+    for (const [name, text, lines] of sizes) {
+      assert.equal(lines, 1, `${width}px ${name}: "${text}" broke over ${lines} lines`);
     }
   });
 }
