@@ -1091,3 +1091,4 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 ## 跟进票 77–83 集成（2026-11-10）
 
 - 83：`codex/p1-fu-83` `8fd07766` 并入 `codex/p1-followups-77-83`（合并提交 `3302c8af`），`pnpm check` PASS；两项验收有证据，State closed、`Sync: pending`。恢复 GitHub 后创建 Issue 并以 completed 关闭、同步实施／合并／Closeout 记录。
+- 77：`codex/p1-fu-77` `0855c28a` 并入 `codex/p1-followups-77-83`（合并提交 `eedea72f`），`pnpm check` PASS；逻辑与宿主拒收有证据，界面表现与签名 A `open -a` 复核未验证，State 保持 open、`Sync: pending`。恢复 GitHub 后创建 Issue 并同步实施／合并记录；原生复核通过后再关闭。

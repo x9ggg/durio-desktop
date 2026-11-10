@@ -10,8 +10,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射）
-Updated: 2026-11-10
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 实施记录与合并记录：并入集成分支，仍 open 待签名 A 原生复核）
+Updated: 2026-11-10（并入集成分支 `eedea72f`，保持 open）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -50,3 +50,17 @@ Updated: 2026-11-10
 - 切换 Workspace 后发送区回到「新任务」、不显示别的 Workspace 的 Task 行与 Run 卡片、切回后可继续：逻辑由上述用例覆盖（通过）；界面表现未验证（待原生验收）。本仓库没有 RunsPanel 的 WebKit 布局夹具，本票只改数据来源、不改布局，未新建夹具。
 - 旧 Task 残留时直接发送仍被宿主以 `TaskElsewhere` 拒收：宿主代码与两处既有测试未改，随 `pnpm check` 通过（通过，提交 4aeb26160 的 pre-commit：`pnpm check` exit 0）。前端现在不再把别 Workspace 的 Task 作为 `taskId` 发出，这条拒收保留为宿主边界。
 - 签名 A 上用 `open -a` 切换两个 Workspace 复核：未验证（待原生验收）。
+
+## 合并记录（2026-11-10）
+
+- 来源：`codex/p1-fu-77` HEAD `0855c28adb4c533d8367bae5c0d138741c40f83e`（2 个提交：`4aeb2616` 实现与测试、`0855c28a` 实施记录）。
+- 合并提交：`eedea72f8499190d2154314b79008e6d0a91580a`（`--no-ff` 并入 `codex/p1-followups-77-83`，第一父 `ad45d2f8`），无冲突。
+- `pnpm check`：经 `scripts/agent-checks/heavy.sh` 在合并后的树上运行，exit 0——Rust 1128 passed／0 failed／26 ignored，desktop 427／0（含 `switching workspace shows only its runs and does not continue a task from another workspace`），gateway 48／0，scripts 145／0，文档 PASS（[日志](../../checks/merge-77-eedea72f/pnpm-check.log)）。
+
+| 验收项                                                                                   | 现状                                                                                       |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 切换 Workspace 后发送区回到「新任务」、不显示别的 Workspace 的 Task 行与卡片、切回可继续 | 逻辑通过（`fu-77-red`／`fu-77-green` 与合并后 `pnpm check`）；界面表现未验证（待原生验收） |
+| 旧 Task 残留时直接发送仍被宿主以 `TaskElsewhere` 拒收                                    | 通过：宿主代码与两处既有测试未改，合并后 `pnpm check` 通过                                 |
+| 签名 A 上用 `open -a` 切换两个 Workspace 复核发送区与 Run 列表                           | 未验证（待原生验收）                                                                       |
+
+State 保持 open：剩签名 A 原生复核（第 1 项界面表现与第 3 项）。未推送、未合 main、未写 GitHub。
