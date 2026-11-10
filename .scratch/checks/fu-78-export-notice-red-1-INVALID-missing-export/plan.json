@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/startupView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/startupView.ts",
+    "apps/desktop/src/startupView.test.ts",
+    "apps/desktop/src/App.tsx"
+  ],
+  "expectedTests": [
+    "a diagnostics export the save panel returned without a path says nothing was written and why",
+    "a written diagnostics export names where it went"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node sidecar"
+}

@@ -1,0 +1,1 @@
+{"baseline":".scratch/checks/fu-78-export-notice-green/receipt.json","mutant":".scratch/checks/fu-78-notice-mutant-negated/receipt.json","changedInputs":["apps/desktop/src/startupView.ts"],"failureContains":["Expected values to be strictly deep-equal"]}

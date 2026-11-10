@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { PreMigrationSnapshot, StartupReport, StoreStartup } from '@durio/protocol';
-import { viewStartup, type StepState } from './startupView.ts';
+import { exportNotice, viewStartup, type StepState } from './startupView.ts';
 
 const snapshot: PreMigrationSnapshot = {
   path: '/data/backups/core-v6-0190.db',
@@ -317,4 +317,19 @@ test('startup distinguishes a toolchain awaiting registration from a registered 
   ];
   assert.equal(viewStartup(started).degraded, true);
   assert.match(detail(started, '工具链核对'), /\/fixture\/bin\/node.*ENOENT/);
+});
+
+test('a diagnostics export the save panel returned without a path says nothing was written and why', () => {
+  assert.deepEqual(exportNotice(null), {
+    tone: 'active',
+    detail:
+      '未导出：保存面板已取消或没有返回保存位置，未写出文件。在「前往文件夹」里按 Return 会关闭整个保存面板；请双击候选目录后再存储。',
+  });
+});
+
+test('a written diagnostics export names where it went', () => {
+  assert.deepEqual(exportNotice('/Users/me/durio-diagnostics.jsonl'), {
+    tone: 'ok',
+    detail: '已导出到 /Users/me/durio-diagnostics.jsonl',
+  });
 });

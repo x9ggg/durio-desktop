@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop/.claude/worktrees/t78",
+  "git": {
+    "head": "b8fccb7c3e9e1ad49698ff99fe020a339ba3694f",
+    "branch": "codex/p1-fu-78"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-10T06:52:52.668Z",
+  "finishedAt": "2026-11-10T06:52:52.836Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/startupView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "mutant",
+    "inputs": [
+      "apps/desktop/src/startupView.ts",
+      "apps/desktop/src/startupView.test.ts",
+      "apps/desktop/src/App.tsx"
+    ],
+    "expectedTests": [
+      "a diagnostics export the save panel returned without a path says nothing was written and why",
+      "a written diagnostics export names where it went"
+    ],
+    "timeoutMs": 120000,
+    "environment": "macOS arm64；本机固定 Node sidecar"
+  },
+  "inputs": {
+    "apps/desktop/src/App.tsx": "84469212b237940d5609a2d756f3a5cde46e58af8ac042cd49f303e1c380bdd5",
+    "apps/desktop/src/startupView.test.ts": "09093158387aed709848a1c68657a50059277cb800f83cb5587766e76ed6c5d7",
+    "apps/desktop/src/startupView.ts": "465a9e5a083bff29f0fa31ea92103dfd2b61ccc36b533169f8bf66ab097fbca5"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/App.tsx": "84469212b237940d5609a2d756f3a5cde46e58af8ac042cd49f303e1c380bdd5",
+    "apps/desktop/src/startupView.test.ts": "09093158387aed709848a1c68657a50059277cb800f83cb5587766e76ed6c5d7",
+    "apps/desktop/src/startupView.ts": "465a9e5a083bff29f0fa31ea92103dfd2b61ccc36b533169f8bf66ab097fbca5"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "an upgrade shows where it went and the snapshot that protects the old store": "passed",
+    "a fresh data area and an up-to-date store need no snapshot": "passed",
+    "a newer store is refused, nothing after it ran, and the diagnosis says nothing was written": "passed",
+    "a failed migration says which step failed, that it rolled back, and where the snapshot is": "passed",
+    "a snapshot failure stops before migrating": "passed",
+    "damage found after an abnormal exit is shown with its findings, and an unreadable store before any check": "passed",
+    "a version that cannot be read after the check passed keeps the check and fails at the version step": "passed",
+    "after an abnormal exit the check is never explained as skipped for a clean exit": "passed",
+    "a new data area whose first migration fails had nothing to protect": "passed",
+    "a store that cannot be opened for writing keeps the check and snapshot already done and says what failed": "passed",
+    "a current store or a new data area that cannot be opened for writing had no snapshot to make": "passed",
+    "failed startup checks show a degraded workbench and the three actual causes in order": "passed",
+    "startup distinguishes a toolchain awaiting registration from a registered tool that disappeared": "passed",
+    "a diagnostics export the save panel returned without a path says nothing was written and why": "failed",
+    "a written diagnostics export names where it went": "passed"
+  },
+  "artifacts": {
+    "plan.json": "65f04b322a0584c84622bb94e2b2702a72751c9ef817e343564f11f9e690b114",
+    "stdout.txt": "037307f507ca114160636fd87a179afa2b1e1b7ca0add416027f327594bfb741",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

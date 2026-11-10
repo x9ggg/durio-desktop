@@ -23,7 +23,7 @@ import { TerminalPanel } from './TerminalPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { VerificationPanel } from './VerificationPanel.tsx';
 import { addAttachment, removeAttachment, type NextTurn } from './turnContextView.ts';
-import { viewStartup, type StartupStep, type StartupView, type StepState } from './startupView.ts';
+import { exportNotice, viewStartup, type StartupStep, type StartupView, type StepState } from './startupView.ts';
 import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState } from './workspaceView.ts';
 
 export function App() {
@@ -156,15 +156,14 @@ function StartupPanel({ view }: { view: StartupView }) {
   );
 }
 
-function DiagnosticsExport() {
+export function DiagnosticsExport() {
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; detail: string }>();
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'active' | 'err'; detail: string }>();
   async function save() {
     setBusy(true);
     setNotice(undefined);
     try {
-      const path = await invoke<string | null>('export_diagnostics');
-      if (path) setNotice({ tone: 'ok', detail: `已导出到 ${path}` });
+      setNotice(exportNotice(await invoke<string | null>('export_diagnostics')));
     } catch (error) {
       setNotice({ tone: 'err', detail: String(error) });
     } finally {
