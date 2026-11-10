@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/turnContextView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "switching workspace shows only its runs and does not continue a task from another workspace"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node；纯函数测试"
+}

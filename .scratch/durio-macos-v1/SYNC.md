@@ -1087,3 +1087,8 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 ## main 历史瘦身并合入 P1 成果（2026-11-10）
 
 用户授权后，在独立克隆中从历史去掉 9 个超过 50 MB 的对象（含一个超过 GitHub 100 MB 上限的 200 MB 文件），`main` 从 `e7c47be5` 快进到瘦身后的 `f118f47c`。847 个提交一一对应，434 个 SHA 改变，产品代码逐提交相同；原分支 `codex/p1-remaining` 仍为 `bee5d1d6`，离线备份保存原始历史。恢复 GitHub 后推送的是 `main`；记录中的旧 SHA 按[提交映射](deliveries/p1-coordinator/history-slim-20261110/README.md)换算。未推送、未写 GitHub。
+
+## 跟进票 77–83 集成（2026-11-10）
+
+- 83：`codex/p1-fu-83` `8fd07766` 并入 `codex/p1-followups-77-83`（合并提交 `3302c8af`），`pnpm check` PASS；两项验收有证据，State closed、`Sync: pending`。恢复 GitHub 后创建 Issue 并以 completed 关闭、同步实施／合并／Closeout 记录。
+- 77：`codex/p1-fu-77` `0855c28a` 并入 `codex/p1-followups-77-83`（合并提交 `eedea72f`），`pnpm check` PASS；逻辑与宿主拒收有证据，界面表现与签名 A `open -a` 复核未验证，State 保持 open、`Sync: pending`。恢复 GitHub 后创建 Issue 并同步实施／合并记录；原生复核通过后再关闭。
