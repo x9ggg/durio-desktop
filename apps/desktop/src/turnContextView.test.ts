@@ -8,6 +8,7 @@ import {
   attachmentLabel,
   composerTask,
   contentText,
+  inWorkspace,
   removeAttachment,
   pickSelection,
   selectionAttachment,
@@ -126,6 +127,25 @@ test('the composer says whether the next input continues a task or starts a new 
   const fresh = composerTask(runs, null);
   assert.equal(fresh.continuing, false);
   assert.match(fresh.line, /新任务/);
+});
+
+test('switching workspace shows only its runs and does not continue a task from another workspace', () => {
+  const runs = [
+    run({ id: 'r2', taskId: 't2', workspaceId: 'w2', input: 'card goal' }),
+    run({ id: 'r1', taskId: 't1', workspaceId: 'w1', input: 'build a todo app' }),
+  ];
+  const picked = { task: 't1', run: 'r1' };
+  const away = inWorkspace(runs, 'w2', picked);
+  assert.deepEqual(
+    away.runs.map((r) => r.id),
+    ['r2'],
+  );
+  assert.equal(away.task, null, 'the task of w1 is not the default target in w2');
+  assert.equal(away.run, undefined, 'the run of w1 is not shown as selected in w2');
+  assert.match(composerTask(away.runs, away.task).line, /新任务/);
+  const back = inWorkspace(runs, 'w1', picked);
+  assert.deepEqual(back, { runs: [runs[1]], task: 't1', run: 'r1' }, 'switching back continues the task');
+  assert.deepEqual(inWorkspace(runs, undefined, picked), { runs: [], task: null, run: undefined });
 });
 
 const item = (over: Partial<ContextItem>): ContextItem => ({

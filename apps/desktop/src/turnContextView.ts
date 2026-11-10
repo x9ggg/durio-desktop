@@ -96,6 +96,23 @@ export function composerTask(runs: RunSummary[], taskId: string | null): { line:
   return { line: `继续任务「${first.input}」· 这次是第 ${latest.turnSeq + 1} 轮`, continuing: true };
 }
 
+/**
+ * 当前 Workspace 的 Run，以及其中仍在的续作 Task 与选中 Run（票 77）：别的 Workspace 的 Task 不作默认续作目标，
+ * 切回原 Workspace 后原选择重新生效。
+ */
+export function inWorkspace(
+  runs: RunSummary[],
+  workspaceId: string | undefined,
+  picked: { task: string | null; run?: string },
+): { runs: RunSummary[]; task: string | null; run?: string } {
+  const here = runs.filter((r) => r.workspaceId === workspaceId);
+  return {
+    runs: here,
+    task: here.some((r) => r.taskId === picked.task) ? picked.task : null,
+    run: here.some((r) => r.id === picked.run) ? picked.run : undefined,
+  };
+}
+
 export type ContextRow = { ordinal: number; title: string; detail: string; tone: Tone; viewable: boolean };
 
 const ROLE: Record<ContextItem['role'], string> = {
