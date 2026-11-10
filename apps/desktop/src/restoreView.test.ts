@@ -69,7 +69,7 @@ test('rejecting asks the host to restore with the whole batch held on any confli
   assert.equal(restoreAll(batch({ files: [] })), undefined);
 });
 
-test('changes outside the Agent writes cannot be rejected and a mixed source is a conflict', () => {
+test('changes Outside Agent Reach cannot be rejected and a mixed source is a conflict', () => {
   const outside = batch();
   outside.files[0]!.sources = ['includesYourEdits', 'outsideAgentReach'];
   assert.equal(restoreFile(outside, 'a.txt'), undefined, 'not one of the Agent changes');
@@ -178,7 +178,7 @@ test('a complete restore says what now needs review again', () => {
   assert.match(notice.text, /验证/);
 });
 
-test('a restore lists the changes it kept outside the Agent writes without counting them as restored', () => {
+test('a restore lists the changes it kept Outside Agent Reach without counting them as restored', () => {
   const kept = record({
     items: [
       item('a.txt', { outcome: 'restored' }),
