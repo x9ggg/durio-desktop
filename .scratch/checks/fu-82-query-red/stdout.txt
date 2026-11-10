@@ -1,0 +1,18 @@
+
+running 1 test
+test model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written ... FAILED
+
+failures:
+
+---- model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written stdout ----
+
+thread 'model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written' (7959174) panicked at apps/desktop/src-tauri/src/model_settings.rs:338:22:
+expected the settings to be refused: Saved { view: ModelSettingsView { saved: Some(SavedModelSettings { revision: 1, saved_at: 1794292374023, settings: ModelSettings { label: "OpenDesign", base_url: "https://api.example.test/v1?k=1", model_id: "model-a", credential_name: "opendesign" }, service_id: 1, state: Enabled }), credential: Problem { problem: Missing }, active: Unusable { source: Settings { revision: Some(1) }, reason: "登录钥匙串中没有命名凭证「opendesign」（service app.durio.desktop.test.model-service）；不会改用其他凭证或服务" }, keychain_service: "app.durio.desktop.test.model-service" } }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    model_settings::tests::invalid_settings_are_refused_with_the_field_and_nothing_is_written
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1017 filtered out; finished in 0.54s
+

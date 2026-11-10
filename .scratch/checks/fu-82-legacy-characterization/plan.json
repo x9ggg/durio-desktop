@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "a_revision_saved_with_a_query_is_unusable_but_can_be_read_and_corrected",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "model_settings::tests::a_revision_saved_with_a_query_is_unusable_but_can_be_read_and_corrected"
+  ],
+  "timeoutMs": 1200000,
+  "environment": "macOS arm64；合成凭证；FakeCredentials；特征测试"
+}

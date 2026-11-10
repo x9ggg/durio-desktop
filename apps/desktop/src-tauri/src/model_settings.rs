@@ -727,7 +727,7 @@ mod tests {
 
     #[test]
     fn invalid_settings_are_refused_with_the_field_and_nothing_is_written() {
-        let cases: [(ModelSettings, Option<&str>, ModelSettingsField, &str); 12] = [
+        let cases: [(ModelSettings, Option<&str>, ModelSettingsField, &str); 15] = [
             (
                 ModelSettings {
                     label: "  ".into(),
@@ -790,6 +790,33 @@ mod tests {
                 None,
                 ModelSettingsField::BaseUrl,
                 "用户名或密码",
+            ),
+            (
+                ModelSettings {
+                    base_url: "https://api.example.test/v1?k=1".into(),
+                    ..trimmed()
+                },
+                None,
+                ModelSettingsField::BaseUrl,
+                "查询串",
+            ),
+            (
+                ModelSettings {
+                    base_url: "https://api.example.test/v1?".into(),
+                    ..trimmed()
+                },
+                None,
+                ModelSettingsField::BaseUrl,
+                "查询串",
+            ),
+            (
+                ModelSettings {
+                    base_url: "https://api.example.test/v1#".into(),
+                    ..trimmed()
+                },
+                None,
+                ModelSettingsField::BaseUrl,
+                "片段",
             ),
             (
                 ModelSettings {
@@ -932,5 +959,47 @@ mod tests {
             panic!("a disabled service is not selected")
         };
         assert!(reason.contains("已停用"), "{reason}");
+    }
+
+    /// 票 82：本票之前存下的带查询串的修订不迁移。新 Run 不选用它并说明地址无效；设置页仍能读出它，
+    /// 改成合法地址后可用。旧凭证没有记下适用的用途，改地址时要重新提交凭证。
+    #[test]
+    fn a_revision_saved_with_a_query_is_unusable_but_can_be_read_and_corrected() {
+        let fx = fx();
+        let legacy = ModelSettings {
+            base_url: "https://api.example.test/v1?k=1".into(),
+            ..trimmed()
+        };
+        fx.store
+            .lock()
+            .unwrap()
+            .save_model_settings(&legacy)
+            .unwrap();
+        fx.credentials.set(SERVICE, "opendesign", Ok(SECRET));
+
+        let view = fx.config.view().unwrap();
+
+        assert_eq!(view.saved.unwrap().settings, legacy);
+        let ActiveModel::Unusable { reason, .. } = view.active else {
+            panic!("a revision with a query is not selected: {:?}", view.active)
+        };
+        assert!(reason.contains("地址无效"), "{reason}");
+        assert!(
+            matches!(
+                not_saved(fx.config.save(input(), None)),
+                NotSavedReason::Invalid {
+                    field: ModelSettingsField::Credential,
+                    ..
+                }
+            ),
+            "the legacy credential has no purpose for the corrected address"
+        );
+        let corrected = saved_view(fx.config.save(input(), Some(SECRET.into())));
+        assert_eq!(corrected.saved.unwrap().settings, trimmed());
+        assert!(
+            matches!(corrected.active, ActiveModel::Ready { .. }),
+            "{:?}",
+            corrected.active
+        );
     }
 }
