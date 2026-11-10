@@ -1,0 +1,38 @@
+TAP version 13
+# Subtest: heavy commands in one repository run one at a time
+not ok 1 - heavy commands in one repository run one at a time
+  ---
+  duration_ms: 26.833833
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/scripts/agent-checks/heavy.test.mjs:23:1'
+  failureType: 'testCodeFailure'
+  error: 'spawn /Users/nineofour/Durio-desktop/scripts/agent-checks/heavy.sh ENOENT'
+  code: 'ENOENT'
+  stack: |-
+    ChildProcess._handle.onexit (node:internal/child_process:315:19)
+    onErrorNT (node:internal/child_process:553:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+  ...
+# Subtest: a heavy command builds in its own tree without incremental state
+not ok 2 - a heavy command builds in its own tree without incremental state
+  ---
+  duration_ms: 25.338416
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/scripts/agent-checks/heavy.test.mjs:33:1'
+  failureType: 'testCodeFailure'
+  error: 'spawn /Users/nineofour/Durio-desktop/scripts/agent-checks/heavy.sh ENOENT'
+  code: 'ENOENT'
+  stack: |-
+    ChildProcess._handle.onexit (node:internal/child_process:315:19)
+    onErrorNT (node:internal/child_process:553:16)
+    process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 100.868125

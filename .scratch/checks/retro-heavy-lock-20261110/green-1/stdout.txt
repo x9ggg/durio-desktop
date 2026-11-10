@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: heavy commands in one repository run one at a time
+ok 1 - heavy commands in one repository run one at a time
+  ---
+  duration_ms: 930.435917
+  type: 'test'
+  ...
+# Subtest: a heavy command builds in its own tree without incremental state
+ok 2 - a heavy command builds in its own tree without incremental state
+  ---
+  duration_ms: 101.729042
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1082.093875

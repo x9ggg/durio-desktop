@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop",
+  "git": {
+    "head": "7fdf4569694411dc34d8fd243de16d4196f962fe",
+    "branch": "retro/p1-environment"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-10T06:00:55.674Z",
+  "finishedAt": "2026-11-10T06:00:57.719Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "scripts/agent-checks/heavy.test.mjs"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "scripts/agent-checks"
+    ],
+    "expectedTests": [
+      "heavy commands in one repository run one at a time",
+      "a heavy command builds in its own tree without incremental state"
+    ],
+    "timeoutMs": 180000,
+    "environment": "macOS arm64；本机固定 Node 26.13.0；临时 Git 夹具，/usr/bin/lockf，无网络"
+  },
+  "inputs": {
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+    "scripts/agent-checks/documents.test.mjs": "432cd3ac9afba68ff80707bd2e75d28bec647157e478e4ac1f949c245744c8e8",
+    "scripts/agent-checks/evidence.mjs": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+    "scripts/agent-checks/evidence.test.mjs": "f64100b488a0d7db1797c60b53108a967fc5ce6caac98e9c0732d4d0e5f8372f",
+    "scripts/agent-checks/heavy.sh": "7f812349eb1017d2122230d2daf3592fc5952efee881ffc42585d876687a97ee",
+    "scripts/agent-checks/heavy.test.mjs": "28547b34983f240174cd386a3b0d1c2b36c89fc53894ad4e5aed49e80935bcc9",
+    "scripts/agent-checks/pre-commit.mjs": "e818e76e784916955797b7e7c3859c099ee3db97274df548c3063874000d3f61",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486"
+  },
+  "inputsAfter": {
+    "scripts/agent-checks/documents.mjs": "356b3cf50895dd98506bb33cf57c16cbf92621eba5e0e6f18a4ba241f48bc8ac",
+    "scripts/agent-checks/documents.test.mjs": "432cd3ac9afba68ff80707bd2e75d28bec647157e478e4ac1f949c245744c8e8",
+    "scripts/agent-checks/evidence.mjs": "4afe582cb6364d6c48255ee193988e27420663a9246fad2d7b27bad5c1d71ff3",
+    "scripts/agent-checks/evidence.test.mjs": "f64100b488a0d7db1797c60b53108a967fc5ce6caac98e9c0732d4d0e5f8372f",
+    "scripts/agent-checks/heavy.sh": "7f812349eb1017d2122230d2daf3592fc5952efee881ffc42585d876687a97ee",
+    "scripts/agent-checks/heavy.test.mjs": "28547b34983f240174cd386a3b0d1c2b36c89fc53894ad4e5aed49e80935bcc9",
+    "scripts/agent-checks/pre-commit.mjs": "e818e76e784916955797b7e7c3859c099ee3db97274df548c3063874000d3f61",
+    "scripts/agent-checks/thread-summary.mjs": "cae81fb41cc3a7b44048d9888794be305c5c6a184c9319f670ea3e4a0231c6f3",
+    "scripts/agent-checks/thread-summary.test.mjs": "fd9b65eba3360bece628fd353e7bcc376564cc1ff011e703d3b36d8bf8e8a486"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "heavy commands in one repository run one at a time": "failed",
+    "a heavy command builds in its own tree without incremental state": "failed"
+  },
+  "artifacts": {
+    "plan.json": "ee13d4b206ecc6d7dc517e8d8f03a5f7098bbf4df3f5a47d51bc69a222599872",
+    "stdout.txt": "d17d1a38387911e46a97ee637e770b669a1738d73297616490f4a9ec3ed876f0",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "scripts/agent-checks/heavy.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": ["scripts/agent-checks"],
+  "expectedTests": [
+    "heavy commands in one repository run one at a time",
+    "a heavy command builds in its own tree without incremental state"
+  ],
+  "timeoutMs": 180000,
+  "environment": "macOS arm64；本机固定 Node 26.13.0；临时 Git 夹具，/usr/bin/lockf，无网络"
+}
