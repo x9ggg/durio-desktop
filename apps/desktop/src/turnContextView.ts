@@ -96,21 +96,21 @@ export function composerTask(runs: RunSummary[], taskId: string | null): { line:
   return { line: `继续任务「${first.input}」· 这次是第 ${latest.turnSeq + 1} 轮`, continuing: true };
 }
 
+/** 用户选中或刚受理的 Run、下一输入续作的 Task（「新任务」清除后为 null），以及二者所属的 Workspace。 */
+export type Picked = { workspaceId: string; task: string | null; run?: string };
+
 /**
- * 当前 Workspace 的 Run，以及其中仍在的续作 Task 与选中 Run（票 77）：别的 Workspace 的 Task 不作默认续作目标，
- * 切回原 Workspace 后原选择重新生效。
+ * 当前 Workspace 的 Run，以及属于它的续作 Task 与选中 Run（票 77）：别的 Workspace 的选择不作默认续作目标，
+ * 切回原 Workspace 后原选择重新生效；刚受理、列表尚未重读的 Run 也照样生效。
  */
 export function inWorkspace(
   runs: RunSummary[],
   workspaceId: string | undefined,
-  picked: { task: string | null; run?: string },
+  picked: Picked | undefined,
 ): { runs: RunSummary[]; task: string | null; run?: string } {
   const here = runs.filter((r) => r.workspaceId === workspaceId);
-  return {
-    runs: here,
-    task: here.some((r) => r.taskId === picked.task) ? picked.task : null,
-    run: here.some((r) => r.id === picked.run) ? picked.run : undefined,
-  };
+  const mine = picked?.workspaceId === workspaceId ? picked : undefined;
+  return { runs: here, task: mine?.task ?? null, run: mine?.run };
 }
 
 export type ContextRow = { ordinal: number; title: string; detail: string; tone: Tone; viewable: boolean };

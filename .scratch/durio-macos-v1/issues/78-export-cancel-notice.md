@@ -32,6 +32,8 @@ Updated: 2026-11-10（并入集成分支 `ae4f7496`，保持 open）
 ## Comments
 
 - 2026-11-10：协调者按用户裁定「都按你建议」新建。来源为候选 048ea270 的两轴复审与原生复核观察（[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)）。未认领、未实施；未推送、未写 GitHub。
+- 2026-11-10（集成 code-review，协调者裁定）：`DiagnosticsExport` CRAP 20 不再拆：决策已抽到 `exportNotice` 并有单测，剩余是 try/catch 与状态，只有 WebKit 夹具覆盖，接受。为供夹具而 export 该组件，已裁定接受。
+- 2026-11-10（评审修复 F4，分支 `codex/p1-fu-review`）：`App.tsx` 的 `DiagnosticsExport` 提示状态改用 `runView.ts` 既有的 `Tone`，不再内联 `'ok' | 'active' | 'err'`；纯类型重构，`pnpm --filter @durio/desktop typecheck` 前后 PASS（`.scratch/checks/fu-rv-f4/check-before`／`check-after`）。
 
 ## 实施记录（2026-11-10）
 

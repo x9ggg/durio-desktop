@@ -1,0 +1,23 @@
+
+running 1 test
+test host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs ... FAILED
+
+failures:
+
+---- host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs stdout ----
+[durio] gateway status: Connected { gateway_instance_id: "01a1c49f-b0c0-727c-aced-3306279ee27a", pid: 51706, protocol_version: 11, node_version: "v26.13.0", capabilities: Capabilities { agent_providers: [AgentProvider { id: "pi-sdk", sdk_package: "@earendil-works/pi-coding-agent", sdk_version: "1.4.0", adapter_version: "0.1.0" }] } }
+[durio] gateway 进程组 51706 收束：OnTerminate
+[durio] gateway status: Disconnected { detail: "应用已关闭 Gateway 控制面" }
+
+thread 'host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs' (10134048) panicked at apps/desktop/src-tauri/src/host.rs:979:9:
+assertion `left == right` failed: a degraded exit leaves no socket it created
+  left: ["activate.sock", "supervisor.sock"]
+ right: ["supervisor.sock"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1018 filtered out; finished in 0.62s
+

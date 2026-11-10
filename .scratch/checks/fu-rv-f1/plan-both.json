@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo","test","-p","durio-desktop","--","--color","never","pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened","a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request"],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": ["apps/desktop/src-tauri/src","crates","packages/gateway/src","scripts/fake-upstream","Cargo.toml","Cargo.lock","pnpm-lock.yaml"],
+  "expectedTests": ["run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened","relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request"],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；本机固定 Node/Pi；假上游与合成凭证"
+}

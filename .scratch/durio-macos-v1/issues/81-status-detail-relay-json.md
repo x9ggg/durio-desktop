@@ -57,3 +57,12 @@ Updated: 2026-11-10（并入集成分支 `bdf61bee`，保持 open）
 | 不迁移既有行，旧值的展示路径不变                                               | 通过：无迁移，`runView.ts` 未改，合并后 `pnpm check` 通过                          |
 
 State 保持 open（协调者例外）：两项验收虽都有证据，协调者要在集成 code-review 中核对「宿主从 Pi 包装后的错误字符串（`durio-relay API error (<status>): <JSON>`）反解析中继原因」这一做法，是否应改为在中继产生错误处直接记录原因。核对结论出来后再决定关闭或返工。未推送、未合 main、未写 GitHub。
+
+## 评审修复记录（2026-11-10）
+
+- 分支 `codex/p1-fu-review`（集成 code-review 修复 F1）。
+- 做法：去掉宿主对 Pi 包装字符串的反解析。中继在为某个 Run 产生自己的错误答复时（`Shared::reply`：读取请求失败、`unsent` 的四种拒发、无法连接上游、转发任务异常结束、强退中的响应），先把「原因（HTTP 状态码）」记为该 Run 的宿主事实（`Shared.replies`），再返回 `error_response`；上游真实答复转发给 Provider 时（`stream_back`）清除它，重试连上上游后不会误报。`run_manager::apply` 在 `Finished` 时取 `Relay::take_reply` 交给 `status_of`，失败的 Run 直接记这个原因；`relay_reason` 已删除。token 无效（401）与未知端点（404）不记，避免未授权请求写入别人的原因。上游自身错误体（如 `server_error`）照旧保存原文。
+- 证据（`.scratch/checks/fu-rv-f1/`）：纯重构前后 GREEN `green-before`／`green-after`（`pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened`，三条断言不变）；补断言后基线 `green-baseline`（加 `relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request`：重试连上后 `take_reply` 为 None）。
+- 度量：crapper（覆盖率取自 `cargo llvm-cov -p durio-desktop -- relay:: model_policy::`，`crapper.txt`）`handle` 7／76.5%／7.6，`stream_back` 7／88.6%／7.1，`status_of` 6／94.7%／6.0，`forward` 6／100%／6.0，`unsent` 5／100%／5.0，`start_exchange`、`take_reply`、`reply` ≤2。手工变异 3 个全部 KILLED（`compare-*-report.json`）：删 `stream_back` 的清除、删 `reply` 的记录、`status_of` 不用中继原因。dryer 无涉及改动函数的候选。
+- 协调者裁定：中继合成的 502 JSON 不含 Attempt `transport_error` 之外的事实，验收项「原文只留在 Attempt」按 `transport_error` 理解，接受。
+- 验收项现状不变：两项仍为通过（证据如上）。

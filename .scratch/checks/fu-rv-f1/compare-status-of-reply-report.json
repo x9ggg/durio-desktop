@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/trv/.scratch/checks/fu-rv-f1/green-baseline/receipt.json",
+    "sha256": "4d0aa769b60cc5d0562eb8e45713d15b4002238ced4f7931b0e2e958a1f494ca"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/trv/.scratch/checks/fu-rv-f1/mutant-status-of-reply/receipt.json",
+    "sha256": "1bd9833881e082bc931de07611ea8dbf0fb9ea07696b20ab7366a6401ea9936c"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/run_manager.rs"
+  ],
+  "failureContains": [
+    "the run keeps the relay's reason, not its JSON reply"
+  ],
+  "killedBy": [
+    "run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened"
+  ]
+}

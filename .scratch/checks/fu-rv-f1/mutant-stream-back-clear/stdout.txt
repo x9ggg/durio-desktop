@@ -1,0 +1,21 @@
+
+running 2 tests
+test relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request ... FAILED
+test run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened ... ok
+
+failures:
+
+---- relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request stdout ----
+
+thread 'relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request' (9941629) panicked at apps/desktop/src-tauri/src/relay/tests.rs:1551:5:
+assertion `left == right` failed: the upstream answered the retry: the relay's earlier reply is not the run's reason
+  left: Some("durio relay: 无法连接上游（HTTP 502）")
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 1017 filtered out; finished in 0.90s
+

@@ -31,6 +31,7 @@ Updated: 2026-11-10（并入集成分支 `cb319d8e`，保持 open）
 ## Comments
 
 - 2026-11-10：协调者按用户裁定「都按你建议」新建。来源为候选 048ea270 的两轴复审与原生复核观察（[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)）。未认领、未实施；未推送、未写 GitHub。
+- 2026-11-10（集成 code-review，协调者裁定）：本票同时修正了正常（非降级）退出路径的 activate.sock 收束，已裁定接受，不修。
 
 ## 实施记录（2026-11-10）
 
@@ -69,3 +70,13 @@ Updated: 2026-11-10（并入集成分支 `cb319d8e`，保持 open）
 | 以真实入口夹具复现并覆盖降级退出路径                                     | 通过（复用 `host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs`，RED／GREEN 如上）；`main.rs` 接线由原生验收覆盖                |
 
 State 保持 open：剩签名 A 上 D1 降级实例 ⌘Q 后回读 `run/`（含 `close_exiting_runtime` 接线）。未推送、未合 main、未写 GitHub。
+
+## 评审修复记录（2026-11-10）
+
+- 分支 `codex/p1-fu-review`（集成 code-review 修复 F3）。
+- 问题：真实入口用例 `host::tests::an_unavailable_supervisor_socket_keeps_history_and_editing_but_refuses_new_runs` 手动调 `activation.stop()`，不经 `main.rs` 的退出路径；删掉 `close_exiting_runtime` 里停 Activation 的一步，用例仍通过。
+- 做法：把退出收束中与 Tauri 无关的顺序抽成 `main.rs` 的 `close_exiting(shutdown, &Activation)`：先等宿主（或被阻断的启动／只有数据区）的收束完成，再停二次启动接收。`close_exiting_runtime` 只负责从 Tauri 状态取出要收束的对象并调用它；上述用例改为 `crate::close_exiting(host.shutdown(), &activation)`。
+- 证据（`.scratch/checks/fu-rv-f3/`）：GREEN `green`；变异「删掉 `close_exiting` 里的 `activation.stop()`」`mutant-no-stop` 失败于「a degraded exit leaves no socket it created」（`run/` 残留 `activate.sock`），比较结论 KILLED（`compare-no-stop-report.json`）。
+- 度量：`close_exiting` CC 1（用例覆盖）；`close_exiting_runtime` CC 4，复杂度与改动前相同，仍只经 Tauri `RunEvent::Exit` 进入，没有自动化覆盖。
+- 仍未由自动化覆盖：`close_exiting_runtime` 按 Tauri 状态的分派与 `.manage(Activation)` 的接线——由签名 A 原生验收覆盖。
+- 验收项：AC1 降级实例正常退出后 `run/` 不残留 activate.sock：通过（自动化，经共用的收束顺序函数）；签名 A 上的实际退出：未验证（待原生验收）。AC2 以真实入口夹具复现并覆盖降级退出路径：通过（同上）。

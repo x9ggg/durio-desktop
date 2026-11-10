@@ -1,0 +1,1 @@
+{"baseline":".scratch/checks/fu-rv-f1/green-baseline/receipt.json","mutant":".scratch/checks/fu-rv-f1/mutant-reply-insert/receipt.json","changedInputs":["apps/desktop/src-tauri/src/relay.rs"],"failureContains":["the run keeps the relay's reason, not its JSON reply"]}

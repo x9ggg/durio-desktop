@@ -134,7 +134,7 @@ test('switching workspace shows only its runs and does not continue a task from 
     run({ id: 'r2', taskId: 't2', workspaceId: 'w2', input: 'card goal' }),
     run({ id: 'r1', taskId: 't1', workspaceId: 'w1', input: 'build a todo app' }),
   ];
-  const picked = { task: 't1', run: 'r1' };
+  const picked = { workspaceId: 'w1', task: 't1', run: 'r1' };
   const away = inWorkspace(runs, 'w2', picked);
   assert.deepEqual(
     away.runs.map((r) => r.id),
@@ -146,6 +146,18 @@ test('switching workspace shows only its runs and does not continue a task from 
   const back = inWorkspace(runs, 'w1', picked);
   assert.deepEqual(back, { runs: [runs[1]], task: 't1', run: 'r1' }, 'switching back continues the task');
   assert.deepEqual(inWorkspace(runs, undefined, picked), { runs: [], task: null, run: undefined });
+});
+
+test('a run just accepted keeps the next input on its task before the run list is read again', () => {
+  const listed = [run({ id: 'r1', taskId: 't1', workspaceId: 'w1' })];
+  const accepted = { workspaceId: 'w1', task: 't9', run: 'r9' };
+  assert.deepEqual(
+    inWorkspace(listed, 'w1', accepted),
+    { runs: listed, task: 't9', run: 'r9' },
+    'the accepted task and run belong to w1 although the list does not show them yet',
+  );
+  assert.deepEqual(inWorkspace(listed, 'w2', accepted), { runs: [], task: null, run: undefined });
+  assert.deepEqual(inWorkspace(listed, 'w1', undefined), { runs: listed, task: null, run: undefined });
 });
 
 const item = (over: Partial<ContextItem>): ContextItem => ({

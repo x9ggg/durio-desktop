@@ -1,0 +1,7 @@
+
+running 2 tests
+test relay::tests::a_connection_that_never_opened_is_retried_as_another_attempt_of_the_same_request ... ok
+test run_manager::tests::model_policy::pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_never_opened ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1017 filtered out; finished in 1.17s
+

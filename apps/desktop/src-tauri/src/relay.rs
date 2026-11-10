@@ -278,6 +278,8 @@ pub(crate) struct Shared {
     deps: RelayDeps,
     /// 仍开放的 Run：token 与它冻结的上游。
     grants: Mutex<HashMap<String, Grant>>,
+    /// 中继代替上游答复 Provider 的最近一次原因（票 81）：Provider 报告失败时 Run 状态用它，不拆答复原文。
+    replies: Mutex<HashMap<String, String>>,
     client: reqwest::Client,
     pumps: Mutex<Tasks>,
     exchanges: Mutex<Tasks>,
@@ -316,6 +318,7 @@ impl Relay {
             exchange_exit: Mutex::new(None),
             deps,
             grants: Mutex::new(HashMap::new()),
+            replies: Mutex::default(),
             client: upstream_client(),
             pumps: Mutex::default(),
             exchanges: Mutex::default(),
@@ -351,6 +354,11 @@ impl Relay {
     /// 关闭 Run 的端点；之后的请求一律拒绝，不发往上游。
     pub fn close_run(&self, run_id: &str) {
         self.shared.grants().remove(run_id);
+    }
+
+    /// 该 Run 最近一次模型调用若由中继自己答复（没有转发上游的答复），取出它的原因与状态码。
+    pub(crate) fn take_reply(&self, run_id: &str) -> Option<String> {
+        unpoisoned(&self.shared.replies).remove(run_id)
     }
 
     /// 将已登记的响应任务移交给宿主的收束任务，释放登记锁后再等实际结果。
@@ -533,7 +541,8 @@ impl Shared {
         let body = match Limited::new(body, MAX_REQUEST_BYTES).collect().await {
             Ok(collected) => collected.to_bytes(),
             Err(e) => {
-                return error_response(
+                return self.reply(
+                    &run_id,
                     StatusCode::BAD_REQUEST,
                     &format!("durio relay: 读取请求失败：{e}"),
                 );
@@ -617,6 +626,7 @@ impl Shared {
         #[cfg(test)]
         let probe = call.exit_probe.clone();
         let (answer, waiting) = tokio::sync::oneshot::channel();
+        let run_id = call.run_id.clone();
         let shared = self.clone();
         {
             let mut exchanges = unpoisoned(&self.exchanges);
@@ -637,7 +647,11 @@ impl Shared {
             });
         }
         waiting.await.unwrap_or_else(|_| {
-            error_response(StatusCode::BAD_GATEWAY, "durio relay: 转发任务异常结束")
+            self.reply(
+                &run_id,
+                StatusCode::BAD_GATEWAY,
+                "durio relay: 转发任务异常结束",
+            )
         })
     }
 
@@ -657,21 +671,25 @@ impl Shared {
     /// 没有发出的请求给 Provider 的答复；记录失败按 Trace 缺口处理。
     fn unsent(&self, run_id: &str, unsent: Unsent) -> Response<Body> {
         match unsent {
-            Unsent::Closed => error_response(
+            Unsent::Closed => self.reply(
+                run_id,
                 StatusCode::CONFLICT,
                 "durio relay: Run 已停止或已结束，请求未发送",
             ),
-            Unsent::Refused(reason) => error_response(
+            Unsent::Refused(reason) => self.reply(
+                run_id,
                 StatusCode::FORBIDDEN,
                 &format!("durio relay: {reason}，请求未发送"),
             ),
-            Unsent::Credential(reason) => error_response(
+            Unsent::Credential(reason) => self.reply(
+                run_id,
                 StatusCode::SERVICE_UNAVAILABLE,
                 &format!("durio relay: 凭证不可用，请求未发送：{reason}"),
             ),
             Unsent::Unrecorded(detail) => {
                 self.trace_gap(run_id, detail);
-                error_response(
+                self.reply(
+                    run_id,
                     StatusCode::SERVICE_UNAVAILABLE,
                     "durio relay: Trace 记录失败，请求未发送",
                 )
@@ -868,7 +886,11 @@ impl Shared {
                     transport_error: Some(attempt.redactor.redact(&with_causes(&e))),
                 };
                 self.finish(&attempt, record, false);
-                let response = error_response(StatusCode::BAD_GATEWAY, "durio relay: 无法连接上游");
+                let response = self.reply(
+                    &attempt.run_id,
+                    StatusCode::BAD_GATEWAY,
+                    "durio relay: 无法连接上游",
+                );
                 (response, !e.is_connect())
             }
         }
@@ -898,12 +920,14 @@ impl Shared {
         let (tx, rx) = mpsc::channel::<Result<Frame<Bytes>, std::io::Error>>(64);
         let mut pumps = unpoisoned(&self.pumps);
         if pumps.forcing {
-            return error_response(
+            return self.reply(
+                &attempt.run_id,
                 StatusCode::SERVICE_UNAVAILABLE,
                 "宿主正在强退，响应尚未确认",
             );
         }
         pumps.reap();
+        unpoisoned(&self.replies).remove(&attempt.run_id);
         #[cfg(test)]
         let probe = self.next_pump_probe(&attempt);
         pumps.waiting.push(RelayTask {
@@ -1013,6 +1037,13 @@ impl Shared {
             run_id: run_id.to_owned(),
             detail,
         });
+    }
+
+    /// 中继自己答复 Provider（请求没有得到上游的答复）：先记下原因，Run 失败时宿主据此写状态，不拆答复原文。
+    fn reply(&self, run_id: &str, status: StatusCode, message: &str) -> Response<Body> {
+        let reason = format!("{message}（HTTP {}）", status.as_u16());
+        unpoisoned(&self.replies).insert(run_id.to_owned(), reason);
+        error_response(status, message)
     }
 
     fn store(&self) -> Result<std::sync::MutexGuard<'_, CoreStore>, String> {
@@ -1147,20 +1178,6 @@ fn error_response(status: StatusCode, message: &str) -> Response<Body> {
             Full::new(Bytes::from(body.to_string())).map_err(|never| match never {}),
         ))
         .expect("固定的响应头合法")
-}
-
-/// Provider 报告的失败原文若是中继自己的错误答复（[`error_response`]），取出其中的原因与状态码。Pi 把它写成
-/// `<provider> API error (<status>): {"message":…,"type":"durio_relay"}`；原文不进 Run 状态，Attempt 记录不受影响。
-pub(crate) fn relay_reason(detail: &str) -> Option<String> {
-    #[derive(serde::Deserialize)]
-    struct Body {
-        r#type: String,
-        message: String,
-    }
-    let (head, body) = detail.split_once("): ")?;
-    let status: u16 = head.rsplit_once(" (")?.1.parse().ok()?;
-    let body: Body = serde_json::from_str(body).ok()?;
-    (body.r#type == "durio_relay").then(|| format!("{}（HTTP {status}）", body.message))
 }
 
 /// 按收到顺序记录响应：SSE 逐事件（带接收时间），其他内容按原文。

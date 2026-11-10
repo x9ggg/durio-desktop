@@ -964,8 +964,7 @@ mod tests {
             .unwrap_err();
         assert!(refused.contains("隔离自检未通过"), "{refused}");
         assert_eq!(host.runs.runs().unwrap(), [prior.run]);
-        let shutdown = host.shutdown().await;
-        activation.stop().await;
+        let shutdown = crate::close_exiting(host.shutdown(), &activation).await;
         assert!(shutdown.supervisors.exits.is_empty(), "{shutdown:?}");
         assert!(shutdown.problems.is_empty(), "{shutdown:?}");
         assert!(

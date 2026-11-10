@@ -64,3 +64,12 @@ Updated: 2026-11-10（并入集成分支 `eedea72f`，保持 open）
 | 签名 A 上用 `open -a` 切换两个 Workspace 复核发送区与 Run 列表                           | 未验证（待原生验收）                                                                       |
 
 State 保持 open：剩签名 A 原生复核（第 1 项界面表现与第 3 项）。未推送、未合 main、未写 GitHub。
+
+## 评审修复记录（2026-11-10）
+
+- 分支 `codex/p1-fu-review`（集成 code-review 修复 F2）。
+- 核实原行为：main `b8fccb7c3` 的 `RunsPanel` 直接把 `onStarted` 收到的 Task 作为下一输入的 `taskId`，受理后、列表刷新前再发送仍续作该 Task（发送区说明行因列表尚无该 Task 暂显「新任务」）；选中 Run 的 Trace 照常按 id 读取。本票首版的 `inWorkspace` 要求 Task／Run 已出现在 `list_runs` 结果里才生效，这段窗口内再发送会开新 Task、Trace 为空——是回归，前提成立，照修。
+- 做法：先改数据形状。选择改为 `Picked = { workspaceId, task, run }`：点选 Run 时取该 Run 的 `workspaceId`，受理时取提交所用的 Workspace（`composerTarget`）。`inWorkspace` 的生效条件改为「选择属于当前 Workspace」，不再依赖列表是否已刷新。`RunsPanel` 的两个状态合为一个 `picked/setPicked`（消除 `picked/setPicked` 与 `pickedTask/setTask` 的命名不对称）；「新任务」只清除 `task`，保留选中的 Run。
+- 证据（`.scratch/checks/fu-rv-f2/`）：RED `red`（`TEST_FAILED`：受理后列表未刷新，`task` 为 null、`run` 为 undefined）；GREEN `green`（`turnContextView.test.ts` 全部通过，含既有切换 Workspace 用例）。
+- 度量：`inWorkspace` CC 1（`--no-coverage`，单测全覆盖）。mutator（`mutator.txt`）6 个变异点 5 KILLED、1 SURVIVED：`mine?.task ?? null` → `||`，Task id 不会是空串，二者等价，不再加测。dryer 无候选。
+- 验收项：AC1 切换回到「新任务」、切回可继续：通过（自动化，既有用例与新用例）；AC2 `TaskElsewhere`：未改动，既有测试保留；AC3：未验证（待原生验收）。

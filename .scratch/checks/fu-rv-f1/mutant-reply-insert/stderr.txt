@@ -1,0 +1,13 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/trv/apps/desktop/src-tauri)
+warning: unused variable: `run_id`
+    --> apps/desktop/src-tauri/src/relay.rs:1039:21
+     |
+1039 |     fn reply(&self, run_id: &str, status: StatusCode, message: &str) -> Response<Body> {
+     |                     ^^^^^^ help: if this is intentional, prefix it with an underscore: `_run_id`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `durio-desktop` (bin "durio-desktop" test) generated 1 warning (run `cargo fix --bin "durio-desktop" -p durio-desktop --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.27s
+     Running unittests src/main.rs (target/debug/deps/durio_desktop-b959a74dbc7cfee6)
+error: test failed, to rerun pass `-p durio-desktop --bin durio-desktop`

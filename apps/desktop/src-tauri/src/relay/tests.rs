@@ -1548,6 +1548,11 @@ async fn a_connection_that_never_opened_is_retried_as_another_attempt_of_the_sam
         captured[0]["headers"]["authorization"],
         format!("Bearer {SYNTHETIC_ROTATED_KEY}")
     );
+    assert_eq!(
+        fx.relay.take_reply("run-1"),
+        None,
+        "the upstream answered the retry: the relay's earlier reply is not the run's reason"
+    );
 }
 
 /// 次数与总时限由同一 ModelRequest 的全部 Attempt 共用：连不上时至多再试 2 次；剩余时限不够等下一次退避时不再试。
