@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t79/.scratch/checks/fu-79-mutants/baseline/receipt.json",
+    "sha256": "143e0d08c17617f97bd52a9fffbe1c44b72e16a3b6e08f08605800b3c23e24f9"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t79/.scratch/checks/fu-79-mutants/F3-facts-no-anywhere/run/receipt.json",
+    "sha256": "a3272afae4632d5eb9b676f6ddae9898483bba37e6daab5d8f9e39951df5abaf"
+  },
+  "actualChanges": [
+    "apps/desktop/src/RunsPanel.tsx"
+  ],
+  "failureContains": [
+    "overflows"
+  ],
+  "killedBy": []
+}

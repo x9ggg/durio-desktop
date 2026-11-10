@@ -1,0 +1,64 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+batchStatus                    reviewView                             6   N/A       N/A
+changeText                     reviewView                             6   N/A       N/A
+diffPane                       reviewView                             6   N/A       N/A
+refusalText                    reviewView                             6   N/A       N/A
+fileRow                        reviewView                             5   N/A       N/A
+versionText                    reviewView                             5   N/A       N/A
+acceptNotice                   reviewView                             4   N/A       N/A
+reviewText                     reviewView                             4   N/A       N/A
+acceptAll                      reviewView                             3   N/A       N/A
+acceptable                     reviewView                             3   N/A       N/A
+shownFile                      reviewView                             3   N/A       N/A
+sideNote                       reviewView                             3   N/A       N/A
+DiffView                       ReviewPanel                            2   N/A       N/A
+ReviewPanel                    ReviewPanel                            2   N/A       N/A
+useReviews                     ReviewPanel                            2   N/A       N/A
+ApprovalActions                RunsPanel                              2   N/A       N/A
+ApprovalCard                   RunsPanel                              2   N/A       N/A
+AttemptCard                    RunsPanel                              2   N/A       N/A
+Composer                       RunsPanel                              2   N/A       N/A
+ErrorLine                      RunsPanel                              2   N/A       N/A
+IsolationLine                  RunsPanel                              2   N/A       N/A
+PathList                       RunsPanel                              2   N/A       N/A
+PauseState                     RunsPanel                              2   N/A       N/A
+RebuildNote                    RunsPanel                              2   N/A       N/A
+RecordsView                    RunsPanel                              2   N/A       N/A
+RulesList                      RunsPanel                              2   N/A       N/A
+RunTrace                       RunsPanel                              2   N/A       N/A
+RunsPanel                      RunsPanel                              2   N/A       N/A
+SaveAsRule                     RunsPanel                              2   N/A       N/A
+SendGate                       RunsPanel                              2   N/A       N/A
+StopButton                     RunsPanel                              2   N/A       N/A
+ToolRecordsView                RunsPanel                              2   N/A       N/A
+readDetail                     RunsPanel                              2   N/A       N/A
+readRules                      RunsPanel                              2   N/A       N/A
+submitRun                      RunsPanel                              2   N/A       N/A
+batchCard                      reviewView                             2   N/A       N/A
+diskText                       reviewView                             2   N/A       N/A
+emptyLine                      reviewView                             2   N/A       N/A
+staleText                      reviewView                             2   N/A       N/A
+BatchCardView                  ReviewPanel                            1   N/A       N/A
+FileRowView                    ReviewPanel                            1   N/A       N/A
+InlineDiffView                 ReviewPanel                            1   N/A       N/A
+RestoreNoticeView              ReviewPanel                            1   N/A       N/A
+ChangeBatchCard                RunsPanel                              1   N/A       N/A
+ContextRowView                 RunsPanel                              1   N/A       N/A
+Facts                          RunsPanel                              1   N/A       N/A
+NextTurnLine                   RunsPanel                              1   N/A       N/A
+RunControls                    RunsPanel                              1   N/A       N/A
+RunRow                         RunsPanel                              1   N/A       N/A
+ToolCallCard                   RunsPanel                              1   N/A       N/A
+TraceDetail                    RunsPanel                              1   N/A       N/A
+TurnContextCard                RunsPanel                              1   N/A       N/A
+sendAnswer                     RunsPanel                              1   N/A       N/A
+sendControl                    RunsPanel                              1   N/A       N/A
+useHostRuns                    RunsPanel                              1   N/A       N/A
+usePriceBook                   RunsPanel                              1   N/A       N/A
+renameSourceFact               reviewView                             1   N/A       N/A
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/t79/.metrics/crap.edn

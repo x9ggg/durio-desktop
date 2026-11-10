@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/fu-79-mutants/baseline-2/receipt.json",
+  "mutant": ".scratch/checks/fu-79-mutants/F3-facts-no-anywhere-r2/run/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/RunsPanel.tsx"
+  ],
+  "failureContains": [
+    "symlink card overflows"
+  ]
+}

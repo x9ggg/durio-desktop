@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t79/.scratch/checks/fu-79-mutants/baseline/receipt.json",
+    "sha256": "143e0d08c17617f97bd52a9fffbe1c44b72e16a3b6e08f08605800b3c23e24f9"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t79/.scratch/checks/fu-79-mutants/F2-facts-no-keep-all/run/receipt.json",
+    "sha256": "86b41456d57cb0d23a2126ae138df89c08201413a405af175f29b97a333409d2"
+  },
+  "actualChanges": [
+    "apps/desktop/src/RunsPanel.tsx"
+  ],
+  "failureContains": [
+    "broke over"
+  ],
+  "killedBy": [
+    "at 400px every version fact keeps the byte count and 字节 on one line"
+  ]
+}

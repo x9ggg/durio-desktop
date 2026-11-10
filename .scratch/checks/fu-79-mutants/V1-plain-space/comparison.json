@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/fu-79-mutants/baseline/receipt.json",
+  "mutant": ".scratch/checks/fu-79-mutants/V1-plain-space/run/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/reviewView.ts"
+  ],
+  "failureContains": [
+    "broke over"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/fu-79-mutants/baseline/receipt.json",
+  "mutant": ".scratch/checks/fu-79-mutants/R1-rename-no-break/run/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/ReviewPanel.tsx"
+  ],
+  "failureContains": [
+    "overflows"
+  ]
+}
