@@ -1149,6 +1149,20 @@ fn error_response(status: StatusCode, message: &str) -> Response<Body> {
         .expect("固定的响应头合法")
 }
 
+/// Provider 报告的失败原文若是中继自己的错误答复（[`error_response`]），取出其中的原因与状态码。Pi 把它写成
+/// `<provider> API error (<status>): {"message":…,"type":"durio_relay"}`；原文不进 Run 状态，Attempt 记录不受影响。
+pub(crate) fn relay_reason(detail: &str) -> Option<String> {
+    #[derive(serde::Deserialize)]
+    struct Body {
+        r#type: String,
+        message: String,
+    }
+    let (head, body) = detail.split_once("): ")?;
+    let status: u16 = head.rsplit_once(" (")?.1.parse().ok()?;
+    let body: Body = serde_json::from_str(body).ok()?;
+    (body.r#type == "durio_relay").then(|| format!("{}（HTTP {status}）", body.message))
+}
+
 /// 按收到顺序记录响应：SSE 逐事件（带接收时间），其他内容按原文。
 struct Recorder {
     sse: bool,
