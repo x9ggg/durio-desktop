@@ -32,3 +32,24 @@ Updated: 2026-11-10
 ## Comments
 
 - 2026-11-10：协调者按用户裁定「都按你建议」新建。来源为候选 048ea270 的两轴复审与原生复核观察（[处置记录](../deliveries/p1-coordinator/review-048ea270-20261110/README.md)）。未认领、未实施；未推送、未写 GitHub。
+
+## 实施记录（2026-11-10）
+
+分支 `codex/p1-fu-78`（起点 `codex/p1-followups-77-83`）。
+
+**在哪一层区分：** 宿主 `export_diagnostics` 的返回形状是 `Result<Option<String>, String>`，`choose_path` 把保存面板取消和面板没有交回路径都映射为 `Ok(None)`，宿主自己也分不出两者（Go to Folder 中按 Return 同样落在这里）。因此不改宿主与接口，在前端处理 `null`：`startupView.ts` 新增纯函数 `exportNotice(path)`，`null` 给出 `active` 色调的「未导出：保存面板已取消或没有返回保存位置，未写出文件。在「前往文件夹」里按 Return 会关闭整个保存面板；请双击候选目录后再存储。」；有路径时与原文案一致。`App.tsx` 的 `DiagnosticsExport` 改为对任何返回都设置提示，并导出该组件供 WebKit 夹具渲染。Rust 未改动。
+
+**证据（`.scratch/checks/`）：**
+
+- RED：`fu-78-export-notice-red-2`（`exportNotice(null)` 返回 `undefined`，即原来的静默行为；有路径的用例同时通过）。`fu-78-export-notice-red-1-INVALID-missing-export` 是缺少导出时的加载失败，不作为 RED。
+- GREEN：`fu-78-export-notice-green`、`fu-78-export-notice-green-2`（加入组件导出后的基线）。
+- WebKit 夹具：`fu-78-export-harness/`（真实 `DiagnosticsExport` 与应用 CSS，Tauri invoke 逐次交回 null／路径／拒绝），GREEN `fu-78-export-webkit-green` 4/4：取消时导出中按钮为「正在导出诊断包…」且禁用，结束后恢复「导出诊断包」可用，并显示未导出及原因；400px 视口提示不溢出面板；正常导出仍显示「已导出到 …」；宿主错误仍原样显示。
+- 变异：把组件接线还原为旧的 `if (path)`，`fu-78-compare-webkit-silent-cancel-report.json` KILLED；`exportNotice` 中 `if (!path)`、`if (true)` 两个手工变异 KILLED（`fu-78-compare-notice-negated-report.json`、`fu-78-compare-notice-always-path-report.json`）。`fu-78-invalid/` 保留基线过期导致的 INVALID 比较。
+
+**度量：** crapper：`exportNotice` CC 2、覆盖 100%、CRAP 2.0；`DiagnosticsExport` CC 4、Node 覆盖 0%、CRAP 20.0（改前 CC 5、CRAP 30；该组件只由 WebKit 夹具覆盖，crapper 的 Node 覆盖看不到）。mutator 在 `exportNotice` 上无变异点，已手工变异。dryer（阈值 0.8）未报告涉及改动函数的重复。
+
+**验收项现状：**
+
+- 保存面板取消或未返回路径时显示未导出及原因、按钮状态与事实一致：通过（WebKit 夹具与单元测试；原生面板上的表现未验证（待原生验收））。
+- 正常导出与 blocked 场景的既有证据与行为不变：宿主与导出接口未改，正常路径文案不变（单元测试与夹具覆盖）；blocked 场景仍走同一组件与同一宿主命令，原生复核未验证（待原生验收）。
+- 在签名 A 上复核 Return 收起 Go to Folder 的路径：未验证（待原生验收）。

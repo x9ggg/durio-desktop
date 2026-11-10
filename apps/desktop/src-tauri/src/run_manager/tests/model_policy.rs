@@ -470,6 +470,31 @@ async fn pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_ne
         unreachable.run.last_attempt_unreachable && !failed.run.last_attempt_unreachable,
         "the run summary carries the structured reason, an HTTP error does not count"
     );
+    let RunStatus::Failed { detail, .. } = &unreachable.run.status else {
+        unreachable!()
+    };
+    assert_eq!(
+        detail, "durio relay: 无法连接上游（HTTP 502）",
+        "the run keeps the relay's reason, not its JSON reply"
+    );
+    assert!(
+        matches!(&failed.run.status, RunStatus::Failed { detail, .. } if detail.contains(r#""type":"server_error""#)),
+        "an upstream's own error reply is kept as reported: {:?}",
+        failed.run.status
+    );
+    let last = unreachable.model_requests[0].attempts.last().unwrap();
+    let transport = fx
+        .manager
+        .attempt_records(&last.id)
+        .unwrap()
+        .response
+        .unwrap()
+        .transport_error
+        .unwrap();
+    assert!(
+        transport.contains(&format!("127.0.0.1:{closed}")),
+        "the attempt keeps the connection error as sent: {transport}"
+    );
     assert_eq!(fx.upstream.captured().await.len(), 1);
     assert_eq!(
         failed.binding.service_id, unreachable.binding.service_id,

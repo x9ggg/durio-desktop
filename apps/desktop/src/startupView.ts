@@ -238,3 +238,15 @@ function readySteps(schema: SchemaChange): Record<'version' | 'snapshot' | 'migr
       };
   }
 }
+
+export type ExportNotice = { tone: 'ok' | 'active'; detail: string };
+
+/** 诊断导出的结果提示：宿主返回 null 表示保存面板取消或没有交回路径，没有写出文件。 */
+export function exportNotice(path: string | null): ExportNotice {
+  if (path) return { tone: 'ok', detail: `已导出到 ${path}` };
+  return {
+    tone: 'active',
+    detail:
+      '未导出：保存面板已取消或没有返回保存位置，未写出文件。在「前往文件夹」里按 Return 会关闭整个保存面板；请双击候选目录后再存储。',
+  };
+}

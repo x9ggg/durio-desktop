@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "source changes do not match the declared mutant",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t78/.scratch/checks/fu-78-export-notice-green/receipt.json",
+    "sha256": "d6634364402704c5a190d8da396912c9af8d2769054b6ec057dbfd9f303a7d73"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t78/.scratch/checks/fu-78-notice-mutant-always-path/receipt.json",
+    "sha256": "328db05545e24327f916800c6b12146fe7c278562bb7db5891d79a9f3b9156f6"
+  },
+  "actualChanges": [
+    "apps/desktop/src/App.tsx",
+    "apps/desktop/src/startupView.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly deep-equal"
+  ],
+  "killedBy": []
+}

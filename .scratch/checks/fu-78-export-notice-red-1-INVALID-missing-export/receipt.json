@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop/.claude/worktrees/t78",
+  "git": {
+    "head": "b8fccb7c3e9e1ad49698ff99fe020a339ba3694f",
+    "branch": "codex/p1-fu-78"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-10T06:25:27.387Z",
+  "finishedAt": "2026-11-10T06:25:32.321Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/startupView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/startupView.ts",
+      "apps/desktop/src/startupView.test.ts",
+      "apps/desktop/src/App.tsx"
+    ],
+    "expectedTests": [
+      "a diagnostics export the save panel returned without a path says nothing was written and why",
+      "a written diagnostics export names where it went"
+    ],
+    "timeoutMs": 120000,
+    "environment": "macOS arm64；本机固定 Node sidecar"
+  },
+  "inputs": {
+    "apps/desktop/src/App.tsx": "3623119ca14303c3db0bc0726eae81778106e20f06d19462a45991e02f5ebd08",
+    "apps/desktop/src/startupView.test.ts": "09093158387aed709848a1c68657a50059277cb800f83cb5587766e76ed6c5d7",
+    "apps/desktop/src/startupView.ts": "43c95d2c3eeeb2585c43d1481489b2027037282a3be6174f5731bab5f4c34c0c"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/App.tsx": "3623119ca14303c3db0bc0726eae81778106e20f06d19462a45991e02f5ebd08",
+    "apps/desktop/src/startupView.test.ts": "09093158387aed709848a1c68657a50059277cb800f83cb5587766e76ed6c5d7",
+    "apps/desktop/src/startupView.ts": "43c95d2c3eeeb2585c43d1481489b2027037282a3be6174f5731bab5f4c34c0c"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "INCOMPLETE",
+  "tests": {
+    "apps/desktop/src/startupView.test.ts": "failed"
+  },
+  "artifacts": {
+    "plan.json": "d9cb1264a745950bac989540e917f5cfedeea71fcbb053d7ba05c97c71f0c728",
+    "stdout.txt": "933a9280a48bf0a4c525bb6654bc2c99aefdcb2f62d2f2a213585a9d8fc1bf63",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

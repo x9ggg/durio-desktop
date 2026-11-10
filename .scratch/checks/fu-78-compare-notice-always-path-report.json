@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t78/.scratch/checks/fu-78-export-notice-green-2/receipt.json",
+    "sha256": "a5155555b1f7fa9b87e274b1b6d2010e85b405ed535465729c6bfe63411d71da"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t78/.scratch/checks/fu-78-notice-mutant-always-path/receipt.json",
+    "sha256": "134abe69f687957e59057915379173e78cbe4070e54629aa837817158473a8e3"
+  },
+  "actualChanges": [
+    "apps/desktop/src/startupView.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly deep-equal"
+  ],
+  "killedBy": [
+    "a diagnostics export the save panel returned without a path says nothing was written and why"
+  ]
+}
