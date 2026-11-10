@@ -3566,7 +3566,7 @@ fn tool_reply(end: ToolEnd, output: Option<&BlobRef>) -> ToolExecResult {
 }
 
 /// Provider 报告的结果 → Run 状态与输出（纯函数）。`relay_reply`：最近一次模型调用由中继自己答复时的原因，
-/// 失败的 Run 记它而不记 Provider 转述的答复原文。
+/// 模型阶段失败的 Run 记它而不记 Provider 转述的答复原文；Adapter 阶段失败与那次答复无关，记 Provider 的原因。
 fn status_of(outcome: RunOutcome, relay_reply: Option<String>) -> (RunStatus, Option<String>) {
     let partial = |text: String| (!text.is_empty()).then_some(text);
     match outcome {
@@ -3576,11 +3576,10 @@ fn status_of(outcome: RunOutcome, relay_reply: Option<String>) -> (RunStatus, Op
             detail,
             partial_text,
         } => {
-            let stage = match stage {
-                ProviderStage::Adapter => RunFailureStage::Adapter,
-                ProviderStage::Model => RunFailureStage::Model,
+            let (stage, detail) = match stage {
+                ProviderStage::Adapter => (RunFailureStage::Adapter, detail),
+                ProviderStage::Model => (RunFailureStage::Model, relay_reply.unwrap_or(detail)),
             };
-            let detail = relay_reply.unwrap_or(detail);
             (RunStatus::Failed { stage, detail }, partial(partial_text))
         }
         RunOutcome::Aborted { partial_text } => (

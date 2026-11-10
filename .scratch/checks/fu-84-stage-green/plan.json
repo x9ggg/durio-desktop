@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "a_relay_reply_names_the_failure_only_when_the_model_stage_failed",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "run_manager::tests::model_policy::a_relay_reply_names_the_failure_only_when_the_model_stage_failed"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；纯函数用例"
+}

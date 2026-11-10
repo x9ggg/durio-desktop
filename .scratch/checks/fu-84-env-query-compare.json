@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.scratch/checks/fu-84-env-query-baseline/receipt.json",
+    "sha256": "872a027eb90b84333fd00165cd607c722f3af15aeb439567c680330bab2e88f9"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.scratch/checks/fu-84-env-query-mutant/receipt.json",
+    "sha256": "6e4b95907a81727c6ea65722d0454cca783518d37a3db5898506e5e90c1f1e92"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/model_service.rs"
+  ],
+  "failureContains": [
+    "must not be selected"
+  ],
+  "killedBy": [
+    "model_service::tests::an_environment_address_with_a_query_or_fragment_is_reported_when_selected"
+  ]
+}

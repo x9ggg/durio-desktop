@@ -1103,3 +1103,7 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 ## 77–83 并入 main、票 84／85 新建（2026-11-10）
 
 用户调用 code-review 后裁定「按建议做」。并入前对 `b8fccb7c3...7a39f0337` 做两轴评审：Standards 无硬违规、7 条判断项，Spec 无阻断项、6 条记录。`codex/p1-followups-77-83` `7a39f0337` 快进并入 `main`，没有产生新的产品代码，签名 A `a38eaf6b` 的原生证据仍对应当前产品代码。用户接受票 81 的取舍，记录在该票。77、80、81 各追加并入与评审记录，State 不变。新建[票 84](issues/84-relay-reason-by-stage-review-followups.md)（评审跟进四项）与[票 85](issues/85-composer-narrow-buttons.md)（发送区按钮挤压），均 open、`GitHub: none`、`Sync: pending`。README 跟进票表格的状态列按逐票元数据更正为 closed。恢复 GitHub 后：为 84、85 创建 Issue 并记录真实映射；77、80、81 的追加记录随各票同步。未推送、未写 GitHub。
+
+## 票 84 本地实施（2026-11-10）
+
+分支 `codex/84-relay-reason-by-stage` 从 `main` 开出，实施四项，详见[票 84 Implementation record](issues/84-relay-reason-by-stage-review-followups.md#implementation-record2026-11-10)。`pnpm check` exit 0，两轴评审无阻断项。State 保持 open，待接受；产生了新的产品代码，签名 A `a38eaf6b` 的原生证据不再对应当前产品，是否重签与原生复核交协调者判断。恢复 GitHub 后，随 84 的创建一并同步实施记录。未推送、未合 main、未写 GitHub。

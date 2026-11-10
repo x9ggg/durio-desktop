@@ -1,0 +1,18 @@
+
+running 1 test
+test model_service::tests::an_environment_address_with_a_query_or_fragment_is_reported_when_selected ... FAILED
+
+failures:
+
+---- model_service::tests::an_environment_address_with_a_query_or_fragment_is_reported_when_selected stdout ----
+
+thread 'model_service::tests::an_environment_address_with_a_query_or_fragment_is_reported_when_selected' (10983686) panicked at apps/desktop/src-tauri/src/model_service.rs:713:32:
+http://127.0.0.1:9/v1?api-version=1 must not be selected
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    model_service::tests::an_environment_address_with_a_query_or_fragment_is_reported_when_selected
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1020 filtered out; finished in 0.01s
+

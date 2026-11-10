@@ -699,6 +699,29 @@ mod tests {
         );
     }
 
+    /// 票 84：环境变量入口与已存修订一样，带查询串或片段的地址不成为可选用的服务，并说明原因。
+    #[test]
+    fn an_environment_address_with_a_query_or_fragment_is_reported_when_selected() {
+        for address in [
+            "http://127.0.0.1:9/v1?api-version=1",
+            "http://127.0.0.1:9/v1#frag",
+        ] {
+            let reason = ModelService::from_env(env(&[
+                (ENV_BASE_URL, address),
+                (ENV_MODEL_ID, "m"),
+                (ENV_CREDENTIAL_VAR, "MY_KEY"),
+                ("MY_KEY", "sk-synthetic"),
+            ]))
+            .err()
+            .unwrap_or_else(|| panic!("{address} must not be selected"));
+            assert!(
+                reason.contains(&format!("{ENV_BASE_URL} 不是有效的地址")),
+                "{reason}"
+            );
+            assert!(reason.contains("查询串（?）或片段（#）"), "{reason}");
+        }
+    }
+
     #[test]
     fn shown_metadata_never_carries_the_credential_but_the_upstream_address_is_sent_as_configured()
     {

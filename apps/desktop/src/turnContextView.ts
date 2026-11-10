@@ -88,10 +88,14 @@ export function selectionAttachment(
   };
 }
 
-/** 发送框说明下一输入继续哪个任务（第几轮），或开始新目标。`runs` 按宿主列出的顺序：最近受理的在前。 */
+/**
+ * 发送框说明下一输入继续哪个任务（第几轮），或开始新目标。`runs` 按宿主列出的顺序：最近受理的在前。
+ * 刚受理、列表尚未重读的 Task 还没有 Run 可读，但下一输入照样续作它（票 84）。
+ */
 export function composerTask(runs: RunSummary[], taskId: string | null): { line: string; continuing: boolean } {
+  if (taskId === null) return { line: '新任务：发送后开始新的 Session／Task', continuing: false };
   const turns = runs.filter((r) => r.taskId === taskId);
-  if (turns.length === 0) return { line: '新任务：发送后开始新的 Session／Task', continuing: false };
+  if (turns.length === 0) return { line: '继续刚受理的任务', continuing: true };
   const [latest, first] = [turns[0]!, turns.at(-1)!];
   return { line: `继续任务「${first.input}」· 这次是第 ${latest.turnSeq + 1} 轮`, continuing: true };
 }

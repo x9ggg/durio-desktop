@@ -129,6 +129,14 @@ test('the composer says whether the next input continues a task or starts a new 
   assert.match(fresh.line, /新任务/);
 });
 
+test('a task just accepted but not yet in the run list is what the composer continues', () => {
+  const runs = [run({ id: 'r1', taskId: 't1', turnSeq: 1, input: 'build a todo app' })];
+  const accepted = composerTask(runs, 't2');
+  assert.equal(accepted.continuing, true, 'the next send uses taskId t2, so it is not a new task');
+  assert.doesNotMatch(accepted.line, /新任务/);
+  assert.match(accepted.line, /继续刚受理的任务/);
+});
+
 test('switching workspace shows only its runs and does not continue a task from another workspace', () => {
   const runs = [
     run({ id: 'r2', taskId: 't2', workspaceId: 'w2', input: 'card goal' }),

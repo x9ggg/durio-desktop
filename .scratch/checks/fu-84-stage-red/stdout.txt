@@ -1,0 +1,20 @@
+
+running 1 test
+test run_manager::tests::model_policy::a_relay_reply_names_the_failure_only_when_the_model_stage_failed ... FAILED
+
+failures:
+
+---- run_manager::tests::model_policy::a_relay_reply_names_the_failure_only_when_the_model_stage_failed stdout ----
+
+thread 'run_manager::tests::model_policy::a_relay_reply_names_the_failure_only_when_the_model_stage_failed' (10962815) panicked at apps/desktop/src-tauri/src/run_manager/tests/model_policy.rs:518:5:
+assertion `left == right` failed
+  left: Failed { stage: Adapter, detail: "durio relay: 无法连接上游（HTTP 502）" }
+ right: Failed { stage: Adapter, detail: "Provider 报告的原因" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run_manager::tests::model_policy::a_relay_reply_names_the_failure_only_when_the_model_stage_failed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1019 filtered out; finished in 0.00s
+

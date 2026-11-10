@@ -278,7 +278,9 @@ pub(crate) struct Shared {
     deps: RelayDeps,
     /// 仍开放的 Run：token 与它冻结的上游。
     grants: Mutex<HashMap<String, Grant>>,
-    /// 中继代替上游答复 Provider 的最近一次原因（票 81）：Provider 报告失败时 Run 状态用它，不拆答复原文。
+    /// 中继代替上游答复 Provider 的最近一次原因（票 81）：Provider 报告模型阶段失败时 Run 状态用它，不拆答复原文。
+    /// 留存上界（票 84，已接受的取舍）：没有走到 `Finished` 就结束、且最后一次模型调用由中继自己答复的 Run，
+    /// 每个留一条短原因，不另行清理，进程退出时释放。
     replies: Mutex<HashMap<String, String>>,
     client: reqwest::Client,
     pumps: Mutex<Tasks>,

@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: attachments keep the order they were added in and the same file or selection is added once
+ok 1 - attachments keep the order they were added in and the same file or selection is added once
+  ---
+  duration_ms: 0.90525
+  type: 'test'
+  ...
+# Subtest: a selection in a saved buffer becomes an attachment bound to the disk version the buffer shows
+ok 2 - a selection in a saved buffer becomes an attachment bound to the disk version the buffer shows
+  ---
+  duration_ms: 0.200083
+  type: 'test'
+  ...
+# Subtest: a selection that the host could not match to a disk version is not added, with the reason
+ok 3 - a selection that the host could not match to a disk version is not added, with the reason
+  ---
+  duration_ms: 0.139666
+  type: 'test'
+  ...
+# Subtest: the composer says whether the next input continues a task or starts a new goal
+ok 4 - the composer says whether the next input continues a task or starts a new goal
+  ---
+  duration_ms: 0.134292
+  type: 'test'
+  ...
+# Subtest: a task just accepted but not yet in the run list is what the composer continues
+ok 5 - a task just accepted but not yet in the run list is what the composer continues
+  ---
+  duration_ms: 0.08
+  type: 'test'
+  ...
+# Subtest: switching workspace shows only its runs and does not continue a task from another workspace
+ok 6 - switching workspace shows only its runs and does not continue a task from another workspace
+  ---
+  duration_ms: 0.123167
+  type: 'test'
+  ...
+# Subtest: a run just accepted keeps the next input on its task before the run list is read again
+ok 7 - a run just accepted keeps the next input on its task before the run list is read again
+  ---
+  duration_ms: 0.074459
+  type: 'test'
+  ...
+# Subtest: each context record shows its source, version and whether its content reached the model
+ok 8 - each context record shows its source, version and whether its content reached the model
+  ---
+  duration_ms: 0.293958
+  type: 'test'
+  ...
+# Subtest: a turn accepted before context was recorded says so instead of showing an empty context
+ok 9 - a turn accepted before context was recorded says so instead of showing an empty context
+  ---
+  duration_ms: 0.084292
+  type: 'test'
+  ...
+# Subtest: a snapshot that is gone reads as missing, not as empty content
+ok 10 - a snapshot that is gone reads as missing, not as empty content
+  ---
+  duration_ms: 0.101834
+  type: 'test'
+  ...
+# Subtest: the file selected in the tree can be added to the next turn; a folder or nothing cannot
+ok 11 - the file selected in the tree can be added to the next turn; a folder or nothing cannot
+  ---
+  duration_ms: 0.122917
+  type: 'test'
+  ...
+# Subtest: an editor selection reads its range and text; no range or an empty one is no selection
+ok 12 - an editor selection reads its range and text; no range or an empty one is no selection
+  ---
+  duration_ms: 0.082333
+  type: 'test'
+  ...
+# Subtest: adding the editor selection uses the active tab, and without one says there is nothing to add
+ok 13 - adding the editor selection uses the active tab, and without one says there is nothing to add
+  ---
+  duration_ms: 0.089625
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 95.829125

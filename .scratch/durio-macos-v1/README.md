@@ -138,17 +138,17 @@
 
 阶段判定后的小修，`Parent: 47`、`Blocked by: none`，不阻塞 47／76 的接受；修复产生新候选时按 74／76 流程重签并做必要原生复核。来源见[复审处置](deliveries/p1-coordinator/review-048ea270-20261110/README.md)。
 
-| 票                                                                                                                       | 来源                                              | 状态   |
-| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------ |
-| [77：切换 Workspace 后发送区不再沿用上一 Workspace 的续作 Task](issues/77-composer-task-follows-workspace.md)            | 048ea270 原生复核异常 (1)，静态核对为前端陈旧状态 | closed |
-| [78：诊断导出被保存面板取消时给出可见提示](issues/78-export-cancel-notice.md)                                            | 74 Go to Folder 观察；Spec #4                     | closed |
-| [79：窄窗口下审阅卡「重命名（自 …）」不溢出，「字节」不拆行](issues/79-review-narrow-layout.md)                          | 既知排版观察                                      | closed |
-| [80：降级实例退出时清理残留的 activate.sock](issues/80-degraded-activate-sock-cleanup.md)                                | 048ea270 原生复核异常 (4)                         | closed |
-| [81：run.status_detail 不再保存 relay 的原始 JSON 错误文本](issues/81-status-detail-relay-json.md)                       | 60014fae／048ea270 观察 (b)                       | closed |
-| [82：模型服务地址保存时拒绝带查询串或片段的 base URL](issues/82-base-url-reject-query-fragment.md)                       | Spec #2                                           | closed |
-| [83：测试命名与术语表对齐，补齐 Agent Write Reach 等术语](issues/83-glossary-test-naming.md)                             | Standards #1、#2                                  | closed |
-| [84：Run 失败原因只在模型阶段采用中继答复，并补齐 77–83 评审跟进项](issues/84-relay-reason-by-stage-review-followups.md) | 77–83 并入 main 前的两轴评审                      | open   |
-| [85：1100 宽窗口下发送区「继续任务」状态的按钮不被挤成多行](issues/85-composer-narrow-buttons.md)                        | a38eaf6b 原生复核观察（票 77）                    | open   |
+| 票                                                                                                                       | 来源                                              | 状态                   |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------- |
+| [77：切换 Workspace 后发送区不再沿用上一 Workspace 的续作 Task](issues/77-composer-task-follows-workspace.md)            | 048ea270 原生复核异常 (1)，静态核对为前端陈旧状态 | closed                 |
+| [78：诊断导出被保存面板取消时给出可见提示](issues/78-export-cancel-notice.md)                                            | 74 Go to Folder 观察；Spec #4                     | closed                 |
+| [79：窄窗口下审阅卡「重命名（自 …）」不溢出，「字节」不拆行](issues/79-review-narrow-layout.md)                          | 既知排版观察                                      | closed                 |
+| [80：降级实例退出时清理残留的 activate.sock](issues/80-degraded-activate-sock-cleanup.md)                                | 048ea270 原生复核异常 (4)                         | closed                 |
+| [81：run.status_detail 不再保存 relay 的原始 JSON 错误文本](issues/81-status-detail-relay-json.md)                       | 60014fae／048ea270 观察 (b)                       | closed                 |
+| [82：模型服务地址保存时拒绝带查询串或片段的 base URL](issues/82-base-url-reject-query-fragment.md)                       | Spec #2                                           | closed                 |
+| [83：测试命名与术语表对齐，补齐 Agent Write Reach 等术语](issues/83-glossary-test-naming.md)                             | Standards #1、#2                                  | closed                 |
+| [84：Run 失败原因只在模型阶段采用中继答复，并补齐 77–83 评审跟进项](issues/84-relay-reason-by-stage-review-followups.md) | 77–83 并入 main 前的两轴评审                      | open（已实施，待接受） |
+| [85：1100 宽窗口下发送区「继续任务」状态的按钮不被挤成多行](issues/85-composer-narrow-buttons.md)                        | a38eaf6b 原生复核观察（票 77）                    | open                   |
 
 ## 全部决策票
 

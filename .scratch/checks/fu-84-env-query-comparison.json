@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/fu-84-env-query-baseline/receipt.json",
+  "mutant": ".scratch/checks/fu-84-env-query-mutant/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/model_service.rs"],
+  "failureContains": ["must not be selected"]
+}

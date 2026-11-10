@@ -503,3 +503,31 @@ async fn pi_sends_each_call_once_and_only_the_relay_retries_a_connection_that_ne
     assert!(failed.binding.service_id.is_some());
     fx.shutdown().await;
 }
+
+/// 票 84：中继答复过之后，Run 若在 Adapter 阶段失败，原因是 Provider 报告的，不是过期的中继原因。
+#[test]
+fn a_relay_reply_names_the_failure_only_when_the_model_stage_failed() {
+    let failed = |stage| RunOutcome::Failed {
+        stage,
+        detail: "Provider 报告的原因".into(),
+        partial_text: String::new(),
+    };
+    let reply = || Some("durio relay: 无法连接上游（HTTP 502）".to_owned());
+
+    let (adapter, _) = status_of(failed(ProviderStage::Adapter), reply());
+    assert_eq!(
+        adapter,
+        RunStatus::Failed {
+            stage: RunFailureStage::Adapter,
+            detail: "Provider 报告的原因".into(),
+        }
+    );
+    let (model, _) = status_of(failed(ProviderStage::Model), reply());
+    assert_eq!(
+        model,
+        RunStatus::Failed {
+            stage: RunFailureStage::Model,
+            detail: "durio relay: 无法连接上游（HTTP 502）".into(),
+        }
+    );
+}
