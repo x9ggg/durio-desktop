@@ -205,7 +205,7 @@ function FileRowView(props: {
     <li className="rounded bg-base px-2 py-1.5">
       <p className="flex flex-wrap items-center gap-2">
         <span className="font-mono break-all text-primary">{row.path}</span>
-        <span className="text-body">{row.change}</span>
+        <span className="break-all text-body">{row.change}</span>
         {row.sources.map((source) => (
           <span key={source} className="rounded bg-subtle px-1 text-active">
             {source}

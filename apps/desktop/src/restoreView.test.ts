@@ -105,7 +105,7 @@ test('a held restore says nothing was written and offers only the clean items or
   assert.match(notice.text, /没有写入任何文件/);
   assert.deepEqual(notice.items, [
     'a.txt · 未动：同批有冲突，整批暂缓',
-    `b.txt · 冲突：批次结果之后又有改动（现在：文件 · ${V3.kind === 'file' ? V3.sha256.slice(0, 12) : ''} · 3 字节）`,
+    `b.txt · 冲突：批次结果之后又有改动（现在：文件 · ${V3.kind === 'file' ? V3.sha256.slice(0, 12) : ''} · 3\u00a0字节）`,
   ]);
   assert.deepEqual(notice.cleanOnly, { batchId: 'b1', scope: 'batch', paths: [], onConflict: 'cleanOnly' });
   assert.deepEqual(notice.merge, ['b.txt']);

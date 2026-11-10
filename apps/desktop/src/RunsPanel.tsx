@@ -795,7 +795,7 @@ export function Facts({ facts }: { facts: [string, string][] }) {
       {facts.map(([term, value]) => (
         <Fragment key={term}>
           <dt>{term}</dt>
-          <dd className="break-all">{value}</dd>
+          <dd className="break-keep [overflow-wrap:anywhere]">{value}</dd>
         </Fragment>
       ))}
     </dl>

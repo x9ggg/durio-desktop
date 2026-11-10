@@ -42,7 +42,7 @@ export type BatchCard = {
 export function versionText(version: ObjectVersion): string {
   switch (version.kind) {
     case 'file':
-      return `文件 · ${version.sha256.slice(0, 12)} · ${version.size} 字节`;
+      return `文件 · ${version.sha256.slice(0, 12)} · ${version.size}\u00a0字节`;
     case 'directory':
       return '目录';
     case 'symlink':

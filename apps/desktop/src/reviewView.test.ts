@@ -105,7 +105,7 @@ test('a settled batch lists each change with its versions, sources and review st
 });
 
 test('versions name the object: a file by its digest and size, a link by its target', () => {
-  assert.equal(versionText(V1), `文件 · ${'aaaa1111'.padEnd(12, '0')} · 3 字节`);
+  assert.equal(versionText(V1), `文件 · ${'aaaa1111'.padEnd(12, '0')} · 3\u00a0字节`);
   assert.equal(versionText({ kind: 'directory' }), '目录');
   assert.equal(versionText({ kind: 'symlink', target: '../lib' }), '链接 → ../lib');
   assert.equal(versionText({ kind: 'absent' }), '不存在');
