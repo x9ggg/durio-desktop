@@ -3,15 +3,16 @@
 ID: 82
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-10 并入集成分支 `codex/p1-followups-77-83` 合并提交 `fbfd9bbf`，`pnpm check` PASS，两项验收有证据，按用户裁定方案 1 本地关闭）
 Assignee: none
 Blocked by: none
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射）
-Updated: 2026-11-10
+Sync: pending（2026-11-10 本地新建，远端恢复后创建真实映射；追加 2026-11-10 用户裁定评论、实施记录、合并记录与 Closeout record：并入集成分支后本地关闭）
+Updated: 2026-11-10（并入集成分支 `fbfd9bbf`，本地 closed／completed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 P1 阶段判定后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -56,3 +57,20 @@ Updated: 2026-11-10
 **附带影响（请协调者知悉）：** 读出路径同样经过 `Endpoint::parse`。如果某个已存修订或 `DURIO_MODEL_BASE_URL` 带查询串或片段，现在会被报告为「地址无效」、服务不可用，不再发往拼错的 `/v1?k=1/responses`。旧凭证的已存地址带查询串时，`same_purpose_as` 判为不同用途。
 
 **补充（用户裁定方案 1 后）：** 读取路径特征测试 `a_revision_saved_with_a_query_is_unusable_but_can_be_read_and_corrected`，证据在 `.scratch/checks/fu-82-legacy-characterization/`。它第一次写好就通过了，所以 RED 不适用。原因是设置读取（`ModelConfig::view`）直接从核心库读出原文，不解析地址；只有选用服务（`select` → `from_settings`）解析，并报「设置修订 N 的地址无效」；保存也只核对新提交的设置。测试的步骤：经 `CoreStore::save_model_settings` 存一条带 `?k=1` 的修订，钥匙串放一条旧格式凭证；设置读出原样，服务不可用且原因含「地址无效」；不带凭证改正地址时被拒在 Credential 字段（即上面说的 `same_purpose_as` 保守结果）；带凭证改正后保存成功，服务就绪。
+
+## 合并记录（2026-11-10）
+
+- 来源：`codex/p1-fu-82` HEAD `1d0c535e7`（含测试提交 `e0320fdcd` 读取路径特征用例、`73d33a9c6` 裁定与特征记录，及并入集成分支的合并）。
+- 合并提交：`fbfd9bbf`（`--no-ff` 并入 `codex/p1-followups-77-83`，第一父 `16f3d45a1`），无冲突。
+- `pnpm check`：经 `scripts/agent-checks/heavy.sh` 由合并提交的 pre-commit 运行于合并后的树，PASS——Rust 1129 passed／0 failed／26 ignored（较 79 合并后多 1 个，即新增的特征用例），desktop 429／0，gateway 48／0，scripts 145／0，文档 PASS（[日志](../../checks/merge-82-1d0c535/pnpm-check.log)）。
+
+## Closeout record（2026-11-10，并入集成分支后本地关闭）
+
+按用户裁定方案 1：「已存设置不受影响」指被拒的那次保存不改动已存修订；拒绝留在 `Endpoint::parse`，不迁移旧修订；`same_purpose_as` 对带查询串的旧地址返回否是预期的保守结果。
+
+| 验收项                                                                                | 结论 | 证据                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 带查询串或片段的地址在保存时被拒绝，错误落在 BaseUrl 字段并说明原因；已存设置不受影响 | 通过 | RED [`fu-82-query-red`](../../checks/fu-82-query-red/)（`?k=1` 被保存）；GREEN [`fu-82-query-green`](../../checks/fu-82-query-green/)，同一用例以 `nothing_changed` 核对设置与凭证未写入；变异 `\|\|`→`&&` KILLED（[`fu-82-query-mutant-and`](../../checks/fu-82-query-mutant-and/)、`fu-82-compare-and-report.json`）；读取路径特征 [`fu-82-legacy-characterization`](../../checks/fu-82-legacy-characterization/)（旧修订可读出、服务报地址无效、改正后可用）；合并后 `pnpm check` PASS |
+| 用途与目标仍由同一次解析得出，既有大小写、默认端口、IDN、尾斜杠用例保留               | 通过 | `purpose()`／`target()` 未改；既有大小写、默认端口、尾斜杠用例原样保留，合并后 `pnpm check` PASS；仓库原本无单独 IDN 用例，本票未新增                                                                                                                                                                                                                                                                                                                                                     |
+
+未推送、未合 main、未写 GitHub。
