@@ -18,6 +18,16 @@ import { protectBulkEdits } from './editorBulkEdits.ts';
 import { codeFont } from './font.ts';
 import { selectionFrom, type Selection } from './turnContextView.ts';
 import { delayDrafts } from './draftDelay.ts';
+import {
+  adjacentConflict,
+  conflictEdit,
+  conflictHighlights,
+  conflictView,
+  type ConflictBlock,
+  type ConflictBuffer,
+  type ConflictChoice,
+  type TextSpan,
+} from './conflictView.ts';
 
 type Model = { generation: number; model: monaco.editor.ITextModel; listener: monaco.IDisposable };
 
@@ -57,6 +67,8 @@ export class MonacoBinding {
   /** 当前显示的标签；没有为空串。 */
   private active = '';
   private onMarkers: (markers: Marker[]) => void = () => {};
+  private onConflicts: (buffer: ConflictBuffer | undefined) => void = () => {};
+  private conflictDecorations?: monaco.editor.IEditorDecorationsCollection;
   /** 最近一次执行的导航（票 52）。 */
   private revealed = 0;
 
@@ -74,7 +86,11 @@ export class MonacoBinding {
   }
 
   /** 在 `container` 中建编辑器；⌘S 保存当前标签；诊断变化时交回当前模型的诊断。返回清理函数。 */
-  mount(container: HTMLElement, onMarkers: (markers: Marker[]) => void): () => void {
+  mount(
+    container: HTMLElement,
+    onMarkers: (markers: Marker[]) => void,
+    onConflicts: (buffer: ConflictBuffer | undefined) => void = () => {},
+  ): () => void {
     const ed = monaco.editor.create(container, {
       automaticLayout: true,
       minimap: { enabled: false },
@@ -88,9 +104,13 @@ export class MonacoBinding {
     this.instance = ed;
     this.setReadOnly();
     this.onMarkers = onMarkers;
+    this.onConflicts = onConflicts;
+    this.conflictDecorations = ed.createDecorationsCollection();
     return () => {
       markers.dispose();
       restoreBulkEdits();
+      this.conflictDecorations = undefined;
+      this.onConflicts = () => {};
       this.instance = undefined;
       ed.dispose();
     };
@@ -103,12 +123,65 @@ export class MonacoBinding {
     plan.create.forEach((spec) => this.create(spec));
     this.show(activeView(state, languages()));
     this.reveal(state.reveal);
+    this.refreshConflicts();
   }
 
   /** 标签缓冲此刻的内容；没有模型时修订号为 -1，不会与任何已保存的修订号相同。 */
   snapshot(key: string): Snapshot {
     const entry = this.models.get(key);
     return entry ? snapshotOf(entry) : EMPTY;
+  }
+
+  /** 与键入相同的 Monaco undo 栈与内容回调；这里只改缓冲，不调用保存。 */
+  resolveConflict(buffer: ConflictBuffer, block: ConflictBlock, choice: ConflictChoice) {
+    const model = this.conflictModel(buffer);
+    if (!model) return;
+    const edit = conflictEdit(model.getValue(), block, choice);
+    if (!edit) return;
+    model.pushStackElement();
+    model.pushEditOperations([], [{ range: rangeOf(model, edit), text: edit.text }], () => null);
+    model.pushStackElement();
+  }
+
+  private conflictModel(buffer: ConflictBuffer) {
+    if (buffer.key !== this.active || this.optionsFor(this.active, this.readOnly).readOnly) return undefined;
+    const entry = this.models.get(this.active)!;
+    return entry.generation === buffer.generation && entry.model.getAlternativeVersionId() === buffer.revision
+      ? entry.model
+      : undefined;
+  }
+
+  navigateConflict(direction: 'previous' | 'next') {
+    const model = this.instance?.getModel();
+    if (!model) return;
+    const position = this.instance!.getPosition()!;
+    const block = adjacentConflict(conflictView(model.getValue()).blocks, model.getOffsetAt(position), direction);
+    if (block) this.revealConflict(block);
+  }
+
+  revealConflict(block: ConflictBlock) {
+    const position = { lineNumber: block.line, column: 1 };
+    this.instance!.setPosition(position);
+    this.instance!.revealPositionInCenter(position);
+    this.instance!.focus();
+  }
+
+  private refreshConflicts() {
+    const entry = this.models.get(this.active);
+    if (!entry) {
+      this.conflictDecorations?.clear();
+      this.onConflicts(undefined);
+      return;
+    }
+    const view = conflictView(entry.model.getValue());
+    this.conflictDecorations?.set(conflictDecorations(entry.model, view.blocks));
+    this.onConflicts({
+      key: this.active,
+      generation: entry.generation,
+      revision: entry.model.getAlternativeVersionId(),
+      editable: !this.optionsFor(this.active, this.readOnly).readOnly,
+      view,
+    });
   }
 
   /** 同步封住编辑入口与未交出的去抖，再等待真实保存／草稿队列。 */
@@ -136,6 +209,7 @@ export class MonacoBinding {
   private setReadOnly() {
     this.instance?.updateOptions(this.optionsFor(this.active, this.readOnly));
     this.comparisons.forEach((key, diff) => diff.updateOptions(this.optionsFor(key)));
+    this.refreshConflicts();
   }
 
   private optionsFor(key: string, readOnly = false) {
@@ -206,6 +280,7 @@ export class MonacoBinding {
       if (this.models.get(spec.key)?.generation !== spec.generation) return;
       this.editor.edited(spec.key, spec.generation, { revision: model.getAlternativeVersionId(), eol: eolOf(model) });
       this.scheduleDraft(spec.key, spec.generation);
+      this.refreshConflicts();
     };
     this.models.set(spec.key, { generation: spec.generation, model, listener: model.onDidChangeContent(report) });
     this.editor.loaded(spec.key, spec.generation, { revision: model.getAlternativeVersionId(), eol: eolOf(model) });
@@ -263,6 +338,17 @@ export class MonacoBinding {
     const view = this.views.get(key);
     if (view) ed.restoreViewState(view);
   }
+}
+
+function rangeOf(model: monaco.editor.ITextModel, span: TextSpan) {
+  return monaco.Range.fromPositions(model.getPositionAt(span.start), model.getPositionAt(span.end));
+}
+
+function conflictDecorations(model: monaco.editor.ITextModel, blocks: ConflictBlock[]) {
+  return conflictHighlights(blocks).map((highlight) => ({
+    range: rangeOf(model, highlight),
+    options: { className: `conflict-${highlight.side}`, hoverMessage: { value: highlight.label } },
+  }));
 }
 
 function readMarkers(model: monaco.editor.ITextModel | null): Marker[] {

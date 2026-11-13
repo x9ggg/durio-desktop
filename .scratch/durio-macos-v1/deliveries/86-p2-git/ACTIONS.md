@@ -10,3 +10,13 @@
 - 为正常执行既有 pre-commit，在新树的 ignored sidecars 路径复制主仓库固定 Node（二进制采用 APFS clone）；未修改受版本控制的运行时。pnpm 首次运行自动从本地 store 复用 207 个包，downloaded 0。
 - 对主题 README、SYNC、票 86 执行 `pnpm docs:format` 与 `pnpm docs:check`：PASS；交付归档为 excluded，结果见 `initial-docs-check.json`。`git diff --check` 通过，票 86 的差异仅是 Comments 追加。
 - 提交前可用磁盘 81,819,224 KiB；未清理磁盘。以共享重型锁运行本地初始化提交，保留既有 pre-commit；提交身份与干净状态由提交后 Git 回读交回。
+
+## 89 fresh merger（2026-11-14）
+
+- 核对 SESSION、项目约定、完整交回 HEAD 与干净状态；按 implement-spec／ub-mode 只承担 merger，不接手其他票。
+- 独立审计 961 份原件与 79 份回执哈希，逐项对照 58 份变异最终报告；85 个被测输入与 cleanup／交回提交相同，后续只有档案差异，因此复用正常完整 hook，保留 SOURCE_CHANGED／INVALID 原判定。
+- 最新 INT 合入票分支 Already up to date；共享 heavy.sh 下票分支 GREEN 30/30 后正常 FF 集成，再保存稳定 ff0a5bb7d 下 integration GREEN 30/30。没有冲突或新增产品修改，不重跑未受影响 Rust／Gateway 全量。
+- 初次 ignored 清单命令 cwd 指向主树，仅发生只读枚举；随即用票 worktree 正确重查，清理判断和归档只依据后者。把 6 份 ignored 度量／覆盖原件复制到持久路径并核对；两份临时 mutator 输出原清单未含，补充保全。
+- 删除前状态为空、来源已被 INT 包含、lsof 无占用；正常 git worktree remove 删除 /Users/nineofour/Durio-desktop/.claude/worktrees/89-editor-conflict-blocks，保留分支 ticket/89-editor-conflict-blocks 与 HEAD ff0a5bb7d99d5f0f9973f38a4b79a81a4d2f6e32。可用空间 95,388,278,784 → 100,227,260,416 bytes；这是常规合入后回收，不是低磁盘应急清理。
+- 89 设为技术关闭（待用户接受），同步 README／SYNC／任务图；86 仅追加 Comments，41／p2.md 未改。将协调 SCENARIOS／ACTIONS 保存为 SCENARIOS.md／coordinator-ACTIONS.md，保留本 ACTIONS 旧日志；SCENARIOS 11 行仅登记块级切片。
+- 对本次变更运行受维护文档检查与 git diff --check，正常文档 hook 提交；原始审计与检查入口见 89/MERGER.md。全局最终评审与候选完整检查仍待后续，不宣称本轮规格完成。

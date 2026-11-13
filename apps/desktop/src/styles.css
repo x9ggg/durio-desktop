@@ -37,3 +37,11 @@ body {
   color: var(--fg-body);
   font-family: var(--font-sans);
 }
+
+.monaco-editor .conflict-current {
+  background: color-mix(in srgb, var(--ac-ok) 18%, transparent);
+}
+
+.monaco-editor .conflict-incoming {
+  background: color-mix(in srgb, var(--ac-active) 18%, transparent);
+}

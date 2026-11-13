@@ -1140,3 +1140,9 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 
 - 票 86 仅追加本轮集成启动 Comments；父票与 87–100 均保持 open，未新增远端映射。
 - 主题 README 增加当前执行入口，授权、任务图和日志位于 [86-p2-git](deliveries/86-p2-git/README.md)。GitHub 待恢复并另行授权后同步；本轮仅本地提交，不推送、不写 GitHub。
+
+## 票 89 本地集成与技术关闭（2026-11-14）
+
+89 来源 `ticket/89-editor-conflict-blocks`／`ff0a5bb7d99d5f0f9973f38a4b79a81a4d2f6e32` 已快进进入 `int/p2-git-86`；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。有效 RED／GREEN、度量、变异与两侧集成检查成立，见 [merger 记录](deliveries/86-p2-git/89/MERGER.md)。主题 README 与交付任务图已同步；86 只追加 Comments，41／P2 场景及结果未改。票 worktree 已在证据保全且无占用／未提交内容后删除，来源分支保留。
+
+恢复 GitHub 并获同步授权后，为 86／89 创建真实映射，发布实现、证据、限制及本地技术关闭事实；按届时用户接受状态同步，不把本地记录称作已远端关闭。其他子票仍 open，99 仍等待 95、96；无推送、合 main 或远端写入。
