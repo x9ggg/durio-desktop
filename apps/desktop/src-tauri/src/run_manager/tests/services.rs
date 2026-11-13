@@ -340,7 +340,9 @@ impl<'a> Asking<'a> {
 
     pub(super) async fn output(&self, tool: &ToolCallView) -> String {
         let records = self.fx.manager.tool_call_records(&tool.id).unwrap();
-        records.output.expect("the call's output")
+        records
+            .output
+            .unwrap_or_else(|| panic!("the call's output is absent: {tool:?}"))
     }
 
     pub(super) fn start(port: u16) -> ServiceRequest {
