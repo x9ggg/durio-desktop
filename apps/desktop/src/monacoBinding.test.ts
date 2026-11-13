@@ -261,6 +261,10 @@ test('late host write completion after editor unmount releases protection withou
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const pending = Promise.withResolvers<void>();
   const b = await bound(() => pending.promise, { text: '<<<<<<< a\na\n=======\nb\n>>>>>>> b\n' });
+  t.after(() => {
+    pending.resolve();
+    b.unmount();
+  });
   const checking = b.editor.gateEvent({
     kind: 'probe',
     request: { id: 'unmounted-conflict', workspaceId: 'w1', targets: ['/shared/a.ts'] },
