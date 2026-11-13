@@ -6,6 +6,27 @@ use durio_protocol::app::{AttachmentRequest, ContextRole, ContextState, GateChoi
 use super::*;
 use crate::store::Occasion;
 
+#[tokio::test]
+async fn ordinary_runs_send_the_task_scoped_git_convention_to_the_model() {
+    let fx = fx().await;
+    let run = fx.start("SYNTHETIC_GIT_CONVENTION");
+    assert_eq!(fx.finished(&run.id).await.run.status, RunStatus::Completed);
+    let captured = fx.upstream.captured().await;
+    let body: serde_json::Value =
+        serde_json::from_str(captured[0]["body"].as_str().unwrap()).unwrap();
+    let instructions = body["input"]
+        .as_array()
+        .expect("Responses input")
+        .iter()
+        .filter(|item| matches!(item["role"].as_str(), Some("system" | "developer")))
+        .map(serde_json::Value::to_string)
+        .collect::<String>();
+    assert!(
+        instructions.contains("Unless the user explicitly requests it in this Task, do not commit, switch or create branches, rewrite history, or push."),
+        "actual model system instructions must carry the Task-scoped Git convention: {instructions}"
+    );
+}
+
 fn turn(
     fx: &Fx,
     task: Option<&str>,

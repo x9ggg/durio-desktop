@@ -203,7 +203,18 @@ impl Host {
         notify: Box<dyn Fn(UiEvent) + Send + Sync>,
     ) -> Result<Launched, String> {
         crate::diagnostics::maintain_retention(&area);
-        Self::start_in_account(area, launch, supervisor, model, notify, None, &Boot::new()).await
+        let home = area.root().join("synthetic-account-home");
+        std::fs::create_dir_all(&home).map_err(|error| error.to_string())?;
+        Self::start_in_account(
+            area,
+            launch,
+            supervisor,
+            model,
+            notify,
+            Some(home),
+            &Boot::new(),
+        )
+        .await
     }
 
     #[cfg(test)]

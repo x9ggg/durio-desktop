@@ -88,7 +88,8 @@ const SYSTEM_PROMPT =
   'server that keeps running in the background until the run ends. Everything can only reach the ' +
   'workspace and the registered toolchain; a file tool given a path outside the workspace asks the user first, ' +
   'and a command that needs another path must list it in `access` and say why in `purpose`. The user decides; ' +
-  'if access is refused the tool fails with the reason. Answer in plain text when no tool is needed.';
+  'if access is refused the tool fails with the reason. Answer in plain text when no tool is needed. ' +
+  'Unless the user explicitly requests it in this Task, do not commit, switch or create branches, rewrite history, or push.';
 
 /** 命令声明的资源与用途；没有声明时为空。 */
 export type Declared = { access: RequestedAccess[]; purpose: string };
