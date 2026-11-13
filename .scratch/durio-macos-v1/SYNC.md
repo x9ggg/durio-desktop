@@ -1146,3 +1146,9 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 89 来源 `ticket/89-editor-conflict-blocks`／`ff0a5bb7d99d5f0f9973f38a4b79a81a4d2f6e32` 已快进进入 `int/p2-git-86`；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。有效 RED／GREEN、度量、变异与两侧集成检查成立，见 [merger 记录](deliveries/86-p2-git/89/MERGER.md)。主题 README 与交付任务图已同步；86 只追加 Comments，41／P2 场景及结果未改。票 worktree 已在证据保全且无占用／未提交内容后删除，来源分支保留。
 
 恢复 GitHub 并获同步授权后，为 86／89 创建真实映射，发布实现、证据、限制及本地技术关闭事实；按届时用户接受状态同步，不把本地记录称作已远端关闭。其他子票仍 open，99 仍等待 95、96；无推送、合 main 或远端写入。
+
+## 票 87 第二次本地集成与技术关闭（2026-11-14）
+
+87 来源 `ticket/87-git-environment-and-agent-convention`／`7e022bd321f8e954dfc07f979693bd3e0281378f` 已快进进入 `int/p2-git-86`；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。三组有效 RED、产品度量与变异、逐项自动验收及并入后稳定 GREEN 36/36 成立；完整 hook 复用输入一致的 PASS，外层 SOURCE_CHANGED 保留。历史单次缺输出失败仍未定因，不声称修复；见 [merger 记录](deliveries/86-p2-git/87/MERGER.md)。来源 worktree 已在原件保全、干净且无占用后正常回收，分支保留。
+
+README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的完整面板失败语义仍待 96。96 的前置 87 已满足但仍等待 93；其余依赖不变。父票 86 只追加 Comments 并保持 open，41 与 P2 场景及结果未改。恢复 GitHub 并获同步授权后创建真实映射，发布实现、失败原件、限制和本地技术关闭事实，按届时用户接受状态处理远端关闭并回读；当前未推送、未合 main、未写 GitHub。

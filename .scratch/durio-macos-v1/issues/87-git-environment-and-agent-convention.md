@@ -3,14 +3,15 @@
 ID: 87
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: implement_87_a2
+State: closed
+Resolution: completed（技术关闭，待用户接受）
+Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地实现与第二次诊断补充已提交；历史集成失败未定因，待 merger／最终评审核对后处理技术关闭，远端恢复后创建真实映射）
+Sync: pending（已本地集成并技术关闭，待用户接受；历史单次失败未定因保留，远端恢复并获授权后创建真实映射）
 Updated: 2026-11-14
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
@@ -42,6 +43,12 @@ Updated: 2026-11-14
 - 2026-11-14 第二次尝试：原完整集成检查的缺输出失败仍未定因；诊断增强后完整宿主和有界 25 轮 services／jobs 并发组均未复现，仅提交不放宽断言的 ToolCall 状态诊断。最新提交 hook 完整 `pnpm check` PASS，原始失败保留；[本轮证据、工具限制与记录器分类说明](../deliveries/86-p2-git/87/ATTEMPT-2.md)。不声称根因已修复，State 保持 open，交 merger／最终评审核对。
 
 ## Delivery record
+
+- 2026-11-14 第二次集成：来源完整 HEAD `7e022bd321f8e954dfc07f979693bd3e0281378f` 已正常快进至 `int/p2-git-86`，tree `88c891803b986e967e935a350147b7e2a0689137`。来源已经含最新 INT；复用其输入一致的完整 hook，并入后稳定 GREEN **36/36**，211 项输入前后相同。按本轮明确关票条件设置技术关闭，待用户接受；[merger 记录与原件](../deliveries/86-p2-git/87/MERGER.md)。
+- 场景 15 自动通过；场景 6 只具备生成身份／缺项如实保留的环境前提，面板提交失败／输出／index／操作记录仍由 96 验证。父票 86 保持 open，未改 41 或 P2 场景及结果。
+- **历史完整检查的单次缺输出失败仍未定因，不声称已修复。** 第二次诊断不放宽断言，最新完整 hook 与本轮受影响检查通过；最终 Standards／Spec 评审仍须回看此限制。原失败、无效 RED、SOURCE_CHANGED 及 mutator 跳过测试路径的原始记录全部保留。
+
+以下为实现者两次交回时的记录；其中等待 merger 的状态已由上述第二次集成记录更新。
 
 - 第二次诊断提交：`a1f22f1856626d5c86436396ede982218e5c4ffe`；完整检查 Rust 1137/0/26、desktop 442、gateway 48、fixtures 145；[第二次尝试与未定因限制](../deliveries/86-p2-git/87/ATTEMPT-2.md)。本轮没有产品行为变化，原 RED／Git GREEN／产品度量按说明复用。
 - 分支：`ticket/87-git-environment-and-agent-convention`；产品提交：`33a327e0c7e81867dbb5650167547dafcec47546`。

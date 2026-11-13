@@ -1,5 +1,7 @@
 # 87：边界内 Git 环境与 Agent Git 约定
 
+2026-11-14 当前状态：已并入 `int/p2-git-86` 并本地技术关闭（待用户接受），稳定集成 GREEN 36/36；[集成、限制与回收](MERGER.md)。以下保留两次实现交回时的历史记录；历史单次失败未定因的限制持续有效。
+
 2026-11-14 第二次尝试追加：诊断提交 `a1f22f1856626d5c86436396ede982218e5c4ffe` 只增强测试夹具的缺输出报错；最新提交 hook 的完整 `pnpm check` PASS。历史集成失败仍未定因，保持 open；[第二次尝试、原始记录与适用性](ATTEMPT-2.md)说明有界复现、度量、外层记录器因提交改变 HEAD 而标 `SOURCE_CHANGED` 的区别。下文保留第一轮交付事实。
 
 实施分支：`ticket/87-git-environment-and-agent-convention`。起点 `101da0f85`（包含指定 `02d829fcc949dd50e8da2da94be84eb95ce50741`）；产品提交 `33a327e0c7e81867dbb5650167547dafcec47546`，产品提交 tree `b01fcf01c219ef550299f01f4482a4095e8fad2d`。实现与本票自动验收已完成，交回 merger；此记录不代表已经集成或技术关闭。

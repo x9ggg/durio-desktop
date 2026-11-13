@@ -28,3 +28,21 @@
 
 - 87 完整交回 HEAD cadd457bb3988eea386f7be57d691ba9fd1432ae（产品33a327e0c7e81867dbb5650167547dafcec47546）；主线程核对 README：RED prompt/environment/unreadable、GREEN mutation-baseline8/8、23变更函数CRAP最高9.19、dryer、工具1K/2等价S及11行为compare均K、逐项验收齐全。为保证集成单写，待 merge_89 结束后派fresh merger87。
 - merge_89 已回读961原始文件/79receipt哈希、85输入字节，确认89交付证据适用；正在集成前后聚焦检查。
+
+- merge_89 交回 INT=90fbb6129dcb0e6dd96b30e56ac45a15429e85db，tree=6f0f46f867fef86f123560ddccd0becc62601a9f，89 closed/completed（技术关闭待用户接受）。主线程实读State/Resolution及干净状态。两侧GREEN30/30，正常回收89 worktree且分支保留，6 ignored原件保全；可用空间增加4,838,981,632字节。没有应急磁盘清理。
+- 派 fresh merge_87，以INT90fbb6129同步/集成87，持续单写；88仍为实现者。当前关闭1/14，下游仍依赖88。
+
+- 88 报告24宿主/监听GREEN、13视图GREEN，linked/commonDir/初始化重绑与损坏降级已验证；补未初始化submodule标记和最终度量中。无receipt的变异标签明确剔除，重跑实体化overlay入口。
+- merge_87 证据审计通过（219文件、25receipt、208基线输入、3组RED、11行为K/工具1K2等价S），将INT无冲突合进87后为2d5bbe817bebdf98020ebd767ce2d59c98c6d520，正在组合完整检查。
+
+- merge_87 组合完整check失败：run_manager::tests::jobs::revoking_the_approval_of_a_keep_retry_collects_its_job 在tests/services.rs:343缺the call's output。来源HEAD2d5bbe817；原始 /Users/nineofour/Durio-artifacts/p2-git-86/87/merger-20261114/ticket-full；INT保持90fbb6129，87不关闭。要求一次聚焦复现/归因，单次重试PASS不等于根因解决；需改代码/测试时fresh实现者接手，merger不跨角色实现。
+
+- merge_87 未集成而结束：来源2d5bbe817干净，完整check1次失败，同输入聚焦10/10通过但未归因；Asking::output二次panic可能掩盖NotStarted状态。交接 /Users/nineofour/Durio-artifacts/p2-git-86/87/merger-20261114/MERGER-BLOCKED.md。17份遗漏profraw保全；未删除来源树、未关票。
+- 派 fresh implement_87_a2（第2位实现者）接管同一87票树，在现有同步INT候选上诊断/修复/重验。INT仍90fbb6129，88继续，无搁置决定。
+
+- 87 attempt2：诊断版完整宿主1005/0/22、并发组23轮27/27仍未复现。协调裁定：结束既定25轮，不无限扩大重复；最多2次原完整命令诊断，首次PASS且无新事实即停，可复用必要commit hook。仅提交有独立价值、不削弱断言的诊断修正；原失败未定因如实作为限制交最终review，不凭猜测改产品或声称已修复。此裁定不更改关票/验收/最终check门槛。
+
+- 88 功能切片完成：27宿主/真实监听GREEN、13前端GREEN、31TS变异有效K；CRAP约8、dryer无>=0.8。剩余约46Rust变异及完整check；无真实阻塞。
+- 87 attempt2诊断提交a1f22f185的完整hook PASS：Rust1137/0/26，desktop442/gateway48/scripts145；365输入前后哈希同，外层commit receipt SOURCE_CHANGED只因HEAD改变，另存审计说明、不改原件、不重复全量。原历史失败仍未定因，等待正式交回后fresh merger复核明确关票条件。
+
+- 87 attempt2最终交回7e022bd321f8e954dfc07f979693bd3e0281378f，诊断提交a1f22f1856626d5c86436396ede982218e5c4ffe；读取ATTEMPT-2.md确认无产品/断言放宽、25轮结束、最新完整hook PASS、CRAP1、mutator实际跳过tests如实披露。163份新原件保全。派fresh merge_87_retry，按明确关票条件复核历史限制后集成，不凭无根因猜测改产品。

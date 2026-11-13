@@ -34,3 +34,10 @@
 - `cargo fmt --all --check`、`git diff --check` 通过；只暂存诊断修正，经 heavy.sh 提交并由现有 hook 运行完整 pnpm check。
 - 诊断提交 `a1f22f1856626d5c86436396ede982218e5c4ffe` 完成。hook 完整 `pnpm check` PASS：Rust 1137/0/26，desktop 442、gateway 48、fixtures 145。外层 receipt 保留 SOURCE_CHANGED：仅因 git commit 改变 HEAD，365 项输入前后 hash 全相同；独立 `commit-check-audit.json` 保存这一核对，没有修改原 receipt 或重跑已通过的完整检查。
 - `evidence-applicability.json` 对照第一轮 208 项输入，只有诊断文件不同；原 Git 产品实现及其 RED／GREEN／度量／变异按原范围复用。更新本票及交付，明确原集成失败未定因与 mutator 跳过测试路径；保持 open，不更新共享 README／SYNC 或其他票，由 merger 继续。
+
+## 第二次 merger（2026-11-14）
+
+- 审计两轮219＋163原件、66receipt、有效RED/GREEN/度量/变异及最新完整hook输入适用性；保留历史单次失败未定因与工具跳过限制。
+- 来源已含INT，正常no-op同步后快进INT到7e022bd32；heavy锁内独立构建后稳定GREEN36/36，211输入前后相同，没有新增产品修改。
+- 27份当前ignored原件均有持久同字节副本；来源干净且lsof无占用后正常回收，分支保留，空间增加7,612,583,936 bytes（受并发活动影响）。
+- 满足明确关票条件后技术关闭待用户接受，更新共享状态与86 Comments；41/p2.md未改。详情及原始行动日志见MERGER.md与merger-retry-20261114/ACTIONS.md。

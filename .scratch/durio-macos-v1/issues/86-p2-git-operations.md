@@ -297,3 +297,5 @@ Agent 按固定约定行事：没有用户的明确要求，不提交、不切�
 - 2026-11-14：按本轮用户授权初始化 `int/p2-git-86`（起点 `02d829fcc949dd50e8da2da94be84eb95ce50741`）；[交付入口与任务图](../deliveries/86-p2-git/README.md)、[执行授权](../deliveries/86-p2-git/SESSION.md)、[行动日志](../deliveries/86-p2-git/ACTIONS.md)已保存。父票保持 open，87–100 尚未实现；本条仅为 Comments 追加，不改规格正文或验收结论，GitHub 尚未同步。
 
 - 2026-11-14：票 89 已本地快进集成至 `ff0a5bb7d99d5f0f9973f38a4b79a81a4d2f6e32`，两侧稳定 HEAD 下受影响 GREEN 各 30/30；有效 RED、CRAP／dryer、56 KILLED／2 等价存活及原始证据完整性均成立，89 技术关闭（待用户接受）。场景 11 只通过块级动作切片，99 仍等待 95、96，父票保持 open；[merger 证据与正常回收](../deliveries/86-p2-git/89/MERGER.md)。本条仅追加 Comments，未改规格正文或 P2 结果。
+
+- 2026-11-14：票 87 第二次交付已正常快进至 `7e022bd321f8e954dfc07f979693bd3e0281378f`，并入后稳定 GREEN 36/36；有效 RED、逐项自动验收、CRAP／dryer／变异与原件完整性成立，技术关闭（待用户接受）。场景 15 自动通过，场景 6 的完整面板失败语义仍待 96。历史单次缺输出失败仍未定因，诊断修正未放宽断言，不声称已修复；最终双轴评审须回看。父票保持 open；[merger 证据与正常回收](../deliveries/86-p2-git/87/MERGER.md)。本条仅追加 Comments，未改规格正文或 P2 结果。
