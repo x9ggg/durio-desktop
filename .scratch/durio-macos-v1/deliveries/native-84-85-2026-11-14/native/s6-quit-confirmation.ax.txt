@@ -1,0 +1,22 @@
+Window: "durio", App: durio.
+0 standard window durio, Secondary Actions: Raise
+	1 scroll area
+		2 HTML content Description: durio, URL: tauri://localhost
+			3 container 退出 durio
+				4 heading 退出 durio, Value: 2
+					5 text 退出 durio
+				6 text 确认退出后会停止各 Workspace 的 Run、终端和 Background Job。请逐项处理未保存的内容。
+				7 button 取消
+				8 button 确认退出并停止活动
+		9 scroll bar (settable, float) 0.3359113
+	10 text durio
+	11 menu button Window sharing
+12 menu bar
+	13 durio
+	14 File
+	15 Edit
+	16 View
+	17 Window
+	18 Help
+
+The focused UI element is 7 button 取消

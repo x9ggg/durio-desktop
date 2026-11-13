@@ -1,0 +1,86 @@
+[
+  {
+    "source": "shots/s1-continuing.jpg",
+    "sourceSha256": "b84381d96a99614d2cb7e2ba9b584a910b6e984b2dab14e36ba8fba86a071d73",
+    "crop": "shots/s1-continuing-composer.png",
+    "boxPixelsXYWH": [
+      410,
+      450,
+      1380,
+      215
+    ],
+    "cropSha256": "dc62daf7f23117c3df38f16d16478f665074e9beffea259d26b3a54da30ccdfa",
+    "argv": [
+      "sips",
+      "-s",
+      "format",
+      "png",
+      "--cropToHeightWidth",
+      "215",
+      "1380",
+      "--cropOffset",
+      "450",
+      "410",
+      ".scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s1-continuing.jpg",
+      "--out",
+      ".scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s1-continuing-composer.png"
+    ],
+    "output": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s1-continuing.jpg\n  /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s1-continuing-composer.png\n"
+  },
+  {
+    "source": "shots/s2-new-task.jpg",
+    "sourceSha256": "1bef4644a84e483bd5abedd1a7a38ab914a1f215fed3923796dd9d4394da920e",
+    "crop": "shots/s2-new-task-composer.png",
+    "boxPixelsXYWH": [
+      410,
+      450,
+      1380,
+      175
+    ],
+    "cropSha256": "0d04bb632edb961380af5fdfc2eea42f5239dd70f45f006be47995d23b7fa4f2",
+    "argv": [
+      "sips",
+      "-s",
+      "format",
+      "png",
+      "--cropToHeightWidth",
+      "175",
+      "1380",
+      "--cropOffset",
+      "450",
+      "410",
+      ".scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s2-new-task.jpg",
+      "--out",
+      ".scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s2-new-task-composer.png"
+    ],
+    "output": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s2-new-task.jpg\n  /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s2-new-task-composer.png\n"
+  },
+  {
+    "source": "shots/s5-workspace-returned.jpg",
+    "sourceSha256": "0bb5ff8c1913cfde32d00ec0607dae04c1c09a0cb16bfa9db17401e2fdbb8e38",
+    "crop": "shots/s5-workspace-returned-composer.png",
+    "boxPixelsXYWH": [
+      410,
+      520,
+      1380,
+      215
+    ],
+    "cropSha256": "0726483efd3d821129de2f275125b37e411a6dc1505174f23e0e494d1da268d5",
+    "argv": [
+      "sips",
+      "-s",
+      "format",
+      "png",
+      "--cropToHeightWidth",
+      "215",
+      "1380",
+      "--cropOffset",
+      "520",
+      "410",
+      ".scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s5-workspace-returned.jpg",
+      "--out",
+      ".scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s5-workspace-returned-composer.png"
+    ],
+    "output": "/Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s5-workspace-returned.jpg\n  /Users/nineofour/Durio-desktop/.scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/shots/s5-workspace-returned-composer.png\n"
+  }
+]

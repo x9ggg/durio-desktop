@@ -1,0 +1,43 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    ".scratch/checks/review-card-layout-harness/layout.test.mjs"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "apps/desktop/vite.config.ts",
+    ".scratch/checks/review-card-layout-harness"
+  ],
+  "expectedTests": [
+    "config.txt status text is at most two lines in the real card width",
+    "hello.txt status text is at most two lines in the real card width",
+    "mixed.txt status text is at most two lines in the real card width",
+    "gone.txt status text is at most two lines in the real card width",
+    "ok.txt status text is at most two lines in the real card width",
+    "the two-label superseded status keeps a phrase-wide column, not one character per line",
+    "every file card stays within seven text lines of height",
+    "the longest batch header status wraps as a phrase column of at most three lines",
+    "the three file actions stay together on one line at the card right edge",
+    "at 560px no file status breaks into a column",
+    "at 560px the batch header status keeps a phrase column",
+    "at 560px every action button label stays on one line",
+    "at 460px no file status breaks into a column",
+    "at 460px the batch header status keeps a phrase column",
+    "at 460px every action button label stays on one line",
+    "at 400px no file status breaks into a column",
+    "at 400px the batch header status keeps a phrase column",
+    "at 400px every action button label stays on one line",
+    "at 460px the renamed card label stays inside the card without horizontal scroll",
+    "at 400px the renamed card label stays inside the card without horizontal scroll",
+    "at 460px every version fact keeps the byte count and \u5b57\u8282 on one line",
+    "at 400px every version fact keeps the byte count and \u5b57\u8282 on one line",
+    "at 460px a long unbroken fact value wraps inside its card",
+    "at 400px a long unbroken fact value wraps inside its card"
+  ],
+  "timeoutMs": 300000,
+  "environment": "macOS arm64; current 84+85 working tree; Playwright WebKit 2359, external playwright-core cache; existing ReviewPanel fixture unchanged; widths 1100/560/460/400"
+}

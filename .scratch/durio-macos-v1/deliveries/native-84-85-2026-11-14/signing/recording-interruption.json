@@ -1,0 +1,8 @@
+{
+  "error": "FileExistsError: record.json already exists",
+  "location": "sign-and-record.py record(label=\"record\") tried to exclusively create the same record.json already written by record.py",
+  "signingExitCode": 0,
+  "recordJsonAlreadyWritten": true,
+  "recordedDeepStrictExit": 0,
+  "recovery": "rename wrapper receipt to record-command.json; resume only remaining DR, manifest and READY recording with --finish-recording; no re-signing"
+}

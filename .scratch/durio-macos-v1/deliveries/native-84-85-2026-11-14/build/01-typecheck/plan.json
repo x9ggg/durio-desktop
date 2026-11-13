@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/source/apps/desktop/sidecars/node/bin/node",
+    "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/source/node_modules/typescript/bin/tsc",
+    "-p",
+    "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/source/apps/desktop"
+  ],
+  "cwd": "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/source",
+  "envKeys": [
+    "CARGO_BUILD_JOBS",
+    "CARGO_INCREMENTAL",
+    "CARGO_NET_OFFLINE",
+    "CARGO_TARGET_DIR",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "TMPDIR",
+    "USER"
+  ],
+  "startedAt": 1794598581383274000
+}

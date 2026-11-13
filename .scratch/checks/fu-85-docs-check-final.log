@@ -1,0 +1,2 @@
+$ node scripts/agent-checks/documents.mjs
+{"status":"PASS","checked":[".scratch/durio-macos-v1/README.md",".scratch/durio-macos-v1/SYNC.md",".scratch/durio-macos-v1/issues/84-relay-reason-by-stage-review-followups.md",".scratch/durio-macos-v1/issues/85-composer-narrow-buttons.md"],"failed":[],"excluded":[".scratch/durio-macos-v1/deliveries/84-85-acceptance-2026-11-14/README.md"]}

@@ -171,3 +171,7 @@ fresh merger 把来源分支 `codex/p1-review-fix-b55db383` 的 `724385469999bb5
 - 瘦身：独立裸克隆按对象 ID 去掉 9 个 >50 MB 对象；847→847 提交，434 个 SHA 改变，产品树逐提交相同。[记录](history-slim-20261110/README.md)
 - main：`e7c47be5` 快进到 `f118f47c`（主 checkout 的未跟踪目录全部为被忽略的构建产物，零冲突）。`codex/p1-remaining` 仍为 `bee5d1d6`，未移动。之后新工作从 main 开分支。
 - 未推送、未写 GitHub；`gh` 令牌仍无效。
+
+## 2026-11-14：84／85 集中验收接受并本地关闭
+
+用户明确接受 #84／#85 集中验收，授权关闭两票并本地提交实现与证据，暂不推送。两票现为 `closed／completed`，P1 跟进 77–85 全部本地关闭；候选 `7eae4d735` 加 #85 补丁及签名 A `5dc67827…0542a` 的 [原生证据](../native-84-85-2026-11-14/README.md) 已归档。当前分支 `codex/84-relay-reason-by-stage`，不合 main、不写 GitHub；后续 P2 的票 41 仍待用户显式启动。前面的未完成队列均为历史记录，以当前 README 与逐票元数据为准。

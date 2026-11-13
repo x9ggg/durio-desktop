@@ -1,0 +1,20 @@
+{
+  "app": "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/signed/a/durio.app",
+  "cdhash": "5dc67827fde5759064901d19ce05a4d10840542a",
+  "identifier": "app.durio.desktop.dev",
+  "team": "4WSZ5T33CY",
+  "authority": [
+    "Apple Development: tzp960806@outlook.com (5KXW2QU399)",
+    "Apple Worldwide Developer Relations Certification Authority",
+    "Apple Root CA"
+  ],
+  "bundleManifestSha256": "f7e67710bdac8e0a5422c8357e28c6bfe79c8c133a22ad1d76276ce2eba101ac",
+  "files": 205,
+  "sourceBindingSha256": "11bb1d010637c5b898d75252d0fb62c3071d72bad9d456c52f1312651c817a2f",
+  "unsignedBindingSha256": "54dce2db9932dd22e92ea847589092dcb49c23be9bee0b0c4fe2d5f4e3bc5318",
+  "recordSha256": "f9f696bf1431c27c7191368a04652897ee718ef23425570d453d0e80e14e6e8c",
+  "deepStrictExit": 0,
+  "priorDesignatedRequirementMatches": true,
+  "launched": false,
+  "signedAt": 1794598780043164000
+}

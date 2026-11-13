@@ -1,0 +1,22 @@
+## codex/84-relay-reason-by-stage
+ M .scratch/durio-macos-v1/README.md
+ M .scratch/durio-macos-v1/SYNC.md
+ M .scratch/durio-macos-v1/issues/84-relay-reason-by-stage-review-followups.md
+ M .scratch/durio-macos-v1/issues/85-composer-narrow-buttons.md
+ M apps/desktop/src/RunsPanel.tsx
+?? .scratch/checks/fu-85-composer-green/
+?? .scratch/checks/fu-85-composer-harness/
+?? .scratch/checks/fu-85-composer-red-2/
+?? .scratch/checks/fu-85-composer-red/
+?? .scratch/checks/fu-85-desktop-build.log
+?? .scratch/checks/fu-85-docs-check-final.log
+?? .scratch/checks/fu-85-docs-check.log
+?? .scratch/checks/fu-85-plans/
+?? .scratch/checks/fu-85-pnpm-check.log
+?? .scratch/checks/fu-85-render-green/
+?? .scratch/checks/fu-85-render-red-2/
+?? .scratch/checks/fu-85-render-red/
+?? .scratch/checks/fu-85-review-green/
+?? .scratch/checks/fu-85-review-render/
+?? .scratch/durio-macos-v1/deliveries/84-85-acceptance-2026-11-14/
+?? .scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/

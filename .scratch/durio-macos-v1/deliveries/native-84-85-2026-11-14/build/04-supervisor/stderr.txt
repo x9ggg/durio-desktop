@@ -1,0 +1,35 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling syn v3.0.9
+   Compiling serde_core v1.0.229
+   Compiling core-foundation-sys v0.8.7
+   Compiling thiserror v2.0.21
+   Compiling zmij v1.0.23
+   Compiling thiserror-impl v2.0.21
+   Compiling errno v0.3.14
+   Compiling syn v2.0.119
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling termcolor v1.4.1
+   Compiling signal-hook-registry v1.4.8
+   Compiling ts-rs-macros v12.0.1
+   Compiling tokio-macros v2.7.2
+   Compiling serde_derive v1.0.229
+   Compiling security-framework-sys v2.17.0
+   Compiling core-foundation v0.10.1
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.4
+   Compiling pin-project-lite v0.2.17
+   Compiling memchr v2.8.3
+   Compiling bytes v1.12.1
+   Compiling itoa v1.0.18
+   Compiling bitflags v2.13.2
+   Compiling security-framework v3.7.0
+   Compiling tokio v1.54.1
+   Compiling ts-rs v12.0.1
+   Compiling durio-protocol v0.1.0 (/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/source/crates/protocol)
+   Compiling durio-platform v0.1.0 (/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/source/crates/platform)
+   Compiling durio-supervisor v0.1.0 (/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/source/crates/supervisor)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 19.62s

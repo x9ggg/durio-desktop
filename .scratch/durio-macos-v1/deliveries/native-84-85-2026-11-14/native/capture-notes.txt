@@ -1,0 +1,1 @@
+Screenshots from cua_repl are JPEG bytes, preserved as .jpg. Initial s0 bytes were momentarily saved with .png suffix before magic-byte inspection; renamed to .jpg without modifying bytes. PNG crops are presentation-only sips outputs with source hash and rectangle. Initial crop attempt via Python PIL failed with ModuleNotFoundError and produced no crop; sips was used instead.

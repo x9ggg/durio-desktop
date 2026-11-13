@@ -1,0 +1,39 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+RunsPanel                      RunsPanel                              3   N/A       N/A
+ApprovalActions                RunsPanel                              2   N/A       N/A
+ApprovalCard                   RunsPanel                              2   N/A       N/A
+AttemptCard                    RunsPanel                              2   N/A       N/A
+Composer                       RunsPanel                              2   N/A       N/A
+ErrorLine                      RunsPanel                              2   N/A       N/A
+IsolationLine                  RunsPanel                              2   N/A       N/A
+PathList                       RunsPanel                              2   N/A       N/A
+PauseState                     RunsPanel                              2   N/A       N/A
+RebuildNote                    RunsPanel                              2   N/A       N/A
+RecordsView                    RunsPanel                              2   N/A       N/A
+RulesList                      RunsPanel                              2   N/A       N/A
+RunTrace                       RunsPanel                              2   N/A       N/A
+SaveAsRule                     RunsPanel                              2   N/A       N/A
+SendGate                       RunsPanel                              2   N/A       N/A
+StopButton                     RunsPanel                              2   N/A       N/A
+ToolRecordsView                RunsPanel                              2   N/A       N/A
+readDetail                     RunsPanel                              2   N/A       N/A
+readRules                      RunsPanel                              2   N/A       N/A
+submitRun                      RunsPanel                              2   N/A       N/A
+ChangeBatchCard                RunsPanel                              1   N/A       N/A
+ContextRowView                 RunsPanel                              1   N/A       N/A
+Facts                          RunsPanel                              1   N/A       N/A
+NextTurnLine                   RunsPanel                              1   N/A       N/A
+RunControls                    RunsPanel                              1   N/A       N/A
+RunRow                         RunsPanel                              1   N/A       N/A
+ToolCallCard                   RunsPanel                              1   N/A       N/A
+TraceDetail                    RunsPanel                              1   N/A       N/A
+TurnContextCard                RunsPanel                              1   N/A       N/A
+sendAnswer                     RunsPanel                              1   N/A       N/A
+sendControl                    RunsPanel                              1   N/A       N/A
+useHostRuns                    RunsPanel                              1   N/A       N/A
+usePriceBook                   RunsPanel                              1   N/A       N/A

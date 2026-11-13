@@ -1,0 +1,53 @@
+TAP version 13
+# {"400":{"fresh":{"width":294,"height":32,"scroll":0,"pageScroll":0,"descriptionLines":2,"buttons":[{"label":"新任务","lines":1,"width":53.765625,"height":26,"left":130.796875,"top":3,"disabled":true},{"label":"加入编辑器选区","lines":1,"width":101.4375,"height":26,"left":192.5625,"top":3,"disabled":false}]},"continuing":{"width":294,"height":224,"scroll":0,"pageScroll":0,"descriptionLines":14,"buttons":[{"label":"新任务","lines":1,"width":53.765625,"height":26,"left":130.796875,"top":99,"disabled":false},{"label":"加入编辑器选区","lines":1,"width":101.4375,"height":26,"left":192.5625,"top":99,"disabled":false}]},"reset":{"width":294,"height":32,"scroll":0,"pageScroll":0,"descriptionLines":2,"buttons":[{"label":"新任务","lines":1,"width":53.765625,"height":26,"left":130.796875,"top":3,"disabled":true},{"label":"加入编辑器选区","lines":1,"width":101.4375,"height":26,"left":192.5625,"top":3,"disabled":false}]}},"460":{"fresh":{"width":354,"height":32,"scroll":0,"pageScroll":0,"descriptionLines":2,"buttons":[{"label":"新任务","lines":1,"width":53.765625,"height":26,"left":190.796875,"top":3,"disabled":true},{"label":"加入编辑器选区","lines":1,"width":101.4375,"height":26,"left":252.5625,"top":3,"disabled":false}]},"continuing":{"width":354,"height":144,"scroll":0,"pageScroll":0,"descriptionLines":9,"buttons":[{"label":"新任务","lines":1,"width":53.765625,"height":26,"left":190.796875,"top":59,"disabled":false},{"label":"加入编辑器选区","lines":1,"width":101.4375,"height":26,"left":252.5625,"top":59,"disabled":false}]},"reset":{"width":354,"height":32,"scroll":0,"pageScroll":0,"descriptionLines":2,"buttons":[{"label":"新任务","lines":1,"width":53.765625,"height":26,"left":190.796875,"top":3,"disabled":true},{"label":"加入编辑器选区","lines":1,"width":101.4375,"height":26,"left":252.5625,"top":3,"disabled":false}]}},"1100":{"fresh":{"width":662,"height":26,"scroll":0,"pageScroll":0,"descriptionLines":1,"buttons":[{"label":"新任务","lines":1,"width":53.765625,"height":26,"left":224.203125,"top":0,"disabled":true},{"label":"加入编辑器选区","lines":1,"width":101.4375,"height":26,"left":285.96875,"top":0,"disabled":false}]},"continuing":{"width":662,"height":64,"scroll":0,"pageScroll":0,"descriptionLines":4,"buttons":[{"label":"新任务","lines":1,"width":53.765625,"height":26,"left":498.796875,"top":19,"disabled":false},{"label":"加入编辑器选区","lines":1,"width":101.4375,"height":26,"left":560.5625,"top":19,"disabled":false}]},"reset":{"width":662,"height":26,"scroll":0,"pageScroll":0,"descriptionLines":1,"buttons":[{"label":"新任务","lines":1,"width":53.765625,"height":26,"left":224.203125,"top":0,"disabled":true},{"label":"加入编辑器选区","lines":1,"width":101.4375,"height":26,"left":285.96875,"top":0,"disabled":false}]}}}
+# Subtest: at 1100px continuing task buttons stay single-line without overflowing their row
+ok 1 - at 1100px continuing task buttons stay single-line without overflowing their row
+  ---
+  duration_ms: 2217.8955
+  type: 'test'
+  ...
+# Subtest: at 1100px new task buttons stay single-line and reset restores the initial layout
+ok 2 - at 1100px new task buttons stay single-line and reset restores the initial layout
+  ---
+  duration_ms: 0.574333
+  type: 'test'
+  ...
+# Subtest: at 460px continuing task buttons stay single-line without overflowing their row
+ok 3 - at 460px continuing task buttons stay single-line without overflowing their row
+  ---
+  duration_ms: 0.076958
+  type: 'test'
+  ...
+# Subtest: at 460px new task buttons stay single-line and reset restores the initial layout
+ok 4 - at 460px new task buttons stay single-line and reset restores the initial layout
+  ---
+  duration_ms: 0.117708
+  type: 'test'
+  ...
+# Subtest: at 400px continuing task buttons stay single-line without overflowing their row
+ok 5 - at 400px continuing task buttons stay single-line without overflowing their row
+  ---
+  duration_ms: 0.060708
+  type: 'test'
+  ...
+# Subtest: at 400px new task buttons stay single-line and reset restores the initial layout
+ok 6 - at 400px new task buttons stay single-line and reset restores the initial layout
+  ---
+  duration_ms: 0.070375
+  type: 'test'
+  ...
+# Subtest: an accepted task remains visible and is sent again before the run list refreshes
+ok 7 - an accepted task remains visible and is sent again before the run list refreshes
+  ---
+  duration_ms: 193.786084
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2561.976625

@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-13T19:39:57.007589+00:00",
+  "app": "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/signed/a/durio.app",
+  "verify": {
+    "exit": 0,
+    "stdout": "",
+    "stderr": "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/signed/a/durio.app: valid on disk\n/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/signed/a/durio.app: satisfies its Designated Requirement\n"
+  },
+  "identity": {
+    "exit": 0,
+    "stdout": "",
+    "stderr": "Executable=/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/signed/a/durio.app/Contents/MacOS/durio-desktop\nIdentifier=app.durio.desktop.dev\nFormat=app bundle with Mach-O thin (arm64)\nCodeDirectory v=20400 size=154361 flags=0x0(none) hashes=4813+7 location=embedded\nVersionPlatform=1\nVersionMin=1769472\nVersionSDK=1769984\nHash type=sha256 size=32\nCandidateCDHash sha256=5dc67827fde5759064901d19ce05a4d10840542a\nCandidateCDHashFull sha256=5dc67827fde5759064901d19ce05a4d10840542ad4acf8a19dd61ab055072d7f\nHash choices=sha256\nCMSDigest=5dc67827fde5759064901d19ce05a4d10840542ad4acf8a19dd61ab055072d7f\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=38273024\nExecutable Segment flags=0x1\nPage size=16384\nCDHash=5dc67827fde5759064901d19ce05a4d10840542a\nSignature size=4788\nAuthority=Apple Development: tzp960806@outlook.com (5KXW2QU399)\nAuthority=Apple Worldwide Developer Relations Certification Authority\nAuthority=Apple Root CA\nSigned Time=Nov 14, 2026 at 03:39:05\nInfo.plist entries=20\nTeamIdentifier=4WSZ5T33CY\nSealed Resources version=2 rules=13 files=203\nInternal requirements count=1 size=196\nTotal signatures=1\nChosen signature=1\n"
+  }
+}

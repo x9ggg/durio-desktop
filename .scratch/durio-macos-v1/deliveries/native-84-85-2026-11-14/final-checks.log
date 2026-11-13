@@ -1,0 +1,14 @@
+$ pnpm docs:check .scratch/durio-macos-v1/README.md .scratch/durio-macos-v1/SYNC.md .scratch/durio-macos-v1/issues/84-relay-reason-by-stage-review-followups.md .scratch/durio-macos-v1/issues/85-composer-narrow-buttons.md
+{"status":"PASS","checked":[".scratch/durio-macos-v1/README.md",".scratch/durio-macos-v1/SYNC.md",".scratch/durio-macos-v1/issues/84-relay-reason-by-stage-review-followups.md",".scratch/durio-macos-v1/issues/85-composer-narrow-buttons.md"],"failed":[],"excluded":[]}
+$ node scripts/agent-checks/documents.mjs .scratch/durio-macos-v1/README.md .scratch/durio-macos-v1/SYNC.md .scratch/durio-macos-v1/issues/84-relay-reason-by-stage-review-followups.md .scratch/durio-macos-v1/issues/85-composer-narrow-buttons.md
+
+exit=0
+$ pnpm exec prettier --ignore-path /dev/null --check .scratch/durio-macos-v1/deliveries/84-85-acceptance-2026-11-14/README.md .scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/README.md .scratch/durio-macos-v1/deliveries/native-84-85-2026-11-14/native/README.md
+Checking formatting...
+All matched files use Prettier code style!
+
+exit=0
+$ git diff --check
+
+exit=0
+{"relativeLinksChecked": 89, "missingLinks": []}

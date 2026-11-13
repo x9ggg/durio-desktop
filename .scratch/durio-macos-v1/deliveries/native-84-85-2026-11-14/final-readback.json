@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-11-13T19:42:48.938593+00:00",
+  "head": "7eae4d735e27b43ec97cc4a038e15cd1d487f1a8",
+  "productDiffStillMatchesReviewedPatch": true,
+  "sourceFiles": 342,
+  "sourceMismatches": [],
+  "bundleFiles": 205,
+  "bundleMatchesSignedManifest": true,
+  "bundleManifestSha256": "f7e67710bdac8e0a5422c8357e28c6bfe79c8c133a22ad1d76276ce2eba101ac"
+}

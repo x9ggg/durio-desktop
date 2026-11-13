@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/source/apps/desktop/sidecars/node/bin/node",
+    "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/source/apps/desktop/node_modules/@tauri-apps/cli/tauri.js",
+    "build",
+    "--debug",
+    "--bundles",
+    "app",
+    "--no-sign",
+    "--no-binary-patching",
+    "--config",
+    "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/stage/tauri.tier-a.json"
+  ],
+  "cwd": "/Users/nineofour/Durio-artifacts/2026-11-14/native-84-85/source/apps/desktop",
+  "envKeys": [
+    "CARGO_BUILD_JOBS",
+    "CARGO_INCREMENTAL",
+    "CARGO_NET_OFFLINE",
+    "CARGO_TARGET_DIR",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "TMPDIR",
+    "USER"
+  ],
+  "startedAt": 1794598628992437000
+}

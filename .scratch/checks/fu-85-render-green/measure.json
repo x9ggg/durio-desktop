@@ -1,0 +1,251 @@
+{
+  "400": {
+    "fresh": {
+      "width": 294,
+      "height": 32,
+      "scroll": 0,
+      "pageScroll": 0,
+      "descriptionLines": 2,
+      "buttons": [
+        {
+          "label": "新任务",
+          "lines": 1,
+          "width": 53.765625,
+          "height": 26,
+          "left": 130.796875,
+          "top": 3,
+          "disabled": true
+        },
+        {
+          "label": "加入编辑器选区",
+          "lines": 1,
+          "width": 101.4375,
+          "height": 26,
+          "left": 192.5625,
+          "top": 3,
+          "disabled": false
+        }
+      ]
+    },
+    "continuing": {
+      "width": 294,
+      "height": 224,
+      "scroll": 0,
+      "pageScroll": 0,
+      "descriptionLines": 14,
+      "buttons": [
+        {
+          "label": "新任务",
+          "lines": 1,
+          "width": 53.765625,
+          "height": 26,
+          "left": 130.796875,
+          "top": 99,
+          "disabled": false
+        },
+        {
+          "label": "加入编辑器选区",
+          "lines": 1,
+          "width": 101.4375,
+          "height": 26,
+          "left": 192.5625,
+          "top": 99,
+          "disabled": false
+        }
+      ]
+    },
+    "reset": {
+      "width": 294,
+      "height": 32,
+      "scroll": 0,
+      "pageScroll": 0,
+      "descriptionLines": 2,
+      "buttons": [
+        {
+          "label": "新任务",
+          "lines": 1,
+          "width": 53.765625,
+          "height": 26,
+          "left": 130.796875,
+          "top": 3,
+          "disabled": true
+        },
+        {
+          "label": "加入编辑器选区",
+          "lines": 1,
+          "width": 101.4375,
+          "height": 26,
+          "left": 192.5625,
+          "top": 3,
+          "disabled": false
+        }
+      ]
+    }
+  },
+  "460": {
+    "fresh": {
+      "width": 354,
+      "height": 32,
+      "scroll": 0,
+      "pageScroll": 0,
+      "descriptionLines": 2,
+      "buttons": [
+        {
+          "label": "新任务",
+          "lines": 1,
+          "width": 53.765625,
+          "height": 26,
+          "left": 190.796875,
+          "top": 3,
+          "disabled": true
+        },
+        {
+          "label": "加入编辑器选区",
+          "lines": 1,
+          "width": 101.4375,
+          "height": 26,
+          "left": 252.5625,
+          "top": 3,
+          "disabled": false
+        }
+      ]
+    },
+    "continuing": {
+      "width": 354,
+      "height": 144,
+      "scroll": 0,
+      "pageScroll": 0,
+      "descriptionLines": 9,
+      "buttons": [
+        {
+          "label": "新任务",
+          "lines": 1,
+          "width": 53.765625,
+          "height": 26,
+          "left": 190.796875,
+          "top": 59,
+          "disabled": false
+        },
+        {
+          "label": "加入编辑器选区",
+          "lines": 1,
+          "width": 101.4375,
+          "height": 26,
+          "left": 252.5625,
+          "top": 59,
+          "disabled": false
+        }
+      ]
+    },
+    "reset": {
+      "width": 354,
+      "height": 32,
+      "scroll": 0,
+      "pageScroll": 0,
+      "descriptionLines": 2,
+      "buttons": [
+        {
+          "label": "新任务",
+          "lines": 1,
+          "width": 53.765625,
+          "height": 26,
+          "left": 190.796875,
+          "top": 3,
+          "disabled": true
+        },
+        {
+          "label": "加入编辑器选区",
+          "lines": 1,
+          "width": 101.4375,
+          "height": 26,
+          "left": 252.5625,
+          "top": 3,
+          "disabled": false
+        }
+      ]
+    }
+  },
+  "1100": {
+    "fresh": {
+      "width": 662,
+      "height": 26,
+      "scroll": 0,
+      "pageScroll": 0,
+      "descriptionLines": 1,
+      "buttons": [
+        {
+          "label": "新任务",
+          "lines": 1,
+          "width": 53.765625,
+          "height": 26,
+          "left": 224.203125,
+          "top": 0,
+          "disabled": true
+        },
+        {
+          "label": "加入编辑器选区",
+          "lines": 1,
+          "width": 101.4375,
+          "height": 26,
+          "left": 285.96875,
+          "top": 0,
+          "disabled": false
+        }
+      ]
+    },
+    "continuing": {
+      "width": 662,
+      "height": 64,
+      "scroll": 0,
+      "pageScroll": 0,
+      "descriptionLines": 4,
+      "buttons": [
+        {
+          "label": "新任务",
+          "lines": 1,
+          "width": 53.765625,
+          "height": 26,
+          "left": 498.796875,
+          "top": 19,
+          "disabled": false
+        },
+        {
+          "label": "加入编辑器选区",
+          "lines": 1,
+          "width": 101.4375,
+          "height": 26,
+          "left": 560.5625,
+          "top": 19,
+          "disabled": false
+        }
+      ]
+    },
+    "reset": {
+      "width": 662,
+      "height": 26,
+      "scroll": 0,
+      "pageScroll": 0,
+      "descriptionLines": 1,
+      "buttons": [
+        {
+          "label": "新任务",
+          "lines": 1,
+          "width": 53.765625,
+          "height": 26,
+          "left": 224.203125,
+          "top": 0,
+          "disabled": true
+        },
+        {
+          "label": "加入编辑器选区",
+          "lines": 1,
+          "width": 101.4375,
+          "height": 26,
+          "left": 285.96875,
+          "top": 0,
+          "disabled": false
+        }
+      ]
+    }
+  }
+}

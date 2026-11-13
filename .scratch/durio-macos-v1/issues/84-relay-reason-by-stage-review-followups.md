@@ -3,15 +3,16 @@
 ID: 84
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（2026-11-14 用户接受集中验收结果，本地关闭）
 Assignee: none
 Blocked by: none
 Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-10 本地新建并实施，远端恢复后创建真实映射）
-Updated: 2026-11-10（本地实施，分支 `codex/84-relay-reason-by-stage`，待接受）
+Sync: pending（2026-11-14 用户接受并本地关闭；恢复远端后创建映射，同步实现、验收及关闭记录并回读）
+Updated: 2026-11-14（用户接受集中验收，本地 closed／completed）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 77–83 并入 main 后的评审跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -61,3 +62,15 @@ Updated: 2026-11-10（本地实施，分支 `codex/84-relay-reason-by-stage`，�
 
 - 2026-11-10：按用户裁定「按建议做」新建。未认领、未实施；未推送、未写 GitHub。
 - 2026-11-10：本地实施完成，见 Implementation record。State 保持 open，待接受；未推送、未合 main、未写 GitHub。
+- 2026-11-14：按用户要求保留 `7eae4d735` 的全部实现，产品文件逐字未改。随票 85 新增真实 `RunsPanel` 的 WebKit 合成宿主夹具：受理后列表仍旧时显示「继续刚受理的任务」，「新任务」可用，第二次发送带 `accepted-task`；点击「新任务」后第三次发送的 `taskId` 为 null。[7/7 收据](../../checks/fu-85-composer-green/receipt.json)、[受理窗口截图](../../checks/fu-85-render-green/accepted-1100.png)。这补充了第 3 项的 WebKit 界面证据，不是签名 A 原生或真实 Provider 调用。两票待集中接受，见 [验收包](../deliveries/84-85-acceptance-2026-11-14/README.md)；State 保持 open。
+- 2026-11-14：用户明确授权集中原生验收及新 A 构建／签名。候选为本票提交加 #85 已评审补丁；新 A 的 CDHash 为 `5dc67827fde5759064901d19ce05a4d10840542a`，strict 验签通过。原生任务选择、重置、复选及 Workspace 往返显示均正常；短刷新窗口仍复用上条确定性 WebKit 证据，其余本票行为复用已绑定自动化，不声称本轮做过真实 Provider 请求。前后 Run／ModelRequest／Attempt 为 5／23／25，正常退出。[构建、签名与原生证据](../deliveries/native-84-85-2026-11-14/README.md)。State 保持 open 待用户集中接受，未提交、未推送、未合 main、未写 GitHub。
+
+## Closeout record（2026-11-14，用户接受并本地关闭）
+
+用户原话：「接受 #84／#85 的集中验收结果，关闭两票，并本地提交实现和验收证据，暂不推送。」据此设置 `State: closed`、`Resolution: completed`；`GitHub: none`、`Sync: pending` 保持，不声称远端已关闭。
+
+四项验收均已满足：Model／Adapter 失败原因选择、留存边界注释与环境地址拒绝由既有自动化／源码证据承担；受理短窗口与再次发送的 Task 身份由 WebKit 确定性夹具承担。本轮签名 A 原生补充任务重置、复选与 Workspace 往返，未宣称原生捕获短刷新窗口。
+
+接受候选为 `7eae4d735` 加 #85 已评审补丁（SHA-256 `73e9acfcbfc8ab55c96ae97fb2b7b3b6829d3a2c31ab5f3e9eef249551b07683`），新 A CDHash `5dc67827fde5759064901d19ce05a4d10840542a`。本地两轴评审无发现，原生完成后源码和签名包回读一致；Run／ModelRequest／Attempt 保持 5／23／25。完整 [集中验收包](../deliveries/84-85-acceptance-2026-11-14/README.md)、[原生报告](../deliveries/native-84-85-2026-11-14/README.md) 及历史失败／限制保留。
+
+本次授权覆盖实现、验收证据和关闭记录的本地提交；#84 已有提交 `7eae4d735` 保留，不改写历史。不推送、不合 main、不写 GitHub。
