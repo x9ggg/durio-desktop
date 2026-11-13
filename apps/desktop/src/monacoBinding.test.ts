@@ -10,10 +10,12 @@ import type {
   SaveFile,
   SaveOutcome,
 } from '@durio/protocol';
-import { followEditor, type EditorState } from './editorView.ts';
+import { followEditor, isDirty, type EditorState } from './editorView.ts';
+import { conflictView, type ConflictBuffer } from './conflictView.ts';
 import { pickSelection } from './turnContextView.ts';
 import {
   made,
+  cursorPosition,
   readOnlyChanges,
   textEdit,
   typeInComparison,
@@ -38,10 +40,11 @@ async function bound(
     waitForWrites?: () => Promise<void>;
     recover?: (workspaceId: string) => Promise<RecoveredDraft[]>;
     saveReply?: Promise<SaveOutcome>;
+    text?: string;
   } = {},
 ) {
   let state: EditorState = { tabs: [], opening: false };
-  let opened = file('OLD_MODEL_TEXT\n');
+  let opened = file(options.text ?? 'OLD_MODEL_TEXT\n');
   const saves: SaveFile[] = [];
   const puts: BufferDraft[] = [];
   const persisted = new Map<string, string>();
@@ -86,7 +89,14 @@ async function bound(
   Reflect.set(globalThis, 'getComputedStyle', () => ({
     getPropertyValue: () => 'monospace',
   }));
-  const unmount = binding.mount({} as HTMLElement, () => {});
+  let conflicts: ConflictBuffer | undefined;
+  const unmount = binding.mount(
+    {} as HTMLElement,
+    () => {},
+    (value) => {
+      conflicts = value;
+    },
+  );
   await editor.attach('w1');
   await editor.open('/shared/a.ts');
   binding.follow(state);
@@ -109,8 +119,165 @@ async function bound(
     persisted,
     probes,
     unmount,
+    conflicts: () => conflicts,
   };
 }
+
+test('conflict choices edit the live buffer without saving and undo restores the saved conflict', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const text = 'before\n<<<<<<< HEAD\nlocal\n=======\nremote\n>>>>>>> topic\nafter';
+  const b = await bound(undefined, { text });
+  t.after(b.unmount);
+  const tab = b.now().tabs[0]!;
+  const buffer: ConflictBuffer = {
+    key: tab.key,
+    generation: tab.generation,
+    revision: 1,
+    editable: true,
+    view: conflictView(text),
+  };
+  for (const [choice, kept] of [
+    ['current', 'local\n'],
+    ['incoming', 'remote\n'],
+    ['both', 'local\nremote\n'],
+  ] as const) {
+    b.binding.resolveConflict(buffer, buffer.view.blocks[0]!, choice);
+    assert.equal(
+      b.binding.snapshot(tab.key).text,
+      `before\n${kept}after`,
+      'the block action must edit the live buffer',
+    );
+    assert.equal(isDirty(b.now().tabs[0]!), true);
+    assert.equal(b.saves.length, 0, 'choosing sides does not write the file');
+    assert.equal(b.conflicts()?.view.count, '0 处冲突');
+    b.old.undo();
+    assert.equal(b.binding.snapshot(tab.key).text, text);
+    assert.equal(isDirty(b.now().tabs[0]!), false, 'undo returns to the saved model revision');
+    assert.equal(b.conflicts()?.view.count, '1 处冲突');
+  }
+});
+
+test('conflict navigation and counts follow the displayed buffer as text and tabs change', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const text = 'prefix\n<<<<<<< a\na\n=======\nb\n>>>>>>> b\n';
+  const b = await bound(undefined, { text: text + text });
+  t.after(b.unmount);
+  assert.equal(b.conflicts()?.view.count, '2 处冲突');
+  b.binding.revealConflict(b.conflicts()!.view.blocks[0]!);
+  b.binding.navigateConflict('next');
+  assert.deepEqual(cursorPosition(), { lineNumber: 8, column: 1 });
+  b.binding.navigateConflict('previous');
+  assert.deepEqual(cursorPosition(), { lineNumber: 2, column: 1 });
+  b.old.edit('ordinary text', 2);
+  assert.equal(b.conflicts()?.view.hasMarkers, false);
+  b.binding.navigateConflict('next');
+  assert.deepEqual(cursorPosition(), { lineNumber: 2, column: 1 });
+  await b.editor.open('/shared/other.txt');
+  b.binding.follow(b.now());
+  assert.equal(b.conflicts()?.view.count, '0 处冲突');
+  b.editor.close('/shared/other.txt');
+  await b.editor.resolveClose('discard', b.binding.snapshot('/shared/a.ts'));
+  b.editor.close('/shared/a.ts');
+  await b.editor.resolveClose('discard', b.binding.snapshot('/shared/a.ts'));
+  b.binding.follow(b.now());
+  assert.equal(b.conflicts(), undefined);
+  assert.doesNotThrow(() => b.binding.navigateConflict('next'));
+});
+
+test('obsolete conflict choices cannot affect a different tab generation revision or damaged block', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const text = '<<<<<<< a\na\n=======\nb\n>>>>>>> b\n';
+  const b = await bound(undefined, { text });
+  t.after(b.unmount);
+  const buffer = b.conflicts()!;
+  const block = buffer.view.blocks[0]!;
+  b.old.edit(text, 2);
+  b.binding.resolveConflict(buffer, block, 'both');
+  assert.equal(b.old.getValue(), text, 'an obsolete revision must not edit');
+  b.binding.resolveConflict({ ...buffer, revision: 2, generation: -1 }, block, 'both');
+  assert.equal(b.old.getValue(), text, 'an obsolete generation must not edit');
+  b.binding.resolveConflict({ ...buffer, revision: 2 }, { ...block, source: 'obsolete source' }, 'both');
+  assert.equal(b.old.getValue(), text, 'a damaged block must not edit');
+  await b.editor.open('/shared/other.txt');
+  b.binding.follow(b.now());
+  b.binding.resolveConflict(buffer, block, 'both');
+  assert.equal(b.binding.snapshot('/shared/other.txt').text, 'OTHER_FILE\n', 'a different displayed tab must not edit');
+});
+
+test('conflict choices respect read only host write protection and quit freeze', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const text = '<<<<<<< a\na\n=======\nb\n>>>>>>> b\n';
+  const pending = Promise.withResolvers<void>();
+  const b = await bound(() => pending.promise, { text });
+  t.after(b.unmount);
+  const buffer = b.conflicts()!;
+  const block = buffer.view.blocks[0]!;
+  const state = b.now();
+  const tab = state.tabs[0]!;
+  b.binding.follow({
+    ...state,
+    tabs: [
+      {
+        ...tab,
+        file: {
+          ...tab.file,
+          content: {
+            kind: 'text',
+            text,
+            encoding: 'utf8',
+            eol: 'lf',
+            mixedEol: false,
+            readOnly: { kind: 'outsideWorkspace' },
+          },
+        },
+      },
+    ],
+  });
+  assert.equal(b.conflicts()?.editable, false);
+  b.binding.resolveConflict(buffer, block, 'both');
+  assert.equal(b.old.getValue(), text);
+  b.binding.follow(state);
+  const checking = b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'conflict-write', workspaceId: 'w1', targets: [tab.key] },
+  });
+  assert.equal(b.conflicts()?.editable, false);
+  b.binding.resolveConflict(buffer, block, 'both');
+  assert.equal(b.old.getValue(), text);
+  pending.resolve();
+  await checking;
+  assert.equal(b.conflicts()?.editable, true);
+  b.editor.beginQuit('conflict-quit');
+  assert.equal(await b.binding.protectQuit('conflict-quit'), true);
+  assert.equal(b.conflicts()?.editable, false);
+  b.binding.resolveConflict(buffer, block, 'both');
+  assert.equal(b.old.getValue(), text);
+  b.binding.resume();
+  b.binding.resolveConflict(b.conflicts()!, block, 'both');
+  assert.equal(b.old.getValue(), 'a\nb\n');
+});
+
+test('late host write completion after editor unmount releases protection without reviving conflict controls', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pending = Promise.withResolvers<void>();
+  const b = await bound(() => pending.promise, { text: '<<<<<<< a\na\n=======\nb\n>>>>>>> b\n' });
+  const checking = b.editor.gateEvent({
+    kind: 'probe',
+    request: { id: 'unmounted-conflict', workspaceId: 'w1', targets: ['/shared/a.ts'] },
+  });
+  assert.equal(b.conflicts()?.editable, false);
+  b.unmount();
+  assert.doesNotThrow(
+    () => b.binding.navigateConflict('next'),
+    'an obsolete navigation action is harmless after unmount',
+  );
+  pending.resolve();
+  await assert.doesNotReject(async () => {
+    await checking;
+  }, 'late host completion must not depend on mounted decorations');
+  assert.equal(b.editor.writeProtected('/shared/a.ts'), false);
+  assert.equal(b.conflicts()?.editable, false, 'unmounted presentation is no longer refreshed');
+});
 
 test('a delayed old model edit cannot initialize or dirty the same-path reopened buffer', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
