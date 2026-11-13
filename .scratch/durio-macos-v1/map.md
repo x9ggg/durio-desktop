@@ -107,6 +107,8 @@ Updated: 2026-11-07
 
 - [初版范围与验收收口（对照原始需求）](issues/40-scope-and-acceptance-consolidation.md#answer): 无障碍验收删除、预算缩为 5 个观察值、证据只分自动／手动、支持矩阵 3 维、只做 Tier A、Evals 无统计门槛、新增 P0 骨架、P1 定为 18 行、隔离收口为 Seatbelt 单层＋中继、LangGraph 恢复为 P3 编排层、修订层清理、交接文档、研究报告归位、新开票 41、基线 commit `8f35b97`。
 
+- [Git 操作面：状态、Diff、Commit、Branch、冲突检测与辅助解决的产品行为](issues/41-git-operations-surface.md#answer): 面板写操作限暂存／提交／分支创建与切换／进行中操作的继续与中止，不含远端、合并发起、stash 与 hunk 暂存；提交范围＝index、信息手写；切换沿 git 原生安全语义且不自动 stash；Agent 的 git 命令不设审批，靠系统指示约定与事后的 Git 效果记录；合并冲突只检测已发生事实，Agent 辅助产出待审阅批次、收尾归用户；P2 一行十五个场景、证据自动。
+
 - [票 73：关窗继续与协调退出](issues/73-window-and-quit.md)已本地技术关闭：关窗保留活动，恢复同一视图，首次确认后未决须显式二次退出；74 的 Host 前置满足，P1 阶段验收待 76。
 
 - [票 47：P1 创建并运行](issues/47-p1-create-and-run.md)与[票 76：P1 固定样本与阶段验收](issues/76-p1-stage-acceptance.md)已于 2026-11-10 由用户接受并本地关闭：18 行在候选 048ea270 上逐行判定均通过，结果见 [P1 阶段清单](../../docs/acceptance/stages/p1.md#结果)；跟进票 77–83 不阻塞。

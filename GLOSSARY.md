@@ -456,6 +456,18 @@ _Avoid_：新建 Workspace、项目移动、按路径自动匹配
 位于 Workspace 目录内、独立于主 Repository 的另一 Git 仓库，含 submodule。
 _Avoid_：Git Worktree、多 Workspace
 
+**合并冲突（Merge Conflict）**：
+Repository 在合并类操作中留下、尚待决定如何取舍的未合并文件状态。
+_Avoid_：恢复时的冲突、保存冲突、记忆冲突、不带限定的「冲突」
+
+**进行中的 Git 操作（In-progress Git Operation）**：
+已开始但尚未完成或中止的 merge、rebase、cherry-pick 或 revert，其间 Repository 处于中间状态。
+_Avoid_：后台作业、Run、合并冲突本身
+
+**Git 效果（Git Effect）**：
+比对某段执行前后的 Repository 状态所观察到的变化，包括新提交、分支变动、历史改写及合并类操作的开始与结束；只说明发生的时段，不证明由谁造成。
+_Avoid_：Agent 自述的 Git 操作、Trace、对提交作者的认定、把未采集当作无变化
+
 **快速打开（Quick Open）**：
 按名称查找文件、符号、命令与项目的统一入口。
 _Avoid_：全文搜索、代码索引本身

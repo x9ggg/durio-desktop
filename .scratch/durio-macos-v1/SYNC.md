@@ -1123,3 +1123,15 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 ## 票 84／85 本地合入 main（2026-11-14）
 
 用户明确授权本地合入 `main`、暂不推送。`main` 从 `042e74c6a` 快进到 `codex/84-relay-reason-by-stage` 的 `33d58189b`，完整包含两票实现、集中验收与用户接受／关闭记录。产品树未变，复用已通过检查与原生证据，见 [合入回读](deliveries/native-84-85-2026-11-14/main-merge.json)。逐票及 README／CURRENT 已追加事实，旧的「不合 main」是当时授权范围，不覆盖本次新授权。恢复远端后随两票同步本条；当前未推送、未写 GitHub，两票仍为本地 closed／completed。
+
+## 票 41 Git 操作面本地解决（2026-11-14）
+
+用户显式启动 grilling 讨论，三轮 Q1–Q9 均回复「都按推荐」。票 41 设 `resolved`、清除认领，完整决议在其 Answer；新增术语「合并冲突」「进行中的 Git 操作」「Git 效果」写入 `GLOSSARY.md`；P2 阶段清单补「Git 操作面」行，支持矩阵补两条已知限制，地图索引、README 与实现交接同步。恢复远端后为票 41 创建真实映射（父票为地图），发布 Answer 为 resolution comment 并关闭、回读；此前「票 41 保持 OPEN」的待办以本条为准。未实现产品、未提交、未推送、未写 GitHub。
+
+## 票 86 P2 Git 实施规格发布（2026-11-14）
+
+用户调用 `to-spec`，确认测试接缝为三处现有接缝、范围为票 41 加票 22 的 Git 入口。已创建本地实现票 [86：P2 Git](issues/86-p2-git-operations.md)（`GitHub: none`、`Status: ready-for-agent`、State open、Assignee none、`Sync: pending`），父票为地图、无前置；README 与票 41 的下游责任已指向它。恢复远端后发布完整规格与标签并记录真实编号；本地编号不预占 GitHub 编号。此记录仅表示规格已发布到本地跟踪器；未实现产品、未运行产品测试或真实模型、未提交／推送／写入 GitHub。
+
+## 票 86 拆分为实施票 87–100（2026-11-14）
+
+用户调用 `to-tickets` 并确认拆分方案。已创建本地实现票 87–100 共 14 张（`Parent: 86`、`GitHub: none`、`Status: ready-for-agent`、State open、`Sync: pending`），依赖边记在逐票 `Blocked by`，README 新增「P2 Git 实施规格与子票」一节；父票 86 正文未改。恢复远端后先创建票 86 的真实映射，再按依赖顺序创建 14 张子票、设置父子与阻塞关系并回读；本地编号不预占 GitHub 编号。未实现产品、未提交、未推送、未写 GitHub。

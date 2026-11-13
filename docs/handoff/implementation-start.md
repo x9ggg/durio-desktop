@@ -28,7 +28,7 @@ P0 子票 43–46 已本地接受关闭，父规格票 42 按约定保持开放�
 ## 之后的阶段
 
 - P1 创建并运行（18 行）：[stages/p1.md](../acceptance/stages/p1.md)。
-- P2 日常开发：[stages/p2.md](../acceptance/stages/p2.md)；Git 操作面待[票 41](../../.scratch/durio-macos-v1/issues/41-git-operations-surface.md) 讨论后补行。
+- P2 日常开发：[stages/p2.md](../acceptance/stages/p2.md)；Git 操作面按[票 41](../../.scratch/durio-macos-v1/issues/41-git-operations-surface.md#answer)（2026-11-14 解决）已补行。
 - P3 协作与评测：[stages/p3.md](../acceptance/stages/p3.md)；开始前先做 LangGraph 最小图原型票。
 - P4 完整初版验收：[stages/p4.md](../acceptance/stages/p4.md)；5 个观察值在 [budgets.md](../acceptance/budgets.md)。
 - 支持矩阵（平台、Provider 与入口、模型服务路径）：[support-matrix.md](../acceptance/support-matrix.md)。
