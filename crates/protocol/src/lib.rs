@@ -9,6 +9,7 @@
 
 pub mod app;
 pub mod control;
+pub mod git;
 pub mod lifecycle;
 pub mod recovery;
 pub mod supervisor;
@@ -69,6 +70,11 @@ pub fn typescript() -> String {
         out.push_str(&format!("export const {name} = {value};\n"));
     }
     for d in [
+        decl::<git::GitTreeStatus>(&cfg),
+        decl::<git::GitRepository>(&cfg),
+        decl::<git::GitHead>(&cfg),
+        decl::<git::GitTreeEntry>(&cfg),
+        decl::<git::GitFileStatus>(&cfg),
         decl::<control::GatewayFrame>(&cfg),
         decl::<control::RunEvent>(&cfg),
         decl::<control::FileTool>(&cfg),

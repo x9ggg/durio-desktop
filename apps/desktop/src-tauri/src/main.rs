@@ -8,6 +8,7 @@ mod editor;
 mod file_tools;
 mod file_watch;
 mod gateway;
+mod git_read;
 mod host;
 mod instance;
 mod lifecycle;
@@ -298,6 +299,30 @@ fn list_workspaces(host: State<'_, Host>) -> Result<Vec<Workspace>, String> {
 async fn current_workspace(host: State<'_, Host>) -> Result<Option<WorkspaceView>, String> {
     let workbench = host.workbench.clone();
     off_main(move || workbench.current()).await?
+}
+
+#[tauri::command]
+async fn git_tree_status(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<durio_protocol::git::GitTreeStatus, String> {
+    let (workbench, files) = (host.workbench.clone(), host.files.clone());
+    off_main(move || git_read::refresh_workspace(&workbench, &files, &workspace_id)).await?
+}
+
+#[tauri::command]
+async fn open_repository_root(
+    app: AppHandle,
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<(), String> {
+    let workbench = host.workbench.clone();
+    let root = off_main(move || git_read::root_to_open(&workbench, &workspace_id))
+        .await
+        .and_then(std::convert::identity)?;
+    activate(&app, vec![root])
+        .then_some(())
+        .ok_or_else(|| "打开文件夹请求未被受理".into())
 }
 
 /// 编辑器打开文件（票 50）：相对路径从当前 Workspace 根目录算起。读取可能停在系统的隐私授权提示上，
@@ -1048,6 +1073,8 @@ fn main() {
             open_workspace,
             open_requested_workspace,
             current_workspace,
+            git_tree_status,
+            open_repository_root,
             list_workspaces,
             open_file,
             save_file,

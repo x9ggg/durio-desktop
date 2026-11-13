@@ -1,0 +1,471 @@
+use super::*;
+use crate::test_support::git::GitFixture;
+use durio_protocol::git::{GitFileStatus, GitHead, GitRepository, GitTreeEntry};
+
+fn repository(status: GitTreeStatus) -> GitRepository {
+    match status {
+        GitTreeStatus::Ready { repository, .. } => repository,
+        other => panic!("expected a readable repository, got {other:?}"),
+    }
+}
+
+#[test]
+fn identifies_a_repository_and_its_current_branch_without_changing_it() {
+    let repo = GitFixture::new();
+    repo.write("a.txt", "base\n");
+    repo.commit();
+    let before = std::fs::read(repo.root.join(".git/index")).unwrap();
+    assert_eq!(
+        tree_status(&repo.root),
+        GitTreeStatus::Ready {
+            repository: GitRepository {
+                root: repo.root.canonicalize().unwrap().display().to_string(),
+                root_above_workspace: false,
+                linked_worktree: false,
+                head: GitHead::Branch {
+                    name: "main".into()
+                },
+            },
+            entries: vec![],
+            nested: vec![],
+        },
+        "a Git Workspace must show its repository and branch"
+    );
+    assert_eq!(std::fs::read(repo.root.join(".git/index")).unwrap(), before);
+}
+
+#[test]
+fn identifies_a_repository_above_the_selected_directory() {
+    let repo = GitFixture::new();
+    repo.write("src/a", "base\n");
+    repo.commit();
+    let found = repository(tree_status(&repo.root.join("src")));
+    assert!(
+        found.root_above_workspace,
+        "the selected Workspace remains a repository subdirectory"
+    );
+    assert_eq!(
+        found.root,
+        repo.root.canonicalize().unwrap().display().to_string()
+    );
+}
+
+#[test]
+fn identifies_linked_worktrees_with_their_own_detached_head() {
+    let repo = GitFixture::new();
+    repo.write("a", "base\n");
+    repo.commit();
+    let linked = repo.area.path().join("linked");
+    repo.git(&["worktree", "add", "--detach", linked.to_str().unwrap()]);
+    let found = repository(tree_status(&linked));
+    assert!(found.linked_worktree, "linked worktrees must be labelled");
+    assert_eq!(
+        found.head,
+        GitHead::Detached {
+            sha: repo.git(&["rev-parse", "HEAD"])
+        }
+    );
+    assert_eq!(
+        found.root,
+        linked.canonicalize().unwrap().display().to_string()
+    );
+}
+
+#[test]
+fn an_unborn_repository_still_has_a_branch_and_a_plain_directory_is_not_a_repository() {
+    let repo = GitFixture::new();
+    assert_eq!(
+        repository(tree_status(&repo.root)).head,
+        GitHead::Branch {
+            name: "main".into()
+        }
+    );
+    assert!(
+        !repo.root.join(".git/index").exists(),
+        "reading an unborn repository never creates its index"
+    );
+    let plain = repo.area.path().join("plain");
+    std::fs::create_dir(&plain).unwrap();
+    assert_eq!(
+        tree_status(&plain),
+        GitTreeStatus::NotRepository { nested: vec![] }
+    );
+}
+
+fn entries(status: GitTreeStatus) -> Vec<GitTreeEntry> {
+    match status {
+        GitTreeStatus::Ready { entries, .. } => entries,
+        other => panic!("expected readable status, got {other:?}"),
+    }
+}
+
+#[test]
+fn reports_workspace_scoped_changes_and_does_not_execute_repository_programs() {
+    use std::os::unix::fs::PermissionsExt;
+    let repo = GitFixture::new();
+    for path in [
+        "src/modified",
+        "src/deleted",
+        "src/old-name",
+        "src/clean",
+        "outside",
+    ] {
+        repo.write(path, &format!("baseline {path}\n"));
+    }
+    repo.write(".gitignore", "src/ignored\n");
+    repo.write(".gitattributes", "src/modified filter=sentinel\n");
+    repo.commit();
+    // 内容仍相同、stat 已变化：只读状态不能把 Git 的 stat 缓存写回 index。
+    repo.write("src/clean", "baseline src/clean\n");
+    repo.write("src/modified", "changed\n");
+    repo.write("outside", "outside change\n");
+    repo.write("src/added", "added\n");
+    repo.git(&["add", "src/added"]);
+    repo.git(&["mv", "src/old-name", "src/new-name"]);
+    std::fs::remove_file(repo.root.join("src/deleted")).unwrap();
+    repo.write("src/untracked", "untracked\n");
+    repo.write("src/ignored", "ignored\n");
+    let sentinel = repo.area.path().join("executed");
+    let program = repo.area.path().join("program");
+    std::fs::write(
+        &program,
+        format!("#!/bin/sh\ntouch '{}'\ncat\n", sentinel.display()),
+    )
+    .unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    repo.git(&["config", "core.fsmonitor", program.to_str().unwrap()]);
+    repo.git(&["config", "filter.sentinel.clean", program.to_str().unwrap()]);
+    repo.git(&[
+        "config",
+        "filter.sentinel.smudge",
+        program.to_str().unwrap(),
+    ]);
+    repo.git(&["config", "credential.helper", program.to_str().unwrap()]);
+    repo.git(&[
+        "config",
+        "core.hooksPath",
+        repo.area.path().to_str().unwrap(),
+    ]);
+    std::fs::copy(&program, repo.area.path().join("post-index-change")).unwrap();
+    let before = std::fs::read(repo.root.join(".git/index")).unwrap();
+    assert_eq!(
+        entries(tree_status(&repo.root.join("src"))),
+        vec![
+            GitTreeEntry {
+                path: "added".into(),
+                status: GitFileStatus::Added
+            },
+            GitTreeEntry {
+                path: "deleted".into(),
+                status: GitFileStatus::Deleted
+            },
+            GitTreeEntry {
+                path: "modified".into(),
+                status: GitFileStatus::Modified
+            },
+            GitTreeEntry {
+                path: "new-name".into(),
+                status: GitFileStatus::Renamed
+            },
+            GitTreeEntry {
+                path: "untracked".into(),
+                status: GitFileStatus::Untracked
+            },
+        ],
+        "tree letters must describe only this Workspace, using rename destinations"
+    );
+    assert!(
+        !sentinel.exists(),
+        "host reads must not execute repository programs"
+    );
+    assert_eq!(
+        std::fs::read(repo.root.join(".git/index")).unwrap(),
+        before,
+        "reads never refresh the on-disk index"
+    );
+}
+
+#[test]
+fn identifies_nested_repositories_without_reporting_their_internal_status() {
+    let repo = GitFixture::new();
+    repo.write("tracked", "base");
+    repo.commit();
+    let nested = repo.root.join("vendor/nested");
+    std::fs::create_dir_all(&nested).unwrap();
+    repo.git_at(&nested, &["init", "-b", "inside"]);
+    std::fs::write(nested.join("untracked"), "inside").unwrap();
+    let outside = GitFixture::new();
+    std::os::unix::fs::symlink(&outside.root, repo.root.join("repository-link")).unwrap();
+    let status = tree_status(&repo.root);
+    match status {
+        GitTreeStatus::Ready {
+            entries, nested, ..
+        } => {
+            assert_eq!(
+                nested,
+                ["vendor/nested"],
+                "nested repositories are labelled"
+            );
+            assert_eq!(
+                entries,
+                vec![GitTreeEntry {
+                    path: "repository-link".into(),
+                    status: GitFileStatus::Untracked
+                }],
+                "nested files are excluded, symlinks are ordinary Git entries"
+            );
+        }
+        other => panic!("expected readable status, got {other:?}"),
+    }
+    // The enclosing directory need not itself be a repository.
+    assert_eq!(
+        tree_status(repo.area.path()),
+        GitTreeStatus::NotRepository {
+            nested: vec!["repository".into()]
+        }
+    );
+}
+
+#[test]
+fn corrupted_index_returns_a_reason_instead_of_the_last_successful_status() {
+    let repo = GitFixture::new();
+    repo.write("tracked", "base");
+    repo.commit();
+    assert!(matches!(
+        tree_status(&repo.root),
+        GitTreeStatus::Ready { .. }
+    ));
+    std::fs::write(repo.root.join(".git/index"), b"corrupt index").unwrap();
+    match tree_status(&repo.root) {
+        GitTreeStatus::Failed { detail } => assert!(detail.contains("index"), "{detail}"),
+        other => panic!("a corrupt index must invalidate all prior status: {other:?}"),
+    }
+}
+
+#[test]
+fn staged_copies_are_distinguished_from_new_files() {
+    let repo = GitFixture::new();
+    repo.write(
+        "original",
+        "a complete original file\nwith enough content to copy\n",
+    );
+    repo.commit();
+    std::fs::copy(repo.root.join("original"), repo.root.join("copy")).unwrap();
+    repo.write("added", "an unrelated new file\n");
+    repo.git(&["add", "copy", "added"]);
+    assert_eq!(
+        entries(tree_status(&repo.root)),
+        vec![
+            GitTreeEntry {
+                path: "added".into(),
+                status: GitFileStatus::Added
+            },
+            GitTreeEntry {
+                path: "copy".into(),
+                status: GitFileStatus::Copied
+            },
+        ],
+        "only the copied file displays C; unrelated additions stay A"
+    );
+}
+
+#[test]
+fn a_merge_conflict_uses_a_distinct_tree_status() {
+    let repo = GitFixture::new();
+    repo.write("conflict", "base\n");
+    repo.commit();
+    repo.git(&["switch", "-c", "incoming"]);
+    repo.write("conflict", "incoming\n");
+    repo.commit();
+    repo.git(&["switch", "main"]);
+    repo.write("conflict", "current\n");
+    repo.commit();
+    assert!(
+        !repo
+            .command_at(&repo.root, &["merge", "incoming"])
+            .status
+            .success()
+    );
+    assert_eq!(
+        entries(tree_status(&repo.root)),
+        vec![GitTreeEntry {
+            path: "conflict".into(),
+            status: GitFileStatus::Conflict
+        },]
+    );
+}
+
+#[tokio::test]
+async fn workspace_queries_and_open_root_refuse_a_stale_workspace_identity() {
+    let repo = GitFixture::new();
+    repo.write("src/a", "base");
+    repo.commit();
+    let workbench = repo.workbench();
+    assert!(workspace_status(&workbench, "missing").is_err());
+    let selected = repo.root.join("src");
+    let opened = workbench.open(async { Ok(Some(selected.clone())) }).await;
+    let durio_protocol::app::OpenWorkspace::Opened { view, .. } = opened else {
+        panic!("{opened:?}");
+    };
+    let id = &view.workspace.id;
+    assert!(repository(workspace_status(&workbench, id).unwrap()).root_above_workspace);
+    assert_eq!(
+        root_to_open(&workbench, id).unwrap(),
+        repo.root.canonicalize().unwrap()
+    );
+    assert_eq!(
+        workbench.root().unwrap().unwrap(),
+        selected.canonicalize().unwrap(),
+        "reading the shortcut never opens the root automatically"
+    );
+    assert!(
+        workspace_status(&workbench, "stale-workspace").is_err(),
+        "a late query must not read a different current Workspace"
+    );
+    assert!(
+        root_to_open(&workbench, "stale-workspace").is_err(),
+        "a late root shortcut must not redirect another Workspace"
+    );
+    std::fs::rename(&selected, repo.root.join("retired")).unwrap();
+    std::fs::create_dir(&selected).unwrap();
+    assert!(
+        workspace_status(&workbench, id).is_err(),
+        "a replaced directory cannot reuse the registration"
+    );
+    let plain = repo.area.path().join("plain");
+    std::fs::create_dir(&plain).unwrap();
+    let durio_protocol::app::OpenWorkspace::Opened { view, .. } =
+        workbench.open(async { Ok(Some(plain)) }).await
+    else {
+        panic!("plain directory opens");
+    };
+    assert!(
+        root_to_open(&workbench, &view.workspace.id).is_err(),
+        "non-Git workspaces have no repository root shortcut"
+    );
+}
+
+#[test]
+fn metadata_targets_include_ancestor_and_linked_worktree_storage_outside_the_workspace() {
+    let repo = GitFixture::new();
+    repo.write("src/a", "base");
+    repo.commit();
+    let common = repo.root.join(".git").canonicalize().unwrap();
+    assert_eq!(
+        metadata_paths(&repo.root.join("src")).unwrap(),
+        vec![common.clone()],
+        "a subdirectory needs its ancestor repository metadata"
+    );
+    let linked = repo.area.path().join("linked");
+    repo.git(&["worktree", "add", "-b", "linked", linked.to_str().unwrap()]);
+    assert_eq!(
+        metadata_paths(&linked).unwrap(),
+        vec![common],
+        "commonDir includes the linked HEAD/index and shared refs"
+    );
+    assert!(
+        metadata_paths(&repo.root).unwrap().is_empty(),
+        "the Workspace recursive watch already covers its own .git"
+    );
+    let plain = repo.area.path().join("plain");
+    std::fs::create_dir(&plain).unwrap();
+    assert!(metadata_paths(&plain).unwrap().is_empty());
+}
+
+#[test]
+fn a_configured_workdir_elsewhere_is_not_presented_as_an_ancestor_repository() {
+    let repo = GitFixture::new();
+    repo.write("tracked", "base");
+    repo.commit();
+    let elsewhere = repo.area.path().join("elsewhere");
+    std::fs::create_dir(&elsewhere).unwrap();
+    repo.git(&["config", "core.worktree", elsewhere.to_str().unwrap()]);
+    assert!(
+        matches!(tree_status(&repo.root), GitTreeStatus::Failed { .. }),
+        "an unrelated workdir cannot be offered as this Workspace's parent repository"
+    );
+}
+
+#[test]
+fn submodules_remain_nested_when_uninitialized_and_do_not_hide_main_changes() {
+    let source = GitFixture::new();
+    source.write("inside", "base");
+    source.commit();
+    let repo = GitFixture::new();
+    repo.git(&[
+        "-c",
+        "protocol.file.allow=always",
+        "submodule",
+        "add",
+        source.root.to_str().unwrap(),
+        "vendor/module",
+    ]);
+    repo.commit();
+    std::fs::write(
+        repo.root.join(".git/modules/vendor/module/index"),
+        b"corrupt nested index",
+    )
+    .unwrap();
+    match tree_status(&repo.root) {
+        GitTreeStatus::Ready {
+            nested, entries, ..
+        } => {
+            assert_eq!(nested, ["vendor/module"]);
+            assert!(
+                entries.is_empty(),
+                "nested index failure must not affect the main Repository"
+            );
+        }
+        other => panic!("main Repository status remains readable: {other:?}"),
+    }
+    let modules = std::fs::read(repo.root.join(".gitmodules")).unwrap();
+    repo.write(".gitmodules", "invalid [ config\n");
+    match tree_status(&repo.root) {
+        GitTreeStatus::Ready {
+            nested, entries, ..
+        } => {
+            assert_eq!(nested, ["vendor/module"]);
+            assert_eq!(
+                entries,
+                vec![GitTreeEntry {
+                    path: ".gitmodules".into(),
+                    status: GitFileStatus::Modified
+                }]
+            );
+        }
+        other => panic!("submodule configuration errors must not hide main file status: {other:?}"),
+    }
+    std::fs::write(repo.root.join(".gitmodules"), modules).unwrap();
+    repo.git(&["submodule", "deinit", "-f", "vendor/module"]);
+    match tree_status(&repo.root) {
+        GitTreeStatus::Ready {
+            nested, entries, ..
+        } => {
+            assert_eq!(
+                nested,
+                ["vendor/module"],
+                "an uninitialized submodule is still a nested repository entry"
+            );
+            assert!(entries.is_empty());
+        }
+        other => panic!("main Repository remains readable: {other:?}"),
+    }
+}
+
+#[test]
+fn an_unstaged_rename_uses_its_destination_in_the_tree() {
+    let repo = GitFixture::new();
+    repo.write(
+        "old",
+        "an original file with enough distinct content for rename detection\n",
+    );
+    repo.commit();
+    std::fs::rename(repo.root.join("old"), repo.root.join("new")).unwrap();
+    assert_eq!(
+        entries(tree_status(&repo.root)),
+        vec![GitTreeEntry {
+            path: "new".into(),
+            status: GitFileStatus::Renamed
+        }]
+    );
+}

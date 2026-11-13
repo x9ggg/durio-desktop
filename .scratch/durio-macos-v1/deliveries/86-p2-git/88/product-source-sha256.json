@@ -1,0 +1,19 @@
+{
+  "Cargo.lock": "f12e4b945042b271591f5b3fbc426f760520f5b68981746b5842d13aeb8ea415",
+  "apps/desktop/src-tauri/Cargo.toml": "c842b145385dbcd7b880ad9c89439835d2cfecce862d156218b0b31bb0f1f94e",
+  "apps/desktop/src-tauri/src/file_watch.rs": "3896f832751dc1eeade3c2cca436718434a225d065ea8b3d33089c246cb6d955",
+  "apps/desktop/src-tauri/src/file_watch/tests.rs": "23b0a1f8872e1f367e76820540d0b794b7dbe4dab518f240e360be3e020c9d54",
+  "apps/desktop/src-tauri/src/git_read.rs": "e42f254c622055da3acc5b7f0c9e4b74c23ef212a68dc74ab7e6bc067d0a1aba",
+  "apps/desktop/src-tauri/src/git_read/nested.rs": "2ddfd486ebfacf87b2b840599c15f5a320b38ec60930aae7af4a9fbe80299dd6",
+  "apps/desktop/src-tauri/src/git_read/status.rs": "2a9d6102762f7bec7f071433b66d33f9ac2c99ff7fd8ba699774435fdc7aed0f",
+  "apps/desktop/src-tauri/src/git_read/tests.rs": "88bf729eb67cd203dfc488aa9c062d7af139e9e96209d363ece3bebb964141e3",
+  "apps/desktop/src-tauri/src/main.rs": "6118427941d1f5021e66d42ebff109211eaab24137547da3a038c700cb7f6fee",
+  "apps/desktop/src-tauri/src/test_support.rs": "31569bda9862038cf5e63e526bd6f11b715c538f8a5dc6cf2d6ba1b9f834ea53",
+  "apps/desktop/src-tauri/src/test_support/git.rs": "05cc7b983e38bf1bc763958cf8629a8e6f93413a5bc23863c50edabc3f4337d9",
+  "apps/desktop/src/FilesPanel.tsx": "2787a6fc7471bf0dca9bc215befab6609bdaeb1ac643564b0210dd15e03cb778",
+  "apps/desktop/src/gitTreeView.test.ts": "8725090a532146d5e41170eee7f6d47ff5cdb93089485cb461d5d2f7bec07aa4",
+  "apps/desktop/src/gitTreeView.ts": "b2508eb7844e64f8355fb07acb40c7215f9cbef848eea73f8231604f4f25a73f",
+  "crates/protocol/src/git.rs": "246441fbce61a08e023a64e0b425e3f54c276f247884fc4f970e6f3cf475a8fc",
+  "crates/protocol/src/lib.rs": "8e776f0adf4d0a128e1db22a011ec50c4d932a3ad30f6731229fbc0d01ed5560",
+  "packages/protocol/src/index.ts": "9d3cc8a736424a7feb14a54d2dcbe4d3d35387f67b6725caf61e0cf10fcac05d"
+}

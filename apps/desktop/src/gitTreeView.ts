@@ -1,0 +1,142 @@
+import type { FileWatchEvent, GitFileStatus, GitTreeStatus } from '@durio/protocol';
+import type { Row } from './fileTreeView.ts';
+
+export function gitHeader(status: GitTreeStatus | undefined): { text: string; root?: string } {
+  if (!status) return { text: '正在读取 Git 状态…' };
+  if (status.state === 'failed') return { text: `Git 读取失败：${status.detail}` };
+  if (status.state === 'notRepository') return { text: '不是 git 仓库' };
+  const { repository } = status;
+  const head = repository.head;
+  const name = head.kind === 'branch' ? head.name : head.sha.slice(0, 8);
+  const text = repository.linkedWorktree ? `${name} · linked worktree` : name;
+  return repository.rootAboveWorkspace
+    ? { text: `${text} · 仓库根在上级：${repository.root}`, root: repository.root }
+    : { text };
+}
+
+const LETTER: Record<GitFileStatus, string> = {
+  modified: 'M',
+  added: 'A',
+  untracked: 'U',
+  deleted: 'D',
+  renamed: 'R',
+  copied: 'C',
+  conflict: '合并冲突',
+};
+
+export function gitMark(status: GitTreeStatus | undefined, path: string): string {
+  if (!status || status.state === 'failed') return '';
+  if (status.nested.includes(path)) return '嵌套仓库';
+  if (status.nested.some((root) => path.startsWith(`${root}/`))) return '';
+  const entry = status.state === 'ready' ? status.entries.find((entry) => entry.path === path) : undefined;
+  return entry ? LETTER[entry.status] : '';
+}
+
+export function gitRows(rows: Row[], status: GitTreeStatus | undefined): Array<Row & { git: string }> {
+  const shown = rows.map((row) => ({ ...row, git: row.kind === 'entry' ? gitMark(status, row.path) : '' }));
+  if (status?.state !== 'ready') return shown;
+  const existing = new Set(rows.filter((row) => row.kind === 'entry').map((row) => row.path));
+  const missing = status.entries.filter((entry) => entry.status === 'deleted' && !existing.has(entry.path));
+  return [...shown, ...missing.map((entry) => deletedRow(entry.path))];
+}
+
+function deletedRow(path: string): Row & { git: string } {
+  return {
+    kind: 'note',
+    key: `git-deleted:${path}`,
+    depth: 0,
+    text: `${path}（已删除）`,
+    mark: '',
+    git: 'D',
+    tone: 'faint',
+    selected: false,
+    expanded: undefined,
+    busy: false,
+  };
+}
+
+export type GitTreeView = { workspaceId?: string; status?: GitTreeStatus; notice?: string };
+
+type Following = {
+  read: (workspaceId: string) => Promise<GitTreeStatus>;
+  render: (state: GitTreeView) => void;
+  state: GitTreeView;
+  timer?: ReturnType<typeof setTimeout>;
+  pending?: PromiseWithResolvers<void>;
+  flight?: ReadWork;
+  revision: symbol;
+};
+
+type ReadWork = { pending: PromiseWithResolvers<void>; workspaceId: string; revision: symbol };
+
+export function followGitTree(
+  read: (workspaceId: string) => Promise<GitTreeStatus>,
+  render: (state: GitTreeView) => void,
+  openRoot: (workspaceId: string) => Promise<void>,
+) {
+  const s: Following = { read, render, state: {}, revision: Symbol() };
+  render(s.state);
+  return {
+    attach: (workspaceId?: string) => {
+      cancelGit(s);
+      showGit(s, { workspaceId });
+      return requestGit(s);
+    },
+    refresh: () => requestGit(s),
+    fileEvent: (event: FileWatchEvent) =>
+      event.workspaceId === s.state.workspaceId ? requestGit(s) : Promise.resolve(),
+    openRoot: () => openGitRoot(s, openRoot),
+  };
+}
+
+async function openGitRoot(s: Following, open: (id: string) => Promise<void>) {
+  const id = s.state.workspaceId;
+  if (!id) return;
+  try {
+    await open(id);
+  } catch (error) {
+    if (id === s.state.workspaceId) showGit(s, { ...s.state, notice: `无法打开仓库根：${String(error)}` });
+  }
+}
+
+function cancelGit(s: Following) {
+  s.revision = Symbol();
+  clearTimeout(s.timer);
+  s.pending?.resolve();
+  s.pending = undefined;
+  s.flight = undefined;
+}
+
+function showGit(s: Following, state: GitTreeView) {
+  s.state = state;
+  s.render(state);
+}
+
+function requestGit(s: Following): Promise<void> {
+  if (!s.state.workspaceId) return Promise.resolve();
+  s.revision = Symbol();
+  showGit(s, { workspaceId: s.state.workspaceId });
+  s.pending ??= Promise.withResolvers<void>();
+  scheduleGit(s);
+  return s.pending.promise;
+}
+
+function scheduleGit(s: Following) {
+  clearTimeout(s.timer);
+  const { pending, revision } = s;
+  const workspaceId = s.state.workspaceId;
+  if (s.flight || !pending || !workspaceId) return;
+  s.timer = setTimeout(() => void readGit(s, { pending, workspaceId, revision }), 75);
+}
+
+async function readGit(s: Following, work: ReadWork) {
+  s.pending = undefined;
+  s.flight = work;
+  const status = await s
+    .read(work.workspaceId)
+    .catch((error): GitTreeStatus => ({ state: 'failed', detail: String(error) }));
+  if (s.revision === work.revision) showGit(s, { ...s.state, status });
+  if (s.flight === work) s.flight = undefined;
+  work.pending.resolve();
+  scheduleGit(s);
+}

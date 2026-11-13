@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "git_read::tests",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock",
+    "apps/desktop/src-tauri/Cargo.toml"
+  ],
+  "expectedTests": [
+    "git_read::tests::identifies_a_repository_above_the_selected_directory",
+    "git_read::tests::identifies_linked_worktrees_with_their_own_detached_head",
+    "git_read::tests::an_unborn_repository_still_has_a_branch_and_a_plain_directory_is_not_a_repository"
+  ],
+  "timeoutMs": 1200000,
+  "environment": "macOS arm64；真实临时 Git 仓库，独立全局配置，无真实凭证"
+}

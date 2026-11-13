@@ -11,6 +11,7 @@ import {
   type FileOperation,
   type FileOperationOutcome,
   type FileWatchEvent,
+  type GitTreeStatus,
   type ListDirectory,
   type ListFiles,
   type SearchOutcome,
@@ -31,6 +32,7 @@ import {
   type TreeState,
 } from './fileTreeView.ts';
 import { LITERAL } from './literalInput.ts';
+import { followGitTree, gitHeader, gitRows, type GitTreeView } from './gitTreeView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import { treeAttachment } from './turnContextView.ts';
 import {
@@ -61,8 +63,14 @@ export function useFiles(
   const [tree, setTree] = useState<TreeState>({ listings: {}, expanded: [''], working: false, busy: [] });
   const [search, setSearch] = useState<SearchState>({ running: false });
   const [quick, setQuick] = useState<QuickOpenState>({ shown: false, loading: false, query: '' });
+  const [git, setGit] = useState<GitTreeView>({});
   const control = useMemo(
     () => ({
+      git: followGitTree(
+        (workspaceId) => invoke<GitTreeStatus>('git_tree_status', { workspaceId }),
+        setGit,
+        (workspaceId) => invoke<void>('open_repository_root', { workspaceId }),
+      ),
       tree: followTree(
         {
           list: (path) => invoke<ListDirectory>('list_directory', { path }),
@@ -88,7 +96,7 @@ export function useFiles(
   useFollowWorkspace(control, workspace);
   useFileEvents(control);
   useQuickOpenKey(control.quick.show);
-  return { tree, search, quick, control, workspace };
+  return { tree, search, quick, git, control, workspace };
 }
 
 /** 当前 Workspace 或其目录可用性变化：三者都从头开始。目录不可用时不列出。 */
@@ -98,6 +106,10 @@ function useFollowWorkspace(control: Files['control'], workspace: WorkspaceView 
     void control.tree.attach(id, root);
     control.search.attach(id);
     control.quick.attach(id);
+    void control.git.attach(id);
+    return () => {
+      void control.git.attach(undefined);
+    };
   }, [control, id, root]);
 }
 
@@ -107,6 +119,7 @@ function useFileEvents(control: Files['control']) {
       void control.tree.fileEvent(payload);
       control.search.fileEvent(payload);
       control.quick.fileEvent(payload);
+      void control.git.fileEvent(payload);
     });
     const busy = listen<BusyFiles>(EVENT_FILES_BUSY, ({ payload }) => control.tree.busyChanged(payload));
     return () => {
@@ -159,7 +172,13 @@ export function FilesPanel({
         打开文件夹后显示其中的文件。
       </p>
       <div hidden={!view.tree}>
-        <FileTree state={files.tree} tree={files.control.tree} onAttach={onAttach} />
+        <FileTree
+          state={files.tree}
+          tree={files.control.tree}
+          git={files.git}
+          gitControl={files.control.git}
+          onAttach={onAttach}
+        />
       </div>
       <div hidden={!view.search}>
         <SearchPanel state={files.search} files={files} editor={editor} />
@@ -197,19 +216,54 @@ function PageButton({
 
 type Attach = (attachment: AttachmentRequest) => void;
 
-function FileTree({ state, tree, onAttach }: { state: TreeState; tree: Tree; onAttach: Attach }) {
+function FileTree({
+  state,
+  tree,
+  git,
+  gitControl,
+  onAttach,
+}: {
+  state: TreeState;
+  tree: Tree;
+  git: GitTreeView;
+  gitControl: Files['control']['git'];
+  onAttach: Attach;
+}) {
   return (
     <div className="flex flex-col gap-2">
+      <GitTreeHeader state={git} control={gitControl} />
       <TreeToolbar state={state} tree={tree} onAttach={onAttach} />
       <p role="status" className="text-sm break-all text-ok empty:hidden">
         {noticeText(state)}
       </p>
       <TreeDialogForm state={state} tree={tree} />
       <ul role="tree" aria-label="文件树" className="flex max-h-[360px] flex-col overflow-auto font-mono text-sm">
-        {treeRows(state).map((row) => (
+        {gitRows(treeRows(state), git.status).map((row) => (
           <TreeRow key={row.key} row={row} tree={tree} />
         ))}
       </ul>
+    </div>
+  );
+}
+
+function GitTreeHeader({ state, control }: { state: GitTreeView; control: Files['control']['git'] }) {
+  const view = gitHeader(state.status);
+  return (
+    <div hidden={!state.workspaceId} className="flex flex-wrap items-center gap-2 text-xs">
+      <span role="status" className="break-all">
+        {view.text}
+      </span>
+      <span role="alert" className="text-err empty:hidden">
+        {state.notice}
+      </span>
+      <button type="button" onClick={() => void control.refresh()} className={BUTTON}>
+        刷新 Git
+      </button>
+      {view.root && (
+        <button type="button" onClick={() => void control.openRoot()} className={BUTTON}>
+          改为打开仓库根
+        </button>
+      )}
     </div>
   );
 }
@@ -261,7 +315,7 @@ const TONE: Record<Row['tone'], string> = {
 };
 
 /** 一行：条目可点击（打开文件或展开目录），说明行只显示文字。 */
-function TreeRow({ row, tree }: { row: Row; tree: Tree }) {
+function TreeRow({ row, tree }: { row: Row & { git: string }; tree: Tree }) {
   return (
     <li role="treeitem" aria-selected={row.selected} aria-expanded={row.expanded}>
       <button
@@ -273,6 +327,9 @@ function TreeRow({ row, tree }: { row: Row; tree: Tree }) {
       >
         <span className="inline-block w-4 text-muted">{row.mark}</span>
         {row.text}
+        <span hidden={!row.git} className="ml-2 text-active">
+          {row.git}
+        </span>
         {row.busy && (
           <span role="img" aria-label="durio 正在修改此文件" title="durio 正在修改此文件" className="ml-1 text-durio">
             ●

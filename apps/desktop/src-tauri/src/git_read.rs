@@ -1,0 +1,186 @@
+//! 项目 Git 读取的宿主入口；不启动项目程序。
+use durio_protocol::git::{GitHead, GitRepository, GitTreeStatus};
+use git2::{Error, ErrorCode, Repository, RepositoryOpenFlags};
+use std::path::{Path, PathBuf};
+
+mod nested;
+mod status;
+
+/// Workspace 递归监听以外还需要监听的 Git 元数据根。
+pub(crate) fn metadata_paths(workspace: &Path) -> Result<Vec<PathBuf>, Error> {
+    let workspace = real_path(workspace)?;
+    let Some(repo) = discover(&workspace)? else {
+        return Ok(Vec::new());
+    };
+    let mut paths = [repo.path(), repo.commondir()]
+        .into_iter()
+        .map(real_path)
+        .collect::<Result<Vec<_>, _>>()?;
+    paths.retain(|path| !path.starts_with(&workspace));
+    paths.sort();
+    paths.dedup();
+    Ok(outermost_paths(paths))
+}
+
+fn outermost_paths(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut roots: Vec<PathBuf> = Vec::new();
+    for path in paths {
+        if !roots.iter().any(|root| path.starts_with(root)) {
+            roots.push(path);
+        }
+    }
+    roots
+}
+
+pub fn workspace_status(
+    workbench: &crate::workspace::Workbench,
+    workspace_id: &str,
+) -> Result<GitTreeStatus, String> {
+    let root = current_root(workbench, workspace_id)?;
+    Ok(tree_status(&root))
+}
+
+fn current_root(
+    workbench: &crate::workspace::Workbench,
+    workspace_id: &str,
+) -> Result<PathBuf, String> {
+    let current = workbench.current()?.ok_or("尚未打开 Workspace")?;
+    if current.workspace.id != workspace_id {
+        return Err("当前 Workspace 已改变，请重新读取".into());
+    }
+    match current.directory {
+        durio_protocol::app::DirectoryState::Available { .. } => {
+            Ok(PathBuf::from(current.workspace.root_path))
+        }
+        other => Err(format!("Workspace 不可读：{other:?}")),
+    }
+}
+
+pub fn refresh_workspace(
+    workbench: &crate::workspace::Workbench,
+    files: &crate::file_watch::FileWatch,
+    workspace_id: &str,
+) -> Result<GitTreeStatus, String> {
+    let status = workspace_status(workbench, workspace_id)?;
+    // 读取期间可能已切换目录；监听跟随此刻的 Workspace，不重新绑定到迟到读取的目录。
+    let current = workbench.current()?;
+    match files.follow(current.as_ref()) {
+        durio_protocol::app::WatchState::Unavailable { detail, .. } => Ok(GitTreeStatus::Failed {
+            detail: format!("Git 状态监听不可用：{detail}"),
+        }),
+        _ => Ok(status),
+    }
+}
+
+pub fn root_to_open(
+    workbench: &crate::workspace::Workbench,
+    workspace_id: &str,
+) -> Result<PathBuf, String> {
+    match workspace_status(workbench, workspace_id)? {
+        GitTreeStatus::Ready { repository, .. } => Ok(PathBuf::from(repository.root)),
+        other => Err(format!("仓库根不可用：{other:?}")),
+    }
+}
+
+pub fn tree_status(workspace: &Path) -> GitTreeStatus {
+    read_tree(workspace).unwrap_or_else(|error| GitTreeStatus::Failed {
+        detail: error.to_string(),
+    })
+}
+
+fn read_tree(workspace: &Path) -> Result<GitTreeStatus, Error> {
+    let workspace = real_path(workspace)?;
+    let nested = nested::repositories(&workspace)?;
+    let Some(repo) = discover(&workspace)? else {
+        return Ok(GitTreeStatus::NotRepository { nested });
+    };
+    let nested = nested::with_gitlinks(nested, &repo, &workspace)?;
+    let root = repository_root(&repo)?;
+    Ok(GitTreeStatus::Ready {
+        repository: GitRepository {
+            root: root.display().to_string(),
+            root_above_workspace: root != workspace,
+            linked_worktree: repo.is_worktree(),
+            head: read_head(&repo)?,
+        },
+        entries: status::entries(&repo, &workspace, &nested)?,
+        nested,
+    })
+}
+
+fn real_path(path: &Path) -> Result<PathBuf, Error> {
+    path.canonicalize().map_err(read_error)
+}
+
+fn read_error(error: impl std::fmt::Display) -> Error {
+    Error::from_str(&error.to_string())
+}
+
+fn has_marker(path: &Path) -> Result<bool, Error> {
+    match std::fs::symlink_metadata(path.join(".git")) {
+        Ok(_) => Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(read_error(error)),
+    }
+}
+
+/// 不接受环境变量的仓库路由；遇到损坏的 .git 必须报错，不能悄悄继续发现上级仓库。
+fn discover(workspace: &Path) -> Result<Option<Repository>, Error> {
+    for parent in workspace.ancestors() {
+        if has_marker(parent)? {
+            return open_repository(parent, workspace).map(Some);
+        }
+    }
+    Ok(None)
+}
+
+fn open_repository(at: &Path, workspace: &Path) -> Result<Repository, Error> {
+    let repo = Repository::open_ext(at, RepositoryOpenFlags::NO_SEARCH, &[] as &[&str])?;
+    if !workspace.starts_with(repository_root(&repo)?) {
+        return Err(Error::from_str("Repository 的工作目录不包含所选 Workspace"));
+    }
+    Ok(repo)
+}
+
+fn repository_root(repo: &Repository) -> Result<PathBuf, Error> {
+    real_path(
+        repo.workdir()
+            .ok_or_else(|| Error::from_str("Repository 没有工作目录"))?,
+    )
+}
+
+fn read_head(repo: &Repository) -> Result<GitHead, Error> {
+    match repo.head() {
+        Ok(head) => resolved_head(repo, &head),
+        Err(error) if error.code() == ErrorCode::UnbornBranch => unborn_head(repo),
+        Err(error) => Err(error),
+    }
+}
+
+fn resolved_head(repo: &Repository, head: &git2::Reference<'_>) -> Result<GitHead, Error> {
+    if repo.head_detached()? {
+        let sha = head
+            .target()
+            .ok_or_else(|| Error::from_str("HEAD 没有提交"))?
+            .to_string();
+        Ok(GitHead::Detached { sha })
+    } else {
+        branch_head(Some(head.name()?))
+    }
+}
+
+fn unborn_head(repo: &Repository) -> Result<GitHead, Error> {
+    branch_head(repo.find_reference("HEAD")?.symbolic_target()?)
+}
+
+fn branch_head(name: Option<&str>) -> Result<GitHead, Error> {
+    let name = name
+        .and_then(|name| name.strip_prefix("refs/heads/"))
+        .ok_or_else(|| Error::from_str("HEAD 分支名不是有效 UTF-8 分支引用"))?;
+    Ok(GitHead::Branch {
+        name: name.to_owned(),
+    })
+}
+
+#[cfg(test)]
+mod tests;

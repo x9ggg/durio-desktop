@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/gitTreeView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/gitTreeView.ts",
+    "apps/desktop/src/gitTreeView.test.ts"
+  ],
+  "expectedTests": [
+    "opening the repository root uses the current Workspace and shows a refusal"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64；随包 Node；纯视图函数"
+}

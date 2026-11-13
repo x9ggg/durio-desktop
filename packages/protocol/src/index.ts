@@ -15,6 +15,19 @@ export const PI_SDK_PROVIDER = "pi-sdk";
 export const EVENT_TERMINAL_CHANGED = "terminal-changed";
 export const EVENT_TERMINAL_OUTPUT = "terminal-output";
 
+export type GitTreeStatus = { "state": "notRepository", nested: Array<string>, } | { "state": "ready", repository: GitRepository, entries: Array<GitTreeEntry>, nested: Array<string>, } | { "state": "failed", detail: string, };
+
+export type GitRepository = { root: string, rootAboveWorkspace: boolean, linkedWorktree: boolean, head: GitHead, };
+
+export type GitHead = { "kind": "branch", name: string, } | { "kind": "detached", sha: string, };
+
+/**
+ * 文件状态的 path 相对所选 Workspace，不是相对 Repository。
+ */
+export type GitTreeEntry = { path: string, status: GitFileStatus, };
+
+export type GitFileStatus = "modified" | "added" | "untracked" | "deleted" | "renamed" | "copied" | "conflict";
+
 export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayInstanceId: string, token: string, 
 /**
  * Gateway 实际运行的 Node 版本（`process.version`），用于核对是否为钉住的随包 Node。

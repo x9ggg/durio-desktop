@@ -18,6 +18,7 @@ base64 = "0.23"
 bytes = "1"
 futures-util = "0.3"
 getrandom = "0.3"
+git2 = { version = "=0.21.0", default-features = false, features = ["vendored-libgit2"] }
 http-body-util = "0.1"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio"] }

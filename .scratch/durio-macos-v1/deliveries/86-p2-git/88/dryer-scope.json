@@ -1,0 +1,27 @@
+{
+  "rawReport": "dryer-final.txt",
+  "threshold": 0.8,
+  "changedFunctionCandidates": 0,
+  "existingCandidates": [
+    {
+      "score": 1.0,
+      "file": "apps/desktop/src-tauri/src/main.rs",
+      "baseline": "101da0f850f949f5bc1675b004601ffe99eb067e",
+      "functions": [
+        {
+          "function": "toolchain_status",
+          "unchanged": true,
+          "sha256": "751bf3f48f625c487c83e6c2a28268c325aaf07b1333616b693f6a94a26cc4fa",
+          "source": "async fn toolchain_status(host: State<'_, Host>) -> Result<ToolchainView, String> {\n    let toolchain = host.toolchain.clone();\n    off_main(move || toolchain.view()).await?\n}"
+        },
+        {
+          "function": "model_settings",
+          "unchanged": true,
+          "sha256": "f63694d16868c13f60aa973219218b226f1a99c6ed54b195d1907fc69f705221",
+          "source": "async fn model_settings(host: State<'_, Host>) -> Result<ModelSettingsView, String> {\n    let model = host.model.clone();\n    off_main(move || model.view()).await?\n}"
+        }
+      ]
+    }
+  ],
+  "decision": "Both functions unchanged from baseline; retain as a pre-existing finding outside ticket88, no unrelated model/toolchain refactor."
+}

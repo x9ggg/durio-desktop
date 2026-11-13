@@ -22,7 +22,8 @@ pub struct FileWatch {
 struct Active {
     workspace_id: String,
     root: PathBuf,
-    _watcher: notify::RecommendedWatcher,
+    watcher: notify::RecommendedWatcher,
+    metadata: Vec<PathBuf>,
 }
 
 impl FileWatch {
@@ -45,30 +46,48 @@ impl FileWatch {
         };
         let workspace_id = view.workspace.id.clone();
         let root = PathBuf::from(&view.workspace.root_path);
-        if active
-            .as_ref()
-            .is_some_and(|a| a.workspace_id == workspace_id && a.root == root)
+        if let Some(active) = active
+            .as_mut()
+            .filter(|a| a.workspace_id == workspace_id && a.root == root)
         {
-            return WatchState::Watching { workspace_id };
+            return self.synchronize(active, false);
         }
         // 先停掉原来的监听，之后不再有它的信号。
         *active = None;
         match self.start(&workspace_id, &root) {
             Ok(watcher) => {
-                *active = Some(Active {
+                let mut next = Active {
                     workspace_id: workspace_id.clone(),
                     root,
-                    _watcher: watcher,
-                });
-                (self.notify)(UiEvent::FileWatch(FileWatchEvent::Resync {
-                    workspace_id: workspace_id.clone(),
-                    cause: ResyncCause::Started,
-                }));
-                WatchState::Watching { workspace_id }
+                    watcher,
+                    metadata: Vec::new(),
+                };
+                let state = self.synchronize(&mut next, true);
+                *active = Some(next);
+                state
             }
             Err(e) => WatchState::Unavailable {
                 workspace_id,
                 detail: e.to_string(),
+            },
+        }
+    }
+
+    fn synchronize(&self, active: &mut Active, started: bool) -> WatchState {
+        let result = active.synchronize_metadata();
+        if started || result.as_ref().is_ok_and(|changed| *changed) {
+            (self.notify)(UiEvent::FileWatch(FileWatchEvent::Resync {
+                workspace_id: active.workspace_id.clone(),
+                cause: ResyncCause::Started,
+            }));
+        }
+        match result {
+            Ok(_) => WatchState::Watching {
+                workspace_id: active.workspace_id.clone(),
+            },
+            Err(detail) => WatchState::Unavailable {
+                workspace_id: active.workspace_id.clone(),
+                detail,
             },
         }
     }
@@ -82,6 +101,50 @@ impl FileWatch {
         })?;
         watcher.watch(root, RecursiveMode::Recursive)?;
         Ok(watcher)
+    }
+}
+
+impl Active {
+    /// 只增减外部 Git 元数据监听；失败也保留 Workspace 文件监听和已绑定的元数据，便于观察修复。
+    fn synchronize_metadata(&mut self) -> Result<bool, String> {
+        let desired =
+            crate::git_read::metadata_paths(&self.root).map_err(|error| error.to_string())?;
+        let added = self.add_metadata(&desired)?;
+        let removed = self.remove_metadata(&desired)?;
+        Ok(added || removed)
+    }
+
+    fn add_metadata(&mut self, desired: &[PathBuf]) -> Result<bool, String> {
+        let missing: Vec<_> = desired
+            .iter()
+            .filter(|path| !self.metadata.contains(path))
+            .cloned()
+            .collect();
+        let changed = !missing.is_empty();
+        for path in missing {
+            self.watcher
+                .watch(&path, RecursiveMode::Recursive)
+                .map_err(|error| error.to_string())?;
+            self.metadata.push(path);
+        }
+        Ok(changed)
+    }
+
+    fn remove_metadata(&mut self, desired: &[PathBuf]) -> Result<bool, String> {
+        let obsolete: Vec<_> = self
+            .metadata
+            .iter()
+            .filter(|path| !desired.contains(path))
+            .cloned()
+            .collect();
+        let changed = !obsolete.is_empty();
+        for path in obsolete {
+            self.watcher
+                .unwatch(&path)
+                .map_err(|error| error.to_string())?;
+            self.metadata.retain(|current| current != &path);
+        }
+        Ok(changed)
     }
 }
 

@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/gitTreeView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/gitTreeView.ts",
+    "apps/desktop/src/gitTreeView.test.ts"
+  ],
+  "expectedTests": [
+    "file letters come from the main repository while conflicts and nested repositories use distinct marks"
+  ],
+  "timeoutMs": 60000,
+  "environment": "macOS arm64；随包 Node；纯视图函数"
+}

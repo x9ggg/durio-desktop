@@ -184,6 +184,252 @@ fn watching_starts_with_a_resync_and_then_reports_changed_paths_in_the_workspace
 }
 
 #[test]
+fn git_metadata_events_reach_a_subdirectory_and_a_linked_worktree() {
+    use crate::test_support::git::GitFixture;
+    let repo = GitFixture::new();
+    repo.write("src/a", "base");
+    repo.commit();
+    let linked = repo.area.path().join("linked");
+    repo.git(&["worktree", "add", "-b", "linked", linked.to_str().unwrap()]);
+    for (index, root) in [repo.root.join("src"), linked].iter().enumerate() {
+        let (watch, seen) = watcher();
+        assert!(matches!(
+            watch.follow(Some(&available("w1", root))),
+            WatchState::Watching { .. }
+        ));
+        let branch = format!("metadata-event-{index}");
+        repo.git(&["branch", &branch]);
+        let reference = repo
+            .root
+            .join(".git/refs/heads")
+            .join(&branch)
+            .canonicalize()
+            .unwrap();
+        let events = wait(&seen, |events| {
+            events.iter().any(|event| names(event, &reference))
+        });
+        assert!(
+            events.iter().any(|event| names(event, &reference)),
+            "external Git metadata must reach this Workspace: {events:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn initializing_a_linked_worktree_rebinds_metadata_on_the_next_status_refresh() {
+    use crate::test_support::git::GitFixture;
+    use durio_protocol::{app::OpenWorkspace, git::GitTreeStatus};
+    let repo = GitFixture::new();
+    repo.write("a", "base");
+    repo.commit();
+    let plain = repo.area.path().join("plain");
+    std::fs::create_dir(&plain).unwrap();
+    let workbench = repo.workbench();
+    let OpenWorkspace::Opened { view, .. } =
+        workbench.open(async { Ok(Some(plain.clone())) }).await
+    else {
+        panic!("the empty Workspace opens");
+    };
+    let (watch, seen) = watcher();
+    assert!(matches!(
+        crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap(),
+        GitTreeStatus::NotRepository { .. }
+    ));
+    repo.git(&[
+        "worktree",
+        "add",
+        "-b",
+        "initialized",
+        plain.to_str().unwrap(),
+    ]);
+    let marker = plain.join(".git").canonicalize().unwrap();
+    let events = wait(&seen, |events| {
+        events.iter().any(|event| names(event, &marker))
+    });
+    assert!(
+        events.iter().any(|event| names(event, &marker)),
+        "creating .git triggers status refresh"
+    );
+    let before = seen
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|event| {
+            matches!(
+                event,
+                FileWatchEvent::Resync {
+                    cause: ResyncCause::Started,
+                    ..
+                }
+            )
+        })
+        .count();
+    assert!(matches!(
+        crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap(),
+        GitTreeStatus::Ready { .. }
+    ));
+    let after = seen
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|event| {
+            matches!(
+                event,
+                FileWatchEvent::Resync {
+                    cause: ResyncCause::Started,
+                    ..
+                }
+            )
+        })
+        .count();
+    assert_eq!(
+        after,
+        before + 1,
+        "binding new metadata requests a read after the watcher is in place"
+    );
+    repo.git(&["branch", "after-initialization"]);
+    let reference = repo
+        .root
+        .join(".git/refs/heads/after-initialization")
+        .canonicalize()
+        .unwrap();
+    let events = wait(&seen, |events| {
+        events.iter().any(|event| names(event, &reference))
+    });
+    assert!(
+        events.iter().any(|event| names(event, &reference)),
+        "newly discovered commonDir is watched"
+    );
+}
+
+#[tokio::test]
+async fn malformed_git_metadata_does_not_drop_the_workspace_file_watch() {
+    use crate::test_support::git::GitFixture;
+    use durio_protocol::{app::OpenWorkspace, git::GitTreeStatus};
+    let repo = GitFixture::new();
+    let (watch, seen) = watcher();
+    let workbench = repo.workbench();
+    let OpenWorkspace::Opened { view, .. } =
+        workbench.open(async { Ok(Some(repo.root.clone())) }).await
+    else {
+        panic!("repository opens");
+    };
+    assert!(matches!(
+        crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap(),
+        GitTreeStatus::Ready { .. }
+    ));
+    let config = std::fs::read(repo.root.join(".git/config")).unwrap();
+    std::fs::write(repo.root.join(".git/config"), b"invalid [ config").unwrap();
+    assert!(
+        matches!(crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap(), GitTreeStatus::Failed { detail } if detail.contains("监听不可用"))
+    );
+    let file = repo.root.join("still-watched");
+    std::fs::write(&file, "file editing still works").unwrap();
+    let file = file.canonicalize().unwrap();
+    let events = wait(&seen, |events| {
+        events.iter().any(|event| names(event, &file))
+    });
+    assert!(
+        events.iter().any(|event| names(event, &file)),
+        "Git failure must not disable file watching"
+    );
+    std::fs::write(repo.root.join(".git/config"), config).unwrap();
+    assert!(
+        matches!(
+            crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap(),
+            GitTreeStatus::Ready { .. }
+        ),
+        "repairing metadata clears the failure"
+    );
+}
+
+#[tokio::test]
+async fn replacing_a_linked_git_pointer_removes_obsolete_external_metadata_watches() {
+    use crate::test_support::git::GitFixture;
+    use durio_protocol::{app::OpenWorkspace, git::GitTreeStatus};
+    let repo = GitFixture::new();
+    repo.write("a", "base");
+    repo.commit();
+    let linked = repo.area.path().join("linked");
+    repo.git(&["worktree", "add", "-b", "linked", linked.to_str().unwrap()]);
+    let workbench = repo.workbench();
+    let OpenWorkspace::Opened { view, .. } =
+        workbench.open(async { Ok(Some(linked.clone())) }).await
+    else {
+        panic!("linked Workspace opens");
+    };
+    let (watch, seen) = watcher();
+    crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap();
+    std::fs::remove_file(linked.join(".git")).unwrap();
+    repo.git_at(&linked, &["init", "-b", "independent"]);
+    let before = seen
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|event| {
+            matches!(
+                event,
+                FileWatchEvent::Resync {
+                    cause: ResyncCause::Started,
+                    ..
+                }
+            )
+        })
+        .count();
+    assert!(matches!(
+        crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap(),
+        GitTreeStatus::Ready { .. }
+    ));
+    let after = seen
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|event| {
+            matches!(
+                event,
+                FileWatchEvent::Resync {
+                    cause: ResyncCause::Started,
+                    ..
+                }
+            )
+        })
+        .count();
+    assert_eq!(
+        after,
+        before + 1,
+        "removing obsolete metadata also closes the read-before-bind gap"
+    );
+    assert!(
+        matches!(
+            crate::git_read::refresh_workspace(&workbench, &watch, &view.workspace.id).unwrap(),
+            GitTreeStatus::Ready { .. }
+        ),
+        "a subsequent refresh must not try to remove an already removed metadata watch"
+    );
+    seen.lock().unwrap().clear();
+    repo.git(&["branch", "obsolete-common-witness"]);
+    let old = repo
+        .root
+        .join(".git/refs/heads/obsolete-common-witness")
+        .canonicalize()
+        .unwrap();
+    let current = linked.join(".git/current-metadata-witness");
+    std::fs::write(&current, "current").unwrap();
+    let current = current.canonicalize().unwrap();
+    let events = wait(&seen, |events| {
+        events.iter().any(|event| names(event, &current))
+    });
+    assert!(
+        events.iter().any(|event| names(event, &current)),
+        "current repository metadata remains observed"
+    );
+    assert!(
+        !events.iter().any(|event| names(event, &old)),
+        "the former Repository no longer refreshes this Workspace"
+    );
+}
+
+#[test]
 fn following_the_same_workspace_again_does_not_restart_and_switching_restarts_with_a_resync() {
     let first = tempfile::tempdir().unwrap();
     let second = tempfile::tempdir().unwrap();
