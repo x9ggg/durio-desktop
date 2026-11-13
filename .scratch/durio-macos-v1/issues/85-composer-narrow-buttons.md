@@ -11,8 +11,8 @@ Parent: 47
 Stage: P1
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-14 用户接受并本地关闭；恢复远端后创建映射，同步实现、验收及关闭记录并回读）
-Updated: 2026-11-14（用户接受集中验收，本地 closed／completed）
+Sync: pending（2026-11-14 本地 closed／completed，追加 main 合入记录；恢复远端后创建映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-14（已接受、本地关闭并合入 main）
 
 父规格：[47：P1 创建并运行](47-p1-create-and-run.md)。沿用其范围、领域契约、验证规则与授权边界；编号为本地编号。本票是 77–83 并入 main 后的跟进小修，不阻塞 47／76 的阶段判定与接受；修复产生新产品候选时，按 74／76 既有流程重新签名并做必要原生复核。
 
@@ -55,3 +55,7 @@ Updated: 2026-11-14（用户接受集中验收，本地 closed／completed）
 接受候选为 `7eae4d735` 加 #85 已评审补丁（SHA-256 `73e9acfcbfc8ab55c96ae97fb2b7b3b6829d3a2c31ab5f3e9eef249551b07683`），新 A CDHash `5dc67827fde5759064901d19ce05a4d10840542a`。本地两轴评审无发现，原生完成后源码和签名包回读一致；Run／ModelRequest／Attempt 保持 5／23／25。完整 [集中验收包](../deliveries/84-85-acceptance-2026-11-14/README.md)、[原生报告](../deliveries/native-84-85-2026-11-14/README.md) 及历史失败／限制保留。
 
 本次授权覆盖实现、验收证据和关闭记录的本地提交；#84 已有提交 `7eae4d735` 保留，不改写历史。不推送、不合 main、不写 GitHub。
+
+## Main integration record（2026-11-14）
+
+用户随后明确要求「把 #84／#85 的实现和验收记录本地合入 main，暂不推送」。`main` 从 `042e74c6aec2e34e23e7743db64fa0cfd550309f` 快进到来源分支 `codex/84-relay-reason-by-stage` 的 `33d58189bb5f27d00699528ce55977ee55730441`，包含 #84 的 `7eae4d735` 与 #85／集中验收的 `33d58189b`。无冲突、未生成新的产品代码，复用该提交已通过的 pre-commit `pnpm check` 和已接受原生证据；[合入回读](../deliveries/native-84-85-2026-11-14/main-merge.json) 记录树身份与检查日志哈希。State 保持 closed／completed，来源分支保留。后续只提交合入记账；未推送、未写 GitHub。

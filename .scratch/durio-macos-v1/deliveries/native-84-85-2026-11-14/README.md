@@ -1,6 +1,6 @@
 # 84／85 集中原生验收（2026-11-14）
 
-集中复核通过，并已由用户于 2026-11-14 接受。#84／#85 已本地 `closed／completed`，用户授权本地提交实现和验收证据、暂不推送；不合 main、不写 GitHub。新 A 已构建、签名并完成 #85 布局、任务复选及 Workspace 往返原生观察；#84 的失败阶段、环境地址和受理短窗口沿用已绑定的自动化／WebKit 证据。见 [84 关闭记录](../../issues/84-relay-reason-by-stage-review-followups.md#closeout-record2026-11-14用户接受并本地关闭)、[85 关闭记录](../../issues/85-composer-narrow-buttons.md#closeout-record2026-11-14用户接受并本地关闭)。
+集中复核通过，并已由用户于 2026-11-14 接受。#84／#85 已本地 `closed／completed`，实现与验收记录已提交并按用户后续授权快进合入 `main`（`33d58189b`），[合入回读](main-merge.json) 绑定树身份；暂不推送、不写 GitHub。新 A 已构建、签名并完成 #85 布局、任务复选及 Workspace 往返原生观察；#84 的失败阶段、环境地址和受理短窗口沿用已绑定的自动化／WebKit 证据。见 [84 关闭记录](../../issues/84-relay-reason-by-stage-review-followups.md#closeout-record2026-11-14用户接受并本地关闭)、[85 关闭记录](../../issues/85-composer-narrow-buttons.md#closeout-record2026-11-14用户接受并本地关闭)。
 
 ## 授权与范围
 
