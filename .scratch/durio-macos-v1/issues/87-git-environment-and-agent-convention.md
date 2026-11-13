@@ -4,13 +4,13 @@ ID: 87
 Type: task
 Status: ready-for-agent
 State: open
-Assignee: implement_87_a1
+Assignee: implement_87_a2
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地实现与自动验收已提交；待集成后技术关闭，远端恢复后创建真实映射）
+Sync: pending（本地实现与第二次诊断补充已提交；历史集成失败未定因，待 merger／最终评审核对后处理技术关闭，远端恢复后创建真实映射）
 Updated: 2026-11-14
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
@@ -39,9 +39,11 @@ Updated: 2026-11-14
 
 - 2026-11-14 自主裁定：沿既有 SupervisorHub 的账户目录来源解析标准 `.config/git/config` 与 `.gitconfig`，保留 XDG→Global 优先级；不把宿主进程的任意 Git 环境变量作为账户目录配置。每次授权生成独立快照，`safe.directory` 仅列该命令已登记的 Workspace 根，避免并发 Workspace 共享可变配置。读取失败拒绝派发，缺少身份项仍如实缺少。
 - 2026-11-14 实施指针：[交付记录](../deliveries/86-p2-git/87/README.md)；包含下游共享授权入口 `Result<Authorized, String>` 的处理要求。本票保持 open；实现者交回后待 merger 集成验证与技术关闭。
+- 2026-11-14 第二次尝试：原完整集成检查的缺输出失败仍未定因；诊断增强后完整宿主和有界 25 轮 services／jobs 并发组均未复现，仅提交不放宽断言的 ToolCall 状态诊断。最新提交 hook 完整 `pnpm check` PASS，原始失败保留；[本轮证据、工具限制与记录器分类说明](../deliveries/86-p2-git/87/ATTEMPT-2.md)。不声称根因已修复，State 保持 open，交 merger／最终评审核对。
 
 ## Delivery record
 
+- 第二次诊断提交：`a1f22f1856626d5c86436396ede982218e5c4ffe`；完整检查 Rust 1137/0/26、desktop 442、gateway 48、fixtures 145；[第二次尝试与未定因限制](../deliveries/86-p2-git/87/ATTEMPT-2.md)。本轮没有产品行为变化，原 RED／Git GREEN／产品度量按说明复用。
 - 分支：`ticket/87-git-environment-and-agent-convention`；产品提交：`33a327e0c7e81867dbb5650167547dafcec47546`。
 - [完整交付记录、逐项验收及下游接口](../deliveries/86-p2-git/87/README.md)；[逐函数 CRAP](../deliveries/86-p2-git/87/METRICS.md)；[行动日志](../deliveries/86-p2-git/87/ACTIONS.md)。
 - 三组有效 RED；最终 Git 切片 GREEN 8/8；23 个计入的变更函数 CRAP <10（最大 9.19）；dryer 无 ≥0.8 候选；mutator 1 K／2 已证明等价，11 个公开接缝行为回放全部有效 K。

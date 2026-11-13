@@ -20,3 +20,17 @@
 - 产品源格式检查与差异检查通过，暂存 15 个产品／测试／依赖文件；本地提交经 heavy.sh，保留既有 pre-commit 的完整 pnpm check，显式 --no-gpg-sign 避免触及真实签名身份。票据与最终证据另做文档提交。
 - coverage-shell 补充用例 1/1 PASS；crapper 对实际差异计入的 23 个函数全部 <10，最高 9.1871。源代码 hash 再次与 mutation-baseline 全部相符；57 个原始覆盖文件及仪器化测试二进制已转存持久目录。
 - 完整 pnpm check PASS：Rust 1137/0/26（宿主 1005/0/22）、desktop 431、gateway 48、fixtures 145；产品提交 33a327e0c7e81867dbb5650167547dafcec47546 完成，无跳过 hook。更新票 87 的逐项验收与交付索引，保持 open，等 merger 集成后关闭。
+
+## Fresh 实现者第二次尝试（2026-11-14）
+
+- 接管干净分支 HEAD `2d5bbe817bebdf98020ebd767ce2d59c98c6d520`；INT 已含在来源中，原始 merger 全量失败和十次聚焦通过均保留。
+- 先只补 `Asking::output` 的失败诊断，仍要求输出存在，不放宽任何断言。目标是从原宿主并发测试范围定位被二次 panic 隐藏的 ToolCall 状态；无产品行为变更。所有新原件保存在 `/Users/nineofour/Durio-artifacts/p2-git-86/87/attempt-2/`。
+- `host-repro-01` 误用了本包不存在的 `--lib` 目标，COMPILE_ERROR，原件保留且不计 RED。修正后的 `host-repro-02` 完整宿主 1005 passed / 0 failed / 22 ignored；计划为 red，所以 CLI exit 1 表示未观察到预期失败，receipt 的实际测试结论为 PASS。该样本不能证明原失败已解决。
+- 启动最多 25 轮的 jobs＋services 并发组复现，默认测试线程数、每轮独立 heavy 锁、4 GiB 门槛、非 PASS 即停止；只改变测试范围，不改产品、不放宽断言。
+- 有界 25 轮 jobs＋services 全部 27/27 PASS，未复现。协调者明确：停止该重复，完整范围最多补 2 次且首次 PASS 后不重复；可用提交 hook 的完整检查。原失败未定因如实列为限制，不猜测修改产品、不新增无限根因门槛。仅交回有独立价值的诊断修正与必要证据。
+- 诊断修正不改变任何 ToolCall 判定、等待或断言，只在原有 output 必须存在的断言失败时带上完整 ToolCall。准备针对这一函数采集覆盖率，并以临时端口占用注入验证无输出拒绝时原因可见；该注入是诊断验证，不是原故障的根因复现或新增产品 RED。
+- `diagnostic-coverage` 原失败目标在最终代码上 GREEN；crapper 的 `Asking::output` CC=1、行覆盖率=100%、CRAP=1；dryer 无 ≥0.8。mutator 实际运行按内建规则跳过测试路径，保留 `mutator.txt`，不声称有运行中的变异被杀死。24 份原始覆盖率/profile/测试二进制已持久保全。
+- 临时端口占用注入使原目标仍严格失败，`diagnostic-probe` 的 TEST_FAILED 保留 NotStarted、完整端口占用原因及 start_command 调用栈；源差异和原件保存，随后逐字节还原 jobs.rs 并 touch。该证据仅验证诊断可见性，不把注入故障归因为历史失败，也不当作产品行为 RED。
+- `cargo fmt --all --check`、`git diff --check` 通过；只暂存诊断修正，经 heavy.sh 提交并由现有 hook 运行完整 pnpm check。
+- 诊断提交 `a1f22f1856626d5c86436396ede982218e5c4ffe` 完成。hook 完整 `pnpm check` PASS：Rust 1137/0/26，desktop 442、gateway 48、fixtures 145。外层 receipt 保留 SOURCE_CHANGED：仅因 git commit 改变 HEAD，365 项输入前后 hash 全相同；独立 `commit-check-audit.json` 保存这一核对，没有修改原 receipt 或重跑已通过的完整检查。
+- `evidence-applicability.json` 对照第一轮 208 项输入，只有诊断文件不同；原 Git 产品实现及其 RED／GREEN／度量／变异按原范围复用。更新本票及交付，明确原集成失败未定因与 mutator 跳过测试路径；保持 open，不更新共享 README／SYNC 或其他票，由 merger 继续。

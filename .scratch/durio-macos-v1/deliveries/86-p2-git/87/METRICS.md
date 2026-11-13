@@ -1,5 +1,11 @@
 # 87 逐函数 CRAP
 
+## 第二次尝试的诊断修正
+
+`a1f22f1856626d5c86436396ede982218e5c4ffe` 只修改 `apps/desktop/src-tauri/src/run_manager/tests/services.rs:341` 的 `Asking::output`。crapper 实测 CC 1、行覆盖率 100%、CRAP 1；dryer 无 ≥0.8 候选。mutator 实际调用按内建规则跳过测试文件，没有执行变异，不将工具 exit 0 报为变异通过。受控真实入口拒绝验证了缺输出时仍失败且原始状态／原因可见，详见 [第二次尝试](ATTEMPT-2.md)。产品函数均未变化，下面第一轮度量按原范围复用。
+
+## 第一轮产品实现
+
 原始 crapper 输出、EDN、LCOV 与结构化选择记录分别见外部证据目录的 `crapper.txt`、`crap.edn`、`coverage.lcov`、`changed-crap.json`。`changed-crap.py` 按与起点 `101da0f85` 的真实差异范围，从 crapper 自身解析与计分结果选择变更函数；未手算覆盖率。
 
 全部被工具计入的变更函数 CRAP <10，最高 9.19。产品函数包括 Git 环境模块五个函数、SupervisorHub 的 authorize/probe/prepare_probe、RunManager::effective 与 Terminals::prepare。Host::start 是 cfg(test) 夹具；其他测试／test_support 行单独保留。crapper 内建跳过嵌入的 mod tests，未人为伪造其分数。SYSTEM_PROMPT 是常量变更，无函数分数，实际请求测试与行为变异另有证据。
