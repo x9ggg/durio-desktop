@@ -1,0 +1,19 @@
+{
+  "command": "pnpm docs:check",
+  "exitCode": 0,
+  "result": {
+    "status": "PASS",
+    "checked": [
+      ".scratch/durio-macos-v1/README.md",
+      ".scratch/durio-macos-v1/SYNC.md",
+      ".scratch/durio-macos-v1/issues/86-p2-git-operations.md"
+    ],
+    "failed": [],
+    "excluded": [
+      ".scratch/durio-macos-v1/deliveries/86-p2-git/ACTIONS.md",
+      ".scratch/durio-macos-v1/deliveries/86-p2-git/README.md",
+      ".scratch/durio-macos-v1/deliveries/86-p2-git/SESSION.md"
+    ]
+  },
+  "scope": "initialization documentation only; archived delivery Markdown excluded by project rules"
+}

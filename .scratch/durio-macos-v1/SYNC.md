@@ -1135,3 +1135,8 @@ R3／K2／T1 证据 `3a2cf242`（只改 `.scratch/`）本地快进整合，非 `
 ## 票 86 拆分为实施票 87–100（2026-11-14）
 
 用户调用 `to-tickets` 并确认拆分方案。已创建本地实现票 87–100 共 14 张（`Parent: 86`、`GitHub: none`、`Status: ready-for-agent`、State open、`Sync: pending`），依赖边记在逐票 `Blocked by`，README 新增「P2 Git 实施规格与子票」一节；父票 86 正文未改。恢复远端后先创建票 86 的真实映射，再按依赖顺序创建 14 张子票、设置父子与阻塞关系并回读；本地编号不预占 GitHub 编号。未实现产品、未提交、未推送、未写 GitHub。
+
+## 2026-11-14：P2 Git 本轮初始化
+
+- 票 86 仅追加本轮集成启动 Comments；父票与 87–100 均保持 open，未新增远端映射。
+- 主题 README 增加当前执行入口，授权、任务图和日志位于 [86-p2-git](deliveries/86-p2-git/README.md)。GitHub 待恢复并另行授权后同步；本轮仅本地提交，不推送、不写 GitHub。

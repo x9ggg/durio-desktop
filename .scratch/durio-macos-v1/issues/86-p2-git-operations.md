@@ -293,3 +293,5 @@ Agent 按固定约定行事：没有用户的明确要求，不提交、不切�
 ## Comments
 
 - 2026-11-14：用户调用 `to-spec`。测试接缝经用户确认为「三处现有接缝」，范围经用户确认为「票 41＋票 22 的 Git 入口」。本票以 `ready-for-agent` 发布到本地跟踪器；未实现产品、未运行产品测试或真实模型、未提交、未推送、未写入 GitHub。
+
+- 2026-11-14：按本轮用户授权初始化 `int/p2-git-86`（起点 `02d829fcc949dd50e8da2da94be84eb95ce50741`）；[交付入口与任务图](../deliveries/86-p2-git/README.md)、[执行授权](../deliveries/86-p2-git/SESSION.md)、[行动日志](../deliveries/86-p2-git/ACTIONS.md)已保存。父票保持 open，87–100 尚未实现；本条仅为 Comments 追加，不改规格正文或验收结论，GitHub 尚未同步。
