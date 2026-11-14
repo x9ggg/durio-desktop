@@ -73,6 +73,8 @@ pub fn typescript() -> String {
         decl::<git::GitTreeStatus>(&cfg),
         decl::<git::GitRepository>(&cfg),
         decl::<git::GitHead>(&cfg),
+        decl::<git::GitCapture>(&cfg),
+        decl::<git::RestoreGitCheck>(&cfg),
         decl::<git::GitTreeEntry>(&cfg),
         decl::<git::GitFileStatus>(&cfg),
         decl::<control::GatewayFrame>(&cfg),

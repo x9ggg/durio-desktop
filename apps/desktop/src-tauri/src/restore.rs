@@ -46,6 +46,8 @@ use crate::workspace_files::{
 };
 use crate::write_lease::{WriteCoordinator, WriteScope};
 
+mod git_precheck;
+
 #[cfg(test)]
 type WriteProbe = Box<dyn Fn(&str) + Send + Sync>;
 

@@ -708,6 +708,16 @@ async fn review_diff(
     off_main(move || review.diff(&batch_id, &path)).await?
 }
 
+/// 恢复前读取 Git 位置差异；不写入文件，也不把差异当作恢复拒绝。
+#[tauri::command]
+async fn restore_precheck(
+    host: State<'_, Host>,
+    batch_id: String,
+) -> Result<durio_protocol::git::RestoreGitCheck, String> {
+    let restore = host.restore.clone();
+    off_main(move || restore.precheck(&batch_id)).await?
+}
+
 /// 拒绝改动：逐文件或整批按检查点恢复（票 63）。宿主先核实写入者已收束并逐项预检；默认有冲突整批暂缓。
 #[tauri::command]
 async fn restore_changes(
@@ -1137,7 +1147,8 @@ fn main() {
             extend_repair,
             review_diff,
             accept_changes,
-            restore_changes
+            restore_changes,
+            restore_precheck
         ])
         .build(tauri::generate_context!())
         .expect("durio 启动失败")

@@ -3,8 +3,10 @@ use durio_protocol::git::{GitHead, GitRepository, GitTreeStatus};
 use git2::{Error, ErrorCode, Repository, RepositoryOpenFlags};
 use std::path::{Path, PathBuf};
 
+mod capture;
 mod nested;
 mod status;
+pub use capture::capture_head;
 
 /// Workspace 递归监听以外还需要监听的 Git 元数据根。
 pub(crate) fn metadata_paths(workspace: &Path) -> Result<Vec<PathBuf>, Error> {
