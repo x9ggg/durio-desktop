@@ -10,6 +10,7 @@ import {
   sessionEmptyLine,
 } from './gitChangesView.ts';
 import { activeComparison, fileComparison } from './gitDiffView.ts';
+import { gitHeader, gitMark, gitRows } from './gitTreeView.ts';
 
 const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
   state: 'ready',
@@ -19,14 +20,94 @@ const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
     linkedWorktree: false,
     head: { kind: 'branch', name: 'topic' },
     upstream: { name: 'origin/topic', ahead: 2, behind: 3 },
+    operation: null,
   },
   entries: [],
   nested: [],
   changes: {
+    conflicts: [],
     staged: [{ path: 'partial', status: 'modified', partiallyStaged: true }],
     unstaged: [{ path: 'partial', status: 'modified', partiallyStaged: true }],
     untracked: [{ path: 'new', status: 'untracked', partiallyStaged: false }],
   },
+});
+
+test('merge conflicts have their own typed group and distinct tree letter with honest markerless guidance', () => {
+  const status = ready();
+  Object.assign(status.repository, { operation: 'merge' });
+  Object.assign(status.changes, {
+    conflicts: [
+      { path: 'text', kind: 'bothModified', binary: false },
+      { path: 'image', kind: 'bothModified', binary: true },
+      { path: 'deleted', kind: 'deletedByUs', binary: false },
+      { path: 'added', kind: 'bothAdded', binary: false },
+    ],
+  });
+  status.entries = [{ path: 'deleted', status: 'conflict' }];
+  const view = gitChangesView(status, [batch([reviewFile('text')])]);
+  assert.match(view.header, /合并进行中 · 4 个文件有合并冲突/);
+  assert.match(gitHeader(status).text, /合并进行中 · 4 个文件有合并冲突/);
+  const group = view.groups.find((group) => group.label === '合并冲突');
+  assert.ok(group, 'unmerged files must remain visible in their own group');
+  assert.deepEqual(
+    group.rows.map((row) => [row.path, row.status, row.badges]),
+    [
+      ['text', '双方修改', ['待审阅']],
+      ['image', '双方修改', ['二进制', '需在终端或由 Agent 处理']],
+      ['deleted', '当前侧删除，传入侧修改', ['需在终端或由 Agent 处理']],
+      ['added', '双方新增', []],
+    ],
+  );
+  assert.equal(group.comparison, null, 'unmerged index has no single diff baseline');
+  assert.equal(gitMark(status, 'deleted'), 'X');
+  assert.equal(gitRows([], status)[0]?.git, 'X', 'a missing conflicted file remains visible in the tree');
+});
+
+test('Git operation headers survive resolution until completion and cleared or failed refreshes remove old conflicts', () => {
+  const status = ready();
+  for (const [operation, text] of [
+    ['merge', '合并进行中'],
+    ['rebase', '变基进行中'],
+    ['cherryPick', 'Cherry-pick进行中'],
+    ['revert', 'Revert进行中'],
+  ]) {
+    Object.assign(status.repository, { operation });
+    assert.ok(gitChangesView(status, []).header.includes(`${text} · 0 个文件有合并冲突`));
+    assert.ok(gitHeader(status).text.includes(`${text} · 0 个文件有合并冲突`));
+    assert.ok(!gitChangesView(status, []).groups.some((group) => group.label === '合并冲突'));
+  }
+  Object.assign(status.repository, { operation: null });
+  assert.ok(!gitChangesView(status, []).header.includes('进行中'));
+  assert.ok(!gitHeader(status).text.includes('合并冲突'));
+  Object.assign(status.changes, { conflicts: [{ path: 'unmerged', kind: 'deletedByThem', binary: false }] });
+  const unmerged = gitChangesView(status, []);
+  assert.match(unmerged.header, /1 个文件有合并冲突/);
+  assert.ok(!unmerged.header.includes('进行中'), 'unmerged stages alone never invent a running operation');
+  assert.deepEqual(unmerged.groups[0]?.rows[0], {
+    path: 'unmerged',
+    status: '当前侧修改，传入侧删除',
+    badges: ['需在终端或由 Agent 处理'],
+  });
+  for (const failed of [undefined, { state: 'failed' as const, detail: 'index corrupt' }]) {
+    assert.deepEqual(gitChangesView(failed, []).groups, []);
+    assert.ok(!gitHeader(failed).text.includes('进行中'));
+  }
+});
+
+test('rename conflict stages retain distinct labels and terminal guidance for each affected path', () => {
+  const status = ready();
+  Object.assign(status.changes, {
+    conflicts: [
+      { path: 'removed', kind: 'bothDeleted', binary: false },
+      { path: 'current', kind: 'addedByUs', binary: false },
+      { path: 'incoming', kind: 'addedByThem', binary: false },
+    ],
+  });
+  assert.deepEqual(gitChangesView(status, []).groups[0]?.rows, [
+    { path: 'removed', status: '双方删除', badges: ['需在终端或由 Agent 处理'] },
+    { path: 'current', status: '当前侧新增', badges: ['需在终端或由 Agent 处理'] },
+    { path: 'incoming', status: '传入侧新增', badges: ['需在终端或由 Agent 处理'] },
+  ]);
 });
 
 test('repository changes display independent scopes, groups, and partial staging with explicit comparisons', () => {

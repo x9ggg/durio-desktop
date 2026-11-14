@@ -82,6 +82,8 @@ pub fn typescript() -> String {
         decl::<git::RestoreGitCheck>(&cfg),
         decl::<git::GitTreeEntry>(&cfg),
         decl::<git::GitChanges>(&cfg),
+        decl::<git::GitConflict>(&cfg),
+        decl::<git::GitConflictKind>(&cfg),
         decl::<git::GitChange>(&cfg),
         decl::<git::GitComparison>(&cfg),
         decl::<git::GitDiff>(&cfg),

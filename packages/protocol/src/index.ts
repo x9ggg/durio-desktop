@@ -23,7 +23,7 @@ export type GitOperation = "merge" | "rebase" | "cherryPick" | "revert";
 
 export type GitTreeStatus = { "state": "notRepository", nested: Array<string>, } | { "state": "ready", repository: GitRepository, entries: Array<GitTreeEntry>, changes: GitChanges, nested: Array<string>, } | { "state": "failed", detail: string, };
 
-export type GitRepository = { root: string, rootAboveWorkspace: boolean, linkedWorktree: boolean, head: GitHead, upstream: GitUpstream | null, };
+export type GitRepository = { root: string, rootAboveWorkspace: boolean, linkedWorktree: boolean, head: GitHead, upstream: GitUpstream | null, operation: GitOperation | null, };
 
 /**
  * 仅比较本机已有的远端跟踪引用，不执行获取。
@@ -52,9 +52,13 @@ headChanged: boolean, } | { "state": "unavailable", detail: string, };
 export type GitTreeEntry = { path: string, status: GitFileStatus, };
 
 /**
- * 三种版本关系独立保留，不能从文件树的单个字母反推暂存状态。
+ * 三种版本关系与未合并条目独立保留，不能从文件树字母反推暂存状态。
  */
-export type GitChanges = { staged: Array<GitChange>, unstaged: Array<GitChange>, untracked: Array<GitChange>, };
+export type GitChanges = { staged: Array<GitChange>, unstaged: Array<GitChange>, untracked: Array<GitChange>, conflicts: Array<GitConflict>, };
+
+export type GitConflict = { path: string, kind: GitConflictKind, binary: boolean, };
+
+export type GitConflictKind = "bothModified" | "bothAdded" | "deletedByUs" | "deletedByThem" | "bothDeleted" | "addedByUs" | "addedByThem";
 
 export type GitChange = { path: string, status: GitFileStatus, partiallyStaged: boolean, };
 

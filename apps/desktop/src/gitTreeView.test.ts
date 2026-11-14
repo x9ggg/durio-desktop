@@ -13,9 +13,10 @@ const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
     linkedWorktree: false,
     head: { kind: 'branch', name: 'main' },
     upstream: null,
+    operation: null,
   },
   entries: [],
-  changes: { staged: [], unstaged: [], untracked: [] },
+  changes: { staged: [], unstaged: [], untracked: [], conflicts: [] },
   nested: [],
 });
 
@@ -51,7 +52,7 @@ test('file letters come from the main repository while conflicts and nested repo
     ['modified', 'added', 'new', 'gone', 'renamed', 'copy', 'conflict', 'vendor', 'vendor/hidden', 'clean'].map(
       (path) => gitMark(status, path),
     ),
-    ['M', 'A', 'U', 'D', 'R', 'C', '合并冲突', '嵌套仓库', '', ''],
+    ['M', 'A', 'U', 'D', 'R', 'C', 'X', '嵌套仓库', '', ''],
   );
   assert.equal(gitMark({ state: 'notRepository', nested: ['vendor'] }, 'vendor'), '嵌套仓库');
   assert.equal(gitMark({ state: 'notRepository', nested: [] }, 'new'), '');

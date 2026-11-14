@@ -1,12 +1,14 @@
 import type { FileWatchEvent, GitFileStatus, GitHead, GitTreeStatus } from '@durio/protocol';
 import type { Row } from './fileTreeView.ts';
+import { gitConflictSummary } from './gitConflictView.ts';
 
 export function gitHeader(status: GitTreeStatus | undefined): { text: string; root?: string } {
   if (!status) return { text: '正在读取 Git 状态…' };
   if (status.state === 'failed') return { text: `Git 读取失败：${status.detail}` };
   if (status.state === 'notRepository') return { text: '不是 git 仓库' };
   const { repository } = status;
-  const name = gitHeadText(repository.head);
+  const summary = gitConflictSummary(repository.operation, status.changes.conflicts.length);
+  const name = [gitHeadText(repository.head), summary].filter(Boolean).join(' · ');
   const text = repository.linkedWorktree ? `${name} · linked worktree` : name;
   return repository.rootAboveWorkspace
     ? { text: `${text} · 仓库根在上级：${repository.root}`, root: repository.root }
@@ -24,7 +26,7 @@ export const GIT_STATUS_LABEL: Record<GitFileStatus, string> = {
   deleted: 'D',
   renamed: 'R',
   copied: 'C',
-  conflict: '合并冲突',
+  conflict: 'X',
 };
 
 export function gitMark(status: GitTreeStatus | undefined, path: string): string {
@@ -39,18 +41,21 @@ export function gitRows(rows: Row[], status: GitTreeStatus | undefined): Array<R
   const shown = rows.map((row) => ({ ...row, git: row.kind === 'entry' ? gitMark(status, row.path) : '' }));
   if (status?.state !== 'ready') return shown;
   const existing = new Set(rows.filter((row) => row.kind === 'entry').map((row) => row.path));
-  const missing = status.entries.filter((entry) => entry.status === 'deleted' && !existing.has(entry.path));
-  return [...shown, ...missing.map((entry) => deletedRow(entry.path))];
+  const missing = status.entries.filter(
+    (entry) => ['deleted', 'conflict'].includes(entry.status) && !existing.has(entry.path),
+  );
+  return [...shown, ...missing.map((entry) => missingRow(entry.path, entry.status))];
 }
 
-function deletedRow(path: string): Row & { git: string } {
+function missingRow(path: string, status: GitFileStatus): Row & { git: string } {
+  const description = status === 'conflict' ? '合并冲突' : '已删除';
   return {
     kind: 'note',
     key: `git-deleted:${path}`,
     depth: 0,
-    text: `${path}（已删除）`,
+    text: `${path}（${description}）`,
     mark: '',
-    git: 'D',
+    git: GIT_STATUS_LABEL[status],
     tone: 'faint',
     selected: false,
     expanded: undefined,

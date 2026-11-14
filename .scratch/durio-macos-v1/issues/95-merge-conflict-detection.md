@@ -33,3 +33,10 @@ Updated: 2026-11-14
 只检测与呈现。标记为已解决、继续、中止与 Agent 辅助在后续票。
 
 验证沿用[父规格的 Testing Decisions](86-p2-git-operations.md#testing-decisions)：接缝 ①③；场景 10。领域依据：[票 41](41-git-operations-surface.md#answer) Q6。 本票通过只证明本切片，不自动宣告 P2「Git 操作面」行通过。
+
+## Comments
+
+- 2026-11-14（A1 实施，自主裁定）：文件树合并冲突使用 `X`，与既有 M／A／U／D／R／C 区分；仓库子目录的冲突数量与列表保持同一 Workspace 范围，操作类型仍属于该 Repository。冲突分组只呈现事实，不提供没有单一 index 基线的普通 Diff 动作；解决、继续、中止依旧交后续票。
+- 2026-11-14（A1 实施协调）：进行中的 Git 操作复用票 92 的 `GitOperation` 与读取映射，92 当前未集成，交付前须取得其已提交来源并完成同步。二进制提示来自只读 blob 判定；删除／修改等非块级冲突明确引导终端或 Agent；分组同时说明无冲突标记的文件走该路径，不根据文件文本预测冲突。
+- 2026-11-14（A1 自动验收）：已同步通过检查的 INT `17bed633badc6ed1aa1ce361ee83d89a99534ba8`，共享操作判定已接入；公开宿主27例与纯视图22例通过，17个变更产品函数CRAP均<10，当前50个唯一变异均有效KILLED。详见[交付记录](../deliveries/86-p2-git/95/README.md)。正常产品hook与merger合入关闭仍待完成，State保持open。
+- 2026-11-14（合并注意）：与[票93](93-panel-git-operations-init-and-staging.md)约定普通暂存仅作用既有三组，`comparison: null` 的冲突组保持静态。标记已解决／继续／中止属于[票99](99-resolve-continue-and-abort.md)（96负责提交）。按86读取范围，子目录冲突列表为空不代表整个Repository已经解决；99的继续门控须核对整个Repository。真实outside冲突排除证据见交付。

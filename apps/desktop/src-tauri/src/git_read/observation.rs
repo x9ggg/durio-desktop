@@ -107,7 +107,7 @@ fn branch_change(
     }))
 }
 
-fn operation(repo: &Repository) -> Result<Option<GitOperation>, Error> {
+pub(super) fn operation(repo: &Repository) -> Result<Option<GitOperation>, Error> {
     Ok(match repo.state() {
         RepositoryState::Merge => Some(GitOperation::Merge),
         RepositoryState::Rebase
