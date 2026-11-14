@@ -1,6 +1,6 @@
 # 94：提交历史
 
-实现分支：`ticket/94-commit-history`。起点：`c665fb5669e56d5ffc9e404f7a846e61784f7304`。本票只做实现与自动验证，状态保持 open，技术关闭由整合核验后登记。原始证据位于 `/Users/nineofour/Durio-artifacts/p2-git-86/94/`。
+实现分支：`ticket/94-commit-history`。起点：`c665fb5669e56d5ffc9e404f7a846e61784f7304`。产品提交：`0a73ba82fbe112fdc25fa2870fdeea0bdf68a38b`，产品 tree：`7935fb24d34e68715bd6456a5c2c031fbeb51bce`。正常完整 hook 已通过，本票只做实现与自动验证，状态保持 open，技术关闭由整合核验后登记。原始证据位于 `/Users/nineofour/Durio-artifacts/p2-git-86/94/`。
 
 ## 行为与接口
 
@@ -27,13 +27,15 @@
 
 ## 检查与度量
 
-产品源码指纹见 [product-source-sha256.json](product-source-sha256.json)。正常完整 hook 结果与提交身份在最终绑定记录中保存。
+产品源码指纹见 [product-source-sha256.json](product-source-sha256.json)。正常完整 hook 与提交身份见 [VALIDATION.json](VALIDATION.json)，原件逐份哈希见 [RAW-MANIFEST.json](RAW-MANIFEST.json)。
 
 - `coverage-rust`：31 个 Git 读取模块用例全部通过，零忽略；协议生成器检查通过。LCOV 在 `coverage-rust-final/lcov.info`。后续类型元数据修正只把 UTC 秒的 TypeScript 声明改为项目既有 `number` 映射，不改变 Rust 读取函数；对应协议与 TypeScript 检查另行保存。
-- `green-frontend`：历史与既有改动／Diff／审阅／Git 视图回归通过；V8 LCOV 保存在 `target/coverage/typescript/lcov.info`，已另存持久 `coverage-originals/`，见[原件清单](coverage-originals-manifest.json)。
+- `green-frontend-current`：45 个历史与既有改动／Diff／审阅／Git 视图用例全部通过；V8 LCOV 保存在 `target/coverage/typescript/lcov.info`，已另存持久 `coverage-originals/`，见[原件清单](coverage-originals-manifest.json)。
 - 实际 crapper 最终结果：[41 个变更函数](changed-functions-final.json)全部 CRAP <10，最高 7.0；包含未做原生 UI 覆盖的薄 React／Tauri 接线。[输入与适用性](metrics-final-provenance.json)绑定源码原字节，原始 `crapper-final.txt` 保留在证据根。
 - 实际 dryer 最终结果仅有 `main.rs` 的 `toolchain_status`／`model_settings` 为 1.00，两者与起点原字节相同；本票没有引入 ≥0.8 的重复。
 - 实际 mutator 的 33 个当前工具候选全部有有效 KILLED；另有 10 个语义候选全部 KILLED，共 43 个唯一当前候选，无剩余存活。[逐项原始回执审计](mutation-audit-final.json)、[当前工具点对照](mutation-current-sites.json)、[汇总](mutation-summary-final.json)均已绑定候选原字节。重命名选项曾有一次真实 SURVIVED，补充 `diff.renames=false` 真实夹具后同一候选被杀死；原件保留。最早 17 个无 receipt 的工具标签均为 INVALID，未计为击杀，见[无效原件索引](invalid-history.json)。
+
+正常 `.githooks/pre-commit` 完整 `pnpm check` PASS：协议、格式、文档、TypeScript、Clippy、全部测试成立；Rust 1194 passed／0 failed／26 既有 ignored，desktop 488、Gateway 48、scripts 145。13 个变更产品文件的提交前指纹、检查后磁盘字节与已提交 Git 对象逐一相等。
 
 保留失败：`green-empty` 为 Tauri Host 类型拼写错误导致 COMPILE_ERROR，修正后后续宿主检查通过；它不计作有效 RED。首次 TypeScript 检查与协议生成并行产生缺导出错误，之后显式发现时间字段映射与测试数组取值的类型缺口，后一次类型失败原件为 `typecheck-before-fix.txt`；最早那次并行检查只保留会话命令输出，不作为门槛证据。前端测试的类型收紧不放宽任何行为断言，旧测试原字节已保留。
 

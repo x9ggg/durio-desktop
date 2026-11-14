@@ -22,3 +22,5 @@
 - 将时间字段的说明从 Rust doc comment 改为普通注释，避免 ts-rs 在生成类型中带入行尾空格；不改变 JSON 或 Rust 字段。重新生成完成后检查差异与类型，保留此前检查输出。
 - 最终所有 33 工具点与 10 个语义候选均有私有源码、实际 TEST_FAILED、有效 compare KILLED；当前 43 唯一候选全部 K，无存活。历史 1 次 SURVIVED 已用更有区分力的真实仓库配置夹具杀死；17 次无 receipt 均单列 INVALID，不计 K。唯一串行队列已正常退出，没有遗留暂停或后台候选。
 - 最终 crapper 41 个变更函数最高 7.0、全部 <10；dryer 只有与起点逐字相同的 toolchain_status/model_settings 对。产品源码、当前工具点、逐候选审计、RED 索引与覆盖率原件已冻结，继续走普通 hook 本地提交，不跳过检查。
+- 07:31:57–07:36:28 UTC 正常 `.githooks/pre-commit` 完整 `pnpm check` PASS，产品提交 `0a73ba82fbe112fdc25fa2870fdeea0bdf68a38b`、tree `7935fb24d34e68715bd6456a5c2c031fbeb51bce`。Rust 1194／0／26 既有 ignored，desktop 488、Gateway 48、scripts 145；13 个变更产品文件前后与 Git 对象指纹逐一相同。释放重型锁后立即通知 93／98 恢复。
+- 所有 ignored 原始度量、覆盖率与候选证据均另存持久根；完整 `.metrics` 原件也保存在 `metrics-originals-final/`。最终只追加身份、原件哈希与交付文档，通过普通 docs-only hook 提交，不重复产品检查。新 INT 的票 95 Box／operation／conflicts 接口由 fresh merger 负责同步和复核。

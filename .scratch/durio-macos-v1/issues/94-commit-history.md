@@ -41,3 +41,9 @@ Updated: 2026-11-14
 - 2026-11-14 实施证据入口：[94 交付](../deliveries/86-p2-git/94/README.md)。有效 RED／GREEN 与原始失败均保留；工作尚在度量与提交核验阶段，State 保持 open，不代表 P2 整行通过或 GitHub 已同步。
 
 - 2026-11-14 自动切片验收已逐项通过；9 组有效 RED、31 个宿主模块用例、纯视图回归、41 个函数 CRAP <10、33 工具＋10 语义候选有效 K 完整。历史失败与无效记录保留，未做原生 UI 或真实 Provider。State 保持 open，待正常提交与 merger 的整合检查后技术关闭。
+
+## Delivery record
+
+- 2026-11-14：实现分支 `ticket/94-commit-history`，产品提交 `0a73ba82fbe112fdc25fa2870fdeea0bdf68a38b`。六项自动验收、9 组有效 RED、31 宿主／45 视图聚焦、41 函数 CRAP <10、33 工具＋10 语义有效 K 与正常完整 `pnpm check` 通过；详见 [94 交付](../deliveries/86-p2-git/94/README.md)。
+- 13 个变更产品文件的提交前后与提交对象指纹一致。历史存活已由增强夹具杀死；17 个无回执工具标签均为 INVALID，全部原件保留。
+- State 保持 open，等待 fresh merger 将当前 INT 的票 95 接口变化同步并完成受影响检查，再按本轮授权技术关闭；尚未并入 INT／main、未推送、未写 GitHub，未做原生 UI／真实 Provider。父票与 P2 场景结果未改。
