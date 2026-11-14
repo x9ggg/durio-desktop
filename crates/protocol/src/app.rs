@@ -2080,6 +2080,10 @@ pub struct ToolCallView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub user_release: Option<crate::recovery::UserProcessRelease>,
+    /// 该 ToolCall 期间观察到的 Git 效果；旧记录、非 Git Workspace 或尚未派发时没有。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub git_effects: Option<crate::git_effects::ToolGitEffects>,
     #[ts(type = "number")]
     pub requested_at: i64,
     #[ts(type = "number | null")]

@@ -28,6 +28,7 @@ mod batches;
 mod buffers;
 mod events;
 mod file_ops;
+mod git_effects;
 mod model_settings;
 mod pauses;
 mod prices;
@@ -1049,6 +1050,9 @@ const MIGRATIONS: &[&str] = &["
     ALTER TABLE price_rule ADD COLUMN price_book_revision INTEGER;
     ALTER TABLE exchange_rate ADD COLUMN price_book_revision INTEGER;
     ALTER TABLE attempt ADD COLUMN price_book_revision INTEGER;
+", "
+    -- 票 92：Git 效果属于 ToolCall；既有数据不回填。
+    ALTER TABLE tool_call ADD COLUMN git_effects TEXT;
 "];
 
 pub struct CoreStore {
@@ -1171,7 +1175,8 @@ impl CoreStore {
     pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
         assert_eq!(self.row_count_for_test("quit_completion"), 0);
         self.inject_failure_for_test(
-            "ALTER TABLE attempt DROP COLUMN price_book_revision;
+            "ALTER TABLE tool_call DROP COLUMN git_effects;
+             ALTER TABLE attempt DROP COLUMN price_book_revision;
              ALTER TABLE exchange_rate DROP COLUMN price_book_revision;
              ALTER TABLE price_rule DROP COLUMN price_book_revision;
              DROP TABLE price_book_clock;
@@ -1842,6 +1847,114 @@ mod tests {
     }
 
     #[test]
+    fn git_effects_migrate_without_backfill_and_all_states_survive_reopening() {
+        use durio_protocol::git_effects::{GitEffect, ToolGitEffects};
+        let data = tempfile::tempdir().unwrap();
+        version_4_store(data.path());
+        let before = MIGRATIONS
+            .iter()
+            .position(|sql| sql.contains("ADD COLUMN git_effects"))
+            .unwrap();
+        {
+            let area = Arc::new(AppDataArea::acquire(data.path()).unwrap());
+            let old = CoreStore::open_migrating(area, &MIGRATIONS[..before])
+                .unwrap()
+                .0;
+            old.conn.execute_batch("INSERT INTO tool_call_proposal VALUES ('r', 'old', 'q');
+                INSERT INTO tool_call (id, run_id, seq, provider_call_id, model_call_id, tool, command, workspace_root, executor, proposed_by, state, detail, requested_at, ended_at)
+                VALUES ('old', 'r', 1, 'old', 'old', 'bash', 'true', '/ws', 'executionSupervisor', 'q', 'notStarted', 'old refusal', 1, 2);").unwrap();
+        }
+        let reopen = || {
+            CoreStore::open(Arc::new(AppDataArea::reacquire(data.path()).unwrap()))
+                .unwrap()
+                .0
+        };
+        let expected = vec![
+            None,
+            Some(ToolGitEffects::Changed {
+                effects: vec![GitEffect::NewCommit {
+                    sha: "a".repeat(40),
+                }],
+                attribution_uncertain: false,
+                started_at: 3,
+                ended_at: 4,
+            }),
+            Some(ToolGitEffects::Unchanged {
+                started_at: 5,
+                ended_at: 6,
+            }),
+            Some(ToolGitEffects::NotCollected {
+                detail: "派发前 HEAD 损坏".into(),
+            }),
+        ];
+        {
+            let mut store = reopen();
+            assert_eq!(
+                store.run_detail("r").unwrap().unwrap().tool_calls[0].git_effects,
+                None
+            );
+            for (index, effect) in expected.iter().enumerate().skip(1) {
+                let call = format!("new-{index}");
+                store
+                    .conn
+                    .execute(
+                        "INSERT INTO tool_call_proposal VALUES ('r', ?1, 'q')",
+                        [&call],
+                    )
+                    .unwrap();
+                let id = store
+                    .register_tool_call(&NewToolCall {
+                        run_id: "r",
+                        provider_call_id: &call,
+                        model_call_id: &call,
+                        tool: "bash",
+                        command: "true",
+                        workspace_root: "/ws",
+                        executor: "executionSupervisor",
+                        proposed_by: "q",
+                    })
+                    .unwrap();
+                store
+                    .finish_tool_call(
+                        &id,
+                        &ToolCallEnd {
+                            git_effects: effect.as_ref(),
+                            state: &ToolEnd::Unknown {
+                                detail: "synthetic outcome".into(),
+                            },
+                            output: None,
+                            stop_requested: false,
+                            host_stop: None,
+                            process: None,
+                        },
+                    )
+                    .unwrap();
+            }
+        }
+        let reopened = reopen().run_detail("r").unwrap().unwrap();
+        assert_eq!(
+            reopened
+                .tool_calls
+                .iter()
+                .map(|tool| tool.git_effects.clone())
+                .collect::<Vec<_>>(),
+            expected
+        );
+        assert_eq!(reopened.run.output.as_deref(), Some("reply"));
+        assert_eq!(
+            reopened.model_requests.len(),
+            1,
+            "effects do not invent ModelRequest/Trace links"
+        );
+        assert!(
+            reopened
+                .tool_calls
+                .iter()
+                .all(|tool| tool.proposed_by == "q")
+        );
+    }
+
+    #[test]
     fn a_tool_call_needs_a_recorded_proposal_runs_once_per_call_id_and_ends_once() {
         let data = tempfile::tempdir().unwrap();
         version_4_store(data.path());
@@ -1888,6 +2001,7 @@ mod tests {
             "only an exited command carries a signal"
         );
         let end = ToolCallEnd {
+            git_effects: None,
             state: &state,
             output: None,
             stop_requested: false,
@@ -1947,6 +2061,7 @@ mod tests {
             .finish_tool_call(
                 &id,
                 &ToolCallEnd {
+                    git_effects: None,
                     state: &killed,
                     output: Some(&output),
                     stop_requested: false,

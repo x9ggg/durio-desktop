@@ -15,6 +15,12 @@ export const PI_SDK_PROVIDER = "pi-sdk";
 export const EVENT_TERMINAL_CHANGED = "terminal-changed";
 export const EVENT_TERMINAL_OUTPUT = "terminal-output";
 
+export type ToolGitEffects = { "state": "notCollected", detail: string, } | { "state": "unchanged", startedAt: number, endedAt: number, } | { "state": "changed", effects: Array<GitEffect>, attributionUncertain: boolean, startedAt: number, endedAt: number, };
+
+export type GitEffect = { "kind": "newCommit", sha: string, } | { "kind": "branchSwitched", from: GitHead, to: GitHead, } | { "kind": "branchCreated", name: string, sha: string, } | { "kind": "branchDeleted", name: string, sha: string, } | { "kind": "historyRewritten", branch: string, before: string, after: string, } | { "kind": "branchAdvanced", branch: string, before: string, after: string, } | { "kind": "operationStarted", operation: GitOperation, } | { "kind": "operationEnded", operation: GitOperation, };
+
+export type GitOperation = "merge" | "rebase" | "cherryPick" | "revert";
+
 export type GitTreeStatus = { "state": "notRepository", nested: Array<string>, } | { "state": "ready", repository: GitRepository, entries: Array<GitTreeEntry>, nested: Array<string>, } | { "state": "failed", detail: string, };
 
 export type GitRepository = { root: string, rootAboveWorkspace: boolean, linkedWorktree: boolean, head: GitHead, };
@@ -1089,7 +1095,11 @@ collection: ProcessCollection | null,
 /**
  * 72-A 用户确认释放；与原 OS 收束记录和命令结局分开。旧记录无此项。
  */
-userRelease?: UserProcessRelease, requestedAt: number, endedAt: number | null, 
+userRelease?: UserProcessRelease, 
+/**
+ * 该 ToolCall 期间观察到的 Git 效果；旧记录、非 Git Workspace 或尚未派发时没有。
+ */
+gitEffects?: ToolGitEffects, requestedAt: number, endedAt: number | null, 
 /**
  * 完整输出的字节数（已保存时）。
  */

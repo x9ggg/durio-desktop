@@ -70,6 +70,7 @@ fn ended_call(
         .finish_tool_call(
             &id,
             &ToolCallEnd {
+                git_effects: None,
                 state: end,
                 output,
                 stop_requested: false,

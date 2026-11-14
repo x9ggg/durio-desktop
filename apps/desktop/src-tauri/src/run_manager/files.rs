@@ -47,6 +47,23 @@ pub(super) struct FileCall {
     read: Option<String>,
 }
 
+/// 未执行后续步骤的整次 ToolCall；保留首步以来的观察，移出派发锁后再取结束快照。
+pub(super) struct InterruptedCall {
+    tool_call_id: String,
+    cancelled: bool,
+    git: Option<super::git_effects::Observation>,
+}
+
+impl ToolLife {
+    fn interrupted(self) -> Option<InterruptedCall> {
+        Some(InterruptedCall {
+            tool_call_id: self.file?.tool_call_id,
+            cancelled: self.cancelled,
+            git: self.git,
+        })
+    }
+}
+
 impl ToolLife {
     /// 接受该 ToolCall 的下一步：前一步已交还、序号正是下一步。
     pub(super) fn take_step(&mut self, step: &FileStep) -> bool {
@@ -268,7 +285,7 @@ impl RunManager {
         &self,
         tools: &mut HashMap<ToolKey, ToolLife>,
         key: &ToolKey,
-    ) -> Option<(String, String, bool)> {
+    ) -> Option<(InterruptedCall, String)> {
         let continues = tools
             .get(key)
             .and_then(|tool| tool.file.as_ref())
@@ -278,8 +295,7 @@ impl RunManager {
             return None;
         }
         if let Some(why) = self.not_running(&key.0) {
-            let tool = tools.remove(key)?;
-            return Some((tool.file?.tool_call_id, why, tool.cancelled));
+            return Some((tools.remove(key)?.interrupted()?, why));
         }
         // 停在边界上的标记由 [`Parked`] 在交还之后撤下。
         let tool = tools.get_mut(key)?;
@@ -292,7 +308,7 @@ impl RunManager {
 
     /// Run 结束：还在等下一步的文件工具 ToolCall 撤掉，记为后续步骤没有执行。
     pub(super) fn end_waiting_file_calls(&self, run_id: &str, why: &str) {
-        let waiting: Vec<(String, bool)> = {
+        let waiting: Vec<InterruptedCall> = {
             let mut tools = unpoisoned(&self.gate.tools);
             let keys: Vec<ToolKey> = tools
                 .iter()
@@ -302,36 +318,31 @@ impl RunManager {
                 .map(|(key, _)| key.clone())
                 .collect();
             keys.iter()
-                .filter_map(|key| {
-                    let tool = tools.remove(key)?;
-                    Some((tool.file?.tool_call_id, tool.cancelled))
-                })
+                .filter_map(|key| tools.remove(key)?.interrupted())
                 .collect()
         };
-        for (tool_call_id, cancelled) in waiting {
-            self.end_file_call(run_id, &tool_call_id, why, cancelled);
+        for call in waiting {
+            self.end_file_call(run_id, call, why);
         }
     }
 
     /// 以未执行结束一个文件工具 ToolCall 的后续步骤；`stop_requested`：Provider 是否请求过停止它。
-    pub(super) fn end_file_call(
-        &self,
-        run_id: &str,
-        tool_call_id: &str,
-        why: &str,
-        stop_requested: bool,
-    ) {
+    pub(super) fn end_file_call(&self, run_id: &str, call: InterruptedCall, why: &str) {
         let state = ToolEnd::NotStarted {
             detail: format!("{why}，该 ToolCall 的后续步骤没有执行"),
         };
+        let git_effects = call.git.and_then(super::git_effects::Observation::result);
         let end = ToolCallEnd {
+            git_effects: git_effects.as_ref(),
             state: &state,
             output: None,
-            stop_requested,
+            stop_requested: call.cancelled,
             host_stop: Some(why),
             process: None,
         };
-        self.write(run_id, |store| store.finish_tool_call(tool_call_id, &end));
+        self.write(run_id, |store| {
+            store.finish_tool_call(&call.tool_call_id, &end)
+        });
         self.changed(run_id);
     }
 }

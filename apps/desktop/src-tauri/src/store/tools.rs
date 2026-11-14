@@ -52,6 +52,7 @@ pub enum ToolEnd {
 
 /// 一次 ToolCall 的结束事实。`output` 必须在 Exited 时给出（schema 强制）。
 pub struct ToolCallEnd<'a> {
+    pub git_effects: Option<&'a durio_protocol::git_effects::ToolGitEffects>,
     pub state: &'a ToolEnd,
     pub output: Option<&'a BlobRef>,
     /// Provider 是否请求过停止（与实际结局无关）。
@@ -285,7 +286,8 @@ pub(super) fn finish_call(
     let (state, exit_code, signal, detail) = state_columns(end.state);
     let changed = tx.execute(
         "UPDATE tool_call SET state = ?2, exit_code = ?3, signal = ?4, detail = ?5, output_blob = ?6,
-            ended_at = ?7, stop_requested = ?8, host_stop = ?9, process_leader = ?10, collection = ?11
+            ended_at = ?7, stop_requested = ?8, host_stop = ?9, process_leader = ?10, collection = ?11,
+            git_effects = ?12
          WHERE id = ?1 AND state = 'running'",
         params![
             tool_call_id,
@@ -299,6 +301,7 @@ pub(super) fn finish_call(
             end.host_stop,
             end.process.and_then(|(leader, _)| leader),
             end.process.map(|(_, collection)| collection_json(collection)),
+            super::git_effects::record(tx, tool_call_id, end.git_effects)?,
         ],
     )?;
     if changed != 1 {
@@ -331,7 +334,7 @@ pub(super) fn tool_calls(
         "SELECT t.id, t.provider_call_id, t.model_call_id, t.tool, t.command, t.workspace_root,
             t.executor, t.proposed_by, t.seq, t.supervisor_pid, t.result_request_id, t.state,
             t.exit_code, t.detail, t.requested_at, t.ended_at, b.byte_len, t.signal, t.stop_requested,
-            t.execution_grant, t.access_sources, t.host_stop, t.process_leader, t.collection, p.fact
+            t.execution_grant, t.access_sources, t.host_stop, t.process_leader, t.collection, p.fact, t.git_effects
          FROM tool_call t LEFT JOIN blob b ON b.id = t.output_blob
          LEFT JOIN recovery_process_release_fact p ON p.kind = 'toolCall' AND p.holder_id = t.id
          WHERE t.run_id = ?1 ORDER BY t.seq",
@@ -346,6 +349,7 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
     let (seq, supervisor_pid, result_request_id) = links(r)?;
     let (requested_at, ended_at, output_bytes) = timing(r)?;
     let (stop_requested, host_stop, process_leader, collection, user_release) = stop_columns(r)?;
+    let (grant, access) = authorization_columns(r)?;
     Ok(ToolCallView {
         id,
         seq,
@@ -356,8 +360,8 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
         workspace_root,
         executor,
         supervisor_pid,
-        grant: json_column(r, 19)?,
-        access: json_column::<Vec<GrantedAccess>>(r, 20)?.unwrap_or_default(),
+        grant,
+        access,
         proposed_by,
         result_request_id,
         state: state_column(r)?,
@@ -366,10 +370,20 @@ fn tool_call_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ToolCallView> {
         process_leader,
         collection,
         user_release,
+        git_effects: json_column(r, 25)?,
         requested_at,
         ended_at,
         output_bytes,
     })
+}
+
+fn authorization_columns(
+    r: &rusqlite::Row<'_>,
+) -> rusqlite::Result<(Option<ExecutionGrant>, Vec<GrantedAccess>)> {
+    Ok((
+        json_column(r, 19)?,
+        json_column::<Vec<GrantedAccess>>(r, 20)?.unwrap_or_default(),
+    ))
 }
 
 /// 第 18 列与第 21–24 列：Provider 停止、宿主停止、组长、原 OS 收束与独立用户裁定。

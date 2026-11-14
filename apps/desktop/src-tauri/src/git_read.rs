@@ -4,7 +4,10 @@ use git2::{Error, ErrorCode, Repository, RepositoryOpenFlags};
 use std::path::{Path, PathBuf};
 
 mod nested;
+mod observation;
 mod status;
+
+pub(crate) use observation::{Snapshot, effects, observe};
 
 /// Workspace 递归监听以外还需要监听的 Git 元数据根。
 pub(crate) fn metadata_paths(workspace: &Path) -> Result<Vec<PathBuf>, Error> {

@@ -32,6 +32,7 @@ import type {
 } from '@durio/protocol';
 import { accessFact } from './approvalView.ts';
 import { pauseLine } from './pauseView.ts';
+import { gitEffectFacts } from './gitEffectView.ts';
 
 export type Tone = 'ok' | 'err' | 'active';
 
@@ -380,6 +381,7 @@ export function describeToolCall(tool: ToolCallView, requests: ModelRequestView[
     ['完整输出', tool.outputBytes === null ? '未保存' : `${tool.outputBytes} 字节`],
     ['宿主停止', tool.hostStop ?? '无'],
     ['进程收束', collectionFact(tool)],
+    ...gitEffectFacts(tool.gitEffects),
   ];
   const stops = `${tool.stopRequested ? ' · 已请求停止' : ''}${tool.hostStop === null ? '' : ' · 宿主已要求停止'}`;
   return {

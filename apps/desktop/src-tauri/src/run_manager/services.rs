@@ -21,6 +21,7 @@ use super::{
     Done, PreparedTool, ReadyTool, RunManager, SupervisorSlot, ToolKey, ToolRequest, Undispatched,
 };
 use crate::approvals::{self, Resource};
+use crate::shared::unpoisoned;
 use crate::store::ToolEnd;
 use crate::terminal::{RunService, Terminals};
 
@@ -206,7 +207,12 @@ impl RunManager {
     /// 在最终派发点同步执行控制动作；暂停时等用户继续后重新核对。
     async fn dispatch_control<T>(&self, key: &ToolKey, act: impl Fn() -> T) -> Result<T, String> {
         loop {
-            match self.dispatch_with(key, |_| act()) {
+            match self.dispatch_with(key, |tool| {
+                if let Some(run) = unpoisoned(&self.live).get(&key.0) {
+                    tool.observe_git(&run.write_scope.registered_root().path);
+                }
+                act()
+            }) {
                 Ok(answer) => return Ok(answer),
                 Err(Undispatched::Halted(why)) => return Err(why),
                 Err(Undispatched::Paused) => self.until_resumed(key).await?,
