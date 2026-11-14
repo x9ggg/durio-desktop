@@ -10,7 +10,7 @@ Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅发布本地实施票；远端恢复后创建真实映射）
+Sync: pending（本地实现与证据已提交，待集成验证；远端恢复后创建真实映射并同步）
 Updated: 2026-11-14
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
@@ -45,3 +45,11 @@ Updated: 2026-11-14
 - 2026-11-14 自主裁定：外部gitdir/commonDir不因读取识别或`.git`指针而自动获得执行授权。独立gitdir与linked worktree在现有精确Workspace规则允许metadata写入后可暂存/取消暂存；默认拒绝、授权允许、换指针不扩权均有真实Seatbelt证据。沿用票25的边界与既有规则入口，不新增隐式授权或审批入口。
 - 2026-11-14 自主裁定：放弃未暂存重命名的新路径时，一条Git命令只能删除所选新路径，不能同时完整逆转旧/新两路径。确认文案明确新文件永久删除、原路径仍为删除且刷新后可单独恢复；真实测试依次验证两次显式操作，不宣称一次撤销整个重命名。
 - 2026-11-14 自主裁定（测试范围）：依票86 Testing Decisions保留三处既有接缝，不新增TSX/React组件测试辅助；新增呈现判断进入纯视图函数。mutator对实际变更代码采证，原字节未改的旧JSX表达式以固定基线diff/AST映射列为未变范围；CRAP仍覆盖完整变更函数并要求<10。原生界面走查未运行。
+
+## Delivery record
+
+- A1 来源分支：`ticket/93-panel-git-operations-init-and-staging`；产品提交 `78961c09ffce7135ec21e72ee0f189b643386e6a`，tree `565512060ffb216ea0fec0c7695589fbcf13b59b`。
+- 已完成八项自动验收、15 组有效 RED／GREEN、107 个变更函数 CRAP <10（最大 9.0011）、84 个唯一当前接受 K（66 工具＋18 语义）；历史失败和存活原样保留。证据与自主裁定见[交付记录](../deliveries/86-p2-git/93/README.md)。
+- 正常完整 hook `pnpm check` PASS：前端 488、Gateway 48、脚本 145、Rust 1194 passed／26 原有 ignored。外层 receipt 因正常提交改变 Git HEAD 为 SOURCE_CHANGED；708 个输入前后哈希无差异，61 个暂存文件等于提交内容，精确证明随交付保存。
+- 仅为 P2 场景 4 提供外部部分暂存保持的前提，提交内容仍待 96；其它场景和 Git 操作面不自动通过。无原生界面、真实模型或用户接受证据。
+- State 保持 open；merger 尚须同步当前 INT 的 92／94／95 变更，保留全部尾迁移、冲突组与历史面板接线，再做两侧集成验证。未推送、未合 main、未写 GitHub。

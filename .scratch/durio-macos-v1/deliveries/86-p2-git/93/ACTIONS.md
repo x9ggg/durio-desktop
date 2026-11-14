@@ -49,3 +49,7 @@
 - 协议字段 JSDoc 生成引入一处尾空白，移至 Rust 类型级说明并正常运行 `protocol:gen` 后差异检查通过。Rust 剔除 doc 行字节相等、生成 TS token 序列相等的证明已保存；这是说明整理，不重跑仍适用的行为变异。
 - 最终交付整理逐项自动验收、15 组有效 RED、覆盖率原件与 84 K 审计；大文件留在持久证据根，提交小汇总、实际运行脚本及 SHA-256 清单。票保持 open，等待正常完整 hook、本地提交和独立 merger 集成验证；不宣称原生 UI 或用户接受。
 - 第一次正常完整 hook `full-hook-1` 的协议、格式、文档、类型检查及 Clippy 通过，测试止于 Gateway 打包夹具仍写死 `protocolVersion: 11`；本票协议为 12，真实 hello 断言明确失败。全仓核对仅该文件两处旧值，最小同步 welcome/hello 为 12，产品代码不变。失败完整原件保留，不计新的有效行为 RED；下一次仍走正常完整 hook。
+- 2026-11-14 08:35:29–08:39:27 UTC：`full-hook-2` 正常完整 `pnpm check` PASS、Git exit 0，产品提交 `78961c09ffce7135ec21e72ee0f189b643386e6a`，tree `565512060ffb216ea0fec0c7695589fbcf13b59b`。前端 488、Gateway 48、脚本 145、Rust 1194 全通过，Rust 26 个既有 ignored，本票 GitPanel 22 个均执行通过。
+- 定点 GREEN 指示到达时第二次完整检查已开始；协调者随后明确继续原检查并回读同一输出，不中断或重复。Gateway 打包目标在 stderr 第 685 行 PASS，原来的两处精确版本断言保留。
+- 外层 receipt 为 SOURCE_CHANGED，原样保留：`evidence.mjs:236` 同时核对 Git 身份，正常提交改变 HEAD。实际 708 个输入前后内容无差异，61 个暂存文件逐一等于最终提交内容，原 HEAD 等于提交父提交；精确证明在 `full-hook-proof.json`。未把外层 verdict 改为 PASS，也未为已适用的完整 hook 再造重复运行。
+- 完整窗口结束立即让回 98；归档最后 13 份检查/提交原件 SHA，补最终交付记录。仅作正常文档提交，保持票 open，交由 merger 同步当前 INT、验证共享迁移与面板接线后处理技术关闭。

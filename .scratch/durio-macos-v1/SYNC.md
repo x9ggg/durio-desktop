@@ -1170,3 +1170,5 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 93 A1 在独立票树从集成产品 `4541715f4f0ee3c176d297c80b6c63fef9c9fe9b` 开始实现，State open。当前只登记初始化、两段式记录和暂存切片的有效 RED／GREEN，不代表整票完成；其余验收、度量与集成仍待完成。责任票 Comments 与[实施日志](deliveries/86-p2-git/93/ACTIONS.md)保存自主裁定和证据指针。GitHub 未写入；恢复后以最终交付记录同步，保留阶段性失败原件，不把当前进展当作技术关闭。
 
 93 A1 后续已完成八项自动验收、15 组有效 RED／GREEN、107 个变更函数 CRAP <10（最大 9.0011）、84 个当前接受 K（66 工具＋18 语义），保留四条历史存活/非接受及覆盖率失败原件。完整说明、范围证明与持久证据指针见[93 交付](deliveries/86-p2-git/93/README.md)。本地正常完整 hook 提交准备中，State 仍 open；当前未同步 92／94／95 集成变化，后续由 merger 处理共享迁移与薄接线，再验证并决定技术关闭。原生界面与用户接受未验证；无推送、合 main 或 GitHub 写入。
+
+93 A1 产品现已正常本地提交为 `78961c09ffce7135ec21e72ee0f189b643386e6a`。第二次完整 hook 的 `pnpm check` PASS，首次协议夹具失败原件保留；外层 SOURCE_CHANGED 仅为提交改变 HEAD，输入内容一致的精确证明已归档。票据 Delivery record 已更新，State 仍 open，等待 merger 同步当前 INT 并验证；不得把本次实现交回记成技术关闭或原生用户接受。

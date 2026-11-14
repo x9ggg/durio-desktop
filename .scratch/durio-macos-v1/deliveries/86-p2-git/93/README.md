@@ -1,9 +1,10 @@
 # 93：面板 Git 初始化、暂存、取消暂存与放弃更改
 
-A1 已完成本切片实现、自动验收、覆盖率与变异验证，正在正常完整 hook 提交。票保持 open，等待 merger 同步当前集成分支并验证；未作原生界面验收。
+A1 已完成本切片实现、自动验收、覆盖率与变异验证，正常完整 hook 通过且产品已本地提交。票保持 open，等待 merger 同步当前集成分支并验证；未作原生界面验收。
 
 - 分支：`ticket/93-panel-git-operations-init-and-staging`。
 - 起点：`4541715f4f0ee3c176d297c80b6c63fef9c9fe9b`。
+- 产品提交：`78961c09ffce7135ec21e72ee0f189b643386e6a`；tree：`565512060ffb216ea0fec0c7695589fbcf13b59b`。
 - 原始证据：`/Users/nineofour/Durio-artifacts/p2-git-86/93/`（下称证据根）。
 - 行动及理由：[ACTIONS.md](ACTIONS.md)。
 
@@ -91,10 +92,14 @@ Workspace 身份、工具链与权限规则准备由面板和终端共用 `works
 
 第一次完整提交 hook `full-hook-1` 止于 `scripts/tier-a/gatewayBundle.test.ts` 的协议版本硬编码 11，实际产品 hello 为本票协议 12；两处 welcome/hello 夹具同步为 12，产品代码不变。该失败及全部先行检查日志保留，不计行为 RED。
 
+第二次正常完整 hook `full-hook-2` 在 2026-11-14 08:35:29–08:39:27 UTC 完成，`pnpm check` PASS、Git 退出 0 并生成上述产品提交。前端 488、Gateway 48、脚本 145 项通过；Rust 共 1194 项通过、0 失败、26 个原有忽略项，本票 GitPanel 22 项全部实际执行通过。先前失败的 Gateway 打包目标在同一原始 stderr 第 685 行明确 PASS。协调者要求定点 GREEN 时本次完整检查已开始，随后明确继续当前检查并从同一输出核对，不中断或追加重复运行。
+
+外层 receipt 保留 `SOURCE_CHANGED`：证据入口同时把 Git 身份变化视作来源变化，而本次命令正是正常提交。`evidence/full-hook-proof.json` 核对 708 个输入前后哈希差异为 0、全部 61 个暂存文件与生成提交的内容相同、前 HEAD 正是产品提交父提交。该标签不被改写为 PASS；采用正常 hook 的真实 PASS 和精确内容证明，不声称外层 verdict 通过。
+
 本票尚未同步 92／94／95 的集成变化。merger 须保留 git_capture、git_effects 和 git_panel_operation 三个尾迁移及对应旧 schema 夹具；95 的冲突组 `comparison: null` 不得挂普通暂存／放弃控件，标记解决、继续与中止属于 99。94 的历史面板与本票 ReviewPanel／main／协议薄接线须并存。当前票仍 open，最终技术关闭由 merger 在集成检查后执行。
 
 ## 原件与复现指针
 
-本目录 `evidence/` 保存最终小型汇总、实际运行脚本和指标原件副本；`ARTIFACTS.sha256` 绑定持久证据根内所有冻结文件。完整 stdout/stderr、receipt、comparison、候选源码、覆盖率原始 profiles/二进制/LCOV 均在证据根，工作树回收后仍可读取。检查点和正在形成的提交日志不进入首次冻结清单，最终 hook 另存补充清单。
+本目录 `evidence/` 保存最终小型汇总、实际运行脚本和指标原件副本；`ARTIFACTS.sha256` 绑定持久证据根内 1599 份冻结文件，`ARTIFACTS-final.sha256` 补充两次完整 hook、暂存字节与提交证明等 13 份原件。完整 stdout/stderr、receipt、comparison、候选源码、覆盖率原始 profiles/二进制/LCOV 均在证据根，工作树回收后仍可读取。可变检查点不在冻结清单中。
 
 `coverage.py` 为实际覆盖率入口，`evidence/run-mutation-isolated.py`、`run-tool-groups.py`、`run-semantic-cases.py` 为真实变异运行入口，内部路径绑定本次 worktree，复用前需明确替换。`audit-final-mutations.py` 只核对已有产物，不重跑或改写它们。
