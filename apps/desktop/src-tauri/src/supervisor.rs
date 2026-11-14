@@ -38,6 +38,7 @@ use crate::gateway::{
 };
 use crate::shared::{constant_time_eq, unpoisoned};
 
+mod git_environment;
 mod launch;
 
 /// P0 项目命令的 PATH：只有系统路径（工具链资源登记是 P1／P2 的事，票 21、票 25）。
@@ -372,12 +373,7 @@ impl SupervisorHub {
 
     /// 自检的对照，按顺序；第一处不符即为结果。
     async fn probe(&self, check: &SelfCheck) -> Result<(), String> {
-        check
-            .prepare()
-            .map_err(|e| format!("无法准备自检目录：{e}"))?;
-        let supervisor = self.launch_supervisor(&check.id).await?;
-        let workspace = check.workspace.display().to_string();
-        let authorized = self.authorize(&check.id, &workspace, &system_basis());
+        let (supervisor, workspace, authorized) = self.prepare_probe(check).await?;
         let run = |command: String| {
             let exec_id = supervisor.next_exec_id();
             supervisor.exec(exec_id, &command, &workspace, &authorized)
@@ -410,6 +406,19 @@ impl SupervisorHub {
         refused("loopback", loopback)
     }
 
+    async fn prepare_probe(
+        &self,
+        check: &SelfCheck,
+    ) -> Result<(Supervisor, String, Authorized), String> {
+        check
+            .prepare()
+            .map_err(|e| format!("无法准备自检目录：{e}"))?;
+        let supervisor = self.launch_supervisor(&check.id).await?;
+        let workspace = check.workspace.display().to_string();
+        let authorized = self.authorize(&check.id, &workspace, &system_basis())?;
+        Ok((supervisor, workspace, authorized))
+    }
+
     /// 一条命令的环境与有效授权（票 25 HOME 替换与文件边界）：HOME、ZDOTDIR 与 XDG 目录在执行侧数据区的
     /// 替代 home（全 durio 共享），TMPDIR 为本 Run 的临时目录，PATH 与附加变量取自登记工具链的执行依据；
     /// 不含宿主、Gateway 或监督器自身的任何变量。授权只放行该 Workspace、替代 home、本 Run 临时目录与
@@ -420,10 +429,13 @@ impl SupervisorHub {
         run_id: &str,
         workspace_root: &str,
         basis: &ExecutionBasis,
-    ) -> Authorized {
+    ) -> Result<Authorized, String> {
         let exec_area = &self.launch.exec_area;
         let home = substitute_home(exec_area);
         let tmp = run_tmp(exec_area, run_id);
+        prepare_run_dirs(exec_area, run_id)
+            .map_err(|error| format!("无法准备执行目录：{error}"))?;
+        let git_config = git_environment::prepare(&self.home, &tmp, workspace_root)?;
         let text = |path: &Path| path.display().to_string();
         let real = |path: &Path| text(&std::fs::canonicalize(path).unwrap_or(path.to_path_buf()));
         let under_home = |sub: &str| text(&home.join(sub));
@@ -440,6 +452,10 @@ impl SupervisorHub {
         .map(|(name, value)| (name.to_owned(), value))
         .into();
         env.extend(basis.env.iter().cloned());
+        env.extend([
+            ("GIT_CONFIG_GLOBAL".to_owned(), text(&git_config)),
+            ("GIT_CONFIG_NOSYSTEM".to_owned(), "1".to_owned()),
+        ]);
         let grant = ExecutionGrant {
             read_write: [Path::new(workspace_root), &home, &tmp]
                 .map(real)
@@ -452,7 +468,7 @@ impl SupervisorHub {
             mach_services: basis.mach_services.clone(),
             listen: vec![],
         };
-        Authorized { env, grant }
+        Ok(Authorized { env, grant })
     }
 
     /// 禁区（实际路径）：应用数据区（含控制 socket）与凭证库。即使授权放行也拒绝，也不能经审批开放（票 25、票 57）。
@@ -1289,7 +1305,8 @@ mod tests {
                 program,
                 exec_area: self.exec_area.path().to_path_buf(),
             };
-            let home = durio_platform::current().user_home().unwrap();
+            let home = self.data.path().join("synthetic-account-home");
+            std::fs::create_dir_all(&home).unwrap();
             SupervisorHub::start(area, launch, home)
         }
 
@@ -1324,7 +1341,9 @@ mod tests {
     async fn a_closed_dispatch_queue_replies_not_started_to_both_command_kinds() {
         let dirs = Dirs::new();
         let hub = dirs.hub(supervisor_program());
-        let authorized = hub.authorize("queued", dirs.cwd(), &system_basis());
+        let authorized = hub
+            .authorize("queued", dirs.cwd(), &system_basis())
+            .unwrap();
         let (ops, mut queued) = mpsc::unbounded_channel();
         let supervisor = Supervisor {
             pid: std::process::id(),
@@ -1432,7 +1451,7 @@ mod tests {
         let dirs = Dirs::new();
         let hub = dirs.checked_hub().await;
         let supervisor = hub.spawn("run-1").await.unwrap();
-        let authorized = hub.authorize("run-1", dirs.cwd(), &system_basis());
+        let authorized = hub.authorize("run-1", dirs.cwd(), &system_basis()).unwrap();
 
         let (slow, fast) = (supervisor.next_exec_id(), supervisor.next_exec_id());
         let (slow, fast) = tokio::join!(
@@ -1546,7 +1565,7 @@ mod tests {
         }
 
         let id = supervisor.next_exec_id();
-        let authorized = hub.authorize("run-1", dirs.cwd(), &system_basis());
+        let authorized = hub.authorize("run-1", dirs.cwd(), &system_basis()).unwrap();
         let outcome = supervisor
             .exec(id, "echo SHOULD_NOT_RUN > ran.txt", dirs.cwd(), &authorized)
             .await;
@@ -1571,11 +1590,20 @@ mod tests {
             env: vec![("COREPACK_HOME".into(), "/x/corepack".into())],
         };
 
-        let Authorized { env, grant } = hub.authorize("run-1", dirs.cwd(), &basis);
+        let Authorized { mut env, grant } = hub.authorize("run-1", dirs.cwd(), &basis).unwrap();
 
         let exec = dirs.exec_area.path();
         let home = exec.join("home").display().to_string();
         let tmp = exec.join("tmp/run-1");
+        let config = env
+            .remove(
+                env.iter()
+                    .position(|(key, _)| key == "GIT_CONFIG_GLOBAL")
+                    .unwrap(),
+            )
+            .1;
+        assert!(Path::new(&config).starts_with(&tmp));
+        assert!(Path::new(&config).is_file());
         assert_eq!(
             env,
             [
@@ -1588,10 +1616,11 @@ mod tests {
                 ("TMPDIR", format!("{}/", tmp.display())),
                 ("PATH", "/opt/tools/bin:/usr/bin:/bin".to_owned()),
                 ("COREPACK_HOME", "/x/corepack".to_owned()),
+                ("GIT_CONFIG_NOSYSTEM", "1".to_owned()),
             ]
             .map(|(k, v)| (k.to_owned(), v))
         );
-        let account_home = durio_platform::current().user_home().unwrap();
+        let account_home = dirs.data.path().join("synthetic-account-home");
         assert_eq!(
             grant,
             ExecutionGrant {
@@ -1767,7 +1796,7 @@ mod tests {
             .expect("本机 Homebrew 的 node／npm／pnpm 已登记且一致");
         eprintln!("basis = {basis:#?}");
         let supervisor = hub.spawn("run-1").await.unwrap();
-        let authorized = hub.authorize("run-1", dirs.cwd(), &basis);
+        let authorized = hub.authorize("run-1", dirs.cwd(), &basis).unwrap();
         let uid = durio_platform::current().user_id();
         let script = format!(
             r#"node --version; npm --version

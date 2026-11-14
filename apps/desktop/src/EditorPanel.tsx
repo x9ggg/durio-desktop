@@ -40,6 +40,8 @@ import {
 } from './editorView.ts';
 import { LITERAL } from './literalInput.ts';
 import { MonacoBinding, languages } from './monacoBinding.ts';
+import { ConflictTools } from './ConflictTools.tsx';
+import type { ConflictBuffer } from './conflictView.ts';
 
 const reveal = (path: string, inFinder: boolean) => invoke<void>('show_file', { path, reveal: inFinder });
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs';
@@ -478,11 +480,13 @@ function Problem({
 function MonacoView({ state, binding }: { state: EditorState; binding: MonacoBinding }) {
   const container = useRef<HTMLDivElement>(null);
   const [markers, setMarkers] = useState<Marker[]>([]);
-  useEffect(() => binding.mount(container.current!, setMarkers), [binding]);
+  const [conflicts, setConflicts] = useState<ConflictBuffer>();
+  useEffect(() => binding.mount(container.current!, setMarkers, setConflicts), [binding]);
   useEffect(() => binding.follow(state), [binding, state]);
   const shown = activeView(state, languages()).shown;
   return (
     <div hidden={!shown} className="flex flex-col gap-2">
+      <ConflictTools buffer={conflicts} binding={binding} />
       <div ref={container} className="h-[420px] rounded-md border border-line" />
       <Problems markers={markers} />
     </div>

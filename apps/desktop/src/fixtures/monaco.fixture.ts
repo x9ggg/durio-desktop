@@ -3,6 +3,7 @@ import type { Uri, languages } from 'monaco-editor';
 import type { WorkspaceEdits } from '../editorBulkEdits.ts';
 
 export class TextModel {
+  private history: Array<{ text: string; revision: number }> = [];
   private revision = 1;
   private eol = '\n';
   private report = () => {};
@@ -50,6 +51,39 @@ export class TextModel {
     this.revision = revision;
     this.report();
   }
+  getPositionAt(offset: number) {
+    const lines = this.text.slice(0, offset).split('\n');
+    return { lineNumber: lines.length, column: lines.at(-1)!.length + 1 };
+  }
+  getOffsetAt(position: { lineNumber: number; column: number }) {
+    return (
+      this.text
+        .split('\n')
+        .slice(0, position.lineNumber - 1)
+        .reduce((sum, line) => sum + line.length + 1, 0) +
+      position.column -
+      1
+    );
+  }
+  pushStackElement() {}
+  pushEditOperations(
+    _selections: unknown,
+    edits: Array<{
+      range: { startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number };
+      text: string;
+    }>,
+  ) {
+    this.history.push({ text: this.text, revision: this.revision });
+    for (const edit of edits) {
+      const start = this.getOffsetAt({ lineNumber: edit.range.startLineNumber, column: edit.range.startColumn });
+      const end = this.getOffsetAt({ lineNumber: edit.range.endLineNumber, column: edit.range.endColumn });
+      this.edit(this.text.slice(0, start) + edit.text + this.text.slice(end), this.revision + 1);
+    }
+  }
+  undo() {
+    const before = this.history.pop();
+    if (before) this.edit(before.text, before.revision);
+  }
   dispose() {
     this.disposed = true;
   }
@@ -59,6 +93,8 @@ export const made: TextModel[] = [];
 export const readOnlyChanges: boolean[] = [];
 let shown: TextModel | null = null;
 let readOnly = false;
+let position = { lineNumber: 1, column: 1 };
+export const cursorPosition = () => position;
 
 export function typeInEditor(text: string, revision: number) {
   if (!readOnly) shown?.edit(text, revision);
@@ -71,6 +107,17 @@ const instance = {
     readOnlyChanges.push(readOnly);
   },
   addCommand() {},
+  createDecorationsCollection() {
+    return { set() {}, clear() {} };
+  },
+  getPosition() {
+    return position;
+  },
+  setPosition(next: typeof position) {
+    position = next;
+  },
+  revealPositionInCenter() {},
+  focus() {},
   saveViewState() {
     return null;
   },
@@ -150,6 +197,16 @@ export function typeInComparison(text: string, revision: number) {
 }
 
 export const monaco = {
+  Range: {
+    fromPositions(start: typeof position, end: typeof position) {
+      return {
+        startLineNumber: start.lineNumber,
+        startColumn: start.column,
+        endLineNumber: end.lineNumber,
+        endColumn: end.column,
+      };
+    },
+  },
   KeyMod: { CtrlCmd: 1 },
   KeyCode: { KeyS: 1 },
   Uri: { file: (key: string) => key },

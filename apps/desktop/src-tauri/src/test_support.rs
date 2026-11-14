@@ -9,6 +9,7 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 pub(crate) mod editor_bridge;
 mod exit_task_probe;
 pub(crate) mod git;
+pub(crate) mod git_environment;
 pub(crate) use exit_task_probe::{ExitTaskProbe, ExitTaskState};
 
 pub const SYNTHETIC_UPSTREAM_KEY: &str = "sk-synthetic-upstream-key-for-durio-tests";

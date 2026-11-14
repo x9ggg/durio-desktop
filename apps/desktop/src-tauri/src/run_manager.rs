@@ -2304,9 +2304,9 @@ impl RunManager {
         scope: &RunScope,
         basis: &ExecutionBasis,
     ) -> Result<Effective, String> {
-        let mut authorized = self
-            .supervisors
-            .authorize(run_id, &scope.workspace_root.path, basis);
+        let mut authorized =
+            self.supervisors
+                .authorize(run_id, &scope.workspace_root.path, basis)?;
         let (approved, (rule_version, rules)) = {
             let store = self.store()?;
             let read = || -> rusqlite::Result<_> {

@@ -22,6 +22,7 @@ use crate::workspace::{ProtectedDirs, Workbench};
 
 const SIZE: TermSize = TermSize { rows: 24, cols: 80 };
 
+mod git_environment;
 mod quit;
 mod review_boundaries;
 
@@ -79,7 +80,8 @@ async fn fx_in_home(
         program,
         exec_area: exec_area.path().to_path_buf(),
     };
-    let home = home.unwrap_or_else(|| durio_platform::current().user_home().unwrap());
+    let home = home.unwrap_or_else(|| data.path().join("synthetic-account-home"));
+    std::fs::create_dir_all(&home).unwrap();
     let hub = Arc::new(SupervisorHub::start(area.clone(), launch, home.clone()));
     if self_check {
         assert_eq!(hub.self_check().await, IsolationCheck::Passed);
@@ -763,6 +765,7 @@ async fn a_terminal_runs_under_the_same_grant_and_boundary_as_a_run_command() {
     let expected = fx
         .hub
         .authorize(&instance, fx.workspace.to_str().unwrap(), &basis)
+        .unwrap()
         .grant;
     let recorded = fx
         .store

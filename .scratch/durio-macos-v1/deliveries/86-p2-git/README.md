@@ -1,28 +1,28 @@
 # P2 Git 86 集成交付
 
-本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87–100 全部 open，尚无产品实现或技术关闭。详细规格只维护在责任票中。
+本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87、89 已本地集成并技术关闭（待用户接受），其余 12 张子票仍 open。详细规格只维护在责任票中。
 
 - 基线：`main` 的 `02d829fcc949dd50e8da2da94be84eb95ce50741`，创建前工作区干净。
 - 集成分支：`int/p2-git-86`。
 - 集成 worktree：`/Users/nineofour/Durio-desktop/.claude/worktrees/p2-git-86-integration`，merger 单写。
-- 产品候选提交／tree：尚未固定；初始化提交身份由 Git 历史与交回记录确定。
+- 产品候选尚未固定；当前产品整合 HEAD `7e022bd321f8e954dfc07f979693bd3e0281378f`，tree `88c891803b986e967e935a350147b7e2a0689137`；后续记账不改变产品源码。
 - 授权与限制：[SESSION](SESSION.md)；行动及理由：[ACTIONS](ACTIONS.md)。不推送、不合 main、不运行真实模型、不读取真实凭证或默认 App 数据、不做原生验收。
-- 首批 frontier：87、88、89；完成前置并经 merger 集成后才释放下游。共享主题 README／SYNC 由 merger 单写。
+- 87、89 已完成；88 仍在实现。96 的前置 87 已满足，仍等待 93；99 的前置 89 已满足，仍等待 95、96。其余前置关系不变，共享主题 README／SYNC 由 merger 单写。
 
 ## 子票任务图
 
 | 子票 | 前置 | 当前状态 | 实现提交 |
 | --- | --- | --- | --- |
-| [87：边界内的 Git 环境与 Agent Git 约定](../../issues/87-git-environment-and-agent-convention.md) | none | open；可派发 | 尚无 |
-| [88：Git 识别与文件树状态](../../issues/88-git-identification-and-tree-status.md) | none | open；可派发 | 尚无 |
-| [89：编辑器里的冲突块](../../issues/89-editor-conflict-blocks.md) | none | open；可派发 | 尚无 |
+| [87：边界内的 Git 环境与 Agent Git 约定](../../issues/87-git-environment-and-agent-convention.md) | none | closed；技术关闭，待用户接受 | 产品 `33a327e0c`；诊断 `a1f22f185`；完整交回 `7e022bd32`；[集成证据](87/MERGER.md) |
+| [88：Git 识别与文件树状态](../../issues/88-git-identification-and-tree-status.md) | none | open；实施中 | 尚无 |
+| [89：编辑器里的冲突块](../../issues/89-editor-conflict-blocks.md) | none | closed；技术关闭，待用户接受 | 产品 `6b8cec79b`；清理 `2a9c3cab2`；完整交回 `ff0a5bb7d`；[集成证据](89/MERGER.md) |
 | [90：仓库未提交改动与 Diff 比较对象](../../issues/90-uncommitted-changes-and-diff-targets.md) | 88 | open；等待前置 | 尚无 |
 | [91：批次与检查点记录捕获时的分支与 HEAD](../../issues/91-batch-capture-head-and-restore-precheck.md) | 88 | open；等待前置 | 尚无 |
 | [92：Git 效果记在 ToolCall 上](../../issues/92-git-effects-on-tool-calls.md) | 88 | open；等待前置 | 尚无 |
 | [93：面板写操作通路：初始化 Git、暂存、取消暂存、放弃更改](../../issues/93-panel-git-operations-init-and-staging.md) | 90 | open；等待前置 | 尚无 |
 | [94：提交历史](../../issues/94-commit-history.md) | 90 | open；等待前置 | 尚无 |
 | [95：合并冲突的检测与呈现](../../issues/95-merge-conflict-detection.md) | 90 | open；等待前置 | 尚无 |
-| [96：提交](../../issues/96-commit.md) | 87, 93 | open；等待前置 | 尚无 |
+| [96：提交](../../issues/96-commit.md) | 87, 93 | open；87 已完成，等待 93 | 尚无 |
 | [97：分支创建与切换](../../issues/97-branch-create-and-switch.md) | 93 | open；等待前置 | 尚无 |
 | [98：让 durio 解决合并冲突](../../issues/98-agent-assisted-conflict-resolution.md) | 95 | open；等待前置 | 尚无 |
 | [99：标记已解决、继续与中止](../../issues/99-resolve-continue-and-abort.md) | 89, 95, 96 | open；等待前置 | 尚无 |
@@ -30,10 +30,14 @@
 
 ## 验证与待办
 
-P2 Git 操作面的十五场景均未验证；最终报告将逐项绑定证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
+P2 Git 操作面场景 15 已自动通过；场景 11 的块级动作切片通过，整场景仍等待 99；场景 6 只有身份环境前提，面板失败语义仍待 96，其余场景在本次集成仍未验证。见 [十五场景索引](SCENARIOS.md)。最终报告将逐项绑定完整证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
 
-本次仅初始化文档；产品测试、CRAP／重复度／变异、Standards／Spec 最终评审均不适用于此次文档改动，后续产品候选仍须完成。最终候选固定后执行两轴评审与共享重型锁下完整 `pnpm check`。
+87 的三组有效 RED、Git GREEN、23 个变更函数 CRAP <10、dryer、工具 1 K／2 等价存活及 11 行为 K 已核对；第二次诊断函数 CRAP 1，mutator 实际跳过测试文件，不计变异通过。最新完整 hook PASS 且 365 项输入仍一致，保留外层 SOURCE_CHANGED；INT 稳定 GREEN 36/36。历史单次缺输出失败仍未定因，不声称修复，交最终双轴评审回看；[本票集成与回收](87/MERGER.md)。
 
-自主裁定：无产品裁定。磁盘清理：未执行。剩余授权边界按 SESSION 执行；未具备关票条件前所有票保持 open。
+89 有效 RED／GREEN、CRAP <10、dryer 无 >=0.8 重复、56 KILLED／2 等价存活均已核对；并入前后稳定 HEAD 聚焦检查各 30/30，复用未变产品字节的正常完整 hook。Standards／Spec 最终评审尚未执行，后续全部产品候选仍须完成。最终候选固定后执行两轴评审与共享重型锁下完整 `pnpm check`。
+
+自主裁定见 [89 交付](89/README.md)，本次 merger 未新增产品裁定。89 worktree 已正常回收、分支保留，6 份 ignored 原件已另存，空间实测增加约 4.84 GB（受并发活动影响），见 [回收记录](89/MERGER.md#常规-worktree-回收)。剩余授权边界按 SESSION 执行；未具备关票条件的其余票保持 open。
+
+协调快照：[coordinator-ACTIONS](coordinator-ACTIONS.md)；既有 [ACTIONS](ACTIONS.md) 保留并追加 merger 行动。
 
 初始化文档检查：`pnpm docs:check` PASS，3 份受维护文档通过；交付归档按项目规则 excluded，详见 [结果](initial-docs-check.json)。`git diff --check` 通过。

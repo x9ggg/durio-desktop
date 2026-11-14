@@ -1,0 +1,24 @@
+# 89 行动与理由
+
+- 2026-11-14：读取 SESSION、项目约定、父规格与责任票，确认本票只覆盖缓冲冲突块、接缝 ③，不进行原生验收或 Git 写操作。
+- 从集成起点 `101da0f850f949f5bc1675b004601ffe99eb067e` 建立 `ticket/89-editor-conflict-blocks` 与独立 worktree，祖先检查通过；主 checkout 干净，未改动。
+- 加载 `ub-mode`、`tdd`、`implement-spec`；检查已有 `editorView`／`MonacoBinding` 与纯视图测试，复用普通编辑、修订号和未保存判断。
+- 以锁文件离线安装 207 个已缓存包，复制主树固定的 Node／Codex sidecar 到本树；没有联网下载、读取凭证或启动 App。可用磁盘 103,141,536 KiB。
+- 先为冲突块识别建立纯视图失败测试；新模块只提供空实现，以保证 RED 为行为断言失败而非加载或编译错误。
+- sidecar 首次复制因目标目录尚不存在而多放了一层，`recognition-red` 为 ENOENT／RUNNER_ERROR，不计 RED；修正目录后 `recognition-red-2` 和 `-3` 是预期数量／标记断言失败，随后 recognition-green 通过。
+- 按纵向切片保存 actions-red→green、binding-red→green。分别证明块内取舍与导航，以及普通 Monaco 编辑后的未保存／不写盘／撤销恢复。扩展只读、宿主在途写入、退出冻结与陈旧按钮覆盖，desktop 440 项全部通过。
+- 使用 crapper 与 Node LCOV：解析／接线函数均 <10；将呈现组件的空缓冲包装与正文分开，避免把无运行覆盖的 JSX 条件集中在一个函数。dryer 阈值 0.8 无重复候选。
+- **Attack the Premise（变异工具两次同因无效）**：原假设为「mutator 的 symlink overlay 可以原样运行既有 Node Monaco 接线夹具」。首轮 40/40 KILLED 中连 `?? → ||` 都被杀；单行诊断仍出现同一现象。原始输出显示：测试静态导入与 resolve hook 的直接 URL 各加载一份 `monaco.fixture.ts`，测试一侧的 `made` 数组为空，共两个状态持有者。移除该模块身份分裂前提，改用 Node `--preserve-symlinks` 与 `--preserve-symlinks-main` 保持 overlay 内唯一模块身份，并为每次工具运行保存完整原始输出。首两轮不作为有效变异证据。
+- 修正路径后的单行对照：真实导航变异失败，等价 `?? → ||` 通过。随后重跑全体 40 个纯视图变异，38 个被行为测试杀死、2 个 nullish／OR 等价变异存活。
+- 把高亮范围和标签移到 `conflictHighlights` 纯视图输出；保存 highlight-red→highlight-green。CSS／Monaco 适配器只消费这个输出，不另行判断当前侧与传入侧。
+- 新接线 14 个变异中最初 2 个存活揭示未挂载／卸载边界未覆盖；补入卸载后的迟到宿主写入完成用例，验证保护释放、导航无副作用、呈现不复活。14 个接线变异均被杀死，保留前后工具记录。
+- 为工具识别的每个变异及无操作符站点的取舍／高亮／普通编辑安排独立源码副本回放，使用仓库 `runEvidence` 与 `compareMutation`。首次辅助脚本只完成通过基线，因把 EDN 的函数 hash 也当成 site key 而退出；原始 baseline 保留，过滤非数组 key 并纳入 class namespace 后重新运行。没有修改产品或计入失败变异。
+- 首次产品提交触发完整 `pnpm check`，协议／格式已通过；新增卸载测试把 `void | Promise<void>` 直接交给 `assert.doesNotReject` 导致 TS2769。改成 async 回调后桌面类型检查通过，重新暂存并执行相同提交／完整检查；首轮失败完整保留。
+- 最终聚焦 GREEN 30/30；crapper 阈值 9.99 检查通过（最高 CRAP 7），dryer 阈值 0.8 无重复。真实 DOM／WebView 与原生验收按 SESSION 禁止项未执行。
+- 产品提交 `6b8cec79b213495b6009cf2ccea21351de724c65` 的 hook 完整检查通过：desktop 442、gateway 48、scripts 145；Rust 1131 passed、0 failed、26 ignored。外层 evidence 包的是 `git commit`，因此预期的 HEAD 变化使 receipt 为 SOURCE_CHANGED；85 个输入文件前后 SHA-256 全同，并逐一与提交内容核对一致。保留原件及 `product-check-provenance.json`，不把该 receipt 改称 PASS，不为修饰 receipt 重跑。
+- `replay-2` 的 58 点实际结果为 55 KILLED、2 等价 SURVIVED、1 TIMEOUT／INVALID（49，`refreshConflicts` 的 editable 反转）。此点让新增卸载测试在手动 unmount 前的断言失败，遗留的保护回包影响后续 bulk-edit 用例；工具的 KILLED 标签不能替代这个 INVALID。补上 `t.after`，始终释放 pending 并卸载，断言及产品实现未变。聚焦 GREEN／类型检查再次通过；仅重跑受影响工具站点和独立 compare，并按既有 hook 提交这次测试修正。
+- 将 CRAP／dryer 范围补齐至测试辅助函数和 Monaco fixture。默认 Node LCOV 排除测试文件，首次把 `bound` 误呈现为 0% 覆盖；加 include 仍如此。**Attack the Premise（度量采集）**：原假设「include 可覆盖默认 test exclude」不成立，本机 Node 内置源码显示 exclude 先于 include；排除名单只有 Node coverage 收集器这一处持有。显式将 exclude 设为 `**/node_modules/**`，移除默认测试排除，采到实际测试辅助函数覆盖。最终 `crap-all-changed-final.txt` 阈值通过、最高 7；`dryer-all-changed.txt` 无 >=0.8 重复。不为工具遗漏重写产品或测试辅助函数。
+- 单点修复验证完成：`mutator-teardown-verified.txt` 实际重跑 line 182 一点；`teardown-replay/report.json` KILLED，基线 PASS，两个指定冲突行为用例给出预期断言失败，未超时。最终组合结论 `mutation-conclusions.json`：56 KILLED、2 等价 SURVIVED、0 未解决；历史 49 INVALID 不删改。按切片分别对应识别 RED、取舍／导航 RED、缓冲编辑 RED、高亮 RED。
+- 测试清理提交 `2a9c3cab22bd92a15aeb0521354e233149135060` 成功，现有 hook 再次完整检查通过（desktop 442、gateway 48、scripts 145、Rust 1131／0／26）；`test-cleanup-check-provenance.json` 核对本次 85 个输入与提交内容全部相同。两次全量运行之间唯一变化为真实的测试清理修复，没有为修饰 SOURCE_CHANGED 重跑。
+- 收拢本票的验收表、四轮 RED→GREEN、逐点变异和环境指针；扩展后的度量也全部保存在持久目录。生成 `ARTIFACTS.json` 列出普通证据文件 SHA-256，不将依赖 symlink 当证据。票保持 open；后续集成、关闭及 worktree 清理由 merger 按 SESSION 处理。
+- 961 份普通证据文件的 SHA-256 全量回验一致。最终暂存区仅有四个本票 `.scratch/` 归档／票据文件；按 `orchestration.md`，重型锁约束产品提交，纯文档 hook 只做文档检查。确认本 agent 的归档 lockf 仍在等待且无子命令后，停止该等待进程并直接提交文档；全部产品提交、全量检查及变异均已按要求使用重型锁，没有跳过 hook 或检查。

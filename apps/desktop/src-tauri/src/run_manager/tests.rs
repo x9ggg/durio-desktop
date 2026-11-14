@@ -1,6 +1,8 @@
 //! 端到端：宿主 RunManager → 真实 Gateway（钉住的 Node）内的真实 Pi SDK 1.4.0 → 宿主中继 → 假上游进程。
 //! 不使用模拟的 Pi 事件；只用合成凭证。
 
+mod git_environment;
+
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -1515,6 +1517,8 @@ async fn pi_runs_a_shell_command_once_in_the_workspace_through_the_host_and_repl
         names,
         [
             "COREPACK_HOME",
+            "GIT_CONFIG_GLOBAL",
+            "GIT_CONFIG_NOSYSTEM",
             "HOME",
             "PATH",
             "PWD",

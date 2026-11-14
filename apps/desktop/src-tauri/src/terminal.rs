@@ -842,7 +842,7 @@ impl Terminals {
             .view()?
             .execution
             .ok_or("项目工具链未登记或与登记不一致，未启动")?;
-        let mut authorized = self.supervisors.authorize(instance_id, &root, &basis);
+        let mut authorized = self.supervisors.authorize(instance_id, &root, &basis)?;
         let (version, rules) = self
             .store()?
             .workspace_rules(workspace_id)

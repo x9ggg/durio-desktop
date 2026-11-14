@@ -1,0 +1,150 @@
+{
+  "root": "/Users/nineofour/Durio-artifacts/p2-git-86/87/merger-retry-20261114",
+  "files": [
+    {
+      "path": "ACTIONS.md",
+      "bytes": 1210,
+      "sha256": "315d898eb9e0599141de3fa7d6426d2acb81601c15985634675b66a1b199b234"
+    },
+    {
+      "path": "audit.json",
+      "bytes": 321705,
+      "sha256": "b203683480b37ea539ff72f152b0ff7b8583ff0c9d62668d42a8e5b558691b39"
+    },
+    {
+      "path": "audit.py",
+      "bytes": 3835,
+      "sha256": "5efd78efce8495d60d00a7fe3e219d934b63622ae29ca2e437832a6db36256c1"
+    },
+    {
+      "path": "cleanup-lsof-stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cleanup-lsof-stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cleanup.json",
+      "bytes": 1202,
+      "sha256": "be66963c8ae75e9c7b2804f5e951eba422265f6ce31cb7b2d781117ac0e1981c"
+    },
+    {
+      "path": "cleanup.py",
+      "bytes": 2486,
+      "sha256": "303d8d36c2c9b8a5f0fdf747e768a2ddfb61febce608ddb4c9ed12e97d11742a"
+    },
+    {
+      "path": "docs-check/result.json",
+      "bytes": 499,
+      "sha256": "d00f15721deaa721e34637c33d5ad02aec53b420d65110a0e308bc125bf83f76"
+    },
+    {
+      "path": "docs-check/stderr.txt",
+      "bytes": 42,
+      "sha256": "aca2a7ef0d450ee125594d5bab50d4a3729a114e381a0639f56726bf7279910d"
+    },
+    {
+      "path": "docs-check/stdout.txt",
+      "bytes": 623,
+      "sha256": "b39c14401a90537d80576cd62e611bcbd69da873650750ddec49aad7912cdba4"
+    },
+    {
+      "path": "ignored-preservation.json",
+      "bytes": 9997,
+      "sha256": "26a056890d73d828b17f8b5c22bdb60c7ebc8a0e835fd6e15d5812eb748dde34"
+    },
+    {
+      "path": "ignored-top-level.txt",
+      "bytes": 1511,
+      "sha256": "40859bbc78ded0803888236a6b8875fb18a9172fafb182110ebffc3d9668de93"
+    },
+    {
+      "path": "integrate-and-check/result.json",
+      "bytes": 570,
+      "sha256": "f9535fe214451f7e9001590d4b1b1b23b0de702ff41348cef18af809d588ebca"
+    },
+    {
+      "path": "integrate-and-check/stderr.txt",
+      "bytes": 221,
+      "sha256": "d973600b4767f3f78620c71460cb1fe6ed0739dcbbf6716a8afba36ed53cb4de"
+    },
+    {
+      "path": "integrate-and-check/stdout.txt",
+      "bytes": 3108,
+      "sha256": "af831e88e3c5e6aa38132281a6555fe72f7ae5b5cf25b3a72ead7b13810e5de5"
+    },
+    {
+      "path": "integrate.py",
+      "bytes": 1063,
+      "sha256": "ad94a4bb4f9057ddf33e6ee7c5bc181f6f69dcfbff5acee19f783bec5791e96a"
+    },
+    {
+      "path": "integration-green/plan.json",
+      "bytes": 1892,
+      "sha256": "676721d1c2c0e17f81a0d54002484fb25475c22e47e81fc71c10e83eb56416b5"
+    },
+    {
+      "path": "integration-green/receipt.json",
+      "bytes": 58600,
+      "sha256": "ffb3e78518a1760301168c51965af921d2ca8986d3857cff84fe771e8a0e332c"
+    },
+    {
+      "path": "integration-green/stderr.txt",
+      "bytes": 9827,
+      "sha256": "3d798d783e86f5d8338fc19cb82b3c26bf491f63e1a39764e2da4e499db9b059"
+    },
+    {
+      "path": "integration-green/stdout.txt",
+      "bytes": 4261,
+      "sha256": "f9ae26693f446ca98eea1e844a9b25e677858b48cfb028d6c0f9b8bfbf702eff"
+    },
+    {
+      "path": "integration-plan.json",
+      "bytes": 1892,
+      "sha256": "676721d1c2c0e17f81a0d54002484fb25475c22e47e81fc71c10e83eb56416b5"
+    },
+    {
+      "path": "merge-identity.json",
+      "bytes": 127,
+      "sha256": "67085d7f8fa8415d187fcb5478116bfb2e35c573b3e3fe3e2046d7e4c8aa0c24"
+    },
+    {
+      "path": "run.py",
+      "bytes": 1224,
+      "sha256": "9006bc2631bef9c86072b9da047ac59c59ce5bd099c27cd2d9a42e5c8f5ec072"
+    },
+    {
+      "path": "runtime-audit.json",
+      "bytes": 243,
+      "sha256": "e1daaff254495d1521ad8596881eee6d13b29103d3f3dfc2c1bde6fe49fddb31"
+    },
+    {
+      "path": "scope-audit.json",
+      "bytes": 777,
+      "sha256": "70ad952bd87e8f20dc5b33f88d690c9403e06006b57bef2633aab577f5329226"
+    },
+    {
+      "path": "sync-int-into-ticket/result.json",
+      "bytes": 584,
+      "sha256": "777571874050da6f566d59cbc73356f62c8c4f278baff3892a294616ed43a928"
+    },
+    {
+      "path": "sync-int-into-ticket/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "sync-int-into-ticket/stdout.txt",
+      "bytes": 20,
+      "sha256": "e5d6c99aec87ec07a2d1b5c1222d8b690d0a61c3548a55c795fff56db9450d0d"
+    },
+    {
+      "path": "wait-integrate.py",
+      "bytes": 330,
+      "sha256": "a63046e8199ca7914f24a99483beb67eda9d37118697f35335b02751c7d5371c"
+    }
+  ]
+}
