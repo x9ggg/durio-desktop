@@ -1051,6 +1051,9 @@ const MIGRATIONS: &[&str] = &["
     ALTER TABLE exchange_rate ADD COLUMN price_book_revision INTEGER;
     ALTER TABLE attempt ADD COLUMN price_book_revision INTEGER;
 ", "
+    -- 票 91：捕获时的分支与 HEAD；既有检查点不回填当前仓库状态。
+    ALTER TABLE code_checkpoint ADD COLUMN git_capture TEXT;
+", "
     -- 票 92：Git 效果属于 ToolCall；既有数据不回填。
     ALTER TABLE tool_call ADD COLUMN git_effects TEXT;
 "];
@@ -1176,6 +1179,7 @@ impl CoreStore {
         assert_eq!(self.row_count_for_test("quit_completion"), 0);
         self.inject_failure_for_test(
             "ALTER TABLE tool_call DROP COLUMN git_effects;
+             ALTER TABLE code_checkpoint DROP COLUMN git_capture;
              ALTER TABLE attempt DROP COLUMN price_book_revision;
              ALTER TABLE exchange_rate DROP COLUMN price_book_revision;
              ALTER TABLE price_rule DROP COLUMN price_book_revision;

@@ -2173,6 +2173,8 @@ pub struct BaselineView {
     pub root_path: String,
     #[ts(type = "number")]
     pub captured_at: i64,
+    /// 捕获时的分支与 HEAD；非 Git、读取失败或旧记录为空。
+    pub git_capture: Option<crate::git::GitCapture>,
     #[ts(type = "number")]
     pub files: i64,
     #[ts(type = "number")]

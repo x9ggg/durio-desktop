@@ -3,14 +3,15 @@
 ID: 88
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（技术关闭，待用户接受）
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（待发布本地实现与证据；尚未并入检查，远端恢复后创建真实映射）
+Sync: pending（已本地集成并技术关闭，待用户接受；远端恢复并获授权后创建真实映射）
 Updated: 2026-11-14
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
@@ -50,3 +51,11 @@ Updated: 2026-11-14
 - 游离 HEAD 在视图显示完整 SHA 的前 8 位；删除条目为只读说明行，不能对不存在的路径执行文件操作。
 - 同一 Workspace 以 75 ms 内部窗口合并触发，最多一次在途读取与一次合并后续读取；切换 Workspace 立即使旧结果失效。该窗口不承诺大仓库读取时长。
 - Git 元数据损坏显示失败原因并清空旧字母，同时保留 Workspace 文件监听以观察修复。未初始化 submodule 依据 index gitlink 标记；子模块内部改动及其坏配置不覆盖主 Repository 文件状态。
+
+## Integration closeout（2026-11-14，技术关闭）
+
+- 完整交回 `87ee8bc315ee75952bf650284628d222d4c815cf` 先合入当前 INT，保留同一 Git 依赖说明与两套测试模块声明；正常合并提交 `2a239255dd28f86ea0f587d7f4df9097ea38c60c`，tree `522a830716e8466279f59b4f39365bda40604cb1`，随后正常快进进入 `int/p2-git-86`。无新增行为修改。
+- 2101 份原件、220 receipts／660 raw 哈希、17 份产品文件与 76 个最终 KILLED 比较已独立核验；原 RED／度量／变异对未变的读取与视图源码继续适用。合并树完整 `pnpm check` PASS：desktop 455、Gateway 48、scripts 145；Rust 1155 passed／0 failed／26 ignored。INT 稳定 HEAD 下宿主／监听／Git 环境 GREEN 35/35、视图 GREEN 13/13。
+- 八项自动验收与并入后检查成立，故 State closed，Resolution `completed（技术关闭，待用户接受）`。场景 3 自动通过；场景 2 只通过状态读取切片，Diff 仍待 90；不表示 P2 Git 操作面整体通过。原无效 RED、超时／缺 receipt、存活变异及覆盖率失败原件全部保留。
+- [merger 记录](../deliveries/86-p2-git/88/MERGER.md)及 [原件索引](../deliveries/86-p2-git/88/MERGER-ARTIFACTS.json)记录合并、检查、24 份 ignored 原件保全和正常 worktree 回收；来源分支保留 `2a239255dd28f86ea0f587d7f4df9097ea38c60c`。下游 90／91／92 前置已满足，由协调者分派。
+- 只用临时数据、合成凭证与假上游；未运行原生 UI／真实 Provider、未推送、未合 main、未写 GitHub。上述实现交回段的 open 是合入前历史状态，本节为当前本地技术状态；沿用已有自主裁定，无新增产品裁定。

@@ -825,6 +825,7 @@ const baseline = (over: Partial<BaselineView> = {}): BaselineView => ({
   checkpointId: 'cp-1',
   rootPath: '/ws',
   capturedAt: Date.UTC(2026, 10, 3, 8, 0, 0),
+  gitCapture: null,
   files: 3,
   directories: 1,
   symlinks: 0,

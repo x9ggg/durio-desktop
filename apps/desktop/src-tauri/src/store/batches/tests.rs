@@ -20,6 +20,80 @@ fn captured(fx: &Fx) -> Capture {
     capture(&root(fx), &Redactor::default(), &fx.blobs, &|_| {}).unwrap()
 }
 
+#[tokio::test]
+async fn upgrading_old_checkpoints_keeps_their_contents_and_restores_without_inventing_git() {
+    use durio_protocol::app::{
+        AcceptScope, ConflictChoice, RestoreChanges, RestoreOutcome, RestoreState,
+    };
+    let fx = crate::review::tests::fx().await;
+    let git = crate::test_support::git::GitFixture::new();
+    git.git_at(&fx.ws, &["init", "-b", "main"]);
+    git.git_at(&fx.ws, &["config", "user.name", "Fixture"]);
+    git.git_at(&fx.ws, &["config", "user.email", "fixture@example.invalid"]);
+    fx.write("legacy.txt", "legacy baseline\n");
+    git.git_at(&fx.ws, &["add", "."]);
+    git.git_at(&fx.ws, &["commit", "-m", "legacy history"]);
+    let batch = fx.open_batch();
+    fx.write("legacy.txt", "legacy result\n");
+    fx.settle(&batch);
+    let before = fx.reviews();
+    let previous = MIGRATIONS
+        .iter()
+        .position(|sql| sql.contains("ADD COLUMN git_capture"))
+        .unwrap();
+    {
+        let mut old = fx.store.lock().unwrap();
+        old.inject_failure_for_test(&format!(
+            "ALTER TABLE tool_call DROP COLUMN git_effects;
+             ALTER TABLE code_checkpoint DROP COLUMN git_capture; PRAGMA user_version = {previous};"
+        ));
+        let (upgraded, startup) = CoreStore::open(old._area.clone()).unwrap();
+        assert!(
+            matches!(startup, StoreStartup::Ready { schema: SchemaChange::Upgraded { from, .. }, .. } if from as usize == previous)
+        );
+        *old = upgraded;
+        assert_eq!(
+            old.run_detail(&fx.run_id).unwrap().unwrap().change_batches[0]
+                .baseline
+                .as_ref()
+                .unwrap()
+                .git_capture,
+            None
+        );
+    }
+    assert_eq!(
+        fx.reviews(),
+        before,
+        "migration must retain every legacy review and checkpoint version"
+    );
+    let restore = crate::restore::Restore::new(
+        fx.store.clone(),
+        fx.blobs.clone(),
+        crate::buffers::Buffers::new(fx.store.clone(), Arc::new(|_| {})),
+        crate::write_lease::WriteCoordinator::new(),
+    );
+    assert_eq!(
+        restore.precheck(&batch).unwrap(),
+        durio_protocol::git::RestoreGitCheck::Unrecorded
+    );
+    let outcome = restore
+        .restore(&RestoreChanges {
+            batch_id: batch,
+            scope: AcceptScope::Batch,
+            paths: vec![],
+            on_conflict: ConflictChoice::HoldBatch,
+        })
+        .await
+        .unwrap();
+    assert!(
+        matches!(outcome, RestoreOutcome::Done { restore } if restore.state == RestoreState::Restored)
+    );
+    assert_eq!(
+        std::fs::read(fx.ws.join("legacy.txt")).unwrap(),
+        b"legacy baseline\n"
+    );
+}
+
 fn detail(fx: &Fx, run_id: &str) -> RunDetail {
     fx.store.run_detail(run_id).unwrap().unwrap()
 }

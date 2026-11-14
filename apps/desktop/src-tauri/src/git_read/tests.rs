@@ -2,6 +2,74 @@ use super::*;
 use crate::test_support::git::GitFixture;
 use durio_protocol::git::{GitFileStatus, GitHead, GitRepository, GitTreeEntry};
 
+#[test]
+fn uncommitted_changes_keep_index_and_worktree_separate_with_workspace_scope() {
+    let repo = GitFixture::new();
+    repo.write("src/partial", "head\n");
+    repo.write("outside", "base\n");
+    repo.write(".gitignore", "src/ignored\n");
+    repo.commit();
+    repo.write("src/partial", "index\n");
+    repo.git(&["add", "src/partial"]);
+    repo.write("src/partial", "worktree\n");
+    repo.write("src/untracked", "new\n");
+    repo.write("src/ignored", "ignored\n");
+    repo.write("outside", "outside\n");
+    let nested = repo.root.join("src/nested");
+    std::fs::create_dir(&nested).unwrap();
+    repo.git_at(&nested, &["init", "-b", "nested"]);
+    repo.write("src/nested/untracked", "nested\n");
+    let before = std::fs::read(repo.root.join(".git/index")).unwrap();
+    let status = serde_json::to_value(tree_status(&repo.root.join("src"))).unwrap();
+    assert_eq!(
+        status["changes"],
+        serde_json::json!({
+            "staged": [{"path":"partial", "status":"modified", "partiallyStaged":true}],
+            "unstaged": [{"path":"partial", "status":"modified", "partiallyStaged":true}],
+            "untracked": [{"path":"untracked", "status":"untracked", "partiallyStaged":false}]
+        }),
+        "partial staging must preserve both distinct groups while excluding ignored and nested files"
+    );
+    assert_eq!(std::fs::read(repo.root.join(".git/index")).unwrap(), before);
+}
+
+#[test]
+fn upstream_counts_compare_only_the_existing_remote_tracking_reference() {
+    let repo = GitFixture::new();
+    repo.write("base", "base\n");
+    repo.commit();
+    repo.git(&["switch", "-c", "remote-history"]);
+    for text in ["remote one\n", "remote two\n"] {
+        repo.write("remote", text);
+        repo.commit();
+    }
+    repo.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    repo.git(&["switch", "main"]);
+    repo.write("local", "local\n");
+    repo.commit();
+    repo.git(&[
+        "remote",
+        "add",
+        "origin",
+        "https://unreachable.invalid/repository",
+    ]);
+    repo.git(&["branch", "--set-upstream-to=origin/main"]);
+    let status = serde_json::to_value(tree_status(&repo.root)).unwrap();
+    assert_eq!(
+        status["repository"]["upstream"],
+        serde_json::json!({
+            "name": "origin/main", "ahead": 1, "behind": 2
+        }),
+        "ahead and behind must describe the locally saved remote reference without fetching"
+    );
+    repo.git(&["checkout", "--detach"]);
+    let status = serde_json::to_value(tree_status(&repo.root)).unwrap();
+    assert!(
+        status["repository"]["upstream"].is_null(),
+        "detached HEAD has no upstream"
+    );
+}
+
 fn repository(status: GitTreeStatus) -> GitRepository {
     match status {
         GitTreeStatus::Ready { repository, .. } => repository,
@@ -25,8 +93,10 @@ fn identifies_a_repository_and_its_current_branch_without_changing_it() {
                 head: GitHead::Branch {
                     name: "main".into()
                 },
+                upstream: None,
             },
             entries: vec![],
+            changes: Default::default(),
             nested: vec![],
         },
         "a Git Workspace must show its repository and branch"
@@ -266,6 +336,15 @@ fn staged_copies_are_distinguished_from_new_files() {
             },
         ],
         "only the copied file displays C; unrelated additions stay A"
+    );
+    let grouped = serde_json::to_value(tree_status(&repo.root)).unwrap();
+    assert_eq!(
+        grouped["changes"]["staged"],
+        serde_json::json!([
+            {"path":"added", "status":"added", "partiallyStaged":false},
+            {"path":"copy", "status":"copied", "partiallyStaged":false}
+        ]),
+        "the grouped list preserves the same copy fact as the file tree"
     );
 }
 

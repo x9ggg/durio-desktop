@@ -3,28 +3,31 @@
 // 判断都在 reviewView／restoreView 的纯函数里。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   EVENT_FILE_WATCH,
   EVENT_RUN_CHANGED,
   type AcceptChanges,
   type AcceptOutcome,
   type BatchReview,
-  type FileDiff,
+  type GitComparison,
   type RestoreChanges,
   type RestoreOutcome,
+  type RestoreGitCheck,
   type WorkspaceView,
 } from '@durio/protocol';
-import { mountInlineDiff, NO_DIFF, type InlineDiff } from './reviewDiff.ts';
+import { ComparisonPanel } from './DiffView.tsx';
+import { GitChangesPanel } from './GitChangesPanel.tsx';
 import {
-  acceptNotice,
-  batchCard,
-  diffPane,
-  emptyLine,
-  REVIEW_NOTE,
-  type DiffPane,
-  type FileRow,
-} from './reviewView.ts';
+  changesPresentation,
+  reviewSessionKey,
+  sessionBatches,
+  sessionEmptyLine,
+  type ReviewSession,
+} from './gitChangesView.ts';
+import { activeComparison, fileComparison, type FileComparison } from './gitDiffView.ts';
+import type { GitTreeView } from './gitTreeView.ts';
+import { acceptNotice, batchCard, REVIEW_NOTE, type FileRow } from './reviewView.ts';
 import {
   NO_RESTORE,
   restoreAll,
@@ -36,6 +39,7 @@ import {
 import { Facts } from './RunsPanel.tsx';
 import { composerTarget, DOT, latestOnly } from './runView.ts';
 import { noticeView, type Notice } from './workspaceView.ts';
+import { restorePrecheckFlow } from './restoreGitView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
@@ -59,30 +63,64 @@ function useReviews(workspaceId: string | undefined, onError: (e: unknown) => vo
   return { batches, refresh };
 }
 
-export function ReviewPanel({ workspace }: { workspace: WorkspaceView | null | undefined }) {
+export function ReviewPanel({
+  workspace,
+  git,
+  refreshGit,
+  session,
+}: {
+  workspace: WorkspaceView | null | undefined;
+  git: GitTreeView;
+  refreshGit: () => Promise<void>;
+  session: ReviewSession;
+}) {
   const [notice, setNotice] = useState<Notice>();
-  const [diff, setDiff] = useState<DiffPane>();
+  const [diff, setDiff] = useState<FileComparison>();
+  const [scope, setScope] = useState('本会话批次改动');
   const [restored, setRestored] = useState<RestoreNotice>(NO_RESTORE);
+  const [precheckText, setPrecheckText] = useState<string>();
+  const workspaceId = composerTarget(workspace).id;
   const failed = useCallback((e: unknown) => setNotice({ tone: 'err', text: String(e) }), []);
-  const { batches, refresh } = useReviews(composerTarget(workspace).id, failed);
-  const open = (batch: BatchReview, path: string) =>
-    void invoke<FileDiff>('review_diff', { batchId: batch.batchId, path }).then(
-      (read) => setDiff(diffPane(read, batch.baselineId)),
-      failed,
-    );
+  const { batches: allBatches, refresh } = useReviews(workspaceId, failed);
+  const batches = sessionBatches(allBatches, workspaceId, session);
+  const view = changesPresentation(git, workspaceId, batches, scope);
+  const open = (batch: BatchReview, path: string) => {
+    setDiff(fileComparison(workspaceId, path, 'batch', batch));
+  };
+  const openGit = (path: string, comparison: GitComparison) => {
+    const batch = batches.find((batch) => batch.files.some((file) => file.path === path));
+    setDiff(fileComparison(workspaceId, path, comparison, batch));
+  };
+  useEffect(() => setDiff(undefined), [workspaceId, view.scope, reviewSessionKey(session)]);
   const accept = (request: AcceptChanges) =>
     void invoke<AcceptOutcome>('accept_changes', { request }).then((outcome) => {
       setNotice(acceptNotice(outcome));
       setDiff(undefined);
       refresh();
     }, failed);
-  const restore = (request: RestoreChanges) =>
-    void invoke<RestoreOutcome>('restore_changes', { request }).then((outcome) => {
-      setRestored(restoreNotice(outcome));
-      setNotice(undefined);
-      setDiff(undefined);
-      refresh();
-    }, failed);
+  const performRestore = useCallback(
+    (request: RestoreChanges) =>
+      void invoke<RestoreOutcome>('restore_changes', { request }).then((outcome) => {
+        setRestored(restoreNotice(outcome));
+        setNotice(undefined);
+        setDiff(undefined);
+        refresh();
+      }, failed),
+    [refresh, failed],
+  );
+  const precheck = useMemo(
+    () =>
+      restorePrecheckFlow(
+        {
+          precheck: (batchId) => invoke<RestoreGitCheck>('restore_precheck', { batchId }),
+          restore: performRestore,
+        },
+        setPrecheckText,
+      ),
+    [performRestore],
+  );
+  useEffect(() => precheck.cancel, [precheck, workspaceId]);
+  const restore = (request: RestoreChanges) => void precheck.request(request).catch(failed);
   const merge = (batchId: string, path: string) => {
     const batch = batches.find((b) => b.batchId === batchId);
     if (batch) open(batch, path);
@@ -91,20 +129,94 @@ export function ReviewPanel({ workspace }: { workspace: WorkspaceView | null | u
 
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
-      <h2 className="mb-1 text-[15px] font-semibold text-primary">改动审阅</h2>
-      <p className="text-xs text-muted">{REVIEW_NOTE}</p>
+      <h2 className="mb-1 text-[15px] font-semibold text-primary">改动</h2>
+      <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="改动范围">
+        {view.scopes.map((label) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={view.scope === label}
+            onClick={() => setScope(label)}
+            className={BUTTON}
+          >
+            {label}
+          </button>
+        ))}
+        <button type="button" onClick={() => void refreshGit()} className={`${BUTTON} ml-auto`}>
+          刷新 Git
+        </button>
+      </div>
+      <p role="status" className="mb-2 text-xs break-all text-muted empty:hidden">
+        {view.header}
+      </p>
       <p role="status" className={`mt-2 text-sm break-all empty:hidden ${shown.className}`}>
         {shown.text}
       </p>
-      <RestoreNoticeView notice={restored} restore={restore} merge={merge} />
-      <DiffView pane={diff} accept={accept} close={() => setDiff(undefined)} />
-      <p className="mt-2 text-sm text-muted empty:hidden">{emptyLine(batches)}</p>
-      <div className="mt-3 flex flex-col gap-3">
-        {batches.map((batch) => (
-          <BatchCardView key={batch.batchId} batch={batch} open={open} accept={accept} restore={restore} />
-        ))}
+      <RestoreGitPrecheckView text={precheckText} cancel={precheck.cancel} proceed={precheck.continue} />
+      <SelectedComparison
+        selection={diff}
+        batches={batches}
+        workspaceId={workspaceId}
+        git={view.git}
+        gitReady={view.gitReady}
+        accept={accept}
+        close={() => setDiff(undefined)}
+      />
+      <div role="tabpanel" hidden={view.scope !== '本会话批次改动'}>
+        <p className="text-xs text-muted">{REVIEW_NOTE}</p>
+        <RestoreNoticeView notice={restored} restore={restore} merge={merge} />
+        <p className="mt-2 text-sm text-muted empty:hidden">{sessionEmptyLine(session, batches)}</p>
+        <div className="mt-3 flex flex-col gap-3">
+          {batches.map((batch) => (
+            <BatchCardView key={batch.batchId} batch={batch} open={open} accept={accept} restore={restore} />
+          ))}
+        </div>
+      </div>
+      <div role="tabpanel" hidden={view.scope !== '仓库未提交改动'}>
+        <GitChangesPanel groups={view.groups} open={openGit} />
       </div>
     </section>
+  );
+}
+
+function SelectedComparison(props: {
+  selection: FileComparison | undefined;
+  batches: BatchReview[];
+  workspaceId: string | undefined;
+  git: boolean;
+  gitReady: boolean;
+  accept: (request: AcceptChanges) => void;
+  close: () => void;
+}) {
+  const selection = activeComparison(props.selection, props.workspaceId, props.batches);
+  if (!selection) return null;
+  return (
+    <ComparisonPanel
+      key={`${selection.workspaceId}:${selection.path}:${selection.choice}`}
+      selection={selection}
+      git={props.git}
+      gitReady={props.gitReady}
+      accept={props.accept}
+      close={props.close}
+    />
+  );
+}
+
+function RestoreGitPrecheckView(props: { text: string | undefined; cancel: () => void; proceed: () => void }) {
+  if (!props.text) return null;
+  return (
+    <div role="status" className="mt-2 rounded-md border border-line p-3 text-xs">
+      <p className="text-body">{props.text}</p>
+      <div className="mt-2 flex gap-2">
+        <button type="button" className={BUTTON} onClick={props.cancel}>
+          取消
+        </button>
+        <button type="button" className={BUTTON} onClick={props.proceed}>
+          继续恢复
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -226,54 +338,5 @@ function FileRowView(props: {
       </p>
       <Facts facts={row.versions} />
     </li>
-  );
-}
-
-/** 批次基线对磁盘现在的 Inline Diff；两侧都是文本时才有逐行比较，hunk 只用于上一处／下一处导航。 */
-function DiffView(props: { pane: DiffPane | undefined; accept: (request: AcceptChanges) => void; close: () => void }) {
-  const { pane } = props;
-  if (!pane) return null;
-  return (
-    <div className="mt-3 flex flex-col gap-2 rounded-md border border-line p-3 text-xs">
-      <p className="font-mono font-medium break-all text-primary">{pane.title}</p>
-      <p className="text-body">{pane.compared}</p>
-      <ul className="font-mono break-all text-muted">
-        {pane.notes.map((note) => (
-          <li key={note}>{note}</li>
-        ))}
-      </ul>
-      <InlineDiffView pane={pane} accept={props.accept} close={props.close} />
-    </div>
-  );
-}
-
-function InlineDiffView(props: { pane: DiffPane; accept: (request: AcceptChanges) => void; close: () => void }) {
-  const { pane } = props;
-  const container = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<InlineDiff>(NO_DIFF);
-  useEffect(() => {
-    const mounted = mountInlineDiff(container.current!, pane);
-    setView(mounted);
-    return mounted.dispose;
-  }, [pane]);
-  return (
-    <>
-      <div className="flex gap-2">
-        <button type="button" disabled={view === NO_DIFF} onClick={view.previous} className={BUTTON}>
-          上一处
-        </button>
-        <button type="button" disabled={view === NO_DIFF} onClick={view.next} className={BUTTON}>
-          下一处
-        </button>
-        <span className="flex-1" />
-        <button type="button" disabled={!pane.accept} onClick={() => props.accept(pane.accept!)} className={BUTTON}>
-          接受此文件（磁盘现在的版本）
-        </button>
-        <button type="button" onClick={props.close} className={BUTTON}>
-          关闭
-        </button>
-      </div>
-      <div ref={container} data-shown={view !== NO_DIFF} className="h-72 data-[shown=false]:hidden" />
-    </>
   );
 }

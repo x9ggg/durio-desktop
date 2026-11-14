@@ -32,6 +32,7 @@ const CONTENT_MEDIA_TYPE: &str = "application/octet-stream";
 /// 一次捕获的结果。
 #[derive(Debug, Default)]
 pub struct Capture {
+    pub git_capture: Option<durio_protocol::git::GitCapture>,
     pub entries: Vec<Entry>,
     pub exclusions: Vec<ProtectionExclusion>,
     pub gaps: Vec<ProtectionGap>,
@@ -137,12 +138,19 @@ fn capture_from(
     blobs: &BlobStore,
     after_read: &dyn Fn(&Path),
 ) -> io::Result<Capture> {
+    let git_capture = opened
+        .as_ref()
+        .ok()
+        .and_then(|_| crate::git_read::capture_head(root).ok().flatten());
     let mut walk = Walk {
         root,
         secrets,
         blobs,
         after_read,
-        out: Capture::default(),
+        out: Capture {
+            git_capture,
+            ..Capture::default()
+        },
     };
     match opened.and_then(|dir| Ok((dir.stat()?, dir))) {
         Ok((before, dir)) => {

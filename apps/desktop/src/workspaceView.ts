@@ -7,6 +7,15 @@ export type Notice = { tone: Tone; text: string };
 /** 工作台显示的状态：宿主读回的当前 Workspace（undefined 为尚未读到）、最近一次打开的结果、是否正在打开。 */
 export type WorkbenchState = { current: WorkspaceView | null | undefined; notice?: Notice; opening: boolean };
 
+export function activeWorkbench(bench: { refresh: () => Promise<void>; receive: () => Promise<void> }) {
+  let active = true;
+  const run = (operation: () => Promise<void>) => (active ? operation() : Promise.resolve());
+  function close() {
+    active = false;
+  }
+  return { refresh: () => run(bench.refresh), receive: () => run(bench.receive), close };
+}
+
 export type WorkbenchHost = {
   current: () => Promise<WorkspaceView | null>;
   open: () => Promise<OpenWorkspace>;

@@ -12,8 +12,10 @@ const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
     rootAboveWorkspace: true,
     linkedWorktree: false,
     head: { kind: 'branch', name: 'main' },
+    upstream: null,
   },
   entries: [],
+  changes: { staged: [], unstaged: [], untracked: [] },
   nested: [],
 });
 

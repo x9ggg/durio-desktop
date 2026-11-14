@@ -1,0 +1,52 @@
+import type { GitComparison } from '@durio/protocol';
+import type { GitChangeGroup } from './gitChangesView.ts';
+
+export function GitChangesPanel(props: {
+  groups: GitChangeGroup[];
+  open: (path: string, comparison: GitComparison) => void;
+}) {
+  return (
+    <div className="mt-3 flex flex-col gap-3">
+      {props.groups.map((group) => (
+        <ChangeGroup key={group.label} group={group} open={props.open} />
+      ))}
+    </div>
+  );
+}
+
+function ChangeGroup({
+  group,
+  open,
+}: {
+  group: GitChangeGroup;
+  open: (path: string, comparison: GitComparison) => void;
+}) {
+  return (
+    <section className="rounded-md bg-subtle p-3 text-xs" aria-label={group.label}>
+      <h3 className="font-medium text-primary">
+        {group.label} · {group.rows.length}
+      </h3>
+      <p className="mt-1 text-muted">{group.compared}</p>
+      <ul className="mt-2 flex flex-col gap-2">
+        {group.rows.map((row) => (
+          <li key={row.path}>
+            <button
+              type="button"
+              onClick={() => open(row.path, group.comparison)}
+              className="flex w-full items-center gap-2 rounded bg-base px-2 py-1.5 text-left"
+            >
+              <span className="text-muted">{row.status}</span>
+              <span className="font-mono break-all text-primary">{row.path}</span>
+              {row.badges.map((badge) => (
+                <span key={badge} className="rounded bg-subtle px-1 text-active">
+                  {badge}
+                </span>
+              ))}
+              <span className="ml-auto shrink-0 text-body">查看 Diff</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

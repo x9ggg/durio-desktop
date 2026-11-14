@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { DirectoryProblem, NotOpenedReason, OpenWorkspace, WorkspaceView } from '@durio/protocol';
 import {
   currentView,
+  activeWorkbench,
   describeDirectory,
   followWorkbench,
   openNotice,
@@ -16,6 +17,24 @@ const view = (id: string, rootPath: string, empty = true): WorkspaceView => ({
 });
 const a = view('a', '/work/a');
 const b = view('b', '/work/b');
+
+test('closed Workbench listeners ignore a late refresh or open request', async () => {
+  const calls: string[] = [];
+  const active = activeWorkbench({
+    refresh: async () => {
+      calls.push('refresh');
+    },
+    receive: async () => {
+      calls.push('receive');
+    },
+  });
+  await active.refresh();
+  await active.receive();
+  active.close();
+  await active.refresh();
+  await active.receive();
+  assert.deepEqual(calls, ['refresh', 'receive']);
+});
 
 /** 宿主替身：每次调用交出一个由测试决定何时、以什么结果完成的 Promise。 */
 function host() {

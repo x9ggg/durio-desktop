@@ -232,14 +232,19 @@ function sideNote(label: string, side: DiffSide): string {
   return `${label} · ${versionText(side.version)}${reason}`;
 }
 
-/** 一个改动的 Inline Diff：批次基线对磁盘现在；hunk 只用于导航，接受针对整个文件此刻的版本。 */
-export function diffPane(diff: FileDiff, baselineId: string): DiffPane {
-  const { baseline, current, renameSource } = diff;
+export function comparedContents(baseline: DiffSide, current: DiffSide, labels: [string, string]) {
   const text =
     baseline.kind === 'text' && current.kind === 'text'
       ? { original: baseline.text, modified: current.text }
       : undefined;
-  const notes = [sideNote('基线', baseline), sideNote('磁盘现在', current)];
+  const notes = [sideNote(labels[0], baseline), sideNote(labels[1], current)];
+  return { text, notes };
+}
+
+/** 一个改动的 Inline Diff：批次基线对磁盘现在；hunk 只用于导航，接受针对整个文件此刻的版本。 */
+export function diffPane(diff: FileDiff, baselineId: string): DiffPane {
+  const { baseline, current, renameSource } = diff;
+  const { text, notes } = comparedContents(baseline, current, ['基线', '磁盘现在']);
   if (renameSource) notes.push(renameSourceFact(renameSource).join(' · '));
   const shown =
     current.kind === 'unreadable'

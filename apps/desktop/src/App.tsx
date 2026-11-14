@@ -18,6 +18,7 @@ import { QuitPanel } from './QuitPanel.tsx';
 import { FilesPanel, useFiles } from './FilesPanel.tsx';
 import { ModelServicePanel } from './ModelServicePanel.tsx';
 import { ReviewPanel } from './ReviewPanel.tsx';
+import type { ReviewSession } from './gitChangesView.ts';
 import { RunsPanel } from './RunsPanel.tsx';
 import { TerminalPanel } from './TerminalPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
@@ -25,7 +26,13 @@ import { VerificationPanel } from './VerificationPanel.tsx';
 import { addAttachment, removeAttachment, type NextTurn } from './turnContextView.ts';
 import { exportNotice, viewStartup, type StartupStep, type StartupView, type StepState } from './startupView.ts';
 import type { Tone } from './runView.ts';
-import { followWorkbench, workbenchPanel, type CurrentView, type WorkbenchState } from './workspaceView.ts';
+import {
+  activeWorkbench,
+  followWorkbench,
+  workbenchPanel,
+  type CurrentView,
+  type WorkbenchState,
+} from './workspaceView.ts';
 
 export function App() {
   const [startup, setStartup] = useState<StartupView>();
@@ -285,35 +292,12 @@ function Workbench() {
     [],
   );
 
-  useEffect(() => {
-    let active = true;
-    const subscription = listen('workspace-open-requested', () => {
-      if (active) void bench.receive();
-    });
-    void subscription.then(
-      () => {
-        if (active) void bench.refresh();
-      },
-      () => {
-        if (active) void bench.refresh();
-      },
-    );
-    // 回到窗口时重新读取目录：在访达里移动或删除后，这里随即显示目录不可用。
-    const refresh = () => void bench.refresh();
-    window.addEventListener('focus', refresh);
-    return () => {
-      active = false;
-      window.removeEventListener('focus', refresh);
-      void subscription.then(
-        (unlisten) => unlisten(),
-        () => {},
-      );
-    };
-  }, [bench]);
+  useWorkspaceEvents(bench);
 
   const editor = useEditor(state.current);
   const files = useFiles(state.current, editor.state, editor.editor, editor.binding);
   const next = useNextTurn(state.current?.workspace.id);
+  const [reviewSession, setReviewSession] = useState<ReviewSession>({ state: 'none' });
   const panel = workbenchPanel(state, error);
   return (
     <>
@@ -335,12 +319,41 @@ function Workbench() {
       <FilesPanel files={files} editor={editor.editor} onAttach={next.attach} />
       <EditorPanel workspace={state.current} {...editor} />
       <QuitPanel {...editor} />
-      <RunsPanel workspace={state.current} buffers={editor} next={next} onRefused={() => void bench.refresh()} />
+      <RunsPanel
+        workspace={state.current}
+        buffers={editor}
+        next={next}
+        onRefused={() => void bench.refresh()}
+        onReviewSession={setReviewSession}
+      />
       <TerminalPanel workspace={state.current} />
-      <ReviewPanel workspace={state.current} />
+      <ReviewPanel
+        workspace={state.current}
+        git={files.git}
+        refreshGit={files.control.git.refresh}
+        session={reviewSession}
+      />
       <VerificationPanel workspace={state.current} editor={editor.editor} />
     </>
   );
+}
+
+function useWorkspaceEvents(bench: ReturnType<typeof followWorkbench>) {
+  useEffect(() => {
+    const active = activeWorkbench(bench);
+    const refresh = active.refresh;
+    const subscription = listen('workspace-open-requested', active.receive);
+    void subscription.then(refresh, refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      active.close();
+      window.removeEventListener('focus', refresh);
+      void subscription.then(
+        (unlisten) => unlisten(),
+        () => {},
+      );
+    };
+  }, [bench]);
 }
 
 /** 加入下一 Turn 的附件（票 60），随当前 Workspace 清空。 */
