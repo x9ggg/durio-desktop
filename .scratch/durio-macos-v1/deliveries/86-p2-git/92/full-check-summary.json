@@ -1,0 +1,53 @@
+{
+  "productCommit": "e597eb9ec81fed280aa8c11e100b6896cfe47e15",
+  "tree": "b0659d49e8e45cde518828846ee33b6eccf0e510",
+  "normalHook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/issues/92-git-effects-on-tool-calls.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/86-p2-git/92/ACTIONS.md",
+        ".scratch/durio-macos-v1/deliveries/86-p2-git/92/README.md"
+      ]
+    },
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "startedAt": "2026-11-14T05:53:11.610594+00:00",
+  "finishedAt": "2026-11-14T05:58:06.224931+00:00",
+  "log": "/Users/nineofour/Durio-artifacts/p2-git-86/92/product-commit.log",
+  "logSha256": "0d57df09ba5eae98281a866ccfcc641a195407b851cff10c0bdc749d65c78f6e",
+  "rustResultLines": [
+    "test result: ok. 1037 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 126.30s",
+    "test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
+    "test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.01s",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.27s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.76s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+  ],
+  "nodeCountLines": [],
+  "limits": [
+    "Local pnpm check through the normal hook; no remote CI, native UI or real provider acceptance."
+  ]
+}

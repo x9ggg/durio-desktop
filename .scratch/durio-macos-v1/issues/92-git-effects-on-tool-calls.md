@@ -42,3 +42,5 @@ Updated: 2026-11-14
 - 2026-11-14 自主裁定：游离HEAD上提交也会改变观察到的GitHead，因此时间线把该类事实统一写为「HEAD／分支变化」，不把detached→detached误称为切换分支；协议与观察逻辑不变。既有纯视图用例扩展该场景，`red-view-head-wording`有效失败后`green-view-head-wording`41项通过；受影响TS变异随最终检查刷新。
 
 - 2026-11-14 实现验证收口：最终22项宿主／迁移／生命周期基线、41项视图检查通过；35工具候选为34有效K＋1已证明等价，另10语义候选全部K。36个变更产品函数CRAP最大9.0，dryer无≥0.8重复。证据摘要及逐项比较已冻结在本票交付目录，当前进行正常提交完整hook；保持open待merger集成核对。
+
+- 2026-11-14 实现交回：产品提交 `e597eb9ec81fed280aa8c11e100b6896cfe47e15` 已经正常完整pre-commit `pnpm check`通过（exit0、暂存/提交tree一致）。逐项验收、44个有效变异K＋1项等价证明、36函数CRAP<10及原始日志哈希均在[交付目录](../deliveries/86-p2-git/92/README.md)。保持open，等待merger合入当前INT及受影响验证；未推送/合main/原生UI/真实Provider验收。

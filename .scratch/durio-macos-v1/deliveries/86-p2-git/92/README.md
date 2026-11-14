@@ -1,6 +1,6 @@
 # 92：ToolCall 的 Git 效果
 
-分支 `ticket/92-git-effects-on-tool-calls`，起点 `2a239255dd28f86ea0f587d7f4df9097ea38c60c`。自动行为、覆盖率与变异已通过，正在完成正常提交检查；保持 open，交由 merger 核对集成与技术关闭。只用临时仓库、合成身份、真实 Pi SDK／Gateway／监督器和假上游；未做原生 UI 或真实 Provider 验收。
+分支 `ticket/92-git-effects-on-tool-calls`，起点 `2a239255dd28f86ea0f587d7f4df9097ea38c60c`。自动行为、覆盖率、变异与正常提交完整检查均已通过；保持 open，交由 merger 核对集成与技术关闭。只用临时仓库、合成身份、真实 Pi SDK／Gateway／监督器和假上游；未做原生 UI 或真实 Provider 验收。
 
 ## 接口约定（供后续票）
 
@@ -40,7 +40,7 @@
 - 35个mutator工具候选：34个有效K，1个已证明等价（既有hostStop空值回退的 `??`→`||`，宿主域内值仅null或非空原因）；另10个缺少调用／丢失持久化／错误关联等语义候选全部有效K。每点实际receipt、比较报告、源码及候选哈希、失败用例见 [mutation-final-summary.json](mutation-final-summary.json)。原先存活与缺失receipt的超时运行均保留，未当作有效K。
 - 不代表P2 Git整行通过；场景13的历史跳转、14的面板操作交叠仍归票100。薄UI呈现未作原生验收，本票按已确认自动接缝验证。
 
-行动与全部失败记录见 [ACTIONS.md](ACTIONS.md)。证据摘要已经冻结；产品提交与完整hook结果在交回前补齐。
+行动与全部失败记录见 [ACTIONS.md](ACTIONS.md)。产品提交与完整hook结果见下节；证据与原始失败均已保留。
 
 ## Merger 注意
 
@@ -48,3 +48,13 @@
 - 迁移尾部也保留两条ADD，不能覆盖任一列。92自身迁移回读用例按 `ADD COLUMN git_effects` 定位版本，避免合并顺序变动造成硬编码失效。
 - 对应旧schema回归至少保留 `store::batches::tests::upgrading_the_previous_core_store_keeps_its_runs_and_makes_up_no_baseline` 与 `store::process_release::tests::upgrading_the_actual_previous_schema_preserves_records_and_does_not_invent_a_user_confirmation`，并核对本票 `git_effects_migrate_without_backfill_and_all_states_survive_reopening`。本票fixture已同步；`red-old-fixture`明确复现重复ADD，`green-store-migrations` 的完整store范围检查PASS。
 - 91另有 `store::batches::tests::upgrading_old_checkpoints_keeps_their_contents_and_restores_without_inventing_git`：它撤去git_capture并将版本设到91迁移前。若实际顺序为91→92，还须在这个夹具撤去后续92的git_effects，避免重复ADD；92→91时则保留已属于该旧版本的92列。按实际顺序修正合成旧schema，不能用重排已用迁移来回避验证。此点已与91实现者相互确认。
+
+## 提交与完整检查
+
+产品提交 `e597eb9ec81fed280aa8c11e100b6896cfe47e15`，tree `b0659d49e8e45cde518828846ee33b6eccf0e510`。正常 pre-commit hook 于 `2026-11-14T05:58:06.224931+00:00` 完成 `pnpm check`，退出0；协议生成核对、格式、维护文档、TypeScript、Clippy、前端/Gateway/脚本测试及整个Rust workspace测试全部通过。暂存tree与提交tree一致，提交后工作树干净。没有绕过hook；仅对本次提交禁用签名，未使用真实签名身份。
+
+- [full-check-summary.json](full-check-summary.json)：hook实际PASS、各测试程序原摘要、原日志路径与SHA-256。
+- [product-commit.json](product-commit.json)：命令、开始/结束时间、退出码、前后HEAD、暂存/提交tree与工作树状态。
+- 原日志：`/Users/nineofour/Durio-artifacts/p2-git-86/92/product-commit.log`，SHA-256 `0d57df09ba5eae98281a866ccfcc641a195407b851cff10c0bdc749d65c78f6e`。文档归档不触发重复产品检查；最终交回HEAD另由文档绑定提交给出。
+
+本票仍保持open，由merger合入当前INT并完成受影响验证后技术关闭；未推送、未合main，未进行原生UI或真实Provider验收。

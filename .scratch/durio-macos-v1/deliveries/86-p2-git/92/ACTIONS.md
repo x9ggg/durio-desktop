@@ -42,3 +42,6 @@
 - 开始语义探针后收到90 merger的完整hook窗口请求，仅暂停外层dispatcher，首个候选自然完成后让出锁；继续按有界组共享重型锁，不中断候选或把等待算作验证。
 - 10个语义候选全部完成并逐项比较为K；冻结脚本核对35工具候选原字节、34个K比较与1项等价证明、10个语义K及当前源码哈希，产出`mutation-final-summary.json`和`evidence-summary.json`（21份关键检查、24个产品/夹具源文件哈希）。没有重跑同输入基线。
 - 与93/95同步后续接点：93自然两段式操作记录由100接入不确定归属；95复用GitOperation四值与既有状态映射，在95实际接入时才将operation可见性调为pub(super)，避免重复枚举和误报ApplyMailboxOrRebase。
+
+- 正常产品提交 `e597eb9ec81fed280aa8c11e100b6896cfe47e15` 成功，完整pre-commit `pnpm check` PASS／exit0；暂存与提交tree `b0659d49e8e45cde518828846ee33b6eccf0e510` 相同，提交后工作树干净。原始日志与独立提交记录已复制/绑定到交付摘要，没有把预期Git HEAD改变当作SOURCE_CHANGED失败。heavy已释放并通知93/95及协调者。
+- 追加本次提交/完整检查的文档绑定，按仓库正常docs-only hook检查；这一步不修改产品，也不重复已通过全量检查。
