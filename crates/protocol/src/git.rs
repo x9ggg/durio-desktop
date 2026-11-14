@@ -11,7 +11,7 @@ pub enum GitTreeStatus {
     Ready {
         repository: GitRepository,
         entries: Vec<GitTreeEntry>,
-        changes: GitChanges,
+        changes: Box<GitChanges>,
         nested: Vec<String>,
     },
     Failed {
@@ -27,6 +27,7 @@ pub struct GitRepository {
     pub linked_worktree: bool,
     pub head: GitHead,
     pub upstream: Option<GitUpstream>,
+    pub operation: Option<crate::git_effects::GitOperation>,
 }
 
 /// 仅比较本机已有的远端跟踪引用，不执行获取。
@@ -82,13 +83,35 @@ pub struct GitTreeEntry {
     pub status: GitFileStatus,
 }
 
-/// 三种版本关系独立保留，不能从文件树的单个字母反推暂存状态。
+/// 三种版本关系与未合并条目独立保留，不能从文件树字母反推暂存状态。
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct GitChanges {
     pub staged: Vec<GitChange>,
     pub unstaged: Vec<GitChange>,
     pub untracked: Vec<GitChange>,
+    pub conflicts: Vec<GitConflict>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GitConflict {
+    pub path: String,
+    pub kind: GitConflictKind,
+    // 任一冲突阶段的 blob 是二进制；不执行工作区 filters。
+    pub binary: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum GitConflictKind {
+    BothModified,
+    BothAdded,
+    DeletedByUs,
+    DeletedByThem,
+    BothDeleted,
+    AddedByUs,
+    AddedByThem,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

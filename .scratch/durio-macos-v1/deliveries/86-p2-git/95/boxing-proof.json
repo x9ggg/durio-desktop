@@ -1,0 +1,34 @@
+{
+  "changes": [
+    {
+      "path": "crates/protocol/src/git.rs",
+      "beforeSha256": "77e89db130fa88656e3eddd047057d3979f46d6177794059253c55457683a08f",
+      "afterSha256": "f2afd2ee34ddb9d89a76bd416ddf12fdfad918a55325c0688cb99b284eb99991",
+      "onlyReplacement": {
+        "old": "changes: GitChanges,",
+        "new": "changes: Box<GitChanges>,"
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "beforeSha256": "84bbbcd569687c10d067c44017e40178d2eaa2b1838f172e9fa134b123b9aa79",
+      "afterSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "onlyReplacement": {
+        "old": "changes: status.changes,",
+        "new": "changes: Box::new(status.changes),"
+      }
+    }
+  ],
+  "tsBeforeSha256": "f2bfe297ea6b8fb7f4b5977288e562e8b73151332a95b46226eb9ab5ed254355",
+  "publicRegression": "/Users/nineofour/Durio-artifacts/p2-git-86/95/coverage-rust-boxed/receipt.json",
+  "publicTests": 27,
+  "unchangedTests": true,
+  "baselineInputDifferences": [
+    "apps/desktop/src-tauri/src/git_read.rs",
+    "crates/protocol/src/git.rs"
+  ],
+  "protocolCheck": "/Users/nineofour/Durio-artifacts/p2-git-86/95/coverage-protocol-boxed/receipt.json",
+  "tsGeneratedBytesUnchanged": true,
+  "clippy": "/Users/nineofour/Durio-artifacts/p2-git-86/95/clippy-boxed/receipt.json",
+  "reuseRule": "Only candidates in unchanged source files and unchanged tests; the only baseline input differences must be these exact transparent Box replacements. Changed git_read.rs candidates are re-executed."
+}

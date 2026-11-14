@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "productCommit": "4cf4e8076afef86008ce00e624d22ddf5e1a08b9",
+  "productTree": "16342d3bbdd9d1cbfef4ac1f76b09a25e6b9cb90",
+  "started": "2026-11-14T07:11:00.409951+00:00",
+  "finished": "2026-11-14T07:15:23.164670+00:00",
+  "normalHook": [
+    {
+      "status": "PASS",
+      "documents": {
+        "status": "PASS",
+        "checked": [
+          ".scratch/durio-macos-v1/issues/95-merge-conflict-detection.md"
+        ],
+        "failed": [],
+        "excluded": [
+          ".scratch/durio-macos-v1/deliveries/86-p2-git/95/ACTIONS.md",
+          ".scratch/durio-macos-v1/deliveries/86-p2-git/95/README.md"
+        ]
+      },
+      "checks": "pnpm check",
+      "exitCode": 0
+    }
+  ],
+  "log": "/Users/nineofour/Durio-artifacts/p2-git-86/95/product-commit-2.log",
+  "logSha256": "5504a9df86f17315e6221d296ffe6214cc19f3fc9f20e2f1ff3270ef651f5f98",
+  "rawBinding": "/Users/nineofour/Durio-artifacts/p2-git-86/95/product-commit-2.json",
+  "inputCount": 382,
+  "allInputsUnchanged": true,
+  "allInputsMatchCommittedBytes": true,
+  "committedExpectedTree": true,
+  "node": {
+    "desktop": 483,
+    "gateway": 48,
+    "fixtures": 145,
+    "failed": 0
+  },
+  "rust": {
+    "passed": 1190,
+    "failed": 0,
+    "ignored": 26
+  },
+  "ignoredNote": "26 existing ignored helpers/manual cases; this change introduces no ignore or skip"
+}

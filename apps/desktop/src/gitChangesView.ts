@@ -1,11 +1,12 @@
 import type { BatchReview, GitChange, GitRepository, GitTreeStatus, RunSummary } from '@durio/protocol';
 import { GIT_STATUS_LABEL, gitHeadText, type GitTreeView } from './gitTreeView.ts';
 import { GIT_COMPARISONS } from './gitDiffView.ts';
+import { conflictRow, gitConflictSummary } from './gitConflictView.ts';
 
 export type GitChangeRow = { path: string; status: string; badges: string[] };
 export type GitChangeGroup = {
   label: string;
-  comparison: 'indexToHead' | 'worktreeToIndex';
+  comparison: 'indexToHead' | 'worktreeToIndex' | null;
   compared: string;
   rows: GitChangeRow[];
 };
@@ -100,7 +101,16 @@ export function gitChangesView(status: GitTreeStatus | undefined, batches: Batch
       rows: rows(changes.untracked),
     },
   ];
-  return { scopes: ['本会话批次改动', '仓库未提交改动'], header: changesHeader(status.repository), groups };
+  if (changes.conflicts.length)
+    groups.unshift({
+      label: '合并冲突',
+      comparison: null,
+      compared: '未合并条目；无冲突标记的文件需在终端或由 Agent 处理。',
+      rows: changes.conflicts.map((conflict) => conflictRow(conflict, pending)),
+    });
+  const summary = gitConflictSummary(status.repository.operation, changes.conflicts.length);
+  const header = [changesHeader(status.repository), summary].filter(Boolean).join(' · ');
+  return { scopes: ['本会话批次改动', '仓库未提交改动'], header, groups };
 }
 
 function unavailableHeader(status: GitTreeStatus | undefined): string {

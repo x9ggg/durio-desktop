@@ -24,3 +24,8 @@
 - 最终 crapper 41 个变更函数最高 7.0、全部 <10；dryer 只有与起点逐字相同的 toolchain_status/model_settings 对。产品源码、当前工具点、逐候选审计、RED 索引与覆盖率原件已冻结，继续走普通 hook 本地提交，不跳过检查。
 - 07:31:57–07:36:28 UTC 正常 `.githooks/pre-commit` 完整 `pnpm check` PASS，产品提交 `0a73ba82fbe112fdc25fa2870fdeea0bdf68a38b`、tree `7935fb24d34e68715bd6456a5c2c031fbeb51bce`。Rust 1194／0／26 既有 ignored，desktop 488、Gateway 48、scripts 145；13 个变更产品文件前后与 Git 对象指纹逐一相同。释放重型锁后立即通知 93／98 恢复。
 - 所有 ignored 原始度量、覆盖率与候选证据均另存持久根；完整 `.metrics` 原件也保存在 `metrics-originals-final/`。最终只追加身份、原件哈希与交付文档，通过普通 docs-only hook 提交，不重复产品检查。新 INT 的票 95 Box／operation／conflicts 接口由 fresh merger 负责同步和复核。
+
+## 94 fresh merger（2026-11-14）
+
+- 从 INT f3e68cd4 与来源 736224491 干净接管；核对 1456 原件、113 receipts 的 339 份原始产物、13 产品源码，9 组 RED 确为指定行为断言失败；43 个当前 K 用原比较计划独立重新核验，保留 1 历史 SURVIVED 与 17 无 receipt INVALID。31 宿主／45 视图 GREEN、41 函数 max CRAP 7、完整 hook 1194／0／26 均核对。
+- 先把当前 INT 合入来源，唯一冲突为 SYNC 末尾并列追加，双方记录均保留。95 Box／operation／conflicts 的适配已在其既有夹具中，94 的历史专用协议与夹具不引用这些结构；不凭假设改产品或测试。组合差异仅 git_read 模块声明、协议导出及生成函数，后续正常 hook 与受影响回归验证。

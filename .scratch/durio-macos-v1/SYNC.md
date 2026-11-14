@@ -1182,3 +1182,9 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 94 从 `c665fb5669e56d5ffc9e404f7a846e61784f7304` 在 `ticket/94-commit-history` 实施，责任票追加分页与 Workspace 范围的自主裁定；[交付与自动证据](deliveries/86-p2-git/94/README.md)。State 仍 open，未完成整合关闭；恢复 GitHub 并获授权后发布对应实现、证据与限制，创建真实映射并回读。原生 UI、真实模型、推送和 main 合并不在本票当前执行范围。
 
 94 产品已本地提交 `0a73ba82fbe112fdc25fa2870fdeea0bdf68a38b`，正常完整 `pnpm check` PASS；验收、RED／GREEN、CRAP／dryer／43 有效 K 及历史失败原件已登记。State 仍 open，等待 merger 同步 INT 并核验后技术关闭；远端发布与回读仍待恢复和授权。
+
+## 2026-11-14：95 本地集成与技术关闭（待用户接受）
+
+95 来源 `ticket/95-merge-conflict-detection`／`de33f62aa349c8ee19ba16b552d3870ca5124057` 先同步当前 INT，再以 `34422e317d3a338024f864c9876b60dd5ac3459b` 正常快进集成；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。六项自动验收、有效 RED、17函数 CRAP<10、dryer 与50项适用K成立（38项当前全部输入一致＋12项透明Box明确复用）。完整hook的382项输入仍适用；INT新回归27宿主／22视图全通过。1695原件及9530份ignored原件保全后正常回收来源树，分支保留；首次Clippy失败、正常完整重试及历史无效记录保留，见[merger记录](deliveries/86-p2-git/95/MERGER.md)。
+
+主题README／任务图／SCENARIOS同步；场景10自动通过，98前置满足，99仍等待96。93／94仍独立实施。86只追加Comments并保持open，41和p2.md不改。恢复GitHub并获授权后创建真实映射，发布实现、证据、历史失败和技术关闭事实，按届时用户接受状态同步并回读；当前未推送、未合main、未写GitHub，不宣称P2 Git整体或原生UI验收通过。

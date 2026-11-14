@@ -28,6 +28,7 @@ pub(super) fn read(
     mark_copies(repo, &root, workspace, &mut entries)?;
     entries.sort_by(|left, right| left.path.cmp(&right.path));
     let mut changes = groups(&statuses, &root, workspace, nested)?;
+    changes.conflicts = super::conflicts::read(repo, workspace, nested)?;
     mark_staged_copies(&mut changes.staged, &entries);
     Ok(Snapshot {
         tree: entries,

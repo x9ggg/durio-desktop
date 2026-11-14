@@ -77,3 +77,14 @@
 - 技术关闭92，README/SYNC/任务图/SCENARIOS同步；场景13仅ToolCall记录、14仅未采集切片，历史跳转和面板并发归属待100。86只追加Comments，41与p2.md保持，父票open。汇入最新协调日志快照，保留所有历史INVALID/SURVIVED/INCOMPLETE，不宣称原生或真实Provider验收。
 
 - 收尾 docs:check PASS（4份维护文档、归档excluded），diff --check PASS；86正文／41／p2.md原字节及非.scratch零差异已核对。正常文档hook提交，不重复产品全量。
+
+
+## 95 fresh merger（2026-11-14）
+
+- 核对SESSION、职责与契约；起始INT c665fb566与来源de33f62aa均干净，merge-tree无冲突，当前INT相对来源依赖17bed633仅92记账文档。
+- 独立核验1695原件、129回执的387原始产物、15源码文件、17函数CRAPmax9.0609及dryer范围。两份有效RED均命中需求断言。逐项50K为38当前输入＋12透明Box布局复用，精确两行差异、公开JSON回归、生成类型与Clippy绑定成立；保留75历史候选和首次Clippy失败。
+- 来源正常docs-only同步提交34422e317；382完整hook输入逐字匹配，因此复用现有完整检查，无重复source产品检查。INT正常FF后独立target稳定27宿主／22视图PASS，188＋9输入及raw哈希一致。07:26:55UTC释放heavy，并通知root解锁98及93／94恢复与合并注意。
+- 保全ignored度量／覆盖／候选源码／schema共9530份249920946bytes与487链接目标清单，不遍历候选到来源的.git链接；81处可重建缓存不作唯一证据。独立核对source干净、已集成、无占用后正常回收，分支保留。
+- 技术关闭95、同步主题README／SYNC／任务图／场景10；保留93普通暂存排除null冲突组、Box／必填字段夹具、99全Repository继续门控指针。86只追加Comments，41和p2.md不改；无产品修复与新增裁定。最终文档检查另附。
+
+- 回收实测可用空间增加12282068992bytes；normal remove成功、未force、分支保留。一次只读worker Git inventory因.git符号链接产生告警，改用不追随链接扫描保全；没有产品失败或源码丢失。收尾docs:check的4份受维护文档与diff --check通过，protected docs／main／产品不变核验通过。
