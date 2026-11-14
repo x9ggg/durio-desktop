@@ -35,3 +35,14 @@
 - 正常 heavy 产品提交成功为 `2184ab90c23444631843f0657b370389fe095432`；完整 `pnpm check` 的 hook 结果 PASS，Node 663 全过／零 skip，Rust 1165 passed／26 既有 ignored。立即通知 92 恢复 heavy 工作。包裹 `git commit` 的 `check:evidence` 因 HEAD 变化按其第 236 行规则记 SOURCE_CHANGED；实际 inputs／inputsAfter 无一项差异、无 snapshotError、子进程 exit 0。保留此原始判定和完整输出，另写 `product-commit-validation.json` 说明实际正常 hook 结论与绑定，没有重标回执或重跑已通过的全量检查。
 
 - 2026-11-14 fresh merger：核验来源 a5da9770 与 INT ba1f5c2c 的干净状态；独立复核 RAW-MANIFEST 2763 份原件，全部 SHA-256 一致。预检有 git_read.rs、main.rs、ReviewPanel.tsx 三处接线冲突，将合并保留 90 Diff 与 91 恢复预检，不新增产品行为；原始 SOURCE_CHANGED、失败与等价存活保持原样。
+
+## 90 fresh merger（2026-11-14）
+
+- 仅承担 merger：从 INT ba1f5c2c 与来源 a5da9770 开始，独立核验 2763 原件、243 receipts／729 产物哈希和 128 次原始变异比较绑定，19 组有效 RED 均为实际断言失败。SOURCE_CHANGED、历史失败与等价存活保持原判定。
+- 先同步 INT 到票树，三处冲突仅组合 git_read 模块、Tauri 命令及 ReviewPanel 两套接线；保留 90 Diff／Session 范围与 91 恢复预检。正常合并提交 4541715f4 完整 hook PASS：1172 Rust／0失败／26既有ignored，477＋48＋145 Node 全过／零skip，419产品／配置输入与提交tree一致。合并暂存差异的 git diff --check 指出三行 ts-rs 生成尾空格，均来自 91 原生成输出；生成器一致性和格式检查通过，未手改生成文件。
+- 77变更函数中74个原字节未变；对组合后的main／typescript／ReviewPanel实际刷新覆盖／crapper／dryer，CRAP分别2／3／6，只有未变函数的原有重复。未改变业务条件，不增加变异点；沿用已绑定原逻辑的109 K＋1等价存活。
+- INT正常快进4541715f4，稳定HEAD上独立target聚焦回归Rust148 passed／1原有ignored＋TS76 passed；208＋91输入前后及当前一致，raw哈希一致。PASS后立刻交回产品HEAD/tree，协调者已启动93；释放92重型窗口，root已确认原dispatcher49180恢复，没有遗留暂停。
+- 先保全31份ignored原件95,167,933 bytes，再保全合并度量后的28份副本2,819,604 bytes；两份清单逐SHA核验。来源tracked/untracked为空、已在INT中、lsof无占用后正常git worktree remove成功，分支4541715f4保留。空间90,418,929,664→96,748,322,816 bytes，实测增加6,329,393,152 bytes，非应急清理。
+- 技术关闭90并同步主题README／SYNC／任务图／SCENARIOS；场景1、2自动通过，父票86保持open且仅追加Comments，41与p2.md不变。原自主裁定与87历史限制保留，最终双轴评审仍待后续候选。
+
+- 收尾 docs:check PASS（4份受维护文档，交付归档按规则excluded），git diff --check PASS；86 Comments前正文、41、p2.md原字节一致，非.scratch产品零差异。正常文档hook提交，不追加产品全量。

@@ -1,6 +1,6 @@
 # 90：仓库未提交改动与 Diff 比较对象
 
-实现分支：`ticket/90-uncommitted-changes-and-diff-targets`。起点：`2a239255dd28f86ea0f587d7f4df9097ea38c60c`。产品提交：`2184ab90c23444631843f0657b370389fe095432`，产品 tree：`41547ce7861aeee62db04c605d4916f6b7cf4644`。功能、自动证据与正常提交全量检查均已完成；票 90 保持 open，集成及技术关闭交 merger。原始证据统一放在 `/Users/nineofour/Durio-artifacts/p2-git-86/90/`，逐文件 SHA-256 见 [RAW-MANIFEST.json](RAW-MANIFEST.json)，完整 hook 绑定见 [VALIDATION.json](VALIDATION.json)。
+实现分支：`ticket/90-uncommitted-changes-and-diff-targets`。起点：`2a239255dd28f86ea0f587d7f4df9097ea38c60c`。产品提交：`2184ab90c23444631843f0657b370389fe095432`，产品 tree：`41547ce7861aeee62db04c605d4916f6b7cf4644`。已按正常流程集成至 `4541715f4f0ee3c176d297c80b6c63fef9c9fe9b`，票 90 技术关闭（待用户接受）；来源完整检查与 INT 受影响回归通过，见 [merger 记录](MERGER.md)。原始证据统一放在 `/Users/nineofour/Durio-artifacts/p2-git-86/90/`，逐文件 SHA-256 见 [RAW-MANIFEST.json](RAW-MANIFEST.json)，完整 hook 绑定见 [VALIDATION.json](VALIDATION.json)。
 
 ## 行为与接口
 

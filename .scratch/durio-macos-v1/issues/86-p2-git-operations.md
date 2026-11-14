@@ -303,3 +303,5 @@ Agent 按固定约定行事：没有用户的明确要求，不提交、不切�
 - 2026-11-14：票 88 已先同步最新 INT，再经 `2a239255dd28f86ea0f587d7f4df9097ea38c60c` 正常快进整合；组合完整 hook PASS，INT 稳定 GREEN 35/35＋13/13。八项自动验收、有效 RED、CRAP／dryer／76 有效 K 与原件完整性成立，88 技术关闭（待用户接受）。场景 3 自动通过，场景 2 仅状态读取切片，Diff 仍待 90；90／91／92 前置已满足。父票保持 open；[merger 证据与正常回收](../deliveries/86-p2-git/88/MERGER.md)。本条仅追加 Comments，未改规格正文或 P2 结果。
 
 - 2026-11-14：票 91 已先同步最新 INT，再正常快进整合 `9c1e579425a9176e0fe990fb399b4d6e0686c335`；两侧稳定 HEAD 下宿主各 125 passed／1 原有 ignored、前端各 7 passed，完整 hook 输入适用。六项自动验收、有效 RED、CRAP／dryer／17 当前有效 K 与原件完整性成立，91 技术关闭（待用户接受）。场景 9 仅恢复切片通过，缓冲／审阅刷新仍待 97，整场景未完成；父票保持 open。首次完整 hook 的旧夹具失败与修复原件保留；[merger 证据与正常回收](../deliveries/86-p2-git/91/MERGER.md)。本条仅追加 Comments，未改规格正文或 P2 结果。
+
+- 2026-11-14：票 90 经 fresh merger 同步 91 后以 `4541715f4f0ee3c176d297c80b6c63fef9c9fe9b` 本地快进集成，来源正常完整 hook PASS，INT 受影响回归 Rust 148 passed／1 原有 ignored＋前端 76 passed。七项自动验收、19 组有效 RED／GREEN、CRAP／dryer／变异及原件完整性成立，90 技术关闭（待用户接受）；场景 1、2 自动通过，93／94／95 的前置满足。原始失败和等价存活均保留；[集成与正常回收](../deliveries/86-p2-git/90/MERGER.md)。父票保持 open；本条仅追加 Comments，未改正文或 P2 结果。
