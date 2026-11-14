@@ -19,3 +19,4 @@
 - 2026-11-14：`green-verification-fixture` 精确命中上述用例并通过；只改一行夹具 SQL 的列清单。产品、所用 Git 夹具与 17 点质量证据的目标行为未变，复用原质量检查；随后按正常 pre-commit 重新执行完整检查，第二次提交日志独立保存，不覆盖失败原件。
 - 2026-11-14：第二次正常提交 hook 全部通过，产品提交为 `932d5ff5b1be2d97990bf59ae9b25be612334aa4`。原始 `product-commit-2.log` 包含完整检查与提交回执；Rust 1162/0/26 ignored、desktop 462、Gateway 48、scripts 145。共享锁释放后立即通知 root／90／92；只补交付记账，不再改产品或重复检查。
 - 2026-11-14：与 92 确认两个迁移 DROP 及旧 schema 夹具顺序协调点，与 90 确认 ReviewPanel 改动边界，写入 README 供 merger。原始记录、完整检查与源文件生成 SHA-256 清单，全部大文件留在持久 artifact 根；没有清理他人 worktree 或写入共享状态文件。
+- 2026-11-14：补存最终 `.metrics` 整体副本至持久根 `metrics-delivered/` 并纳入归档 SHA 清单；Rust／TypeScript LCOV 也已有独立持久副本。worktree 内剩余 ignored 内容仅为可重建构建／工具缓存，交给 merger 在整合后正常回收。

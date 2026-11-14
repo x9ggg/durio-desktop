@@ -1,6 +1,6 @@
 {
   "root": "/Users/nineofour/Durio-artifacts/p2-git-86/91",
-  "scope": "Raw task evidence present before the final documentation-only commit; subsequent bookkeeping commit logs are outside this immutable inventory.",
+  "scope": "Raw task evidence and final metrics snapshot through the first documentation bookkeeping commit; subsequent bookkeeping commit logs are outside this immutable inventory.",
   "files": [
     {
       "path": "coverage-rust/lcov.info",
@@ -191,6 +191,21 @@
       "path": "crapper-first.txt",
       "sha256": "0a68ae460310d859baeb9b110650370baa2a3e62516fdcb6d40f9f43a2821ed1",
       "bytes": 20253
+    },
+    {
+      "path": "delivery-commit-message.txt",
+      "sha256": "9892cdf054ebf02e0aeaba70cbc946b219bd5bfe3ff43f0b934e65458f3b481b",
+      "bytes": 277
+    },
+    {
+      "path": "delivery-commit-result.json",
+      "sha256": "73d30aefeb276d6280749ede7154d9db58a8c2837cb0a69f5fb240682db4123c",
+      "bytes": 470
+    },
+    {
+      "path": "delivery-commit.log",
+      "sha256": "17bfec8c7ffa6767397bc684bfc22d1fe2332483cda7287be3ce35b5b6b9fc18",
+      "bytes": 760
     },
     {
       "path": "dryer-all.txt",
@@ -516,6 +531,36 @@
       "path": "metrics-capture-2/mutate/restoreGitView.edn",
       "sha256": "bbaaf6ff910b001d03068a4784fbf436ce19bdd0e5c12e74cf76b36e421a9d2f",
       "bytes": 1746
+    },
+    {
+      "path": "metrics-delivered/crap.edn",
+      "sha256": "31710eb6c98aa6ca8480afa2a16e09ce43ad0ccc15e05c2f71f2b5b10b7b0b1e",
+      "bytes": 17689
+    },
+    {
+      "path": "metrics-delivered/dry.edn",
+      "sha256": "2708e8ee048ce459770e91d35b8bc6915eec79a7b75b3d18c873fdb02c9a5950",
+      "bytes": 14335
+    },
+    {
+      "path": "metrics-delivered/mutate/durio_desktop/git_read/capture.edn",
+      "sha256": "c60dab0636b9b22bf8e8eac3d8ced65c96376418e77de61c12467280dfb192b7",
+      "bytes": 1515
+    },
+    {
+      "path": "metrics-delivered/mutate/durio_desktop/restore/git_precheck/Restore.edn",
+      "sha256": "e205d57a143b12680ec900366a5db05997deef2279cae342d1fbf8fca7654ec1",
+      "bytes": 665
+    },
+    {
+      "path": "metrics-delivered/mutate/durio_desktop/restore/git_precheck.edn",
+      "sha256": "191a4e3068bf63725d54c2ca399a6ea5aec1589477e5c51c9a3f90907cab05ca",
+      "bytes": 956
+    },
+    {
+      "path": "metrics-delivered/mutate/restoreGitView.edn",
+      "sha256": "3ca8c58f929d84a96e57a3ff69df941d8fa408278e5ed719f8cf41e5e2be9afc",
+      "bytes": 1631
     },
     {
       "path": "metrics-precheck/crap.edn",
