@@ -1,10 +1,12 @@
 //! 项目 Git 读取的宿主入口；不启动项目程序。
-use durio_protocol::git::{GitHead, GitRepository, GitTreeStatus};
+use durio_protocol::git::{GitComparison, GitDiff, GitHead, GitRepository, GitTreeStatus};
 use git2::{Error, ErrorCode, Repository, RepositoryOpenFlags};
 use std::path::{Path, PathBuf};
 
+mod diff;
 mod nested;
 mod status;
+mod upstream;
 
 /// Workspace 递归监听以外还需要监听的 Git 元数据根。
 pub(crate) fn metadata_paths(workspace: &Path) -> Result<Vec<PathBuf>, Error> {
@@ -38,6 +40,26 @@ pub fn workspace_status(
 ) -> Result<GitTreeStatus, String> {
     let root = current_root(workbench, workspace_id)?;
     Ok(tree_status(&root))
+}
+
+pub fn workspace_diff(
+    workbench: &crate::workspace::Workbench,
+    workspace_id: &str,
+    path: &str,
+    comparison: GitComparison,
+) -> Result<GitDiff, String> {
+    let (workspace, identity) = crate::store::CoreStore::lock(workbench.store())?
+        .current_workspace()
+        .map_err(|error| error.to_string())?
+        .ok_or("尚未打开 Workspace")?;
+    if workspace.id != workspace_id {
+        return Err("当前 Workspace 已改变，请重新读取".into());
+    }
+    let root = crate::workspace_files::RegisteredRoot {
+        path: workspace.root_path,
+        identity,
+    };
+    diff::read(&root, path, comparison).map_err(|error| error.to_string())
 }
 
 fn current_root(
@@ -96,14 +118,17 @@ fn read_tree(workspace: &Path) -> Result<GitTreeStatus, Error> {
     };
     let nested = nested::with_gitlinks(nested, &repo, &workspace)?;
     let root = repository_root(&repo)?;
+    let status = status::read(&repo, &workspace, &nested)?;
     Ok(GitTreeStatus::Ready {
         repository: GitRepository {
             root: root.display().to_string(),
             root_above_workspace: root != workspace,
             linked_worktree: repo.is_worktree(),
             head: read_head(&repo)?,
+            upstream: upstream::read(&repo)?,
         },
-        entries: status::entries(&repo, &workspace, &nested)?,
+        entries: status.tree,
+        changes: status.changes,
         nested,
     })
 }
@@ -182,5 +207,7 @@ fn branch_head(name: Option<&str>) -> Result<GitHead, Error> {
     })
 }
 
+#[cfg(test)]
+mod diff_tests;
 #[cfg(test)]
 mod tests;

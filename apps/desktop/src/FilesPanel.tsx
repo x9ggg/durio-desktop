@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EVENT_FILE_WATCH,
   EVENT_FILES_BUSY,
+  EVENT_RUN_CHANGED,
   type AttachmentRequest,
   type BusyFiles,
   type FileOperation,
@@ -122,9 +123,11 @@ function useFileEvents(control: Files['control']) {
       void control.git.fileEvent(payload);
     });
     const busy = listen<BusyFiles>(EVENT_FILES_BUSY, ({ payload }) => control.tree.busyChanged(payload));
+    const runs = listen(EVENT_RUN_CHANGED, () => void control.git.refresh());
     return () => {
       void subscription.then((unlisten) => unlisten());
       void busy.then((unlisten) => unlisten());
+      void runs.then((unlisten) => unlisten());
     };
   }, [control]);
 }

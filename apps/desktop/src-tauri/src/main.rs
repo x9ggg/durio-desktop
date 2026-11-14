@@ -311,6 +311,17 @@ async fn git_tree_status(
 }
 
 #[tauri::command]
+async fn git_diff(
+    host: State<'_, Host>,
+    workspace_id: String,
+    path: String,
+    comparison: durio_protocol::git::GitComparison,
+) -> Result<durio_protocol::git::GitDiff, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || git_read::workspace_diff(&workbench, &workspace_id, &path, comparison)).await?
+}
+
+#[tauri::command]
 async fn open_repository_root(
     app: AppHandle,
     host: State<'_, Host>,
@@ -708,6 +719,16 @@ async fn review_diff(
     off_main(move || review.diff(&batch_id, &path)).await?
 }
 
+#[tauri::command]
+async fn review_checkpoint_diff(
+    host: State<'_, Host>,
+    batch_id: String,
+    path: String,
+) -> Result<FileDiff, String> {
+    let review = host.review.clone();
+    off_main(move || review.checkpoint_diff(&batch_id, &path)).await?
+}
+
 /// 拒绝改动：逐文件或整批按检查点恢复（票 63）。宿主先核实写入者已收束并逐项预检；默认有冲突整批暂缓。
 #[tauri::command]
 async fn restore_changes(
@@ -1074,6 +1095,7 @@ fn main() {
             open_requested_workspace,
             current_workspace,
             git_tree_status,
+            git_diff,
             open_repository_root,
             list_workspaces,
             open_file,
@@ -1136,6 +1158,7 @@ fn main() {
             confirm_requirement,
             extend_repair,
             review_diff,
+            review_checkpoint_diff,
             accept_changes,
             restore_changes
         ])

@@ -9,6 +9,7 @@ import {
   composerTask,
   contentText,
   inWorkspace,
+  resetTaskSelection,
   removeAttachment,
   pickSelection,
   selectionAttachment,
@@ -135,6 +136,13 @@ test('a task just accepted but not yet in the run list is what the composer cont
   assert.equal(accepted.continuing, true, 'the next send uses taskId t2, so it is not a new task');
   assert.doesNotMatch(accepted.line, /新任务/);
   assert.match(accepted.line, /继续刚受理的任务/);
+});
+
+test('starting a new Task keeps the selected trace but clears the Session continuation target', () => {
+  const picked = { workspaceId: 'w', task: 'task', run: 'run' };
+  assert.deepEqual(resetTaskSelection(picked), { workspaceId: 'w', task: null, run: 'run' });
+  assert.equal(picked.task, 'task', 'the prior selection is not mutated');
+  assert.equal(resetTaskSelection(undefined), undefined);
 });
 
 test('switching workspace shows only its runs and does not continue a task from another workspace', () => {

@@ -1,27 +1,23 @@
 use super::repository_root;
-use durio_protocol::git::{GitFileStatus, GitTreeEntry};
+use durio_protocol::git::{GitChange, GitChanges, GitFileStatus, GitTreeEntry};
 use git2::{
     Delta, DiffFindOptions, DiffOptions, Error, ErrorCode, Repository, Status, StatusEntry,
     StatusOptions,
 };
 use std::path::{Path, PathBuf};
 
-pub(super) fn entries(
+pub(super) struct Snapshot {
+    pub tree: Vec<GitTreeEntry>,
+    pub changes: GitChanges,
+}
+
+pub(super) fn read(
     repo: &Repository,
     workspace: &Path,
     nested: &[String],
-) -> Result<Vec<GitTreeEntry>, Error> {
+) -> Result<Snapshot, Error> {
     let root = repository_root(repo)?;
-    let mut options = StatusOptions::new();
-    options
-        .include_untracked(true)
-        .recurse_untracked_dirs(true)
-        .include_ignored(false)
-        .exclude_submodules(true)
-        .renames_head_to_index(true)
-        .renames_index_to_workdir(true)
-        .update_index(false);
-    let statuses = repo.statuses(Some(&mut options))?;
+    let statuses = statuses(repo)?;
     let mut entries = statuses
         .iter()
         .map(|entry| project(&entry, &root, workspace, nested))
@@ -31,7 +27,94 @@ pub(super) fn entries(
         .collect::<Vec<_>>();
     mark_copies(repo, &root, workspace, &mut entries)?;
     entries.sort_by(|left, right| left.path.cmp(&right.path));
-    Ok(entries)
+    let mut changes = groups(&statuses, &root, workspace, nested)?;
+    mark_staged_copies(&mut changes.staged, &entries);
+    Ok(Snapshot {
+        tree: entries,
+        changes,
+    })
+}
+
+fn mark_staged_copies(staged: &mut [GitChange], tree: &[GitTreeEntry]) {
+    for change in staged {
+        if tree
+            .iter()
+            .any(|entry| entry.path == change.path && entry.status == GitFileStatus::Copied)
+        {
+            change.status = GitFileStatus::Copied;
+        }
+    }
+}
+
+pub(super) fn statuses(repo: &Repository) -> Result<git2::Statuses<'_>, Error> {
+    let mut options = StatusOptions::new();
+    options
+        .include_untracked(true)
+        .recurse_untracked_dirs(true)
+        .include_ignored(false)
+        .exclude_submodules(true)
+        .renames_head_to_index(true)
+        .renames_index_to_workdir(true)
+        .update_index(false);
+    repo.statuses(Some(&mut options))
+}
+
+fn groups(
+    statuses: &git2::Statuses<'_>,
+    root: &Path,
+    workspace: &Path,
+    nested: &[String],
+) -> Result<GitChanges, Error> {
+    let mut groups = GitChanges::default();
+    for entry in statuses
+        .iter()
+        .filter(|entry| !entry.status().is_conflicted())
+    {
+        let staged = entry.head_to_index();
+        let unstaged = entry.index_to_workdir();
+        let partial = staged.is_some() && unstaged.is_some();
+        append_change(&mut groups.staged, staged, partial, root, workspace, nested)?;
+        let target = if entry.status().is_wt_new() {
+            &mut groups.untracked
+        } else {
+            &mut groups.unstaged
+        };
+        append_change(target, unstaged, partial, root, workspace, nested)?;
+    }
+    Ok(groups)
+}
+
+fn append_change(
+    target: &mut Vec<GitChange>,
+    delta: Option<git2::DiffDelta<'_>>,
+    partially_staged: bool,
+    root: &Path,
+    workspace: &Path,
+    nested: &[String],
+) -> Result<(), Error> {
+    let Some(delta) = delta else { return Ok(()) };
+    let path = delta
+        .new_file()
+        .path()
+        .ok_or_else(|| Error::from_str("Git 改动缺少路径"))?;
+    if let Some(path) = workspace_path(path, root, workspace, nested)? {
+        target.push(GitChange {
+            path,
+            status: delta_status(delta.status()),
+            partially_staged,
+        });
+    }
+    Ok(())
+}
+
+fn delta_status(delta: Delta) -> GitFileStatus {
+    match delta {
+        Delta::Added => GitFileStatus::Added,
+        Delta::Deleted => GitFileStatus::Deleted,
+        Delta::Renamed => GitFileStatus::Renamed,
+        Delta::Untracked => GitFileStatus::Untracked,
+        _ => GitFileStatus::Modified,
+    }
 }
 
 fn mark_copies(
@@ -86,7 +169,21 @@ fn project(
     workspace: &Path,
     nested: &[String],
 ) -> Result<Option<GitTreeEntry>, Error> {
-    let absolute = root.join(destination(entry)?);
+    Ok(
+        workspace_path(&destination(entry)?, root, workspace, nested)?.map(|path| GitTreeEntry {
+            path,
+            status: letter(entry.status()),
+        }),
+    )
+}
+
+pub(super) fn workspace_path(
+    path: &Path,
+    root: &Path,
+    workspace: &Path,
+    nested: &[String],
+) -> Result<Option<String>, Error> {
+    let absolute = root.join(path);
     let Ok(relative) = absolute.strip_prefix(workspace) else {
         return Ok(None);
     };
@@ -96,10 +193,7 @@ fn project(
     let path = relative
         .to_str()
         .ok_or_else(|| Error::from_str("Git 文件路径不是有效 UTF-8"))?;
-    Ok(Some(GitTreeEntry {
-        path: path.to_owned(),
-        status: letter(entry.status()),
-    }))
+    Ok(Some(path.to_owned()))
 }
 
 fn destination(entry: &StatusEntry<'_>) -> Result<PathBuf, Error> {

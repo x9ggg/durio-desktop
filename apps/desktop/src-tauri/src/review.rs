@@ -222,17 +222,43 @@ impl Review {
         })
     }
 
-    fn baseline_side(&self, checkpoint_id: &str, change: &Change) -> DiffSide {
-        if !matches!(change.baseline, ObjectVersion::File { .. }) {
-            return object_side(change.baseline.clone());
+    pub fn checkpoint_diff(&self, batch_id: &str, path: &str) -> Result<FileDiff, String> {
+        let mut diff = self.diff(batch_id, path)?;
+        let row = self.batch(batch_id)?.ok_or("不是可审阅的批次")?;
+        let (checkpoint_id, _) = row.result.ok_or("批次结果检查点尚不可用")?;
+        diff.baseline = self.checkpoint_side(&checkpoint_id, path);
+        Ok(diff)
+    }
+
+    fn checkpoint_side(&self, checkpoint_id: &str, path: &str) -> DiffSide {
+        let entry = self
+            .store()
+            .and_then(|store| store.baseline_entry(checkpoint_id, path).map_err(unread));
+        match entry {
+            Ok(entry) => {
+                let version = entry
+                    .map(|entry| version_of(entry.object))
+                    .unwrap_or(ObjectVersion::Absent);
+                self.saved_side(checkpoint_id, path, version)
+            }
+            Err(detail) => DiffSide::Unreadable { detail },
         }
-        match baseline::file_content(
-            &self.store,
-            &self.blobs,
+    }
+
+    fn baseline_side(&self, checkpoint_id: &str, change: &Change) -> DiffSide {
+        self.saved_side(
             checkpoint_id,
             &change.baseline_path,
-        ) {
-            Ok(Some(bytes)) => text_side(change.baseline.clone(), bytes),
+            change.baseline.clone(),
+        )
+    }
+
+    fn saved_side(&self, checkpoint_id: &str, path: &str, version: ObjectVersion) -> DiffSide {
+        if !matches!(version, ObjectVersion::File { .. }) {
+            return object_side(version);
+        }
+        match baseline::file_content(&self.store, &self.blobs, checkpoint_id, path) {
+            Ok(Some(bytes)) => text_side(version, bytes),
             Ok(None) => unreachable!("基线中登记为文件的路径有内容标识"),
             Err(detail) => DiffSide::Unreadable { detail },
         }
@@ -918,7 +944,7 @@ fn current_version(
     }
 }
 
-fn current_side(root: &io::Result<Directory>, rel: &str) -> (DiffSide, Option<String>) {
+pub(crate) fn current_side(root: &io::Result<Directory>, rel: &str) -> (DiffSide, Option<String>) {
     let contents = match read_object(root, rel) {
         Ok(contents) => contents,
         Err(detail) => return (DiffSide::Unreadable { detail }, None),
@@ -932,7 +958,7 @@ fn current_side(root: &io::Result<Directory>, rel: &str) -> (DiffSide, Option<St
 }
 
 /// 不是文件内容的一侧：不存在是空文本，目录与链接只比较版本。
-fn object_side(version: ObjectVersion) -> DiffSide {
+pub(crate) fn object_side(version: ObjectVersion) -> DiffSide {
     match version {
         ObjectVersion::Absent => DiffSide::Text {
             version,
@@ -945,7 +971,7 @@ fn object_side(version: ObjectVersion) -> DiffSide {
     }
 }
 
-fn text_side(version: ObjectVersion, bytes: Vec<u8>) -> DiffSide {
+pub(crate) fn text_side(version: ObjectVersion, bytes: Vec<u8>) -> DiffSide {
     if bytes.len() > DIFF_BYTES {
         return DiffSide::NotText {
             version,

@@ -1,4 +1,4 @@
-import type { FileWatchEvent, GitFileStatus, GitTreeStatus } from '@durio/protocol';
+import type { FileWatchEvent, GitFileStatus, GitHead, GitTreeStatus } from '@durio/protocol';
 import type { Row } from './fileTreeView.ts';
 
 export function gitHeader(status: GitTreeStatus | undefined): { text: string; root?: string } {
@@ -6,15 +6,18 @@ export function gitHeader(status: GitTreeStatus | undefined): { text: string; ro
   if (status.state === 'failed') return { text: `Git 读取失败：${status.detail}` };
   if (status.state === 'notRepository') return { text: '不是 git 仓库' };
   const { repository } = status;
-  const head = repository.head;
-  const name = head.kind === 'branch' ? head.name : head.sha.slice(0, 8);
+  const name = gitHeadText(repository.head);
   const text = repository.linkedWorktree ? `${name} · linked worktree` : name;
   return repository.rootAboveWorkspace
     ? { text: `${text} · 仓库根在上级：${repository.root}`, root: repository.root }
     : { text };
 }
 
-const LETTER: Record<GitFileStatus, string> = {
+export function gitHeadText(head: GitHead, detachedPrefix = ''): string {
+  return head.kind === 'branch' ? head.name : `${detachedPrefix}${head.sha.slice(0, 8)}`;
+}
+
+export const GIT_STATUS_LABEL: Record<GitFileStatus, string> = {
   modified: 'M',
   added: 'A',
   untracked: 'U',
@@ -29,7 +32,7 @@ export function gitMark(status: GitTreeStatus | undefined, path: string): string
   if (status.nested.includes(path)) return '嵌套仓库';
   if (status.nested.some((root) => path.startsWith(`${root}/`))) return '';
   const entry = status.state === 'ready' ? status.entries.find((entry) => entry.path === path) : undefined;
-  return entry ? LETTER[entry.status] : '';
+  return entry ? GIT_STATUS_LABEL[entry.status] : '';
 }
 
 export function gitRows(rows: Row[], status: GitTreeStatus | undefined): Array<Row & { git: string }> {

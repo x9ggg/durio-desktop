@@ -72,8 +72,13 @@ pub fn typescript() -> String {
     for d in [
         decl::<git::GitTreeStatus>(&cfg),
         decl::<git::GitRepository>(&cfg),
+        decl::<git::GitUpstream>(&cfg),
         decl::<git::GitHead>(&cfg),
         decl::<git::GitTreeEntry>(&cfg),
+        decl::<git::GitChanges>(&cfg),
+        decl::<git::GitChange>(&cfg),
+        decl::<git::GitComparison>(&cfg),
+        decl::<git::GitDiff>(&cfg),
         decl::<git::GitFileStatus>(&cfg),
         decl::<control::GatewayFrame>(&cfg),
         decl::<control::RunEvent>(&cfg),

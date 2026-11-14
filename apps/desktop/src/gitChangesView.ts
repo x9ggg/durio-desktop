@@ -1,0 +1,127 @@
+import type { BatchReview, GitChange, GitRepository, GitTreeStatus, RunSummary } from '@durio/protocol';
+import { GIT_STATUS_LABEL, gitHeadText, type GitTreeView } from './gitTreeView.ts';
+import { GIT_COMPARISONS } from './gitDiffView.ts';
+
+export type GitChangeRow = { path: string; status: string; badges: string[] };
+export type GitChangeGroup = {
+  label: string;
+  comparison: 'indexToHead' | 'worktreeToIndex';
+  compared: string;
+  rows: GitChangeRow[];
+};
+
+export type ReviewSession =
+  | { state: 'none'; workspaceId?: string }
+  | { state: 'selected'; workspaceId: string; sessionId: string; runIds: string[] };
+
+type SessionRun = Pick<RunSummary, 'id' | 'taskId' | 'sessionId' | 'workspaceId'>;
+
+export function selectedReviewSession(
+  runs: SessionRun[],
+  workspaceId: string | undefined,
+  taskId: string | null,
+): ReviewSession {
+  const selected = runs.find((run) => run.workspaceId === workspaceId && run.taskId === taskId);
+  if (!selected) return { state: 'none', workspaceId };
+  const runIds = runs
+    .filter((run) => run.workspaceId === selected.workspaceId && run.sessionId === selected.sessionId)
+    .map((run) => run.id);
+  return { state: 'selected', workspaceId: selected.workspaceId, sessionId: selected.sessionId, runIds };
+}
+
+export function sessionBatches(
+  batches: BatchReview[],
+  workspaceId: string | undefined,
+  session: ReviewSession,
+): BatchReview[] {
+  if (session.state === 'none' || session.workspaceId !== workspaceId) return [];
+  return batches.filter((batch) => session.runIds.includes(batch.runId));
+}
+
+export function sessionEmptyLine(session: ReviewSession, batches: BatchReview[]): string {
+  if (session.state === 'none') return '请选择一个 Run，或发送新任务，查看本会话批次改动。';
+  return batches.length === 0 ? '本会话还没有可审阅的 Change Batch。' : '';
+}
+
+export function reviewSessionKey(session: ReviewSession): string | undefined {
+  return session.state === 'selected' ? session.sessionId : undefined;
+}
+
+export function changesPresentation(
+  git: GitTreeView,
+  workspaceId: string | undefined,
+  batches: BatchReview[],
+  scope: string,
+) {
+  const status = scopedStatus(git, workspaceId);
+  const view = gitChangesView(status, batches);
+  return {
+    ...view,
+    scope: view.scopes.includes(scope) ? scope : view.scopes[0],
+    git: view.scopes.includes('仓库未提交改动'),
+    gitReady: status?.state === 'ready',
+  };
+}
+
+function scopedStatus(git: GitTreeView, workspaceId: string | undefined): GitTreeStatus | undefined {
+  if (!workspaceId) return { state: 'notRepository', nested: [] };
+  return git.workspaceId === workspaceId ? git.status : undefined;
+}
+
+export function gitChangesView(status: GitTreeStatus | undefined, batches: BatchReview[]) {
+  if (status?.state !== 'ready')
+    return {
+      scopes: status?.state === 'notRepository' ? ['本会话批次改动'] : ['本会话批次改动', '仓库未提交改动'],
+      header: unavailableHeader(status),
+      groups: [],
+    };
+  const { changes } = status;
+  const pending = new Set(
+    batches.flatMap((batch) => batch.files.filter((file) => file.review.state === 'pending').map((file) => file.path)),
+  );
+  const rows = (changes: GitChange[]) => changes.map((change) => row(change, pending));
+  const groups: GitChangeGroup[] = [
+    {
+      label: '已暂存',
+      comparison: 'indexToHead',
+      compared: GIT_COMPARISONS.indexToHead.label,
+      rows: rows(changes.staged),
+    },
+    {
+      label: '未暂存',
+      comparison: 'worktreeToIndex',
+      compared: GIT_COMPARISONS.worktreeToIndex.label,
+      rows: rows(changes.unstaged),
+    },
+    {
+      label: '未跟踪',
+      comparison: 'worktreeToIndex',
+      compared: GIT_COMPARISONS.worktreeToIndex.label,
+      rows: rows(changes.untracked),
+    },
+  ];
+  return { scopes: ['本会话批次改动', '仓库未提交改动'], header: changesHeader(status.repository), groups };
+}
+
+function unavailableHeader(status: GitTreeStatus | undefined): string {
+  if (!status) return '正在读取 Git 状态…';
+  return status.state === 'failed' ? `Git 读取失败：${status.detail}` : '';
+}
+
+function row(change: GitChange, pending: Set<string>): GitChangeRow {
+  const badges = change.partiallyStaged ? ['部分暂存'] : [];
+  if (pending.has(change.path)) badges.push('待审阅');
+  return {
+    path: change.path,
+    status: GIT_STATUS_LABEL[change.status],
+    badges,
+  };
+}
+
+function changesHeader(repository: GitRepository): string {
+  const { head, upstream } = repository;
+  const name = gitHeadText(head, '游离 HEAD @');
+  return upstream
+    ? `${name} · ${upstream.name} · 领先 ${upstream.ahead}／落后 ${upstream.behind}（相对上次获取）`
+    : name;
+}

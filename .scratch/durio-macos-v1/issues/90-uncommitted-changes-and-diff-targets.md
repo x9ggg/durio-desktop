@@ -34,3 +34,8 @@ Updated: 2026-11-14
 只读。暂存、提交、分支与合并冲突分组在后续票。
 
 验证沿用[父规格的 Testing Decisions](86-p2-git-operations.md#testing-decisions)：接缝 ①③；场景 1。领域依据：[票 22](22-project-workbench.md#answer)「多 Workspace 下的 Git 界面与两种审阅范围」、[票 41](41-git-operations-surface.md#answer) Q2。 本票通过只证明本切片，不自动宣告 P2「Git 操作面」行通过。
+
+## Comments
+
+- 2026-11-14「自主裁定」：依据票 22 Answer「多 Workspace 下的 Git 界面与两种审阅范围」、票 41 Answer Q2 及规格 86 §8，“本会话批次改动”和“待审阅”必须来自当前 Session。既有 `Review::batches` 返回整个 Workspace；因此沿 `RunsPanel.tsx` 的 `inWorkspace`／续作 Task 选择入口，使用 `RunSummary.sessionId` 得到该 Session 在当前 Workspace 的 Run 集合，前端纯投影过滤批次。点击“新任务”后尚无 Session，显示选择 Run／发送新任务说明；尚未读到新受理 Run 时不沿用旧会话。没有改变 Session 存储、Run 受理或审批。切换会话、跨会话同路径待审阅和已打开 Diff 的清除见交付目录的 `red-session-scope`／`green-session-scope`、`red-session-diff-scope`／后续 GREEN 原始证据。
+- 2026-11-14「自主裁定」：已有审阅 Diff 的批次基线来自写入前检查点；增加可独立选择的“批次结果检查点”，再与 Git 的 HEAD／index 放在不同选项组。检查点内容沿核心库／Blob 原有读取和版本校验，不改变接受状态。Git 未知／读取失败时保留范围入口并清空旧条目，以显示读取说明；确定为非 Git 后只保留本会话范围。

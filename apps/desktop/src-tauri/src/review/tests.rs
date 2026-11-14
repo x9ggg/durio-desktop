@@ -1109,6 +1109,62 @@ async fn the_inline_diff_compares_the_baseline_with_what_is_on_disk_now() {
 }
 
 #[tokio::test]
+async fn choosing_a_saved_checkpoint_compares_that_result_with_disk_without_changing_review() {
+    let fx = fx().await;
+    fx.write("file", "before batch\n");
+    fx.write("deleted", "before deletion\n");
+    let batch = fx.open_batch();
+    assert!(
+        fx.review.checkpoint_diff(&batch, "file").is_err(),
+        "an open batch has no saved result to compare"
+    );
+    fx.write("file", "saved batch result\n");
+    std::fs::remove_file(fx.ws.join("deleted")).unwrap();
+    fx.settle(&batch);
+    fx.write("file", "current disk\n");
+    let review_before = fx.reviews();
+    let diff = fx
+        .review
+        .checkpoint_diff(&batch, "file")
+        .expect("the saved result checkpoint must be independently selectable");
+    assert_eq!(
+        diff.baseline,
+        DiffSide::Text {
+            version: file_version("saved batch result\n"),
+            text: "saved batch result\n".into()
+        }
+    );
+    assert_eq!(
+        diff.current,
+        DiffSide::Text {
+            version: file_version("current disk\n"),
+            text: "current disk\n".into()
+        }
+    );
+    assert_eq!(
+        fx.review.diff(&batch, "file").unwrap().baseline,
+        DiffSide::Text {
+            version: file_version("before batch\n"),
+            text: "before batch\n".into()
+        }
+    );
+    let deleted = fx.review.checkpoint_diff(&batch, "deleted").unwrap();
+    assert_eq!(
+        deleted.baseline,
+        DiffSide::Text {
+            version: ObjectVersion::Absent,
+            text: String::new()
+        }
+    );
+    assert!(fx.review.checkpoint_diff(&batch, "unknown").is_err());
+    assert_eq!(
+        fx.reviews(),
+        review_before,
+        "changing the comparison never changes review decisions"
+    );
+}
+
+#[tokio::test]
 async fn a_five_mib_text_still_has_an_inline_diff_but_one_more_byte_does_not() {
     let fx = fx().await;
     let before = "a".repeat(5 * 1024 * 1024);

@@ -11,6 +11,7 @@ pub enum GitTreeStatus {
     Ready {
         repository: GitRepository,
         entries: Vec<GitTreeEntry>,
+        changes: GitChanges,
         nested: Vec<String>,
     },
     Failed {
@@ -25,6 +26,16 @@ pub struct GitRepository {
     pub root_above_workspace: bool,
     pub linked_worktree: bool,
     pub head: GitHead,
+    pub upstream: Option<GitUpstream>,
+}
+
+/// 仅比较本机已有的远端跟踪引用，不执行获取。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GitUpstream {
+    pub name: String,
+    pub ahead: usize,
+    pub behind: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -42,6 +53,23 @@ pub struct GitTreeEntry {
     pub status: GitFileStatus,
 }
 
+/// 三种版本关系独立保留，不能从文件树的单个字母反推暂存状态。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GitChanges {
+    pub staged: Vec<GitChange>,
+    pub unstaged: Vec<GitChange>,
+    pub untracked: Vec<GitChange>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GitChange {
+    pub path: String,
+    pub status: GitFileStatus,
+    pub partially_staged: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum GitFileStatus {
@@ -52,4 +80,22 @@ pub enum GitFileStatus {
     Renamed,
     Copied,
     Conflict,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum GitComparison {
+    WorktreeToIndex,
+    IndexToHead,
+    WorktreeToHead,
+}
+
+/// baseline/current 始终是比较的旧/新一侧，内容版本不包含编辑器未保存缓冲。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GitDiff {
+    pub path: String,
+    pub comparison: GitComparison,
+    pub baseline: crate::app::DiffSide,
+    pub current: crate::app::DiffSide,
 }

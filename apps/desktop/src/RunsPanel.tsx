@@ -79,6 +79,7 @@ import { RecoveryPanel } from './RecoveryPanel.tsx';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 import { attemptCost, attemptCostLines } from './costView.ts';
 import { PRICE_BOOK_CHANGED } from './PriceBookPanel.tsx';
+import { selectedReviewSession, type ReviewSession } from './gitChangesView.ts';
 import { TaskUsageCard, UsageCard } from './UsageCard.tsx';
 import { requestUsage } from './usageView.ts';
 import {
@@ -86,6 +87,7 @@ import {
   composerTask,
   contentText,
   inWorkspace,
+  resetTaskSelection,
   pickSelection,
   turnContextView,
   type ContextRow,
@@ -142,11 +144,13 @@ export function RunsPanel({
   buffers,
   next,
   onRefused,
+  onReviewSession,
 }: {
   workspace: WorkspaceView | null | undefined;
   buffers: Buffers;
   next: NextTurn;
   onRefused: () => void;
+  onReviewSession: (session: ReviewSession) => void;
 }) {
   const hostRuns = useHostRuns();
   const { live, readiness, revision, error } = hostRuns;
@@ -155,6 +159,11 @@ export function RunsPanel({
   const workspaceId = workspace?.workspace.id;
   // 只显示当前 Workspace 的 Run；别的 Workspace 的 Task 与选中 Run 不在这里生效（票 77）。
   const { runs, task, run: selected } = inWorkspace(hostRuns.runs, workspaceId, picked);
+  const reviewSession = useMemo(
+    () => selectedReviewSession(hostRuns.runs, workspaceId, task),
+    [hostRuns.runs, workspaceId, task],
+  );
+  useEffect(() => onReviewSession(reviewSession), [onReviewSession, reviewSession]);
   const select = (owner: string, run: string, task: string | null) => setPicked({ workspaceId: owner, run, task });
 
   return (
@@ -165,7 +174,7 @@ export function RunsPanel({
         workspace={workspace}
         buffers={buffers}
         next={next}
-        task={{ id: task, line: composerTask(runs, task), reset: () => setPicked((p) => p && { ...p, task: null }) }}
+        task={{ id: task, line: composerTask(runs, task), reset: () => setPicked(resetTaskSelection) }}
         onStarted={select}
         onRefused={onRefused}
       />

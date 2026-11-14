@@ -15,9 +15,14 @@ export const PI_SDK_PROVIDER = "pi-sdk";
 export const EVENT_TERMINAL_CHANGED = "terminal-changed";
 export const EVENT_TERMINAL_OUTPUT = "terminal-output";
 
-export type GitTreeStatus = { "state": "notRepository", nested: Array<string>, } | { "state": "ready", repository: GitRepository, entries: Array<GitTreeEntry>, nested: Array<string>, } | { "state": "failed", detail: string, };
+export type GitTreeStatus = { "state": "notRepository", nested: Array<string>, } | { "state": "ready", repository: GitRepository, entries: Array<GitTreeEntry>, changes: GitChanges, nested: Array<string>, } | { "state": "failed", detail: string, };
 
-export type GitRepository = { root: string, rootAboveWorkspace: boolean, linkedWorktree: boolean, head: GitHead, };
+export type GitRepository = { root: string, rootAboveWorkspace: boolean, linkedWorktree: boolean, head: GitHead, upstream: GitUpstream | null, };
+
+/**
+ * 仅比较本机已有的远端跟踪引用，不执行获取。
+ */
+export type GitUpstream = { name: string, ahead: number, behind: number, };
 
 export type GitHead = { "kind": "branch", name: string, } | { "kind": "detached", sha: string, };
 
@@ -25,6 +30,20 @@ export type GitHead = { "kind": "branch", name: string, } | { "kind": "detached"
  * 文件状态的 path 相对所选 Workspace，不是相对 Repository。
  */
 export type GitTreeEntry = { path: string, status: GitFileStatus, };
+
+/**
+ * 三种版本关系独立保留，不能从文件树的单个字母反推暂存状态。
+ */
+export type GitChanges = { staged: Array<GitChange>, unstaged: Array<GitChange>, untracked: Array<GitChange>, };
+
+export type GitChange = { path: string, status: GitFileStatus, partiallyStaged: boolean, };
+
+export type GitComparison = "worktreeToIndex" | "indexToHead" | "worktreeToHead";
+
+/**
+ * baseline/current 始终是比较的旧/新一侧，内容版本不包含编辑器未保存缓冲。
+ */
+export type GitDiff = { path: string, comparison: GitComparison, baseline: DiffSide, current: DiffSide, };
 
 export type GitFileStatus = "modified" | "added" | "untracked" | "deleted" | "renamed" | "copied" | "conflict";
 
