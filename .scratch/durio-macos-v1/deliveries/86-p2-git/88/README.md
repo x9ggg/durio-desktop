@@ -1,6 +1,6 @@
 # 88：Git 识别与文件树状态
 
-实现分支：`ticket/88-git-identification-and-tree-status`。起点：`101da0f850f949f5bc1675b004601ffe99eb067e`（`02d829fcc949dd50e8da2da94be84eb95ce50741` 的后代）。仅本地工作；功能、自动切片与度量已完成，正在执行最终提交检查，之后交 merger 并入检查。票 88 仍为 open。
+实现分支：`ticket/88-git-identification-and-tree-status`。起点：`101da0f850f949f5bc1675b004601ffe99eb067e`（`02d829fcc949dd50e8da2da94be84eb95ce50741` 的后代）。仅本地工作；产品提交 `4595b66b93e54835ec5aacd5ef6de9cd05eab59f`；功能、自动切片、度量与提交 hook 完整检查已通过。票 88 仍为 open，等待 merger 并入检查。
 
 ## 接口与范围
 
@@ -56,7 +56,7 @@
 - `dryer-final.txt` 的唯一 ≥0.8 候选是 `main.rs` 的 `toolchain_status`／`model_settings`，score 1.00；两者与起点逐字相同，见 `dryer-scope.json`。本票变更函数没有 ≥0.8 重复；没有扩大范围改写工具链或模型接口。
 - 原始文件哈希见 [归档清单](artifacts-sha256.json)，最终产品字节见 [源码清单](product-source-sha256.json)。原始记录全部留在持久目录，worktree 中的 `.metrics`、LCOV 已另存。
 
-薄呈现组件与 Tauri 封装没有原生 UI 覆盖；业务行为按已约定的宿主接口和纯视图接缝验证。最终提交与完整 `pnpm check` 结果在交回提交后补记；随后仍需 merger 的并入检查。
+薄呈现组件与 Tauri 封装没有原生 UI 覆盖；业务行为按已约定的宿主接口和纯视图接缝验证。产品提交 `4595b66b93e54835ec5aacd5ef6de9cd05eab59f` 的 mandatory pre-commit hook 完整 `pnpm check` PASS，详见 [检查记录](full-check.json) 与原始 `commit.log`：desktop 444、Gateway 48、scripts 145；Rust 共 1149 passed／0 failed／26 ignored，忽略项保持原有声明。协议、格式、文档、TypeScript 与 Clippy 同时通过。仍需 merger 的并入检查。
 
 历史限制：`red-relations` 为错误命令参数；覆盖率首轮命令选项错误、第二轮最后导出缺目录均保留，当前最终轮已完整 PASS。TS 前三轮中的超时／无 receipt 及入口未执行记录不计有效 K；第四轮存活、Rust 首轮存活及其修正过程均保留在原始归档与行动记录。
 

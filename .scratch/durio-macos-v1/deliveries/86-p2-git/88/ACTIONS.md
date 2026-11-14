@@ -32,3 +32,5 @@
 - Rust 最终原始记录核对为识别 9、嵌套 10、状态 14、监听变更点 12，共 45 个有效 K，无当前存活或无效候选；加前端 31 个，共 76 个。每项保存 baseline／mutant receipt 与同一失败目标的诊断比较；`mutator-rust-final.json` 校验 receipt 哈希及最终源码字节。已删的复制补充 `.renames(true)` 为 retired，不混入当前 45 点。
 - 按最终源码启动 27 个宿主／监听用例和协议生成器的覆盖率采集；测试与工具均经公共 heavy 锁，启动前可用磁盘 103,408,222,208 字节。最终计划为 `green-rust-final.json`。
 - 最终 Rust 覆盖率轮完整 PASS（27 用例与协议生成器）；56 个变更产品函数 CRAP 最大 8.006、前端最大 7.0。dryer's 全文件范围发现一组旧 `toolchain_status`／`model_settings` score 1.00，逐字比对起点相同，保存 `dryer-scope.json`；本票变更函数无 ≥0.8 候选，不扩大范围重构两处旧接口。
+
+- 产品提交 `4595b66b93e54835ec5aacd5ef6de9cd05eab59f` 经公共锁完成，mandatory pre-commit hook 的完整 `pnpm check` PASS：desktop 444、Gateway 48、scripts 145；Rust 1149 passed／0 failed／26 ignored。原始 `commit.log` 与 `commit-result.json` 留存；核对最终 17 份产品文件 SHA-256 与冻结清单相同。后续只补文档身份，不重复确定性产品检查。

@@ -1,0 +1,138 @@
+{
+  "productCommit": "4595b66b93e54835ec5aacd5ef6de9cd05eab59f",
+  "base": "101da0f850f949f5bc1675b004601ffe99eb067e",
+  "requiredCheck": "pre-commit hook: pnpm check",
+  "exit": 0,
+  "startedAt": "2026-11-14T07:57:20.272163+08:00",
+  "finishedAt": "2026-11-14T08:01:30.402925+08:00",
+  "log": "/Users/nineofour/Durio-artifacts/p2-git-86/88/commit.log",
+  "logSha256": "8092e168ccd35de07a0213678a80a46f8a547deed097ffbf922a4fae27cf1c08",
+  "node": {
+    "desktop": 444,
+    "gateway": 48,
+    "scripts": 145
+  },
+  "rustBinaries": [
+    {
+      "passed": 1017,
+      "failed": 0,
+      "ignored": 22
+    },
+    {
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 11,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 30,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "rustPassed": 1149,
+  "rustIgnored": 26,
+  "limitations": [
+    "Rust ignored cases retained as declared by the existing suite; no native UI or real Provider acceptance.",
+    "Ticket remains open until merger integration and affected checks."
+  ]
+}

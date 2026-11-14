@@ -38,7 +38,7 @@ Updated: 2026-11-14
 
 ## Delivery record（2026-11-14，实现交回）
 
-- 实现分支：`ticket/88-git-identification-and-tree-status`；交付说明与逐项证据：[88 README](../deliveries/86-p2-git/88/README.md)，过程与无效尝试：[ACTIONS](../deliveries/86-p2-git/88/ACTIONS.md)。提交身份与完整检查结果随最终交回补齐。
+- 实现分支：`ticket/88-git-identification-and-tree-status`；交付说明与逐项证据：[88 README](../deliveries/86-p2-git/88/README.md)，过程与无效尝试：[ACTIONS](../deliveries/86-p2-git/88/ACTIONS.md)。产品提交 `4595b66b93e54835ec5aacd5ef6de9cd05eab59f`，提交 hook 的完整 `pnpm check` PASS；原始日志与计数见交付 [检查记录](../deliveries/86-p2-git/88/full-check.json)。
 - 自动验收沿用接缝 ①／③：27 个宿主／真实文件监听用例、13 个前端视图用例；Rust 45、TypeScript 31 个当前候选均有有效 KILLED 比较。原存活点已补充行为断言，冗余配置已删除；保留历史存活与无效记录。
 - 表中勾选只表示本票自动切片已具备证据，State 保持 open，等待 merger 并入当前集成分支及检查后裁定技术关闭。场景 2 仅覆盖状态读取，Diff 由票 90 负责；未运行原生 UI、真实 Provider 或 P2 整体验收。
 - 原始证据：`/Users/nineofour/Durio-artifacts/p2-git-86/88/`，不依赖待清理 worktree 内的 ignored 文件。未推送、未写 GitHub、未合 main。
