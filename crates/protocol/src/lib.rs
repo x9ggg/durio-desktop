@@ -10,6 +10,7 @@
 pub mod app;
 pub mod control;
 pub mod git;
+pub mod git_panel;
 pub mod lifecycle;
 pub mod recovery;
 pub mod supervisor;
@@ -17,7 +18,7 @@ pub mod terminal;
 pub mod verification;
 
 /// 控制通道协议版本；握手要求双方精确相等（票 21 启动序列 ④）。
-pub const PROTOCOL_VERSION: u32 = 11;
+pub const PROTOCOL_VERSION: u32 = 12;
 
 /// 控制通道上一帧的线上形式：一行 JSON（NDJSON）。
 pub fn frame_line<T: serde::Serialize>(frame: &T) -> Vec<u8> {
@@ -82,6 +83,14 @@ pub fn typescript() -> String {
         decl::<git::GitComparison>(&cfg),
         decl::<git::GitDiff>(&cfg),
         decl::<git::GitFileStatus>(&cfg),
+        decl::<git_panel::GitPanelAction>(&cfg),
+        decl::<git_panel::GitPanelRecord>(&cfg),
+        decl::<git_panel::GitPanelResult>(&cfg),
+        decl::<git_panel::GitPanelExecution>(&cfg),
+        decl::<git_panel::GitPanelPosition>(&cfg),
+        decl::<git_panel::GitPanelOutput>(&cfg),
+        decl::<git_panel::GitDiscardPreview>(&cfg),
+        decl::<git_panel::GitDiscardEffect>(&cfg),
         decl::<control::GatewayFrame>(&cfg),
         decl::<control::RunEvent>(&cfg),
         decl::<control::FileTool>(&cfg),

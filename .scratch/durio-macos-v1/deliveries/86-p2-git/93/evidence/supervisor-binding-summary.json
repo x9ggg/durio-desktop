@@ -1,0 +1,42 @@
+[
+  {
+    "verdict": "BASELINE-PASS",
+    "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/93/mutation-supervisor-runs/1794643751658873000-76116/receipt.json",
+    "harness": "/Users/nineofour/Durio-desktop/.claude/worktrees/93-panel-git-operations-init-and-staging/target/debug/deps/supervisor-405c762ec475a6ac",
+    "program": "/Users/nineofour/Durio-desktop/.claude/worktrees/93-panel-git-operations-init-and-staging/target/debug/durio-supervisor",
+    "ownPathCount": 1,
+    "priorOwnPathCounts": [
+      1
+    ],
+    "programSha256": "41b7a0cd88fa420459cf8bf8f4ecb9c8ff0129ab9d4efb4f0f452f70a4455caa",
+    "killedBy": []
+  },
+  {
+    "verdict": "KILLED",
+    "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/93/mutation-supervisor-runs/1794643762461622000-77057/receipt.json",
+    "harness": "/Users/nineofour/Durio-desktop/.claude/worktrees/93-panel-git-operations-init-and-staging/target/mutation-workers/run-5a126893-8b30-4d7e-b5d5-d2b45b6d3e5d/worker-0/target/debug/deps/supervisor-405c762ec475a6ac",
+    "program": "/Users/nineofour/Durio-desktop/.claude/worktrees/93-panel-git-operations-init-and-staging/target/mutation-workers/run-5a126893-8b30-4d7e-b5d5-d2b45b6d3e5d/worker-0/target/debug/durio-supervisor",
+    "ownPathCount": 1,
+    "priorOwnPathCounts": [
+      0
+    ],
+    "programSha256": "f0b4523d7e2c51e9eeb36af20e2f6a6644715ff9c84060262362665372f728f2",
+    "killedBy": [
+      "an_interactive_process_whose_boundary_cannot_be_entered_never_starts"
+    ]
+  },
+  {
+    "verdict": "KILLED",
+    "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/93/mutation-supervisor-runs/1794643768198461000-78031/receipt.json",
+    "harness": "/Users/nineofour/Durio-desktop/.claude/worktrees/93-panel-git-operations-init-and-staging/target/mutation-workers/run-5a126893-8b30-4d7e-b5d5-d2b45b6d3e5d/worker-0/target/debug/deps/supervisor-405c762ec475a6ac",
+    "program": "/Users/nineofour/Durio-desktop/.claude/worktrees/93-panel-git-operations-init-and-staging/target/mutation-workers/run-5a126893-8b30-4d7e-b5d5-d2b45b6d3e5d/worker-0/target/debug/durio-supervisor",
+    "ownPathCount": 1,
+    "priorOwnPathCounts": [
+      1
+    ],
+    "programSha256": "378e395acfb4bce87cb4f76090edd5749557a7d2c47d704035fd7c3263ff0baa",
+    "killedBy": [
+      "a_terminal_process_can_read_and_set_its_terminal_attributes"
+    ]
+  }
+]

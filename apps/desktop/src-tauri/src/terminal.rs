@@ -23,7 +23,7 @@ use std::time::Duration;
 
 use base64::Engine;
 use durio_platform::Platform;
-use durio_protocol::app::{AccessSource, DirectoryState, GrantedAccess};
+use durio_protocol::app::{AccessSource, GrantedAccess};
 use durio_protocol::supervisor::{ExecutionGrant, OutputStream, ProcessCollection, TermSize};
 use durio_protocol::terminal::{
     InstanceOwner, ServiceState, ServiceView, StartTerminal, TerminalAnswer, TerminalChanged,
@@ -32,7 +32,6 @@ use durio_protocol::terminal::{
 use futures_util::FutureExt;
 use tokio::sync::{mpsc, watch};
 
-use crate::approvals;
 use crate::buffers::Notify;
 use crate::run_manager::UiEvent;
 use crate::shared::unpoisoned;
@@ -41,7 +40,8 @@ use crate::supervisor::{
     Authorized, ExecOutcome, Interactive, KILL_WAIT, STOP_GRACE, Supervisor, SupervisorHub,
 };
 use crate::toolchain::Toolchain;
-use crate::workspace::{Workbench, directory_state};
+use crate::workspace::Workbench;
+use crate::workspace_execution::{self, Prepared};
 use service::{Check, Checks};
 
 /// 宿主为何要求停止一个实例。
@@ -244,14 +244,6 @@ impl Output {
         }
         chunk
     }
-}
-
-/// 启动一个实例所需的、此刻形成的依据。
-struct Prepared {
-    workspace_id: String,
-    root: String,
-    authorized: Authorized,
-    access: Vec<GrantedAccess>,
 }
 
 /// Run 的 Agent 经 `dev_server` 启动的一个服务实例（票 65）。
@@ -836,39 +828,13 @@ impl Terminals {
     /// 此刻的有效授权（与 Run 的命令相同的默认范围＋重验通过的 Workspace 规则）。指定 Workspace 不可用或
     /// 工具链与登记不一致时为原因；隔离自检由拉起执行监督器时核对。
     fn prepare(&self, workspace_id: &str, instance_id: &str) -> Result<Prepared, String> {
-        let root = self.registered_root(workspace_id)?;
-        let basis = self
-            .toolchain
-            .view()?
-            .execution
-            .ok_or("项目工具链未登记或与登记不一致，未启动")?;
-        let mut authorized = self.supervisors.authorize(instance_id, &root, &basis)?;
-        let (version, rules) = self
-            .store()?
-            .workspace_rules(workspace_id)
-            .map_err(|e| format!("读取 Workspace 规则失败：{e}"))?;
-        let denied = authorized.grant.denied.clone();
-        let access: Vec<GrantedAccess> = rules
-            .into_iter()
-            .filter(|rule| approvals::rule_problem(&rule.path, &denied).is_none())
-            .map(|rule| GrantedAccess {
-                path: rule.path,
-                action: rule.action,
-                source: AccessSource::Rule {
-                    rule_id: rule.id,
-                    rule_version: version,
-                },
-            })
-            .collect();
-        for extra in &access {
-            approvals::extend(&mut authorized.grant, &extra.path, extra.action);
-        }
-        Ok(Prepared {
-            workspace_id: workspace_id.to_owned(),
-            root,
-            authorized,
-            access,
-        })
+        workspace_execution::prepare(
+            &self.store,
+            &self.supervisors,
+            &self.toolchain,
+            workspace_id,
+            instance_id,
+        )
     }
 
     fn current_workspace_id(&self) -> Result<String, String> {
@@ -877,20 +843,6 @@ impl Terminals {
             .map_err(|e| format!("读取当前 Workspace 失败：{e}"))?
             .map(|(workspace, _)| workspace.id)
             .ok_or_else(|| "没有当前 Workspace，未启动".to_owned())
-    }
-
-    fn registered_root(&self, workspace_id: &str) -> Result<String, String> {
-        let (root, identity) = self
-            .store()?
-            .workspace_root(workspace_id)
-            .map_err(|e| format!("读取 Workspace 登记失败：{e}"))?
-            .ok_or("Workspace 未登记，未启动")?;
-        match directory_state(&root, identity) {
-            DirectoryState::Available { .. } => Ok(root),
-            DirectoryState::Unavailable { problem } => {
-                Err(format!("Workspace 不可用（{problem:?}），未启动"))
-            }
-        }
     }
 
     /// 把已登记的实例交给它的执行监督器，并跟随它的事件直到结束。
@@ -912,14 +864,7 @@ impl Terminals {
             launch.size,
         );
         let (ended_tx, ended) = watch::channel(false);
-        let rules = prepared
-            .access
-            .iter()
-            .filter_map(|a| match a.source {
-                AccessSource::Rule { rule_id, .. } => Some(rule_id),
-                AccessSource::Approval { .. } | AccessSource::Job { .. } => None,
-            })
-            .collect();
+        let rules = workspace_execution::rule_ids(&prepared.access);
         let approvals = prepared
             .access
             .iter()

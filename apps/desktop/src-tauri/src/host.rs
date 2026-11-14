@@ -17,6 +17,7 @@ use crate::data_area::AppDataArea;
 use crate::editor::Editor;
 use crate::file_watch::FileWatch;
 use crate::gateway::{Gateway, GatewayLaunch, GatewayShutdown};
+use crate::git_panel::GitPanel;
 use crate::model_service::ModelSources;
 use crate::model_settings::ModelConfig;
 use crate::prices::Prices;
@@ -103,6 +104,7 @@ pub struct Host {
     pub runs: Arc<RunManager>,
     /// 用户在工作台运行的终端（票 64）。
     pub terminals: Arc<Terminals>,
+    pub git_panel: Arc<GitPanel>,
     /// 按实际版本审阅与接受 Change Batch 的改动（票 62）。
     pub review: Arc<Review>,
     /// 拒绝改动：按检查点恢复（票 63），与 Run 共用写入归属。
@@ -331,6 +333,12 @@ impl Host {
             }),
         });
         let restore_parts = (store.clone(), blobs.clone(), buffers.clone());
+        let git_panel = GitPanel::new(
+            workbench.clone(),
+            supervisors.clone(),
+            toolchain.clone(),
+            blobs.clone(),
+        );
         let runs = RunManager::start(RunDeps {
             store,
             blobs,
@@ -377,6 +385,7 @@ impl Host {
             )),
             runs,
             terminals,
+            git_panel,
             gateway_status: gateway.status(),
             gateway: Arc::new(Mutex::new(Some(gateway))),
             shutdown_result: Mutex::new(None),

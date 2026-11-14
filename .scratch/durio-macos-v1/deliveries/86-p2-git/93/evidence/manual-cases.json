@@ -1,0 +1,128 @@
+[
+  {
+    "id": "literal-paths",
+    "source": "apps/desktop/src-tauri/src/git_panel.rs",
+    "old": "[\"--no-pager\", \"--literal-pathspecs\"]",
+    "new": "[\"--no-pager\"]",
+    "reason": "pathspec metacharacters remain one literal selected path"
+  },
+  {
+    "id": "option-terminator",
+    "source": "apps/desktop/src-tauri/src/git_panel.rs",
+    "old": ".chain([\"--\"])",
+    "new": ".chain(std::iter::empty::<&str>())",
+    "reason": "leading-hyphen filenames are paths, not Git options"
+  },
+  {
+    "id": "prompt-environment",
+    "source": "apps/desktop/src-tauri/src/git_panel.rs",
+    "old": "(\"GIT_TERMINAL_PROMPT\", \"0\")",
+    "new": "(\"GIT_TERMINAL_PROMPT\", \"1\")",
+    "reason": "repository programs receive the noninteractive environment"
+  },
+  {
+    "id": "intent-before-execution",
+    "source": "apps/desktop/src-tauri/src/git_panel.rs",
+    "old": "CoreStore::lock(self.workbench.store())?\n            .begin_git_panel(&record, &prepared.authorized.grant, &prepared.access)\n            .map_err(|error| format!(\"Git 操作意图没能记下，未执行：{error}\"))?;",
+    "new": "let _ = &record;",
+    "reason": "an unavailable durable intent must refuse Git side effects"
+  },
+  {
+    "id": "result-persistence",
+    "source": "apps/desktop/src-tauri/src/git_panel.rs",
+    "old": "self.save_result(&record.id, &result)?;",
+    "new": "let _ = &record.id;",
+    "reason": "a returned result must be durably linked to its intent"
+  },
+  {
+    "id": "raw-output-bytes",
+    "source": "apps/desktop/src-tauri/src/git_panel.rs",
+    "old": "GitPanelOutput { stream, data }",
+    "new": "GitPanelOutput { stream, data: String::from_utf8_lossy(&data).into_owned().into_bytes() }",
+    "reason": "invalid UTF-8 bytes must remain original in the stored output"
+  },
+  {
+    "id": "before-head",
+    "source": "apps/desktop/src-tauri/src/git_panel.rs",
+    "old": "let before =\n            git_read::capture_head(Path::new(&prepared.root)).map_err(|e| e.to_string())?;",
+    "new": "let before = None;",
+    "reason": "intent records the actual prior HEAD of an established repository"
+  },
+  {
+    "id": "after-head",
+    "source": "apps/desktop/src-tauri/src/git_panel.rs",
+    "old": "after: position(&root),",
+    "new": "after: GitPanelPosition::Known { position: None },",
+    "reason": "result records the actual subsequent Git position"
+  },
+  {
+    "id": "rule-dependency",
+    "source": "apps/desktop/src-tauri/src/git_panel.rs",
+    "old": "let rules = workspace_execution::rule_ids(&prepared.access);",
+    "new": "let rules = Vec::new();",
+    "reason": "revocation must stop commands that received the removed rule"
+  },
+  {
+    "id": "host-result-wait",
+    "source": "apps/desktop/src-tauri/src/host/shutdown.rs",
+    "old": "report.problems.extend(git_panel.wait_completion().await);",
+    "new": "let _ = git_panel;",
+    "reason": "actual Host shutdown must report incomplete panel results"
+  },
+  {
+    "id": "index-confirmation",
+    "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+    "old": "        path,\n        index,\n        version,",
+    "new": "        path,\n        &None::<(String, u32)>,\n        version,",
+    "reason": "discard confirmation is bound to the shown index version"
+  },
+  {
+    "id": "direct-argv",
+    "source": "apps/desktop/src-tauri/src/supervisor.rs",
+    "old": "let command = ProcessCommand::Program {\n            program: program.to_owned(),\n            args,\n        };",
+    "new": "let command = ProcessCommand::Shell { script: format!(\"{program} {}\", args.join(\" \")) };",
+    "reason": "a selected filename must not become shell code or multiple arguments"
+  },
+  {
+    "id": "group-action",
+    "source": "apps/desktop/src/gitPanelView.ts",
+    "old": "const kind = checked ? 'unstage' : 'stage';",
+    "new": "const kind = checked ? 'stage' : 'unstage';",
+    "reason": "checked and unchecked groups map to distinct whole-file commands"
+  },
+  {
+    "id": "selected-path",
+    "source": "apps/desktop/src/gitPanelView.ts",
+    "old": "action: available ? { kind, path } : undefined,",
+    "new": "action: available ? { kind, path: 'neighbor.txt' } : undefined,",
+    "reason": "checkbox sends the exact selected file"
+  },
+  {
+    "id": "loss-wording",
+    "source": "apps/desktop/src/gitPanelView.ts",
+    "old": "的磁盘文件将永久删除，不进入废纸篓",
+    "new": "的磁盘文件将移入废纸篓",
+    "reason": "discard confirmation must disclose permanent deletion honestly"
+  },
+  {
+    "id": "confirmed-version",
+    "source": "apps/desktop/src/gitPanelView.ts",
+    "old": "confirmation: preview.confirmation",
+    "new": "confirmation: \"stale-confirmation\"",
+    "reason": "only the exact previewed version is submitted after confirmation"
+  },
+  {
+    "id": "refresh-after-operation",
+    "source": "apps/desktop/src/gitPanelView.ts",
+    "old": "await s.port.refresh();",
+    "new": "await Promise.resolve();",
+    "reason": "completed commands trigger the actual repository refresh"
+  },
+  {
+    "id": "partial-stage-source",
+    "source": "apps/desktop/src/gitPanelView.ts",
+    "old": "const stage = hasChange([...changes.unstaged, ...changes.untracked], path);",
+    "new": "const stage = hasChange(changes.staged, path);",
+    "reason": "displaying partial staging preserves the distinction between index and disk actions"
+  }
+]

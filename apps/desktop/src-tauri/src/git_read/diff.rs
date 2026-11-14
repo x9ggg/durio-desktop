@@ -25,7 +25,11 @@ pub(super) fn read(
     })
 }
 
-fn scoped_path(repo: &Repository, workspace: &Path, path: &str) -> Result<PathBuf, Error> {
+pub(super) fn scoped_path(
+    repo: &Repository,
+    workspace: &Path,
+    path: &str,
+) -> Result<PathBuf, Error> {
     validate_path(path)?;
     let nested = nested::with_gitlinks(nested::repositories(workspace)?, repo, workspace)?;
     if nested.iter().any(|root| Path::new(path).starts_with(root)) {
@@ -84,7 +88,10 @@ fn baseline_path(
     }
 }
 
-fn rename_source<'a>(deltas: impl Iterator<Item = git2::DiffDelta<'a>>, path: &Path) -> PathBuf {
+pub(super) fn rename_source<'a>(
+    deltas: impl Iterator<Item = git2::DiffDelta<'a>>,
+    path: &Path,
+) -> PathBuf {
     deltas
         .filter(|delta| delta.status() == git2::Delta::Renamed)
         .find(|delta| delta.new_file().path() == Some(path))

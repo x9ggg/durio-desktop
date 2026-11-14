@@ -627,6 +627,15 @@ impl Toolchain {
         Err(format!("项目工具链与登记不一致（{}）", problems.join("；")))
     }
 
+    /// 使用已纳入执行依据的 CLT 实际二进制，避免 /usr/bin/git shim 触发安装或额外的 Xcode 访问。
+    pub(crate) fn git_program(&self) -> Result<String, String> {
+        let path = self.locations.command_line_tools.join("usr/bin/git");
+        if !path.is_file() {
+            return Err("未安装系统 Git，请安装 Command Line Tools 后重试".into());
+        }
+        Ok(path.display().to_string())
+    }
+
     fn basis(&self, registered: &[(Inspected, i64)]) -> ExecutionBasis {
         let text = |path: &Path| path.display().to_string();
         let mut path: Vec<String> = vec![];

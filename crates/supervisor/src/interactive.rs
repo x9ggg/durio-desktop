@@ -12,8 +12,8 @@ use std::os::fd::{AsFd, OwnedFd};
 
 use durio_platform::{GroupStop, Platform};
 use durio_protocol::supervisor::{
-    ExecExit, ExecutionGrant, OutputStream, ProcessCollection, SupervisorCommand, SupervisorFrame,
-    TermSize,
+    ExecExit, ExecutionGrant, OutputStream, ProcessCollection, ProcessCommand, SupervisorCommand,
+    SupervisorFrame, TermSize,
 };
 use durio_supervisor::{collection_of, seatbelt};
 use tokio::sync::mpsc;
@@ -83,7 +83,7 @@ impl Interactives {
 /// 宿主要求启动的一个交互进程。
 struct Spawn {
     exec_id: u64,
-    command: String,
+    command: ProcessCommand,
     cwd: String,
     env: Vec<(String, String)>,
     grant: ExecutionGrant,
@@ -157,7 +157,9 @@ impl Spawn {
         };
         drain(readers, &collection).await;
         // 没有进入边界的确认：自行退出即进不了边界；被停止时只是停在进入之前，回报真实的退出（信号）。
-        let entered = entered.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0);
+        let entered = entered
+            .as_mut()
+            .is_none_or(|pipe| pipe.read_to_end(&mut Vec::new()).is_ok_and(|n| n > 0));
         if status.is_some() && !entered && !requested {
             return Err("无法进入执行边界，命令未运行".into());
         }
@@ -176,12 +178,11 @@ impl Spawn {
         command
             .arg("-p")
             .arg(seatbelt::profile(&self.grant, io.device.as_deref()))
-            .args(["/bin/bash", "-c"])
-            .arg(format!("{ENTERED}{}", self.command))
             .current_dir(self.cwd)
             .env_clear()
             .envs(self.env);
         platform.own_session(&mut command, io.device.is_some(), OwnedFd::from(confirm));
+        let entered = configure_command(&mut command, self.command, entered);
         Ok(Prepared {
             command,
             outputs: io.outputs,
@@ -250,7 +251,27 @@ struct Prepared {
     input: Option<File>,
     /// 伪终端主设备（调整尺寸用）；没有伪终端时为 None。
     controller: Option<OwnedFd>,
+    entered: Option<std::io::PipeReader>,
+}
+
+fn configure_command(
+    command: &mut tokio::process::Command,
+    line: ProcessCommand,
     entered: std::io::PipeReader,
+) -> Option<std::io::PipeReader> {
+    match line {
+        ProcessCommand::Shell { script } => {
+            command
+                .args(["/bin/bash", "-c"])
+                .arg(format!("{ENTERED}{script}"));
+            Some(entered)
+        }
+        ProcessCommand::Program { program, args } => {
+            command.arg(program).args(args);
+            // 不注入用于 shell 的确认脚本；sandbox-exec 自身失败也按原始退出/输出返回。
+            None
+        }
+    }
 }
 
 /// 按读到的顺序把一路输出交给宿主，直到读端结束（伪终端在所有从设备关闭后读出 EIO，也是结束）。

@@ -6,9 +6,11 @@ use std::path::{Path, PathBuf};
 mod capture;
 mod diff;
 mod nested;
+mod panel;
 mod status;
 mod upstream;
 pub use capture::capture_head;
+pub(crate) use panel::{IndexChange, staging_targets};
 
 /// Workspace 递归监听以外还需要监听的 Git 元数据根。
 pub(crate) fn metadata_paths(workspace: &Path) -> Result<Vec<PathBuf>, Error> {
@@ -50,6 +52,23 @@ pub fn workspace_diff(
     path: &str,
     comparison: GitComparison,
 ) -> Result<GitDiff, String> {
+    let root = current_registered_root(workbench, workspace_id)?;
+    diff::read(&root, path, comparison).map_err(|error| error.to_string())
+}
+
+pub(crate) fn workspace_discard_preview(
+    workbench: &crate::workspace::Workbench,
+    workspace_id: &str,
+    path: &str,
+) -> Result<durio_protocol::git_panel::GitDiscardPreview, String> {
+    let root = current_registered_root(workbench, workspace_id)?;
+    panel::discard_preview(&root, path).map_err(|error| error.to_string())
+}
+
+fn current_registered_root(
+    workbench: &crate::workspace::Workbench,
+    workspace_id: &str,
+) -> Result<crate::workspace_files::RegisteredRoot, String> {
     let (workspace, identity) = crate::store::CoreStore::lock(workbench.store())?
         .current_workspace()
         .map_err(|error| error.to_string())?
@@ -57,11 +76,10 @@ pub fn workspace_diff(
     if workspace.id != workspace_id {
         return Err("当前 Workspace 已改变，请重新读取".into());
     }
-    let root = crate::workspace_files::RegisteredRoot {
+    Ok(crate::workspace_files::RegisteredRoot {
         path: workspace.root_path,
         identity,
-    };
-    diff::read(&root, path, comparison).map_err(|error| error.to_string())
+    })
 }
 
 fn current_root(

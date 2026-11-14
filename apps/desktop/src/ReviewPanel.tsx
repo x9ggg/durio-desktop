@@ -18,6 +18,7 @@ import {
 } from '@durio/protocol';
 import { ComparisonPanel } from './DiffView.tsx';
 import { GitChangesPanel } from './GitChangesPanel.tsx';
+import { GitPanelBox, type GitPanelControls } from './GitPanelControls.tsx';
 import {
   changesPresentation,
   reviewSessionKey,
@@ -67,11 +68,13 @@ export function ReviewPanel({
   workspace,
   git,
   refreshGit,
+  gitPanel,
   session,
 }: {
   workspace: WorkspaceView | null | undefined;
   git: GitTreeView;
   refreshGit: () => Promise<void>;
+  gitPanel: GitPanelControls;
   session: ReviewSession;
 }) {
   const [notice, setNotice] = useState<Notice>();
@@ -174,8 +177,9 @@ export function ReviewPanel({
         </div>
       </div>
       <div role="tabpanel" hidden={view.scope !== '仓库未提交改动'}>
-        <GitChangesPanel groups={view.groups} open={openGit} />
+        <GitChangesPanel groups={view.groups} open={openGit} panel={gitPanel} git={git} workspaceId={workspaceId} />
       </div>
+      <GitPanelBox panel={gitPanel} git={git} workspaceId={workspaceId} />
     </section>
   );
 }

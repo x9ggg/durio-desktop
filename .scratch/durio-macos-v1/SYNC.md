@@ -1164,3 +1164,9 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 91 来源 `ticket/91-batch-capture-head-and-restore-precheck`／`9c1e579425a9176e0fe990fb399b4d6e0686c335` 已先同步最新 INT（无新增差异），再正常快进进入 `int/p2-git-86`；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。六项自动验收、8 组有效 RED、22 函数 CRAP <10、dryer／17 当前有效 K 与两侧宿主各 125 passed／1 原有 ignored、前端各 7 passed 成立；完整 hook 产品输入仍适用。首次旧夹具失败及显式列名修复原件保留；[merger 记录](deliveries/86-p2-git/91/MERGER.md)。17 份 ignored 原件与覆盖二进制保全后，来源 worktree 在干净且无占用时正常回收，分支保留。
 
 主题 README、任务图与 SCENARIOS 同步；场景 9 只通过恢复切片，缓冲／审阅刷新仍等待 97，整场景不记 PASS。90／92 仍独立实施，后续共享 ReviewPanel 与迁移夹具顺序指针保留。86 只追加 Comments 并保持 open，41 与 P2 场景及结果未改。恢复 GitHub 并获授权后创建真实映射，发布实现、证据、历史失败与本地技术关闭事实，按届时用户接受状态同步并回读；当前未推送、未合 main、未写 GitHub。
+
+## 票 93 面板写通路实施记录（2026-11-14）
+
+93 A1 在独立票树从集成产品 `4541715f4f0ee3c176d297c80b6c63fef9c9fe9b` 开始实现，State open。当前只登记初始化、两段式记录和暂存切片的有效 RED／GREEN，不代表整票完成；其余验收、度量与集成仍待完成。责任票 Comments 与[实施日志](deliveries/86-p2-git/93/ACTIONS.md)保存自主裁定和证据指针。GitHub 未写入；恢复后以最终交付记录同步，保留阶段性失败原件，不把当前进展当作技术关闭。
+
+93 A1 后续已完成八项自动验收、15 组有效 RED／GREEN、107 个变更函数 CRAP <10（最大 9.0011）、84 个当前接受 K（66 工具＋18 语义），保留四条历史存活/非接受及覆盖率失败原件。完整说明、范围证明与持久证据指针见[93 交付](deliveries/86-p2-git/93/README.md)。本地正常完整 hook 提交准备中，State 仍 open；当前未同步 92／94／95 集成变化，后续由 merger 处理共享迁移与薄接线，再验证并决定技术关闭。原生界面与用户接受未验证；无推送、合 main 或 GitHub 写入。

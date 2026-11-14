@@ -822,7 +822,9 @@ impl Host {
         };
         SupervisorCommand::Spawn {
             exec_id,
-            command: command.into(),
+            command: durio_protocol::supervisor::ProcessCommand::Shell {
+                script: command.into(),
+            },
             cwd,
             env,
             grant,

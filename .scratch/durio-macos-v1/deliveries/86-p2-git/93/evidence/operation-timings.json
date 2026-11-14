@@ -1,0 +1,303 @@
+{
+  "source": "/Users/nineofour/Durio-artifacts/p2-git-86/93/green-revocation/stdout.txt",
+  "samples": [
+    {
+      "test": "git_panel::tests::initializing_git_preserves_existing_files_and_exposes_repository_state",
+      "id": "01a1d8de-7f70-76d8-8b7f-3d13de075af3",
+      "action": "Init",
+      "spawnUs": 10665,
+      "totalUs": 68519
+    },
+    {
+      "test": "git_panel::tests::confirmed_discard_restores_index_or_deletes_only_the_selected_untracked_file",
+      "id": "01a1d8de-7f9f-730c-964b-c91e8d240e11",
+      "action": "Discard",
+      "spawnUs": 10744,
+      "totalUs": 72466
+    },
+    {
+      "test": "git_panel::tests::confirmed_discard_restores_index_or_deletes_only_the_selected_untracked_file",
+      "id": "01a1d8de-7ff9-77a6-9df2-a88984b1b148",
+      "action": "Discard",
+      "spawnUs": 5894,
+      "totalUs": 46170
+    },
+    {
+      "test": "git_panel::tests::a_result_record_failure_keeps_the_intent_unknown_and_never_reports_success",
+      "id": "01a1d8de-7f6f-776c-9a2c-339cbb4b3ade",
+      "action": "Init",
+      "spawnUs": 12166,
+      "totalUs": 75024
+    },
+    {
+      "test": "git_panel::tests::a_result_record_failure_keeps_the_intent_unknown_and_never_reports_success",
+      "id": "01a1d8de-83c9-732c-ad82-25a1c064fd72",
+      "action": "Init",
+      "spawnUs": 8243,
+      "totalUs": 44550
+    },
+    {
+      "test": "git_panel::tests::staging_a_rename_updates_both_paths_without_staging_its_neighbor",
+      "id": "01a1d8de-83ac-719a-b1f5-3cb251b9a001",
+      "action": "Stage",
+      "spawnUs": 7326,
+      "totalUs": 44368
+    },
+    {
+      "test": "git_panel::tests::the_panel_operation_retains_its_intent_result_and_raw_output_in_the_core_store",
+      "id": "01a1d8de-83d8-74b8-ae98-76d08acd9eab",
+      "action": "Init",
+      "spawnUs": 8201,
+      "totalUs": 43003
+    },
+    {
+      "test": "git_panel::tests::unrecorded_panel_results_are_reported_before_orderly_shutdown",
+      "id": "01a1d8de-83f4-72ce-8949-f71b6ea045f6",
+      "action": "Init",
+      "spawnUs": 6937,
+      "totalUs": 47010
+    },
+    {
+      "test": "git_panel::tests::removing_a_rule_collects_the_panel_command_before_acknowledging_revocation",
+      "id": "01a1d8de-82f6-71d6-a1c6-39532a141416",
+      "action": "Stage",
+      "spawnUs": 7352,
+      "totalUs": 330057
+    },
+    {
+      "test": "git_panel::tests::unstaging_a_rename_restores_both_index_paths_and_keeps_the_working_rename",
+      "id": "01a1d8de-843a-73e6-929a-5f5fb10f5a0f",
+      "action": "Unstage",
+      "spawnUs": 7080,
+      "totalUs": 45719
+    },
+    {
+      "test": "git_panel::tests::unstaging_handles_unborn_heads_and_deletions_without_changing_working_files",
+      "id": "01a1d8de-8417-73b7-8f5a-375f0202fb42",
+      "action": "Stage",
+      "spawnUs": 7580,
+      "totalUs": 47692
+    },
+    {
+      "test": "git_panel::tests::unstaging_handles_unborn_heads_and_deletions_without_changing_working_files",
+      "id": "01a1d8de-844d-7710-adf4-b53006e03859",
+      "action": "Unstage",
+      "spawnUs": 6462,
+      "totalUs": 38417
+    },
+    {
+      "test": "git_panel::tests::unstaging_handles_unborn_heads_and_deletions_without_changing_working_files",
+      "id": "01a1d8de-8491-764c-97d5-9393ea9e1d60",
+      "action": "Stage",
+      "spawnUs": 7000,
+      "totalUs": 37209
+    },
+    {
+      "test": "git_panel::tests::unstaging_handles_unborn_heads_and_deletions_without_changing_working_files",
+      "id": "01a1d8de-84bc-742b-a4c3-ac571e6a038b",
+      "action": "Unstage",
+      "spawnUs": 7259,
+      "totalUs": 40764
+    },
+    {
+      "test": "git_panel::tests::removing_a_rule_before_the_handshake_is_rechecked_at_the_real_dispatch",
+      "id": "01a1d8de-83aa-7617-85ab-9f1b2bd3b620",
+      "action": "Stage",
+      "spawnUs": 39284,
+      "totalUs": 355035
+    },
+    {
+      "test": "git_panel::tests::repository_filters_run_only_inside_the_boundary_and_failures_keep_raw_output_and_index",
+      "id": "01a1d8de-8378-76bd-a8bd-1ec2a8a55dcc",
+      "action": "Stage",
+      "spawnUs": 7112,
+      "totalUs": 357469
+    },
+    {
+      "test": "git_panel::tests::repository_filters_run_only_inside_the_boundary_and_failures_keep_raw_output_and_index",
+      "id": "01a1d8de-84e4-7117-a88d-bf81a7f4f90e",
+      "action": "Stage",
+      "spawnUs": 6618,
+      "totalUs": 47184
+    },
+    {
+      "test": "git_panel::tests::external_git_metadata_uses_existing_rules_without_automatically_authorizing_new_pointers",
+      "id": "01a1d8de-7f95-735e-b1b6-4d2aa4c44896",
+      "action": "Stage",
+      "spawnUs": 11833,
+      "totalUs": 54298
+    },
+    {
+      "test": "git_panel::tests::external_git_metadata_uses_existing_rules_without_automatically_authorizing_new_pointers",
+      "id": "01a1d8de-7fd5-77a2-837f-e65a8ceffd8c",
+      "action": "Stage",
+      "spawnUs": 11797,
+      "totalUs": 54626
+    },
+    {
+      "test": "git_panel::tests::external_git_metadata_uses_existing_rules_without_automatically_authorizing_new_pointers",
+      "id": "01a1d8de-8013-7323-83f8-8ca2a3d7f32e",
+      "action": "Unstage",
+      "spawnUs": 10730,
+      "totalUs": 49560
+    },
+    {
+      "test": "git_panel::tests::external_git_metadata_uses_existing_rules_without_automatically_authorizing_new_pointers",
+      "id": "01a1d8de-8045-7127-96c9-d431ecfdd390",
+      "action": "Stage",
+      "spawnUs": 7068,
+      "totalUs": 38831
+    },
+    {
+      "test": "git_panel::tests::external_git_metadata_uses_existing_rules_without_automatically_authorizing_new_pointers",
+      "id": "01a1d8de-8477-77bd-92e3-347c350e5ca6",
+      "action": "Stage",
+      "spawnUs": 6294,
+      "totalUs": 34304
+    },
+    {
+      "test": "git_panel::tests::external_git_metadata_uses_existing_rules_without_automatically_authorizing_new_pointers",
+      "id": "01a1d8de-849e-75ff-9653-e6b23e3d4baa",
+      "action": "Stage",
+      "spawnUs": 5869,
+      "totalUs": 37123
+    },
+    {
+      "test": "git_panel::tests::external_git_metadata_uses_existing_rules_without_automatically_authorizing_new_pointers",
+      "id": "01a1d8de-84ca-75d9-bc2a-6725aa0305a9",
+      "action": "Unstage",
+      "spawnUs": 6343,
+      "totalUs": 40173
+    },
+    {
+      "test": "git_panel::tests::external_git_metadata_uses_existing_rules_without_automatically_authorizing_new_pointers",
+      "id": "01a1d8de-84f3-7307-8c6b-b718da3eccf6",
+      "action": "Stage",
+      "spawnUs": 7352,
+      "totalUs": 37671
+    },
+    {
+      "test": "git_panel::tests::untracked_symlink_discard_preserves_its_target_and_rename_loss_is_explicit",
+      "id": "01a1d8de-850f-76f1-a881-b99050880bb4",
+      "action": "Discard",
+      "spawnUs": 8815,
+      "totalUs": 41265
+    },
+    {
+      "test": "git_panel::tests::untracked_symlink_discard_preserves_its_target_and_rename_loss_is_explicit",
+      "id": "01a1d8de-8554-77ea-9bf4-f7ca62089aa7",
+      "action": "Discard",
+      "spawnUs": 5445,
+      "totalUs": 39677
+    },
+    {
+      "test": "git_panel::tests::untracked_symlink_discard_preserves_its_target_and_rename_loss_is_explicit",
+      "id": "01a1d8de-857e-77d8-937c-ec96640fbdb0",
+      "action": "Discard",
+      "spawnUs": 6057,
+      "totalUs": 37517
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-853d-7790-ba5c-0d415971cde5",
+      "action": "Stage",
+      "spawnUs": 6456,
+      "totalUs": 38710
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-8575-7686-af43-f889850460ba",
+      "action": "Unstage",
+      "spawnUs": 7068,
+      "totalUs": 38300
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-85a3-737d-8c4e-7a191c22b265",
+      "action": "Stage",
+      "spawnUs": 6057,
+      "totalUs": 36347
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-85d9-772b-8dfe-fa1f440b7090",
+      "action": "Unstage",
+      "spawnUs": 6944,
+      "totalUs": 39108
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-8606-72a1-95fe-084acb2462c3",
+      "action": "Stage",
+      "spawnUs": 6737,
+      "totalUs": 37752
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-863d-7124-bf2c-f716f54edde7",
+      "action": "Unstage",
+      "spawnUs": 6904,
+      "totalUs": 37092
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-8668-76b0-8734-fdf775958736",
+      "action": "Stage",
+      "spawnUs": 6039,
+      "totalUs": 34551
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-869c-7004-8fef-ca4f352a4ab6",
+      "action": "Unstage",
+      "spawnUs": 6481,
+      "totalUs": 34298
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-86c4-750b-a6e2-38ee8b9a2130",
+      "action": "Stage",
+      "spawnUs": 6006,
+      "totalUs": 35963
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-86f9-70d7-8fd2-c918e448d280",
+      "action": "Unstage",
+      "spawnUs": 6341,
+      "totalUs": 36299
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-8723-750e-b49c-e3c05101a20b",
+      "action": "Stage",
+      "spawnUs": 6901,
+      "totalUs": 35985
+    },
+    {
+      "test": "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries",
+      "id": "01a1d8de-874d-75c7-b825-e23a042bf6c8",
+      "action": "Unstage",
+      "spawnUs": 6035,
+      "totalUs": 34646
+    }
+  ],
+  "selectedNormalActionTests": [
+    "git_panel::tests::confirmed_discard_restores_index_or_deletes_only_the_selected_untracked_file",
+    "git_panel::tests::initializing_git_preserves_existing_files_and_exposes_repository_state",
+    "git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries"
+  ],
+  "spawn": {
+    "count": 15,
+    "medianMs": 6.481,
+    "p95Ms": 10.744,
+    "maxMs": 10.744
+  },
+  "operation": {
+    "count": 15,
+    "medianMs": 37.092,
+    "p95Ms": 72.466,
+    "maxMs": 72.466
+  },
+  "limits": "本机debug宿主模块，真实临时Git/Seatbelt，20测试并行；选择无显式闸门的初始化/暂存/取消暂存/放弃样本。排除握手/命令闸门。不是UI响应时延或原生交互体验验收，不设门槛。"
+}

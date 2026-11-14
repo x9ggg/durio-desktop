@@ -79,6 +79,7 @@ impl Host {
         let gateway = self.gateway.clone();
         let runs = self.runs.clone();
         let terminals = self.terminals.clone();
+        let git_panel = self.git_panel.clone();
         let area = self.area.clone();
         let buffers = self.buffers.clone();
         let lifecycle = self.lifecycle.clone();
@@ -101,7 +102,7 @@ impl Host {
                     let gateway = unpoisoned(&gateway).take();
                     #[cfg(test)]
                     pass_gate(after).await;
-                    collect(gateway, &runs, &terminals, force).await
+                    collect(gateway, &runs, &terminals, &git_panel, force).await
                 };
                 persist_exit(&area, &buffers, commit.as_ref(), &mut report);
                 report
@@ -151,6 +152,7 @@ async fn collect(
     gateway: Option<Gateway>,
     runs: &RunManager,
     terminals: &Terminals,
+    git_panel: &GitPanel,
     force: bool,
 ) -> ShutdownReport {
     let mut report = ShutdownReport::default();
@@ -167,6 +169,7 @@ async fn collect(
     report.problems.extend(terminals);
     report.supervisors = runs.supervisor_completion().await;
     report.problems.extend(report.supervisors.problems());
+    report.problems.extend(git_panel.wait_completion().await);
     report.problems.extend(runs.relay_completion(force).await);
     report.problems.extend(runs.wait_drive(force).await);
     report.problems.extend(runs.finish_background(force).await);

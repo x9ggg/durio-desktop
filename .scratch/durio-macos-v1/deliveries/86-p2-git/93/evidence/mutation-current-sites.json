@@ -1,0 +1,4189 @@
+{
+  "base": "4541715f4f0ee3c176d297c80b6c63fef9c9fe9b",
+  "sources": {
+    "apps/desktop/src-tauri/src/git_panel.rs": {
+      "currentSha256": "3119cfdbf188276a65f7e8781b8c624c355d111b7192d17266bd9f43811d03ef",
+      "baseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "apps/desktop/src-tauri/src/git_read.rs": {
+      "currentSha256": "3f37e8f0da97b39eb537dc8255cc946b2194bd79950874c6c9f56d1d956bb51c",
+      "baseSha256": "13d9e13930bae84d3b26a5b9d15c522dc41750dca11879feb3e3735728f49e72"
+    },
+    "apps/desktop/src-tauri/src/git_read/diff.rs": {
+      "currentSha256": "162fe4c2d271175c6379056c268b83f9b26a246a93d04c9dac8c4ab4d434fd25",
+      "baseSha256": "2590f1376861f8956ccf9c0c18f7e34ca9d8269caf5afbbaa925cfd95994996e"
+    },
+    "apps/desktop/src-tauri/src/git_read/panel.rs": {
+      "currentSha256": "ebd44929246d3d8bb192c03bfb0b34818f3d89a76d10db9e9b7a8fe8376af809",
+      "baseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "apps/desktop/src-tauri/src/host.rs": {
+      "currentSha256": "51eadd07d08a2cf0233b18f5638ef91e7527c2d70f77523cf01fff8e6767d77f",
+      "baseSha256": "8e81ac081528ec9723df5ed864dfa5abf7fbc205137ac30ac3125a8894ebb5c7"
+    },
+    "apps/desktop/src-tauri/src/host/shutdown.rs": {
+      "currentSha256": "bdb5ef6242e9afa51ae8d68b13b373a1596c377e45ffd61881f5ce9669eecb62",
+      "baseSha256": "5c663da917e362bc9817d9b038dcaae53a919eefcba2259550825606a92f3b98"
+    },
+    "apps/desktop/src-tauri/src/main.rs": {
+      "currentSha256": "1d433f1c108fd9614df11585045c84fa2dbd18e333fa6fac1d449cd16982169b",
+      "baseSha256": "7e29424a488db3135ed7a78a379b1ff1d88890e6fbae4ae3511284f5ff6413c0"
+    },
+    "apps/desktop/src-tauri/src/store.rs": {
+      "currentSha256": "07ba106d88f34f0e1ea5bc9e94498ed2334f628ebd81fe6e47f3e11fa230e754",
+      "baseSha256": "5b1bcb48950337217fe0ec18bbade302b7e89bd9c410a43402b35173a84d2e6b"
+    },
+    "apps/desktop/src-tauri/src/store/git_panel.rs": {
+      "currentSha256": "9d48555788dc1e15f80a6ae94199a0144d37d17b85eda367d09ed1d94ca6e727",
+      "baseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "apps/desktop/src-tauri/src/supervisor.rs": {
+      "currentSha256": "7ca78d8e7bc3205a87bd79f73b153f56be125038c48c30121d4029291b32b0a4",
+      "baseSha256": "3a7e70a165f35eeebfea71262099f53ab26bdc7f5591bfbb6b50697c4f6d18cc"
+    },
+    "apps/desktop/src-tauri/src/terminal.rs": {
+      "currentSha256": "dd30ce476769c6d1fe2e448684075c486e49f6b22651b096cbf5d1b6a199d96b",
+      "baseSha256": "9bf83972374c3762c4b4bb9c5557ae1f4d0c149dfee4ea494ff4ce8ce9540638"
+    },
+    "apps/desktop/src-tauri/src/test_support.rs": {
+      "currentSha256": "a750211f4cfcf5610ac73c8221b16ac0d038a737edc3ecd7a5a3adab0af07de4",
+      "baseSha256": "b81eab66f8381606c2fcc2a537610be1e0dbdfab4650f049c40c63605a9fede8"
+    },
+    "apps/desktop/src-tauri/src/toolchain.rs": {
+      "currentSha256": "705205d677c5befc0ed6d57665cd4a462b009615760f52c183d9dbd206b58d25",
+      "baseSha256": "43054bd03d7e429fc5c4c1bc8252e2c6fb79aa0ef824b8952237d78874b25eb1"
+    },
+    "apps/desktop/src-tauri/src/workspace_execution.rs": {
+      "currentSha256": "3adbd23b7ce29894ac17789f5d76573afa3c0e06490cef0b582f6cb66483a8e8",
+      "baseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "apps/desktop/src/App.tsx": {
+      "currentSha256": "b5901f53779d58b150ffec9b713bd623c4d58602aec85c7a408a9f1de28ae44b",
+      "baseSha256": "6a98e17a638b59649d33421cb047919fed9df293c0778855e67b6303936dbe5a"
+    },
+    "apps/desktop/src/FilesPanel.tsx": {
+      "currentSha256": "72625dbfa792c7a51d9f2e8c3a51d863e91ed1b9b412008a05b0a9fe33e3e0e9",
+      "baseSha256": "03608e8298562423251373ff463cb514ddc36d03aa219392e17b84ee74ea7b06"
+    },
+    "apps/desktop/src/GitChangesPanel.tsx": {
+      "currentSha256": "f566691177f858100c0377063b28bc7bc3086e9e75e5973d6655dff2ac209804",
+      "baseSha256": "8111f87bfdcce4e30112749aa9c3c458d868d48fd9416325fbbee444ee681473"
+    },
+    "apps/desktop/src/GitPanelControls.tsx": {
+      "currentSha256": "197e7c3408b0118a223d3676d73c9cc14d2e06598b2fe450510e17a4fa0bf664",
+      "baseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "apps/desktop/src/ReviewPanel.tsx": {
+      "currentSha256": "6473e6f73f8130f3b6c44aad7342d603c22e388a34ea810a2428d9d2e1054404",
+      "baseSha256": "757d4d5e1437b51020ac7ac9a3202ced1db0a84c6e73c3a4f4fe4db8b380dafd"
+    },
+    "apps/desktop/src/gitPanelView.ts": {
+      "currentSha256": "711b9b91e658cee191e15310fde347711172992a58d533ebe237703c19e1d506",
+      "baseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "crates/protocol/src/git_panel.rs": {
+      "currentSha256": "a31e593fdae874b19e8c395bd7d3f56a531fc99cdc24d99ef0e641f440f45c3f",
+      "baseSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "crates/protocol/src/lib.rs": {
+      "currentSha256": "dac60c3bc42fe777866c5713f2204bea2b4e9a5215c20f514c59288e69fe746c",
+      "baseSha256": "9d2aaa10741c050636972c384f5f18a69f09c8aee08d74df13f77f9771390397"
+    },
+    "crates/protocol/src/supervisor.rs": {
+      "currentSha256": "b4ffbccf1a91cae70f2ae6b1758b7faadd2ff1485ba465365f4b11bc38c43a42",
+      "baseSha256": "069c0998dd9d3e2c4192fd5946c2a3984e782d35f5413a8735f5ade1f0fd865e"
+    },
+    "crates/supervisor/src/interactive.rs": {
+      "currentSha256": "0c05df3685e335c67be8251e82708331de93bd2efa4ad0c9e09554c04a7bd684",
+      "baseSha256": "1aae39b07a1eed8de4314bfcb2c2b43db6f9ebbbebe5e9189f23be96cea0248d"
+    },
+    "packages/protocol/src/index.ts": {
+      "currentSha256": "48b55b1c1368fa20d515cf2e9241fc2e3a21728b6e1d9a826ff10ffe0604724a",
+      "baseSha256": "7b96716c02565bea4087c4efd653b69c56264c37c02f9401ce5d0b9458fb8b49"
+    }
+  },
+  "changed": [
+    {
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 133,
+      "mutation": "delete !",
+      "toolFunction": "follow",
+      "function": [
+        "durio_desktop::git_panel::GitPanel",
+        "follow"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 286,
+      "mutation": "true -> false",
+      "toolFunction": "dispatch",
+      "function": [
+        "durio_desktop::git_panel::GitPanel",
+        "dispatch"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 377,
+      "mutation": "!= -> ==",
+      "toolFunction": "discard_command",
+      "function": [
+        "durio_desktop::git_panel",
+        "discard_command"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 404,
+      "mutation": "delete !",
+      "toolFunction": "require_file",
+      "function": [
+        "durio_desktop::git_panel",
+        "require_file"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 404,
+      "mutation": "== -> !=",
+      "toolFunction": "require_file",
+      "function": [
+        "durio_desktop::git_panel",
+        "require_file"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read.rs",
+      "line": 76,
+      "mutation": "!= -> ==",
+      "toolFunction": "current_registered_root",
+      "function": [
+        "durio_desktop::git_read",
+        "current_registered_root"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 27,
+      "mutation": "!= -> ==",
+      "toolFunction": "staging_targets",
+      "function": [
+        "durio_desktop::git_read::panel",
+        "staging_targets"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 106,
+      "mutation": "0 -> 1",
+      "toolFunction": "index_version",
+      "function": [
+        "durio_desktop::git_read::panel",
+        "index_version"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 119,
+      "mutation": "!= -> ==",
+      "toolFunction": "discard_effect",
+      "function": [
+        "durio_desktop::git_read::panel",
+        "discard_effect"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store/git_panel.rs",
+      "line": 43,
+      "mutation": "!= -> ==",
+      "toolFunction": "finish_git_panel",
+      "function": [
+        "durio_desktop::store::git_panel::CoreStore",
+        "finish_git_panel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store/git_panel.rs",
+      "line": 43,
+      "mutation": "1 -> 0",
+      "toolFunction": "finish_git_panel",
+      "function": [
+        "durio_desktop::store::git_panel::CoreStore",
+        "finish_git_panel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store/git_panel.rs",
+      "line": 67,
+      "mutation": "0 -> 1",
+      "toolFunction": "panel_row",
+      "function": [
+        "durio_desktop::store::git_panel",
+        "panel_row"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store/git_panel.rs",
+      "line": 68,
+      "mutation": "1 -> 0",
+      "toolFunction": "panel_row",
+      "function": [
+        "durio_desktop::store::git_panel",
+        "panel_row"
+      ]
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 633,
+      "mutation": "delete !",
+      "toolFunction": "git_program",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "git_program"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 14,
+      "mutation": "&& -> ||",
+      "toolFunction": "gitPanelView",
+      "function": [
+        "gitPanelView",
+        "gitPanelView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 14,
+      "mutation": "=== -> !==",
+      "toolFunction": "gitPanelView",
+      "function": [
+        "gitPanelView",
+        "gitPanelView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 14,
+      "mutation": "&& -> ||",
+      "toolFunction": "gitPanelView",
+      "function": [
+        "gitPanelView",
+        "gitPanelView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 14,
+      "mutation": "?. -> .",
+      "toolFunction": "gitPanelView",
+      "function": [
+        "gitPanelView",
+        "gitPanelView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 14,
+      "mutation": "=== -> !==",
+      "toolFunction": "gitPanelView",
+      "function": [
+        "gitPanelView",
+        "gitPanelView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 15,
+      "mutation": "=== -> !==",
+      "toolFunction": "gitPanelView",
+      "function": [
+        "gitPanelView",
+        "gitPanelView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 29,
+      "mutation": "false -> true",
+      "toolFunction": "initialGitPanelState",
+      "function": [
+        "gitPanelView",
+        "initialGitPanelState"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 33,
+      "mutation": "delete !",
+      "toolFunction": "gitFileActions",
+      "function": [
+        "gitPanelView",
+        "gitFileActions"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 33,
+      "mutation": "|| -> &&",
+      "toolFunction": "gitFileActions",
+      "function": [
+        "gitPanelView",
+        "gitFileActions"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 33,
+      "mutation": "!== -> ===",
+      "toolFunction": "gitFileActions",
+      "function": [
+        "gitPanelView",
+        "gitFileActions"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 33,
+      "mutation": "|| -> &&",
+      "toolFunction": "gitFileActions",
+      "function": [
+        "gitPanelView",
+        "gitFileActions"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 33,
+      "mutation": "?. -> .",
+      "toolFunction": "gitFileActions",
+      "function": [
+        "gitPanelView",
+        "gitFileActions"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 33,
+      "mutation": "!== -> ===",
+      "toolFunction": "gitFileActions",
+      "function": [
+        "gitPanelView",
+        "gitFileActions"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 45,
+      "mutation": "=== -> !==",
+      "toolFunction": "hasChange",
+      "function": [
+        "gitPanelView",
+        "hasChange"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 45,
+      "mutation": "&& -> ||",
+      "toolFunction": "hasChange",
+      "function": [
+        "gitPanelView",
+        "hasChange"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 45,
+      "mutation": "!== -> ===",
+      "toolFunction": "hasChange",
+      "function": [
+        "gitPanelView",
+        "hasChange"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 54,
+      "mutation": "=== -> !==",
+      "toolFunction": "gitFileAction",
+      "function": [
+        "gitPanelView",
+        "gitFileAction"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 59,
+      "mutation": "=== -> !==",
+      "toolFunction": "gitFileMenuView",
+      "function": [
+        "gitPanelView",
+        "gitFileMenuView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 59,
+      "mutation": "0 -> 1",
+      "toolFunction": "gitFileMenuView",
+      "function": [
+        "gitPanelView",
+        "gitFileMenuView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 63,
+      "mutation": "=== -> !==",
+      "toolFunction": "gitFileContextMenu",
+      "function": [
+        "gitPanelView",
+        "gitFileContextMenu"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 71,
+      "mutation": "delete !",
+      "toolFunction": "gitDiscardButtonView",
+      "function": [
+        "gitPanelView",
+        "gitDiscardButtonView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 71,
+      "mutation": "?. -> .",
+      "toolFunction": "gitDiscardButtonView",
+      "function": [
+        "gitPanelView",
+        "gitDiscardButtonView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 76,
+      "mutation": "delete !",
+      "toolFunction": "gitDiscardDialogView",
+      "function": [
+        "gitPanelView",
+        "gitDiscardDialogView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 91,
+      "mutation": "false -> true",
+      "toolFunction": "gitStagingView",
+      "function": [
+        "gitPanelView",
+        "gitStagingView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 93,
+      "mutation": "=== -> !==",
+      "toolFunction": "gitStagingView",
+      "function": [
+        "gitPanelView",
+        "gitStagingView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 98,
+      "mutation": "|| -> &&",
+      "toolFunction": "gitStagingView",
+      "function": [
+        "gitPanelView",
+        "gitStagingView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 98,
+      "mutation": "delete !",
+      "toolFunction": "gitStagingView",
+      "function": [
+        "gitPanelView",
+        "gitStagingView"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 139,
+      "mutation": "=== -> !==",
+      "toolFunction": "panelWork",
+      "function": [
+        "gitPanelView",
+        "panelWork"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 148,
+      "mutation": "delete !",
+      "toolFunction": "confirmDiscard",
+      "function": [
+        "gitPanelView",
+        "confirmDiscard"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 157,
+      "mutation": "delete !",
+      "toolFunction": "submitPanel",
+      "function": [
+        "gitPanelView",
+        "submitPanel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 157,
+      "mutation": "|| -> &&",
+      "toolFunction": "submitPanel",
+      "function": [
+        "gitPanelView",
+        "submitPanel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 160,
+      "mutation": "true -> false",
+      "toolFunction": "submitPanel",
+      "function": [
+        "gitPanelView",
+        "submitPanel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 163,
+      "mutation": "!== -> ===",
+      "toolFunction": "submitPanel",
+      "function": [
+        "gitPanelView",
+        "submitPanel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 166,
+      "mutation": "=== -> !==",
+      "toolFunction": "submitPanel",
+      "function": [
+        "gitPanelView",
+        "submitPanel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 166,
+      "mutation": "false -> true",
+      "toolFunction": "submitPanel",
+      "function": [
+        "gitPanelView",
+        "submitPanel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 171,
+      "mutation": "=== -> !==",
+      "toolFunction": "performPanel",
+      "function": [
+        "gitPanelView",
+        "performPanel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 176,
+      "mutation": "=== -> !==",
+      "toolFunction": "publishPanel",
+      "function": [
+        "gitPanelView",
+        "publishPanel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 177,
+      "mutation": "false -> true",
+      "toolFunction": "publishPanel",
+      "function": [
+        "gitPanelView",
+        "publishPanel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 179,
+      "mutation": "false -> true",
+      "toolFunction": "publishPanel",
+      "function": [
+        "gitPanelView",
+        "publishPanel"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 185,
+      "mutation": "=== -> !==",
+      "toolFunction": "discardText",
+      "function": [
+        "gitPanelView",
+        "discardText"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 189,
+      "mutation": "=== -> !==",
+      "toolFunction": "discardText",
+      "function": [
+        "gitPanelView",
+        "discardText"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 194,
+      "mutation": "delete !",
+      "toolFunction": "gitPanelResultText",
+      "function": [
+        "gitPanelView",
+        "gitPanelResultText"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 196,
+      "mutation": "=== -> !==",
+      "toolFunction": "gitPanelResultText",
+      "function": [
+        "gitPanelView",
+        "gitPanelResultText"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 203,
+      "mutation": "true -> false",
+      "toolFunction": "outputText",
+      "function": [
+        "gitPanelView",
+        "outputText"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 206,
+      "mutation": "+ -> -",
+      "toolFunction": "outputText",
+      "function": [
+        "gitPanelView",
+        "outputText"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 226,
+      "mutation": "delete !",
+      "toolFunction": "finishedText",
+      "function": [
+        "gitPanelView",
+        "finishedText"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 227,
+      "mutation": "=== -> !==",
+      "toolFunction": "finishedText",
+      "function": [
+        "gitPanelView",
+        "finishedText"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 228,
+      "mutation": "!== -> ===",
+      "toolFunction": "finishedText",
+      "function": [
+        "gitPanelView",
+        "finishedText"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 228,
+      "mutation": "0 -> 1",
+      "toolFunction": "finishedText",
+      "function": [
+        "gitPanelView",
+        "finishedText"
+      ]
+    },
+    {
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 229,
+      "mutation": "=== -> !==",
+      "toolFunction": "finishedText",
+      "function": [
+        "gitPanelView",
+        "finishedText"
+      ]
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 162,
+      "mutation": "> -> >=",
+      "toolFunction": "execute",
+      "function": [
+        "durio_supervisor::interactive::Spawn",
+        "execute"
+      ]
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 162,
+      "mutation": "0 -> 1",
+      "toolFunction": "execute",
+      "function": [
+        "durio_supervisor::interactive::Spawn",
+        "execute"
+      ]
+    }
+  ],
+  "unchanged": [
+    {
+      "source": "apps/desktop/src-tauri/src/git_read.rs",
+      "line": 25,
+      "mutation": "delete !",
+      "toolFunction": "metadata_paths",
+      "function": [
+        "durio_desktop::git_read",
+        "metadata_paths"
+      ],
+      "baseLine": 23,
+      "lineSha256": "0c1ead32f769149d06a86d86226825051ec4833f2e214fe14a531fc21dfd65a4",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read.rs",
+      "line": 34,
+      "mutation": "delete !",
+      "toolFunction": "outermost_paths",
+      "function": [
+        "durio_desktop::git_read",
+        "outermost_paths"
+      ],
+      "baseLine": 32,
+      "lineSha256": "5d9e578a81ebdf596a322431beb5abde31f46f6e600717e071107d158f3da4a9",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read.rs",
+      "line": 90,
+      "mutation": "!= -> ==",
+      "toolFunction": "current_root",
+      "function": [
+        "durio_desktop::git_read",
+        "current_root"
+      ],
+      "baseLine": 72,
+      "lineSha256": "6aee98c43b8fa4ba079ed40412bb135ec72232a2fc899766b3fd745c7adc74c8",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read.rs",
+      "line": 145,
+      "mutation": "!= -> ==",
+      "toolFunction": "read_tree",
+      "function": [
+        "durio_desktop::git_read",
+        "read_tree"
+      ],
+      "baseLine": 127,
+      "lineSha256": "f8e083936e3623fa76e869321ad2e76ecaaf9855dfc7f318fc34406cd09f2077",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read.rs",
+      "line": 166,
+      "mutation": "true -> false",
+      "toolFunction": "has_marker",
+      "function": [
+        "durio_desktop::git_read",
+        "has_marker"
+      ],
+      "baseLine": 148,
+      "lineSha256": "6ce3a3f10c8456cf67ee710888390cc002beeb99e22f5e1073fc6764c405e598",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read.rs",
+      "line": 167,
+      "mutation": "== -> !=",
+      "toolFunction": "has_marker",
+      "function": [
+        "durio_desktop::git_read",
+        "has_marker"
+      ],
+      "baseLine": 149,
+      "lineSha256": "ddd78db96013e8a008b9b7c6cde25ba16c3734e0ec1252e8c6c287fc2755b206",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read.rs",
+      "line": 167,
+      "mutation": "false -> true",
+      "toolFunction": "has_marker",
+      "function": [
+        "durio_desktop::git_read",
+        "has_marker"
+      ],
+      "baseLine": 149,
+      "lineSha256": "ddd78db96013e8a008b9b7c6cde25ba16c3734e0ec1252e8c6c287fc2755b206",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read.rs",
+      "line": 184,
+      "mutation": "delete !",
+      "toolFunction": "open_repository",
+      "function": [
+        "durio_desktop::git_read",
+        "open_repository"
+      ],
+      "baseLine": 166,
+      "lineSha256": "7bd36b86697e7e6e72f95b757b2c6ce4649e55bee4ef0a0f15e00a14b88d06bc",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read.rs",
+      "line": 200,
+      "mutation": "== -> !=",
+      "toolFunction": "read_head",
+      "function": [
+        "durio_desktop::git_read",
+        "read_head"
+      ],
+      "baseLine": 182,
+      "lineSha256": "3f42fdd7d46861417bc9886b8e8a7f39624857662afa23ae1f74fadf8cd10659",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 48,
+      "mutation": "|| -> &&",
+      "toolFunction": "validate_path",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "validate_path"
+      ],
+      "baseLine": 44,
+      "lineSha256": "8aed0a4478a9f83649c8b4cb9ca73f67622520fb2b8729ad2f3cc112f554a564",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 50,
+      "mutation": "delete !",
+      "toolFunction": "validate_path",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "validate_path"
+      ],
+      "baseLine": 46,
+      "lineSha256": "db482050bd1ac3286a7ff108b5ca5b220d023c500c3b9f7aa547ca8473f9ba7d",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 73,
+      "mutation": "== -> !=",
+      "toolFunction": "baseline_path",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "baseline_path"
+      ],
+      "baseLine": 69,
+      "lineSha256": "4dc443c136aefd87cb9df5cc7cafb046d5e1c6189e924e8606c49142e0b20726",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 81,
+      "mutation": "== -> !=",
+      "toolFunction": "baseline_path",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "baseline_path"
+      ],
+      "baseLine": 77,
+      "lineSha256": "163aa535f7effe96231bb11b65a2865f30d11c5111cb67999ed8bd7638a56e3c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 96,
+      "mutation": "== -> !=",
+      "toolFunction": "rename_source",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "rename_source"
+      ],
+      "baseLine": 89,
+      "lineSha256": "4d6a5b41b618475a06805e4b356f98dcc119078e563eb3faa982e335f76d1a69",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 97,
+      "mutation": "== -> !=",
+      "toolFunction": "rename_source",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "rename_source"
+      ],
+      "baseLine": 90,
+      "lineSha256": "3506cd87a6a01a65e0c8d1b3cec69aae257a355a48736085cfc1afe9a7cc31b8",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 109,
+      "mutation": "== -> !=",
+      "toolFunction": "current",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "current"
+      ],
+      "baseLine": 102,
+      "lineSha256": "4fbedb53978193fbc0b5f292b70daaeba66808b1c9e0cd0a23c1d3f322d14f0b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 122,
+      "mutation": "== -> !=",
+      "toolFunction": "head",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "head"
+      ],
+      "baseLine": 115,
+      "lineSha256": "0c74c2d5cc02258a771b280608a6f37f94319b420ed7e4dec40b10705064cda7",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 130,
+      "mutation": "== -> !=",
+      "toolFunction": "head_tree",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "head_tree"
+      ],
+      "baseLine": 123,
+      "lineSha256": "dd97aeb3e9468c71f6630db70a42263a6b924afaae3314b58cf07058b8687c47",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 140,
+      "mutation": "0 -> 1",
+      "toolFunction": "index",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "index"
+      ],
+      "baseLine": 133,
+      "lineSha256": "ef4bab9989a66b5ea18f85dc8aa07c10275702d0e7b395e1e0aec5d94efaacb5",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/git_read/diff.rs",
+      "line": 153,
+      "mutation": "== -> !=",
+      "toolFunction": "blob",
+      "function": [
+        "durio_desktop::git_read::diff",
+        "blob"
+      ],
+      "baseLine": 146,
+      "lineSha256": "f0b578bb43ab89540d093fb24b4cc5d0e3cf154498543138eebac6fb694e6925",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 332,
+      "mutation": "false -> true",
+      "toolFunction": "start_in_account",
+      "function": [
+        "durio_desktop::host::Host",
+        "start_in_account"
+      ],
+      "baseLine": 330,
+      "lineSha256": "bbec4371e21a40707c98bc99be19ba2e37df13bc10001c168cd903c5452bf38d",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 381,
+      "mutation": "0 -> 1",
+      "toolFunction": "start_in_account",
+      "function": [
+        "durio_desktop::host::Host",
+        "start_in_account"
+      ],
+      "baseLine": 373,
+      "lineSha256": "6a2d58be7e98974cb268dca5265a04a69ad96234534566b9e29ce2c704a02827",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 382,
+      "mutation": "1 -> 0",
+      "toolFunction": "start_in_account",
+      "function": [
+        "durio_desktop::host::Host",
+        "start_in_account"
+      ],
+      "baseLine": 374,
+      "lineSha256": "5115611d84d4c229703e256388e57cf7484e27f3a3aba3310b39ace46e2f19ad",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 439,
+      "mutation": "true -> false",
+      "toolFunction": "append_host_log",
+      "function": [
+        "durio_desktop::host",
+        "append_host_log"
+      ],
+      "baseLine": 430,
+      "lineSha256": "29e66168f9273709e1834a76a5b84a58e9cbf1571f1bc8dc7a11ec2f41137df3",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 496,
+      "mutation": "+ -> -",
+      "toolFunction": "wait_quit_resources",
+      "function": [
+        "durio_desktop::host::Host",
+        "wait_quit_resources"
+      ],
+      "baseLine": 487,
+      "lineSha256": "909aef7b23917d34293b57926c6e5e4152688c1cc6089461758c675eba298f51",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 497,
+      "mutation": "+ -> -",
+      "toolFunction": "wait_quit_resources",
+      "function": [
+        "durio_desktop::host::Host",
+        "wait_quit_resources"
+      ],
+      "baseLine": 488,
+      "lineSha256": "b1db620580286685b0fafa175427be2018850c0422e5fe2d59c22c7757e82fd8",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 498,
+      "mutation": "+ -> -",
+      "toolFunction": "wait_quit_resources",
+      "function": [
+        "durio_desktop::host::Host",
+        "wait_quit_resources"
+      ],
+      "baseLine": 489,
+      "lineSha256": "7a532aa7fd0f08a54e5d1b99ec1b090b9314ff856b8ade12a471a4491ecdb3a3",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 498,
+      "mutation": "1 -> 0",
+      "toolFunction": "wait_quit_resources",
+      "function": [
+        "durio_desktop::host::Host",
+        "wait_quit_resources"
+      ],
+      "baseLine": 489,
+      "lineSha256": "7a532aa7fd0f08a54e5d1b99ec1b090b9314ff856b8ade12a471a4491ecdb3a3",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 501,
+      "mutation": "!= -> ==",
+      "toolFunction": "wait_quit_resources",
+      "function": [
+        "durio_desktop::host::Host",
+        "wait_quit_resources"
+      ],
+      "baseLine": 492,
+      "lineSha256": "1be67294b1462b764112dd34c9c7627a4c35bd8dadd2c66bf942fb3f18f4c254",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 501,
+      "mutation": "|| -> &&",
+      "toolFunction": "wait_quit_resources",
+      "function": [
+        "durio_desktop::host::Host",
+        "wait_quit_resources"
+      ],
+      "baseLine": 492,
+      "lineSha256": "1be67294b1462b764112dd34c9c7627a4c35bd8dadd2c66bf942fb3f18f4c254",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 501,
+      "mutation": "!= -> ==",
+      "toolFunction": "wait_quit_resources",
+      "function": [
+        "durio_desktop::host::Host",
+        "wait_quit_resources"
+      ],
+      "baseLine": 492,
+      "lineSha256": "1be67294b1462b764112dd34c9c7627a4c35bd8dadd2c66bf942fb3f18f4c254",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 510,
+      "mutation": "|| -> &&",
+      "toolFunction": "wait_quit_resources",
+      "function": [
+        "durio_desktop::host::Host",
+        "wait_quit_resources"
+      ],
+      "baseLine": 501,
+      "lineSha256": "e842ae75ebe32c8a95f90728c606df1b4f56c6f2abacd84fd4d8e39b58fda7ac",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host.rs",
+      "line": 510,
+      "mutation": ">= -> >",
+      "toolFunction": "wait_quit_resources",
+      "function": [
+        "durio_desktop::host::Host",
+        "wait_quit_resources"
+      ],
+      "baseLine": 501,
+      "lineSha256": "e842ae75ebe32c8a95f90728c606df1b4f56c6f2abacd84fd4d8e39b58fda7ac",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host/shutdown.rs",
+      "line": 38,
+      "mutation": "== -> !=",
+      "toolFunction": "final_quit",
+      "function": [
+        "durio_desktop::host::shutdown::Host",
+        "final_quit"
+      ],
+      "baseLine": 38,
+      "lineSha256": "8cb1b1e1eb4613023b6f43490ddfa4c7a7e618ceadb3028cfdc39165bd86244d",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host/shutdown.rs",
+      "line": 183,
+      "mutation": "true -> false",
+      "toolFunction": "abandon_remaining",
+      "function": [
+        "durio_desktop::host::shutdown",
+        "abandon_remaining"
+      ],
+      "baseLine": 180,
+      "lineSha256": "93f9b403c6603e896973b19c4c9ec12af195bbfd63f55a10f72210a984b208ed",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host/shutdown.rs",
+      "line": 184,
+      "mutation": "true -> false",
+      "toolFunction": "abandon_remaining",
+      "function": [
+        "durio_desktop::host::shutdown",
+        "abandon_remaining"
+      ],
+      "baseLine": 181,
+      "lineSha256": "c3b7fc0d1565e1102a22c44d52b2eda8c2ec05f7603771717d6e3db896c81a82",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host/shutdown.rs",
+      "line": 191,
+      "mutation": "delete !",
+      "toolFunction": "record_shutdown",
+      "function": [
+        "durio_desktop::host::shutdown",
+        "record_shutdown"
+      ],
+      "baseLine": 188,
+      "lineSha256": "fc1de14ca47561804d4e1a2d2aa9545e123c8a61fc710fe894de2d031aeab8ca",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host/shutdown.rs",
+      "line": 218,
+      "mutation": "delete !",
+      "toolFunction": "persist_exit",
+      "function": [
+        "durio_desktop::host::shutdown",
+        "persist_exit"
+      ],
+      "baseLine": 215,
+      "lineSha256": "e42f160a21f093e6159679d4bb0d516e4267c8fb976ca17ce196c6e17a146064",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/host/shutdown.rs",
+      "line": 241,
+      "mutation": "delete !",
+      "toolFunction": "finish_orderly_exit",
+      "function": [
+        "durio_desktop::host::shutdown",
+        "finish_orderly_exit"
+      ],
+      "baseLine": 238,
+      "lineSha256": "a2b13529acbd2ecdfb2a5fff807d60fc5d08815140f0c9ac38125638c033fc0c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 107,
+      "mutation": "false -> true",
+      "toolFunction": "finish_quit",
+      "function": [
+        "durio_desktop",
+        "finish_quit"
+      ],
+      "baseLine": 104,
+      "lineSha256": "7417424303b7657a84142c527101aed9717870e1ef43fa9657d5991b93dd54d4",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 113,
+      "mutation": "false -> true",
+      "toolFunction": "finish_blocked_quit",
+      "function": [
+        "durio_desktop",
+        "finish_blocked_quit"
+      ],
+      "baseLine": 110,
+      "lineSha256": "9ab5a131e654a519f7b93d6343c91d08e1755c4af19a7d645520392183b48afd",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 115,
+      "mutation": "false -> true",
+      "toolFunction": "finish_blocked_quit",
+      "function": [
+        "durio_desktop",
+        "finish_blocked_quit"
+      ],
+      "baseLine": 112,
+      "lineSha256": "7b8fec911f50dd411f082b5c02c2574596a726513c135b5b1b56e91f094734d2",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 128,
+      "mutation": "true -> false",
+      "toolFunction": "force_quit",
+      "function": [
+        "durio_desktop",
+        "force_quit"
+      ],
+      "baseLine": 125,
+      "lineSha256": "7398d155038a767c7b8387d85cef01c9c94c3f062f087bbb0c45a9922d8a11ab",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 135,
+      "mutation": "== -> !=",
+      "toolFunction": "publish_quit",
+      "function": [
+        "durio_desktop",
+        "publish_quit"
+      ],
+      "baseLine": 132,
+      "lineSha256": "1de02fb45f287e6bc742d95871f819cf74b4c2b39144a2b1c3539ab305f98a24",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 137,
+      "mutation": "0 -> 1",
+      "toolFunction": "publish_quit",
+      "function": [
+        "durio_desktop",
+        "publish_quit"
+      ],
+      "baseLine": 134,
+      "lineSha256": "0b62336adc1be8142de0980f8cedead6e194a1e45ab916dc7201203db3ec6b44",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 239,
+      "mutation": "delete !",
+      "toolFunction": "activate",
+      "function": [
+        "durio_desktop",
+        "activate"
+      ],
+      "baseLine": 236,
+      "lineSha256": "dd58f85c5711c8b3ca56670df7c605fe756096216ad0a9f8e09464966ad1b6cc",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 271,
+      "mutation": "true -> false",
+      "toolFunction": "choose_path",
+      "function": [
+        "durio_desktop",
+        "choose_path"
+      ],
+      "baseLine": 268,
+      "lineSha256": "566de95931c9c299da524caf6688b89c6903770a1c10989e0464cfcb322cb1a1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 894,
+      "mutation": "false -> true",
+      "toolFunction": "setup",
+      "function": [
+        "durio_desktop",
+        "setup"
+      ],
+      "baseLine": 858,
+      "lineSha256": "368571fd73396feda63a4ba4a91e24c727c86006531dc59fe5278c157103fa8a",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 897,
+      "mutation": "0 -> 1",
+      "toolFunction": "setup",
+      "function": [
+        "durio_desktop",
+        "setup"
+      ],
+      "baseLine": 861,
+      "lineSha256": "4d64afd2d6da12c1a7d2f37ed91ba8ed4a6fc0c07c307fb52072539b1d331d22",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 899,
+      "mutation": "true -> false",
+      "toolFunction": "setup",
+      "function": [
+        "durio_desktop",
+        "setup"
+      ],
+      "baseLine": 863,
+      "lineSha256": "6e70daac19b6c451b6b36be6c4fefa31eb142d429d1580bb48a26189ea6ec1e2",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 915,
+      "mutation": "== -> !=",
+      "toolFunction": "setup_window",
+      "function": [
+        "durio_desktop",
+        "setup_window"
+      ],
+      "baseLine": 879,
+      "lineSha256": "3350f8c7f94b7facf271a3a54f5eee9911d86fd2e67fd65243029c697b8bb695",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 920,
+      "mutation": "true -> false",
+      "toolFunction": "setup_window",
+      "function": [
+        "durio_desktop",
+        "setup_window"
+      ],
+      "baseLine": 884,
+      "lineSha256": "d834e792f1aad017119a01563d9d620e9168ed1685e9bcbb35aafe6b97d51d9f",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 936,
+      "mutation": "delete !",
+      "toolFunction": "claim_instance",
+      "function": [
+        "durio_desktop",
+        "claim_instance"
+      ],
+      "baseLine": 900,
+      "lineSha256": "e547f215c86d3c06192b59abda858886e93635c5e97a6b496e4a8382e1f5b62c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 948,
+      "mutation": "1 -> 0",
+      "toolFunction": "requested_folders",
+      "function": [
+        "durio_desktop",
+        "requested_folders"
+      ],
+      "baseLine": 912,
+      "lineSha256": "8a6863959ba0c5ca38c6ca091c096b097ea42a4e535a82ccbd3700d5c3d627d5",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 949,
+      "mutation": "!= -> ==",
+      "toolFunction": "requested_folders",
+      "function": [
+        "durio_desktop",
+        "requested_folders"
+      ],
+      "baseLine": 913,
+      "lineSha256": "b61232177c92ea4b011ee10fc62f160205e4ebba6f1f447e2617a3a994710782",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 949,
+      "mutation": "&& -> ||",
+      "toolFunction": "requested_folders",
+      "function": [
+        "durio_desktop",
+        "requested_folders"
+      ],
+      "baseLine": 913,
+      "lineSha256": "b61232177c92ea4b011ee10fc62f160205e4ebba6f1f447e2617a3a994710782",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 949,
+      "mutation": "delete !",
+      "toolFunction": "requested_folders",
+      "function": [
+        "durio_desktop",
+        "requested_folders"
+      ],
+      "baseLine": 913,
+      "lineSha256": "b61232177c92ea4b011ee10fc62f160205e4ebba6f1f447e2617a3a994710782",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 1000,
+      "mutation": "true -> false",
+      "toolFunction": "failed_startup",
+      "function": [
+        "durio_desktop",
+        "failed_startup"
+      ],
+      "baseLine": 964,
+      "lineSha256": "b7f91d9d8a57c8daf19071f1db13a99643a34b05e6385c022f24231a763586aa",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/main.rs",
+      "line": 1092,
+      "mutation": "!= -> ==",
+      "toolFunction": "defer_native_exit",
+      "function": [
+        "durio_desktop",
+        "defer_native_exit"
+      ],
+      "baseLine": 1056,
+      "lineSha256": "dc63b282ebf4e3dc84eb8599d63773f6a86272c9b3fea29211a5f076d7a69d66",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1146,
+      "mutation": "0 -> 1",
+      "toolFunction": "workspace_root",
+      "function": [
+        "durio_desktop::store::CoreStore",
+        "workspace_root"
+      ],
+      "baseLine": 1129,
+      "lineSha256": "bab49d261c16020ff327cdba57fa836984104a5be234f8556846648b2b1af213",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1146,
+      "mutation": "1 -> 0",
+      "toolFunction": "workspace_root",
+      "function": [
+        "durio_desktop::store::CoreStore",
+        "workspace_root"
+      ],
+      "baseLine": 1129,
+      "lineSha256": "bab49d261c16020ff327cdba57fa836984104a5be234f8556846648b2b1af213",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1238,
+      "mutation": "0 -> 1",
+      "toolFunction": "workspace_row",
+      "function": [
+        "durio_desktop::store",
+        "workspace_row"
+      ],
+      "baseLine": 1220,
+      "lineSha256": "0a656cdb25207450acbf86a7af8b3588a94fb9affc11f1f9257130218c36c1b1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1239,
+      "mutation": "1 -> 0",
+      "toolFunction": "workspace_row",
+      "function": [
+        "durio_desktop::store",
+        "workspace_row"
+      ],
+      "baseLine": 1221,
+      "lineSha256": "ee83315552e4208aaca8358ce2789c3c044155736a47a60160505dbaa8a48937",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1267,
+      "mutation": "+ -> -",
+      "toolFunction": "recorded_identity",
+      "function": [
+        "durio_desktop::store",
+        "recorded_identity"
+      ],
+      "baseLine": 1249,
+      "lineSha256": "0a2d90af66c59c510a6c78aed6b0eef56f9829678e1850d1fd5a7fb03961ed3c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1267,
+      "mutation": "1 -> 0",
+      "toolFunction": "recorded_identity",
+      "function": [
+        "durio_desktop::store",
+        "recorded_identity"
+      ],
+      "baseLine": 1249,
+      "lineSha256": "0a2d90af66c59c510a6c78aed6b0eef56f9829678e1850d1fd5a7fb03961ed3c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 304,
+      "mutation": "false -> true",
+      "toolFunction": "start",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "start"
+      ],
+      "baseLine": 304,
+      "lineSha256": "a5cd8589c1d57eb30caeeeaa57881677ca9f9bc3d1ff8c21a329936f9cf34466",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 355,
+      "mutation": "!= -> ==",
+      "toolFunction": "self_check",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "self_check"
+      ],
+      "baseLine": 355,
+      "lineSha256": "0a0ba65df6ef82aa1a6cf0219501259b677ecb9c263edfcdf0a107df111c5862",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 487,
+      "mutation": "true -> false",
+      "toolFunction": "close",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "close"
+      ],
+      "baseLine": 487,
+      "lineSha256": "2247989fa85a62115e92ea828bba06fd5f5d995ac9abac8e04ba92a367ece769",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 494,
+      "mutation": "!= -> ==",
+      "toolFunction": "close",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "close"
+      ],
+      "baseLine": 494,
+      "lineSha256": "0c3d7c78063b60669248cb45b87e2901b33b409710f916a9c4ce6656c4f89f64",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 527,
+      "mutation": "+ -> -",
+      "toolFunction": "wait_completion",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "wait_completion"
+      ],
+      "baseLine": 527,
+      "lineSha256": "15b9da9528336f3e160cd3103e5171de5b5c7fc69f46c8af218db967c8a4e63b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 528,
+      "mutation": "+ -> -",
+      "toolFunction": "wait_completion",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "wait_completion"
+      ],
+      "baseLine": 528,
+      "lineSha256": "6ea692af52643c1ca25ddc2ba7dd9afd6c0ace1994003afa8ce74b7760535b77",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 529,
+      "mutation": "+ -> -",
+      "toolFunction": "wait_completion",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "wait_completion"
+      ],
+      "baseLine": 529,
+      "lineSha256": "90aa0aca078cc56048da4c4354b43134f10496fd10b9adc9de078e13f7afed5d",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 530,
+      "mutation": "+ -> -",
+      "toolFunction": "wait_completion",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "wait_completion"
+      ],
+      "baseLine": 530,
+      "lineSha256": "7a532aa7fd0f08a54e5d1b99ec1b090b9314ff856b8ade12a471a4491ecdb3a3",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 530,
+      "mutation": "1 -> 0",
+      "toolFunction": "wait_completion",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "wait_completion"
+      ],
+      "baseLine": 530,
+      "lineSha256": "7a532aa7fd0f08a54e5d1b99ec1b090b9314ff856b8ade12a471a4491ecdb3a3",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 533,
+      "mutation": "|| -> &&",
+      "toolFunction": "wait_completion",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "wait_completion"
+      ],
+      "baseLine": 533,
+      "lineSha256": "b969292e1222256e21a2a6c7011f8b5ad36d2a62f10aa638396737b5e5f7b6eb",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 533,
+      "mutation": ">= -> >",
+      "toolFunction": "wait_completion",
+      "function": [
+        "durio_desktop::supervisor::SupervisorHub",
+        "wait_completion"
+      ],
+      "baseLine": 533,
+      "lineSha256": "b969292e1222256e21a2a6c7011f8b5ad36d2a62f10aa638396737b5e5f7b6eb",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 569,
+      "mutation": "!= -> ==",
+      "toolFunction": "open_control_socket",
+      "function": [
+        "durio_desktop::supervisor",
+        "open_control_socket"
+      ],
+      "baseLine": 569,
+      "lineSha256": "f3bc72c047c407fafc2d4e4b1d6f692875d30b71f6906977b126bcabbcc1d655",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 577,
+      "mutation": "!= -> ==",
+      "toolFunction": "cleanup_tmp",
+      "function": [
+        "durio_desktop::supervisor",
+        "cleanup_tmp"
+      ],
+      "baseLine": 577,
+      "lineSha256": "dd187beb12bfd6e218f11685289ac7dafa0b41d0fc9001a6b12213fbb8604652",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 617,
+      "mutation": "0 -> 1",
+      "toolFunction": "allowed",
+      "function": [
+        "durio_desktop::supervisor::SelfCheck",
+        "allowed"
+      ],
+      "baseLine": 617,
+      "lineSha256": "51edd2a3c2754827356aebc69dcf3a797d24bffdabc3c5be5d165ff33741f72d",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 620,
+      "mutation": "&& -> ||",
+      "toolFunction": "allowed",
+      "function": [
+        "durio_desktop::supervisor::SelfCheck",
+        "allowed"
+      ],
+      "baseLine": 620,
+      "lineSha256": "14911dc1313a054c3b87dcb9d529610875160af7e3437a19793db4c4441b8838",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 620,
+      "mutation": "== -> !=",
+      "toolFunction": "allowed",
+      "function": [
+        "durio_desktop::supervisor::SelfCheck",
+        "allowed"
+      ],
+      "baseLine": 620,
+      "lineSha256": "14911dc1313a054c3b87dcb9d529610875160af7e3437a19793db4c4441b8838",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 653,
+      "mutation": "!= -> ==",
+      "toolFunction": "refused",
+      "function": [
+        "durio_desktop::supervisor",
+        "refused"
+      ],
+      "baseLine": 653,
+      "lineSha256": "aa01ff94f05ccfd725a05fc4ec8bef09485ca3721321d17fadd643f9844469a1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 653,
+      "mutation": "0 -> 1",
+      "toolFunction": "refused",
+      "function": [
+        "durio_desktop::supervisor",
+        "refused"
+      ],
+      "baseLine": 653,
+      "lineSha256": "aa01ff94f05ccfd725a05fc4ec8bef09485ca3721321d17fadd643f9844469a1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 653,
+      "mutation": "&& -> ||",
+      "toolFunction": "refused",
+      "function": [
+        "durio_desktop::supervisor",
+        "refused"
+      ],
+      "baseLine": 653,
+      "lineSha256": "aa01ff94f05ccfd725a05fc4ec8bef09485ca3721321d17fadd643f9844469a1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 653,
+      "mutation": "delete !",
+      "toolFunction": "refused",
+      "function": [
+        "durio_desktop::supervisor",
+        "refused"
+      ],
+      "baseLine": 653,
+      "lineSha256": "aa01ff94f05ccfd725a05fc4ec8bef09485ca3721321d17fadd643f9844469a1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 735,
+      "mutation": "!= -> ==",
+      "toolFunction": "handshake",
+      "function": [
+        "durio_desktop::supervisor",
+        "handshake"
+      ],
+      "baseLine": 735,
+      "lineSha256": "8bb8fd60e40dc021b82e55cd071cbec2c7f9eb46ed49ff7d517571c280f625dc",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 736,
+      "mutation": "|| -> &&",
+      "toolFunction": "handshake",
+      "function": [
+        "durio_desktop::supervisor",
+        "handshake"
+      ],
+      "baseLine": 736,
+      "lineSha256": "511544824bc9e961428f3ec2d5a530b642cd998130bea6a68830f92621106a63",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 736,
+      "mutation": "delete !",
+      "toolFunction": "handshake",
+      "function": [
+        "durio_desktop::supervisor",
+        "handshake"
+      ],
+      "baseLine": 736,
+      "lineSha256": "511544824bc9e961428f3ec2d5a530b642cd998130bea6a68830f92621106a63",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 906,
+      "mutation": "1 -> 0",
+      "toolFunction": "serve",
+      "function": [
+        "durio_desktop::supervisor::Supervisor",
+        "serve"
+      ],
+      "baseLine": 906,
+      "lineSha256": "995a4d11ee298c2a662bd365a6833509d1493261d9160692dc2cc25eade20716",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 920,
+      "mutation": "1 -> 0",
+      "toolFunction": "next_exec_id",
+      "function": [
+        "durio_desktop::supervisor::Supervisor",
+        "next_exec_id"
+      ],
+      "baseLine": 920,
+      "lineSha256": "07acee6a0b78b4ef6170bf0687652d32b7f7d42a1d147ded5f8e2d309794d277",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/supervisor.rs",
+      "line": 955,
+      "mutation": "delete !",
+      "toolFunction": "exec_observed",
+      "function": [
+        "durio_desktop::supervisor::Supervisor",
+        "exec_observed"
+      ],
+      "baseLine": 955,
+      "lineSha256": "7d82549a0a856a281beba40369eb1196e4ee3fc8ecb2913a0eaf552c22aae8b9",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 193,
+      "mutation": "true -> false",
+      "toolFunction": "reap",
+      "function": [
+        "durio_desktop::terminal::Completion",
+        "reap"
+      ],
+      "baseLine": 193,
+      "lineSha256": "b22866493a2b58f72e580f877427fc0d029764905b68eb1072c2f3edfcee4f34",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 201,
+      "mutation": "false -> true",
+      "toolFunction": "reap",
+      "function": [
+        "durio_desktop::terminal::Completion",
+        "reap"
+      ],
+      "baseLine": 201,
+      "lineSha256": "17c05e9b4a1155feabe24d98fb739fd5bd89fc8e5005034a53068d1500622c0d",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 236,
+      "mutation": "1 -> 0",
+      "toolFunction": "push",
+      "function": [
+        "durio_desktop::terminal::Output",
+        "push"
+      ],
+      "baseLine": 236,
+      "lineSha256": "e97bd396e28198ebaf903bedd4a7769168c2b2b3eceb9f2a8b6a9a6b4e7df987",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 239,
+      "mutation": "> -> >=",
+      "toolFunction": "push",
+      "function": [
+        "durio_desktop::terminal::Output",
+        "push"
+      ],
+      "baseLine": 239,
+      "lineSha256": "36fc4eefc82ed37d5fcfb7b69faa73565cfb292bd5f2cb886462f1bd2d0b27ee",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 412,
+      "mutation": "delete !",
+      "toolFunction": "record_user_terminal",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "record_user_terminal"
+      ],
+      "baseLine": 420,
+      "lineSha256": "19845444f781ae9d3db376899adf15397e05a25fcc04759542124631f9dd22d4",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 434,
+      "mutation": "true -> false",
+      "toolFunction": "port_free",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "port_free"
+      ],
+      "baseLine": 442,
+      "lineSha256": "3b982f9b0de3aaa961eb06370c4c2f98ad802f239f832927d51a39b3632dd190",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 435,
+      "mutation": "false -> true",
+      "toolFunction": "port_free",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "port_free"
+      ],
+      "baseLine": 443,
+      "lineSha256": "17f6ae95229f20171e5f732793c691a2a327de3efcc11e5bca2b1351df30cb18",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 458,
+      "mutation": "false -> true",
+      "toolFunction": "launch_for_run",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "launch_for_run"
+      ],
+      "baseLine": 466,
+      "lineSha256": "cfa99eb24864d5c2f1998beb22f59c34c1fabc9201ddf654f77c4f83a81426b9",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 500,
+      "mutation": "delete !",
+      "toolFunction": "service_concluded",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "service_concluded"
+      ],
+      "baseLine": 508,
+      "lineSha256": "87669bbe67bbfeea46e944527b74b48af8543fae8a6461c9440a7790ce8600c5",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 520,
+      "mutation": "== -> !=",
+      "toolFunction": "run_record",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "run_record"
+      ],
+      "baseLine": 528,
+      "lineSha256": "b250a9ee721ecacedaae902fe34a5eeb0d581a7f52461bb516e3ef90b30d9f6a",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 536,
+      "mutation": "== -> !=",
+      "toolFunction": "keepable",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "keepable"
+      ],
+      "baseLine": 544,
+      "lineSha256": "a375570880a9106b582dbdb1d131cc92ca86fe48b048b427af5a2383f5ab754a",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 537,
+      "mutation": "== -> !=",
+      "toolFunction": "keepable",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "keepable"
+      ],
+      "baseLine": 545,
+      "lineSha256": "fdf882fbf1c947de923ae08c406cac7e1ba4676ec16b71237225b45075bfedec",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 636,
+      "mutation": "== -> !=",
+      "toolFunction": "end_run",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "end_run"
+      ],
+      "baseLine": 644,
+      "lineSha256": "0c0b3f5ba0329b8bfce0264737a55e9267acae1f211dbbf719189a2b673da59c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 642,
+      "mutation": "== -> !=",
+      "toolFunction": "revoke_approval",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "revoke_approval"
+      ],
+      "baseLine": 650,
+      "lineSha256": "8a33e86b6535c8c007e60c5c9f9e7e78826edfce061df2d02fbfde08d7760be4",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 678,
+      "mutation": "delete !",
+      "toolFunction": "resize",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "resize"
+      ],
+      "baseLine": 686,
+      "lineSha256": "898dd9a4785d6e48f43e366d6e1ed4be55ff9dd94387c690e2f3d921681761c6",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 745,
+      "mutation": "0 -> 1",
+      "toolFunction": "output",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "output"
+      ],
+      "baseLine": 753,
+      "lineSha256": "7e5a198953b1e5e944418ec44a4b4d9e8a91d6253324149b50e5c23d43979a8a",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 770,
+      "mutation": "+ -> -",
+      "toolFunction": "close",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "close"
+      ],
+      "baseLine": 778,
+      "lineSha256": "4600a3145b60204e06334cebe03e233f0f3ca37822643b96954dd9a32e111fbd",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 770,
+      "mutation": "+ -> -",
+      "toolFunction": "close",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "close"
+      ],
+      "baseLine": 778,
+      "lineSha256": "4600a3145b60204e06334cebe03e233f0f3ca37822643b96954dd9a32e111fbd",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 770,
+      "mutation": "+ -> -",
+      "toolFunction": "close",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "close"
+      ],
+      "baseLine": 778,
+      "lineSha256": "4600a3145b60204e06334cebe03e233f0f3ca37822643b96954dd9a32e111fbd",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 775,
+      "mutation": "delete !",
+      "toolFunction": "close",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "close"
+      ],
+      "baseLine": 783,
+      "lineSha256": "34227a400e3bae8615313becabf268e80117cd60b55f02ba29629bebcfff580c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 777,
+      "mutation": "delete !",
+      "toolFunction": "close",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "close"
+      ],
+      "baseLine": 785,
+      "lineSha256": "481d54c31fd6e8fb4f5f2e526b61dbd02f8a7b075fd5e533f2d4693b4ae0bba1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 777,
+      "mutation": "|| -> &&",
+      "toolFunction": "close",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "close"
+      ],
+      "baseLine": 785,
+      "lineSha256": "481d54c31fd6e8fb4f5f2e526b61dbd02f8a7b075fd5e533f2d4693b4ae0bba1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 777,
+      "mutation": ">= -> >",
+      "toolFunction": "close",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "close"
+      ],
+      "baseLine": 785,
+      "lineSha256": "481d54c31fd6e8fb4f5f2e526b61dbd02f8a7b075fd5e533f2d4693b4ae0bba1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 794,
+      "mutation": "true -> false",
+      "toolFunction": "force_close",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "force_close"
+      ],
+      "baseLine": 802,
+      "lineSha256": "188df671de98677b3e2998ab55c857592bbd1fb78075602f440fbf4ccf31817b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 866,
+      "mutation": "false -> true",
+      "toolFunction": "launch",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "launch"
+      ],
+      "baseLine": 914,
+      "lineSha256": "5d8e79ac0a64539c3bf836d90205c57fa2d6117a0251338351ecbf71efab27cd",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 935,
+      "mutation": "true -> false",
+      "toolFunction": "spawn_follow",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "spawn_follow"
+      ],
+      "baseLine": 990,
+      "lineSha256": "561ecc8b186f257654c82bbe992ac29aaa1b0c330893c06a6ffc792e800697bb",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 1079,
+      "mutation": "&& -> ||",
+      "toolFunction": "noted",
+      "function": [
+        "durio_desktop::terminal::Terminals",
+        "noted"
+      ],
+      "baseLine": 1134,
+      "lineSha256": "563e5c16322b12f90082727835ea5da43657851a36b07dae6ca6c2c77af3b0dc",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 1092,
+      "mutation": "+ -> -",
+      "toolFunction": "wait_for_end",
+      "function": [
+        "durio_desktop::terminal",
+        "wait_for_end"
+      ],
+      "baseLine": 1147,
+      "lineSha256": "650d335f178fb20a9f1d57ea8f3ddc186c6ba2108acc995f3ff9b45cdfe638d3",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 1092,
+      "mutation": "+ -> -",
+      "toolFunction": "wait_for_end",
+      "function": [
+        "durio_desktop::terminal",
+        "wait_for_end"
+      ],
+      "baseLine": 1147,
+      "lineSha256": "650d335f178fb20a9f1d57ea8f3ddc186c6ba2108acc995f3ff9b45cdfe638d3",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 1188,
+      "mutation": "delete !",
+      "toolFunction": "widened",
+      "function": [
+        "durio_desktop::terminal",
+        "widened"
+      ],
+      "baseLine": 1243,
+      "lineSha256": "7970f5f50ca2e36f2c5bccfc9f266320c5195bd0f4879baed9ddd3b8926db609",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 1190,
+      "mutation": "|| -> &&",
+      "toolFunction": "widened",
+      "function": [
+        "durio_desktop::terminal",
+        "widened"
+      ],
+      "baseLine": 1245,
+      "lineSha256": "8c8a11b8c0855210e8b1cf185c7fd39cecc3d9b66204451ac222734761a48b50",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 1191,
+      "mutation": "|| -> &&",
+      "toolFunction": "widened",
+      "function": [
+        "durio_desktop::terminal",
+        "widened"
+      ],
+      "baseLine": 1246,
+      "lineSha256": "059d8a2fdc02e4a9d7196954d132d44f6273dbc704cebf1eca8a87e39c551f78",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 1198,
+      "mutation": "delete !",
+      "toolFunction": "with_session",
+      "function": [
+        "durio_desktop::terminal",
+        "with_session"
+      ],
+      "baseLine": 1253,
+      "lineSha256": "1cf92045d53b34d4ee27c77550ed81fb44b9027e0346c9c234f5da8dc94057e9",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 1211,
+      "mutation": "&& -> ||",
+      "toolFunction": "settled",
+      "function": [
+        "durio_desktop::terminal",
+        "settled"
+      ],
+      "baseLine": 1266,
+      "lineSha256": "bdeae0e237cb1f7d64c7a074d6216fec5e14646c0ec2f9d8a77ed77c1969fc3e",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 1317,
+      "mutation": "delete !",
+      "toolFunction": "end",
+      "function": [
+        "durio_desktop::terminal::Follow",
+        "end"
+      ],
+      "baseLine": 1372,
+      "lineSha256": "c45f646d28bf1a1d4c9a6976a97e195f7b51152121fa01c99490a67f38528004",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/terminal.rs",
+      "line": 1333,
+      "mutation": "delete !",
+      "toolFunction": "settle",
+      "function": [
+        "durio_desktop::terminal::Follow",
+        "settle"
+      ],
+      "baseLine": 1388,
+      "lineSha256": "4d8d42c1b779fca4eee7c7ab6a8aa37a90afba079d6508174e9dac5fbef4ede9",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 163,
+      "mutation": "|| -> &&",
+      "toolFunction": "too_broad",
+      "function": [
+        "durio_desktop::toolchain::Locations",
+        "too_broad"
+      ],
+      "baseLine": 163,
+      "lineSha256": "91a160363828b13a4708b3deb8c25285d88a1ce2341dc6c75365fab5e30ccdf1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 164,
+      "mutation": "|| -> &&",
+      "toolFunction": "too_broad",
+      "function": [
+        "durio_desktop::toolchain::Locations",
+        "too_broad"
+      ],
+      "baseLine": 164,
+      "lineSha256": "5af8770436dd50115133bd89dc704d9e0b824cb27dbea4fc2f0889479af998a0",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 167,
+      "mutation": "|| -> &&",
+      "toolFunction": "too_broad",
+      "function": [
+        "durio_desktop::toolchain::Locations",
+        "too_broad"
+      ],
+      "baseLine": 167,
+      "lineSha256": "707ae9232735a1a8df90615bea8c1bb4a62b5da8edb664cdbab84aa1fa8026b1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 175,
+      "mutation": "== -> !=",
+      "toolFunction": "prefix_of",
+      "function": [
+        "durio_desktop::toolchain",
+        "prefix_of"
+      ],
+      "baseLine": 175,
+      "lineSha256": "50f32d42af29cfc476b186205b991b7f5e92de35b653cd817f3fb64c39d8732b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 287,
+      "mutation": "delete !",
+      "toolFunction": "inspect",
+      "function": [
+        "durio_desktop::toolchain",
+        "inspect"
+      ],
+      "baseLine": 287,
+      "lineSha256": "0b1c40452b634a21a34e33867cca1ba570809dae20c10d5276b7e1421b7a70ce",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 287,
+      "mutation": "|| -> &&",
+      "toolFunction": "inspect",
+      "function": [
+        "durio_desktop::toolchain",
+        "inspect"
+      ],
+      "baseLine": 287,
+      "lineSha256": "0b1c40452b634a21a34e33867cca1ba570809dae20c10d5276b7e1421b7a70ce",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 287,
+      "mutation": "== -> !=",
+      "toolFunction": "inspect",
+      "function": [
+        "durio_desktop::toolchain",
+        "inspect"
+      ],
+      "baseLine": 287,
+      "lineSha256": "0b1c40452b634a21a34e33867cca1ba570809dae20c10d5276b7e1421b7a70ce",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 287,
+      "mutation": "0 -> 1",
+      "toolFunction": "inspect",
+      "function": [
+        "durio_desktop::toolchain",
+        "inspect"
+      ],
+      "baseLine": 287,
+      "lineSha256": "0b1c40452b634a21a34e33867cca1ba570809dae20c10d5276b7e1421b7a70ce",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 309,
+      "mutation": "* -> /",
+      "toolFunction": "inspect",
+      "function": [
+        "durio_desktop::toolchain",
+        "inspect"
+      ],
+      "baseLine": 309,
+      "lineSha256": "76b6059c4c1f1cc88537fd99285c20b287fd9d61a9501bb591b5abfa93597b42",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 309,
+      "mutation": "+ -> -",
+      "toolFunction": "inspect",
+      "function": [
+        "durio_desktop::toolchain",
+        "inspect"
+      ],
+      "baseLine": 309,
+      "lineSha256": "76b6059c4c1f1cc88537fd99285c20b287fd9d61a9501bb591b5abfa93597b42",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 344,
+      "mutation": "!= -> ==",
+      "toolFunction": "check",
+      "function": [
+        "durio_desktop::toolchain",
+        "check"
+      ],
+      "baseLine": 344,
+      "lineSha256": "b200ce57034f61d3b15517919e8c606a9112d9cce84f4c8f1808e0620f0f8b30",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 348,
+      "mutation": "!= -> ==",
+      "toolFunction": "check",
+      "function": [
+        "durio_desktop::toolchain",
+        "check"
+      ],
+      "baseLine": 348,
+      "lineSha256": "fece2006b72f4cd94370b539af197a4273299a0124fe26ba1a6b943cd92a155b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 350,
+      "mutation": "!= -> ==",
+      "toolFunction": "check",
+      "function": [
+        "durio_desktop::toolchain",
+        "check"
+      ],
+      "baseLine": 350,
+      "lineSha256": "e57ae1d070106a9d60a15ac48ffa53e110e5eed08108f49e32aae5e5e2954495",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 358,
+      "mutation": "delete !",
+      "toolFunction": "check",
+      "function": [
+        "durio_desktop::toolchain",
+        "check"
+      ],
+      "baseLine": 358,
+      "lineSha256": "b794eeba778cc5a89a6f54e349305b487f2865797ab4b9425b93ab6e8765dbb3",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 419,
+      "mutation": "true -> false",
+      "toolFunction": "probe_login_path",
+      "function": [
+        "durio_desktop::toolchain",
+        "probe_login_path"
+      ],
+      "baseLine": 419,
+      "lineSha256": "9e1be558fc2180bad8d35930c645fe1a20feea8c4826e2c0f824d263a2c67005",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 463,
+      "mutation": "|| -> &&",
+      "toolFunction": "scan",
+      "function": [
+        "durio_desktop::toolchain",
+        "scan"
+      ],
+      "baseLine": 463,
+      "lineSha256": "f0921f04d07b476a04572af727fb1f2b1ddb02a8e5f001316298369f98e5103c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 463,
+      "mutation": "delete !",
+      "toolFunction": "scan",
+      "function": [
+        "durio_desktop::toolchain",
+        "scan"
+      ],
+      "baseLine": 463,
+      "lineSha256": "f0921f04d07b476a04572af727fb1f2b1ddb02a8e5f001316298369f98e5103c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 517,
+      "mutation": "delete !",
+      "toolFunction": "discover",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "discover"
+      ],
+      "baseLine": 517,
+      "lineSha256": "e3374463303c2a6d0ca880f38df30280fa2dbaf90adce56ed8ff5d60c5c87990",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 517,
+      "mutation": "== -> !=",
+      "toolFunction": "discover",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "discover"
+      ],
+      "baseLine": 517,
+      "lineSha256": "e3374463303c2a6d0ca880f38df30280fa2dbaf90adce56ed8ff5d60c5c87990",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 552,
+      "mutation": "delete !",
+      "toolFunction": "confirm",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "confirm"
+      ],
+      "baseLine": 552,
+      "lineSha256": "547d191b1e3ac871e1687f432195d4161b8964976b6c994a706933c642fa9a01",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 555,
+      "mutation": "delete !",
+      "toolFunction": "confirm",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "confirm"
+      ],
+      "baseLine": 555,
+      "lineSha256": "a00782a8ecae928b8f9e7cc5c30ff0f044d1f04568155b9d6ca7b0052da03834",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 558,
+      "mutation": "delete !",
+      "toolFunction": "confirm",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "confirm"
+      ],
+      "baseLine": 558,
+      "lineSha256": "0c9d7fda44dedfb4ed780c2ef9ec479a5d214c4e620f009def9884e28b170727",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 558,
+      "mutation": "&& -> ||",
+      "toolFunction": "confirm",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "confirm"
+      ],
+      "baseLine": 558,
+      "lineSha256": "0c9d7fda44dedfb4ed780c2ef9ec479a5d214c4e620f009def9884e28b170727",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 558,
+      "mutation": "delete !",
+      "toolFunction": "confirm",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "confirm"
+      ],
+      "baseLine": 558,
+      "lineSha256": "0c9d7fda44dedfb4ed780c2ef9ec479a5d214c4e620f009def9884e28b170727",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 570,
+      "mutation": "!= -> ==",
+      "toolFunction": "confirm",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "confirm"
+      ],
+      "baseLine": 570,
+      "lineSha256": "8c075d50d57b57c074fba50d3a75b84b86e07b9d040ef1cfe10c00d74d3f75a0",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 595,
+      "mutation": "delete !",
+      "toolFunction": "view",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "view"
+      ],
+      "baseLine": 595,
+      "lineSha256": "80fed54abe98ec7ee74c98b1da832e7e2b9852b6a39d440b9c9fd1cd61f26ee9",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 595,
+      "mutation": "&& -> ||",
+      "toolFunction": "view",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "view"
+      ],
+      "baseLine": 595,
+      "lineSha256": "80fed54abe98ec7ee74c98b1da832e7e2b9852b6a39d440b9c9fd1cd61f26ee9",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 595,
+      "mutation": "== -> !=",
+      "toolFunction": "view",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "view"
+      ],
+      "baseLine": 595,
+      "lineSha256": "80fed54abe98ec7ee74c98b1da832e7e2b9852b6a39d440b9c9fd1cd61f26ee9",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 624,
+      "mutation": "!= -> ==",
+      "toolFunction": "checked_execution",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "checked_execution"
+      ],
+      "baseLine": 624,
+      "lineSha256": "ed5a9a6d3e3174eea6eba4e372b8987a0fef413e5b8a990a27ed7ff12c0a45fe",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 666,
+      "mutation": "== -> !=",
+      "toolFunction": "basis",
+      "function": [
+        "durio_desktop::toolchain::Toolchain",
+        "basis"
+      ],
+      "baseLine": 657,
+      "lineSha256": "318345d9d1e827e215f3f5144f4b01650d8e8941a01f99f8e74a6dc0cfb8e9be",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/toolchain.rs",
+      "line": 682,
+      "mutation": "delete !",
+      "toolFunction": "push_new",
+      "function": [
+        "durio_desktop::toolchain",
+        "push_new"
+      ],
+      "baseLine": 673,
+      "lineSha256": "da7c2dc86b2ec2917b956a365c36dee5289de38e1f695c52ca57eb273bceb3dd",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 44,
+      "mutation": "true -> false",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 44,
+      "lineSha256": "86c4a772cf6c84543e5e1a62b25d26e41ed27ec285504a4a85675d6b052d19f1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 49,
+      "mutation": "=== -> !==",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 49,
+      "lineSha256": "a388af063839d08d949591a481d20dcfae42a0058f4416f943fd2a859457d99c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 56,
+      "mutation": "false -> true",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 56,
+      "lineSha256": "10c036f750e5188a77d3978a2a95e6b402768cd9621fa3c090650c1999e9ce14",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 65,
+      "mutation": "delete !",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 65,
+      "lineSha256": "bac2e84fa7516d8a55d753073498d00c0e8232e486e73bf685ab48db077c462b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 65,
+      "mutation": "&& -> ||",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 65,
+      "lineSha256": "bac2e84fa7516d8a55d753073498d00c0e8232e486e73bf685ab48db077c462b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 65,
+      "mutation": "delete !",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 65,
+      "lineSha256": "bac2e84fa7516d8a55d753073498d00c0e8232e486e73bf685ab48db077c462b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 65,
+      "mutation": "&& -> ||",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 65,
+      "lineSha256": "bac2e84fa7516d8a55d753073498d00c0e8232e486e73bf685ab48db077c462b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 65,
+      "mutation": "delete !",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 65,
+      "lineSha256": "bac2e84fa7516d8a55d753073498d00c0e8232e486e73bf685ab48db077c462b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 65,
+      "mutation": "&& -> ||",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 65,
+      "lineSha256": "bac2e84fa7516d8a55d753073498d00c0e8232e486e73bf685ab48db077c462b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 71,
+      "mutation": "&& -> ||",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 71,
+      "lineSha256": "e7a56a6ca7e6eff9431e8eb8090670571c50d4480cbd174b632b5c0832603cbb",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 72,
+      "mutation": "&& -> ||",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 72,
+      "lineSha256": "838b9d14b43a53557d019b2dcd596bb3637f1f8e22d4b995eb655eab531fc092",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 78,
+      "mutation": "?. -> .",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 78,
+      "lineSha256": "bdd8fa1b5d30ceae79319bca697531b9be7f59c3c6cd81f7c694008a673a81db",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 78,
+      "mutation": "|| -> &&",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 78,
+      "lineSha256": "bdd8fa1b5d30ceae79319bca697531b9be7f59c3c6cd81f7c694008a673a81db",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 78,
+      "mutation": "&& -> ||",
+      "toolFunction": "App",
+      "function": [
+        "App",
+        "App"
+      ],
+      "baseLine": 78,
+      "lineSha256": "bdd8fa1b5d30ceae79319bca697531b9be7f59c3c6cd81f7c694008a673a81db",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 99,
+      "mutation": "delete !",
+      "toolFunction": "followStartup",
+      "function": [
+        "App",
+        "followStartup"
+      ],
+      "baseLine": 99,
+      "lineSha256": "15d05187f4c938bb8a129246274f0bd5aa7e0f82ebde0a8ddeac3785461e18b2",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 100,
+      "mutation": "!== -> ===",
+      "toolFunction": "followStartup",
+      "function": [
+        "App",
+        "followStartup"
+      ],
+      "baseLine": 100,
+      "lineSha256": "c9a6c2f5a2dc658cc73f5230d5b9fda47201a182406e0df6042ccc6a97bf1017",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 110,
+      "mutation": "delete !",
+      "toolFunction": "DevelopmentBanner",
+      "function": [
+        "App",
+        "DevelopmentBanner"
+      ],
+      "baseLine": 110,
+      "lineSha256": "56729423b1c4ecc797782ba6524b7840135f64d6dabc133b133598bbd351a697",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 124,
+      "mutation": "delete !",
+      "toolFunction": "Started",
+      "function": [
+        "App",
+        "Started"
+      ],
+      "baseLine": 124,
+      "lineSha256": "fa565d6e9cfc1d58ab53615731397d4f5b2e58c880d61c05ed766495becfa38c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 124,
+      "mutation": "&& -> ||",
+      "toolFunction": "Started",
+      "function": [
+        "App",
+        "Started"
+      ],
+      "baseLine": 124,
+      "lineSha256": "fa565d6e9cfc1d58ab53615731397d4f5b2e58c880d61c05ed766495becfa38c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 168,
+      "mutation": "false -> true",
+      "toolFunction": "DiagnosticsExport",
+      "function": [
+        "App",
+        "DiagnosticsExport"
+      ],
+      "baseLine": 168,
+      "lineSha256": "f02a27bb4507daf75ddd9f833df6be9b35a0b27a3689d3f38b29c85dd2f36657",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 171,
+      "mutation": "true -> false",
+      "toolFunction": "DiagnosticsExport",
+      "function": [
+        "App",
+        "DiagnosticsExport"
+      ],
+      "baseLine": 171,
+      "lineSha256": "0b2f2caa63cc243a76366025f606b630b58e600b218fda6590c6e559f8b1f756",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 178,
+      "mutation": "false -> true",
+      "toolFunction": "DiagnosticsExport",
+      "function": [
+        "App",
+        "DiagnosticsExport"
+      ],
+      "baseLine": 178,
+      "lineSha256": "fc221e4986570443eb1c87a6eb74cf74bc8ca1f67792c239857e88749678c070",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 191,
+      "mutation": "&& -> ||",
+      "toolFunction": "DiagnosticsExport",
+      "function": [
+        "App",
+        "DiagnosticsExport"
+      ],
+      "baseLine": 191,
+      "lineSha256": "ec4f7947feb6af412eb75bdce7fac0e631e702c99382023f72b312d540824cec",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 207,
+      "mutation": "&& -> ||",
+      "toolFunction": "StartupSteps",
+      "function": [
+        "App",
+        "StartupSteps"
+      ],
+      "baseLine": 207,
+      "lineSha256": "3fcf2c6571942cc4aa0f6838bb578ed9d2a22816921783a725645e2debe5cb54",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 237,
+      "mutation": "&& -> ||",
+      "toolFunction": "GatewayPanel",
+      "function": [
+        "App",
+        "GatewayPanel"
+      ],
+      "baseLine": 237,
+      "lineSha256": "4932b5d07b022fbadd7e0d609736b1256ecaee8b9e2e01a4e8323d0e3149819f",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 248,
+      "mutation": "> -> >=",
+      "toolFunction": "GatewayDetail",
+      "function": [
+        "App",
+        "GatewayDetail"
+      ],
+      "baseLine": 248,
+      "lineSha256": "1e05107146f989edcae0dbd153a442bf0f076159645611b8a6501a22d9ab1a80",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 248,
+      "mutation": "0 -> 1",
+      "toolFunction": "GatewayDetail",
+      "function": [
+        "App",
+        "GatewayDetail"
+      ],
+      "baseLine": 248,
+      "lineSha256": "1e05107146f989edcae0dbd153a442bf0f076159645611b8a6501a22d9ab1a80",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 248,
+      "mutation": "&& -> ||",
+      "toolFunction": "GatewayDetail",
+      "function": [
+        "App",
+        "GatewayDetail"
+      ],
+      "baseLine": 248,
+      "lineSha256": "1e05107146f989edcae0dbd153a442bf0f076159645611b8a6501a22d9ab1a80",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 276,
+      "mutation": "false -> true",
+      "toolFunction": "Workbench",
+      "function": [
+        "App",
+        "Workbench"
+      ],
+      "baseLine": 276,
+      "lineSha256": "db5e7123194a23056597de1ef0b6f273604c8128236a5f0851c6ba0363c7627e",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 299,
+      "mutation": "?. -> .",
+      "toolFunction": "Workbench",
+      "function": [
+        "App",
+        "Workbench"
+      ],
+      "baseLine": 299,
+      "lineSha256": "8e2aec81ebcea24e06418078e0b710d3769113afa48f0caca8fac7aa0feb933d",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/App.tsx",
+      "line": 373,
+      "mutation": "delete !",
+      "toolFunction": "CurrentWorkspace",
+      "function": [
+        "App",
+        "CurrentWorkspace"
+      ],
+      "baseLine": 372,
+      "lineSha256": "ae02de3c5ee793a61d579282f406f4963117a7ebe6e4d8f732e8c49605bca34c",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 66,
+      "mutation": "false -> true",
+      "toolFunction": "useFiles",
+      "function": [
+        "FilesPanel",
+        "useFiles"
+      ],
+      "baseLine": 64,
+      "lineSha256": "410855f5072f81e83ff9c8d38c12ef0c2263f3fd4fc0ad6c9f9256a35fa32072",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 67,
+      "mutation": "false -> true",
+      "toolFunction": "useFiles",
+      "function": [
+        "FilesPanel",
+        "useFiles"
+      ],
+      "baseLine": 65,
+      "lineSha256": "25ec347a148a4745b80ba27a9380bf5928415849b2c5489c8a48a8c0da867031",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 68,
+      "mutation": "false -> true",
+      "toolFunction": "useFiles",
+      "function": [
+        "FilesPanel",
+        "useFiles"
+      ],
+      "baseLine": 66,
+      "lineSha256": "b2266a12fb5c7b51b10b3045e96e4a0ed9a767ab58553681f9941ab84c182a31",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 68,
+      "mutation": "false -> true",
+      "toolFunction": "useFiles",
+      "function": [
+        "FilesPanel",
+        "useFiles"
+      ],
+      "baseLine": 66,
+      "lineSha256": "b2266a12fb5c7b51b10b3045e96e4a0ed9a767ab58553681f9941ab84c182a31",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 142,
+      "mutation": "delete !",
+      "toolFunction": "useQuickOpenKey",
+      "function": [
+        "FilesPanel",
+        "useQuickOpenKey"
+      ],
+      "baseLine": 139,
+      "lineSha256": "add3bbd3ae570a051db3dcdcbc53a45e0943a13a56ba7e284ae27113d416beb3",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 146,
+      "mutation": "true -> false",
+      "toolFunction": "useQuickOpenKey",
+      "function": [
+        "FilesPanel",
+        "useQuickOpenKey"
+      ],
+      "baseLine": 143,
+      "lineSha256": "c6e04133436786b6317f78cbd55b569a23c5cc4003a2ff8cfea094c5bb552f93",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 147,
+      "mutation": "true -> false",
+      "toolFunction": "useQuickOpenKey",
+      "function": [
+        "FilesPanel",
+        "useQuickOpenKey"
+      ],
+      "baseLine": 144,
+      "lineSha256": "0f06673f31da7b93cbf28f7daa2808cbf5f3c00d46cc2b1105d9b3139fdd93ac",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 170,
+      "mutation": "delete !",
+      "toolFunction": "FilesPanel",
+      "function": [
+        "FilesPanel",
+        "FilesPanel"
+      ],
+      "baseLine": 167,
+      "lineSha256": "c3f3a029542a0d8228531d421125f08f82d4cd63ac95c906a7b9620984689049",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 180,
+      "mutation": "delete !",
+      "toolFunction": "FilesPanel",
+      "function": [
+        "FilesPanel",
+        "FilesPanel"
+      ],
+      "baseLine": 177,
+      "lineSha256": "de48811f37d131022e5f8e4bc3f0bb380f7c3064da374b6a01d2099c0dc8d6d7",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 191,
+      "mutation": "delete !",
+      "toolFunction": "FilesPanel",
+      "function": [
+        "FilesPanel",
+        "FilesPanel"
+      ],
+      "baseLine": 186,
+      "lineSha256": "9d1867ee102cd455f9d2470ca9c5a1438f60df09f77077469890011e7cbb4eb6",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 214,
+      "mutation": "=== -> !==",
+      "toolFunction": "PageButton",
+      "function": [
+        "FilesPanel",
+        "PageButton"
+      ],
+      "baseLine": 209,
+      "lineSha256": "6004cbc437c0fb90d8804f6b72503f46ca96ac752ce7f1930cca93833d04887b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 274,
+      "mutation": "delete !",
+      "toolFunction": "GitTreeHeader",
+      "function": [
+        "FilesPanel",
+        "GitTreeHeader"
+      ],
+      "baseLine": 255,
+      "lineSha256": "000deb732a0163b393f4609c24042d2c910c1828514950d03ce2c72dbc16933b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 284,
+      "mutation": "&& -> ||",
+      "toolFunction": "GitTreeHeader",
+      "function": [
+        "FilesPanel",
+        "GitTreeHeader"
+      ],
+      "baseLine": 265,
+      "lineSha256": "725c03ab66a56ae340294242676c2573e6bbd5dfccb457b861842489dd107c56",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 293,
+      "mutation": "true -> false",
+      "toolFunction": "reveal",
+      "function": [
+        "FilesPanel",
+        "reveal"
+      ],
+      "baseLine": 274,
+      "lineSha256": "0d738d87e94ec29cb3abdd86d857e55792dde44daf5567886e78ba54d23dde20",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 297,
+      "mutation": "=== -> !==",
+      "toolFunction": "TreeToolbar",
+      "function": [
+        "FilesPanel",
+        "TreeToolbar"
+      ],
+      "baseLine": 278,
+      "lineSha256": "e75092417efd873d8b67f641f6c4af9735deecc7e91f3496eb3c50624644ca14",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 307,
+      "mutation": "delete !",
+      "toolFunction": "TreeToolbar",
+      "function": [
+        "FilesPanel",
+        "TreeToolbar"
+      ],
+      "baseLine": 288,
+      "lineSha256": "f098e0b0ce8876ad2a51aeea4bcfc6ba591929fa5fe411619be279474b3a37de",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 310,
+      "mutation": "delete !",
+      "toolFunction": "TreeToolbar",
+      "function": [
+        "FilesPanel",
+        "TreeToolbar"
+      ],
+      "baseLine": 291,
+      "lineSha256": "fa7bf4b346d6fed66e602f38e81617ec2cd6e7eaad986ee988543f9bf5736c50",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 313,
+      "mutation": "delete !",
+      "toolFunction": "TreeToolbar",
+      "function": [
+        "FilesPanel",
+        "TreeToolbar"
+      ],
+      "baseLine": 294,
+      "lineSha256": "dca07b899253c474043f85b49f913c8b43f5c85c573ba4960a38f6df7c6a3d1e",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 318,
+      "mutation": "delete !",
+      "toolFunction": "TreeToolbar",
+      "function": [
+        "FilesPanel",
+        "TreeToolbar"
+      ],
+      "baseLine": 299,
+      "lineSha256": "2bd53490343458a94739cfa57dff53990f805e8721a5eac1aa41169b56cf1394",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 324,
+      "mutation": "delete !",
+      "toolFunction": "TreeToolbar",
+      "function": [
+        "FilesPanel",
+        "TreeToolbar"
+      ],
+      "baseLine": 305,
+      "lineSha256": "f1f392616fb36de3846af58c3b249d22865b93850c46573e6ae31a9f59eeef23",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 345,
+      "mutation": "* -> /",
+      "toolFunction": "TreeRow",
+      "function": [
+        "FilesPanel",
+        "TreeRow"
+      ],
+      "baseLine": 326,
+      "lineSha256": "8c8de6744b5f96038d17617a4af225d2b0b002178bd41ed67980300570c3edae",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 353,
+      "mutation": "delete !",
+      "toolFunction": "TreeRow",
+      "function": [
+        "FilesPanel",
+        "TreeRow"
+      ],
+      "baseLine": 333,
+      "lineSha256": "bffdd6de5cce7ea2f99828d8b5aef3fbe4fb61a848bf33b37b40784d0444a35d",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 356,
+      "mutation": "&& -> ||",
+      "toolFunction": "TreeRow",
+      "function": [
+        "FilesPanel",
+        "TreeRow"
+      ],
+      "baseLine": 336,
+      "lineSha256": "3030aad4bcad35888ec5c18883d3d1cec3ac5395d4c75ee1bbad868dd9012aff",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 369,
+      "mutation": "delete !",
+      "toolFunction": "TreeDialogForm",
+      "function": [
+        "FilesPanel",
+        "TreeDialogForm"
+      ],
+      "baseLine": 349,
+      "lineSha256": "02707a10229a4853941c4670bd224e1a139d7455aa7f97b708dac798ef4efb93",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 390,
+      "mutation": "delete !",
+      "toolFunction": "DialogBody",
+      "function": [
+        "FilesPanel",
+        "DialogBody"
+      ],
+      "baseLine": 370,
+      "lineSha256": "3002f1827e97640cd0d2e88423dbfe26eb313472777492268e7de0a32318e9e3",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 398,
+      "mutation": "delete !",
+      "toolFunction": "DialogBody",
+      "function": [
+        "FilesPanel",
+        "DialogBody"
+      ],
+      "baseLine": 378,
+      "lineSha256": "c00b6175e699505251a2e2076cb44ec7860e6ba3a0d42bad7d0999dd06b4c88f",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 459,
+      "mutation": "delete !",
+      "toolFunction": "SearchPanel",
+      "function": [
+        "FilesPanel",
+        "SearchPanel"
+      ],
+      "baseLine": 439,
+      "lineSha256": "487b6cbd449a14c5078a72e7b57a799b7263a8003b93e63ccae6c4f35443f834",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 459,
+      "mutation": "delete !",
+      "toolFunction": "SearchPanel",
+      "function": [
+        "FilesPanel",
+        "SearchPanel"
+      ],
+      "baseLine": 439,
+      "lineSha256": "487b6cbd449a14c5078a72e7b57a799b7263a8003b93e63ccae6c4f35443f834",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 527,
+      "mutation": "delete !",
+      "toolFunction": "QuickOpenDialog",
+      "function": [
+        "FilesPanel",
+        "QuickOpenDialog"
+      ],
+      "baseLine": 507,
+      "lineSha256": "847b900e9a2011f118f05d045cc9c695e459b5da3dcc4942cf1c5136b2afbc7b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 549,
+      "mutation": "0 -> 1",
+      "toolFunction": "QuickOpenBody",
+      "function": [
+        "FilesPanel",
+        "QuickOpenBody"
+      ],
+      "baseLine": 529,
+      "lineSha256": "a8227b103051e9a652fbaabc17cd245597b0e27125e3e2c9474e46da4de66bce",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 549,
+      "mutation": "1 -> 0",
+      "toolFunction": "QuickOpenBody",
+      "function": [
+        "FilesPanel",
+        "QuickOpenBody"
+      ],
+      "baseLine": 529,
+      "lineSha256": "a8227b103051e9a652fbaabc17cd245597b0e27125e3e2c9474e46da4de66bce",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/FilesPanel.tsx",
+      "line": 568,
+      "mutation": "false -> true",
+      "toolFunction": "QuickOpenBody",
+      "function": [
+        "FilesPanel",
+        "QuickOpenBody"
+      ],
+      "baseLine": 548,
+      "lineSha256": "edf1ce0d5f72724564ce8c4315d4b9d33b0179deab08b306c1ac812d98b8fa5b",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 52,
+      "mutation": "delete !",
+      "toolFunction": "useReviews",
+      "function": [
+        "ReviewPanel",
+        "useReviews"
+      ],
+      "baseLine": 51,
+      "lineSha256": "10c440da210a627b9288881d78723248ab54959e765039f06174928651780d5a",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 94,
+      "mutation": "=== -> !==",
+      "toolFunction": "ReviewPanel",
+      "function": [
+        "ReviewPanel",
+        "ReviewPanel"
+      ],
+      "baseLine": 91,
+      "lineSha256": "835aeedffa8f26b8a1c3752f3c08ee9a79e0828b0f9d5107548ddfed2d1b34da",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 128,
+      "mutation": "=== -> !==",
+      "toolFunction": "ReviewPanel",
+      "function": [
+        "ReviewPanel",
+        "ReviewPanel"
+      ],
+      "baseLine": 125,
+      "lineSha256": "9ddac1de2e1e37aa9c3ca57a6b43fb220b04fa665b39fae76a020b618edfe9a6",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 142,
+      "mutation": "=== -> !==",
+      "toolFunction": "ReviewPanel",
+      "function": [
+        "ReviewPanel",
+        "ReviewPanel"
+      ],
+      "baseLine": 139,
+      "lineSha256": "d2944d6adcab2fd47b4d71b132d8e57b3d77e561d93ab8311f6494bac07c526f",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 169,
+      "mutation": "!== -> ===",
+      "toolFunction": "ReviewPanel",
+      "function": [
+        "ReviewPanel",
+        "ReviewPanel"
+      ],
+      "baseLine": 166,
+      "lineSha256": "b97d17fc4d3a340ffe666d08b2c812c33d1c705627bac06a9931345236f92016",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 179,
+      "mutation": "!== -> ===",
+      "toolFunction": "ReviewPanel",
+      "function": [
+        "ReviewPanel",
+        "ReviewPanel"
+      ],
+      "baseLine": 176,
+      "lineSha256": "1a1cd582975459420c5fb705bbfbc6f7f839df811e33d1e7b74ed9d190e124c8",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 197,
+      "mutation": "delete !",
+      "toolFunction": "SelectedComparison",
+      "function": [
+        "ReviewPanel",
+        "SelectedComparison"
+      ],
+      "baseLine": 193,
+      "lineSha256": "776b58ffe3c4dd375df3dd832b097a11c8a9828bcc483eaa17446b6bc65d35ed",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 211,
+      "mutation": "delete !",
+      "toolFunction": "RestoreGitPrecheckView",
+      "function": [
+        "ReviewPanel",
+        "RestoreGitPrecheckView"
+      ],
+      "baseLine": 207,
+      "lineSha256": "9e7cc2a8d6f42404492f8b30ec697b88d8db20bc8e3d786db959be1d060c836d",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 237,
+      "mutation": "=== -> !==",
+      "toolFunction": "RestoreNoticeView",
+      "function": [
+        "ReviewPanel",
+        "RestoreNoticeView"
+      ],
+      "baseLine": 233,
+      "lineSha256": "0b9ce87ff6f9fcd962a6a879af0bf1f738e59ff34c375a80ea506852a6a1ed82",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 249,
+      "mutation": "delete !",
+      "toolFunction": "RestoreNoticeView",
+      "function": [
+        "ReviewPanel",
+        "RestoreNoticeView"
+      ],
+      "baseLine": 245,
+      "lineSha256": "9f329090651619ff80080cbe5d339ddf69a0579f5e1b9828cd27e5cc34e267fa",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 282,
+      "mutation": "delete !",
+      "toolFunction": "BatchCardView",
+      "function": [
+        "ReviewPanel",
+        "BatchCardView"
+      ],
+      "baseLine": 278,
+      "lineSha256": "e5f86bb48564ef499a778db1bf77177e070444f88f42765fd24783931e27b72f",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 288,
+      "mutation": "delete !",
+      "toolFunction": "BatchCardView",
+      "function": [
+        "ReviewPanel",
+        "BatchCardView"
+      ],
+      "baseLine": 284,
+      "lineSha256": "d2a2cc7fcd18e0f61862d63e5b1cd7507d3eb2b98760ab47995f86f1ad6b0bf1",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 335,
+      "mutation": "delete !",
+      "toolFunction": "FileRowView",
+      "function": [
+        "ReviewPanel",
+        "FileRowView"
+      ],
+      "baseLine": 331,
+      "lineSha256": "a1179d32e9994c62c73caf5936e12e8a318b0df2c93ae17f82e2e9b7b597b833",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "apps/desktop/src/ReviewPanel.tsx",
+      "line": 338,
+      "mutation": "delete !",
+      "toolFunction": "FileRowView",
+      "function": [
+        "ReviewPanel",
+        "FileRowView"
+      ],
+      "baseLine": 334,
+      "lineSha256": "67be97c277ca0118025ecf0620e60f69205aeec4768536e351341c45261d8e16",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 55,
+      "mutation": "0 -> 1",
+      "toolFunction": "handle",
+      "function": [
+        "durio_supervisor::interactive::Interactives",
+        "handle"
+      ],
+      "baseLine": 55,
+      "lineSha256": "75f7b9a68be71999be02a8ea20922ee6ff8771e8c1497379e819d66fa9a694b4",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 75,
+      "mutation": "0 -> 1",
+      "toolFunction": "handle",
+      "function": [
+        "durio_supervisor::interactive::Interactives",
+        "handle"
+      ],
+      "baseLine": 75,
+      "lineSha256": "fce6fe695fa5815d4f09de723e4fad2050eaf9a751b2aa982c0378195164ccc4",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 78,
+      "mutation": "0 -> 1",
+      "toolFunction": "handle",
+      "function": [
+        "durio_supervisor::interactive::Interactives",
+        "handle"
+      ],
+      "baseLine": 78,
+      "lineSha256": "2b6b631286d9d7af004843bb6dc25d89550b794b9ddc86bb0a517689c5a5aac9",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 155,
+      "mutation": "true -> false",
+      "toolFunction": "execute",
+      "function": [
+        "durio_supervisor::interactive::Spawn",
+        "execute"
+      ],
+      "baseLine": 155,
+      "lineSha256": "e5b3f4aca3aff13d33a2f274759d7b3f7eb1d74b8d68ba58d24311b99b5898b4",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 163,
+      "mutation": "&& -> ||",
+      "toolFunction": "execute",
+      "function": [
+        "durio_supervisor::interactive::Spawn",
+        "execute"
+      ],
+      "baseLine": 161,
+      "lineSha256": "2e849c968e6eafe1abe9ebd5b661b536b4bb6c1a3c8d6b7e1b6a5a43011577ba",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 163,
+      "mutation": "delete !",
+      "toolFunction": "execute",
+      "function": [
+        "durio_supervisor::interactive::Spawn",
+        "execute"
+      ],
+      "baseLine": 161,
+      "lineSha256": "2e849c968e6eafe1abe9ebd5b661b536b4bb6c1a3c8d6b7e1b6a5a43011577ba",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 163,
+      "mutation": "&& -> ||",
+      "toolFunction": "execute",
+      "function": [
+        "durio_supervisor::interactive::Spawn",
+        "execute"
+      ],
+      "baseLine": 161,
+      "lineSha256": "2e849c968e6eafe1abe9ebd5b661b536b4bb6c1a3c8d6b7e1b6a5a43011577ba",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 163,
+      "mutation": "delete !",
+      "toolFunction": "execute",
+      "function": [
+        "durio_supervisor::interactive::Spawn",
+        "execute"
+      ],
+      "baseLine": 161,
+      "lineSha256": "2e849c968e6eafe1abe9ebd5b661b536b4bb6c1a3c8d6b7e1b6a5a43011577ba",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 285,
+      "mutation": "0 -> 1",
+      "toolFunction": "relay",
+      "function": [
+        "durio_supervisor::interactive",
+        "relay"
+      ],
+      "baseLine": 264,
+      "lineSha256": "f26766aec3e3a812a6bfde187b5e2e91b626b857219d85160cc1764a84b1eb79",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 286,
+      "mutation": "1 -> 0",
+      "toolFunction": "relay",
+      "function": [
+        "durio_supervisor::interactive",
+        "relay"
+      ],
+      "baseLine": 265,
+      "lineSha256": "7db0b50906e7e2375455a0d3cdb54245d7ab865931e17d278ef84252ff73a000",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    },
+    {
+      "source": "crates/supervisor/src/interactive.rs",
+      "line": 314,
+      "mutation": "delete !",
+      "toolFunction": "feed",
+      "function": [
+        "durio_supervisor::interactive",
+        "feed"
+      ],
+      "baseLine": 293,
+      "lineSha256": "dda41a33216863995e7459aa57c04ffe5244c25ee6f69836fdb1cc07501e4f45",
+      "reason": "identical whole source line in the same AST-owned function at the fixed base"
+    }
+  ],
+  "testOnly": [
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1177,
+      "mutation": "0 -> 1",
+      "toolFunction": "revert_service_price_identity_for_test",
+      "function": [
+        "durio_desktop::store::CoreStore",
+        "revert_service_price_identity_for_test"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1178,
+      "mutation": "0 -> 1",
+      "toolFunction": "revert_service_price_identity_for_test",
+      "function": [
+        "durio_desktop::store::CoreStore",
+        "revert_service_price_identity_for_test"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1192,
+      "mutation": "0 -> 1",
+      "toolFunction": "revert_user_process_recovery_for_test",
+      "function": [
+        "durio_desktop::store::CoreStore",
+        "revert_user_process_recovery_for_test"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1205,
+      "mutation": "0 -> 1",
+      "toolFunction": "revert_user_process_recovery_for_test",
+      "function": [
+        "durio_desktop::store::CoreStore",
+        "revert_user_process_recovery_for_test"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1207,
+      "mutation": "0 -> 1",
+      "toolFunction": "revert_user_process_recovery_for_test",
+      "function": [
+        "durio_desktop::store::CoreStore",
+        "revert_user_process_recovery_for_test"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/store.rs",
+      "line": 1216,
+      "mutation": "0 -> 1",
+      "toolFunction": "row_count_for_test",
+      "function": [
+        "durio_desktop::store::CoreStore",
+        "row_count_for_test"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 173,
+      "mutation": "true -> false",
+      "toolFunction": "start",
+      "function": [
+        "durio_desktop::test_support::FakeUpstream",
+        "start"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 253,
+      "mutation": "== -> !=",
+      "toolFunction": "contains",
+      "function": [
+        "durio_desktop::test_support",
+        "contains"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 386,
+      "mutation": "delete !",
+      "toolFunction": "survivors_after",
+      "function": [
+        "durio_desktop::test_support::KilledChild",
+        "survivors_after"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 391,
+      "mutation": "delete -",
+      "toolFunction": "survivors_after",
+      "function": [
+        "durio_desktop::test_support::KilledChild",
+        "survivors_after"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 427,
+      "mutation": "+ -> -",
+      "toolFunction": "gone_within",
+      "function": [
+        "durio_desktop::test_support",
+        "gone_within"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 433,
+      "mutation": "delete !",
+      "toolFunction": "gone_within",
+      "function": [
+        "durio_desktop::test_support",
+        "gone_within"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 433,
+      "mutation": "|| -> &&",
+      "toolFunction": "gone_within",
+      "function": [
+        "durio_desktop::test_support",
+        "gone_within"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 434,
+      "mutation": "true -> false",
+      "toolFunction": "gone_within",
+      "function": [
+        "durio_desktop::test_support",
+        "gone_within"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 436,
+      "mutation": ">= -> >",
+      "toolFunction": "gone_within",
+      "function": [
+        "durio_desktop::test_support",
+        "gone_within"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 437,
+      "mutation": "false -> true",
+      "toolFunction": "gone_within",
+      "function": [
+        "durio_desktop::test_support",
+        "gone_within"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 452,
+      "mutation": "+ -> -",
+      "toolFunction": "fake_guard_js",
+      "function": [
+        "durio_desktop::test_support",
+        "fake_guard_js"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 452,
+      "mutation": "+ -> -",
+      "toolFunction": "fake_guard_js",
+      "function": [
+        "durio_desktop::test_support",
+        "fake_guard_js"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 486,
+      "mutation": "delete -",
+      "toolFunction": "kill_fakes",
+      "function": [
+        "durio_desktop::test_support",
+        "kill_fakes"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/test_support.rs",
+      "line": 537,
+      "mutation": "1 -> 0",
+      "toolFunction": "registered_toolchain_with_clt",
+      "function": [
+        "durio_desktop::test_support",
+        "registered_toolchain_with_clt"
+      ],
+      "reason": "test-only fixture or cfg(test) helper, outside product mutation scope"
+    }
+  ]
+}

@@ -1,0 +1,469 @@
+//! 面板 Git 写入入口：意图先记下，再经真实执行监督器执行一条非交互 Git 命令。
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+use durio_protocol::git::{GitChange, GitChanges, GitTreeStatus};
+use durio_protocol::git_panel::{
+    GitDiscardEffect, GitDiscardPreview, GitPanelAction, GitPanelExecution, GitPanelOutput,
+    GitPanelPosition, GitPanelRecord, GitPanelResult,
+};
+use futures_util::FutureExt;
+use futures_util::future::{BoxFuture, Shared, join_all};
+use tokio::sync::mpsc;
+
+use crate::{
+    blob_store::BlobStore,
+    git_read,
+    shared::{now_millis, unpoisoned},
+    store::{CoreStore, StoredGitPanel},
+    supervisor::{Authorized, ExecOutcome, Interactive, Supervisor, SupervisorHub},
+    toolchain::Toolchain,
+    workspace::Workbench,
+    workspace_execution,
+};
+
+pub struct GitPanel {
+    workbench: Arc<Workbench>,
+    supervisors: Arc<SupervisorHub>,
+    toolchain: Arc<Toolchain>,
+    blobs: Arc<BlobStore>,
+    completion: Mutex<Vec<Completion>>,
+    live: Mutex<HashMap<String, Live>>,
+}
+
+type Completion = Shared<BoxFuture<'static, Result<GitPanelRecord, String>>>;
+
+struct Live {
+    supervisor: Arc<Supervisor>,
+    rules: Vec<i64>,
+    completion: Completion,
+}
+
+struct Dispatched {
+    record: GitPanelRecord,
+    root: String,
+    events: mpsc::UnboundedReceiver<Interactive>,
+    rules: Vec<i64>,
+}
+
+impl GitPanel {
+    pub fn new(
+        workbench: Arc<Workbench>,
+        supervisors: Arc<SupervisorHub>,
+        toolchain: Arc<Toolchain>,
+        blobs: Arc<BlobStore>,
+    ) -> Arc<Self> {
+        Arc::new(Self {
+            workbench,
+            supervisors,
+            toolchain,
+            blobs,
+            completion: Mutex::default(),
+            live: Mutex::default(),
+        })
+    }
+
+    pub async fn perform(
+        self: &Arc<Self>,
+        workspace_id: &str,
+        action: GitPanelAction,
+    ) -> Result<GitPanelRecord, String> {
+        #[cfg(test)]
+        let started = std::time::Instant::now();
+        let admission = self.supervisors.lifecycle.enter()?;
+        let id = uuid::Uuid::now_v7().to_string();
+        let supervisor = Arc::new(self.supervisors.spawn_admitted(&id, &admission).await?);
+        #[cfg(test)]
+        eprintln!(
+            "[git-panel-timing] id={id} action={action:?} spawn_us={}",
+            started.elapsed().as_micros()
+        );
+        let completion = admission.commit(|| {
+            let mut live = unpoisoned(&self.live);
+            let dispatched = self.dispatch(&supervisor, &id, workspace_id, action)?;
+            let completion = self.follow(
+                supervisor.clone(),
+                dispatched.record,
+                dispatched.root,
+                dispatched.events,
+            );
+            live.insert(
+                id,
+                Live {
+                    supervisor,
+                    rules: dispatched.rules,
+                    completion: completion.clone(),
+                },
+            );
+            Ok(completion)
+        })?;
+        let result = completion.await;
+        #[cfg(test)]
+        eprintln!(
+            "[git-panel-timing] total_us={}",
+            started.elapsed().as_micros()
+        );
+        result
+    }
+
+    fn follow(
+        self: &Arc<Self>,
+        supervisor: Arc<Supervisor>,
+        record: GitPanelRecord,
+        root: String,
+        events: mpsc::UnboundedReceiver<Interactive>,
+    ) -> Completion {
+        let panel = self.clone();
+        let id = record.id.clone();
+        let completed_id = id.clone();
+        let task = tokio::spawn(async move {
+            let result = panel.finish(record, root, events).await;
+            unpoisoned(&panel.live).remove(&completed_id);
+            drop(supervisor);
+            result
+        });
+        let completion = async move {
+            task.await
+                .map_err(|error| format!("Git 操作 {id} 的结果收束任务未完成：{error}"))?
+        }
+        .boxed()
+        .shared();
+        let mut kept = unpoisoned(&self.completion);
+        kept.retain(|task| !matches!(task.clone().now_or_never(), Some(Ok(_))));
+        kept.push(completion.clone());
+        completion
+    }
+
+    async fn finish(
+        &self,
+        mut record: GitPanelRecord,
+        root: String,
+        events: mpsc::UnboundedReceiver<Interactive>,
+    ) -> Result<GitPanelRecord, String> {
+        let (execution, output) = collect(events).await;
+        let result = GitPanelResult {
+            ended_at: now_millis(),
+            execution,
+            output,
+            after: position(&root),
+        };
+        self.save_result(&record.id, &result)?;
+        record.result = Some(result);
+        Ok(record)
+    }
+
+    pub(crate) async fn wait_completion(&self) -> Vec<String> {
+        let pending = unpoisoned(&self.completion).clone();
+        join_all(pending)
+            .await
+            .into_iter()
+            .filter_map(Result::err)
+            .collect()
+    }
+
+    pub async fn revoke_rule<T>(
+        &self,
+        rule_id: i64,
+        remove: impl FnOnce() -> Result<T, String>,
+    ) -> Result<T, String> {
+        let (removed, pending) = {
+            let live = unpoisoned(&self.live);
+            let removed = remove()?;
+            let pending: Vec<_> = live
+                .values()
+                .filter(|operation| operation.rules.contains(&rule_id))
+                .map(|operation| {
+                    operation
+                        .supervisor
+                        .close_for("Workspace 规则已删除，Git 操作已停止");
+                    operation.completion.clone()
+                })
+                .collect();
+            (removed, pending)
+        };
+        join_all(pending).await;
+        Ok(removed)
+    }
+
+    pub fn records(&self, workspace_id: &str) -> Result<Vec<GitPanelRecord>, String> {
+        let records = CoreStore::lock(self.workbench.store())?
+            .git_panel_records(workspace_id)
+            .map_err(|error| error.to_string())?;
+        records
+            .into_iter()
+            .map(|stored| self.read_result(stored))
+            .collect()
+    }
+
+    pub fn preview_discard(
+        &self,
+        workspace_id: &str,
+        path: &str,
+    ) -> Result<GitDiscardPreview, String> {
+        let status = git_read::workspace_status(&self.workbench, workspace_id)?;
+        let changes = repository_changes(status)?;
+        read_discard(
+            &self.workbench,
+            workspace_id,
+            path,
+            working_changes(changes),
+        )
+    }
+
+    fn read_result(&self, stored: StoredGitPanel) -> Result<GitPanelRecord, String> {
+        let mut record = stored.record;
+        if let Some(id) = stored.result_blob {
+            let bytes = self
+                .blobs
+                .get_verified(&id)
+                .map_err(|error| format!("Git 操作结果无法读取：{error}"))?;
+            record.result =
+                Some(serde_json::from_slice(&bytes).map_err(|error| error.to_string())?);
+        }
+        Ok(record)
+    }
+
+    fn save_result(&self, id: &str, result: &GitPanelResult) -> Result<(), String> {
+        let bytes = serde_json::to_vec(result).expect("Git 结果可序列化");
+        let failed = |error| {
+            format!("Git 操作 {id} 已交出，但结果没能记下；请核对仓库，勿自动重试：{error}")
+        };
+        let blob = self
+            .blobs
+            .put(&bytes, "application/json")
+            .map_err(|e| failed(e.to_string()))?;
+        CoreStore::lock(self.workbench.store())?
+            .finish_git_panel(id, &blob, result.ended_at)
+            .map_err(|e| failed(e.to_string()))
+    }
+
+    fn dispatch(
+        &self,
+        supervisor: &Supervisor,
+        id: &str,
+        workspace_id: &str,
+        action: GitPanelAction,
+    ) -> Result<Dispatched, String> {
+        let status = git_read::workspace_status(&self.workbench, workspace_id)?;
+        let mut prepared = workspace_execution::prepare(
+            self.workbench.store(),
+            &self.supervisors,
+            &self.toolchain,
+            workspace_id,
+            id,
+        )?;
+        noninteractive(&mut prepared.authorized);
+        let args = arguments(
+            &self.workbench,
+            workspace_id,
+            &action,
+            status,
+            &prepared.root,
+        )?;
+        let program = self.toolchain.git_program()?;
+        let before =
+            git_read::capture_head(Path::new(&prepared.root)).map_err(|e| e.to_string())?;
+        let record = GitPanelRecord {
+            id: id.to_owned(),
+            workspace_id: workspace_id.to_owned(),
+            action,
+            started_at: now_millis(),
+            before,
+            result: None,
+        };
+        CoreStore::lock(self.workbench.store())?
+            .begin_git_panel(&record, &prepared.authorized.grant, &prepared.access)
+            .map_err(|error| format!("Git 操作意图没能记下，未执行：{error}"))?;
+        let exec_id = supervisor.next_exec_id();
+        let events = supervisor.spawn_program(
+            exec_id,
+            &program,
+            args,
+            &prepared.root,
+            &prepared.authorized,
+        );
+        supervisor.input(exec_id, vec![], true);
+        let rules = workspace_execution::rule_ids(&prepared.access);
+        Ok(Dispatched {
+            record,
+            root: prepared.root,
+            events,
+            rules,
+        })
+    }
+}
+
+fn arguments(
+    workbench: &Workbench,
+    workspace_id: &str,
+    action: &GitPanelAction,
+    status: GitTreeStatus,
+    root: &str,
+) -> Result<Vec<String>, String> {
+    match (action, status) {
+        (GitPanelAction::Init, GitTreeStatus::NotRepository { .. }) => {
+            Ok(git_command(&["init"], vec![".".into()]))
+        }
+        (_, GitTreeStatus::Failed { detail }) => Err(format!("Git 状态读取失败，未执行：{detail}")),
+        (_, GitTreeStatus::NotRepository { .. }) => Err("不是 Git 仓库，未执行".into()),
+        (action, GitTreeStatus::Ready { changes, .. }) => {
+            index_arguments(workbench, workspace_id, action, changes, root)
+        }
+    }
+}
+
+fn index_arguments(
+    workbench: &Workbench,
+    workspace_id: &str,
+    action: &GitPanelAction,
+    changes: GitChanges,
+    root: &str,
+) -> Result<Vec<String>, String> {
+    match action {
+        GitPanelAction::Init => Err("目录已经属于 Git 仓库，未重新初始化".into()),
+        GitPanelAction::Stage { path } => file_command(
+            git_read::IndexChange::Stage,
+            root,
+            path,
+            working_changes(changes),
+        ),
+        GitPanelAction::Unstage { path } => file_command(
+            git_read::IndexChange::Unstage,
+            root,
+            path,
+            changes.staged.into_iter(),
+        ),
+        GitPanelAction::Discard { path, confirmation } => discard_command(
+            workbench,
+            workspace_id,
+            path,
+            confirmation,
+            working_changes(changes),
+        ),
+    }
+}
+
+fn repository_changes(status: GitTreeStatus) -> Result<GitChanges, String> {
+    match status {
+        GitTreeStatus::Ready { changes, .. } => Ok(changes),
+        GitTreeStatus::Failed { detail } => Err(format!("Git 状态读取失败：{detail}")),
+        GitTreeStatus::NotRepository { .. } => Err("不是 Git 仓库".into()),
+    }
+}
+
+fn working_changes(changes: GitChanges) -> impl Iterator<Item = GitChange> {
+    changes.unstaged.into_iter().chain(changes.untracked)
+}
+
+fn read_discard(
+    workbench: &Workbench,
+    workspace_id: &str,
+    path: &str,
+    available: impl Iterator<Item = GitChange>,
+) -> Result<GitDiscardPreview, String> {
+    require_file(path, available)?;
+    git_read::workspace_discard_preview(workbench, workspace_id, path)
+}
+
+fn discard_command(
+    workbench: &Workbench,
+    workspace_id: &str,
+    path: &str,
+    confirmation: &str,
+    available: impl Iterator<Item = GitChange>,
+) -> Result<Vec<String>, String> {
+    let preview = read_discard(workbench, workspace_id, path, available)?;
+    if confirmation != preview.confirmation {
+        return Err("文件或暂存内容已变化，未放弃更改；请重新确认".into());
+    }
+    let command: &[&str] = match preview.effect {
+        GitDiscardEffect::RestoreIndex => &["restore", "--worktree"],
+        GitDiscardEffect::DeleteFile { .. } => &["clean", "-f"],
+    };
+    Ok(git_command(command, vec![path.to_owned()]))
+}
+
+fn file_command(
+    change: git_read::IndexChange,
+    root: &str,
+    path: &str,
+    available: impl Iterator<Item = GitChange>,
+) -> Result<Vec<String>, String> {
+    require_file(path, available)?;
+    let targets = git_read::staging_targets(Path::new(root), path, change)
+        .map_err(|error| error.to_string())?;
+    let command = match change {
+        git_read::IndexChange::Stage => "add",
+        git_read::IndexChange::Unstage => "reset",
+    };
+    Ok(git_command(&[command], targets))
+}
+
+fn require_file(path: &str, mut available: impl Iterator<Item = GitChange>) -> Result<(), String> {
+    if !available.any(|change| change.path == path) {
+        return Err("文件已不在当前可操作的改动中，请刷新 Git 状态后重试".into());
+    }
+    Ok(())
+}
+
+fn git_command(command: &[&str], paths: Vec<String>) -> Vec<String> {
+    ["--no-pager", "--literal-pathspecs"]
+        .into_iter()
+        .chain(command.iter().copied())
+        .chain(["--"])
+        .map(str::to_owned)
+        .chain(paths)
+        .collect()
+}
+
+fn noninteractive(authorized: &mut Authorized) {
+    authorized.env.extend(
+        [
+            ("GIT_TERMINAL_PROMPT", "0"),
+            ("GIT_EDITOR", "/usr/bin/true"),
+            ("GIT_SEQUENCE_EDITOR", "/usr/bin/true"),
+            ("GIT_ASKPASS", "/usr/bin/false"),
+            ("SSH_ASKPASS", "/usr/bin/false"),
+        ]
+        .map(|(key, value)| (key.to_owned(), value.to_owned())),
+    );
+}
+
+async fn collect(
+    mut events: mpsc::UnboundedReceiver<Interactive>,
+) -> (GitPanelExecution, Vec<GitPanelOutput>) {
+    let mut output = Vec::new();
+    while let Some(event) = events.recv().await {
+        match event {
+            Interactive::Started(_) => {}
+            Interactive::Output { stream, data } => output.push(GitPanelOutput { stream, data }),
+            Interactive::Ended(outcome) => return (execution(outcome), output),
+        }
+    }
+    unreachable!("监督器通道在关闭前必定交付结局")
+}
+
+fn execution(outcome: ExecOutcome) -> GitPanelExecution {
+    match outcome {
+        ExecOutcome::Finished {
+            exit, collection, ..
+        } => GitPanelExecution::Finished { exit, collection },
+        ExecOutcome::StartFailed(detail) => GitPanelExecution::NotStarted { detail },
+        ExecOutcome::Lost {
+            detail, collection, ..
+        } => GitPanelExecution::Uncertain { detail, collection },
+    }
+}
+
+fn position(root: &str) -> GitPanelPosition {
+    match git_read::capture_head(Path::new(root)) {
+        Ok(position) => GitPanelPosition::Known { position },
+        Err(error) => GitPanelPosition::Unavailable {
+            detail: error.to_string(),
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests;

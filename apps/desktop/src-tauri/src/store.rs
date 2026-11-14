@@ -28,6 +28,7 @@ mod batches;
 mod buffers;
 mod events;
 mod file_ops;
+mod git_panel;
 mod model_settings;
 mod pauses;
 mod prices;
@@ -51,6 +52,7 @@ pub use buffers::{Occasion, SaveKind, StoredDraft};
 #[cfg(test)]
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
+pub(crate) use git_panel::StoredGitPanel;
 pub use model_settings::ServiceUnchanged;
 pub use pauses::PauseEnd;
 #[cfg(test)]
@@ -1052,6 +1054,21 @@ const MIGRATIONS: &[&str] = &["
 ", "
     -- 票 91：捕获时的分支与 HEAD；既有检查点不回填当前仓库状态。
     ALTER TABLE code_checkpoint ADD COLUMN git_capture TEXT;
+", "
+    -- 票 93：面板 Git 操作先记意图；结果大对象先落 Blob，再在事务里引用。
+    CREATE TABLE git_panel_operation (
+        id TEXT PRIMARY KEY,
+        workspace_id TEXT NOT NULL REFERENCES workspace(id),
+        action TEXT NOT NULL CHECK (json_valid(action)),
+        before_head TEXT NOT NULL CHECK (json_valid(before_head)),
+        started_at INTEGER NOT NULL,
+        execution_grant TEXT NOT NULL CHECK (json_valid(execution_grant)),
+        access_sources TEXT NOT NULL CHECK (json_valid(access_sources)),
+        ended_at INTEGER,
+        result_blob TEXT REFERENCES blob(id),
+        CHECK ((ended_at IS NULL) = (result_blob IS NULL))
+    ) STRICT;
+    CREATE INDEX git_panel_workspace_time ON git_panel_operation(workspace_id, started_at);
 "];
 
 pub struct CoreStore {
@@ -1174,7 +1191,8 @@ impl CoreStore {
     pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
         assert_eq!(self.row_count_for_test("quit_completion"), 0);
         self.inject_failure_for_test(
-            "ALTER TABLE code_checkpoint DROP COLUMN git_capture;
+            "DROP TABLE git_panel_operation;
+             ALTER TABLE code_checkpoint DROP COLUMN git_capture;
              ALTER TABLE attempt DROP COLUMN price_book_revision;
              ALTER TABLE exchange_rate DROP COLUMN price_book_revision;
              ALTER TABLE price_rule DROP COLUMN price_book_revision;

@@ -8,6 +8,7 @@ mod editor;
 mod file_tools;
 mod file_watch;
 mod gateway;
+mod git_panel;
 mod git_read;
 mod host;
 mod instance;
@@ -33,6 +34,7 @@ mod toolchain;
 mod turn_context;
 mod verification;
 mod workspace;
+mod workspace_execution;
 mod workspace_files;
 mod write_lease;
 
@@ -54,6 +56,7 @@ use durio_protocol::app::{
     StartupProgress, StartupReport, StopAnswer, ToolCallRecords, ToolCandidate, ToolchainDiscovery,
     ToolchainView, TurnSubmission, WatchState, Workspace, WorkspaceRules, WorkspaceView,
 };
+use durio_protocol::git_panel::{GitDiscardPreview, GitPanelAction, GitPanelRecord};
 use durio_protocol::lifecycle::{EVENT_QUIT_CHANGED, QuitDiscard, QuitPhase, QuitView};
 use durio_protocol::recovery::{ConfirmProcessRelease, ProcessRecovery};
 use durio_protocol::supervisor::TermSize;
@@ -311,6 +314,24 @@ async fn git_tree_status(
 }
 
 #[tauri::command]
+async fn git_panel_action(
+    host: State<'_, Host>,
+    workspace_id: String,
+    action: GitPanelAction,
+) -> Result<GitPanelRecord, String> {
+    host.git_panel.perform(&workspace_id, action).await
+}
+
+#[tauri::command]
+async fn git_panel_records(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<Vec<GitPanelRecord>, String> {
+    let panel = host.git_panel.clone();
+    off_main(move || panel.records(&workspace_id)).await?
+}
+
+#[tauri::command]
 async fn git_diff(
     host: State<'_, Host>,
     workspace_id: String,
@@ -319,6 +340,16 @@ async fn git_diff(
 ) -> Result<durio_protocol::git::GitDiff, String> {
     let workbench = host.workbench.clone();
     off_main(move || git_read::workspace_diff(&workbench, &workspace_id, &path, comparison)).await?
+}
+
+#[tauri::command]
+async fn git_discard_preview(
+    host: State<'_, Host>,
+    workspace_id: String,
+    path: String,
+) -> Result<GitDiscardPreview, String> {
+    let panel = host.git_panel.clone();
+    off_main(move || panel.preview_discard(&workspace_id, &path)).await?
 }
 
 #[tauri::command]
@@ -629,8 +660,13 @@ fn revoke_approval(host: State<'_, Host>, approval_id: String) -> Result<Approva
 
 /// 删除规则同时停止授权依赖它的终端实例（票 64）。
 #[tauri::command]
-fn remove_workspace_rule(host: State<'_, Host>, rule_id: i64) -> Result<WorkspaceRules, String> {
-    host.runs.remove_workspace_rule(rule_id)
+async fn remove_workspace_rule(
+    host: State<'_, Host>,
+    rule_id: i64,
+) -> Result<WorkspaceRules, String> {
+    host.git_panel
+        .revoke_rule(rule_id, || host.runs.remove_workspace_rule(rule_id))
+        .await
 }
 
 /// 票 64：在当前 Workspace 运行一条终端命令、重启、输入、尺寸、停止与读回。
@@ -1105,6 +1141,9 @@ fn main() {
             open_requested_workspace,
             current_workspace,
             git_tree_status,
+            git_panel_action,
+            git_panel_records,
+            git_discard_preview,
             git_diff,
             open_repository_root,
             list_workspaces,

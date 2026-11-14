@@ -1,0 +1,4 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/93-panel-git-operations-init-and-staging/.metrics/dry.edn
+DUPLICATE score=1.00
+  apps/desktop/src-tauri/src/main.rs:513-516
+  apps/desktop/src-tauri/src/main.rs:538-541

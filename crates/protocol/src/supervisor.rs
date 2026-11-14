@@ -125,7 +125,7 @@ pub enum SupervisorCommand {
     /// 是三条管道。输出以 [`SupervisorFrame::Output`] 流式回报，结束时回报 [`SupervisorFrame::Exited`]。
     Spawn {
         exec_id: u64,
-        command: String,
+        command: ProcessCommand,
         cwd: String,
         env: Vec<(String, String)>,
         grant: ExecutionGrant,
@@ -142,6 +142,14 @@ pub enum SupervisorCommand {
         exec_id: u64,
         size: TermSize,
     },
+}
+
+/// Shell 是用户终端输入；Program 由宿主构造，程序与参数直接交给 OS，不经 shell。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ProcessCommand {
+    Shell { script: String },
+    Program { program: String, args: Vec<String> },
 }
 
 /// 命令进程组的收束结果（票 59）。只有组里已没有运行中的成员才算收束。
