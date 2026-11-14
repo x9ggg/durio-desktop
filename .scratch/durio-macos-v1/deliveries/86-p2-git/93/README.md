@@ -1,6 +1,6 @@
 # 93：面板 Git 初始化、暂存、取消暂存与放弃更改
 
-A1 已完成本切片实现、自动验收、覆盖率与变异验证，正常完整 hook 通过且产品已本地提交。票保持 open，等待 merger 同步当前集成分支并验证；未作原生界面验收。
+本切片已本地集成并技术关闭（待用户接受）。A1实现与原始证据保留如下；fresh merger的组合、两侧检查、适用范围和回收见[MERGER.md](MERGER.md)。未作原生界面验收。
 
 - 分支：`ticket/93-panel-git-operations-init-and-staging`。
 - 起点：`4541715f4f0ee3c176d297c80b6c63fef9c9fe9b`。
@@ -96,7 +96,7 @@ Workspace 身份、工具链与权限规则准备由面板和终端共用 `works
 
 外层 receipt 保留 `SOURCE_CHANGED`：证据入口同时把 Git 身份变化视作来源变化，而本次命令正是正常提交。`evidence/full-hook-proof.json` 核对 708 个输入前后哈希差异为 0、全部 61 个暂存文件与生成提交的内容相同、前 HEAD 正是产品提交父提交。该标签不被改写为 PASS；采用正常 hook 的真实 PASS 和精确内容证明，不声称外层 verdict 通过。
 
-本票尚未同步 92／94／95 的集成变化。merger 须保留 git_capture、git_effects 和 git_panel_operation 三个尾迁移及对应旧 schema 夹具；95 的冲突组 `comparison: null` 不得挂普通暂存／放弃控件，标记解决、继续与中止属于 99。94 的历史面板与本票 ReviewPanel／main／协议薄接线须并存。当前票仍 open，最终技术关闭由 merger 在集成检查后执行。
+A1交回时尚未同步92／94／95；下列合并要求现已由merger完成：保留 git_capture、git_effects 和 git_panel_operation 三个尾迁移及对应旧 schema 夹具；95 的冲突组 `comparison: null` 不得挂普通暂存／放弃控件，标记解决、继续与中止属于 99。94 的历史面板与本票 ReviewPanel／main／协议薄接线须并存。当前已完成集成检查并技术关闭，详见[MERGER.md](MERGER.md)。
 
 ## 原件与复现指针
 

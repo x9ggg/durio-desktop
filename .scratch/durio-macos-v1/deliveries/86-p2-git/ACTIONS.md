@@ -100,3 +100,8 @@
 - 技术关闭94并同步README／SYNC／任务图／SCENARIOS；100仍等96，场景13不整场通过。86只追加Comments，41与p2.md不改；不做native／Provider／凭证／main／remote。最终双轴评审由总流程承担。
 
 - 收尾docs:check PASS（4份维护文档，交付归档excluded），git diff --check PASS；86 Comments前正文、41、p2.md、main和434产品输入不变核验通过。正常docs-only hook提交，不重复产品全量。
+
+## 93 fresh merger（2026-11-14）
+
+- 逐项核验与组合后，经正常完整hook生成 `ff5eeda2e6e283b605885abf4fb831d229b44023` 并快进INT；独立target30监督器＋127宿主＋83视图稳定PASS后立即交回协调者启动96／97，并归还98 heavy窗口。
+- 更新93技术关闭、README／SYNC／场景4前提，86只追加Comments；12244份ignored原件保全后来源正常回收、分支保留。完整行动和理由见[93 MERGER-ACTIONS](93/MERGER-ACTIONS.md)，检查/复用/边界见[93 MERGER](93/MERGER.md)。
