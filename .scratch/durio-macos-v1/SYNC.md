@@ -1170,3 +1170,9 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 90 来源 `ticket/90-uncommitted-changes-and-diff-targets`／`a5da9770f799ff9d727a1a22ca474753eeb9e3b9` 先同步当前 INT，合并提交 `4541715f4f0ee3c176d297c80b6c63fef9c9fe9b` 正常快进进入 `int/p2-git-86`；State closed，Resolution `completed（技术关闭，待用户接受）`。七项自动验收、19 组有效 RED／GREEN、CRAP／dryer／109 K＋1 等价存活、来源正常完整 hook 与并入后 148 passed／1 原有 ignored＋76 passed 成立；[merger 记录](deliveries/86-p2-git/90/MERGER.md)保留全部原始失败与适用限制。31 份 ignored 原件及合并后 28 份副本均已保全，来源树干净、已集成且无占用后正常回收，分支保留。
 
 主题 README／任务图／SCENARIOS 已同步；场景 1、2 自动通过，93／94／95 的前置满足，93 已由协调者分派。父规格 86 只追加 Comments 并保持 open，41 与 p2.md 未改。恢复 GitHub 并获授权后创建真实映射，发布实现、证据、历史失败及技术关闭事实；按届时用户接受状态同步并回读。当前未推送、未合 main、未写 GitHub，不宣称 P2 Git 整体或原生 UI 验收通过。
+
+## 2026-11-14：92 本地集成与技术关闭（待用户接受）
+
+92 来源 `ticket/92-git-effects-on-tool-calls`／冻结 `374204aa751d2ae3d5288d7acf7daa6773ca8916` 先同步最新 INT，再以 `17bed633badc6ed1aa1ce361ee83d89a99534ba8` 正常快进集成；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。七项自动验收、13 组有效 RED、36 函数 CRAP<10、dryer 与 44 有效 K＋1 等价存活成立。正常完整 hook PASS，INT 稳定 339 passed／4 原有 ignored＋41 passed；首轮计划遗漏筛选的 INCOMPLETE 及全部历史失败保留。迁移顺序维持 91→92，旧 schema 回归通过；[merger 记录](deliveries/86-p2-git/92/MERGER.md)。343 份 ignored 原件／刷新副本保全后正常回收来源 worktree，分支保留。
+
+主题 README／任务图／SCENARIOS 同步；场景 13 的 ToolCall 记录与 14 的未采集切片通过，历史跳转／面板并发归属仍待 100，整场景未完成。100 的前置 92 已满足，仍等待 94、96；93／95 独立实施，94 等待分派。86 只追加 Comments 并保持 open，41 和 p2.md 不改。恢复 GitHub 并获授权后创建真实映射，发布实现、证据、历史失败与技术关闭事实，按届时用户接受状态同步并回读；当前未推送、未合 main、未写 GitHub，不宣称 P2 Git 整体或原生 UI 验收通过。
