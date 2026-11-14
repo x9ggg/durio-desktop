@@ -718,6 +718,7 @@ fn prior_result_writer(
             .finish_tool_call(
                 &detail.tool_calls[0].id,
                 &crate::store::ToolCallEnd {
+                    git_effects: None,
                     state: &crate::store::ToolEnd::Exited {
                         exit_code: 5,
                         signal: None,

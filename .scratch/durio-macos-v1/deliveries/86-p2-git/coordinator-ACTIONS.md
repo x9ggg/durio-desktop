@@ -118,3 +118,144 @@
 
 - 91 merger 审计672原件/65receipts/195raw及20源码哈希一致，8有效RED/17当前K与历史无效分离，22函数maxCRAP8.0291；新增保全17ignored原件约92MB。source稳定9c1e5794聚焦Rust125/0/1原有ignored与TS7/7通过，INT同范围复验排队。
 - 90在merger锁窗口修正前端分组夹具独有路径/版本，69纯视图PASS；短SHA决定集中后将刷新受影响度量/变异，旧字节证据不冒充当前。暂停调度器无子进程，等待91完成后恢复。
+
+- 91 fresh merger 完成交回，root回读 INT ba1f5c2cda9fbb643f9f1d22e6f5fc106221bb68/tree6e50e6a4d5bf37179b94d8444e10c34eb90000f1、State closed/Resolution技术待接受及干净状态。两侧125Rust/1原有ignored与7TS PASS，正常docs hook PASS。来源worktree正常回收/分支9c1e5794保留，17ignored原件保全；空间实测增加8,077,705,216 bytes，无应急清理。当前4/14closed（87/88/89/91），无新解锁票，90/92继续。
+
+- 92 歧义操作真实RED→GREEN：空rebase-apply原误报rebase结束，现带rebase/git-am原因NotCollected，工具exit0保留。组间更新未污染运行候选输入；store旧schema全范围193PASS/3原有ignored。自动变异19有效K+1等价S，observer4因新修复刷新；剩生命周期/暂停/服务/store及语义漏观察/漏持久化探针，最终覆盖率与正常hook待做。
+
+- 90新增4TS语义补点全有效K（含先前分组接错存活），6宿主语义点全K；逐行队列仍较多且主要等锁。按90解锁93/94/95关键路径，协调92在当前有界组自然结束后给90约15–20分钟连续heavy窗口，随后小组交替；不打断任何当前候选。
+
+- 92确认仅暂停外层调度PID35583，当前mutator子进程/候选未动；当前文件组自然结束后不派新重型组。刷新覆盖率PASS并释放锁，无其他92重型排队。90连续窗口结束须由双方恢复同PID并确认，避免遗留暂停。
+
+- 90恢复后建立持久CHECKPOINT.md，原队列仍运行、不重复启动；重新核对TS44/Rust28行组，剩约TS30/Rust17，无新增失败组。连续窗口预计01:44–01:48UTC结束，由90主动通知92恢复。
+- 92生命周期hand_back4有效K，end_waiting_file_calls4非等价存活；窗口内准备复用FIFO/工具结果探针补Gateway真实断开回归，区分已交回但仍读输出edit与真正in-flight read，继续规格原接缝；保存存活原件，窗口后验证再定点重测。
+
+- 90自动队列TS19/44、Rust16/28行组，无新存活；19组原始RED均确实TEST_FAILED并有GREEN。以AST/起点逐函数字节排除未变函数后77实际变更函数maxCRAP9.375，新提取gitHeadText待最终刷新。92已核对外层PID35583仍Ts无重复队列，待窗口释放后恢复，当前只核对断开回归。
+
+- 90于01:43:30UTC结束15分钟连续窗口，TS22/Rust19行组无新增存活，通知92恢复。92核验PID35583为原dispatcher后恢复；原session97970正常因4SURVIVED停止、无遗留暂停。新断开聚焦green-waiting-file排heavy，剩余按组验证。磁盘约88GiB，无清理。
+
+- 90逐receipt审计89有效K；当前源码早期TS重测17候选全K。新gitDiffView:97 ??→||存活按闭集非空DiffChoice/undefined判为等价，保留S和类型来源供merger核对，不计K。源码冻结。
+- 92真实Gateway断开聚焦GREEN通过，4存活重测杀死key.0→key.1但==→!=仍存活；两Run同时结束会碰巧替错误过滤收尾。组结束后扩展同一真实入口为单等待与混合在途两场景，分别覆盖过滤方向与不误收束，暂不改产品逻辑，原件保留。
+
+- 90最终度量冻结：77实际变更函数maxCRAP9.375且全<10；dryer两对1.00为起点原字节未变函数。宿主覆盖66/66与协议生成PASS，前端69/69输入一致复用。剩余自动变异/等价归档后正常产品hook，届时协调有界完整窗口。
+- 92双场景Gateway断开回归PASS；变异baseline曾20/21因本票迁移夹具立即重取flock撞到并发fork持fd失败，未产生候选，不计K。沿既有AppDataArea::reacquire修复本票重开夹具（不改产品），21项基线PASS；原4个end_waiting_file_calls非等价S现全有效K，receipt/compare齐。继续observer最终源码、pause/services/store及10语义探针。
+
+- 90Rust自动队列自然结束（PID70687退出，27轮+首轮probe），只剩约13个短TS组；为关键前沿协调92当前有界组后给90约3–5分钟短窗口。92 observer最终4K完成，pause组已开始，仅暂停外层dispatcher89174，当前baseline+3候选自然完成后明确释放；窗口结束须恢复同进程，无中断候选。
+
+- 92于02:03:45UTC释放重型窗口；pause实际1K/1非等价S（错Run ID的落库失败路径）/1无完整receipt无效（工具超时标签不采信）。窗口内补真实停止文件步骤的落库失败回归，并收窄pause复验到直接相关用例，保留旧结果。
+- 90两外层队列自然结束。当前扫描发现长驻dispatcher未加载后增gitTreeView，补跑6行10候选全TEST_FAILED+有效K填缺；当前100选定工具点已齐，1等价S（chooseDiff??→||），其余K；10语义点全K。90报告hook就绪，已协调92延长让锁到正常产品提交完整pnpm check结束，无论结果都立即恢复92。
+
+- 90当前110不同候选审计完整：99工具K+10语义K+1等价S，100/100选定工具点missing=[]。正常完整hook PASS（pnpm check exit0），产品2184ab90c23444631843f0657b370389fe095432、工作树干净；外层commit evidence SOURCE_CHANGED因Git身份变化，inputs前后diff=[]，保留原件并审计说明，不重跑仍适用全量。已释放92；90准备docs-only冻结交回。
+- 92窄文案修正：detached→detached HEAD变化原被误称分支切换，已有效RED→41项视图GREEN，改中性HEAD/分支变化；v3 CRAP36函数max9、dryer0重复，Rust产品字节未变复用。恢复有界队列session98422，pause3直接回归→services→store→TSview4；无遗留暂停。
+
+- 90正式交回a5da9770f799ff9d727a1a22ca474753eeb9e3b9/tree60de9c5566a20cf14ede0ace00324a034351bc83，产品2184ab90；root读取README确认19有效RED、66宿主/69视图GREEN、77函数max9.375、109K+1等价、完整hook Rust1165/0/26 desktop470/gateway48/scripts145，以及2763原件/输入绑定齐全。派fresh Astra xhigh merge_90，在INT ba1f5c2c同步91后按既定流程集成；并入后检查通过立即通知root解锁93/94/95。
+- 92 pause最终3候选全有效K：原超时delete!现有完整TEST_FAILED/compare；错Run ID由真实停止后的SQLite记录失败回归杀死，3用例基线PASS。继续services/store/TS和10语义探针，原S/INVALID保留。
+
+- 模型额度中断使merge_90与implement_92_a1结束为errored；用户明确“继续”后恢复同角色同agent。恢复前root核对main02d829fcc干净、INTba1f5c2c干净、90来源a5da9770干净、92未提交工作完整；无heavy/cargo/mutation进程，磁盘88,857,876KiB。90仅merge-tree预检三处接线冲突尚未实际合入；92恢复先读取中断期间可能自然完成的manifest，禁止重复启动或无依据重跑已通过检查。
+
+- 92恢复后核验中断期间98422自然完成，services1/store3/最终TS4全有效K；stock35点=34K+1等价，Rust22项baseline223输入哈希仍一致，全部逐项原SHA/compare复核。10语义探针首个old-commits有效K后，92仅暂停外层49180且无heavy子进程，给merge90连续窗口；merger结束须通知恢复同PID。
+
+- merge90完成三处接线冲突的并存合并，正常来源merge commit 4541715f4f0ee3c176d297c80b6c63fef9c9fe9b/tree d3a9e35c916c7ebdc3a4b66e12f9c004cedff43a；完整hook PASS Rust1172/0/26旧ignored，desktop477/gateway48/scripts145零skip。74/77函数原字节未变，3接线函数实跑CRAP2/3/6，dryer只旧未变重复。2763原件/243receipts/729产物/128原始compare审计、19有效RED齐，31ignored原件约95MB保全。
+- INT已FF4541715f4，两份稳定evidence Rust/TS聚焦PASS，merger通知产品前沿可用。root立即派fresh Astra xhigh implement93从该HEAD创建票树；merger继续仅文档关票/回收，槽位释放再启动95，94按容量跟上。92核验原PID49180后已恢复同一语义队列，第2项reset-window续跑，无重复首项或遗留暂停。
+
+- 90 fresh merger：同步91并正常产品merge提交4541715f4/tree d3a9e35c，完整hook Rust1172/0/26既有ignored＋Node477+48+145全过。INT稳定聚焦148Rust/1原有ignored＋76TS PASS，立即通知root解锁93/94/95；root已启动93。90技术关闭，31原始ignored+28合并后副本保全、正常回收来源且分支保留，空间增加6,329,393,152 bytes。92原49180已恢复无遗留暂停；仅剩docs记账。
+
+- merge90正式交回INT01cb8b5c2ff2da08825d784b15e36d5722e13446/treeaf3493e85df0e461d78a33e4d827c8ae96fa8c10；root回读干净状态/90closed与MERGER，当前5/14（87–91）技术关闭。场景1/2自动PASS。31ignored原件95,167,933 bytes与28当前副本2,819,604 bytes保全；来源正常回收分支4541715保留，空间增加6,329,393,152 bytes，无应急清理。
+- 释放槽位即派fresh Astra xhigh implement95从最新INT01cb8b5开始独立票树；当前92/93/95三个实现者，94按下一可用槽位推进。93发现外部gitdir/commonDir写授权边界，要求按41/22等上位依据及现有授权入口裁定，保存实际允许/拒绝，不静默扩权、不提前把拒绝视为验收完成。
+
+- 92十个语义探针全有效K，冻结核验35工具点34K/1等价+10语义K、21关键checks、24产品/夹具SHA；31文件暂存后正常产品commit full hook排session97940。93有效RED先自然完成，92随后取得heavy，协议/格式/docs/TS已过，Clippy初次构建中。93/95均已协调窗口，不中断采证。
+- 95独立树从01cb8b5已建，公共宿主入口RED准备，与92协调GitOperation/state映射共用契约；要求交付记录精确来源与未集成状态，不把92当已关闭前置。root未探索或修改产品代码。
+
+- 95前端有效RED→GREEN，原始coverage-ts-initial实际21PASS/0失败（实现者最初口述32已更正，不沿用）；初测CRAP最高6、dryer无重复。公共workspace_status真实merge冲突后operationNull的宿主RED有效TEST_FAILED，非编译/超时，冷构建锁已释放；待92INT后同步共享GitOperation时保全自身未提交补丁/证据。
+- 92正常产品full-hook全部PASS，producte597eb9ec81fed280aa8c11e100b6896cfe47e15/treeb0659d49e8e45cde518828846ee33b6eccf0e510，stagedTree=committedTree且statusAfter空，原始product-commit.log/json绑定齐；重型锁已释放通知93/95，剩docs-only绑定与正式交回。
+
+- 92正式交回374204aa751d2ae3d5288d7acf7daa6773ca8916，产品e597eb9e；root读取README/full-check-summary，确认逐项验收、有效RED/GREEN、75相关覆盖/41视图、36函数max9、34工具K+1等价/10语义K、真实完整hookPASS及冻结原件指针齐全。派fresh Astra xhigh merge92从INT01cb8b5同步/核验迁移夹具/集成/关闭；INT稳定聚焦通过即发95可用tip。当前root+merge92+93+95四槽，94等待下一可用槽位。
+
+- merge92审计116receipts/348raw哈希、24源码、44有效K+1等价与36函数CRAP≤9成立；来源同步INT保留91→92迁移，组合旧schema夹具对应DROP，协议由合并Rust重生成。正常完整merge hook Rust编译中，未并INT。337ignored原件约104MB持久保全，93/95自然让锁。
+- 93真实初始化首切片GREEN通过；两段式记录与不可写时拒绝执行RED有效，最小实现核心库意图+Blob原始结果待GREEN。监督器Spawn显式Shell/Program、Program直argv复用收束，协议11→12，共享workspace_execution；正在让锁期间做纯视图，未交回/不算整票通过。检查点~/Durio-artifacts/p2-git-86/93/CHECKPOINT.md。
+
+- merge92来源正常合并提交17bed633badc6ed1aa1ce361ee83d89a99534ba8/tree75e5dc673f4fe842716495ef7cd5133dd9ccf305，完整hook PASS Rust1186/0/26旧ignored、desktop480/gateway48/scripts145。35函数原字节不变，组合typescript实跑CRAP3/100%覆盖。
+- INT首轮实际337PASS但编排漏2个expectedTests对应filters，receipt保留INCOMPLETE、不计完整通过；补筛选后新目录稳定339PASS/4原有ignored+TS41PASS，229+4输入/raw哈希及425完整hook输入一致。merger已释放heavy，仅余docs关闭/回收；root将稳定tip发95用于保全后同步共享类型，也通知93继续GREEN。94仍等待merger结束槽位。
+- 93给出100用的未提交面板记录接点草案；root仅记录指针，要求最终字段/时刻/未知结果/证据收口93交付README，后续100只依最终已集成93/96/92文档，不以草案定稿。
+
+- merge92正式交回INTc665fb5669e56d5ffc9e404f7a846e61784f7304/tree2b43db49e9d8cbf05e55bb6303a524148c16d985，root回读HEAD/tree/干净与92closed。当前6/14（87–92）技术关闭。337ignored原件104,239,893 bytes及6刷新副本4,697,397 bytes保全；来源正常回收分支17bed633保留，空间实测增加8,907,350,016 bytes，无应急清理。场景13/14仍为切片，不冒称整场景通过。
+- 槽位释放立即派fresh Astra xhigh implement94从最新INTc665fb566创建独立票树。当前93/94/95三实现者，暂无INT写入者；按各票依赖继续，93后解锁96/97、95后解锁98，99/100仍需组合前置。
+
+- 三票运行状态核对：95在独立target采Rust覆盖率，94分页GREEN排共享锁，可用88,306,504KiB，无需清理。94已保存121真实commits分页宿主有效RED；前端元数据/空仓库、分页失败清空/迟到、第一父Diff展示RED→GREEN，继续宿主详情/root/merge/detached边界。模块git_history独立，ReviewPanel薄接线；检查点~/Durio-artifacts/p2-git-86/94/checkpoint.md。
+
+- 95同步稳定INT17bed633并恢复自有修改后，公共宿主真实四种operation/rename/缺blob27PASS，视图22PASS/typecheckPASS；17变更函数CRAPmax9.0609（read_tree初10已提取repository_status后回归），操作映射函数体复用92仅可见性pub(super)。剩最终变异/fullhook/归档。
+- 95与93协调冲突组comparison=null只静态呈现、普通暂存入口不把null当未暂存；新增operation/conflicts必填字段需同步夹具/协议。root要求交付准确链接责任票，“标记已解决/继续/中止”为99而非96，避免误导，未作额外产品裁定。
+
+- 94当前8宿主历史用例green-edges全PASS、协议已生成；TS8行变异批次通过，Rust13候选排队，追加版本选择语义点。首轮TS检查早于协议生成且测试noUncheckedIndexedAccess需收紧，当前候选自然结束后修正/保留失败，不当作产品阻塞。
+- 95交给99的关键边界：conflicts列表/头部数按86只含所选Workspace，真实夹具有outside冲突且被排除；99继续门控必须核对整个Repository未合并状态，不能用子目录列表空推断全仓库解决。root要求准确规格来源与原始证据收口95README，99派发时读取；93普通暂存null组排除同入交接。
+
+- 94审计发现借用wrapper的symlink CLI main未触发，首轮工具K无receipt全部作无效；已记录Attack the Premise，改resolved真实evidence路径+私有候选cwd。31宿主coverage/前端GREEN/41函数CRAPmax7真实通过不受影响。root给94与尚未密集变异的93已验证88 run-mutation-isolated.py及ACTIONS/checkpoint指针，要求先单候选真实receipt/compare与源码绑定再展开，保留历史无效标签，禁止误算K。
+
+- 94修正封装后单候选实证：historyEmpty ===→!==，真实TEST_FAILED（空文案对还没有提交）、compareK与candidate/originalSHA绑定成立；plan漏evidence.mjs导致CLI未实体化，resolved真实入口后恢复队列，旧无receipt逐项重跑。当前队列暂停仅外层、在途不中断，已恢复。
+- 95最终输入17/50唯一候选有效K（2工具Rust+15语义），零当前S；剩8Rust语义/3TS语义/22当前TS工具，旧22工具K因协议/测试输入扩展另存历史。实测净需5–7分钟。root协调93/94当前有界组后给95约8分钟连续heavy窗口解锁98；93单次green-safety自然结束后让锁，禁止中断真实采证，窗口结束须及时恢复driver。fullhook另行协调。
+
+- 93安全回归PASS并让锁；94四个已排短片段全部自然结束，四outerdriver暂停且无heavy排队。95确认实际连续窗口06:43:08–06:51:08UTC，剩6Rust语义/1TS语义/22当前TS工具；结束立即通知恢复，正常hook另行协调。
+- 93确认已读86 Further Notes 278–282，将在下一次必要真实入口采监督器spawn与面板全程耗时及环境/限制，不把测试时长当交互判断、不新增门槛；rebase等命令仍由99责任验证。
+
+- 95连续窗口06:49:27UTC提前结束，通知93/94恢复。最终50/50唯一当前候选全有效K（24工具+26语义）、零S/缺点；73历史候选原件保留，17函数CRAP<10/dryer无本票重复/Rust27+TS22覆盖GREEN。95约2分钟归档暂存后normal full-hook就绪；root协调93/94当前有界候选自然结束后让一次完整窗口，要求无论结果及时释放/恢复，不混淆两窗口。
+
+- 94已恢复原4driver后，为95fullhook按边界暂停6个既有driver（原tail+仅无receipt的12TS/4Rust retry，不重叠；3TS语义/7Rust语义原队列）。PID/session/剩余范围/原件目录/暂停状态已写94检查点。六当前片段全自然完成、无heavy排队，待95hook后CONT既有队列。
+- 95归档暂存完成（15产品文件及本票交付），normal heavy.sh git commit/fullhook排session81418，原日志product-commit-1.log/json；确认正常.githooks无绕过，取得锁/完成后报告并恢复93/94。
+- 93恢复同A1后确认未重复队列、无heavy；生命周期RED未运行，准备真实取消/退出/撤销/外部Git元数据边界，先RED再最小实现。继续按95窗口做轻量准备。
+
+- 93生命周期有效RED完成：原14PASS/新增2真实filter与监督器收束断言FAIL，非编译/超时，原件93/red-lifecycle。独立Shared收束与Host退出缺口汇总最小实现待GREEN。
+- 95首normalhook06:53:41–06:54:13UTC失败，协议/format/docs/typePASS、Clippy large_enum_variant指出GitTreeStatus::Ready248bytes；未提交，前后输入同，product-commit-1.log/json保留。95以Box缩小载荷且保持serde契约、不allow lint，复验受影响编译/读取/度量后正常重试。95释放heavy通知93/94，94核验并CONT原6driver、当前17有效K/范围固定无新队列，检查点更新，无遗留暂停。
+
+- 93生命周期GREEN16/16/typecheckPASS；下一真实在途filter撤销RED排队，规则删除需等受影响面板命令实际收束。root要求交回按testing生命周期契约写明派发前/后、迟到通知与落库失败证据，不为数量重复。
+- 94识别多driver争非FIFO lockf令93 RED等待3分钟，当前24有效K/无S，余7Rust工具+9TS工具+3Rust语义；暂停4外层但在途自然完结后计划结束旧outer，以current-site/receipt只续缺项的单队列，组间释放间隔。root同意在子进程结束/原件核验后转换、记录PID无重叠暂停，优先让93已有RED取得窗口。
+
+- 93撤销有效RED：真实在途filter在删除回执后仍写旧规则目录/exit0。最小修复派发与删规则共锁、回执等受影响操作收束；GREEN覆盖派发前删除真实监督器握手闸门、派发前退出、派发后撤销、独立gitdir/linked worktree默认拒绝→既有精确规则允许→.git指针替换不扩权。必要真实运行已采spawn/全程时长且无性能门槛；下一步度量，薄JSX判定收口既有纯视图接缝。
+
+- 94全部旧driver子进程自然完结，28K+1历史S审计保存后核验无child，TERM/CONT退出旧outer，retired-drivers.json记录PID/命令，无遗留暂停；先补rename配置夹具定点S，再按精确hash单队列只续缺项，组间10秒、可边界暂停，不重叠。
+- 93最终相关GREEN20/20实际通过（同GitPanel入口撤销先/派发先、派发前退出、调用者取消、落库缺口）；独立gitdir/linked真实stage/unstage在既有精确metadata规则后成功，默认/指针迁移拒绝，不把拒绝当功能满足。green-revocation含spawn/全程时间；前端10PASS/typecheckPASS。
+- 93问能否为JSX度量新增esbuild+React静态渲染测试。root只读取86 Testing Decisions223–229与93验收，按三处现有接缝及唯一新增辅助=真实仓库夹具裁定不加组件渲染辅助，使用既有生产纯视图函数承接新增决定，JSX薄接线。mutator对实际变更代码，旧原字节未变表达式可凭diff/AST列未变，不可排除新点；CRAP仍完整变更函数<10。要求在自主裁定记依据，未放宽门槛。
+
+- 95Box定点公开读取27PASS、生成器PASS且TS产物SHA原字节不变、all-targetsClippyPASS，17函数CRAPmax9.0609/dryer无本票重复。两处透明布局替换有boxing-proof，12未改算法Rust候选按证明复用；git_read工具点已新K，仅host-operation-dropped语义重跑在途后正常hook重试。
+- 93按测试接缝裁定将新增右键目标判定放既有gitPanelView纯控制器并直接断言；旧JSX点凭diff/AST范围排除，整函数CRAP不放宽。只排唯一Rustcoverage/Clippy组，私有instrumented target与真实helper。
+- 94rename配置diff.renames=false真实回归已杀原S（rust-81-rename-config），29有效K/历史S已解决。旧drivers/pilot全退出；唯一serial session17679/serial-state.json记录身份，剩7TS工具+5Rust工具+2Rust语义=14，组间10秒，pause-serial边界暂停供95hook协调，无重叠。
+
+- 95normal retry hook07:11:00–07:15:23UTC完整pnpm check PASS，product4cf4e8076afef86008ce00e624d22ddf5e1a08b9/tree16342d3bbdd9d1cbfef4ac1f76b09a25e6b9cb90；382输入前后同、暂存tree=提交tree、工作区干净。Node483/48/145全过，Rust汇总待正式绑定；仅余docs-only最终清单/交回。
+- 95释放通知93/94。94移除pause-serial并恢复同PID86113/session17679，ts61已完成，其余按同serial-state继续，无新队列/遗留暂停。源码/类型/格式已定，剩证据收齐与normalhook。
+
+- 95正式交回de33f62aa349c8ee19ba16b552d3870ca5124057/treefe7289e46aabef57cd30db5b81d33a57cad23636，产品4cf4e8076。root读取README/HANDOFF确认2有效RED、27宿主/22视图GREEN、17函数max9.0609、50适用K（38当前输入+12透明Box复用证明）、六项验收/1695原件/382产品输入与fullhook Rust1190/0/26+483/48/145齐。INTc665fb566再次核对干净。
+- 派fresh Astra xhigh merge95，唯一INT写入者，先同步/核验/受影响检查、再INT稳定检查/技术关闭/保全回收；产品PASS即报可用tip解锁98并发93/94合并注意。当前root+merge95+93+94满槽。首次Clippy失败、历史无效及复用矩阵保留，不冒称全部重跑。
+
+- merge95预检双方干净/无冲突，INT相对来源依赖17bed633仅92记账，无产品漂移。root按既定复用规则要求核验382完整hook输入/源码配置依赖测试仍一致后复用来源完整检查，不因收尾重复source27+22；merger确认docs-only同步正常hook，INT后仍稳定27宿主/22视图新检查。
+- 94唯一serial当前最后工具组rust269自然结束后边界暂停给merger95；仅余2Rust语义接近交回，无新队列/中断。93已自然无heavy在途，merger随后单一窗口，结束通知恢复。
+
+- 95稳定并入INT34422e317d3a338024f864c9876b60dd5ac3459b/treedbe640287b171666ca855806e28eeffd07830c42，07:26:55UTC新INT27宿主+22视图PASS；188+9输入/raw一致，382完整hook输入仍适用，无产品修复。heavy释放，merger仅关票/保全/回收记账。98已解锁但root+merger95+93+94四槽满，merger最终交回后立即启动98。
+
+- 94已移除pause恢复原86113最后2语义；33/33工具有效K、合计41K，旧renameS已强夹具杀死，41函数CRAPmax7/dryer无新增>=0.8，95tip已记录待fresh merger94同步。
+- merge95已通知93/94稳定tip/恢复和全部合并注意；来源ignored内27语义worker约40GB构建缓存，先保全非缓存候选源码/链接清单/覆盖原件再正常回收，不把缓存当唯一证据；实际释放以回收前后df为准。
+
+- merge95正式交回INTf3e68cd4dee9dd14fb33ec23bdef331a93e06769/treef8f6c711626bfecd3def7066bc5128b22d8f4204，root回读干净与95closed/MERGER。当前7/14（87–92、95）关闭，场景10自动PASS。9530ignored原件249,920,946bytes及487符号链接目标清单保全；27候选worker非登记worktree，缓存非原件，正常来源回收分支34422e317保留。df77,453,762,560→89,735,831,552，实测增加12,282,068,992bytes，不冒称40GB逻辑体积。首次只读git-C遇候选.git链接告警已改无跟随目录扫描，无原件丢失。
+- 槽位释放立即派fresh Astra xhigh implement98从INTf3e68cd4开始独立票树，提供SESSION/责任票/规格/既有交付指针及已验证88变异runner指针。当前93/94/98三实现者，暂无INT写入者；94近交回后fresh merger94，93后解锁96/97。
+
+- 94最终43唯一候选全有效K（33工具+10语义），零当前S；metrics/source/raw索引冻结，六项自动验收勾选但Stateopen。完整暂存后normal产品commit/fullhook排session62470，raw94/product-commit.log，磁盘>=4GiB且唯一94heavy。root协调93当前有界候选后让锁、98先轻量准备/已有RED自然结束；完成无论结果即通知恢复。此后仅docs绑定与handoff，再freshmerger94同步95。
+
+- 93 TS队列自然结束/无heavy，50/50实际工具K（首probe+49队列），零S/INVALID；Rust旧follow保留谓词S已在同用例加失败后成功不清旧缺口断言，等94fullhook后定点重测及后续Rust/语义。
+- 98基线worktree核验干净，前端草稿入口/保留文本/可移除附件/无冲突或旧Workspace隐藏入口已有效RED→GREEN；宿主E2E首RED等94fullhook后冷构建。设计发送时宿主采Git冲突清单/进行中操作专用附件，普通Turn/Run/门控/审阅恢复复用，原件检查点在98持久目录。
+
+- 94正常完整pnpm check/hook PASS，07:36:28UTC释放，product0a73ba82fbe112fdc25fa2870fdeea0bdf68a38b/tree7935fb24d34e68715bd6456a5c2c031fbeb51bce；raw product-commit.json/log绑定，立即通知93/98恢复，剩docs-only SHA/manifest/README后handoff，不重复产品检查。
+- 98唯一宿主RED在94释放后heavy开始session34434，600s有界冷构建、可用83,332,128KiB；不改正在运行evidence输入，完成即释放。93此前TS50工具全K，Rust重测待后续锁。
+
+- 94正式交回736224491ab13da046e3f0fdea3371e87e1caa63/tree396820b1bb5373778905043ee71bec18d4f2a014、产品0a73ba82。root读取README并回读源干净/身份，确认六项验收、9有效RED、31宿主/45前端GREEN、41函数maxCRAP7、43K与17无receiptINVALID/rename历史S/type失败披露、1456原件指针/fullhook Rust1194/0/26+488/48/145齐。
+- 派fresh Astra xhigh merge94，在INTf3e68cd4同步95的Box/operation/conflicts及相关夹具后按影响验证/集成/关闭/保全回收；当前唯一INT写入者。root+merge94+93+98满槽，100仍等96，不提前场景13完成。
+
+- merge94核对来源/INT干净精确身份，merge-tree仅SYNC文档冲突；产品组合适配95必填字段/Box，正在审计1456原件/历史比较，随后正常来源fullhook与INT聚焦，不提前改INT/解锁100。
+- 93旧结果缺口follow谓词历史S已真实重杀：21例新基线PASS，候选TEST_FAILED/compareK，产品源未改；原S保留。唯一Rust工具队列余13点、每4行组/组间10秒；TS50已核对receipt/current inputs/sourceSHA全K。
+
+- merge94独立审计1456原件/113receipts339产物/13源码一致，9RED/43K逐项compare，历史1S与17无receiptINVALID保留。同步INT仅SYNC冲突，双方追加保留；94专用协议/夹具不涉及95新增字段，无手工产品适配。40函数原字节不变，仅typescript生成函数组合；拟正常fullhook+该函数度量+INT35宿主48视图。
+- 98核心E2E、新状态失败/秘密拒绝PASS；未保存用例误用shell-probe期待文件工具门控而等待失败，将改既有gated-write真实入口。root要求归夹具前提错误、不计RED、不为错误期待改shell语义，保留原件定点复验；98已无heavy排队让merger94窗口。
+
+- 98已改未保存夹具为同一真实冲突durio-marker.txt+既有gated-write/缓冲入口，不改shell语义；错误green-host-boundaries等待失败归夹具前提错误、不计RED，其他2例PASS仍适用。94窗口后以必要Rustcoverage同时验证修正，不额外重复相同GREEN。
+- merge94独立审计更正历史索引：invalid-history17条中的run1794638456517670000-34785已有06:40:56–06:41:30 TEST_FAILED/compareK、正式43K已纳入，wrapperFailure指针不存在；其余16条才是真正有wrapperFailure且无receipt。root要求保留原历史索引/原件，更新当前README/Delivery/merger事实为16无receipt+1过早分类后有效K，最终43K独立成立，无产品修复/无依据重跑。此前log所述17为当时交回口述，现以此审计更正。
+
+- 93后续GitPanel工具组3K/1S自然结束、driver退出，让锁98/merger94。S为close stdin true→false，不能直接等价；实现者对照Git v2.54第一方源码fsmonitor继承stdin，新增同真实仓库/监督器接缝fsmonitor非阻塞sysread记EOF/OPEN，避免超时假RED；产品未改，待94后定点实证。旧21用例全文快照，新第22例append-only证明旧断言不变；此前4RustK复用边界明确，TS50输入仍全匹配。
+
+- 94稳定产品INT76047883df11f1e7432bc6057b56d27dd305f655/tree44d1f3e06a0a0549072bd522c3f22ae82ed788df；normal来源fullhook PASS Rust1198/0/26旧ignored+491/48/145，434输入提交前后/INT同；INT独立35宿主+48视图PASS，192+96输入/raw一致。协议组合函数实测CRAP3/100%覆盖，40函数原字节复用。07:50:09UTCheavy释放，merger仅关闭/记账/回收，100仍等96、场景13非整场通过。

@@ -15,6 +15,124 @@ use super::*;
 
 const FIFO_CONTENT: &str = "DURIO_FIFO_CONTENT\n";
 
+/// The first edit reply has reached the real Gateway, which is waiting for its Blob;
+/// a different Run's actual read is still executing. A real disconnect must distinguish them.
+#[tokio::test]
+async fn git_effects_close_waiting_file_calls_without_replacing_an_inflight_read_after_gateway_loss()
+ {
+    close_waiting_file_calls(false).await;
+    close_waiting_file_calls(true).await;
+}
+
+async fn close_waiting_file_calls(another_read: bool) {
+    use futures_util::FutureExt;
+    use std::io::Write;
+
+    let fx = fx().await;
+    let git = super::git_effects::repository(&fx);
+    let held = fx.manager.hold_next_tool_result_for_test();
+    let waiting = fx.start("durio-fake:git-file-observation");
+    tokio::time::timeout(Duration::from_secs(10), held.reached())
+        .await
+        .expect("the real first edit step reached its recorded result");
+    let edit = fx.tools_of(&waiting.id).remove(0);
+    let blobs = fx
+        .store
+        .lock()
+        .unwrap()
+        .recorded_tool_output(&waiting.id, &edit.provider_call_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(blobs.len(), 1, "only the completed first read is recorded");
+    let path = fx.manager.blobs.path_for_test(&blobs[0]);
+    let saved = std::fs::read(&path).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    mkfifo(&path);
+    let outcome = std::panic::AssertUnwindSafe(async {
+        held.release();
+        // A FIFO writer can open only once the actual Gateway output request has reached
+        // the host's Blob reader. The edit reply/hand-back therefore already happened.
+        let output_writer = FifoWriter::when_read(&path).await;
+        let inflight = if another_read {
+            let fifo = fx.workspace.join("durio-fifo");
+            mkfifo(&fifo);
+            let run = fx.start("durio-fake:fifo-read");
+            let writer = FifoWriter::when_read(&fifo).await;
+            let call = fx.tools_of(&run.id).remove(0);
+            Some((run, writer, call))
+        } else {
+            None
+        };
+        git.git_at(&fx.workspace, &["branch", "during-output-delivery"]);
+        let status = fx
+            .gateway
+            .as_ref()
+            .unwrap()
+            .status()
+            .borrow()
+            .status
+            .clone();
+        let GatewayStatus::Connected { pid, .. } = status else {
+            panic!("the owned real Gateway is connected");
+        };
+        assert_eq!(unsafe { libc::kill(pid as libc::pid_t, libc::SIGKILL) }, 0);
+        fx.finished(&waiting.id).await;
+        let edit = fx.tools_of(&waiting.id).remove(0);
+        assert!(
+            matches!(edit.state, ToolCallState::NotStarted { .. }),
+            "the waiting edit has no later step: {edit:?}"
+        );
+        let effect = serde_json::to_value(&edit).unwrap()["gitEffects"].clone();
+        assert_eq!(
+            effect["state"], "changed",
+            "the waiting call must close its original Git window: {effect}"
+        );
+        assert_eq!(effect["effects"][0]["name"], "during-output-delivery");
+        if let Some((run, writer, call)) = inflight {
+            fx.finished(&run.id).await;
+            let read = fx.tool_ended(&run.id, &call.id).await;
+            assert!(
+                matches!(
+                    read.state,
+                    ToolCallState::Exited {
+                        signal: Some(_),
+                        ..
+                    }
+                ),
+                "the other Run's actual in-flight read keeps its real signal exit: {read:?}"
+            );
+            drop(writer);
+        }
+        assert_eq!(
+            std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap(),
+            "DURIO_WORKSPACE_MARKER\n"
+        );
+        assert_eq!(
+            fx.upstream.captured().await.len(),
+            if another_read { 2 } else { 1 },
+            "no proposal is repeated after the disconnect"
+        );
+        drop(output_writer);
+    })
+    .catch_unwind()
+    .await;
+    // Also release a possible blocked open on assertion failure before restoring the real Blob.
+    if let Ok(mut unblock) = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(&path)
+    {
+        let _ = unblock.write_all(&saved);
+    }
+    std::fs::remove_file(&path).unwrap();
+    std::fs::write(&path, saved).unwrap();
+    fx.shutdown().await;
+    if let Err(panic) = outcome {
+        std::panic::resume_unwind(panic);
+    }
+}
+
 /// 只读不写的另一端：命名管道的写入端，打开时读取方（`cat`）已在读它。
 struct FifoWriter(std::fs::File);
 

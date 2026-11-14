@@ -26,7 +26,8 @@ fn uncommitted_changes_keep_index_and_worktree_separate_with_workspace_scope() {
         serde_json::json!({
             "staged": [{"path":"partial", "status":"modified", "partiallyStaged":true}],
             "unstaged": [{"path":"partial", "status":"modified", "partiallyStaged":true}],
-            "untracked": [{"path":"untracked", "status":"untracked", "partiallyStaged":false}]
+            "untracked": [{"path":"untracked", "status":"untracked", "partiallyStaged":false}],
+            "conflicts": []
         }),
         "partial staging must preserve both distinct groups while excluding ignored and nested files"
     );
@@ -94,6 +95,7 @@ fn identifies_a_repository_and_its_current_branch_without_changing_it() {
                     name: "main".into()
                 },
                 upstream: None,
+                operation: None,
             },
             entries: vec![],
             changes: Default::default(),

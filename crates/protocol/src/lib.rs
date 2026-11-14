@@ -10,6 +10,8 @@
 pub mod app;
 pub mod control;
 pub mod git;
+pub mod git_effects;
+pub mod git_history;
 pub mod git_panel;
 pub mod lifecycle;
 pub mod recovery;
@@ -71,6 +73,9 @@ pub fn typescript() -> String {
         out.push_str(&format!("export const {name} = {value};\n"));
     }
     for d in [
+        decl::<git_effects::ToolGitEffects>(&cfg),
+        decl::<git_effects::GitEffect>(&cfg),
+        decl::<git_effects::GitOperation>(&cfg),
         decl::<git::GitTreeStatus>(&cfg),
         decl::<git::GitRepository>(&cfg),
         decl::<git::GitUpstream>(&cfg),
@@ -79,6 +84,8 @@ pub fn typescript() -> String {
         decl::<git::RestoreGitCheck>(&cfg),
         decl::<git::GitTreeEntry>(&cfg),
         decl::<git::GitChanges>(&cfg),
+        decl::<git::GitConflict>(&cfg),
+        decl::<git::GitConflictKind>(&cfg),
         decl::<git::GitChange>(&cfg),
         decl::<git::GitComparison>(&cfg),
         decl::<git::GitDiff>(&cfg),
@@ -91,6 +98,13 @@ pub fn typescript() -> String {
         decl::<git_panel::GitPanelOutput>(&cfg),
         decl::<git_panel::GitDiscardPreview>(&cfg),
         decl::<git_panel::GitDiscardEffect>(&cfg),
+        decl::<git_history::GitHistoryCursor>(&cfg),
+        decl::<git_history::GitCommitSummary>(&cfg),
+        decl::<git_history::GitHistoryPage>(&cfg),
+        decl::<git_history::GitCommitDetails>(&cfg),
+        decl::<git_history::GitCommitDiff>(&cfg),
+        decl::<git_history::GitHistoryRequest>(&cfg),
+        decl::<git_history::GitHistoryRead>(&cfg),
         decl::<control::GatewayFrame>(&cfg),
         decl::<control::RunEvent>(&cfg),
         decl::<control::FileTool>(&cfg),

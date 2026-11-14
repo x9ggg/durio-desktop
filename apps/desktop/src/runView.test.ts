@@ -524,6 +524,95 @@ const requests = [
   { id: 'q2', seq: 2, attempts: [], sourceToolCallIds: ['t1'] },
 ];
 
+test('Git effects in the timeline describe an observation window and its limits', () => {
+  const shown = describeToolCall(
+    tool({
+      gitEffects: {
+        state: 'changed',
+        attributionUncertain: true,
+        startedAt: 1,
+        endedAt: 2,
+        effects: [
+          { kind: 'newCommit', sha: 'abcd1234ffff' },
+          { kind: 'branchSwitched', from: { kind: 'branch', name: 'main' }, to: { kind: 'branch', name: 'feature' } },
+          { kind: 'branchCreated', name: 'feature', sha: 'abcd1234ffff' },
+          { kind: 'historyRewritten', branch: 'feature', before: '11111111aaaa', after: 'abcd1234ffff' },
+        ],
+      },
+    }),
+    requests,
+  );
+  const facts = Object.fromEntries(shown.facts);
+  assert.equal(
+    facts['Git 效果'],
+    '发生在该 ToolCall 期间：新提交 abcd1234ffff；HEAD／分支变化 main → feature；新建分支 feature @ abcd1234ffff；改写历史 feature：11111111aaaa → abcd1234ffff',
+  );
+  assert.equal(facts['Git 效果归属'], '归属不确定');
+  assert.equal(facts['Git 观察范围'], '不跟踪 index、stash、远端引用与仓库配置');
+  const known = describeToolCall(
+    tool({
+      gitEffects: {
+        state: 'changed',
+        effects: [{ kind: 'newCommit', sha: 'abcd1234ffff' }],
+        attributionUncertain: false,
+        startedAt: 1,
+        endedAt: 2,
+      },
+    }),
+    requests,
+  );
+  assert.equal(
+    known.facts.some(([label]) => label === 'Git 效果归属'),
+    false,
+  );
+  assert.equal(
+    describeToolCall(tool(), requests).facts.some(([label]) => label.startsWith('Git ')),
+    false,
+  );
+});
+
+test('Git effects distinguish unchanged and uncollected facts in the timeline', () => {
+  const unchanged = describeToolCall(tool({ gitEffects: { state: 'unchanged', startedAt: 1, endedAt: 2 } }), requests);
+  const failed = describeToolCall(tool({ gitEffects: { state: 'notCollected', detail: 'HEAD 无法读取' } }), requests);
+  assert.equal(Object.fromEntries(unchanged.facts)['Git 效果'], '该 ToolCall 期间未观察到 Git 变化');
+  assert.equal(Object.fromEntries(failed.facts)['Git 效果'], 'Git 效果未采集：HEAD 无法读取');
+  assert.equal(Object.fromEntries(failed.facts)['Git 观察范围'], '不跟踪 index、stash、远端引用与仓库配置');
+});
+
+test('Git effects name deleted branches and operation boundaries without claiming an author', () => {
+  const shown = describeToolCall(
+    tool({
+      gitEffects: {
+        state: 'changed',
+        attributionUncertain: false,
+        startedAt: 1,
+        endedAt: 2,
+        effects: [
+          { kind: 'branchDeleted', name: 'old', sha: '11111111' },
+          { kind: 'branchAdvanced', branch: 'main', before: '11111111', after: '22222222' },
+          { kind: 'branchSwitched', from: { kind: 'detached', sha: '11111111' }, to: { kind: 'branch', name: 'main' } },
+          {
+            kind: 'branchSwitched',
+            from: { kind: 'detached', sha: '11111111' },
+            to: { kind: 'detached', sha: '22222222' },
+          },
+          { kind: 'operationStarted', operation: 'merge' },
+          { kind: 'operationEnded', operation: 'merge' },
+          { kind: 'operationStarted', operation: 'rebase' },
+          { kind: 'operationEnded', operation: 'rebase' },
+          { kind: 'operationStarted', operation: 'cherryPick' },
+          { kind: 'operationEnded', operation: 'revert' },
+        ],
+      },
+    }),
+    requests,
+  );
+  assert.equal(
+    Object.fromEntries(shown.facts)['Git 效果'],
+    '发生在该 ToolCall 期间：删除分支 old @ 11111111；分支前移 main：11111111 → 22222222；HEAD／分支变化 游离 HEAD @ 11111111 → main；HEAD／分支变化 游离 HEAD @ 11111111 → 游离 HEAD @ 22222222；开始 merge；结束 merge；开始 rebase；结束 rebase；开始 cherry-pick；结束 revert',
+  );
+});
+
 test('a user-confirmed release keeps the unknown command result and does not claim its Workspace write hold remains', () => {
   const shown = describeToolCall(
     tool({

@@ -38,6 +38,7 @@ fn begin(fx: &mut Fx, tool_call_id: &str, step: u32, op: &str) -> rusqlite::Resu
 
 fn exited<'a>(state: &'a ToolEnd, output: &'a BlobRef) -> ToolCallEnd<'a> {
     ToolCallEnd {
+        git_effects: None,
         state,
         output: Some(output),
         stop_requested: false,
@@ -133,6 +134,7 @@ fn a_step_is_registered_once_and_its_end_is_written_once() {
         detail: "Run 已停止".into(),
     };
     let none = ToolCallEnd {
+        git_effects: None,
         state: &stopped,
         output: None,
         stop_requested: true,

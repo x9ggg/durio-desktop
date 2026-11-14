@@ -511,6 +511,7 @@ impl DispatchGate {
 /// 一次 ToolCall 从收到请求到回复 Provider 的生命周期。
 #[derive(Default)]
 struct ToolLife {
+    git: Option<git_effects::Observation>,
     /// Provider 已请求停止（任何阶段收到都记下）。
     cancelled: bool,
     /// 已交给执行监督器的命令。
@@ -566,6 +567,7 @@ struct ToolRequest {
 /// 要记下的 ToolCall 结束事实：实际结局、完整输出、Provider 是否请求过停止、宿主为何要求停止，以及命令进程组的
 /// 组长与收束结果。
 struct ToolFact<'a> {
+    git_effects: Option<durio_protocol::git_effects::ToolGitEffects>,
     /// 文件工具的哪一步（序号、是否最后一步）；shell 命令为 None。
     step: Option<(u32, bool)>,
     end: &'a ToolEnd,
@@ -2706,6 +2708,7 @@ impl RunManager {
     ) -> ToolExecResult {
         let end = ToolEnd::NotStarted { detail };
         let fact = ToolFact {
+            git_effects: self.finish_git(key),
             step: self.step_of(key),
             end: &end,
             output: None,
@@ -2834,6 +2837,7 @@ impl RunManager {
         self.dispatch_with(key, |tool| {
             self.check_handoff(ready)
                 .map_err(|why| Undispatched::Halted(format!("{why}，命令未执行")))?;
+            tool.observe_git(&ready.workspace_root.path);
             Ok(act(tool))
         })?
     }
@@ -3058,6 +3062,7 @@ impl RunManager {
         process: &Option<(Option<u32>, ProcessCollection)>,
     ) -> ToolExecResult {
         let fact = ToolFact {
+            git_effects: self.finish_git(key),
             step: self.step_of(key),
             end: &end,
             output,
@@ -3144,6 +3149,7 @@ impl RunManager {
             .transpose();
         let written = saved.and_then(|blob| {
             let end = ToolCallEnd {
+                git_effects: fact.git_effects.as_ref(),
                 state: fact.end,
                 output: blob.as_ref(),
                 stop_requested: fact.stop_requested,
@@ -3606,6 +3612,7 @@ fn redact_status(status: &RunStatus, redactor: &Redactor) -> RunStatus {
 
 mod completion;
 mod files;
+mod git_effects;
 mod pause;
 mod recovery;
 mod services;

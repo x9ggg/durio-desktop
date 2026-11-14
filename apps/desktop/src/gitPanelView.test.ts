@@ -198,10 +198,12 @@ const stagedAndUnstaged: GitTreeStatus = {
     linkedWorktree: false,
     head: { kind: 'branch', name: 'main' },
     upstream: null,
+    operation: null,
   },
   entries: [],
   nested: ['nested'],
   changes: {
+    conflicts: [],
     staged: [
       { path: 'partial.txt', status: 'modified', partiallyStaged: true },
       { path: 'staged.txt', status: 'added', partiallyStaged: false },

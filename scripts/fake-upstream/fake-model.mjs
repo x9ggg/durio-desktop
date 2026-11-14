@@ -59,6 +59,12 @@ const GATED_WRITE = {
  * 实际结果；链尾回复 SYNTHETIC_PROJECT_DONE。edit 改写 write 写下的内容，read 必须读到改写后的文本。
  */
 const FILE_SCENARIOS = {
+  'git-file-observation': {
+    tool: 'edit',
+    args: { path: 'durio-marker.txt', edits: [{ oldText: 'MARKER', newText: 'EDITED' }] },
+    accepts: () => true,
+    reply: 'SYNTHETIC_GIT_EDIT_DONE',
+  },
   'files-project': step(
     'write',
     { path: 'app/greet.js', content: 'export const greet = (name) => `Hello, ${name}!`;\n' },
@@ -149,6 +155,18 @@ const serving =
 
 /** 票 65 开发服务器场景：Agent 经宿主工具 `dev_server` 启动服务，等它就绪后回复。 */
 const SERVICE_SCENARIOS = {
+  'git-service-observation': {
+    tool: 'dev_server',
+    args: serving('/Library/Developer/CommandLineTools/usr/bin/git branch during-service; '),
+    accepts: has('已就绪'),
+    next: 'git-service-observation-status',
+  },
+  'git-service-observation-status': {
+    tool: 'dev_server',
+    args: (body) => ({ action: 'status', instanceId: /实例 ([0-9a-f-]{36}) 已就绪/.exec(body)?.[1] ?? '' }),
+    accepts: () => true,
+    reply: 'SYNTHETIC_GIT_SERVICE_DONE',
+  },
   'dev-server': {
     tool: 'dev_server',
     args: serving(),
@@ -207,6 +225,17 @@ const repairEdit = (name, mark, next) => ({
  * 接受后的最终回复（可依结果而定）。有 `next` 时接受结果后改为提出该场景的调用。命令只在临时目录内读写。
  */
 export const TOOL_SCENARIOS = {
+  'git-effects': { command: 'sh durio-git.sh commit', accepts: has('GIT_STEP_DONE'), next: 'git-effects-switch' },
+  'git-effects-switch': {
+    command: 'sh durio-git.sh switch',
+    accepts: has('GIT_STEP_DONE'),
+    next: 'git-effects-rewrite',
+  },
+  'git-effects-rewrite': {
+    command: 'sh durio-git.sh rewrite',
+    accepts: has('GIT_STEP_DONE'),
+    reply: 'SYNTHETIC_GIT_EFFECTS_DONE',
+  },
   'shell-ok': {
     command: 'echo ran >> durio-ran.log; cat durio-marker.txt; pwd; env',
     accepts: (output) => output.includes('DURIO_WORKSPACE_MARKER'),

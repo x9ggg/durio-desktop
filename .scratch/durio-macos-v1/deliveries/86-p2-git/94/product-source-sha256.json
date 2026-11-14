@@ -1,0 +1,54 @@
+[
+  {
+    "path": "apps/desktop/src-tauri/src/git_read.rs",
+    "sha256": "2cc7a580af73ddc0ffb404045750595a239d40569616bb98135b315abe241fef"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/git_read/diff.rs",
+    "sha256": "a1d1a36097faa742d8368777abe4aab6d6237c219e597302697b60c2079f2103"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/git_read/history.rs",
+    "sha256": "1a8fc71e51db9eb31b57b737a7cb91ccc1a5f8d79b5baca124fcfb2121f8c206"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/git_read/history_tests.rs",
+    "sha256": "6b94a1553925804297bbf8dead9bdab0b37478129cbe76f67904d3a976af6313"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/main.rs",
+    "sha256": "9a9c6053bea47252aa5efd8d57d4fdd35a049d70ed83c17b6115cfa7297b13e1"
+  },
+  {
+    "path": "apps/desktop/src/DiffView.tsx",
+    "sha256": "19c46f26f0ce95587db36df13546febf65a56c94915c3ee06a3da0fc96286a76"
+  },
+  {
+    "path": "apps/desktop/src/GitHistoryPanel.tsx",
+    "sha256": "a72c2e38d2b1b561fd3a7e3cccb1e24661c4c0fe6d301b37d7522676a63d21f4"
+  },
+  {
+    "path": "apps/desktop/src/ReviewPanel.tsx",
+    "sha256": "e762b0a4308b59096c315e69563d32811c03e5bf92c7feb9a13d3f7c6536cc00"
+  },
+  {
+    "path": "apps/desktop/src/gitHistoryView.test.ts",
+    "sha256": "360529abd52c4d859b620d1073fb7087ca3f443a70730fe042cc119783f05f18"
+  },
+  {
+    "path": "apps/desktop/src/gitHistoryView.ts",
+    "sha256": "c983ae748f3d8cd97988a77844495d9a069511902345190cbc93e04741196b3b"
+  },
+  {
+    "path": "crates/protocol/src/git_history.rs",
+    "sha256": "64e77bbed74584c7a95e1a34a735e5250187c9bff21345ad0b2393995673e3d1"
+  },
+  {
+    "path": "crates/protocol/src/lib.rs",
+    "sha256": "dd8fdf918e7ec9af1761501fc18026306f6a23b9f8e82dbd0c12f5ea8c84896c"
+  },
+  {
+    "path": "packages/protocol/src/index.ts",
+    "sha256": "753daa67f18719a850482f3968070e0ab3b6aa0d61da6f39103527135b1646f0"
+  }
+]

@@ -53,3 +53,50 @@
 - source tracked/untracked为空、已被INT包含、lsof无占用；17份ignored原件再验SHA后正常git worktree remove，分支保留。可用空间86729703424→94807408640 bytes，正常回收不属应急清理。
 - 技术关闭91，同步主题README/SYNC/任务图/SCENARIOS，86只追加Comments。场景9仅恢复切片通过，整场景仍待97；保留90/92后续合并指针。
 - 收尾 pnpm docs:check PASS（4 份受维护文档，交付归档 excluded），git diff --check PASS；核对86正文/41/p2.md原字节及非.scratch零差异。正常文档hook提交，不为收尾重跑产品全量。
+
+## 90 fresh merger（2026-11-14）
+
+- 仅承担 merger：从 INT ba1f5c2c 与来源 a5da9770 开始，独立核验 2763 原件、243 receipts／729 产物哈希和 128 次原始变异比较绑定，19 组有效 RED 均为实际断言失败。SOURCE_CHANGED、历史失败与等价存活保持原判定。
+- 先同步 INT 到票树，三处冲突仅组合 git_read 模块、Tauri 命令及 ReviewPanel 两套接线；保留 90 Diff／Session 范围与 91 恢复预检。正常合并提交 4541715f4 完整 hook PASS：1172 Rust／0失败／26既有ignored，477＋48＋145 Node 全过／零skip，419产品／配置输入与提交tree一致。合并暂存差异的 git diff --check 指出三行 ts-rs 生成尾空格，均来自 91 原生成输出；生成器一致性和格式检查通过，未手改生成文件。
+- 77变更函数中74个原字节未变；对组合后的main／typescript／ReviewPanel实际刷新覆盖／crapper／dryer，CRAP分别2／3／6，只有未变函数的原有重复。未改变业务条件，不增加变异点；沿用已绑定原逻辑的109 K＋1等价存活。
+- INT正常快进4541715f4，稳定HEAD上独立target聚焦回归Rust148 passed／1原有ignored＋TS76 passed；208＋91输入前后及当前一致，raw哈希一致。PASS后立刻交回产品HEAD/tree，协调者已启动93；释放92重型窗口，root已确认原dispatcher49180恢复，没有遗留暂停。
+- 先保全31份ignored原件95,167,933 bytes，再保全合并度量后的28份副本2,819,604 bytes；两份清单逐SHA核验。来源tracked/untracked为空、已在INT中、lsof无占用后正常git worktree remove成功，分支4541715f4保留。空间90,418,929,664→96,748,322,816 bytes，实测增加6,329,393,152 bytes，非应急清理。
+- 技术关闭90并同步主题README／SYNC／任务图／SCENARIOS；场景1、2自动通过，父票86保持open且仅追加Comments，41与p2.md不变。原自主裁定与87历史限制保留，最终双轴评审仍待后续候选。
+
+- 收尾 docs:check PASS（4份受维护文档，交付归档按规则excluded），git diff --check PASS；86 Comments前正文、41、p2.md原字节一致，非.scratch产品零差异。正常文档hook提交，不追加产品全量。
+
+## 92 fresh merger（2026-11-14）
+
+- 从INT01cb8b5c与冻结来源374204aa接管，核验116receipt／348raw哈希、24源码与44有效K＋1等价；原件1,391份建立哈希清单。只解决并列迁移、旧schema夹具和生成协议合并，不新增产品行为。
+
+- 正常来源合并提交17bed633badc6ed1aa1ce361ee83d89a99534ba8完整hook PASS：Rust1186 passed／0 failed／26原有ignored，desktop480／Gateway48／scripts145全过。暂存与提交tree一致；425份非.scratch受控输入与INT相同。
+- 35个本票度量函数字节不变；对合并后的typescript协议生成函数实际刷新llvm-cov／crapper／dryer，CRAP3、覆盖率100%、无≥0.8重复。不新增条件或变异点，原44有效K和1等价存活继续适用。
+- INT正常FF后独立target首轮Cargo337 passed／4原有ignored，但我编排argv漏掉继承expectedTests中的两项顶层记录失败用例，receipt为INCOMPLETE并保留。只补缺失filters，保留所有预期用例，在新目录得到339 passed／4原有ignored＋41前端PASS；229＋4输入前后及当前一致，原件哈希一致。另一只读迁移核对脚本最初假定数组结束前有换行，修正提取边界后验证原41项迁移完全相同、92仅追加为42；未为核对脚本改产品。
+- 稳定聚焦PASS后立即交回root／95产品HEAD/tree、通知93/95继续heavy队列；不再改产品。旧schema三项指定回归通过，保持91→92顺序与两列DROP，不重排迁移。
+- 337份ignored原件104239893 bytes与刷新后6份4697397 bytes复制到持久目录并逐SHA复核。tracked/untracked为空、已在INT、lsof无占用后正常git worktree remove成功，未force、分支保留17bed633b。可用空间87622852608→96530202624 bytes，差值8907350016 bytes可能受并发影响；常规回收，非低磁盘应急清理。
+- 技术关闭92，README/SYNC/任务图/SCENARIOS同步；场景13仅ToolCall记录、14仅未采集切片，历史跳转和面板并发归属待100。86只追加Comments，41与p2.md保持，父票open。汇入最新协调日志快照，保留所有历史INVALID/SURVIVED/INCOMPLETE，不宣称原生或真实Provider验收。
+
+- 收尾 docs:check PASS（4份维护文档、归档excluded），diff --check PASS；86正文／41／p2.md原字节及非.scratch零差异已核对。正常文档hook提交，不重复产品全量。
+
+
+## 95 fresh merger（2026-11-14）
+
+- 核对SESSION、职责与契约；起始INT c665fb566与来源de33f62aa均干净，merge-tree无冲突，当前INT相对来源依赖17bed633仅92记账文档。
+- 独立核验1695原件、129回执的387原始产物、15源码文件、17函数CRAPmax9.0609及dryer范围。两份有效RED均命中需求断言。逐项50K为38当前输入＋12透明Box布局复用，精确两行差异、公开JSON回归、生成类型与Clippy绑定成立；保留75历史候选和首次Clippy失败。
+- 来源正常docs-only同步提交34422e317；382完整hook输入逐字匹配，因此复用现有完整检查，无重复source产品检查。INT正常FF后独立target稳定27宿主／22视图PASS，188＋9输入及raw哈希一致。07:26:55UTC释放heavy，并通知root解锁98及93／94恢复与合并注意。
+- 保全ignored度量／覆盖／候选源码／schema共9530份249920946bytes与487链接目标清单，不遍历候选到来源的.git链接；81处可重建缓存不作唯一证据。独立核对source干净、已集成、无占用后正常回收，分支保留。
+- 技术关闭95、同步主题README／SYNC／任务图／场景10；保留93普通暂存排除null冲突组、Box／必填字段夹具、99全Repository继续门控指针。86只追加Comments，41和p2.md不改；无产品修复与新增裁定。最终文档检查另附。
+
+- 回收实测可用空间增加12282068992bytes；normal remove成功、未force、分支保留。一次只读worker Git inventory因.git符号链接产生告警，改用不追随链接扫描保全；没有产品失败或源码丢失。收尾docs:check的4份受维护文档与diff --check通过，protected docs／main／产品不变核验通过。
+
+## 94 fresh merger（2026-11-14）
+
+- 来源736224491与INTf3e68cd4干净接管；核验1456原件、113receipt／339raw、13源码、9有效RED、41函数及43K，保留历史失败与原判。
+
+- 来源同步正常产品提交76047883完整hook PASS：Rust1198／0／26既有ignored＋desktop491／Gateway48／scripts145；434受控输入提交前后／对象／INT一致。40函数字节不变，组合typescript生成函数实际llvm-cov／crapper／dryer刷新为覆盖100%、CRAP3、无重复。
+- INT正常FF后稳定35宿主＋48视图PASS，192＋96输入前后与当前一致、raw哈希一致；07:50:09UTC发root／93／98产品HEAD/tree并释放heavy，不再改产品。94独立历史协议不需为95的Box或必填字段增补夹具；没有产品缺陷修复。
+- 追加核对发现旧17条INVALID索引中，run1794638456517670000-34785后来已有独立有效K且在正式43项内，旧wrapper-failure指针不存在；当前仍无receipt为16条。按协调者指示保留原索引和原判，活跃README／Delivery record明确历史截面与当前事实，不凭无效标签计K。
+- 回收前3233份ignored原件152531419bytes、189链接目标清单及刷新后7份4793151bytes逐SHA保全；27处可重建缓存不作唯一证据。来源clean、已集成、lsof无占用后正常remove，分支76047883保留；磁盘83155771392→92653268992bytes，增加9497497600bytes，差值可能受并发影响。
+- 技术关闭94并同步README／SYNC／任务图／SCENARIOS；100仍等96，场景13不整场通过。86只追加Comments，41与p2.md不改；不做native／Provider／凭证／main／remote。最终双轴评审由总流程承担。
+
+- 收尾docs:check PASS（4份维护文档，交付归档excluded），git diff --check PASS；86 Comments前正文、41、p2.md、main和434产品输入不变核验通过。正常docs-only hook提交，不重复产品全量。

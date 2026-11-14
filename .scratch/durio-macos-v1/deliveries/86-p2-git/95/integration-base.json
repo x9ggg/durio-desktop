@@ -1,0 +1,6 @@
+{
+  "start": "01cb8b5c2ff2da08825d784b15e36d5722e13446",
+  "dependencyHead": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+  "dependencyTree": "75e5dc673f4fe842716495ef7cd5133dd9ccf305",
+  "sync": "normal fast-forward after SHA-verified owned patch backup, then clean git apply --3way"
+}

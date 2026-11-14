@@ -19,6 +19,8 @@ import {
 import { ComparisonPanel } from './DiffView.tsx';
 import { GitChangesPanel } from './GitChangesPanel.tsx';
 import { GitPanelBox, type GitPanelControls } from './GitPanelControls.tsx';
+import { GitHistoryPanel } from './GitHistoryPanel.tsx';
+import { historyWorkspaces } from './gitHistoryView.ts';
 import {
   changesPresentation,
   reviewSessionKey,
@@ -180,6 +182,9 @@ export function ReviewPanel({
         <GitChangesPanel groups={view.groups} open={openGit} panel={gitPanel} git={git} workspaceId={workspaceId} />
       </div>
       <GitPanelBox panel={gitPanel} git={git} workspaceId={workspaceId} />
+      {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
+        <GitHistoryPanel key={id} workspaceId={id} revision={git.status} />
+      ))}
     </section>
   );
 }

@@ -308,7 +308,7 @@ fn arguments(
         (_, GitTreeStatus::Failed { detail }) => Err(format!("Git 状态读取失败，未执行：{detail}")),
         (_, GitTreeStatus::NotRepository { .. }) => Err("不是 Git 仓库，未执行".into()),
         (action, GitTreeStatus::Ready { changes, .. }) => {
-            index_arguments(workbench, workspace_id, action, changes, root)
+            index_arguments(workbench, workspace_id, action, *changes, root)
         }
     }
 }
@@ -346,7 +346,7 @@ fn index_arguments(
 
 fn repository_changes(status: GitTreeStatus) -> Result<GitChanges, String> {
     match status {
-        GitTreeStatus::Ready { changes, .. } => Ok(changes),
+        GitTreeStatus::Ready { changes, .. } => Ok(*changes),
         GitTreeStatus::Failed { detail } => Err(format!("Git 状态读取失败：{detail}")),
         GitTreeStatus::NotRepository { .. } => Err("不是 Git 仓库".into()),
     }

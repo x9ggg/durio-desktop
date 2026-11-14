@@ -303,3 +303,11 @@ Agent 按固定约定行事：没有用户的明确要求，不提交、不切�
 - 2026-11-14：票 88 已先同步最新 INT，再经 `2a239255dd28f86ea0f587d7f4df9097ea38c60c` 正常快进整合；组合完整 hook PASS，INT 稳定 GREEN 35/35＋13/13。八项自动验收、有效 RED、CRAP／dryer／76 有效 K 与原件完整性成立，88 技术关闭（待用户接受）。场景 3 自动通过，场景 2 仅状态读取切片，Diff 仍待 90；90／91／92 前置已满足。父票保持 open；[merger 证据与正常回收](../deliveries/86-p2-git/88/MERGER.md)。本条仅追加 Comments，未改规格正文或 P2 结果。
 
 - 2026-11-14：票 91 已先同步最新 INT，再正常快进整合 `9c1e579425a9176e0fe990fb399b4d6e0686c335`；两侧稳定 HEAD 下宿主各 125 passed／1 原有 ignored、前端各 7 passed，完整 hook 输入适用。六项自动验收、有效 RED、CRAP／dryer／17 当前有效 K 与原件完整性成立，91 技术关闭（待用户接受）。场景 9 仅恢复切片通过，缓冲／审阅刷新仍待 97，整场景未完成；父票保持 open。首次完整 hook 的旧夹具失败与修复原件保留；[merger 证据与正常回收](../deliveries/86-p2-git/91/MERGER.md)。本条仅追加 Comments，未改规格正文或 P2 结果。
+
+- 2026-11-14：票 90 经 fresh merger 同步 91 后以 `4541715f4f0ee3c176d297c80b6c63fef9c9fe9b` 本地快进集成，来源正常完整 hook PASS，INT 受影响回归 Rust 148 passed／1 原有 ignored＋前端 76 passed。七项自动验收、19 组有效 RED／GREEN、CRAP／dryer／变异及原件完整性成立，90 技术关闭（待用户接受）；场景 1、2 自动通过，93／94／95 的前置满足。原始失败和等价存活均保留；[集成与正常回收](../deliveries/86-p2-git/90/MERGER.md)。父票保持 open；本条仅追加 Comments，未改正文或 P2 结果。
+
+- 2026-11-14：92 已同步当前 INT 并正常快进至 `17bed633badc6ed1aa1ce361ee83d89a99534ba8`；正常完整 hook PASS，INT 稳定聚焦 339 passed／4 原有 ignored＋41 passed，七项自动验收、有效 RED、CRAP／dryer／44 有效 K＋1 等价存活成立，技术关闭（待用户接受）。场景 13 只通过 ToolCall 记录、14 只通过未采集切片，历史跳转与面板并发归属待 100；父票保持 open。迁移保留 91→92，来源原件保全后正常回收、分支保留；[merger 记录](../deliveries/86-p2-git/92/MERGER.md)。本条仅追加 Comments，不改规格正文或 P2 结果。
+
+- 2026-11-14：票95经fresh merger同步当前INT后以 `34422e317d3a338024f864c9876b60dd5ac3459b` 正常快进集成；无产品改动，完整hook的382项输入仍适用，INT稳定回归27宿主＋22视图全通过。六项自动验收、有效RED／GREEN、CRAP／dryer与50项适用K（38项当前输入＋12项透明Box复用）和原件完整性成立，95技术关闭（待用户接受），场景10自动通过。98前置满足，99仍等待96且继续门控须读取整个Repository。首次Clippy失败与正常完整重试原件保留；[merger证据与回收](../deliveries/86-p2-git/95/MERGER.md)。父票保持open；本条仅追加Comments，未改正文或P2结果。
+
+- 2026-11-14：94 经 fresh merger 同步当前 INT 后以 `76047883df11f1e7432bc6057b56d27dd305f655` 正常快进集成；正常完整 hook Rust1198／0／26既有ignored＋491／48／145通过，INT稳定35宿主＋48视图PASS。六项自动验收、9组有效RED、CRAP／dryer／43项有效K及原件核验成立，94技术关闭（待用户接受）。只读提交历史切片完成；100前置92／94满足，仍等96，场景13的标记与跳转未完成。原历史INVALID索引保留，16条仍无receipt与1条过早分类的有效K交叉已明确更正；[merger证据与正常回收](../deliveries/86-p2-git/94/MERGER.md)。父票保持open，本条仅追加Comments，不改正文或P2结果。

@@ -143,11 +143,11 @@ fn index(repo: &Repository, path: &Path) -> Result<DiffSide, Error> {
     }
 }
 
-fn absent() -> DiffSide {
+pub(super) fn absent() -> DiffSide {
     object_side(ObjectVersion::Absent)
 }
 
-fn blob(repo: &Repository, id: git2::Oid, mode: u32) -> Result<DiffSide, Error> {
+pub(super) fn blob(repo: &Repository, id: git2::Oid, mode: u32) -> Result<DiffSide, Error> {
     let blob = repo.find_blob(id)?;
     let bytes = blob.content();
     if mode == 0o120000 {

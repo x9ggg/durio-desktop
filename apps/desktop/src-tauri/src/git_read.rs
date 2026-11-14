@@ -4,13 +4,19 @@ use git2::{Error, ErrorCode, Repository, RepositoryOpenFlags};
 use std::path::{Path, PathBuf};
 
 mod capture;
+mod conflicts;
 mod diff;
+mod history;
+pub use history::workspace_history;
 mod nested;
+mod observation;
 mod panel;
 mod status;
 mod upstream;
 pub use capture::capture_head;
 pub(crate) use panel::{IndexChange, staging_targets};
+
+pub(crate) use observation::{Snapshot, effects, observe};
 
 /// Workspace 递归监听以外还需要监听的 Git 元数据根。
 pub(crate) fn metadata_paths(workspace: &Path) -> Result<Vec<PathBuf>, Error> {
@@ -137,19 +143,24 @@ fn read_tree(workspace: &Path) -> Result<GitTreeStatus, Error> {
         return Ok(GitTreeStatus::NotRepository { nested });
     };
     let nested = nested::with_gitlinks(nested, &repo, &workspace)?;
-    let root = repository_root(&repo)?;
     let status = status::read(&repo, &workspace, &nested)?;
     Ok(GitTreeStatus::Ready {
-        repository: GitRepository {
-            root: root.display().to_string(),
-            root_above_workspace: root != workspace,
-            linked_worktree: repo.is_worktree(),
-            head: read_head(&repo)?,
-            upstream: upstream::read(&repo)?,
-        },
+        repository: repository_status(&repo, &workspace)?,
         entries: status.tree,
-        changes: status.changes,
+        changes: Box::new(status.changes),
         nested,
+    })
+}
+
+fn repository_status(repo: &Repository, workspace: &Path) -> Result<GitRepository, Error> {
+    let root = repository_root(repo)?;
+    Ok(GitRepository {
+        root: root.display().to_string(),
+        root_above_workspace: root != workspace,
+        linked_worktree: repo.is_worktree(),
+        head: read_head(repo)?,
+        upstream: upstream::read(repo)?,
+        operation: observation::operation(repo)?,
     })
 }
 
@@ -228,6 +239,10 @@ fn branch_head(name: Option<&str>) -> Result<GitHead, Error> {
 }
 
 #[cfg(test)]
+mod conflict_tests;
+#[cfg(test)]
 mod diff_tests;
+#[cfg(test)]
+mod history_tests;
 #[cfg(test)]
 mod tests;

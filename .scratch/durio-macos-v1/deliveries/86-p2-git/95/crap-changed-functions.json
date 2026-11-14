@@ -1,0 +1,1133 @@
+{
+  "changed": [
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "read_tree",
+      "line": 119,
+      "endLine": 133,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "196dfdb812100cfa54a839cd7c2cf760b64a5527c15688074e3981135829b7e8",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 7.0,
+        "coverage": 100.0,
+        "crap": 7.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "repository_status",
+      "line": 135,
+      "endLine": 145,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "1123d7e51af3651a5552ba933a4b9ac1a7f68eb69897ff43f1251f8476774b5b",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/conflicts.rs",
+      "namespace": "durio_desktop::git_read::conflicts",
+      "name": "read",
+      "line": 6,
+      "endLine": 21,
+      "sourceSha256": "b036595abcabacdab01551e8f971e408b7337394efee7274d8f2840cf512eb44",
+      "functionSha256": "984e2304ea64460777d431149ffd19422405684e0644de15b9759837424b403d",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 8.0,
+        "coverage": 100.0,
+        "crap": 8.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/conflicts.rs",
+      "namespace": "durio_desktop::git_read::conflicts",
+      "name": "project",
+      "line": 23,
+      "endLine": 45,
+      "sourceSha256": "b036595abcabacdab01551e8f971e408b7337394efee7274d8f2840cf512eb44",
+      "functionSha256": "929043d1bde4ae5bad2980e1285b5b7a2ce4687ac25371e001b762327d57fff4",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/conflicts.rs",
+      "namespace": "durio_desktop::git_read::conflicts",
+      "name": "kind",
+      "line": 47,
+      "endLine": 59,
+      "sourceSha256": "b036595abcabacdab01551e8f971e408b7337394efee7274d8f2840cf512eb44",
+      "functionSha256": "acba1d4c78e0e34b6b14996c00390c43548d941f66a90fb3bf6be64fb6594ad2",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 9.0,
+        "coverage": 90.9091,
+        "crap": 9.0609
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/conflicts.rs",
+      "namespace": "durio_desktop::git_read::conflicts",
+      "name": "binary",
+      "line": 61,
+      "endLine": 70,
+      "sourceSha256": "b036595abcabacdab01551e8f971e408b7337394efee7274d8f2840cf512eb44",
+      "functionSha256": "08ff736f1b94ab2252d6597be391bf8b764a7fa306a714f4cc715e13d15d0dd0",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/observation.rs",
+      "namespace": "durio_desktop::git_read::observation",
+      "name": "operation",
+      "line": 110,
+      "endLine": 127,
+      "sourceSha256": "5cb05f47d6a5a501076be94e53d91a0208ffd204531c383f96ed86102df7bdcb",
+      "functionSha256": "5663e53c4b9f2190bdedad0a8cb07fe69907082c9ae6ecbfab7f82a58b3223cd",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 7.0,
+        "coverage": 72.7273,
+        "crap": 7.994
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "read",
+      "line": 14,
+      "endLine": 37,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "72dfe5db2c3cc9b0530877a2b4edb93e6c47024bab512876282547eec5897bba",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 7.0,
+        "coverage": 100.0,
+        "crap": 7.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitChangesPanel.tsx",
+      "namespace": "GitChangesPanel",
+      "name": "ChangeGroup",
+      "line": 17,
+      "endLine": 53,
+      "sourceSha256": "3f564b206021ecd8dff8c7ade618b2d5d08710dc72475de90670c30be7946bb7",
+      "functionSha256": "7d1330fea921610cd9b9867d6746e34f6764bda0ee0577c95d16b7ab3cced973",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitChangesPanel.tsx",
+      "namespace": "GitChangesPanel",
+      "name": "ChangeRow",
+      "line": 55,
+      "endLine": 67,
+      "sourceSha256": "3f564b206021ecd8dff8c7ade618b2d5d08710dc72475de90670c30be7946bb7",
+      "functionSha256": "48b0239f5258e2c96b5a054ebacec43aa0bbfcc3efad853989fe805b15d2e1ae",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "gitChangesView",
+      "line": 72,
+      "endLine": 114,
+      "sourceSha256": "591f8decc6b158390ab26a02fa578eb01c6a89647c7aefe79bd683ffa1609caf",
+      "functionSha256": "82cdeadd7e04989dde581de7f5408f5693a101e73df3142f4476d7215f92fff1",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitConflictView.ts",
+      "namespace": "gitConflictView",
+      "name": "gitConflictSummary",
+      "line": 21,
+      "endLine": 25,
+      "sourceSha256": "ec28d64a6881599a309ade9636ce19952fdf7266c9da5cc1b6862049ff06b1f1",
+      "functionSha256": "f448eaa53cb3bf79142d382f3fee0a779ca057b6b2a3b7b8a654561c79e4f3cf",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitConflictView.ts",
+      "namespace": "gitConflictView",
+      "name": "conflictRow",
+      "line": 27,
+      "endLine": 32,
+      "sourceSha256": "ec28d64a6881599a309ade9636ce19952fdf7266c9da5cc1b6862049ff06b1f1",
+      "functionSha256": "f7584ee64a3607ff6be79bcb2de2b90fac804cdb0bd51710d1435aef94f3f8cc",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "gitHeader",
+      "line": 5,
+      "endLine": 16,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "9daf63731e54319324f1fa600ccb4e450740232c3f82cf31353e72705b34821e",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "gitRows",
+      "line": 40,
+      "endLine": 48,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "c523cb724c97df4216223f40d58dfd7b922d6096422ec392474b18c72b49018f",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 90.9091,
+        "crap": 5.0188
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "missingRow",
+      "line": 50,
+      "endLine": 64,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "c0e018b145e637378cb9256e942fd83173ce9ac0897d1d721e99b87dc7dc2626",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "crates/protocol/src/lib.rs",
+      "namespace": "durio_protocol",
+      "name": "typescript",
+      "line": 31,
+      "endLine": 365,
+      "sourceSha256": "dddb77c73e266d359cb6160e4b5d99413dcd3c586e7c6a9e12f4971f58ae53c1",
+      "functionSha256": "6b53c8005433e8dff91989e1f882121b3c45ec650aa1fe7c8a1b7c8cb000c77d",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    }
+  ],
+  "unchanged": [
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "metadata_paths",
+      "line": 18,
+      "endLine": 31,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "f68e4249e63a97ff1deb7c30dd2d3fdcba55622aef2113e41d3d4db2b373d8e9",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "outermost_paths",
+      "line": 33,
+      "endLine": 41,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "b8b5b8b63d1327e5d03acce58dc615e6b246f4284a61fafde4040d2b4758e8cb",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "workspace_status",
+      "line": 43,
+      "endLine": 49,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "9901e49b5633d68b50f1e5012f198dfc0517e6c1a98003e5400d9356287fa69e",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "workspace_diff",
+      "line": 51,
+      "endLine": 69,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "36f5299a6bfda57a64f82fc3e62207bc43d89cc70e6d734bc36f393c9ceee3af",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "current_root",
+      "line": 71,
+      "endLine": 85,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "2945d5b349d2ecf7f649952c6e8bcff978bd7476d904bb4352cb50f441a6d87c",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "refresh_workspace",
+      "line": 87,
+      "endLine": 101,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "5b38286135d0d273a807f4c14b521db5cb4a27fff436f7d0d0dbd02cbda63dfa",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 0.0,
+        "crap": 30.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "root_to_open",
+      "line": 103,
+      "endLine": 111,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "8c1590dc6057b4cb0af68f6bedebe80f5cd96f712fc3fadd8e5e61ed4f00c2de",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "tree_status",
+      "line": 113,
+      "endLine": 117,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "5324ed1dc37ceb000494378ad75e7af25bfbee18ffa577f597ab8dbd9c9d2e9d",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "real_path",
+      "line": 147,
+      "endLine": 149,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "eca9a0396f05c0d085a1bdb9b4bffd0889261395398e4b0f013c81c7eb9aae99",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "read_error",
+      "line": 151,
+      "endLine": 153,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "6a92136e42be116fec3a746e9de0998d629f9a7bd024ecf00776fdf723f44e8c",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "has_marker",
+      "line": 155,
+      "endLine": 161,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "978b62c1faa991f7a4e4826cfe462bb5c3b62ca956aa06becba258863f1a5aca",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 83.3333,
+        "crap": 4.0741
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "discover",
+      "line": 164,
+      "endLine": 171,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "384eb4d04a1291e4793203c31d65b49d7f0d216c27328c2671a1df3ee3284247",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "open_repository",
+      "line": 173,
+      "endLine": 179,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "a8adc6da792fd0497174584d41e0e5f77656f1bc460b5b7168af27905f150bac",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "repository_root",
+      "line": 181,
+      "endLine": 186,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "f06e35343bcba1c5f832a44eb20c273a92ce87c0e913105f3023322b500097ad",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "read_head",
+      "line": 188,
+      "endLine": 194,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "5dc4e71ae73b74a36197008ba0b9777a65a216e976c6768d821874eea9a7199f",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 83.3333,
+        "crap": 4.0741
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "resolved_head",
+      "line": 196,
+      "endLine": 206,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "a09aac2cbb017531a790cbf5063ad4f72fa6b6ab3b5ace3c0cb58354a30229a8",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "unborn_head",
+      "line": 208,
+      "endLine": 210,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "e8b5e9d078aaa5712ec6ce0bb26e53db10047ae4a486c923acc8f82f1013c115",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "branch_head",
+      "line": 212,
+      "endLine": 219,
+      "sourceSha256": "396b84304cf4fffe7eaf9d3ee1bd900a48a3f29a70d06557ddeeda9cbf2bf60f",
+      "functionSha256": "8f13747c59a1bbc7225ed6edf3026d4f79fbe94241b2245506c3cb676910aee3",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/observation.rs",
+      "namespace": "durio_desktop::git_read::observation",
+      "name": "observe",
+      "line": 14,
+      "endLine": 19,
+      "sourceSha256": "5cb05f47d6a5a501076be94e53d91a0208ffd204531c383f96ed86102df7bdcb",
+      "functionSha256": "869a07657e791f35fc779bc52d349f9718e8ee1a6a6696fb4b7b4c21ea2181a3",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 0.0,
+        "crap": 12.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/observation.rs",
+      "namespace": "durio_desktop::git_read::observation",
+      "name": "snapshot",
+      "line": 21,
+      "endLine": 27,
+      "sourceSha256": "5cb05f47d6a5a501076be94e53d91a0208ffd204531c383f96ed86102df7bdcb",
+      "functionSha256": "364b0f9bc419c2227394357ee48e4a75e827b41c6bd5d86a90b87461c82cce82",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 0.0,
+        "crap": 20.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/observation.rs",
+      "namespace": "durio_desktop::git_read::observation",
+      "name": "branches",
+      "line": 29,
+      "endLine": 41,
+      "sourceSha256": "5cb05f47d6a5a501076be94e53d91a0208ffd204531c383f96ed86102df7bdcb",
+      "functionSha256": "ce5006fd95e46ae615a0d9780e7359efab3272e847e6cffaa391dcb0ea552b19",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 0.0,
+        "crap": 42.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/observation.rs",
+      "namespace": "durio_desktop::git_read::observation",
+      "name": "effects",
+      "line": 43,
+      "endLine": 57,
+      "sourceSha256": "5cb05f47d6a5a501076be94e53d91a0208ffd204531c383f96ed86102df7bdcb",
+      "functionSha256": "23e8575a70f99f6ff16b922b46e34eb00af49569dae15f71e7f416fbc047d21a",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 8.0,
+        "coverage": 0.0,
+        "crap": 72.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/observation.rs",
+      "namespace": "durio_desktop::git_read::observation",
+      "name": "branch_changes",
+      "line": 59,
+      "endLine": 79,
+      "sourceSha256": "5cb05f47d6a5a501076be94e53d91a0208ffd204531c383f96ed86102df7bdcb",
+      "functionSha256": "3c62e4c449ced452ce3bf97931f2ccff0d238b58b7721cd0846a7f9f4f188c41",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 0.0,
+        "crap": 12.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/observation.rs",
+      "namespace": "durio_desktop::git_read::observation",
+      "name": "branch_change",
+      "line": 81,
+      "endLine": 108,
+      "sourceSha256": "5cb05f47d6a5a501076be94e53d91a0208ffd204531c383f96ed86102df7bdcb",
+      "functionSha256": "910b40f406d67f143a154759d91b3bb0e99feff8f4dd7dd68ad015e051e77222",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 0.0,
+        "crap": 20.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/observation.rs",
+      "namespace": "durio_desktop::git_read::observation",
+      "name": "operation_changes",
+      "line": 129,
+      "endLine": 138,
+      "sourceSha256": "5cb05f47d6a5a501076be94e53d91a0208ffd204531c383f96ed86102df7bdcb",
+      "functionSha256": "e8392c44e8b25dc6158f26f101d6f74dce912834cdc2b7d954b6cb2ac7fb6c2e",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/observation.rs",
+      "namespace": "durio_desktop::git_read::observation",
+      "name": "tips",
+      "line": 140,
+      "endLine": 146,
+      "sourceSha256": "5cb05f47d6a5a501076be94e53d91a0208ffd204531c383f96ed86102df7bdcb",
+      "functionSha256": "4d9388a12c3cbb8f2f58f103667d121dcb724516c188d9e2e605bcd5bc784ea6",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 0.0,
+        "crap": 12.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/observation.rs",
+      "namespace": "durio_desktop::git_read::observation",
+      "name": "new_commits",
+      "line": 148,
+      "endLine": 167,
+      "sourceSha256": "5cb05f47d6a5a501076be94e53d91a0208ffd204531c383f96ed86102df7bdcb",
+      "functionSha256": "89188cc6d09561abdf8dfa095f28927da1ad22720df2063e700b02a26b63e2ed",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 9.0,
+        "coverage": 0.0,
+        "crap": 90.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "mark_staged_copies",
+      "line": 39,
+      "endLine": 48,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "82f9f80d18b76ed4edeb9a44d5a0007e5cecbb9c71ea093bcdc8e9817aa1979c",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "statuses",
+      "line": 50,
+      "endLine": 61,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "33c5c8565e518cf33a406e5a887ebc5df48ac1e45256c0d850c3eb89b8fdcbbe",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "groups",
+      "line": 63,
+      "endLine": 86,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "ad2065becc6ca547712bc1a71e2a2387a8335dd9ca1300d5203f5b0520a28407",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "append_change",
+      "line": 88,
+      "endLine": 109,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "17d93a123a7794187afc8041ed1b936fc69cb28cad7a9fde150019fbe7048366",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "delta_status",
+      "line": 111,
+      "endLine": 119,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "1752851b8a8e5b44ec3fc6ebad0785a528d27cdaa1923095a2f42d37c3934bf5",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "mark_copies",
+      "line": 121,
+      "endLine": 144,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "4331d5dbeb8d37651497618f4fe728c7570d37682266bfdbed5c0393eff3a386",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 8.0,
+        "coverage": 95.4545,
+        "crap": 8.006
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "mark_copy",
+      "line": 146,
+      "endLine": 165,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "5104bf8f58271d66e14b3a48233bbfd7bdbd989df20d003a2087da5fed7b874e",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 88.8889,
+        "crap": 3.0123
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "project",
+      "line": 167,
+      "endLine": 179,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "ce4a0409eaf0f84f5b581cdb2a461571d88818d87a02c4970de721486a5f3d32",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "workspace_path",
+      "line": 181,
+      "endLine": 198,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "4a414ae6fcb924e2b381bd03cc5d2b20c30a90656bfe23d424fa1b469e414487",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "destination",
+      "line": 200,
+      "endLine": 206,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "6bcf6fd326d3da39d1ce4e78f3ec2bcd3ea663c3a4764e7292eab95ef89cd189",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 71.4286,
+        "crap": 2.0933
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/status.rs",
+      "namespace": "durio_desktop::git_read::status",
+      "name": "letter",
+      "line": 208,
+      "endLine": 225,
+      "sourceSha256": "c0814bb07fe3ccc60305932c061ec8bba64323cc025a1a8320c97ebd230c698c",
+      "functionSha256": "07ce7b45f8d7e341629f247d255e15ccff0c74f55bc7179ae2edbe8a18616f45",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitChangesPanel.tsx",
+      "namespace": "GitChangesPanel",
+      "name": "GitChangesPanel",
+      "line": 4,
+      "endLine": 15,
+      "sourceSha256": "3f564b206021ecd8dff8c7ade618b2d5d08710dc72475de90670c30be7946bb7",
+      "functionSha256": "91d0865a5f6e7a5fa8b5d5545ca081729566893b72864dc81eeb05e25010c436",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "selectedReviewSession",
+      "line": 20,
+      "endLine": 31,
+      "sourceSha256": "591f8decc6b158390ab26a02fa578eb01c6a89647c7aefe79bd683ffa1609caf",
+      "functionSha256": "15766201cb86a6db4e9e6fa25aa28e44db90d8b1d04ad2d6493cf83f16737af7",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "sessionBatches",
+      "line": 33,
+      "endLine": 40,
+      "sourceSha256": "591f8decc6b158390ab26a02fa578eb01c6a89647c7aefe79bd683ffa1609caf",
+      "functionSha256": "da44cd9bea46d86b380125034052978878d7024428cc0416689ee9798724b63c",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "sessionEmptyLine",
+      "line": 42,
+      "endLine": 45,
+      "sourceSha256": "591f8decc6b158390ab26a02fa578eb01c6a89647c7aefe79bd683ffa1609caf",
+      "functionSha256": "0110ef1fbb6cb59cdc843a3d56a30ee5a01e26fcd41252279bb1e2ed238fab6c",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "reviewSessionKey",
+      "line": 47,
+      "endLine": 49,
+      "sourceSha256": "591f8decc6b158390ab26a02fa578eb01c6a89647c7aefe79bd683ffa1609caf",
+      "functionSha256": "65a953d0e1c6d24184ecebb049837aea12af2a7575acc205e2af415fbeceb89e",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "changesPresentation",
+      "line": 51,
+      "endLine": 65,
+      "sourceSha256": "591f8decc6b158390ab26a02fa578eb01c6a89647c7aefe79bd683ffa1609caf",
+      "functionSha256": "b865210777f20f064206705928a0dbb6e0cfa4a81b601696b89c1e0329edffb9",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "scopedStatus",
+      "line": 67,
+      "endLine": 70,
+      "sourceSha256": "591f8decc6b158390ab26a02fa578eb01c6a89647c7aefe79bd683ffa1609caf",
+      "functionSha256": "e0061ee6f43fdb40e53998e7b933e0e7dbcd24d411761d71f5c82da788079fb0",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "unavailableHeader",
+      "line": 116,
+      "endLine": 119,
+      "sourceSha256": "591f8decc6b158390ab26a02fa578eb01c6a89647c7aefe79bd683ffa1609caf",
+      "functionSha256": "93e90dd1e3e46729cb43714dc2b6bb9cd0de8e47abbbeeb1a53d7c26b629d57b",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "row",
+      "line": 121,
+      "endLine": 129,
+      "sourceSha256": "591f8decc6b158390ab26a02fa578eb01c6a89647c7aefe79bd683ffa1609caf",
+      "functionSha256": "d11bcb92e26e0d27c64e6633c91b137bfbb85f62a217308446b682c9b52af6a3",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "changesHeader",
+      "line": 131,
+      "endLine": 137,
+      "sourceSha256": "591f8decc6b158390ab26a02fa578eb01c6a89647c7aefe79bd683ffa1609caf",
+      "functionSha256": "e894f6f512c9cd59f29ac2d171e6546a538154965245e419eeebc2e17d942b34",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "gitHeadText",
+      "line": 18,
+      "endLine": 20,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "3769f9e2f05756eeabbcd0ad67d8e7a2e83e3d21bd09cf2cafaaaaaaf2d89eb4",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "gitMark",
+      "line": 32,
+      "endLine": 38,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "56db30aa9cb8e0969b69a035702b49f908b59522270207c79206d094552fd255",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 7.0,
+        "coverage": 100.0,
+        "crap": 7.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "followGitTree",
+      "line": 80,
+      "endLine": 98,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "ec953cd4dc5eb603ed3c9d304d092b6da524ad2170980b4f16abde231db35116",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "openGitRoot",
+      "line": 100,
+      "endLine": 108,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "3d2d18a53137382a67fcf9d04082fe0f1800aac1684116f2878a611a3280189b",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 80.0,
+        "crap": 4.128
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "cancelGit",
+      "line": 110,
+      "endLine": 116,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "ceab4b0a1f0434cf3d4ef78136f3c7fadef6b9be1f6b2382f4244bc42982828a",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "showGit",
+      "line": 118,
+      "endLine": 121,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "00df2a3da10cdf6ee548c14ebd7a05261119cc6ad79612266e04cfd45978141d",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "requestGit",
+      "line": 123,
+      "endLine": 130,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "53029f16995f227683b394aa02a915cdc64549c8f5a7eb1f72687f05e743fb3d",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "scheduleGit",
+      "line": 132,
+      "endLine": 138,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "a750586bfa2b122153508968cdfc5709a0cc719ba1e45ee04c34fd84983547b0",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitTreeView.ts",
+      "namespace": "gitTreeView",
+      "name": "readGit",
+      "line": 140,
+      "endLine": 150,
+      "sourceSha256": "f9a71bbf46ea0af4b1caeda3ceb6da4509b75943f3d759ecebc42fcd21ce3a55",
+      "functionSha256": "63dd5363b0b5a50762cc7166d5ab3ffcc9a979bfb1da3d07c39b6617c739af29",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "crates/protocol/src/lib.rs",
+      "namespace": "durio_protocol",
+      "name": "frame_line",
+      "line": 24,
+      "endLine": 28,
+      "sourceSha256": "dddb77c73e266d359cb6160e4b5d99413dcd3c586e7c6a9e12f4971f58ae53c1",
+      "functionSha256": "3ae41b4f492a60179b2078cb862bcb783196a11391f13a121831ec2a7f9485cc",
+      "base": "17bed633badc6ed1aa1ce361ee83d89a99534ba8",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    }
+  ],
+  "metricRowsMissing": [],
+  "atOrAboveTen": []
+}

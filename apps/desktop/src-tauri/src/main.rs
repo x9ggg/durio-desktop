@@ -332,6 +332,16 @@ async fn git_panel_records(
 }
 
 #[tauri::command]
+async fn git_history(
+    host: State<'_, Host>,
+    workspace_id: String,
+    request: durio_protocol::git_history::GitHistoryRequest,
+) -> Result<durio_protocol::git_history::GitHistoryRead, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || git_read::workspace_history(&workbench, &workspace_id, request)).await?
+}
+
+#[tauri::command]
 async fn git_diff(
     host: State<'_, Host>,
     workspace_id: String,
@@ -1145,6 +1155,7 @@ fn main() {
             git_panel_records,
             git_discard_preview,
             git_diff,
+            git_history,
             open_repository_root,
             list_workspaces,
             open_file,

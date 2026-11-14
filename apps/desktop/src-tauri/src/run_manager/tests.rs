@@ -1,6 +1,7 @@
 //! 端到端：宿主 RunManager → 真实 Gateway（钉住的 Node）内的真实 Pi SDK 1.4.0 → 宿主中继 → 假上游进程。
 //! 不使用模拟的 Pi 事件；只用合成凭证。
 
+mod git_effects;
 mod git_environment;
 
 use std::path::PathBuf;
@@ -2412,6 +2413,7 @@ impl Fx {
             })
             .unwrap();
         let end = ToolCallEnd {
+            git_effects: None,
             state: &ToolEnd::Exited {
                 exit_code: 0,
                 signal: None,
@@ -3948,3 +3950,37 @@ mod turns;
 mod verification;
 
 mod approval_record_failures;
+
+#[tokio::test]
+async fn an_ambiguous_git_operation_is_uncollected_without_blocking_the_tool() {
+    let fx = fx().await;
+    let git = crate::test_support::git::GitFixture::new();
+    git.git_at(&fx.workspace, &["init", "-b", "main"]);
+    std::fs::create_dir(fx.workspace.join(".git/rebase-apply")).unwrap();
+    std::fs::write(
+        fx.workspace.join("durio-probe.sh"),
+        "set -e\nrmdir .git/rebase-apply\nprintf 'DURIO_PROBE_DONE\\n'\n",
+    )
+    .unwrap();
+    let run = fx.start("durio-fake:shell-probe");
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    assert_eq!(
+        detail.tool_calls[0].state,
+        ToolCallState::Exited {
+            exit_code: 0,
+            signal: None
+        }
+    );
+    let tool = serde_json::to_value(&detail.tool_calls[0]).unwrap();
+    assert_eq!(
+        tool["gitEffects"]["state"], "notCollected",
+        "ambiguous git-am/rebase metadata must not invent a rebase: {tool}"
+    );
+    let reason = tool["gitEffects"]["detail"].as_str().unwrap();
+    assert!(
+        reason.contains("rebase") && reason.contains("am"),
+        "{reason}"
+    );
+    fx.shutdown().await;
+}

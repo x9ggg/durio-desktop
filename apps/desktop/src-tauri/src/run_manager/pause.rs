@@ -237,8 +237,8 @@ impl RunManager {
                 (!self.pause_holds(&key.0)).then(|| self.hand_back(tools, key))
             })
             .await;
-        if let Some((tool_call_id, why, cancelled)) = unfinished {
-            self.end_file_call(&key.0, &tool_call_id, &why, cancelled);
+        if let Some((call, why)) = unfinished {
+            self.end_file_call(&key.0, call, &why);
         }
     }
 
