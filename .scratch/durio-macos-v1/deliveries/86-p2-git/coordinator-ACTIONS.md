@@ -46,3 +46,27 @@
 - 87 attempt2诊断提交a1f22f185的完整hook PASS：Rust1137/0/26，desktop442/gateway48/scripts145；365输入前后哈希同，外层commit receipt SOURCE_CHANGED只因HEAD改变，另存审计说明、不改原件、不重复全量。原历史失败仍未定因，等待正式交回后fresh merger复核明确关票条件。
 
 - 87 attempt2最终交回7e022bd321f8e954dfc07f979693bd3e0281378f，诊断提交a1f22f1856626d5c86436396ede982218e5c4ffe；读取ATTEMPT-2.md确认无产品/断言放宽、25轮结束、最新完整hook PASS、CRAP1、mutator实际跳过tests如实披露。163份新原件保全。派fresh merge_87_retry，按明确关票条件复核历史限制后集成，不凭无根因猜测改产品。
+
+- merge_87_retry核验219+163原件/66receipts、11行为K与365完整hook输入；FF至7e022bd321f8e954dfc07f979693bd3e0281378f/tree88c891803b986e967e935a350147b7e2a0689137。INT稳定GREEN36/36（Git8+jobs/services27+shell1），211输入前后同。
+- 87来源树正常回收：保留分支7e022bd32、状态干净/lsof无占用、27ignored候选均有持久同字节副本，旧轮原件仍在外部。空闲95,809,810,432→103,422,394,368字节，增加7,612,583,936；无应急清理。merger正在提交关闭记账，历史未定因限制保留。
+
+- merge_87_retry最终交回：INT62ee65556312d2798a802ac755bd913e58178dc9/tree7d7c61a42d69cbd4616c80618f1ef2b17ad5ec0f，87closed/completed技术待接受。根线程回读HEAD/tree/State/Resolution及干净状态，现2/14关闭；场景15自动证据齐，历史一次未定因失败继续披露。当前仅88实现者运行，等其完整交回后立即fresh merger88。
+
+- 88 Rust首轮四组结束：识别9/9、嵌套10/10；状态两存活、监听一存活。实现者定位到坏.gitmodules不应破坏主仓库状态、移除监听后二次刷新须可用；补现有行为断言，删除复制检测冗余renames配置后定点重验，再冻结度量/文档与完整hook。当前无真实阻塞，不改关票门槛。
+
+- 88恢复后确认protocolgen PASS、diff干净、前端最终13/13 GREEN；开始状态14点和监听剩余1点复验，源树冻结。计划覆盖率→文档→完整提交hook。实现者检查点改用 ~/Durio-artifacts/p2-git-86/88/IMPLEMENTER_CHECKPOINT.json，避免历史后端不可用导致重复检查。
+
+- 88最终变异：Rust45/45有效K（识别9、嵌套10、状态14、监听12），TS31/31，共76；当前零存活/无效，1冗余配置点删除后retired，旧原件保留。补强断言命中预期行为失败；当前重跑27用例最终覆盖率及协议生成器，下一步度量冻结与完整hook提交。
+
+- 88正式交回87ee8bc315ee75952bf650284628d222d4c815cf，产品4595b66b93e54835ec5aacd5ef6de9cd05eab59f；root读取README确认验收逐项映射、RED/GREEN、CRAP、76有效K与历史限制齐全。完整hook PASS：Rust1149/0/26、desktop444、gateway48、scripts145。56产品函数maxCRAP8.006，旧未修改dryer重复已披露。17源码文件/2101归档哈希核对，工作树干净。
+- 派fresh Astra xhigh merge_88，在INT62ee65556312d2798a802ac755bd913e58178dc9上执行核验/同步/集成/关票/保全与回收。当前只有merger重型任务，88仍open，待交回后立即启动90/91/92。
+
+- merge_88 核对起始 INT62ee655563 与来源87ee8bc315均干净；2101份原件、220 receipts/660 raw哈希、17源码均一致，76最终K核对成立。先合INT到88遇两处文本冲突：保留87已有git2说明（版本/特性相同），并列保留git和git_environment测试模块。无行为修复，准备正常merge commit及mandatory完整hook；两侧稳定聚焦检查继续。
+
+- merge88审计通过：2101原件、220receipts/660raw哈希、17产品源码、76最终K。INT62ee655已合入票树，冲突仅git2注释/test_support模块声明，保留双方无行为改变；合并提交触发正常完整hook，随后稳定聚焦及INT集成。磁盘约102.5GB无需清理。
+
+- merge88正常合并提交2a239255dd28f86ea0f587d7f4df9097ea38c60c/tree522a830716e8466279f59b4f39365bda40604cb1，完整hook PASS Rust1155/0/26 desktop455gateway48scripts145；INT已FF。视图13/13 PASS，35Git/监听/环境INT聚焦运行。通知merger通过即报以立即开90/92，merger交回释放槽位再开91；新实现者不写INT。
+
+- 88 INT稳定候选2a239255dd28f86ea0f587d7f4df9097ea38c60c/tree522a830716e8466279f59b4f39365bda40604cb1并入后35Rust+13视图PASS，输入前后同。按用户前沿立即派fresh Astra xhigh实现者90、92从该HEAD开独立票树；merger88仅余文档/关票/回收，结束释放槽位即启动91。root保持协调角色。
+
+- merge_88 并入产品HEAD 2a239255dd28f86ea0f587d7f4df9097ea38c60c／tree 522a830716e8466279f59b4f39365bda40604cb1；正常组合完整hook PASS（Rust1155/0/26ignored，desktop455/Gateway48/scripts145），INT稳定GREEN35/35＋13/13。已通知root解锁90/91/92。88技术关闭待用户接受，86保持open；场景3自动通过，场景2仅状态部分。24份ignored原件／覆盖二进制保全，来源干净无占用后正常回收，分支保留；原始失败与87未定因限制保留。

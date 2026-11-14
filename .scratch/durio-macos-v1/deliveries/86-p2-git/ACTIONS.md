@@ -29,3 +29,16 @@
 - 27份当前ignored原件全部已有持久同字节副本；历史17份遗漏profraw与覆盖二进制保全。来源干净、INT已包含、lsof无占用后正常回收，分支保留7e022bd32；空间95,809,810,432→103,422,394,368 bytes。
 - 87技术关闭待用户接受；README/SYNC/任务图/SCENARIOS同步，86只追加Comments，41/p2.md不改。历史单次缺输出失败未定因，不声称修复，最终双轴评审须回看。
 - 对本轮文档运行正常docs:format/docs:check与diff检查，保留文档hook后提交；原始审计/检查/回收见87/MERGER.md。
+
+## 88 fresh merger（2026-11-14）
+
+- 2026-11-14：回读 SESSION、项目约定与 86/88/41/22 的契约，核对起始 INT `62ee65556312d2798a802ac755bd913e58178dc9` 与来源 `87ee8bc315ee75952bf650284628d222d4c815cf` 均干净。只承担合并、核验、票据角色。
+- 审计 2101 份原件、220 receipts 的 660 raw 哈希、17 份产品源码；无不一致。读取 RED 真实断言，18 个 TEST_FAILED 记录有效，错误参数的 red-relations 保持 COMPILE_ERROR；当前 45 Rust／31 TS 的原始 baseline/mutant/comparison 哈希及 KILLED 全部一致。
+- 变更函数 CRAP 56 项均 <10，最大8.006；dryer 唯一旧包装函数重复保持旧问题，不扩大实现范围。原存活／无效运行保留。
+- 先通过 heavy.sh 合 INT 到票树。两处冲突只涉及同版本同特性的 git2 注释和并列的测试模块声明；保留双方。merge-tree 审计 42632 个条目，无其他差异，无未暂存产品源码。正常 merge commit 保留强制完整 hook，取得锁后可用102506946560 bytes。
+- 将 source ignored 的度量、LCOV、profraw/profdata、原始覆盖二进制及生成 schema 共24份（94247839 bytes）复制到持久目录，逐字节核对。通用 target/node_modules/sidecar 构建与依赖缓存不作为原始证据保存；未删除 worktree。
+
+- 正常合并提交 2a239255dd28f86ea0f587d7f4df9097ea38c60c 的完整 pnpm check PASS（1155 Rust／455+48+145 Node）；INT正常FF后稳定GREEN35/35＋13/13，输入和原件哈希相同。告知协调者解锁下游，后续仅记账与回收。
+- 验证原件持久副本、来源树干净且无占用后，正常删除来源worktree并保留分支；空间差值7094349824 bytes。按门槛技术关闭88、同步README/SYNC/任务图/SCENARIOS，86只追加Comments，未改41/p2.md。
+
+- 收尾 docs:check PASS（4 份受维护文档，交付档案 excluded），diff --check PASS；核对非.scratch零差异、86正文/41/p2.md不变。协调快照登记90、92已经分派，91待root安排；正常文档hook提交，不追加产品测试。
