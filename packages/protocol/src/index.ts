@@ -67,6 +67,20 @@ export type GitDiff = { path: string, comparison: GitComparison, baseline: DiffS
 
 export type GitFileStatus = "modified" | "added" | "untracked" | "deleted" | "renamed" | "copied" | "conflict";
 
+export type GitHistoryCursor = { head: string, offset: number, };
+
+export type GitCommitSummary = { sha: string, title: string, author: string, time: number, merge: boolean, };
+
+export type GitHistoryPage = { commits: Array<GitCommitSummary>, next: GitHistoryCursor | null, };
+
+export type GitCommitDetails = { commit: GitCommitSummary, firstParent: string | null, files: Array<GitTreeEntry>, };
+
+export type GitCommitDiff = { sha: string, firstParent: string | null, path: string, baseline: DiffSide, current: DiffSide, };
+
+export type GitHistoryRequest = { "kind": "page", cursor: GitHistoryCursor | null, } | { "kind": "commit", sha: string, } | { "kind": "diff", sha: string, path: string, };
+
+export type GitHistoryRead = { "kind": "page", page: GitHistoryPage, } | { "kind": "commit", details: GitCommitDetails, } | { "kind": "diff", diff: GitCommitDiff, };
+
 export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayInstanceId: string, token: string, 
 /**
  * Gateway 实际运行的 Node 版本（`process.version`），用于核对是否为钉住的随包 Node。

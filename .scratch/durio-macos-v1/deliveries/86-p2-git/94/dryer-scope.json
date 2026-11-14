@@ -1,0 +1,37 @@
+{
+  "threshold": 0.8,
+  "report": "/Users/nineofour/Durio-artifacts/p2-git-86/94/dryer-initial.txt",
+  "unchangedDuplicateFunctions": [
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "toolchain_status",
+      "line": 492,
+      "endLine": 495,
+      "sourceSha256": "9a9c6053bea47252aa5efd8d57d4fdd35a049d70ed83c17b6115cfa7297b13e1",
+      "functionSha256": "751bf3f48f625c487c83e6c2a28268c325aaf07b1333616b693f6a94a26cc4fa",
+      "base": "c665fb5669e56d5ffc9e404f7a846e61784f7304",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "model_settings",
+      "line": 517,
+      "endLine": 520,
+      "sourceSha256": "9a9c6053bea47252aa5efd8d57d4fdd35a049d70ed83c17b6115cfa7297b13e1",
+      "functionSha256": "f63694d16868c13f60aa973219218b226f1a99c6ed54b195d1907fc69f705221",
+      "base": "c665fb5669e56d5ffc9e404f7a846e61784f7304",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    }
+  ],
+  "introducedDuplicates": []
+}

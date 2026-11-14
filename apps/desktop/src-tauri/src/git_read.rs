@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 mod capture;
 mod diff;
+mod history;
+pub use history::workspace_history;
 mod nested;
 mod observation;
 mod status;
@@ -214,5 +216,7 @@ fn branch_head(name: Option<&str>) -> Result<GitHead, Error> {
 
 #[cfg(test)]
 mod diff_tests;
+#[cfg(test)]
+mod history_tests;
 #[cfg(test)]
 mod tests;

@@ -94,7 +94,7 @@ function Options({ group }: { group: DiffOptionGroup }) {
   );
 }
 
-function DiffView(props: { pane: DiffPane | undefined; accept: (request: AcceptChanges) => void }) {
+export function DiffView(props: { pane: DiffPane | undefined; accept: (request: AcceptChanges) => void }) {
   const { pane } = props;
   if (!pane) return null;
   return (

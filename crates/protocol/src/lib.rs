@@ -11,6 +11,7 @@ pub mod app;
 pub mod control;
 pub mod git;
 pub mod git_effects;
+pub mod git_history;
 pub mod lifecycle;
 pub mod recovery;
 pub mod supervisor;
@@ -86,6 +87,13 @@ pub fn typescript() -> String {
         decl::<git::GitComparison>(&cfg),
         decl::<git::GitDiff>(&cfg),
         decl::<git::GitFileStatus>(&cfg),
+        decl::<git_history::GitHistoryCursor>(&cfg),
+        decl::<git_history::GitCommitSummary>(&cfg),
+        decl::<git_history::GitHistoryPage>(&cfg),
+        decl::<git_history::GitCommitDetails>(&cfg),
+        decl::<git_history::GitCommitDiff>(&cfg),
+        decl::<git_history::GitHistoryRequest>(&cfg),
+        decl::<git_history::GitHistoryRead>(&cfg),
         decl::<control::GatewayFrame>(&cfg),
         decl::<control::RunEvent>(&cfg),
         decl::<control::FileTool>(&cfg),

@@ -18,6 +18,8 @@ import {
 } from '@durio/protocol';
 import { ComparisonPanel } from './DiffView.tsx';
 import { GitChangesPanel } from './GitChangesPanel.tsx';
+import { GitHistoryPanel } from './GitHistoryPanel.tsx';
+import { historyWorkspaces } from './gitHistoryView.ts';
 import {
   changesPresentation,
   reviewSessionKey,
@@ -176,6 +178,9 @@ export function ReviewPanel({
       <div role="tabpanel" hidden={view.scope !== '仓库未提交改动'}>
         <GitChangesPanel groups={view.groups} open={openGit} />
       </div>
+      {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
+        <GitHistoryPanel key={id} workspaceId={id} revision={git.status} />
+      ))}
     </section>
   );
 }

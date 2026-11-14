@@ -1,0 +1,116 @@
+[
+  {
+    "directory": "/Users/nineofour/Durio-artifacts/p2-git-86/94/red-detail-view",
+    "verdict": "TEST_FAILED",
+    "expectedTests": [
+      "selecting a commit shows its files then a read-only first-parent diff; root commits name an empty baseline"
+    ],
+    "tests": {
+      "history lists short SHA, title, author, time and merge badge; an empty repository says no commits": "passed",
+      "selecting a commit shows its files then a read-only first-parent diff; root commits name an empty baseline": "failed",
+      "history loads successive pages once and clears stale content when a read fails": "passed",
+      "refresh and disposal prevent late history from a previous Workspace from reappearing": "passed"
+    }
+  },
+  {
+    "directory": "/Users/nineofour/Durio-artifacts/p2-git-86/94/red-details",
+    "verdict": "TEST_FAILED",
+    "expectedTests": [
+      "git_read::history_tests::commit_files_and_diff_compare_saved_objects_with_the_first_parent_including_root_additions"
+    ],
+    "tests": {
+      "git_read::history_tests::commit_files_and_diff_compare_saved_objects_with_the_first_parent_including_root_additions": "failed"
+    }
+  },
+  {
+    "directory": "/Users/nineofour/Durio-artifacts/p2-git-86/94/red-empty",
+    "verdict": "TEST_FAILED",
+    "expectedTests": [
+      "git_read::history_tests::history_starts_at_detached_head_and_an_unborn_repository_has_no_commits"
+    ],
+    "tests": {
+      "git_read::history_tests::history_starts_at_detached_head_and_an_unborn_repository_has_no_commits": "failed",
+      "git_read::history_tests::commit_files_and_diff_compare_saved_objects_with_the_first_parent_including_root_additions": "passed",
+      "git_read::history_tests::merge_history_includes_both_parents_but_files_and_diff_use_only_the_first_parent": "passed",
+      "git_read::history_tests::history_pages_show_real_commit_metadata_without_duplicates_and_reject_changed_head": "passed"
+    }
+  },
+  {
+    "directory": "/Users/nineofour/Durio-artifacts/p2-git-86/94/red-flow",
+    "verdict": "TEST_FAILED",
+    "expectedTests": [
+      "history loads successive pages once and clears stale content when a read fails",
+      "refresh and disposal prevent late history from a previous Workspace from reappearing"
+    ],
+    "tests": {
+      "history lists short SHA, title, author, time and merge badge; an empty repository says no commits": "passed",
+      "history loads successive pages once and clears stale content when a read fails": "failed",
+      "refresh and disposal prevent late history from a previous Workspace from reappearing": "failed"
+    }
+  },
+  {
+    "directory": "/Users/nineofour/Durio-artifacts/p2-git-86/94/red-pages",
+    "verdict": "TEST_FAILED",
+    "expectedTests": [
+      "git_read::history_tests::history_pages_show_real_commit_metadata_without_duplicates_and_reject_changed_head"
+    ],
+    "tests": {
+      "git_read::history_tests::history_pages_show_real_commit_metadata_without_duplicates_and_reject_changed_head": "failed"
+    }
+  },
+  {
+    "directory": "/Users/nineofour/Durio-artifacts/p2-git-86/94/red-presentation",
+    "verdict": "TEST_FAILED",
+    "expectedTests": [
+      "history presentation exposes loading, pagination, empty files and merge labels without stale empty messages"
+    ],
+    "tests": {
+      "history lists short SHA, title, author, time and merge badge; an empty repository says no commits": "passed",
+      "selecting a commit shows its files then a read-only first-parent diff; root commits name an empty baseline": "passed",
+      "history loads successive pages once and clears stale content when a read fails": "passed",
+      "refresh and disposal prevent late history from a previous Workspace from reappearing": "passed",
+      "a late commit or diff and a rejected result cannot replace the newer selection": "passed",
+      "out-of-range Git timestamps remain visible without crashing the history list": "passed",
+      "history presentation exposes loading, pagination, empty files and merge labels without stale empty messages": "failed"
+    }
+  },
+  {
+    "directory": "/Users/nineofour/Durio-artifacts/p2-git-86/94/red-scope",
+    "verdict": "TEST_FAILED",
+    "expectedTests": [
+      "git_read::history_tests::history_files_are_scoped_to_the_workspace_and_never_run_repository_programs"
+    ],
+    "tests": {
+      "git_read::history_tests::history_starts_at_detached_head_and_an_unborn_repository_has_no_commits": "passed",
+      "git_read::history_tests::commit_files_and_diff_compare_saved_objects_with_the_first_parent_including_root_additions": "passed",
+      "git_read::history_tests::history_files_are_scoped_to_the_workspace_and_never_run_repository_programs": "failed",
+      "git_read::history_tests::merge_history_includes_both_parents_but_files_and_diff_use_only_the_first_parent": "passed",
+      "git_read::history_tests::history_pages_show_real_commit_metadata_without_duplicates_and_reject_changed_head": "passed"
+    }
+  },
+  {
+    "directory": "/Users/nineofour/Durio-artifacts/p2-git-86/94/red-time",
+    "verdict": "TEST_FAILED",
+    "expectedTests": [
+      "out-of-range Git timestamps remain visible without crashing the history list"
+    ],
+    "tests": {
+      "history lists short SHA, title, author, time and merge badge; an empty repository says no commits": "passed",
+      "selecting a commit shows its files then a read-only first-parent diff; root commits name an empty baseline": "passed",
+      "history loads successive pages once and clears stale content when a read fails": "passed",
+      "refresh and disposal prevent late history from a previous Workspace from reappearing": "passed",
+      "a late commit or diff and a rejected result cannot replace the newer selection": "passed",
+      "out-of-range Git timestamps remain visible without crashing the history list": "failed"
+    }
+  },
+  {
+    "directory": "/Users/nineofour/Durio-artifacts/p2-git-86/94/red-view",
+    "verdict": "TEST_FAILED",
+    "expectedTests": [
+      "history lists short SHA, title, author, time and merge badge; an empty repository says no commits"
+    ],
+    "tests": {
+      "history lists short SHA, title, author, time and merge badge; an empty repository says no commits": "failed"
+    }
+  }
+]

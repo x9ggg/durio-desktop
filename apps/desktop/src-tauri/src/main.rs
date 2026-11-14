@@ -311,6 +311,16 @@ async fn git_tree_status(
 }
 
 #[tauri::command]
+async fn git_history(
+    host: State<'_, Host>,
+    workspace_id: String,
+    request: durio_protocol::git_history::GitHistoryRequest,
+) -> Result<durio_protocol::git_history::GitHistoryRead, String> {
+    let workbench = host.workbench.clone();
+    off_main(move || git_read::workspace_history(&workbench, &workspace_id, request)).await?
+}
+
+#[tauri::command]
 async fn git_diff(
     host: State<'_, Host>,
     workspace_id: String,
@@ -1106,6 +1116,7 @@ fn main() {
             current_workspace,
             git_tree_status,
             git_diff,
+            git_history,
             open_repository_root,
             list_workspaces,
             open_file,
