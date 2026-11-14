@@ -1,6 +1,6 @@
 # 95：合并冲突的检测与呈现
 
-实现分支 `ticket/95-merge-conflict-detection`。起点 `01cb8b5c2ff2da08825d784b15e36d5722e13446`；已保全自有补丁并正常快进同步通过检查的依赖提交 `17bed633badc6ed1aa1ce361ee83d89a99534ba8`（tree `75e5dc673f4fe842716495ef7cd5133dd9ccf305`）。实现、聚焦验证与最终变异均完成，正在通过正常产品提交 hook 的完整检查；本票保持 open，未宣称已集成。
+实现分支 `ticket/95-merge-conflict-detection`。起点 `01cb8b5c2ff2da08825d784b15e36d5722e13446`；已保全自有补丁并正常快进同步通过检查的依赖提交 `17bed633badc6ed1aa1ce361ee83d89a99534ba8`（tree `75e5dc673f4fe842716495ef7cd5133dd9ccf305`）。产品提交 `4cf4e8076afef86008ce00e624d22ddf5e1a08b9`（tree `16342d3bbdd9d1cbfef4ac1f76b09a25e6b9cb90`）已通过正常 hook 的完整 `pnpm check`；代码与自动证据已交齐，本票保持 open，待 merger 合入检查与技术关闭。
 
 原始证据根：`/Users/nineofour/Durio-artifacts/p2-git-86/95/`。每个 evidence 目录包含计划、Git 身份、输入前后哈希、原始 stdout／stderr 与回执。行动与理由见 [ACTIONS.md](ACTIONS.md)。
 
@@ -35,7 +35,8 @@
 - 实际 crapper：17 个变更产品函数全部 CRAP <10，最高 9.0609。详见 [CRAP 范围](crap-changed-functions.json)；范围按依赖提交与当前 AST 函数字节比较，原始报告保留未修改函数及薄 React 呈现组件的实际覆盖率，不冒称原生界面已经覆盖。
 - 实际 dryer：宿主、前端、协议源全扫描，61 个既有候选均不与本票变更函数重叠；没有引入 >=0.8 重复。
 - [最终变异](mutation-results.json)：50 个唯一当前候选全部有效 KILLED（24 个工具候选＋26 个语义补点），无存活或漏跑。每项原始 comparison 均核对基线、实际候选字节与同一失败目标；38个候选的基线输入与当前源码逐字相同；另12个源文件和测试均未变的Rust候选，在两行透明Box布局调整后复用，具体差异、新的27例公开JSON回归、生成类型逐字不变及Clippy结果见[布局适用性证明](boxing-proof.json)。发生源文件变化的两个git_read候选已重新执行。历史共75个实际候选保留，25个历史重测不重复计数。
-- 首次正常产品hook因新增字段让枚举达到248字节、触发Clippy而拒绝提交；只做两行Box布局修正，当前workspace all-targets Clippy已通过，未抑制lint，正在正常重试完整hook。原始失败见 `product-commit-1.log/json`。
+- 首次正常产品hook因新增字段让枚举达到248字节、触发Clippy而拒绝提交；只做两行Box布局修正，当前workspace all-targets Clippy已通过，未抑制lint，正常重试完整hook已通过，见[完整检查绑定](full-check.json)。原始失败见 `product-commit-1.log/json`。
+- [正常完整检查](full-check.json)：desktop 483、Gateway 48、fixtures 145 全通过；Rust 1190 passed／0 failed／26 既有 ignored。协议、格式、文档、类型与Clippy同时通过。382个产品输入前后原字节一致，且逐个匹配产品提交；实际提交tree等于hook前冻结的暂存tree。
 - 原始无效尝试保留：覆盖率过滤词参数位置错误、`--no-report` 与 `--no-clean` 互斥；为资源公平性取消的一次尚未开始的 lock 等待。它们不计 RED、GREEN 或 K；详见 ACTIONS。
 
 ## 合并与下游注意
@@ -50,3 +51,5 @@
 `X` 作为独立冲突字母；子目录冲突数量与其可见列表保持同一范围；没有单一 index 版本的冲突行不提供普通 Diff。以上落实已确认只读范围，解决动作仍由责任票承担。
 
 未运行原生 UI、真实模型／Provider、默认应用数据区、真实凭证、TCC 或签名操作；未推送、未合 main、未写 GitHub。自动切片通过不自动等于 P2 Git 整行通过，也不替代用户接受。
+
+原件哈希见 [RAW-MANIFEST](RAW-MANIFEST.json)，当前15个变更产品文件见[源码绑定](source-sha256.json)。所有必需原件都在持久目录，worktree中的target／.metrics不作为唯一原件。

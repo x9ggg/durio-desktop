@@ -986,6 +986,11 @@
       "sha256": "9dd0f6a1c0c9747233401ebb991691fc5baa92e4da4fcd5984942998914d8e34"
     },
     {
+      "path": "/Users/nineofour/Durio-artifacts/p2-git-86/95/full-check-binding.json",
+      "bytes": 1354,
+      "sha256": "edc0af44bf44b552677b7b5a2e8bf66e1259cd4bbcad4303d76e180cdefd6925"
+    },
+    {
       "path": "/Users/nineofour/Durio-artifacts/p2-git-86/95/green-host/plan.json",
       "bytes": 981,
       "sha256": "8ed5af20fcbd7cc50a78f620f9c4ae2f2a0b0d9d0253a3b4b3813c6fe5482738"
@@ -8319,6 +8324,16 @@
       "path": "/Users/nineofour/Durio-artifacts/p2-git-86/95/product-commit-1.log",
       "bytes": 10225,
       "sha256": "42e880d3f5b650d843cf043ba94aefab1adca5f6a463b4e68513d509efdca62c"
+    },
+    {
+      "path": "/Users/nineofour/Durio-artifacts/p2-git-86/95/product-commit-2.json",
+      "bytes": 92329,
+      "sha256": "82297ad69c6b0c987aaf280f13de3d5830fd38182d4200892981616cb969f84e"
+    },
+    {
+      "path": "/Users/nineofour/Durio-artifacts/p2-git-86/95/product-commit-2.log",
+      "bytes": 218092,
+      "sha256": "5504a9df86f17315e6221d296ffe6214cc19f3fc9f20e2f1ff3270ef651f5f98"
     },
     {
       "path": "/Users/nineofour/Durio-artifacts/p2-git-86/95/product-commit-message.txt",

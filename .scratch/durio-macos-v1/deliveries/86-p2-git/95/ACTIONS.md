@@ -26,3 +26,5 @@
 - 正常产品 hook 首次运行于06:53:41–06:54:13 UTC，协议／格式／文档／类型通过，Clippy 因 `GitTreeStatus::Ready` 达248字节拒绝，尚未提交。结束即释放并通知93／94恢复；`product-commit-1.log/json`保留真实FAIL，不重写。
 - 修复严格只有两行：Ready.changes 改为 `Box<GitChanges>`，组装处 `Box::new`；不抑制lint、不改分类器或测试。`coverage-rust-boxed` 27/27、`coverage-protocol-boxed`逐字一致性、`clippy-boxed`全部通过；17函数CRAP仍max9.0609，dryer仍无本票重复。
 - 布局之后新跑发生源文件变化的两个git_read候选，均K；另12个Rust候选的源文件与测试逐字未变，唯一输入差异被严格限定为上述透明Box两行，按公开JSON回归与TS输出字节不变证明复用。最终50项＝38项全输入逐字一致＋12项有明确适用性绑定的复用；无存活、无漏跑。原始75个候选均保留，不把复用说成新执行。
+- 第二次正常产品hook于07:11:00–07:15:23 UTC完整PASS，创建产品提交 `4cf4e8076afef86008ce00e624d22ddf5e1a08b9`。382个产品输入前后相同，逐个匹配该提交，提交tree精确等于hook前暂存tree；未跳过任何检查。desktop483、Gateway48、fixtures145，Rust1190 passed／0 failed／26既有ignored。结束即通知93／94恢复。
+- 最终只更新本票交付与责任票，保留open给merger；没有另开评审，也不修改共享README／SYNC、P2结果或父票正文。原件均持久化，准备正常docs-only提交后交回。
