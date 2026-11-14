@@ -1,6 +1,6 @@
 # 90：仓库未提交改动与 Diff 比较对象
 
-实现分支：`ticket/90-uncommitted-changes-and-diff-targets`。起点：`2a239255dd28f86ea0f587d7f4df9097ea38c60c`。功能及自动证据已完成，正常提交检查待收尾；票 90 保持 open，技术关闭交 merger。原始证据统一放在 `/Users/nineofour/Durio-artifacts/p2-git-86/90/`。
+实现分支：`ticket/90-uncommitted-changes-and-diff-targets`。起点：`2a239255dd28f86ea0f587d7f4df9097ea38c60c`。产品提交：`2184ab90c23444631843f0657b370389fe095432`，产品 tree：`41547ce7861aeee62db04c605d4916f6b7cf4644`。功能、自动证据与正常提交全量检查均已完成；票 90 保持 open，集成及技术关闭交 merger。原始证据统一放在 `/Users/nineofour/Durio-artifacts/p2-git-86/90/`，逐文件 SHA-256 见 [RAW-MANIFEST.json](RAW-MANIFEST.json)，完整 hook 绑定见 [VALIDATION.json](VALIDATION.json)。
 
 ## 行为与接口
 
@@ -13,7 +13,7 @@
 
 ## 逐项自动验收
 
-下列目录均相对原始证据根；完整提交检查在交回前记录。
+下列目录均相对原始证据根；本票自动切片不替代之后的集成与原生验收。
 
 | 票 90 条目 | 行为证据 |
 | --- | --- |
@@ -35,6 +35,8 @@
 - 实际 dryer 最终结果 `dryer-final.txt` 仅有两对 1.00：`main.rs` 的 `toolchain_status`／`model_settings` 和 `reviewView.ts` 的 `changeText`／`refusalText`。四个函数与起点逐字相同，核对见 `dryer-scope.json`；本票变更函数没有引入 ≥0.8 的重复。
 - 实际 mutator 当前源码扫描 **100 点**，每点均有私有副本的真实候选 receipt：**99 KILLED＋1 等价存活**，没有缺点（`mutation-current-sites.json`）。另有 **10 个手工语义补点全部 KILLED**，补充工具未生成的数组来源、文案、版本来源与边界变化；它们与工具执行数分开。`mutation-audit-final.json` 逐项绑定原字节、基线、失败目标和比较报告；`mutation-summary-final.json` 汇总当前不同候选为 **110 个，109 KILLED＋1 等价**。保留重测及历史原件后，全部原始运行数为 128（126 KILLED、2 SURVIVED），不把重复运行数冒充覆盖点数。
 - 当前已确认的等价存活是 `chooseDiff` 中 `?? → ||`：左侧只能为五个非空 `DiffChoice` 字符串之一或 `undefined`，两式在全部有效输入下相同。`equivalent-choose-diff.json` 给出类型／数据来源证明，原始比较报告保留 `SURVIVED`。早期 `staged-group-source` 存活由两组独有路径的回归用例杀死，初次存活与修正后的记录同时保留。
+- 产品提交经正常 `.githooks/pre-commit` 执行完整 `pnpm check`：协议、格式、文档、类型、Clippy 与测试全部 PASS。Node 为桌面 470、Gateway 48、夹具 145 全通过且零 skip；Rust 为 1165 passed、0 failed、26 既有 ignored，未改动这些忽略项。
+- `product-commit-check` 原始外层回执保留 **SOURCE_CHANGED**，不改写成 PASS：`check:evidence` 同时要求 Git 身份不变，而被包裹命令是已经成功的 `git commit`，HEAD 从起点变为上述产品提交。输入哈希前后完全一致、无 snapshotError；子命令 exit 0，正常 hook 最终 JSON 明确 `checks: pnpm check`、`status: PASS`。详见 `product-commit-validation.json` 与提交的 `VALIDATION.json`。该外层回执不作变异基线，也不因此重复已适用的全量检查。
 - 保留一次 `green-diff` 的实际失败：未登记目录的 `RegisteredRoot` 被拒为 Unverified。修正为真实 Workbench／核心库登记入口后的 `green-diff-2` 通过；没有放宽身份核对。
 
 本票只做本地自动接缝验证。未做原生 UI、真实模型／Provider、默认应用数据区、Keychain、TCC、推送、main 合并或 GitHub 写入；不宣称 P2 Git 整行验收通过。

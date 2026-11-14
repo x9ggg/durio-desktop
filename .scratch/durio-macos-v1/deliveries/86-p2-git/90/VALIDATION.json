@@ -1,0 +1,58 @@
+{
+  "productCommit": "2184ab90c23444631843f0657b370389fe095432",
+  "productTree": "41547ce7861aeee62db04c605d4916f6b7cf4644",
+  "baseCommit": "2a239255dd28f86ea0f587d7f4df9097ea38c60c",
+  "process": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "normalHook": {
+    "status": "PASS",
+    "documents": {
+      "status": "PASS",
+      "checked": [
+        ".scratch/durio-macos-v1/issues/90-uncommitted-changes-and-diff-targets.md"
+      ],
+      "failed": [],
+      "excluded": [
+        ".scratch/durio-macos-v1/deliveries/86-p2-git/90/ACTIONS.md",
+        ".scratch/durio-macos-v1/deliveries/86-p2-git/90/README.md"
+      ]
+    },
+    "checks": "pnpm check",
+    "exitCode": 0
+  },
+  "outerReceiptVerdict": "SOURCE_CHANGED",
+  "inputHashesUnchanged": true,
+  "snapshotError": null,
+  "explanation": "evidence.mjs line236 marks any Git identity change SOURCE_CHANGED; git commit intentionally moved HEAD. All input hashes stayed identical and the actual normal hook reported pnpm check PASS with exitCode0. The original receipt is preserved and is not relabeled PASS.",
+  "rustSummary": {
+    "passed": 1165,
+    "failed": 0,
+    "ignored": 26,
+    "ignoredNote": "Existing ignored tests were not changed; no newly ignored tests or bypass flags were added."
+  },
+  "nodeSummary": {
+    "desktop": 470,
+    "gateway": 48,
+    "fixtures": 145,
+    "failed": 0,
+    "skipped": 0
+  },
+  "raw": {
+    "receipt.json": {
+      "path": "/Users/nineofour/Durio-artifacts/p2-git-86/90/product-commit-check/receipt.json",
+      "sha256": "f524eb6c39f67ac9271dd331137778fb6daf978cb3ae50d5bb6d02d23ff8a797"
+    },
+    "stdout.txt": {
+      "path": "/Users/nineofour/Durio-artifacts/p2-git-86/90/product-commit-check/stdout.txt",
+      "sha256": "5cf794476811c31ae2e84f718ab4844fc700472fe66083c24bff64d3b2517519"
+    },
+    "stderr.txt": {
+      "path": "/Users/nineofour/Durio-artifacts/p2-git-86/90/product-commit-check/stderr.txt",
+      "sha256": "ee1f7ad4b36766367603de7c4980a8a395802d9ff7e4615edb69581aa4339f7c"
+    }
+  }
+}
