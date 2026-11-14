@@ -1049,6 +1049,9 @@ const MIGRATIONS: &[&str] = &["
     ALTER TABLE price_rule ADD COLUMN price_book_revision INTEGER;
     ALTER TABLE exchange_rate ADD COLUMN price_book_revision INTEGER;
     ALTER TABLE attempt ADD COLUMN price_book_revision INTEGER;
+", "
+    -- 票 91：捕获时的分支与 HEAD；既有检查点不回填当前仓库状态。
+    ALTER TABLE code_checkpoint ADD COLUMN git_capture TEXT;
 "];
 
 pub struct CoreStore {
@@ -1171,7 +1174,8 @@ impl CoreStore {
     pub(in crate::store) fn revert_user_process_recovery_for_test(&self) {
         assert_eq!(self.row_count_for_test("quit_completion"), 0);
         self.inject_failure_for_test(
-            "ALTER TABLE attempt DROP COLUMN price_book_revision;
+            "ALTER TABLE code_checkpoint DROP COLUMN git_capture;
+             ALTER TABLE attempt DROP COLUMN price_book_revision;
              ALTER TABLE exchange_rate DROP COLUMN price_book_revision;
              ALTER TABLE price_rule DROP COLUMN price_book_revision;
              DROP TABLE price_book_clock;

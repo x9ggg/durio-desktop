@@ -13,6 +13,7 @@ import {
   type GitComparison,
   type RestoreChanges,
   type RestoreOutcome,
+  type RestoreGitCheck,
   type WorkspaceView,
 } from '@durio/protocol';
 import { ComparisonPanel } from './DiffView.tsx';
@@ -38,6 +39,7 @@ import {
 import { Facts } from './RunsPanel.tsx';
 import { composerTarget, DOT, latestOnly } from './runView.ts';
 import { noticeView, type Notice } from './workspaceView.ts';
+import { restorePrecheckFlow } from './restoreGitView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
@@ -76,8 +78,9 @@ export function ReviewPanel({
   const [diff, setDiff] = useState<FileComparison>();
   const [scope, setScope] = useState('本会话批次改动');
   const [restored, setRestored] = useState<RestoreNotice>(NO_RESTORE);
-  const failed = useCallback((e: unknown) => setNotice({ tone: 'err', text: String(e) }), []);
+  const [precheckText, setPrecheckText] = useState<string>();
   const workspaceId = composerTarget(workspace).id;
+  const failed = useCallback((e: unknown) => setNotice({ tone: 'err', text: String(e) }), []);
   const { batches: allBatches, refresh } = useReviews(workspaceId, failed);
   const batches = sessionBatches(allBatches, workspaceId, session);
   const view = changesPresentation(git, workspaceId, batches, scope);
@@ -95,13 +98,29 @@ export function ReviewPanel({
       setDiff(undefined);
       refresh();
     }, failed);
-  const restore = (request: RestoreChanges) =>
-    void invoke<RestoreOutcome>('restore_changes', { request }).then((outcome) => {
-      setRestored(restoreNotice(outcome));
-      setNotice(undefined);
-      setDiff(undefined);
-      refresh();
-    }, failed);
+  const performRestore = useCallback(
+    (request: RestoreChanges) =>
+      void invoke<RestoreOutcome>('restore_changes', { request }).then((outcome) => {
+        setRestored(restoreNotice(outcome));
+        setNotice(undefined);
+        setDiff(undefined);
+        refresh();
+      }, failed),
+    [refresh, failed],
+  );
+  const precheck = useMemo(
+    () =>
+      restorePrecheckFlow(
+        {
+          precheck: (batchId) => invoke<RestoreGitCheck>('restore_precheck', { batchId }),
+          restore: performRestore,
+        },
+        setPrecheckText,
+      ),
+    [performRestore],
+  );
+  useEffect(() => precheck.cancel, [precheck, workspaceId]);
+  const restore = (request: RestoreChanges) => void precheck.request(request).catch(failed);
   const merge = (batchId: string, path: string) => {
     const batch = batches.find((b) => b.batchId === batchId);
     if (batch) open(batch, path);
@@ -134,6 +153,7 @@ export function ReviewPanel({
       <p role="status" className={`mt-2 text-sm break-all empty:hidden ${shown.className}`}>
         {shown.text}
       </p>
+      <RestoreGitPrecheckView text={precheckText} cancel={precheck.cancel} proceed={precheck.continue} />
       <SelectedComparison
         selection={diff}
         batches={batches}
@@ -180,6 +200,23 @@ function SelectedComparison(props: {
       accept={props.accept}
       close={props.close}
     />
+  );
+}
+
+function RestoreGitPrecheckView(props: { text: string | undefined; cancel: () => void; proceed: () => void }) {
+  if (!props.text) return null;
+  return (
+    <div role="status" className="mt-2 rounded-md border border-line p-3 text-xs">
+      <p className="text-body">{props.text}</p>
+      <div className="mt-2 flex gap-2">
+        <button type="button" className={BUTTON} onClick={props.cancel}>
+          取消
+        </button>
+        <button type="button" className={BUTTON} onClick={props.proceed}>
+          继续恢复
+        </button>
+      </div>
+    </div>
   );
 }
 

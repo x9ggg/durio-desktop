@@ -33,3 +33,5 @@
 - 重新运行宿主最终覆盖率 `green-rust-final`，66 目标用例和协议生成均 PASS；输入前后及当前一致。前端 `green-frontend-2` 的 69 用例及输入仍适用，复用并保全 LCOV。共享 heavy 锁内运行真实 crapper／dryer 后冻结：77 变更函数均 CRAP<10、最高 9.375，无缺失行；最终 dryer 仍只有原字节未变的两对重复。脚本、原件和绑定表均在持久证据根。
 - 两条外层变异队列自然结束后，当前源码重新扫描发现长驻 Python 的内存任务表未包含后来加入的 `gitTreeView`。不以编辑脚本文件冒充在途进程已经重载：另经 heavy 实际补跑该文件 6 行 10 候选，逐份回读 KILLED。最终当前扫描 100 点全部有不同候选 receipt，99 K＋1 等价；另 10 个手工语义补点全 K。当前不同候选合计 110（109 K＋1 等价）；原始 128 次运行（126 K、2 S）保留重测与已修复的历史存活。最终点表、逐份审计和汇总已冻结。
 - 正常 heavy 产品提交成功为 `2184ab90c23444631843f0657b370389fe095432`；完整 `pnpm check` 的 hook 结果 PASS，Node 663 全过／零 skip，Rust 1165 passed／26 既有 ignored。立即通知 92 恢复 heavy 工作。包裹 `git commit` 的 `check:evidence` 因 HEAD 变化按其第 236 行规则记 SOURCE_CHANGED；实际 inputs／inputsAfter 无一项差异、无 snapshotError、子进程 exit 0。保留此原始判定和完整输出，另写 `product-commit-validation.json` 说明实际正常 hook 结论与绑定，没有重标回执或重跑已通过的全量检查。
+
+- 2026-11-14 fresh merger：核验来源 a5da9770 与 INT ba1f5c2c 的干净状态；独立复核 RAW-MANIFEST 2763 份原件，全部 SHA-256 一致。预检有 git_read.rs、main.rs、ReviewPanel.tsx 三处接线冲突，将合并保留 90 Diff 与 91 恢复预检，不新增产品行为；原始 SOURCE_CHANGED、失败与等价存活保持原样。

@@ -40,6 +40,14 @@ pub enum BaselineObject {
 }
 
 impl CoreStore {
+    /// 检查点捕获时的 Git 位置；旧记录与非 Git 捕获返回 None。
+    pub fn checkpoint_git_capture(
+        &self,
+        checkpoint_id: &str,
+    ) -> rusqlite::Result<Option<durio_protocol::git::GitCapture>> {
+        checkpoint_git_capture(&self.conn, checkpoint_id)
+    }
+
     /// 第一段：为 Run 登记一个正在捕获基线的批次，返回批次身份。
     pub fn begin_change_batch(&mut self, run_id: &str) -> rusqlite::Result<String> {
         let id = uuid::Uuid::now_v7().to_string();
@@ -155,9 +163,18 @@ pub(super) fn insert_checkpoint(
     let now = now_millis();
     let checkpoint_id = uuid::Uuid::now_v7().to_string();
     tx.execute(
-        "INSERT INTO code_checkpoint (id, workspace_id, root_path, captured_at)
-         SELECT ?1, workspace_id, ?2, ?3 FROM change_batch WHERE id = ?4",
-        params![checkpoint_id, root_path, now, batch_id],
+        "INSERT INTO code_checkpoint (id, workspace_id, root_path, captured_at, git_capture)
+         SELECT ?1, workspace_id, ?2, ?3, ?5 FROM change_batch WHERE id = ?4",
+        params![
+            checkpoint_id,
+            root_path,
+            now,
+            batch_id,
+            capture
+                .git_capture
+                .as_ref()
+                .map(|git| serde_json::to_string(git).expect("Git 位置可序列化"))
+        ],
     )?;
     for entry in &capture.entries {
         insert_entry(tx, &checkpoint_id, entry, now)?;
@@ -325,6 +342,7 @@ fn baseline_view(
         checkpoint_id: checkpoint_id.to_owned(),
         root_path,
         captured_at,
+        git_capture: checkpoint_git_capture(conn, checkpoint_id)?,
         files,
         directories,
         symlinks,
@@ -332,6 +350,18 @@ fn baseline_view(
         exclusions: exclusions(conn, checkpoint_id)?,
         gaps: gaps(conn, checkpoint_id)?,
     })
+}
+
+fn checkpoint_git_capture(
+    conn: &rusqlite::Connection,
+    checkpoint_id: &str,
+) -> rusqlite::Result<Option<durio_protocol::git::GitCapture>> {
+    let json: Option<String> = conn.query_row(
+        "SELECT git_capture FROM code_checkpoint WHERE id = ?1",
+        [checkpoint_id],
+        |row| row.get(0),
+    )?;
+    json.as_deref().map(parse_json).transpose()
 }
 
 fn counts_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<[i64; 4]> {

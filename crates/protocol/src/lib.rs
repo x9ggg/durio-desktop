@@ -74,6 +74,8 @@ pub fn typescript() -> String {
         decl::<git::GitRepository>(&cfg),
         decl::<git::GitUpstream>(&cfg),
         decl::<git::GitHead>(&cfg),
+        decl::<git::GitCapture>(&cfg),
+        decl::<git::RestoreGitCheck>(&cfg),
         decl::<git::GitTreeEntry>(&cfg),
         decl::<git::GitChanges>(&cfg),
         decl::<git::GitChange>(&cfg),
