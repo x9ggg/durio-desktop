@@ -42,3 +42,14 @@
 - 验证原件持久副本、来源树干净且无占用后，正常删除来源worktree并保留分支；空间差值7094349824 bytes。按门槛技术关闭88、同步README/SYNC/任务图/SCENARIOS，86只追加Comments，未改41/p2.md。
 
 - 收尾 docs:check PASS（4 份受维护文档，交付档案 excluded），diff --check PASS；核对非.scratch零差异、86正文/41/p2.md不变。协调快照登记90、92已经分派，91待root安排；正常文档hook提交，不追加产品测试。
+
+## 91 fresh merger（2026-11-14）
+
+- 核对 SESSION、项目规则与契约，起始 INT f0696e74d83292097e12280f1af4e87cb527c7a9、来源 9c1e579425a9176e0fe990fb399b4d6e0686c335 均干净；本窗口只做 merger。
+- 独立核验原件清单、全部 receipt 原始产物、当前变异与源码、完整 hook 两次日志哈希。原始失败及历史存活/无效结论保留；产品提交后只有交付档案变化。详见 initial-audit.json。
+- 将来源树 ignored 的度量、LCOV、原始 profile、覆盖二进制与生成 schema 共 17 份复制到持久目录并核对 SHA-256；常规依赖和构建缓存不作为证据归档。等待合入验证后才回收来源树。
+- 共享重型锁内 source 同步当前 INT 为 Already up to date；稳定 9c1e5794 下宿主/恢复/基线/批次/Git读取/旧夹具 125 passed、1 原有 ignored，纯视图/流程 7 passed；两份receipt输入前后与当前源码一致且原始产物哈希一致。取得锁时磁盘 86,758,498,304 bytes。随后排队 INT 正常FF与同范围独立target检查。
+- INT 正常快进至9c1e5794，独立target的同范围检查125 passed/1原有ignored＋7 passed，177＋4输入及raw哈希两侧一致。两窗口释放锁后通知90/92继续，90确认恢复调度器。
+- source tracked/untracked为空、已被INT包含、lsof无占用；17份ignored原件再验SHA后正常git worktree remove，分支保留。可用空间86729703424→94807408640 bytes，正常回收不属应急清理。
+- 技术关闭91，同步主题README/SYNC/任务图/SCENARIOS，86只追加Comments。场景9仅恢复切片通过，整场景仍待97；保留90/92后续合并指针。
+- 收尾 pnpm docs:check PASS（4 份受维护文档，交付归档 excluded），git diff --check PASS；核对86正文/41/p2.md原字节及非.scratch零差异。正常文档hook提交，不为收尾重跑产品全量。

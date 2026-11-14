@@ -1,6 +1,6 @@
 # 91：批次与检查点捕获 Git 位置，恢复前提示 HEAD 差异
 
-实现分支：`ticket/91-batch-capture-head-and-restore-precheck`。起点：`f0696e74d83292097e12280f1af4e87cb527c7a9`。产品提交：`932d5ff5b1be2d97990bf59ae9b25be612334aa4`，正常 pre-commit 完整检查通过。本票保持 open，技术关闭交 merger；只验证 P2 场景 9 的恢复部分。
+实现分支：`ticket/91-batch-capture-head-and-restore-precheck`。起点：`f0696e74d83292097e12280f1af4e87cb527c7a9`。产品提交：`932d5ff5b1be2d97990bf59ae9b25be612334aa4`，正常 pre-commit 完整检查通过。已正常快进并入 `int/p2-git-86`，完整来源 `9c1e579425a9176e0fe990fb399b4d6e0686c335`，技术关闭（待用户接受）；只验证 P2 场景 9 的恢复部分，见 [merger 记录](MERGER.md)。
 
 ## 行为与接口
 
@@ -38,7 +38,7 @@
 
 ## Merger 协调
 
-- 当前前置仍为集成 `f0696e74d`；本票没有写 INT、共享 README／SYNC 或 GitHub。交回后由 merger 同步当前 INT、处理重叠文件并运行受影响检查，再技术关闭。
+- 实现起点为集成 `f0696e74d`；实现者未写 INT、共享 README／SYNC 或 GitHub。fresh merger 已完成同步与快进集成、两侧受影响检查并技术关闭；下列重叠文件指针继续交给后续 90／92 merger。
 - 与票 90：两票都接入 ReviewPanel，90 抽出 DiffView 与增加会话范围；91 的 `performRestore`／`restorePrecheckFlow` 与 `RestoreGitPrecheckView` 要保留。新 BaselineView 夹具填写 `gitCapture: null`。
 - 与票 92：两个 Git 私有子模块和协议类型不冲突。两个尾迁移合并时保留 `git_capture` 与 `git_effects`；`store.rs::revert_user_process_recovery_for_test` 必须保留两列 DROP。
 - 新迁移测试按 91 迁移的索引构造之前的旧 schema。合并后迁移顺序与旧 schema 夹具需一致：若 92 在 91 之前，可保留其列；若在之后，旧 schema 夹具也要撤去该后续列再重放，以免重复 ADD。此处只涉及合成旧库夹具，不改产品只追加的迁移语义。
