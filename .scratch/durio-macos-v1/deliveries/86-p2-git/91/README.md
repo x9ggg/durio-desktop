@@ -1,6 +1,6 @@
 # 91：批次与检查点捕获 Git 位置，恢复前提示 HEAD 差异
 
-实现分支：`ticket/91-batch-capture-head-and-restore-precheck`。起点：`f0696e74d83292097e12280f1af4e87cb527c7a9`。本票保持 open，技术关闭交 merger；只验证 P2 场景 9 的恢复部分。
+实现分支：`ticket/91-batch-capture-head-and-restore-precheck`。起点：`f0696e74d83292097e12280f1af4e87cb527c7a9`。产品提交：`932d5ff5b1be2d97990bf59ae9b25be612334aa4`，正常 pre-commit 完整检查通过。本票保持 open，技术关闭交 merger；只验证 P2 场景 9 的恢复部分。
 
 ## 行为与接口
 
@@ -33,7 +33,15 @@
 - [CRAP](crap-changed-functions.json)：22 个变更产品函数全部 <10，最高 8.0291；薄 UI／Tauri 包装无原生覆盖，其复杂度仍满足门槛。
 - dryer 对相关文件及宿主／前端／协议源扫描；没有涉及本票变更函数的 ≥0.8 候选。原始全量输出保留既有重复，不把未修改函数算作本票变更。
 - [变异审计](mutation-results.json)：17 个当前有效 K，其中 mutator 工具 10 个，补充 SQL／数据流点 7 个；零当前存活或无效。每项保留原始 receipt、同一失败目标的诊断 compare、候选字节及源码 SHA-256。capture／存储未变的五点复用原件；修改过的预检／视图重测。历史旧源码测量共 18 项，含两个等价存活点；它们的原表达已改为显式 null 分支和 Symbol 令牌。全部保留，不混入当前计数。
-- 正常产品提交 hook 的完整检查结果在交回前补入；没有以 mutator 的文字标签代替实际 receipt／compare。
+- 正常产品提交 hook 完整 `pnpm check` PASS：[检查记录](full-check.json)，Rust 汇总 1162 passed／0 failed／26 ignored（既有声明不变），desktop 462、Gateway 48、scripts 145；协议、格式、文档、类型与 Clippy 同时通过。第一轮完整 hook 因既有 Verification 夹具的无列名 INSERT 失败；只补显式列名，原断言未变，精确用例 GREEN 后正常重试通过。失败原件保留，详见 ACTIONS。
+- 原始文件校验和见 [归档清单](artifacts-sha256.json)，最终源文件绑定见 [源码清单](product-source-sha256.json)。原件均在持久目录，未依赖待回收 worktree 的 ignored 文件。
+
+## Merger 协调
+
+- 当前前置仍为集成 `f0696e74d`；本票没有写 INT、共享 README／SYNC 或 GitHub。交回后由 merger 同步当前 INT、处理重叠文件并运行受影响检查，再技术关闭。
+- 与票 90：两票都接入 ReviewPanel，90 抽出 DiffView 与增加会话范围；91 的 `performRestore`／`restorePrecheckFlow` 与 `RestoreGitPrecheckView` 要保留。新 BaselineView 夹具填写 `gitCapture: null`。
+- 与票 92：两个 Git 私有子模块和协议类型不冲突。两个尾迁移合并时保留 `git_capture` 与 `git_effects`；`store.rs::revert_user_process_recovery_for_test` 必须保留两列 DROP。
+- 新迁移测试按 91 迁移的索引构造之前的旧 schema。合并后迁移顺序与旧 schema 夹具需一致：若 92 在 91 之前，可保留其列；若在之后，旧 schema 夹具也要撤去该后续列再重放，以免重复 ADD。此处只涉及合成旧库夹具，不改产品只追加的迁移语义。
 
 ## 限制与自主裁定
 
