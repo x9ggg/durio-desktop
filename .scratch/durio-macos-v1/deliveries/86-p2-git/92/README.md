@@ -1,6 +1,6 @@
 # 92：ToolCall 的 Git 效果
 
-分支 `ticket/92-git-effects-on-tool-calls`，起点 `2a239255dd28f86ea0f587d7f4df9097ea38c60c`。自动行为、覆盖率、变异与正常提交完整检查均已通过；保持 open，交由 merger 核对集成与技术关闭。只用临时仓库、合成身份、真实 Pi SDK／Gateway／监督器和假上游；未做原生 UI 或真实 Provider 验收。
+分支 `ticket/92-git-effects-on-tool-calls`，起点 `2a239255dd28f86ea0f587d7f4df9097ea38c60c`。自动行为、覆盖率、变异、正常提交完整检查与 INT 独立回归均已通过；已本地技术关闭（待用户接受），集成产品 `17bed633badc6ed1aa1ce361ee83d89a99534ba8`，见 [merger 记录](MERGER.md)。只用临时仓库、合成身份、真实 Pi SDK／Gateway／监督器和假上游；未做原生 UI 或真实 Provider 验收。
 
 ## 接口约定（供后续票）
 
@@ -57,4 +57,4 @@
 - [product-commit.json](product-commit.json)：命令、开始/结束时间、退出码、前后HEAD、暂存/提交tree与工作树状态。
 - 原日志：`/Users/nineofour/Durio-artifacts/p2-git-86/92/product-commit.log`，SHA-256 `0d57df09ba5eae98281a866ccfcc641a195407b851cff10c0bdc749d65c78f6e`。文档归档不触发重复产品检查；最终交回HEAD另由文档绑定提交给出。
 
-本票仍保持open，由merger合入当前INT并完成受影响验证后技术关闭；未推送、未合main，未进行原生UI或真实Provider验收。
+本票已合入 INT 并完成受影响验证，技术关闭（待用户接受）；未推送、未合 main，未进行原生 UI 或真实 Provider 验收。既有 91 迁移位于 41，92 追加为 42，两列及旧 schema 夹具均保留，详见 [集成验证](MERGER.md#迁移与合并验证)。

@@ -159,3 +159,21 @@
 - INT已FF4541715f4，两份稳定evidence Rust/TS聚焦PASS，merger通知产品前沿可用。root立即派fresh Astra xhigh implement93从该HEAD创建票树；merger继续仅文档关票/回收，槽位释放再启动95，94按容量跟上。92核验原PID49180后已恢复同一语义队列，第2项reset-window续跑，无重复首项或遗留暂停。
 
 - 90 fresh merger：同步91并正常产品merge提交4541715f4/tree d3a9e35c，完整hook Rust1172/0/26既有ignored＋Node477+48+145全过。INT稳定聚焦148Rust/1原有ignored＋76TS PASS，立即通知root解锁93/94/95；root已启动93。90技术关闭，31原始ignored+28合并后副本保全、正常回收来源且分支保留，空间增加6,329,393,152 bytes。92原49180已恢复无遗留暂停；仅剩docs记账。
+
+- merge90正式交回INT01cb8b5c2ff2da08825d784b15e36d5722e13446/treeaf3493e85df0e461d78a33e4d827c8ae96fa8c10；root回读干净状态/90closed与MERGER，当前5/14（87–91）技术关闭。场景1/2自动PASS。31ignored原件95,167,933 bytes与28当前副本2,819,604 bytes保全；来源正常回收分支4541715保留，空间增加6,329,393,152 bytes，无应急清理。
+- 释放槽位即派fresh Astra xhigh implement95从最新INT01cb8b5开始独立票树；当前92/93/95三个实现者，94按下一可用槽位推进。93发现外部gitdir/commonDir写授权边界，要求按41/22等上位依据及现有授权入口裁定，保存实际允许/拒绝，不静默扩权、不提前把拒绝视为验收完成。
+
+- 92十个语义探针全有效K，冻结核验35工具点34K/1等价+10语义K、21关键checks、24产品/夹具SHA；31文件暂存后正常产品commit full hook排session97940。93有效RED先自然完成，92随后取得heavy，协议/格式/docs/TS已过，Clippy初次构建中。93/95均已协调窗口，不中断采证。
+- 95独立树从01cb8b5已建，公共宿主入口RED准备，与92协调GitOperation/state映射共用契约；要求交付记录精确来源与未集成状态，不把92当已关闭前置。root未探索或修改产品代码。
+
+- 95前端有效RED→GREEN，原始coverage-ts-initial实际21PASS/0失败（实现者最初口述32已更正，不沿用）；初测CRAP最高6、dryer无重复。公共workspace_status真实merge冲突后operationNull的宿主RED有效TEST_FAILED，非编译/超时，冷构建锁已释放；待92INT后同步共享GitOperation时保全自身未提交补丁/证据。
+- 92正常产品full-hook全部PASS，producte597eb9ec81fed280aa8c11e100b6896cfe47e15/treeb0659d49e8e45cde518828846ee33b6eccf0e510，stagedTree=committedTree且statusAfter空，原始product-commit.log/json绑定齐；重型锁已释放通知93/95，剩docs-only绑定与正式交回。
+
+- 92正式交回374204aa751d2ae3d5288d7acf7daa6773ca8916，产品e597eb9e；root读取README/full-check-summary，确认逐项验收、有效RED/GREEN、75相关覆盖/41视图、36函数max9、34工具K+1等价/10语义K、真实完整hookPASS及冻结原件指针齐全。派fresh Astra xhigh merge92从INT01cb8b5同步/核验迁移夹具/集成/关闭；INT稳定聚焦通过即发95可用tip。当前root+merge92+93+95四槽，94等待下一可用槽位。
+
+- merge92审计116receipts/348raw哈希、24源码、44有效K+1等价与36函数CRAP≤9成立；来源同步INT保留91→92迁移，组合旧schema夹具对应DROP，协议由合并Rust重生成。正常完整merge hook Rust编译中，未并INT。337ignored原件约104MB持久保全，93/95自然让锁。
+- 93真实初始化首切片GREEN通过；两段式记录与不可写时拒绝执行RED有效，最小实现核心库意图+Blob原始结果待GREEN。监督器Spawn显式Shell/Program、Program直argv复用收束，协议11→12，共享workspace_execution；正在让锁期间做纯视图，未交回/不算整票通过。检查点~/Durio-artifacts/p2-git-86/93/CHECKPOINT.md。
+
+- merge92来源正常合并提交17bed633badc6ed1aa1ce361ee83d89a99534ba8/tree75e5dc673f4fe842716495ef7cd5133dd9ccf305，完整hook PASS Rust1186/0/26旧ignored、desktop480/gateway48/scripts145。35函数原字节不变，组合typescript实跑CRAP3/100%覆盖。
+- INT首轮实际337PASS但编排漏2个expectedTests对应filters，receipt保留INCOMPLETE、不计完整通过；补筛选后新目录稳定339PASS/4原有ignored+TS41PASS，229+4输入/raw哈希及425完整hook输入一致。merger已释放heavy，仅余docs关闭/回收；root将稳定tip发95用于保全后同步共享类型，也通知93继续GREEN。94仍等待merger结束槽位。
+- 93给出100用的未提交面板记录接点草案；root仅记录指针，要求最终字段/时刻/未知结果/证据收口93交付README，后续100只依最终已集成93/96/92文档，不以草案定稿。

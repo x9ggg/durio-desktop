@@ -51,3 +51,12 @@
 - 核对冻结来源374204aa与INT01cb8b5c均干净；读取授权、仓库约定与实现交付，只承担合并、核验、记账角色。独立核对116份receipt的348份原始产物、56份历史比较绑定、24份最终源码及44有效K／1等价存活，未发现哈希差异；13组RED为目标行为失败，原始编译／超时／存活记录照旧保留。
 - 将当前INT合入来源：store.rs尾迁移与合成旧schema冲突保留双方，既有91迁移在前、92追加其后；91旧检查点夹具同时撤去其后的git_effects列，以真实重放迁移。协议冲突通过合并后的Rust源正常重新生成解决；其余自动合并经差异核对。未增加产品行为或重排INT已有迁移。
 - 93与95在当前候选自然结束后让出有界heavy窗口；未中断测试或变异。准备经heavy.sh运行正常合并提交及完整pre-commit，所有原始记录保存在持久目录92/merger。
+
+- 正常来源合并提交17bed633badc6ed1aa1ce361ee83d89a99534ba8完整hook PASS：Rust1186 passed／0 failed／26原有ignored，desktop480／Gateway48／scripts145全过。暂存与提交tree一致；425份非.scratch受控输入与INT相同。
+- 35个本票度量函数字节不变；对合并后的typescript协议生成函数实际刷新llvm-cov／crapper／dryer，CRAP3、覆盖率100%、无≥0.8重复。不新增条件或变异点，原44有效K和1等价存活继续适用。
+- INT正常FF后独立target首轮Cargo337 passed／4原有ignored，但我编排argv漏掉继承expectedTests中的两项顶层记录失败用例，receipt为INCOMPLETE并保留。只补缺失filters，保留所有预期用例，在新目录得到339 passed／4原有ignored＋41前端PASS；229＋4输入前后及当前一致，原件哈希一致。另一只读迁移核对脚本最初假定数组结束前有换行，修正提取边界后验证原41项迁移完全相同、92仅追加为42；未为核对脚本改产品。
+- 稳定聚焦PASS后立即交回root／95产品HEAD/tree、通知93/95继续heavy队列；不再改产品。旧schema三项指定回归通过，保持91→92顺序与两列DROP，不重排迁移。
+- 337份ignored原件104239893 bytes与刷新后6份4697397 bytes复制到持久目录并逐SHA复核。tracked/untracked为空、已在INT、lsof无占用后正常git worktree remove成功，未force、分支保留17bed633b。可用空间87622852608→96530202624 bytes，差值8907350016 bytes可能受并发影响；常规回收，非低磁盘应急清理。
+- 技术关闭92，README/SYNC/任务图/SCENARIOS同步；场景13仅ToolCall记录、14仅未采集切片，历史跳转和面板并发归属待100。86只追加Comments，41与p2.md保持，父票open。汇入最新协调日志快照，保留所有历史INVALID/SURVIVED/INCOMPLETE，不宣称原生或真实Provider验收。
+
+- 收尾 docs:check PASS（4份维护文档、归档excluded），diff --check PASS；86正文／41／p2.md原字节及非.scratch零差异已核对。正常文档hook提交，不重复产品全量。

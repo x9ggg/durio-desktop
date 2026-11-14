@@ -1,13 +1,13 @@
 # P2 Git 86 集成交付
 
-本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87、88、89、90、91 已本地集成并技术关闭（待用户接受），其余 9 张子票仍 open。详细规格只维护在责任票中。
+本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87、88、89、90、91、92 已本地集成并技术关闭（待用户接受），其余 8 张子票仍 open。详细规格只维护在责任票中。
 
 - 基线：`main` 的 `02d829fcc949dd50e8da2da94be84eb95ce50741`，创建前工作区干净。
 - 集成分支：`int/p2-git-86`。
 - 集成 worktree：`/Users/nineofour/Durio-desktop/.claude/worktrees/p2-git-86-integration`，merger 单写。
-- 产品候选尚未固定；当前产品整合 HEAD `4541715f4f0ee3c176d297c80b6c63fef9c9fe9b`，tree `d3a9e35c916c7ebdc3a4b66e12f9c004cedff43a`；后续记账不改变产品源码。
+- 产品候选尚未固定；当前产品整合 HEAD `17bed633badc6ed1aa1ce361ee83d89a99534ba8`，tree `75e5dc673f4fe842716495ef7cd5133dd9ccf305`；后续记账不改变产品源码。
 - 授权与限制：[SESSION](SESSION.md)；行动及理由：[ACTIONS](ACTIONS.md)。不推送、不合 main、不运行真实模型、不读取真实凭证或默认 App 数据、不做原生验收。
-- 87、88、89、90、91 已完成；92、93 在独立实施；94、95 前置已满足，等待分派。96 的前置 87 已满足，仍等待 93；99 的前置 89 已满足，仍等待 95、96。其余前置关系不变，共享主题 README／SYNC 由 merger 单写。
+- 87、88、89、90、91、92 已完成；93、95 在独立实施；94 前置已满足，等待分派。96 的前置 87 已满足，仍等待 93；99 的前置 89 已满足，仍等待 95、96。其余前置关系不变，共享主题 README／SYNC 由 merger 单写。
 
 ## 子票任务图
 
@@ -18,19 +18,21 @@
 | [89：编辑器里的冲突块](../../issues/89-editor-conflict-blocks.md) | none | closed；技术关闭，待用户接受 | 产品 `6b8cec79b`；清理 `2a9c3cab2`；完整交回 `ff0a5bb7d`；[集成证据](89/MERGER.md) |
 | [90：仓库未提交改动与 Diff 比较对象](../../issues/90-uncommitted-changes-and-diff-targets.md) | 88 | closed；技术关闭，待用户接受 | 产品 `2184ab90c`；完整交回 `a5da9770f`；同步／整合 `4541715f4`；[集成证据](90/MERGER.md) |
 | [91：批次与检查点记录捕获时的分支与 HEAD](../../issues/91-batch-capture-head-and-restore-precheck.md) | 88 | closed；技术关闭，待用户接受 | 产品 `932d5ff5b`；完整交回／整合 `9c1e57942`；[集成证据](91/MERGER.md) |
-| [92：Git 效果记在 ToolCall 上](../../issues/92-git-effects-on-tool-calls.md) | 88 | open；已分派实施（前置 88 已完成） | 尚无 |
+| [92：Git 效果记在 ToolCall 上](../../issues/92-git-effects-on-tool-calls.md) | 88 | closed；技术关闭，待用户接受 | 产品 `e597eb9ec`；冻结交回 `374204aa7`；同步／整合 `17bed633b`；[集成证据](92/MERGER.md) |
 | [93：面板写操作通路：初始化 Git、暂存、取消暂存、放弃更改](../../issues/93-panel-git-operations-init-and-staging.md) | 90 | open；已分派实施（前置 90 已完成） | 尚无 |
 | [94：提交历史](../../issues/94-commit-history.md) | 90 | open；前置 90 已完成，等待分派 | 尚无 |
-| [95：合并冲突的检测与呈现](../../issues/95-merge-conflict-detection.md) | 90 | open；前置 90 已完成，等待分派 | 尚无 |
+| [95：合并冲突的检测与呈现](../../issues/95-merge-conflict-detection.md) | 90 | open；已分派实施（前置 90 已完成） | 尚无 |
 | [96：提交](../../issues/96-commit.md) | 87, 93 | open；87 已完成，等待 93 | 尚无 |
 | [97：分支创建与切换](../../issues/97-branch-create-and-switch.md) | 93 | open；等待前置 | 尚无 |
 | [98：让 durio 解决合并冲突](../../issues/98-agent-assisted-conflict-resolution.md) | 95 | open；等待前置 | 尚无 |
 | [99：标记已解决、继续与中止](../../issues/99-resolve-continue-and-abort.md) | 89, 95, 96 | open；等待前置 | 尚无 |
-| [100：提交历史的 durio 标记与操作记录](../../issues/100-durio-commit-marks-and-operation-log.md) | 92, 94, 96 | open；等待前置 | 尚无 |
+| [100：提交历史的 durio 标记与操作记录](../../issues/100-durio-commit-marks-and-operation-log.md) | 92, 94, 96 | open；92 已完成，等待 94、96 | 尚无 |
 
 ## 验证与待办
 
-P2 Git 操作面场景 1、2、3、15 已自动通过；场景 9 的恢复切片通过，缓冲／审阅刷新仍待 97；场景 11 的块级动作切片通过，整场景仍等待 99；场景 6 只有身份环境前提，面板失败语义仍待 96，其余场景在本次集成仍未验证。见 [十五场景索引](SCENARIOS.md)。最终报告将逐项绑定完整证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
+P2 Git 操作面场景 1、2、3、15 已自动通过；场景 9 的恢复切片通过，缓冲／审阅刷新仍待 97；场景 11 的块级动作切片通过，整场景仍等待 99；场景 13 的 ToolCall 记录、14 的未采集切片通过，历史跳转与面板并发归属仍待 100；场景 6 只有身份环境前提，面板失败语义仍待 96，其余场景在本次集成仍未验证。见 [十五场景索引](SCENARIOS.md)。最终报告将逐项绑定完整证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
+
+92 的 13 组有效 RED、36 个变更函数 CRAP 最大 9.0、dryer 无 ≥0.8 重复、44 有效 K＋1 等价存活与原件哈希已核验；合并后 35 函数字节不变，组合协议函数重新测量 CRAP 3／覆盖率 100%。来源正常完整 hook PASS（Rust 1186／0／26 原有 ignored，Node 480＋48＋145 全过），INT 独立聚焦 339 passed／4 原有 ignored＋41 passed；首轮遗漏筛选的 INCOMPLETE 保留，补齐后 PASS。迁移保持 91→92 顺序；343 份 ignored 原件／刷新副本保全，来源正常回收、分支保留，空间实测增加约 8.91 GB；[集成与回收](92/MERGER.md)。
 
 90 的 19 组有效 RED、77 个函数 CRAP 最大 9.375、109 KILLED＋1 等价存活与原始证据已核对；合并后 74 个函数字节不变，3 个组合接线函数重新测量为 2／3／6。来源正常完整 hook PASS（Rust 1172／0／26 原有 ignored、Node 477＋48＋145 全过），INT 稳定受影响回归 148 passed／1 原有 ignored＋76 passed；[集成与正常回收](90/MERGER.md)。
 
@@ -42,7 +44,7 @@ P2 Git 操作面场景 1、2、3、15 已自动通过；场景 9 的恢复切片
 
 89 有效 RED／GREEN、CRAP <10、dryer 无 >=0.8 重复、56 KILLED／2 等价存活均已核对；并入前后稳定 HEAD 聚焦检查各 30/30，复用未变产品字节的正常完整 hook。Standards／Spec 最终评审尚未执行，后续全部产品候选仍须完成。最终候选固定后执行两轴评审与共享重型锁下完整 `pnpm check`。
 
-自主裁定见各票交付，本次 merger 未新增产品裁定。87、88、89、90、91 worktree 均已正常回收、分支保留；90 的 31 份 ignored 原件与合并后 28 份副本已保全，空间实测增加约 6.33 GB，见 [90 merger](90/MERGER.md)；91 的 17 份 ignored 原件和覆盖二进制保全，空间实测增加约 8.08 GB，见 [91 merger](91/MERGER.md)；88 的 24 份 ignored 原件和覆盖二进制另存，空间实测增加约 7.09 GB，见 [88 merger](88/MERGER.md)。89 的 6 份 ignored 原件已另存，空间实测增加约 4.84 GB，见 [89 回收记录](89/MERGER.md#常规-worktree-回收)；差值可能受并发活动影响。剩余授权边界按 SESSION 执行；未具备关票条件的其余票保持 open。
+自主裁定见各票交付，本次 merger 未新增产品裁定。87、88、89、90、91、92 worktree 均已正常回收、分支保留；90 的 31 份 ignored 原件与合并后 28 份副本已保全，空间实测增加约 6.33 GB，见 [90 merger](90/MERGER.md)；91 的 17 份 ignored 原件和覆盖二进制保全，空间实测增加约 8.08 GB，见 [91 merger](91/MERGER.md)；88 的 24 份 ignored 原件和覆盖二进制另存，空间实测增加约 7.09 GB，见 [88 merger](88/MERGER.md)。89 的 6 份 ignored 原件已另存，空间实测增加约 4.84 GB，见 [89 回收记录](89/MERGER.md#常规-worktree-回收)；差值可能受并发活动影响。剩余授权边界按 SESSION 执行；未具备关票条件的其余票保持 open。
 
 协调快照：[coordinator-ACTIONS](coordinator-ACTIONS.md)；既有 [ACTIONS](ACTIONS.md) 保留并追加 merger 行动。
 
