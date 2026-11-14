@@ -28,3 +28,14 @@
 - 布局之后新跑发生源文件变化的两个git_read候选，均K；另12个Rust候选的源文件与测试逐字未变，唯一输入差异被严格限定为上述透明Box两行，按公开JSON回归与TS输出字节不变证明复用。最终50项＝38项全输入逐字一致＋12项有明确适用性绑定的复用；无存活、无漏跑。原始75个候选均保留，不把复用说成新执行。
 - 第二次正常产品hook于07:11:00–07:15:23 UTC完整PASS，创建产品提交 `4cf4e8076afef86008ce00e624d22ddf5e1a08b9`。382个产品输入前后相同，逐个匹配该提交，提交tree精确等于hook前暂存tree；未跳过任何检查。desktop483、Gateway48、fixtures145，Rust1190 passed／0 failed／26既有ignored。结束即通知93／94恢复。
 - 最终只更新本票交付与责任票，保留open给merger；没有另开评审，也不修改共享README／SYNC、P2结果或父票正文。原件均持久化，准备正常docs-only提交后交回。
+
+
+## 95 fresh merger（2026-11-14）
+
+- 核对SESSION、职责与契约；起始INT c665fb566与来源de33f62aa均干净，merge-tree无冲突，当前INT相对来源依赖17bed633仅92记账文档。
+- 独立核验1695原件、129回执的387原始产物、15源码文件、17函数CRAPmax9.0609及dryer范围。两份有效RED均命中需求断言。逐项50K为38当前输入＋12透明Box布局复用，精确两行差异、公开JSON回归、生成类型与Clippy绑定成立；保留75历史候选和首次Clippy失败。
+- 来源正常docs-only同步提交34422e317；382完整hook输入逐字匹配，因此复用现有完整检查，无重复source产品检查。INT正常FF后独立target稳定27宿主／22视图PASS，188＋9输入及raw哈希一致。07:26:55UTC释放heavy，并通知root解锁98及93／94恢复与合并注意。
+- 保全ignored度量／覆盖／候选源码／schema共9530份249920946bytes与487链接目标清单，不遍历候选到来源的.git链接；81处可重建缓存不作唯一证据。独立核对source干净、已集成、无占用后正常回收，分支保留。
+- 技术关闭95、同步主题README／SYNC／任务图／场景10；保留93普通暂存排除null冲突组、Box／必填字段夹具、99全Repository继续门控指针。86只追加Comments，41和p2.md不改；无产品修复与新增裁定。最终文档检查另附。
+
+- 回收实测可用空间增加12282068992bytes；normal remove成功、未force、分支保留。一次只读worker Git inventory因.git符号链接产生告警，改用不追随链接扫描保全；没有产品失败或源码丢失。收尾docs:check的4份受维护文档与diff --check通过，protected docs／main／产品不变核验通过。

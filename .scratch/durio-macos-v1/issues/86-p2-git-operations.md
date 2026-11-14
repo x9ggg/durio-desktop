@@ -307,3 +307,5 @@ Agent 按固定约定行事：没有用户的明确要求，不提交、不切�
 - 2026-11-14：票 90 经 fresh merger 同步 91 后以 `4541715f4f0ee3c176d297c80b6c63fef9c9fe9b` 本地快进集成，来源正常完整 hook PASS，INT 受影响回归 Rust 148 passed／1 原有 ignored＋前端 76 passed。七项自动验收、19 组有效 RED／GREEN、CRAP／dryer／变异及原件完整性成立，90 技术关闭（待用户接受）；场景 1、2 自动通过，93／94／95 的前置满足。原始失败和等价存活均保留；[集成与正常回收](../deliveries/86-p2-git/90/MERGER.md)。父票保持 open；本条仅追加 Comments，未改正文或 P2 结果。
 
 - 2026-11-14：92 已同步当前 INT 并正常快进至 `17bed633badc6ed1aa1ce361ee83d89a99534ba8`；正常完整 hook PASS，INT 稳定聚焦 339 passed／4 原有 ignored＋41 passed，七项自动验收、有效 RED、CRAP／dryer／44 有效 K＋1 等价存活成立，技术关闭（待用户接受）。场景 13 只通过 ToolCall 记录、14 只通过未采集切片，历史跳转与面板并发归属待 100；父票保持 open。迁移保留 91→92，来源原件保全后正常回收、分支保留；[merger 记录](../deliveries/86-p2-git/92/MERGER.md)。本条仅追加 Comments，不改规格正文或 P2 结果。
+
+- 2026-11-14：票95经fresh merger同步当前INT后以 `34422e317d3a338024f864c9876b60dd5ac3459b` 正常快进集成；无产品改动，完整hook的382项输入仍适用，INT稳定回归27宿主＋22视图全通过。六项自动验收、有效RED／GREEN、CRAP／dryer与50项适用K（38项当前输入＋12项透明Box复用）和原件完整性成立，95技术关闭（待用户接受），场景10自动通过。98前置满足，99仍等待96且继续门控须读取整个Repository。首次Clippy失败与正常完整重试原件保留；[merger证据与回收](../deliveries/86-p2-git/95/MERGER.md)。父票保持open；本条仅追加Comments，未改正文或P2结果。

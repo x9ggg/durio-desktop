@@ -1,6 +1,6 @@
 # 95：合并冲突的检测与呈现
 
-实现分支 `ticket/95-merge-conflict-detection`。起点 `01cb8b5c2ff2da08825d784b15e36d5722e13446`；已保全自有补丁并正常快进同步通过检查的依赖提交 `17bed633badc6ed1aa1ce361ee83d89a99534ba8`（tree `75e5dc673f4fe842716495ef7cd5133dd9ccf305`）。产品提交 `4cf4e8076afef86008ce00e624d22ddf5e1a08b9`（tree `16342d3bbdd9d1cbfef4ac1f76b09a25e6b9cb90`）已通过正常 hook 的完整 `pnpm check`；代码与自动证据已交齐，本票保持 open，待 merger 合入检查与技术关闭。
+实现分支 `ticket/95-merge-conflict-detection`。起点 `01cb8b5c2ff2da08825d784b15e36d5722e13446`；已保全自有补丁并正常快进同步通过检查的依赖提交 `17bed633badc6ed1aa1ce361ee83d89a99534ba8`（tree `75e5dc673f4fe842716495ef7cd5133dd9ccf305`）。产品提交 `4cf4e8076afef86008ce00e624d22ddf5e1a08b9`（tree `16342d3bbdd9d1cbfef4ac1f76b09a25e6b9cb90`）已通过正常 hook 的完整 `pnpm check`；现已由 fresh merger 合入稳定 INT `34422e317d3a338024f864c9876b60dd5ac3459b`，并入后宿主27／视图22全部通过，本地技术关闭（待用户接受）；见 [MERGER](MERGER.md)。
 
 原始证据根：`/Users/nineofour/Durio-artifacts/p2-git-86/95/`。每个 evidence 目录包含计划、Git 身份、输入前后哈希、原始 stdout／stderr 与回执。行动与理由见 [ACTIONS.md](ACTIONS.md)。
 
@@ -44,7 +44,7 @@
 - Rust 内部的 `GitTreeStatus::Ready.changes` 使用 `Box<GitChanges>` 保持枚举紧凑；按值接收 `GitChanges` 的Rust调用点需解引用，JSON／TS形状不变。本票添加必填协议字段 `GitRepository.operation`（无操作为 null）和 `GitChanges.conflicts`（无冲突为空数组）；后续 Rust／TS 夹具应补齐，合并协议源后重新生成 TS。
 - 与[票 93](../../../issues/93-panel-git-operations-init-and-staging.md)双方已对齐：普通暂存动作仅作用既有三组／非 null comparison，冲突组保持静态行。标记已解决、继续、中止交[票 99](../../../issues/99-resolve-continue-and-abort.md)，依[票 41 Q6](../../../issues/41-git-operations-surface.md#answer)处理残留标记警告；票 96 负责提交。
 - **Workspace 展示范围不等于 Repository 继续门控。** 依据[票 86 Implementation Decisions §1](../../../issues/86-p2-git-operations.md)与[票 22 Answer 的 Git 识别](../../../issues/22-project-workbench.md#answer)，列表与数量只包含所选子路径，Git 操作类型属于整个 Repository。票 99 必须重新核对整个 Repository 的未合并状态，不能从当前子目录的空列表推出全仓库已经解决。上述真实 `outside` 冲突是这一边界的证据。
-- 当前实现在本人 worktree，未写 INT、主分支、共享 README／SYNC；技术关闭及共享跟踪由 merger 在合入检查后处理。
+- 实现者交回时只写本人 worktree；当前已由 merger 合入 INT，完成技术关闭与共享 README／SYNC，未写主分支。
 
 ## 自主裁定与限制
 
