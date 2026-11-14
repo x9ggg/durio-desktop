@@ -3,14 +3,15 @@
 ID: 94
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: implementer-94-a1
+State: closed
+Resolution: completed（技术关闭，待用户接受）
+Assignee: none
 Blocked by: 90
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（实施与自主裁定待发布；远端恢复后创建真实映射）
+Sync: pending（本地已集成并技术关闭，待用户接受；远端恢复后创建映射并同步）
 Updated: 2026-11-14
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
@@ -44,6 +45,9 @@ Updated: 2026-11-14
 
 ## Delivery record
 
-- 2026-11-14：实现分支 `ticket/94-commit-history`，产品提交 `0a73ba82fbe112fdc25fa2870fdeea0bdf68a38b`。六项自动验收、9 组有效 RED、31 宿主／45 视图聚焦、41 函数 CRAP <10、33 工具＋10 语义有效 K 与正常完整 `pnpm check` 通过；详见 [94 交付](../deliveries/86-p2-git/94/README.md)。
-- 13 个变更产品文件的提交前后与提交对象指纹一致。历史存活已由增强夹具杀死；17 个无回执工具标签均为 INVALID，全部原件保留。
-- State 保持 open，等待 fresh merger 将当前 INT 的票 95 接口变化同步并完成受影响检查，再按本轮授权技术关闭；尚未并入 INT／main、未推送、未写 GitHub，未做原生 UI／真实 Provider。父票与 P2 场景结果未改。
+- 2026-11-14：本地技术关闭，Resolution `completed（技术关闭，待用户接受）`。实现分支 `ticket/94-commit-history`，原产品提交 `0a73ba82fbe112fdc25fa2870fdeea0bdf68a38b`、正式交回 `736224491ab13da046e3f0fdea3371e87e1caa63`；同步当前 INT 并正常快进为 `76047883df11f1e7432bc6057b56d27dd305f655`，tree `44d1f3e06a0a0549072bd522c3f22ae82ed788df`。详见 [94 merger](../deliveries/86-p2-git/94/MERGER.md)。
+- 六项自动验收、9 组有效 RED、原 31 宿主／45 视图 GREEN、41 函数 CRAP <10、33 工具＋10 语义候选的 43 项有效 K 均独立核验。合并后 40 函数字节相同，组合协议函数实际刷新覆盖率 100%、CRAP 3、dryer 无重复；未新增产品判定或变异点。
+- 来源正常完整 hook `pnpm check` PASS：Rust 1198 passed／0 failed／26 既有 ignored，desktop 491／Gateway 48／scripts 145。434 项受控输入提交前后及 INT 一致；INT 独立 target 稳定回归 35 宿主＋48 视图全部通过，192＋96 输入前后及当前一致。
+- 1456 份来源原件、113 回执／339 原始产物及全部比较原件核验。历史重命名存活已由增强夹具杀死。17 条历史 INVALID 索引原样保留；当前其中 16 条仍无 receipt，另 1 条 run `1794638456517670000-34785` 是过早历史分类，后续已有独立有效 K 且计入上述 43 项，其旧 wrapper-failure 指针不存在。不是 17 条都仍无回执；详见 merger 的交叉核验。
+- 3233 份 ignored 原件加 7 份刷新副本（合计 3240 份）已持久保全并逐 SHA 复核；来源干净、已集成、无占用后正常回收，保留票分支。本票只证明只读提交历史切片；100 的 92／94 前置满足，仍等 96，场景 13 的历史标记与跳转未完成。
+- 未做原生 UI、真实 Provider／模型、默认 App 数据、真实凭证、Keychain／TCC；未推送、未合 main、未写 GitHub。父票 86 保持 open，41 和 P2 场景结果不改，最终组合候选双轴评审由总流程承担。

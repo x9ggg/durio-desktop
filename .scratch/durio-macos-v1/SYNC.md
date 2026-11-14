@@ -1188,3 +1188,9 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 95 来源 `ticket/95-merge-conflict-detection`／`de33f62aa349c8ee19ba16b552d3870ca5124057` 先同步当前 INT，再以 `34422e317d3a338024f864c9876b60dd5ac3459b` 正常快进集成；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。六项自动验收、有效 RED、17函数 CRAP<10、dryer 与50项适用K成立（38项当前全部输入一致＋12项透明Box明确复用）。完整hook的382项输入仍适用；INT新回归27宿主／22视图全通过。1695原件及9530份ignored原件保全后正常回收来源树，分支保留；首次Clippy失败、正常完整重试及历史无效记录保留，见[merger记录](deliveries/86-p2-git/95/MERGER.md)。
 
 主题README／任务图／SCENARIOS同步；场景10自动通过，98前置满足，99仍等待96。93／94仍独立实施。86只追加Comments并保持open，41和p2.md不改。恢复GitHub并获授权后创建真实映射，发布实现、证据、历史失败和技术关闭事实，按届时用户接受状态同步并回读；当前未推送、未合main、未写GitHub，不宣称P2 Git整体或原生UI验收通过。
+
+## 2026-11-14：94 本地集成与技术关闭（待用户接受）
+
+94 来源 `ticket/94-commit-history`／`736224491ab13da046e3f0fdea3371e87e1caa63` 先同步当前 INT，再以 `76047883df11f1e7432bc6057b56d27dd305f655` 正常快进集成；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。六项自动验收、9 组有效 RED、CRAP／dryer、43 项有效 K 和原件核验成立；来源完整 hook Rust1198／0／26既有ignored＋491／48／145通过，INT 35宿主＋48视图全过。40函数原字节复用，组合协议函数实际刷新 CRAP3／覆盖率100%。3240份ignored原件／刷新副本保全后正常回收来源树，票分支保留；[merger记录](deliveries/86-p2-git/94/MERGER.md)。历史INVALID索引保留17条，当前16条仍无receipt，另1条过早历史分类已有独立有效K且在43项内，活跃记账已更正。
+
+主题 README／任务图／SCENARIOS 同步；只读提交历史切片通过，场景13仍待100的标记与跳转，100前置92／94已满足而96未完成。93／98独立实施，96仍等93，99仍等96。86只追加Comments且保持open，41与p2.md不改。恢复GitHub并获授权后创建真实映射、发布实现与证据／历史限制／技术关闭事实并回读；当前未推送、未合main、未写GitHub，不宣称P2整体或原生UI通过。

@@ -1,6 +1,6 @@
 # 94：提交历史
 
-实现分支：`ticket/94-commit-history`。起点：`c665fb5669e56d5ffc9e404f7a846e61784f7304`。产品提交：`0a73ba82fbe112fdc25fa2870fdeea0bdf68a38b`，产品 tree：`7935fb24d34e68715bd6456a5c2c031fbeb51bce`。正常完整 hook 已通过，本票只做实现与自动验证，状态保持 open，技术关闭由整合核验后登记。原始证据位于 `/Users/nineofour/Durio-artifacts/p2-git-86/94/`。
+实现分支：`ticket/94-commit-history`。起点：`c665fb5669e56d5ffc9e404f7a846e61784f7304`。产品提交：`0a73ba82fbe112fdc25fa2870fdeea0bdf68a38b`，产品 tree：`7935fb24d34e68715bd6456a5c2c031fbeb51bce`。正常完整 hook 已通过；实现者交回时保持 open，现已由 fresh merger 同步当前 INT 并技术关闭（待用户接受），产品整合 `76047883df11f1e7432bc6057b56d27dd305f655`。合并检查、原件交叉核验与正常回收见 [MERGER](MERGER.md)。原始证据位于 `/Users/nineofour/Durio-artifacts/p2-git-86/94/`。
 
 ## 行为与接口
 
@@ -33,7 +33,7 @@
 - `green-frontend-current`：45 个历史与既有改动／Diff／审阅／Git 视图用例全部通过；V8 LCOV 保存在 `target/coverage/typescript/lcov.info`，已另存持久 `coverage-originals/`，见[原件清单](coverage-originals-manifest.json)。
 - 实际 crapper 最终结果：[41 个变更函数](changed-functions-final.json)全部 CRAP <10，最高 7.0；包含未做原生 UI 覆盖的薄 React／Tauri 接线。[输入与适用性](metrics-final-provenance.json)绑定源码原字节，原始 `crapper-final.txt` 保留在证据根。
 - 实际 dryer 最终结果仅有 `main.rs` 的 `toolchain_status`／`model_settings` 为 1.00，两者与起点原字节相同；本票没有引入 ≥0.8 的重复。
-- 实际 mutator 的 33 个当前工具候选全部有有效 KILLED；另有 10 个语义候选全部 KILLED，共 43 个唯一当前候选，无剩余存活。[逐项原始回执审计](mutation-audit-final.json)、[当前工具点对照](mutation-current-sites.json)、[汇总](mutation-summary-final.json)均已绑定候选原字节。重命名选项曾有一次真实 SURVIVED，补充 `diff.renames=false` 真实夹具后同一候选被杀死；原件保留。最早 17 个无 receipt 的工具标签均为 INVALID，未计为击杀，见[无效原件索引](invalid-history.json)。
+- 实际 mutator 的 33 个当前工具候选全部有有效 KILLED；另有 10 个语义候选全部 KILLED，共 43 个唯一当前候选，无剩余存活。[逐项原始回执审计](mutation-audit-final.json)、[当前工具点对照](mutation-current-sites.json)、[汇总](mutation-summary-final.json)均已绑定候选原字节。重命名选项曾有一次真实 SURVIVED，补充 `diff.renames=false` 真实夹具后同一候选被杀死；原件保留。[历史无效索引](invalid-history.json)的 17 条记录原样保留；merger 核对当前有 16 条仍无 receipt，另 1 条 run `1794638456517670000-34785` 是过早历史分类，后续已有独立有效 K 且已在上述 43 项内，其旧 wrapper-failure 指针不存在。历史分类不代替最终回执，详见 [MERGER](MERGER.md)。
 
 正常 `.githooks/pre-commit` 完整 `pnpm check` PASS：协议、格式、文档、TypeScript、Clippy、全部测试成立；Rust 1194 passed／0 failed／26 既有 ignored，desktop 488、Gateway 48、scripts 145。13 个变更产品文件的提交前指纹、检查后磁盘字节与已提交 Git 对象逐一相等。
 
@@ -42,3 +42,7 @@
 没有运行原生 UI、真实 Provider／模型、默认应用数据、Keychain、TCC、推送、main 合并或 GitHub 写入。本票为 P2 Git 的历史切片，durio 标记与 Run／ToolCall 跳转属于票 100；不宣称 P2 Git 整行通过。
 
 行动与理由见 [ACTIONS.md](ACTIONS.md)。
+
+## 合并与下游
+
+已同步 95 的 Box／operation／conflicts 协议；94 的历史专用请求与夹具不引用这三个形状，自动组合后未新增手工产品适配。`git_read` 保留 conflicts 与 history 模块，协议生成函数同时导出两票类型。93 的 ReviewPanel 接线需保留 `GitHistoryPanel`；100 以 `git_history`／`GitCommitSummary.sha` 和既有 ToolCall Git 效果连接历史标记与跳转，仍等待 96。场景 13 尚未整场通过。

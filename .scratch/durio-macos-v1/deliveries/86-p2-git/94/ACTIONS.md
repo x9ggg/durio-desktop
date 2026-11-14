@@ -29,3 +29,11 @@
 
 - 从 INT f3e68cd4 与来源 736224491 干净接管；核对 1456 原件、113 receipts 的 339 份原始产物、13 产品源码，9 组 RED 确为指定行为断言失败；43 个当前 K 用原比较计划独立重新核验，保留 1 历史 SURVIVED 与 17 无 receipt INVALID。31 宿主／45 视图 GREEN、41 函数 max CRAP 7、完整 hook 1194／0／26 均核对。
 - 先把当前 INT 合入来源，唯一冲突为 SYNC 末尾并列追加，双方记录均保留。95 Box／operation／conflicts 的适配已在其既有夹具中，94 的历史专用协议与夹具不引用这些结构；不凭假设改产品或测试。组合差异仅 git_read 模块声明、协议导出及生成函数，后续正常 hook 与受影响回归验证。
+
+- 来源同步正常产品提交76047883完整hook PASS：Rust1198／0／26既有ignored＋desktop491／Gateway48／scripts145；434受控输入提交前后／对象／INT一致。40函数字节不变，组合typescript生成函数实际llvm-cov／crapper／dryer刷新为覆盖100%、CRAP3、无重复。
+- INT正常FF后稳定35宿主＋48视图PASS，192＋96输入前后与当前一致、raw哈希一致；07:50:09UTC发root／93／98产品HEAD/tree并释放heavy，不再改产品。94独立历史协议不需为95的Box或必填字段增补夹具；没有产品缺陷修复。
+- 追加核对发现旧17条INVALID索引中，run1794638456517670000-34785后来已有独立有效K且在正式43项内，旧wrapper-failure指针不存在；当前仍无receipt为16条。按协调者指示保留原索引和原判，活跃README／Delivery record明确历史截面与当前事实，不凭无效标签计K。
+- 回收前3233份ignored原件152531419bytes、189链接目标清单及刷新后7份4793151bytes逐SHA保全；27处可重建缓存不作唯一证据。来源clean、已集成、lsof无占用后正常remove，分支76047883保留；磁盘83155771392→92653268992bytes，增加9497497600bytes，差值可能受并发影响。
+- 技术关闭94并同步README／SYNC／任务图／SCENARIOS；100仍等96，场景13不整场通过。86只追加Comments，41与p2.md不改；不做native／Provider／凭证／main／remote。最终双轴评审由总流程承担。
+
+- 收尾docs:check PASS（4份维护文档，交付归档excluded），git diff --check PASS；86 Comments前正文、41、p2.md、main和434产品输入不变核验通过。正常docs-only hook提交，不重复产品全量。
