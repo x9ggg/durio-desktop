@@ -40,6 +40,7 @@ import { Facts } from './RunsPanel.tsx';
 import { composerTarget, DOT, latestOnly } from './runView.ts';
 import { noticeView, type Notice } from './workspaceView.ts';
 import { restorePrecheckFlow } from './restoreGitView.ts';
+import type { TurnDraft } from './turnContextView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
@@ -68,11 +69,13 @@ export function ReviewPanel({
   git,
   refreshGit,
   session,
+  resolve,
 }: {
   workspace: WorkspaceView | null | undefined;
   git: GitTreeView;
   refreshGit: () => Promise<void>;
   session: ReviewSession;
+  resolve: (draft: TurnDraft) => void;
 }) {
   const [notice, setNotice] = useState<Notice>();
   const [diff, setDiff] = useState<FileComparison>();
@@ -174,7 +177,14 @@ export function ReviewPanel({
         </div>
       </div>
       <div role="tabpanel" hidden={view.scope !== '仓库未提交改动'}>
-        <GitChangesPanel groups={view.groups} open={openGit} />
+        <GitChangesPanel
+          groups={view.groups}
+          open={openGit}
+          resolve={(draft) => {
+            resolve(draft);
+            setNotice({ tone: 'ok', text: '已填入当前会话的输入框，可编辑后发送，或清空草稿取消。' });
+          }}
+        />
       </div>
     </section>
   );

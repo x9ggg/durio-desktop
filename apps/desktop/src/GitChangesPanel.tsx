@@ -1,14 +1,16 @@
 import type { GitComparison } from '@durio/protocol';
 import type { GitChangeGroup, GitChangeRow } from './gitChangesView.ts';
+import type { TurnDraft } from './turnContextView.ts';
 
 export function GitChangesPanel(props: {
   groups: GitChangeGroup[];
   open: (path: string, comparison: GitComparison) => void;
+  resolve: (draft: TurnDraft) => void;
 }) {
   return (
     <div className="mt-3 flex flex-col gap-3">
       {props.groups.map((group) => (
-        <ChangeGroup key={group.label} group={group} open={props.open} />
+        <ChangeGroup key={group.label} group={group} open={props.open} resolve={props.resolve} />
       ))}
     </div>
   );
@@ -17,9 +19,11 @@ export function GitChangesPanel(props: {
 function ChangeGroup({
   group,
   open,
+  resolve,
 }: {
   group: GitChangeGroup;
   open: (path: string, comparison: GitComparison) => void;
+  resolve: (draft: TurnDraft) => void;
 }) {
   const comparison = group.comparison;
   return (
@@ -28,6 +32,7 @@ function ChangeGroup({
         {group.label} · {group.rows.length}
       </h3>
       <p className="mt-1 text-muted">{group.compared}</p>
+      <ResolutionButton draft={group.resolve} prepare={resolve} />
       <ul className="mt-2 flex flex-col gap-2">
         {group.rows.map((row) => (
           <li key={row.path}>
@@ -49,6 +54,15 @@ function ChangeGroup({
         ))}
       </ul>
     </section>
+  );
+}
+
+function ResolutionButton({ draft, prepare }: { draft: TurnDraft | undefined; prepare: (draft: TurnDraft) => void }) {
+  if (!draft) return null;
+  return (
+    <button type="button" className="mt-2 rounded-md border border-line px-2 py-1" onClick={() => prepare(draft)}>
+      让 durio 解决
+    </button>
   );
 }
 

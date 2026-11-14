@@ -2,6 +2,7 @@ import type { BatchReview, GitChange, GitRepository, GitTreeStatus, RunSummary }
 import { GIT_STATUS_LABEL, gitHeadText, type GitTreeView } from './gitTreeView.ts';
 import { GIT_COMPARISONS } from './gitDiffView.ts';
 import { conflictRow, gitConflictSummary } from './gitConflictView.ts';
+import type { TurnDraft } from './turnContextView.ts';
 
 export type GitChangeRow = { path: string; status: string; badges: string[] };
 export type GitChangeGroup = {
@@ -9,6 +10,7 @@ export type GitChangeGroup = {
   comparison: 'indexToHead' | 'worktreeToIndex' | null;
   compared: string;
   rows: GitChangeRow[];
+  resolve?: TurnDraft;
 };
 
 export type ReviewSession =
@@ -107,6 +109,10 @@ export function gitChangesView(status: GitTreeStatus | undefined, batches: Batch
       comparison: null,
       compared: '未合并条目；无冲突标记的文件需在终端或由 Agent 处理。',
       rows: changes.conflicts.map((conflict) => conflictRow(conflict, pending)),
+      resolve: {
+        input: '请解决附件所列的合并冲突，只修改工作文件，结果交给我审阅。不要暂存、继续、提交或中止 Git 操作。',
+        attachments: [{ kind: 'gitConflicts' }],
+      },
     });
   const summary = gitConflictSummary(status.repository.operation, changes.conflicts.length);
   const header = [changesHeader(status.repository), summary].filter(Boolean).join(' · ');

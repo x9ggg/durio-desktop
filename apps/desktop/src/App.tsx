@@ -23,7 +23,7 @@ import { RunsPanel } from './RunsPanel.tsx';
 import { TerminalPanel } from './TerminalPanel.tsx';
 import { ToolchainPanel } from './ToolchainPanel.tsx';
 import { VerificationPanel } from './VerificationPanel.tsx';
-import { addAttachment, removeAttachment, type NextTurn } from './turnContextView.ts';
+import { addAttachment, removeAttachment, prefillDraft, type TurnDraft, type NextTurn } from './turnContextView.ts';
 import { exportNotice, viewStartup, type StartupStep, type StartupView, type StepState } from './startupView.ts';
 import type { Tone } from './runView.ts';
 import {
@@ -332,6 +332,7 @@ function Workbench() {
         git={files.git}
         refreshGit={files.control.git.refresh}
         session={reviewSession}
+        resolve={next.prefill}
       />
       <VerificationPanel workspace={state.current} editor={editor.editor} />
     </>
@@ -358,13 +359,18 @@ function useWorkspaceEvents(bench: ReturnType<typeof followWorkbench>) {
 
 /** 加入下一 Turn 的附件（票 60），随当前 Workspace 清空。 */
 function useNextTurn(workspaceId: string | undefined): NextTurn {
-  const [attachments, setAttachments] = useState<AttachmentRequest[]>([]);
-  useEffect(() => setAttachments([]), [workspaceId]);
+  const [draft, setDraft] = useState<TurnDraft>({ input: '', attachments: [] });
+  const clear = () => setDraft({ input: '', attachments: [] });
+  useEffect(() => setDraft((current) => ({ ...current, attachments: [] })), [workspaceId]);
   return {
-    attachments,
-    attach: (attachment: AttachmentRequest | undefined) => setAttachments((list) => addAttachment(list, attachment)),
-    remove: (index: number) => setAttachments((list) => removeAttachment(list, index)),
-    clear: () => setAttachments([]),
+    ...draft,
+    edit: (input) => setDraft((current) => ({ ...current, input })),
+    prefill: (incoming) => setDraft((current) => prefillDraft(current, incoming)),
+    attach: (attachment: AttachmentRequest | undefined) =>
+      setDraft((current) => ({ ...current, attachments: addAttachment(current.attachments, attachment) })),
+    remove: (index: number) =>
+      setDraft((current) => ({ ...current, attachments: removeAttachment(current.attachments, index) })),
+    clear,
   };
 }
 

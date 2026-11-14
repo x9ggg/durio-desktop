@@ -173,7 +173,7 @@ impl Fx {
     }
 
     /// 等 UI 收到第一个宿主写入门控。
-    async fn gate_asked(&self) -> durio_protocol::app::BufferGateRequest {
+    pub(super) async fn gate_asked(&self) -> durio_protocol::app::BufferGateRequest {
         for _ in 0..400 {
             let asked = self.events.lock().unwrap().iter().find_map(|e| match e {
                 UiEvent::BufferGate(BufferGateEvent::Asked { request }) => Some(request.clone()),
@@ -188,7 +188,7 @@ impl Fx {
     }
 
     /// 为 Workspace 里的文件留下一份未保存缓冲的草稿（依据此刻的磁盘内容）。
-    fn leave_draft(&self, name: &str, text: &str) -> String {
+    pub(super) fn leave_draft(&self, name: &str, text: &str) -> String {
         let target = self.workspace.join(name);
         let disk = std::fs::read(&target).unwrap();
         let sha = {

@@ -353,7 +353,7 @@ pub enum HostFrame {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct RunContext {
-    /// Run 开始时按优先级加载的 Workspace 根说明文件（已按注入上限截断）。
+    /// Workspace 根说明文件（已按注入上限截断），以及本 Turn 的宿主固定约定。
     pub instructions: Vec<InstructionText>,
     /// 宿主从项目清单读出的事实（包管理器、项目脚本），只读取、不执行；没有可用清单时为 None。
     pub project_facts: Option<String>,
@@ -361,11 +361,11 @@ pub struct RunContext {
     pub history: Vec<PriorTurn>,
 }
 
-/// 一份交给 Provider 的说明文件内容。
+/// 一份由宿主准备、交给 Provider 的指示内容；只提供上下文，不授予权限。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct InstructionText {
-    /// 相对 Workspace 根目录的路径。
+    /// 来源标识：说明文件是相对 Workspace 根的路径，宿主固定约定使用 `durio:` 前缀。
     pub path: String,
     pub content: String,
 }

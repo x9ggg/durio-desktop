@@ -1402,6 +1402,8 @@ pub struct TurnSubmission {
     rename_all_fields = "camelCase"
 )]
 pub enum AttachmentRequest {
+    /// 发送时由宿主读取的合并冲突清单与进行中的 Git 操作；用于普通 Run 的辅助解决。
+    GitConflicts,
     /// 整个文件：发送时读取的磁盘版本。
     File { path: String },
     /// 已保存文件中的一段选区（行号从 1 开始，含两端）。`text` 是用户选中的文本，`base` 是选区所在缓冲依据的

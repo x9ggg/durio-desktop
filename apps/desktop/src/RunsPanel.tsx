@@ -233,7 +233,7 @@ function Composer(props: {
   onRefused: () => void;
 }) {
   const { readiness, workspace, buffers, next, task } = props;
-  const [input, setInput] = useState('');
+  const { input, edit: setInput } = next;
   const [error, setError] = useState<string>();
   // 没有收到受理答复的提交：重试同一内容时沿用它的幂等键。
   const pending = useRef<Submission>(undefined);
@@ -246,7 +246,6 @@ function Composer(props: {
     setError(result.error);
     if (result.runId) {
       pending.current = undefined;
-      setInput('');
       next.clear();
       props.onStarted(target.id!, result.runId, result.taskId!);
     } else {
@@ -281,6 +280,9 @@ function Composer(props: {
           className="rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
         >
           发送
+        </button>
+        <button type="button" onClick={next.clear} className="rounded-md border border-line px-2 py-1 text-xs">
+          清空草稿
         </button>
       </div>
       <ErrorLine error={error} />
