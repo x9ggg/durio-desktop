@@ -10,9 +10,9 @@
 | 4 部分暂存后仅提交 index，工作区余量保留 | 93、96 | 部分暂存展示/刷新保持前提通过；整场景待96 | [93真实部分暂存、显式整文件动作与INT回归](93/MERGER.md)；只提交index及工作区余量仍待96 |
 | 5 提交不改变待审阅，不含未保存缓冲 | 96 | 未验证 | 待交付 |
 | 6 hook/身份/签名失败，原始输出/index/记录 | 87、96 | 整场景未验证；身份环境前提已通过 | [87 环境与缺身份项如实保留](87/MERGER.md)；面板提交拒绝、原始输出、index 与操作记录仍待 96 |
-| 7 创建分支保留未提交内容，切换被拒列阻塞文件 | 97 | 未验证 | 待交付 |
-| 8 未收束写入 Run 时切换和中止被拒 | 97、99 | 未验证 | 待交付 |
-| 9 切换后缓冲/审阅刷新，另一 HEAD 恢复明示/冲突暂缓 | 91、97 | 恢复切片通过；整场景未完成 | [91 捕获位置、HEAD/分支差异预检、文件冲突暂缓](91/MERGER.md)，两侧 125 passed／1 原有 ignored＋7 passed；缓冲重载与审阅刷新仍待 97 |
+| 7 创建分支保留未提交内容，切换被拒列阻塞文件 | 97 | 自动通过 | [97 实现交付逐项绑定](97/README.md)与[集成记录](97/MERGER.md)：真实仓库创建分支后工作区与 index 逐字不变（`creating_a_branch_switches_from_head_and_carries_uncommitted_work_exactly`）；切换被 Git 拒绝时列出阻塞文件、工作区与 index 不变（`a_switch_that_would_overwrite_uncommitted_work_lists_the_blocking_files_and_changes_nothing`），界面只给「取消」「先去提交」；均在合并提交完整 `pnpm check` 中通过。97 因第八条待 96 仍 open，不影响本场景 |
+| 8 未收束写入 Run 时切换和中止被拒 | 97、99 | 切换部分通过；整场景未完成 | [97 集成记录](97/MERGER.md)：Agent 持有写入归属、停止未决两种原因下切换不可用并说明，切换执行期间他人取不到归属（`switching_is_unavailable_while_an_agent_writes_and_holds_write_ownership_while_git_runs`、`switching_is_refused_while_a_stopped_run_has_unsettled_processes`）；「中止」部分仍待 99 |
+| 9 切换后缓冲/审阅刷新，另一 HEAD 恢复明示/冲突暂缓 | 91、97 | 自动通过 | [91 捕获位置、HEAD/分支差异预检、文件冲突暂缓](91/MERGER.md)，两侧 125 passed／1 原有 ignored＋7 passed；[97 集成记录](97/MERGER.md)：真实切换后文件更新、批次与检查点不变、审阅读到新磁盘版本（`switching_branches_updates_files_keeps_unrelated_work_and_preserves_batches`），切换后干净缓冲重载、脏缓冲进入冲突（`green-switch-buffers`／`green-panel-switch-flow`）；合并提交完整 `pnpm check` 通过 |
 | 10 merge/rebase 冲突含无标记类型 | 95 | 自动通过 | [95 真实 merge/rebase、二进制与删除／修改、七种阶段类型、外部中止／完成](95/MERGER.md)；INT 27宿主＋22视图全部通过 |
 | 11 块级动作、标记警告、继续、中止 | 89、99 | 部分通过；整场景未完成 | [89 块级动作与残留标记查询](89/MERGER.md)已通过，99 的标记已解决／继续／中止仍待交付 |
 | 12 辅助解决产出待审阅，可拒绝恢复，实际请求四项约定 | 98 | 自动通过 | [98 实现交付逐项绑定](98/README.md)与[集成后检查](98/MERGER.md)：真实 Gateway／Pi／中继／假上游的实际 system 指示含不暂存、不继续、不提交、不中止；Run 写入进入待审阅批次（基线为带标记磁盘版本），整批拒绝后逐字恢复标记，index／MERGE_HEAD 不变；INT 完整 `pnpm check` 中 `conflict_resolution_*` 全部通过。不验证真实模型遵守 |

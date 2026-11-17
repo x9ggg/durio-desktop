@@ -10,3 +10,7 @@
 - 派发 3 名接续实现者（opus/medium，后台）：96（继续剩余切片，不重跑首个 GREEN）、97（先验证分支列表 GREEN 再续）、98（docs-only 正式交回，不合 INT）。理由：交接「下一步编排」第 1 步；并发上限 3。派发词只给指针。
 - 98 实现者交回：HEAD 15cefb658（docs-only），产品 ed1084fac 完整 hook exit 0；RED 5/GREEN 齐；CRAP 最高 6；变异 30K/0S；7 条验收全绑定 acceptance-evidence.json。交回项齐全，接受。
 - 派 fresh merger 并入 98（opus/medium）。理由：交接第 2 步；唯一 INT 写入者。冲突热点 GitChangesPanel.tsx/ReviewPanel.tsx 已告知。
+- 98 merger 交回：INT 6961343（产品整合 2fe439f6a）；冲突 GitChangesPanel/ReviewPanel 双方保留；INT 完整 pnpm check exit 0；98 技术关闭；场景 12 自动通过；98 worktree 已 remove（无 --force），分支保留。遗留：合并提交首次 hook 因 durio-platform dscl eDSInvalidReference 瞬时失败（未定因，同 tree 重试通过，日志保留 98/merger/）；INT ignored sidecars 已换成物化版本，旧的（仅 node）在 merger 的 scratchpad，可经 pnpm sidecars:fetch 重建。
+- 97 实现者交回：HEAD 00fd256b5（已合 INT 6961343，全量 pnpm check exit 0），产品 d39a7302f 完整 hook PASS；RED 8/GREEN 8；CRAP 最高 9.0；变异 40K/0S/3 等价；除「游离 HEAD 时可以提交」（依赖 96 提交能力）外全部有证据。
+- 自主裁定（协调者）：97 先集成不关票；96 并入后派 97 接续实现者补「游离 HEAD 下提交成功」自动用例再关。理由：关票需逐条证据；集成不阻塞其余条目，最易撤回。
+- 派 fresh merger 并入 97（不关票）。
