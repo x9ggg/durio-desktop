@@ -1,14 +1,23 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useState } from 'react';
-import type { GitHistoryRead } from '@durio/protocol';
+import type { GitCommitMark, GitHistoryRead } from '@durio/protocol';
 import { DiffView } from './DiffView.tsx';
 import { GIT_STATUS_LABEL } from './gitTreeView.ts';
 import { emptyHistory, historyFlow, historyRows, historyPresentation, type HistoryView } from './gitHistoryView.ts';
+import { historyMark, jumpToToolCall, type ToolCallTarget } from './gitOperationLogView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 type Control = ReturnType<typeof historyFlow>;
 
-export function GitHistoryPanel({ workspaceId, revision }: { workspaceId: string; revision: unknown }) {
+export function GitHistoryPanel({
+  workspaceId,
+  revision,
+  marks,
+}: {
+  workspaceId: string;
+  revision: unknown;
+  marks: GitCommitMark[];
+}) {
   const [view, setView] = useState<HistoryView>(emptyHistory);
   const control = useMemo(
     () => historyFlow((request) => invoke<GitHistoryRead>('git_history', { workspaceId, request }), setView),
@@ -36,7 +45,7 @@ export function GitHistoryPanel({ workspaceId, revision }: { workspaceId: string
       <p role="status" className="mt-2 text-xs text-err empty:hidden">
         {view.error}
       </p>
-      <HistoryList view={view} control={control} />
+      <HistoryList view={view} control={control} marks={marks} />
       {shown.cards.map((card) => (
         <CommitFiles key={card.details.commit.sha} card={card} control={control} busy={view.busy} />
       ))}
@@ -45,7 +54,7 @@ export function GitHistoryPanel({ workspaceId, revision }: { workspaceId: string
   );
 }
 
-function HistoryList({ view, control }: { view: HistoryView; control: Control }) {
+function HistoryList({ view, control, marks }: { view: HistoryView; control: Control; marks: GitCommitMark[] }) {
   const shown = historyPresentation(view);
   return (
     <>
@@ -66,6 +75,7 @@ function HistoryList({ view, control }: { view: HistoryView; control: Control })
                 {row.author} · {row.time}
               </span>
             </button>
+            <DurioMark mark={historyMark(row.sha, marks)} />
           </li>
         ))}
       </ol>
@@ -109,5 +119,20 @@ function CommitFiles({
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Run 期间出现的提交：durio 标记，点击跳到对应的 Run 与 ToolCall。 */
+function DurioMark({ mark }: { mark: ReturnType<typeof historyMark> }) {
+  if (!mark) return null;
+  return <ToolCallLink target={mark.jump} label={`${mark.label} · 跳到 Run 与 ToolCall`} />;
+}
+
+export function ToolCallLink({ target, label }: { target?: ToolCallTarget; label: string }) {
+  if (!target) return null;
+  return (
+    <button type="button" className={`${BUTTON} mt-1 text-brand`} onClick={() => jumpToToolCall(target)}>
+      {label}
+    </button>
   );
 }

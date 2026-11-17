@@ -341,6 +341,15 @@ async fn git_panel_records(
 }
 
 #[tauri::command]
+async fn git_operation_log(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<durio_protocol::git_effects::GitOperationLog, String> {
+    let panel = host.git_panel.clone();
+    off_main(move || panel.operation_log(&workspace_id)).await?
+}
+
+#[tauri::command]
 async fn git_history(
     host: State<'_, Host>,
     workspace_id: String,
@@ -1162,6 +1171,7 @@ fn main() {
             git_tree_status,
             git_panel_action,
             git_panel_records,
+            git_operation_log,
             git_branches,
             git_discard_preview,
             git_diff,

@@ -19,7 +19,7 @@ import {
 import { ComparisonPanel } from './DiffView.tsx';
 import { GitChangesPanel } from './GitChangesPanel.tsx';
 import { GitPanelBox, type GitPanelControls } from './GitPanelControls.tsx';
-import { GitHistoryPanel } from './GitHistoryPanel.tsx';
+import { GitRecords } from './GitOperationLog.tsx';
 import { GitCommitBox } from './GitCommitBox.tsx';
 import { GitBranchPicker } from './GitBranchPicker.tsx';
 import type { Buffers } from './RunsPanel.tsx';
@@ -220,7 +220,7 @@ export function ReviewPanel({
         />
       ))}
       {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
-        <GitHistoryPanel key={id} workspaceId={id} revision={git.status} />
+        <GitRecords key={id} workspaceId={id} revision={git.status} />
       ))}
     </section>
   );

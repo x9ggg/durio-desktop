@@ -1,0 +1,524 @@
+{
+  "tool": {
+    "rust": 6,
+    "ts": 18
+  },
+  "semantic": {
+    "rust": 11,
+    "ts": 6
+  },
+  "rows": [
+    {
+      "id": "r25",
+      "source": "apps/desktop/src-tauri/src/git_panel/log.rs",
+      "line": 25,
+      "mutatedLine": "                .filter(|effect| matches!(effect.observation, ToolGitEffects::Unchanged { .. }))",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_operation_whose_result_was_never_recorded_keeps_later_git_effects_uncertain"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950023993098000-14194/receipt.json"
+    },
+    {
+      "id": "r59",
+      "source": "apps/desktop/src-tauri/src/git_panel/log.rs",
+      "line": 59,
+      "mutatedLine": "        .filter(|mark| panel.contains(mark.sha.as_str()))",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_leaves_the_commit_unmarked"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950086606722000-15417/receipt.json"
+    },
+    {
+      "id": "r101",
+      "source": "apps/desktop/src-tauri/src/git_panel/log.rs",
+      "line": 101,
+      "mutatedLine": "            exit: Some(ExecExit::Code { code: 1 }),",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_leaves_the_commit_unmarked"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950161887738000-18068/receipt.json"
+    },
+    {
+      "id": "s48",
+      "source": "apps/desktop/src-tauri/src/store/git_effects.rs",
+      "line": 48,
+      "mutatedLine": "        |row| row.get(1),",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_effects::git_effects_report_a_failed_interrupted_file_call_record_on_its_own_run"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950227700337000-19518/receipt.json"
+    },
+    {
+      "id": "s76",
+      "source": "apps/desktop/src-tauri/src/store/git_effects.rs",
+      "line": 76,
+      "mutatedLine": "                    run_id: row.get(1)?,",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_leaves_the_commit_unmarked"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950307905238000-21177/receipt.json"
+    },
+    {
+      "id": "s77",
+      "source": "apps/desktop/src-tauri/src/store/git_effects.rs",
+      "line": 77,
+      "mutatedLine": "                    tool_call_id: row.get(0)?,",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_leaves_the_commit_unmarked"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950379185315000-22843/receipt.json"
+    },
+    {
+      "id": "m25-nofilter",
+      "source": "apps/desktop/src-tauri/src/git_panel/log.rs",
+      "line": 25,
+      "mutatedLine": "                .filter(|effect| !matches!(effect.observation, ToolGitEffects::NotCollected { .. }) || true)",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::run_commits_carry_durio_marks_back_to_their_tool_calls_and_the_log_merges_panel_operations"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950475593256000-26400/receipt.json"
+    },
+    {
+      "id": "m29-nosort",
+      "source": "apps/desktop/src-tauri/src/git_panel/log.rs",
+      "line": 29,
+      "mutatedLine": "    let _ = entry_time;",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_operation_whose_result_was_never_recorded_keeps_later_git_effects_uncertain"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950569052063000-29759/receipt.json"
+    },
+    {
+      "id": "m48-time",
+      "source": "apps/desktop/src-tauri/src/git_panel/log.rs",
+      "line": 48,
+      "mutatedLine": "        GitLogEntry::Panel { record } => 0,",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_leaves_the_commit_unmarked"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950664052722000-33160/receipt.json"
+    },
+    {
+      "id": "m85-uncertain",
+      "source": "apps/desktop/src-tauri/src/git_panel/log.rs",
+      "line": 85,
+      "mutatedLine": "                attribution_uncertain: false && *attribution_uncertain,",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_leaves_the_commit_unmarked"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950756336486000-36521/receipt.json"
+    },
+    {
+      "id": "m107-anyaction",
+      "source": "apps/desktop/src-tauri/src/git_panel/log.rs",
+      "line": 107,
+      "mutatedLine": "            _,",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::run_commits_carry_durio_marks_back_to_their_tool_calls_and_the_log_merges_panel_operations"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950853062730000-40011/receipt.json"
+    },
+    {
+      "id": "m111-succeeded",
+      "source": "apps/desktop/src-tauri/src/git_panel/log.rs",
+      "line": 111,
+      "mutatedLine": "        ) if true || succeeded => capture.head.as_deref(),",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::run_commits_carry_durio_marks_back_to_their_tool_calls_and_the_log_merges_panel_operations"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794950945841350000-43382/receipt.json"
+    },
+    {
+      "id": "m42-and",
+      "source": "apps/desktop/src-tauri/src/store/git_effects.rs",
+      "line": 42,
+      "mutatedLine": "        ) AND EXISTS (",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_effects::git_effects_are_uncertain_when_a_terminal_finishes_inside_the_tool_window"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794951040416960000-46858/receipt.json"
+    },
+    {
+      "id": "m44-workspace",
+      "source": "apps/desktop/src-tauri/src/store/git_effects.rs",
+      "line": 44,
+      "mutatedLine": "            JOIN git_panel_operation g ON 1 = 1",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_operation_whose_result_was_never_recorded_keeps_later_git_effects_uncertain"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794951135265093000-50267/receipt.json"
+    },
+    {
+      "id": "m45-null",
+      "source": "apps/desktop/src-tauri/src/store/git_effects.rs",
+      "line": 45,
+      "mutatedLine": "            WHERE t.id = ?1 AND (g.ended_at >= ?2)",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_operation_whose_result_was_never_recorded_keeps_later_git_effects_uncertain"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794951231571799000-53617/receipt.json"
+    },
+    {
+      "id": "m45-end",
+      "source": "apps/desktop/src-tauri/src/store/git_effects.rs",
+      "line": 45,
+      "mutatedLine": "            WHERE t.id = ?1 AND (g.ended_at IS NULL OR g.ended_at < ?2)",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_leaves_the_commit_unmarked"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794951326088288000-57185/receipt.json"
+    },
+    {
+      "id": "m71-null",
+      "source": "apps/desktop/src-tauri/src/store/git_effects.rs",
+      "line": 71,
+      "mutatedLine": "                 WHERE r.workspace_id = ?1 ",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "run_manager::tests::git_log::run_commits_carry_durio_marks_back_to_their_tool_calls_and_the_log_merges_panel_operations"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-rust-runs/1794951420892877000-60949/receipt.json"
+    },
+    {
+      "id": "t28",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 28,
+      "mutatedLine": "  if (entry.kind !== 'panel') return panelRow(entry.record);",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after",
+        "every panel operation is named with its target",
+        "HEAD positions say when there was no repository, no commit, a detached HEAD or an unread end",
+        "a pending process collection is not presented as a settled panel operation"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949420869189000-83631/receipt.json"
+    },
+    {
+      "id": "t67",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 67,
+      "mutatedLine": "      return `提交「${action.message.split('\\n')[1]}」`;",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after",
+        "every panel operation is named with its target"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949442880094000-84531/receipt.json"
+    },
+    {
+      "id": "t72",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 72,
+      "mutatedLine": "  const after = record.result.after;",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after",
+        "every panel operation is named with its target"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949470687601000-85902/receipt.json"
+    },
+    {
+      "id": "t73",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 73,
+      "mutatedLine": "  if (after) return '未记下';",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after",
+        "every panel operation is named with its target"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949491256152000-86370/receipt.json"
+    },
+    {
+      "id": "t74",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 74,
+      "mutatedLine": "  return after.state !== 'unavailable' ? `未采集：${after.detail}` : position(after.position);",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after",
+        "HEAD positions say when there was no repository, no commit, a detached HEAD or an unread end"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949511511583000-86830/receipt.json"
+    },
+    {
+      "id": "t78",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 78,
+      "mutatedLine": "  if (capture) return '不是 Git 仓库';",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949536614315000-89779/receipt.json"
+    },
+    {
+      "id": "t79",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 79,
+      "mutatedLine": "  if (capture.head !== null) return `${capture.branch}（尚无提交）`;",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949558068459000-90582/receipt.json"
+    },
+    {
+      "id": "t80",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 80,
+      "mutatedLine": "  return capture.branch !== null",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after",
+        "HEAD positions say when there was no repository, no commit, a detached HEAD or an unread end"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949578126889000-90990/receipt.json"
+    },
+    {
+      "id": "t81",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 81,
+      "mutatedLine": "    ? `游离 HEAD@${capture.head.slice(1, 8)}`",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "HEAD positions say when there was no repository, no commit, a detached HEAD or an unread end"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949605732717000-93295/receipt.json"
+    },
+    {
+      "id": "t82",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 82,
+      "mutatedLine": "    : `${capture.branch}@${capture.head.slice(1, 8)}`;",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after",
+        "HEAD positions say when there was no repository, no commit, a detached HEAD or an unread end"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949632663955000-94684/receipt.json"
+    },
+    {
+      "id": "t91",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 91,
+      "mutatedLine": "  const mark = marks.find((candidate) => candidate.sha !== sha);",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "history commits seen during a Run carry a durio mark that jumps to the Run and ToolCall"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949654718340000-95294/receipt.json"
+    },
+    {
+      "id": "t93",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 93,
+      "mutatedLine": "    mark || {",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "history commits seen during a Run carry a durio mark that jumps to the Run and ToolCall"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949681848145000-98761/receipt.json"
+    },
+    {
+      "id": "t102",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 102,
+      "mutatedLine": "  const run = runs.find((candidate) => candidate.id !== target.runId);",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "jumping to a ToolCall selects its Run and Task in the Run list",
+        "a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949702659338000-99240/receipt.json"
+    },
+    {
+      "id": "t103",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 103,
+      "mutatedLine": "  return run || { workspaceId: run.workspaceId, run: run.id, task: run.taskId };",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "jumping to a ToolCall selects its Run and Task in the Run list",
+        "a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949726294734000-269/receipt.json"
+    },
+    {
+      "id": "t123",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 123,
+      "mutatedLine": "    if (mine !== revision) render(next);",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "the log reads from the host, shows a failure reason without old entries, and ignores late answers"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949746899224000-1446/receipt.json"
+    },
+    {
+      "id": "t153",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 153,
+      "mutatedLine": "  if (focused) element.scrollIntoView({ block: 'center' });",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "only the focused ToolCall card is scrolled into view"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949767057802000-1876/receipt.json"
+    },
+    {
+      "id": "p211",
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 211,
+      "mutatedLine": "  if (result) return gitPanelOutcome(record);",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "Git failures and unknown outcomes retain the original output and never claim success"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949788544021000-2277/receipt.json"
+    },
+    {
+      "id": "p213",
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 213,
+      "mutatedLine": "  const after = result.after.state !== 'unavailable' ? `结束时 HEAD 未采集：${result.after.detail}` : '';",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "Git failures and unknown outcomes retain the original output and never claim success"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949809829433000-3389/receipt.json"
+    },
+    {
+      "id": "s146",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 146,
+      "mutatedLine": "    if (true) select(picked, target.toolCallId);",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949833561588000-4366/receipt.json"
+    },
+    {
+      "id": "s149",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 149,
+      "mutatedLine": "  return () => undefined;",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "a jump request reaches the Run list as the Run and Task to select plus the ToolCall to reveal"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949854403111000-4743/receipt.json"
+    },
+    {
+      "id": "s219",
+      "source": "apps/desktop/src/gitPanelView.ts",
+      "line": 219,
+      "mutatedLine": "  return !record.result ? executionText(record.result.execution) : 'Git 操作结果尚未记下，结局未确认';",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after",
+        "every panel operation is named with its target",
+        "Git failures and unknown outcomes retain the original output and never claim success"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949881445924000-8157/receipt.json"
+    },
+    {
+      "id": "s121",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 121,
+      "mutatedLine": "      next = { ...emptyLogView(), error: undefined };",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "the log reads from the host, shows a failure reason without old entries, and ignores late answers"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949902294552000-8543/receipt.json"
+    },
+    {
+      "id": "s34",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 34,
+      "mutatedLine": "    jump: undefined,",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "Git effects observed during a Run jump to their ToolCall and keep uncertain or uncollected states"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949923571070000-9032/receipt.json"
+    },
+    {
+      "id": "s45",
+      "source": "apps/desktop/src/gitOperationLogView.ts",
+      "line": 45,
+      "mutatedLine": "      ['HEAD', `${afterText(record)} → ${afterText(record)}`],",
+      "verdict": "KILLED",
+      "comparisonVerdict": "KILLED",
+      "killedBy": [
+        "panel entries show the operation, its target, the result and HEAD before and after",
+        "HEAD positions say when there was no repository, no commit, a detached HEAD or an unread end"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/100/mutation-ts-runs/1794949945139559000-9452/receipt.json"
+    }
+  ],
+  "summary": {
+    "killed": 41,
+    "survived": 0,
+    "equivalent": 0,
+    "invalid": 0
+  }
+}

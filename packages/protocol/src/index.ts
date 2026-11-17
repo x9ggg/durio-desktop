@@ -21,6 +21,20 @@ export type GitEffect = { "kind": "newCommit", sha: string, } | { "kind": "branc
 
 export type GitOperation = "merge" | "rebase" | "cherryPick" | "revert";
 
+/**
+ * Git 面板的「操作记录」：面板操作的两段式记录与 Run 期间观察到的 Git 效果按时间合并，不另建存储。
+ * Run 之外由终端或外部程序造成的变化没有记录，因而不在其中。
+ */
+export type GitOperationLog = { entries: Array<GitLogEntry>, 
+/**
+ * 提交历史的 durio 标记：由提交 SHA 对照已记录的 Git 效果得出；面板提交的 SHA 不带标记。
+ */
+marks: Array<GitCommitMark>, };
+
+export type GitLogEntry = { "kind": "panel", record: GitPanelRecord, } | { "kind": "effect", at: number, runId: string, toolCallId: string, tool: string, observation: ToolGitEffects, };
+
+export type GitCommitMark = { sha: string, runId: string, toolCallId: string, attributionUncertain: boolean, };
+
 export type GitTreeStatus = { "state": "notRepository", nested: Array<string>, } | { "state": "ready", repository: GitRepository, entries: Array<GitTreeEntry>, changes: GitChanges, nested: Array<string>, } | { "state": "failed", detail: string, };
 
 export type GitRepository = { root: string, rootAboveWorkspace: boolean, linkedWorktree: boolean, head: GitHead, upstream: GitUpstream | null, operation: GitOperation | null, };

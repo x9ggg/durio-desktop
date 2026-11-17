@@ -3,6 +3,7 @@
 
 mod git_effects;
 mod git_environment;
+mod git_log;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -17,8 +18,7 @@ use crate::gateway::{Gateway, GatewayLaunch};
 use crate::redact::REDACTED;
 use crate::supervisor::{SupervisorHub, SupervisorLaunch};
 use crate::test_support::{
-    FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains, registered_toolchain,
-    supervisor_program,
+    FakeUpstream, SYNTHETIC_UPSTREAM_KEY, all_file_bytes, contains, supervisor_program,
 };
 
 struct Fx {
@@ -47,6 +47,15 @@ struct Fx {
     buffers: Arc<crate::buffers::Buffers>,
     /// 终端实例（票 64）；Agent 经 `dev_server` 启动的服务实例也在其中（票 65）。
     terminals: Arc<crate::terminal::Terminals>,
+    /// 同一 Workspace 的 Git 面板（票 100）；只有 `fx_with_real_git` 的工具链能真正执行面板 Git。
+    panel: Arc<crate::git_panel::GitPanel>,
+    /// 重新打开核心库、另建面板读回记录时用（票 100）。
+    area: Arc<AppDataArea>,
+    panel_parts: (
+        Arc<SupervisorHub>,
+        Arc<crate::toolchain::Toolchain>,
+        Arc<BlobStore>,
+    ),
     /// 凭证库替身：`Model::Keychain` 的命名凭证 `fake-upstream`（票 70 轮换时改写它）。
     credentials: Arc<crate::test_support::FakeCredentials>,
 }
@@ -100,6 +109,28 @@ async fn fx_supervised_in_home(
     launch: impl FnOnce(Arc<AppDataArea>) -> GatewayLaunch,
     supervisor: PathBuf,
     account_home: Option<PathBuf>,
+) -> Fx {
+    fx_built(model, launch, supervisor, account_home, None).await
+}
+
+/// 工具链登记本机真实的 Command Line Tools，面板 Git 与 Run 使用同一份登记（票 100）。
+async fn fx_with_real_git() -> Fx {
+    fx_built(
+        Model::Fake,
+        GatewayLaunch::development,
+        supervisor_program(),
+        None,
+        Some(PathBuf::from("/Library/Developer/CommandLineTools")),
+    )
+    .await
+}
+
+async fn fx_built(
+    model: Model,
+    launch: impl FnOnce(Arc<AppDataArea>) -> GatewayLaunch,
+    supervisor: PathBuf,
+    account_home: Option<PathBuf>,
+    command_line_tools: Option<PathBuf>,
 ) -> Fx {
     let data = tempfile::tempdir().unwrap();
     let exec_area = tempfile::tempdir().unwrap();
@@ -224,7 +255,14 @@ async fn fx_supervised_in_home(
     );
     supervisors.self_check().await;
     let tools = tempfile::tempdir().unwrap();
-    let toolchain = registered_toolchain(tools.path(), &area, exec_area.path(), &store).await;
+    let toolchain = crate::test_support::registered_toolchain_with_clt(
+        tools.path(),
+        &area,
+        exec_area.path(),
+        &store,
+        command_line_tools.unwrap_or_else(|| tools.path().join("CommandLineTools")),
+    )
+    .await;
     let gate_sink = events.clone();
     let buffers = crate::buffers::Buffers::new(
         store.clone(),
@@ -240,15 +278,16 @@ async fn fx_supervised_in_home(
         store: store.clone(),
         supervisors: supervisors.clone(),
         toolchain: toolchain.clone(),
-        workbench,
+        workbench: workbench.clone(),
         notify: Arc::new(move |event| terminal_sink.lock().unwrap().push(event)),
         open_url: Arc::new(|_| Ok(())),
     });
+    let blobs = Arc::new(BlobStore::new(area.clone()));
     let manager = RunManager::start(RunDeps {
         store: store.clone(),
-        blobs: Arc::new(BlobStore::new(area)),
-        supervisors,
-        toolchain,
+        blobs: blobs.clone(),
+        supervisors: supervisors.clone(),
+        toolchain: toolchain.clone(),
         buffers: buffers.clone(),
         terminals: terminals.clone(),
         model,
@@ -268,7 +307,17 @@ async fn fx_supervised_in_home(
     .await
     .expect("gateway settles")
     .unwrap();
+    let panel = crate::git_panel::GitPanel::new(
+        workbench,
+        supervisors.clone(),
+        toolchain.clone(),
+        blobs.clone(),
+        manager.writes(),
+    );
     Fx {
+        panel,
+        area,
+        panel_parts: (supervisors, toolchain, blobs),
         extra_cleanup: true,
         data: data.path().to_path_buf(),
         workspace: project.path().canonicalize().unwrap(),

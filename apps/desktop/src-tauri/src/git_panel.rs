@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use durio_protocol::git::{GitChange, GitChanges, GitTreeStatus};
+use durio_protocol::git_effects::GitOperationLog;
 use durio_protocol::git_panel::{
     GitBranches, GitDiscardEffect, GitDiscardPreview, GitPanelAction, GitPanelExecution,
     GitPanelOutput, GitPanelPosition, GitPanelRecord, GitPanelResult,
@@ -236,6 +237,14 @@ impl GitPanel {
             .acquire(WriteScope::new(root, identity))
             .now_or_never()
             .ok_or_else(|| "Agent 或恢复正在写入这个 Workspace，暂不能切换分支".into())
+    }
+
+    /// 「操作记录」与提交历史的 durio 标记。
+    pub fn operation_log(&self, workspace_id: &str) -> Result<GitOperationLog, String> {
+        let effects = CoreStore::lock(self.workbench.store())?
+            .workspace_git_effects(workspace_id)
+            .map_err(|error| error.to_string())?;
+        Ok(log::operation_log(self.records(workspace_id)?, effects))
     }
 
     pub fn records(&self, workspace_id: &str) -> Result<Vec<GitPanelRecord>, String> {
@@ -589,6 +598,8 @@ fn position(root: &str) -> GitPanelPosition {
         },
     }
 }
+
+mod log;
 
 #[cfg(test)]
 mod commit_tests;
