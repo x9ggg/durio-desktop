@@ -1226,3 +1226,9 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 96 来源 `ticket/96-commit`／`86c05ad5c6fde0fa06a9eac15def53b4f090a86a`（产品 `5b1bd7d66`，同步 INT `a45751dce` 的合并提交 `06a64d85e` 正常完整 hook PASS）已正常快进进入 `int/p2-git-86`；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。INT tree 与 hook 验证的 tree 不同（多一笔交付文档），在 INT 经 heavy.sh 重跑完整 `pnpm check`，exit 0（Rust1243／0／26既有ignored＋518／48／145）。八条验收逐项自动证据、9 份有效 RED、CRAP<10、41 K＋2 等价存活经 merger 审计成立；见 [merger记录](deliveries/86-p2-git/96/MERGER.md)。ignored 原件保全后正常回收来源树，分支保留。
 
 主题 README／任务图／SCENARIOS 同步；场景4、5、6自动通过。99、100 已解锁，97 待补游离 HEAD 提交用例。86 只追加 Comments 并保持 open，41 与 p2.md 不改。恢复 GitHub 并获授权后创建真实映射并发布；当前未推送、未合 main、未写 GitHub，不宣称 P2 整体或原生 UI 通过。
+
+## 2026-11-18：97 关票审计并技术关闭
+
+97 接续提交 `ticket/97-branch-create-and-switch`／`ed84a45859dc7d97cf04d93b3ee9647ea0605985`（只加了宿主用例 `committing_on_a_detached_head_stays_detached_at_the_new_commit`，起点 INT `0c3accb68`）已正常快进进入 `int/p2-git-86`。State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。该提交的完整 hook 没有 stagedTree 记录，因此在 INT 经 heavy.sh 重跑完整 `pnpm check`：exit 0（Rust1244／0／26既有ignored＋518／48／145）。八条验收逐项有自动证据（第八条两半都有）；8 份有效 RED 及对应 GREEN；第八条只有 GREEN（裁定 A3）。CRAP 最高 9.0；TS 变异逐站点审计结论为当前站点 29 K、3 等价存活，1 个 INVALID 原件保留；Rust 11 K。见 [merger 记录](deliveries/86-p2-git/97/MERGER.md)。
+
+主题 README／任务图／SCENARIOS 已同步；场景7、9自动通过，场景8切换部分通过、「中止」待99。99、100 实施中。86 只追加 Comments 并保持 open，41 与 p2.md 不改。GitHub 恢复并获授权后，创建真实映射并发布；当前未推送、未合 main、未写 GitHub，不宣称 P2 整体或原生 UI 通过。
