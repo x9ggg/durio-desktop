@@ -34,6 +34,7 @@ export function initialGitPanelState(workspaceId?: string): GitPanelState {
   return { workspaceId, working: false };
 }
 
+/** 按宿主的分组呈现：文件出现在哪一组就提供那一组的动作，宿主派发前按同一分组核对（`require_file`）。 */
 export function gitFileActions(git: GitTreeView, workspaceId: string | undefined, path = ''): GitFileAction[] {
   if (!workspaceId || git.workspaceId !== workspaceId || git.status?.state !== 'ready') return [];
   const { changes } = git.status;
@@ -47,7 +48,7 @@ export function gitFileActions(git: GitTreeView, workspaceId: string | undefined
 }
 
 function hasChange(changes: GitChange[], path: string): boolean {
-  return changes.some((change) => change.path === path && change.status !== 'conflict');
+  return changes.some((change) => change.path === path);
 }
 
 export function gitFileAction(

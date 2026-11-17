@@ -26,13 +26,15 @@ function branchRow(branch: GitBranch, disabled: boolean) {
     branch,
     action,
     label: `${branch.name}${branchSuffix(branch)}`,
-    disabled: disabled || branch.current || branch.occupiedAt !== null,
+    disabled: disabled || branch.unavailable !== null,
   };
 }
 
+/** 行能否选由宿主给出（`unavailable`）；当前分支与被占用的 worktree 用各自的短说明，其余不可选的行给出宿主原因。 */
 function branchSuffix(branch: GitBranch): string {
   if (branch.current) return ' · 当前分支';
   if (branch.occupiedAt !== null) return ` · 已在其他 worktree 打开：${branch.occupiedAt}`;
+  if (branch.unavailable !== null) return ` · ${branch.unavailable}`;
   return branch.kind === 'remote' ? ' · 远端跟踪分支' : '';
 }
 

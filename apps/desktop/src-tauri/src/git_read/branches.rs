@@ -52,16 +52,27 @@ fn choice(
         .get(&name)
         .filter(|path| Path::new(path) != repo.workdir().unwrap())
         .cloned();
+    let (kind, unavailable) = if kind == git2::BranchType::Local {
+        let unavailable = local_unavailable(&name, current, occupied_at.as_deref());
+        (GitBranchKind::Local, unavailable)
+    } else {
+        (GitBranchKind::Remote, tracked_local(repo, &name).err())
+    };
     Ok(GitBranch {
         name,
-        kind: if kind == git2::BranchType::Local {
-            GitBranchKind::Local
-        } else {
-            GitBranchKind::Remote
-        },
+        kind,
         current,
         occupied_at,
+        unavailable,
     })
+}
+
+/// 本地分支此刻不能切换的原因：已是当前分支，或被其他 worktree 占用（Git 本身的限制）。
+fn local_unavailable(name: &str, current: bool, occupied_at: Option<&str>) -> Option<String> {
+    if current {
+        return Some(format!("「{name}」已是当前分支"));
+    }
+    occupied_at.map(|path| format!("分支「{name}」已在其他 worktree 打开：{path}"))
 }
 
 fn occupation(repo: &Repository) -> Result<BTreeMap<String, String>, Error> {
@@ -88,12 +99,16 @@ fn add_occupation(repo: &Repository, occupied: &mut BTreeMap<String, String>) ->
 
 /// 新分支名能否从当前 HEAD 创建：名称合法且本地尚无同名分支；否则为给用户的说明。
 pub fn new_branch(root: &Path, name: &str) -> Result<(), String> {
-    if !git2::Branch::name_is_valid(name).map_err(|error| error.to_string())? {
-        return Err(format!("分支名「{name}」不合法"));
-    }
     let repo = discover(root)
         .map_err(|error| error.to_string())?
         .ok_or("不是 Git 仓库")?;
+    new_local(&repo, name)
+}
+
+fn new_local(repo: &Repository, name: &str) -> Result<(), String> {
+    if !git2::Branch::name_is_valid(name).map_err(|error| error.to_string())? {
+        return Err(format!("分支名「{name}」不合法"));
+    }
     match repo.find_branch(name, git2::BranchType::Local) {
         Ok(_) => Err(format!("分支「{name}」已存在")),
         Err(error) if error.code() == ErrorCode::NotFound => Ok(()),
@@ -101,7 +116,7 @@ pub fn new_branch(root: &Path, name: &str) -> Result<(), String> {
     }
 }
 
-/// 能否切换到本地分支 `name`：存在、不是当前分支、未被其他 worktree 占用；否则为给用户的说明。
+/// 能否切换到本地分支 `name`：存在、且分支行没有不可选的原因（[`local_unavailable`]）；否则为给用户的说明。
 pub fn switch_target(root: &Path, name: &str) -> Result<(), String> {
     let list = read(root).map_err(|error| error.to_string())?;
     let branch = list
@@ -109,13 +124,7 @@ pub fn switch_target(root: &Path, name: &str) -> Result<(), String> {
         .into_iter()
         .find(|b| b.kind == GitBranchKind::Local && b.name == name)
         .ok_or_else(|| format!("本地分支「{name}」不存在"))?;
-    if branch.current {
-        return Err(format!("「{name}」已是当前分支"));
-    }
-    match branch.occupied_at {
-        Some(path) => Err(format!("分支「{name}」已在其他 worktree 打开：{path}")),
-        None => Ok(()),
-    }
+    branch.unavailable.map_or(Ok(()), Err)
 }
 
 /// 远端跟踪分支 `remote`（如 `origin/topic`）对应要创建的同名本地分支；不存在、不属于已配置的远端或同名
@@ -124,6 +133,11 @@ pub fn tracked_branch(root: &Path, remote: &str) -> Result<String, String> {
     let repo = discover(root)
         .map_err(|error| error.to_string())?
         .ok_or("不是 Git 仓库")?;
+    tracked_local(&repo, remote)
+}
+
+/// 分支行与跟踪预检共用：远端跟踪分支对应的同名本地分支，或不能跟踪的原因。
+fn tracked_local(repo: &Repository, remote: &str) -> Result<String, String> {
     let reference = format!("refs/remotes/{remote}");
     if repo.find_reference(&reference).is_err() {
         return Err(format!("远端跟踪分支「{remote}」不存在"));
@@ -133,7 +147,7 @@ pub fn tracked_branch(root: &Path, remote: &str) -> Result<String, String> {
         .map_err(|_| format!("「{remote}」不属于已配置的远端"))?;
     let prefix = format!("{}/", owner.as_str().unwrap_or_default());
     let local = remote.strip_prefix(&prefix).unwrap_or(remote);
-    new_branch(root, local)?;
+    new_local(repo, local)?;
     Ok(local.to_owned())
 }
 

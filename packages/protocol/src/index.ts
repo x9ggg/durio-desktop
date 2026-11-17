@@ -129,7 +129,11 @@ export type GitDiscardEffect = { "kind": "restoreIndex" } | { "kind": "deleteFil
 
 export type GitBranchKind = "local" | "remote";
 
-export type GitBranch = { name: string, kind: GitBranchKind, current: boolean, occupiedAt: string | null, };
+export type GitBranch = { name: string, kind: GitBranchKind, current: boolean, occupiedAt: string | null, 
+/**
+ * 这一行此刻不能选的原因（已是当前分支、被其他 worktree 占用、同名本地分支已存在）；与派发前预检是同一处判定。
+ */
+unavailable: string | null, };
 
 export type GitBranches = { head: GitHead, branches: Array<GitBranch>, unavailable: string | null, };
 

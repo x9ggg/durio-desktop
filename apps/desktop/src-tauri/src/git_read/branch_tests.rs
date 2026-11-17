@@ -69,3 +69,63 @@ async fn branch_picker_lists_local_remote_and_other_worktree_occupancy() {
             .current
     );
 }
+
+#[tokio::test]
+async fn branch_rows_say_why_they_cannot_be_chosen_with_the_same_rule_the_switch_precheck_uses() {
+    let fx = GitFixture::new();
+    fx.write("file", "base\n");
+    fx.commit();
+    fx.git(&["branch", "feature"]);
+    fx.git(&[
+        "remote",
+        "add",
+        "origin",
+        "https://example.invalid/repo.git",
+    ]);
+    fx.git(&["update-ref", "refs/remotes/origin/feature", "HEAD"]);
+    fx.git(&["update-ref", "refs/remotes/origin/fresh", "HEAD"]);
+    let linked = fx.area.path().join("linked");
+    fx.git(&[
+        "worktree",
+        "add",
+        "-b",
+        "occupied",
+        linked.to_str().unwrap(),
+    ]);
+    let wb = fx.workbench();
+    let OpenWorkspace::Opened { view, .. } = wb.open(async { Ok(Some(fx.root.clone())) }).await
+    else {
+        panic!("fixture Workspace must open");
+    };
+    let list = workspace_branches(&wb, &view.workspace.id).unwrap();
+    let reason = |name: &str| {
+        list.branches
+            .iter()
+            .find(|b| b.name == name)
+            .unwrap()
+            .unavailable
+            .clone()
+    };
+    for (name, expected) in [
+        ("main", "已是当前分支"),
+        ("occupied", "其他 worktree"),
+        ("origin/feature", "已存在"),
+    ] {
+        let why = reason(name);
+        assert!(
+            why.as_deref().is_some_and(|why| why.contains(expected)),
+            "{name} says why it cannot be chosen: {why:?}"
+        );
+    }
+    let root = fx.root.canonicalize().unwrap();
+    let refused = tracked_branch(&root, "origin/feature").unwrap_err();
+    assert_eq!(
+        reason("origin/feature"),
+        Some(refused),
+        "the row shows the reason the switch precheck gives"
+    );
+    let refused = switch_target(&root, "occupied").unwrap_err();
+    assert_eq!(reason("occupied"), Some(refused));
+    assert_eq!(reason("feature"), None);
+    assert_eq!(reason("origin/fresh"), None);
+}

@@ -74,6 +74,8 @@ pub struct GitBranch {
     pub kind: GitBranchKind,
     pub current: bool,
     pub occupied_at: Option<String>,
+    /// 这一行此刻不能选的原因（已是当前分支、被其他 worktree 占用、同名本地分支已存在）；与派发前预检是同一处判定。
+    pub unavailable: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

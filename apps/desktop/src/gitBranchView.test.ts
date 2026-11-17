@@ -7,9 +7,15 @@ test('BranchPicker distinguishes current, remote and occupied choices and explai
     head: { kind: 'branch' as const, name: 'main' },
     unavailable: null,
     branches: [
-      { name: 'main', kind: 'local' as const, current: true, occupiedAt: null },
-      { name: 'topic', kind: 'local' as const, current: false, occupiedAt: '/other-worktree' },
-      { name: 'origin/feature', kind: 'remote' as const, current: false, occupiedAt: null },
+      { name: 'main', kind: 'local' as const, current: true, occupiedAt: null, unavailable: '「main」已是当前分支' },
+      {
+        name: 'topic',
+        kind: 'local' as const,
+        current: false,
+        occupiedAt: '/other-worktree',
+        unavailable: '分支「topic」已在其他 worktree 打开：/other-worktree',
+      },
+      { name: 'origin/feature', kind: 'remote' as const, current: false, occupiedAt: null, unavailable: null },
     ],
   };
   const view = branchPickerView(choices);
@@ -33,13 +39,37 @@ test('BranchPicker distinguishes current, remote and occupied choices and explai
   assert.equal(branchPickerView(undefined).disabled, true, 'no stale choices before a successful read');
 });
 
+test('a row the host cannot switch to is disabled and says why, so it is never clicked only to be refused', () => {
+  const view = branchPickerView({
+    head: { kind: 'branch', name: 'main' },
+    unavailable: null,
+    branches: [
+      {
+        name: 'origin/feature',
+        kind: 'remote',
+        current: false,
+        occupiedAt: null,
+        unavailable: '分支「feature」已存在',
+      },
+      { name: 'origin/fresh', kind: 'remote', current: false, occupiedAt: null, unavailable: null },
+    ],
+  });
+  assert.deepEqual(
+    view.rows.map(({ label, disabled }) => ({ label, disabled })),
+    [
+      { label: 'origin/feature · 分支「feature」已存在', disabled: true },
+      { label: 'origin/fresh · 远端跟踪分支', disabled: false },
+    ],
+  );
+});
+
 test('choosing a branch row asks to switch locally or to track a remote branch, and creation needs a name', () => {
   const view = branchPickerView({
     head: { kind: 'branch', name: 'main' },
     unavailable: null,
     branches: [
-      { name: 'topic', kind: 'local', current: false, occupiedAt: null },
-      { name: 'origin/feature', kind: 'remote', current: false, occupiedAt: null },
+      { name: 'topic', kind: 'local', current: false, occupiedAt: null, unavailable: null },
+      { name: 'origin/feature', kind: 'remote', current: false, occupiedAt: null, unavailable: null },
     ],
   });
   assert.deepEqual(
