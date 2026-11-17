@@ -1,0 +1,22 @@
+# 96 A1 行动与理由
+
+- 读取 SESSION、适用 AGENTS、编排/环境/测试/领域/研究/票据约定、implement-spec/ub-mode/tdd、CODING_STANDARDS/GLOSSARY/ADR 与责任票/父规格/41/22 和引用约束；从已验证 `ff5eeda2e` 创建独立 `ticket/96-commit`，主树与 INT 未写。
+- 磁盘约85GiB，98当前持有有界heavy窗口；先完成轻量探索。采用93的GitPanel执行、stdin、两段记录与刷新路径，保留95冲突门控边界。
+- 为第一片真实index提交添加公开action形状及拒绝stub，行为测试经真实模块/监督器检查部分暂存、原文信息、SHA与状态，不把编译失败当RED。
+- 纯视图 `red-commit-view`→`green-commit-view` 与 `red-warnings-view`→`green-warnings-view` 均为预期行为失败/通过，保留原始输出；后续夹具类型拼写修正为协议已有的 absent/released，不把类型错误当RED。
+- 复用既有pnpm离线依赖并按授权拉取钉住sidecars，未更改锁文件。实际crapper先读复杂度发现薄ReviewPanel新增optional访问令CC升3，已将Workspace解读移入新的CommitBox（CC2），避免无原生覆盖下CRAP12；所有最终指标仍待实际覆盖率。
+- 依据41 Q3整index与22行100/165选定Workspace范围，协调者确认范围外已暂存/冲突时拒绝并引导打开根目录，不能静默部分提交。身份预检以本次生成的最小全局配置和仓库配置为依据，不读取宿主隐式配置。
+- 2026-11-15 接续恢复：核对 ff5eeda2 基线与全部脏改动；读取持久 checkpoint，原始 host RED / 视图 GREEN 保留。旧 agent 因模型额度结束，不记产品失败。与 97 排定冷 RED 后再跑 green-index，未重复排 heavy。持久 ACTIONS 原先不存在，现开始同步副本。
+- 2026-11-18 第三位接续实现者（Claude，全新上下文）：读 HANDOFF「96」、ORIGINAL-REQUEST、SESSION、AGENTS 与 testing/orchestration/environment/issue-tracker/domain、CODING_STANDARDS、规格 Testing Decisions 与本票。核对票树 HEAD ff5eeda2、脏改动与未跟踪文件均在，未 stash/reset/clean。green-index receipt 为 PASS，不重跑首个宿主 GREEN；磁盘可用 86 GiB。
+- 剩余切片计划（接缝①宿主模块，均经真实 GitPanel+监督器）：S2 空白提交信息与空 index 派发前拒绝；S3 A1 范围外已暂存／冲突派发前拒绝并引导仓库根，根目录继续可提交；S4 缺身份派发前拒绝；S5 hook 失败与强制签名失败带原始输出、index 不变、记录失败；S6 待审阅文件提交后审阅状态不变。之后协议生成、度量、变异、完整 hook 提交。
+- S2：新增 `blank_messages_and_empty_indexes_are_refused_before_any_operation_is_recorded`。red-blank 为 TEST_FAILED（空 index 被派发，git exit 1，`refusal` 报 must be refused），命中预期；最小实现 `commit_command` 派发前拒绝空 index 与空白信息（`--cleanup=verbatim` 下 git 自己不会拒绝空白信息）→ green-blank PASS。
+- S3：夹具增加 `Fx::in_subdirectory`（Workspace 为仓库子目录）。`staged_content_outside_the_workspace_sends_the_commit_to_the_repository_root`：red-outside TEST_FAILED（被派发，git exit 128）；实现 `git_read::commit_scope` 扫描整个 Repository index，范围外已暂存则引导仓库根；经 `root_to_open` 打开仓库根后同一提交成功 → green-outside PASS。
+- S3b：`unresolved_conflicts_are_refused_before_dispatch_and_outside_ones_point_to_the_root`：red-conflicts TEST_FAILED，范围外冲突已被报仓库根（libgit2 对冲突条目给出 head_to_index），但 Workspace 内冲突得到错误理由「没有已暂存的改动」，命中预期缺口。实现显式把冲突路径纳入范围判定并在内部冲突时给「标记已解决」指引。green-conflicts 首次为编译失败（`StatusEntry::path` 返回 Result），保留原件；改用 `path_bytes` 后 green-conflicts-2 PASS。
+- S4：`a_missing_author_identity_is_refused_with_guidance_before_dispatch`。red-identity TEST_FAILED：缺 user.name 时边界内 git 自动推断身份并 exit 0 提交——正是要防的行为。实现 `git_read::commit_identity`：读取本次授权生成的 GIT_CONFIG_GLOBAL（账户身份）与仓库 commondir/config，缺 user.name/user.email 时派发前拒绝并指引设置；随后在账户配置补名、仓库配置补邮箱即用该身份提交。green-identity PASS（等待 98 merger 的完整 hook 持锁约 6 分钟）。
+- S5／S6：hook 失败（含非 UTF-8 原始字节）与 `commit.gpgsign` 强制签名失败、待审阅文件提交后审阅不变且未保存草稿不入提交，均由 git 与既有记录路径原生满足，无产品改动，因此无 RED（没有行为变化可证）；green-native-behaviors 一次运行 7 个 commit_tests 全过。
+- 协议 TS 经 heavy `pnpm protocol:gen` 重新生成（只多 commit 变体）；cargo fmt、prettier、`pnpm typecheck` 通过；heavy clippy（clippy-1.log）exit 0。
+- 度量：coverage-ts（随包 Node，4 例 PASS，LCOV 保存）、coverage-rust（llvm-cov，git_panel:: 29 例 PASS，rust.lcov 保存）；crapper-measured + changed-functions-measured：18 个变更函数全部 <10，最高 commit_scope 9.0（100% 覆盖）。dryer 0.8（产品与测试两组）无涉及变更代码的候选，仅既有 git_read 测试夹具间重复，不在本票范围。
+- 变异前补测试：为杀死将来「忽略 rename 旧路径」与「空白身份算有效」两类语义变异，新增 `a_staged_rename_from_outside_the_workspace_also_needs_the_repository_root`，身份用例加空白 user.name 步骤；green-commit-tests 8 例 PASS。开始变异：工具点 25 个（TS 17、Rust 8），沿用前任 run-tool-groups.py / run-mutation-isolated.py 隔离 worker；另补 Rust 语义手工变异。
+- 变异：mutator 自带 overlay worker 内 evidence 无 receipt（5 个 TS 候选的 wrapper-failure），其 KILLED 标签不计。改建 `EVIDENCE/manual-mutate.py`：每个候选一份 APFS 克隆 worker（不改票树），仍经 run-mutation-isolated.py 产出 receipt 与 compare。TS 23 个（17 工具点＋6 语义点）全部 KILLED；Rust 基线 30 例 PASS，20 个候选中 18 KILLED，2 个存活为 git2 `add_file` force 标志（新建空 Config 上各级只加一次，等价），见 mutation-summary.json。eof `true` 与基线逐字相同且只会超时，不运行，理由见同文件。
+- 变异前把 `index_paths` 中冗余的冲突路径分支删除（libgit2 对冲突条目同样给出 head_to_index），green-commit-tests-2 8 例 PASS 证明行为不变。
+- 产品提交第 1 次（product-commit-1.log）：正常 hook 的 `pnpm check` 失败——既有 `literalInput.test.ts` 指出提交信息 textarea 未关闭 macOS 文本替换。提交信息须原样（智能引号会改写 `"`），属本票缺陷：red-literal（TEST_FAILED，命中 GitCommitBox）→ 加 `{...LITERAL}` → green-literal PASS；desktop 全部前端测试重跑。未 --no-verify。

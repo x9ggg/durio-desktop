@@ -254,13 +254,7 @@ impl GitPanel {
             id,
         )?;
         noninteractive(&mut prepared.authorized);
-        let args = arguments(
-            &self.workbench,
-            workspace_id,
-            &action,
-            status,
-            &prepared.root,
-        )?;
+        let args = arguments(&self.workbench, workspace_id, &action, status, &prepared)?;
         let program = self.toolchain.git_program()?;
         let before =
             git_read::capture_head(Path::new(&prepared.root)).map_err(|e| e.to_string())?;
@@ -283,7 +277,7 @@ impl GitPanel {
             &prepared.root,
             &prepared.authorized,
         );
-        supervisor.input(exec_id, vec![], true);
+        supervisor.input(exec_id, input(&record.action), true);
         let rules = workspace_execution::rule_ids(&prepared.access);
         Ok(Dispatched {
             record,
@@ -299,7 +293,7 @@ fn arguments(
     workspace_id: &str,
     action: &GitPanelAction,
     status: GitTreeStatus,
-    root: &str,
+    prepared: &workspace_execution::Prepared,
 ) -> Result<Vec<String>, String> {
     match (action, status) {
         (GitPanelAction::Init, GitTreeStatus::NotRepository { .. }) => {
@@ -308,7 +302,7 @@ fn arguments(
         (_, GitTreeStatus::Failed { detail }) => Err(format!("Git 状态读取失败，未执行：{detail}")),
         (_, GitTreeStatus::NotRepository { .. }) => Err("不是 Git 仓库，未执行".into()),
         (action, GitTreeStatus::Ready { changes, .. }) => {
-            index_arguments(workbench, workspace_id, action, *changes, root)
+            index_arguments(workbench, workspace_id, action, *changes, prepared)
         }
     }
 }
@@ -318,8 +312,9 @@ fn index_arguments(
     workspace_id: &str,
     action: &GitPanelAction,
     changes: GitChanges,
-    root: &str,
+    prepared: &workspace_execution::Prepared,
 ) -> Result<Vec<String>, String> {
+    let root = prepared.root.as_str();
     match action {
         GitPanelAction::Init => Err("目录已经属于 Git 仓库，未重新初始化".into()),
         GitPanelAction::Stage { path } => file_command(
@@ -341,7 +336,29 @@ fn index_arguments(
             confirmation,
             working_changes(changes),
         ),
+        GitPanelAction::Commit { message } => commit_command(prepared, message, &changes),
     }
+}
+
+fn commit_command(
+    prepared: &workspace_execution::Prepared,
+    message: &str,
+    changes: &GitChanges,
+) -> Result<Vec<String>, String> {
+    let root = Path::new(&prepared.root);
+    git_read::commit_scope(root).map_err(|error| error.message().to_owned())?;
+    if changes.staged.is_empty() {
+        return Err("没有已暂存的改动，未提交".into());
+    }
+    if message.trim().is_empty() {
+        return Err("请填写提交信息，未提交".into());
+    }
+    git_read::commit_identity(root, Path::new(global_config(&prepared.authorized)))
+        .map_err(|error| error.message().to_owned())?;
+    Ok(git_command(
+        &["commit", "--cleanup=verbatim", "-F", "-"],
+        vec![],
+    ))
 }
 
 fn repository_changes(status: GitTreeStatus) -> Result<GitChanges, String> {
@@ -417,6 +434,22 @@ fn git_command(command: &[&str], paths: Vec<String>) -> Vec<String> {
         .collect()
 }
 
+/// 边界内 git 读取的生成账户配置（由 `SupervisorHub::authorize` 写入环境）。
+fn global_config(authorized: &Authorized) -> &str {
+    authorized
+        .env
+        .iter()
+        .find_map(|(key, value)| (key == "GIT_CONFIG_GLOBAL").then_some(value.as_str()))
+        .expect("执行授权总带生成的 Git 全局配置")
+}
+
+fn input(action: &GitPanelAction) -> Vec<u8> {
+    match action {
+        GitPanelAction::Commit { message } => message.as_bytes().to_vec(),
+        _ => Vec::new(),
+    }
+}
+
 fn noninteractive(authorized: &mut Authorized) {
     authorized.env.extend(
         [
@@ -465,5 +498,7 @@ fn position(root: &str) -> GitPanelPosition {
     }
 }
 
+#[cfg(test)]
+mod commit_tests;
 #[cfg(test)]
 mod tests;

@@ -9,21 +9,21 @@ use durio_protocol::git::GitTreeStatus;
 use durio_protocol::git_panel::{GitPanelExecution, GitPanelPosition};
 use durio_protocol::supervisor::ExecExit;
 
-struct Fx {
-    repo: GitFixture,
-    workbench: Arc<Workbench>,
+pub(super) struct Fx {
+    pub(super) repo: GitFixture,
+    pub(super) workbench: Arc<Workbench>,
     hub: Arc<SupervisorHub>,
-    panel: Arc<GitPanel>,
+    pub(super) panel: Arc<GitPanel>,
     area: Arc<crate::data_area::AppDataArea>,
-    blobs: Arc<crate::blob_store::BlobStore>,
+    pub(super) blobs: Arc<crate::blob_store::BlobStore>,
     toolchain: Arc<Toolchain>,
-    workspace_id: String,
+    pub(super) workspace_id: String,
     _exec_area: tempfile::TempDir,
     tools: tempfile::TempDir,
 }
 
 impl Fx {
-    async fn new() -> Self {
+    pub(super) async fn new() -> Self {
         Self::checked(true).await
     }
 
@@ -32,7 +32,18 @@ impl Fx {
     }
 
     async fn configured(checked: bool, program: std::path::PathBuf) -> Self {
+        Self::opened(checked, program, "").await
+    }
+
+    /// Workspace 是仓库内的子目录；仓库根仍是 `repo.root`。
+    pub(super) async fn in_subdirectory(directory: &str) -> Self {
+        Self::opened(true, supervisor_program(), directory).await
+    }
+
+    async fn opened(checked: bool, program: std::path::PathBuf, directory: &str) -> Self {
         let repo = GitFixture::new();
+        let workspace = repo.root.join(directory);
+        std::fs::create_dir_all(&workspace).unwrap();
         let home = repo.area.path().join("synthetic-account");
         std::fs::create_dir(&home).unwrap();
         let area = Arc::new(
@@ -47,7 +58,7 @@ impl Fx {
             crate::workspace::ProtectedDirs::new(&home, area.root()),
         ));
         let OpenWorkspace::Opened { view, .. } =
-            workbench.open(async { Ok(Some(repo.root.clone())) }).await
+            workbench.open(async { Ok(Some(workspace)) }).await
         else {
             panic!("temporary Workspace must open");
         };
@@ -93,7 +104,7 @@ impl Fx {
         }
     }
 
-    async fn close(&self) {
+    pub(super) async fn close(&self) {
         self.hub.close();
         assert!(self.hub.wait_completion().await.problems().is_empty());
     }
@@ -133,7 +144,7 @@ impl Fx {
             .expect("the existing rule must be removed");
     }
 
-    async fn perform(&self, action: GitPanelAction) -> GitPanelRecord {
+    pub(super) async fn perform(&self, action: GitPanelAction) -> GitPanelRecord {
         let record = self
             .panel
             .perform(&self.workspace_id, action)
@@ -678,7 +689,7 @@ async fn confirmed_discard_restores_index_or_deletes_only_the_selected_untracked
     fx.close().await;
 }
 
-fn refusal(result: Result<GitPanelRecord, String>) -> String {
+pub(super) fn refusal(result: Result<GitPanelRecord, String>) -> String {
     match result {
         Err(detail) => detail,
         Ok(record) => match record.result.map(|result| result.execution) {

@@ -71,7 +71,7 @@ export type GitDiff = { path: string, comparison: GitComparison, baseline: DiffS
 
 export type GitFileStatus = "modified" | "added" | "untracked" | "deleted" | "renamed" | "copied" | "conflict";
 
-export type GitPanelAction = { "kind": "init" } | { "kind": "stage", path: string, } | { "kind": "unstage", path: string, } | { "kind": "discard", path: string, confirmation: string, };
+export type GitPanelAction = { "kind": "init" } | { "kind": "stage", path: string, } | { "kind": "unstage", path: string, } | { "kind": "discard", path: string, confirmation: string, } | { "kind": "commit", message: string, };
 
 /**
  * 意图先持久化；结果尚未记下时保持 None，不能冒充成功或无变化。

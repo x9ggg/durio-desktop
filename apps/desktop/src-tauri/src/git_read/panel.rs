@@ -61,6 +61,64 @@ fn rename_source_in_workspace(
     Ok(path.to_owned())
 }
 
+/// 提交原样提交整个 index（票 96 A1）：已暂存内容与冲突都在当前 Workspace 内才从这里提交，否则引导打开仓库根。
+pub(crate) fn commit_scope(workspace: &Path) -> Result<(), Error> {
+    let workspace = real_path(workspace)?;
+    let repo = discover(&workspace)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
+    let root = repository_root(&repo)?;
+    let statuses = status::statuses(&repo)?;
+    let mut conflicted = false;
+    for entry in statuses.iter() {
+        if index_paths(&entry).any(|path| !root.join(path).starts_with(&workspace)) {
+            return Err(Error::from_str(
+                "Index 含当前 Workspace 以外的已暂存内容或冲突；请改为打开仓库根后提交，未提交",
+            ));
+        }
+        conflicted |= entry.status().is_conflicted();
+    }
+    if conflicted {
+        return Err(Error::from_str("请先处理并标记合并冲突为已解决，未提交"));
+    }
+    Ok(())
+}
+
+/// 提交身份预检：读取边界内 git 将用的同一份生成账户配置及仓库配置；缺项时不派发。
+pub(crate) fn commit_identity(workspace: &Path, global: &Path) -> Result<(), Error> {
+    let repo = discover(&real_path(workspace)?)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
+    let mut config = git2::Config::new()?;
+    config.add_file(global, git2::ConfigLevel::Global, false)?;
+    config.add_file(
+        &repo.commondir().join("config"),
+        git2::ConfigLevel::Local,
+        false,
+    )?;
+    let missing: Vec<_> = ["user.name", "user.email"]
+        .into_iter()
+        .filter(|key| {
+            !config
+                .get_string(key)
+                .is_ok_and(|value| !value.trim().is_empty())
+        })
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(Error::from_str(&format!(
+        "缺少提交者身份（{}）；请在账户 Git 配置（~/.gitconfig）或仓库配置中设置后重试，未提交",
+        missing.join("、")
+    )))
+}
+
+/// libgit2 也为冲突条目给出 head_to_index（CONFLICTED），冲突路径因此同样核对范围。
+fn index_paths<'a>(entry: &'a git2::StatusEntry<'_>) -> impl Iterator<Item = &'a Path> {
+    entry
+        .head_to_index()
+        .map(|delta| [delta.old_file().path(), delta.new_file().path()])
+        .into_iter()
+        .flatten()
+        .flatten()
+}
+
 struct SelectedFile {
     repo: git2::Repository,
     workspace: PathBuf,

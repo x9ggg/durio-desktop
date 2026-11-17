@@ -1,0 +1,426 @@
+//! 提交经真实 GitPanel 与监督器，核对仓库和可回读记录。
+use super::tests::{Fx, refusal};
+use super::*;
+use crate::store::CoreStore;
+use durio_protocol::git::GitTreeStatus;
+
+#[tokio::test]
+async fn committing_preserves_partial_staging_and_the_users_verbatim_message() {
+    let fx = Fx::new().await;
+    fx.repo.write("部分 文件.txt", "base\n");
+    fx.repo.commit();
+    fx.repo.write("部分 文件.txt", "staged\n");
+    fx.repo.git(&["add", "."]);
+    fx.repo.write("部分 文件.txt", "staged\nunstaged remains\n");
+    fx.repo.write("untracked.txt", "not in commit\n");
+    let message = "修复 '引号' 和 \"双引号\"\n\n# 保留原始内容\n  缩进与末尾空格  \n";
+    let before = fx.repo.git(&["rev-parse", "HEAD"]);
+    let record = fx
+        .perform(GitPanelAction::Commit {
+            message: message.into(),
+        })
+        .await;
+    assert_eq!(
+        fx.repo.git(&["show", "HEAD:部分 文件.txt"]),
+        "staged",
+        "commit must use the index without restaging the working file"
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.repo.root.join("部分 文件.txt")).unwrap(),
+        "staged\nunstaged remains\n"
+    );
+    assert!(
+        !fx.repo
+            .command_at(&fx.repo.root, &["cat-file", "-e", "HEAD:untracked.txt"])
+            .status
+            .success()
+    );
+    let object = fx
+        .repo
+        .command_at(&fx.repo.root, &["cat-file", "commit", "HEAD"]);
+    let object = String::from_utf8(object.stdout).unwrap();
+    assert_eq!(
+        object.split_once("\n\n").unwrap().1,
+        message,
+        "commit message must retain Unicode, quoting, comments and whitespace"
+    );
+    let head = fx.repo.git(&["rev-parse", "HEAD"]);
+    assert_ne!(head, before);
+    assert_eq!(
+        record.before.as_ref().unwrap().head.as_deref(),
+        Some(before.as_str())
+    );
+    assert!(
+        matches!(&record.result.as_ref().unwrap().after,
+        GitPanelPosition::Known { position: Some(capture) } if capture.head.as_deref() == Some(head.as_str())),
+        "the persisted result must carry the new commit SHA"
+    );
+    assert_eq!(fx.panel.records(&fx.workspace_id).unwrap(), vec![record]);
+    let GitTreeStatus::Ready { changes, .. } =
+        git_read::workspace_status(&fx.workbench, &fx.workspace_id).unwrap()
+    else {
+        panic!("repository status must refresh");
+    };
+    assert!(changes.staged.is_empty());
+    assert_eq!(changes.unstaged.len(), 1);
+    assert_eq!(changes.untracked.len(), 1);
+    fx.close().await;
+}
+
+#[tokio::test]
+async fn blank_messages_and_empty_indexes_are_refused_before_any_operation_is_recorded() {
+    let fx = Fx::new().await;
+    fx.repo.write("file.txt", "base\n");
+    fx.repo.commit();
+    fx.repo.write("file.txt", "unstaged only\n");
+    let head = fx.repo.git(&["rev-parse", "HEAD"]);
+    let commit = |message: &str| {
+        fx.panel.perform(
+            &fx.workspace_id,
+            GitPanelAction::Commit {
+                message: message.into(),
+            },
+        )
+    };
+    let reason = refusal(commit("有信息\n").await);
+    assert!(reason.contains("没有已暂存"), "{reason}");
+    fx.repo.git(&["add", "."]);
+    for message in ["", " \n\t"] {
+        let reason = refusal(commit(message).await);
+        assert!(reason.contains("提交信息"), "{reason}");
+    }
+    assert_eq!(fx.repo.git(&["rev-parse", "HEAD"]), head);
+    assert_eq!(
+        fx.repo.git(&["diff", "--cached", "--name-only"]),
+        "file.txt"
+    );
+    assert!(
+        fx.panel.records(&fx.workspace_id).unwrap().is_empty(),
+        "a refused commit must not record or dispatch an operation"
+    );
+    fx.close().await;
+}
+
+#[tokio::test]
+async fn staged_content_outside_the_workspace_sends_the_commit_to_the_repository_root() {
+    let fx = Fx::in_subdirectory("app").await;
+    fx.repo.write("app/inside.txt", "base\n");
+    fx.repo.write("outside.txt", "base\n");
+    fx.repo.commit();
+    fx.repo.write("app/inside.txt", "inside\n");
+    fx.repo.write("outside.txt", "outside\n");
+    fx.repo.git(&["add", "."]);
+    let head = fx.repo.git(&["rev-parse", "HEAD"]);
+    let message = GitPanelAction::Commit {
+        message: "整个 index\n".into(),
+    };
+    let reason = refusal(fx.panel.perform(&fx.workspace_id, message.clone()).await);
+    assert!(reason.contains("仓库根"), "{reason}");
+    assert_eq!(fx.repo.git(&["rev-parse", "HEAD"]), head);
+    assert_eq!(
+        fx.repo.git(&["diff", "--cached", "--name-only"]),
+        "app/inside.txt\noutside.txt",
+        "a refused commit keeps the whole index"
+    );
+    assert!(fx.panel.records(&fx.workspace_id).unwrap().is_empty());
+    let root = git_read::root_to_open(&fx.workbench, &fx.workspace_id).unwrap();
+    let durio_protocol::app::OpenWorkspace::Opened { view, .. } =
+        fx.workbench.open(async { Ok(Some(root)) }).await
+    else {
+        panic!("the repository root must open");
+    };
+    let record = fx.panel.perform(&view.workspace.id, message).await.unwrap();
+    assert!(
+        matches!(
+            &record.result.as_ref().unwrap().execution,
+            GitPanelExecution::Finished {
+                exit: Some(durio_protocol::supervisor::ExecExit::Code { code: 0 }),
+                ..
+            }
+        ),
+        "{record:?}"
+    );
+    assert_eq!(
+        fx.repo.git(&["show", "--name-only", "--format=", "HEAD"]),
+        "app/inside.txt\noutside.txt",
+        "the repository root commits the whole index"
+    );
+    fx.close().await;
+}
+
+fn conflict(fx: &Fx, branch: &str, path: &str) {
+    fx.repo.git(&["checkout", "-b", branch]);
+    fx.repo.write(path, "theirs\n");
+    fx.repo.commit();
+    fx.repo.git(&["checkout", "main"]);
+    fx.repo.write(path, "ours\n");
+    fx.repo.commit();
+    assert!(
+        !fx.repo
+            .command_at(&fx.repo.root, &["merge", branch])
+            .status
+            .success()
+    );
+}
+
+#[tokio::test]
+async fn unresolved_conflicts_are_refused_before_dispatch_and_outside_ones_point_to_the_root() {
+    let fx = Fx::in_subdirectory("app").await;
+    fx.repo.write("app/inside.txt", "base\n");
+    fx.repo.write("outside.txt", "base\n");
+    fx.repo.commit();
+    conflict(&fx, "outside-theirs", "outside.txt");
+    fx.repo.write("app/staged.txt", "inside\n");
+    fx.repo.git(&["add", "app/staged.txt"]);
+    let commit = || {
+        fx.panel.perform(
+            &fx.workspace_id,
+            GitPanelAction::Commit {
+                message: "合并\n".into(),
+            },
+        )
+    };
+    let head = fx.repo.git(&["rev-parse", "HEAD"]);
+    let reason = refusal(commit().await);
+    assert!(reason.contains("仓库根"), "{reason}");
+    fx.repo.git(&["merge", "--abort"]);
+    conflict(&fx, "inside-theirs", "app/inside.txt");
+    let head_inside = fx.repo.git(&["rev-parse", "HEAD"]);
+    let reason = refusal(commit().await);
+    assert!(
+        reason.contains("冲突") && !reason.contains("仓库根"),
+        "{reason}"
+    );
+    assert_ne!(head, head_inside);
+    assert_eq!(fx.repo.git(&["rev-parse", "HEAD"]), head_inside);
+    assert_eq!(
+        fx.repo.git(&["diff", "--name-only", "--diff-filter=U"]),
+        "app/inside.txt"
+    );
+    assert!(fx.panel.records(&fx.workspace_id).unwrap().is_empty());
+    fx.close().await;
+}
+
+#[tokio::test]
+async fn a_missing_author_identity_is_refused_with_guidance_before_dispatch() {
+    let fx = Fx::new().await;
+    fx.repo.write("file.txt", "base\n");
+    fx.repo.commit();
+    fx.repo.git(&["config", "--unset", "user.name"]);
+    fx.repo.write("file.txt", "staged\n");
+    fx.repo.git(&["add", "."]);
+    let head = fx.repo.git(&["rev-parse", "HEAD"]);
+    let commit = || {
+        fx.panel.perform(
+            &fx.workspace_id,
+            GitPanelAction::Commit {
+                message: "身份\n".into(),
+            },
+        )
+    };
+    let reason = refusal(commit().await);
+    assert!(
+        reason.contains("user.name") && reason.contains("设置"),
+        "{reason}"
+    );
+    fx.repo.git(&["config", "user.name", " "]);
+    let reason = refusal(commit().await);
+    assert!(
+        reason.contains("user.name"),
+        "a blank name is no identity: {reason}"
+    );
+    fx.repo.git(&["config", "--unset", "user.name"]);
+    fx.repo.git(&["config", "--unset", "user.email"]);
+    std::fs::write(
+        fx.repo.area.path().join("synthetic-account/.gitconfig"),
+        "[user]\n\tname = 账户 作者\n",
+    )
+    .unwrap();
+    let reason = refusal(commit().await);
+    assert!(
+        reason.contains("user.email") && !reason.contains("user.name"),
+        "{reason}"
+    );
+    assert_eq!(fx.repo.git(&["rev-parse", "HEAD"]), head);
+    assert_eq!(
+        fx.repo.git(&["diff", "--cached", "--name-only"]),
+        "file.txt"
+    );
+    assert!(fx.panel.records(&fx.workspace_id).unwrap().is_empty());
+    fx.repo
+        .git(&["config", "user.email", "repository@example.invalid"]);
+    commit().await.unwrap();
+    assert_eq!(
+        fx.repo.git(&["log", "-1", "--format=%an <%ae>"]),
+        "账户 作者 <repository@example.invalid>",
+        "the commit uses the account and repository identity the precheck read"
+    );
+    fx.close().await;
+}
+
+fn failed_with(record: &GitPanelRecord, expected: &str) {
+    let result = record.result.as_ref().unwrap();
+    assert!(
+        matches!(&result.execution,
+            GitPanelExecution::Finished { exit: Some(durio_protocol::supervisor::ExecExit::Code { code }), .. } if *code != 0),
+        "{record:?}"
+    );
+    let bytes: Vec<_> = result
+        .output
+        .iter()
+        .flat_map(|chunk| chunk.data.iter().copied())
+        .collect();
+    assert!(
+        String::from_utf8_lossy(&bytes).contains(expected),
+        "missing {expected} from {:?}",
+        String::from_utf8_lossy(&bytes)
+    );
+}
+
+#[tokio::test]
+async fn hook_and_signing_failures_keep_the_index_and_record_gits_raw_output() {
+    use std::os::unix::fs::PermissionsExt;
+    let fx = Fx::new().await;
+    fx.repo.write("file.txt", "base\n");
+    fx.repo.commit();
+    fx.repo.write("file.txt", "staged\n");
+    fx.repo.git(&["add", "."]);
+    let head = fx.repo.git(&["rev-parse", "HEAD"]);
+    let hook = fx.repo.root.join(".git/hooks/pre-commit");
+    std::fs::create_dir_all(hook.parent().unwrap()).unwrap();
+    std::fs::write(
+        &hook,
+        "#!/bin/sh\nprintf 'HOOK_REJECTED\\n\\377' >&2\nexit 7\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let commit = || {
+        fx.panel.perform(
+            &fx.workspace_id,
+            GitPanelAction::Commit {
+                message: "失败\n".into(),
+            },
+        )
+    };
+    let hooked = commit().await.unwrap();
+    failed_with(&hooked, "HOOK_REJECTED");
+    assert!(
+        hooked
+            .result
+            .as_ref()
+            .unwrap()
+            .output
+            .iter()
+            .any(|chunk| chunk.data.contains(&255)),
+        "raw hook bytes must be kept"
+    );
+    std::fs::remove_file(&hook).unwrap();
+    fx.repo.git(&["config", "commit.gpgsign", "true"]);
+    fx.repo.git(&["config", "gpg.program", "/usr/bin/false"]);
+    let unsigned = commit().await.unwrap();
+    failed_with(&unsigned, "gpg failed to sign");
+    assert_eq!(fx.repo.git(&["rev-parse", "HEAD"]), head);
+    assert_eq!(
+        fx.repo.git(&["diff", "--cached", "--name-only"]),
+        "file.txt"
+    );
+    assert_eq!(fx.repo.git(&["show", ":file.txt"]), "staged");
+    assert_eq!(
+        fx.panel.records(&fx.workspace_id).unwrap(),
+        vec![hooked, unsigned],
+        "both failures are recorded with their raw output"
+    );
+    fx.close().await;
+}
+
+#[tokio::test]
+async fn committing_pending_review_files_keeps_their_review_and_leaves_unsaved_buffers_out() {
+    use crate::redact::Redactor;
+    use durio_protocol::app::{BufferDraft, FileVersion, LineEnding, ReviewState, TextEncoding};
+    let fx = Fx::new().await;
+    fx.repo.write("reviewed.txt", "base\n");
+    fx.repo.commit();
+    let store = fx.workbench.store();
+    let run = crate::review::tests::accept_run(store, &fx.workspace_id, "run");
+    let batch = CoreStore::lock(store)
+        .unwrap()
+        .begin_change_batch(&run)
+        .unwrap();
+    let baseline =
+        crate::baseline::capture(&fx.repo.root, &Redactor::default(), &fx.blobs, &|_| {}).unwrap();
+    CoreStore::lock(store)
+        .unwrap()
+        .record_baseline(&batch, fx.repo.root.to_str().unwrap(), &baseline)
+        .unwrap();
+    fx.repo.write("reviewed.txt", "agent edit\n");
+    CoreStore::lock(store)
+        .unwrap()
+        .release_change_batches(&run)
+        .unwrap();
+    crate::review::record_result(store, &fx.blobs, &batch, &Redactor::default()).unwrap();
+    CoreStore::lock(store)
+        .unwrap()
+        .put_draft(&BufferDraft {
+            workspace_id: fx.workspace_id.clone(),
+            path: "reviewed.txt".into(),
+            target: fx.repo.root.join("reviewed.txt").to_str().unwrap().into(),
+            base: FileVersion {
+                sha256: "unsaved-base".into(),
+                size: 11,
+            },
+            encoding: TextEncoding::Utf8,
+            eol: LineEnding::Lf,
+            text: "UNSAVED BUFFER\n".into(),
+        })
+        .unwrap();
+    fx.repo.git(&["add", "reviewed.txt"]);
+    let review = crate::review::Review::new(store.clone(), fx.blobs.clone());
+    let before = review.batches(&fx.workspace_id).unwrap();
+    assert!(matches!(
+        before[0].files[0].review,
+        ReviewState::Pending { .. }
+    ));
+    fx.perform(GitPanelAction::Commit {
+        message: "含待审阅\n".into(),
+    })
+    .await;
+    assert_eq!(fx.repo.git(&["show", "HEAD:reviewed.txt"]), "agent edit");
+    assert_eq!(
+        review.batches(&fx.workspace_id).unwrap(),
+        before,
+        "committing is not accepting: the review stays pending"
+    );
+    let drafts = CoreStore::lock(store)
+        .unwrap()
+        .drafts(&fx.workspace_id)
+        .unwrap();
+    assert_eq!(
+        drafts.len(),
+        1,
+        "the unsaved buffer is neither saved nor dropped"
+    );
+    fx.close().await;
+}
+
+#[tokio::test]
+async fn a_staged_rename_from_outside_the_workspace_also_needs_the_repository_root() {
+    let fx = Fx::in_subdirectory("app").await;
+    fx.repo.write("outside.txt", "moved into the Workspace\n");
+    fx.repo.commit();
+    fx.repo.git(&["mv", "outside.txt", "app/moved.txt"]);
+    let head = fx.repo.git(&["rev-parse", "HEAD"]);
+    let reason = refusal(
+        fx.panel
+            .perform(
+                &fx.workspace_id,
+                GitPanelAction::Commit {
+                    message: "重命名\n".into(),
+                },
+            )
+            .await,
+    );
+    assert!(reason.contains("仓库根"), "{reason}");
+    assert_eq!(fx.repo.git(&["rev-parse", "HEAD"]), head);
+    assert!(fx.panel.records(&fx.workspace_id).unwrap().is_empty());
+    fx.close().await;
+}

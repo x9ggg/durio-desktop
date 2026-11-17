@@ -14,7 +14,7 @@ mod panel;
 mod status;
 mod upstream;
 pub use capture::capture_head;
-pub(crate) use panel::{IndexChange, staging_targets};
+pub(crate) use panel::{IndexChange, commit_identity, commit_scope, staging_targets};
 
 pub(crate) use observation::{Snapshot, effects, observe};
 

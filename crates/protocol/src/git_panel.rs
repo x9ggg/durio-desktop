@@ -16,6 +16,7 @@ pub enum GitPanelAction {
     Stage { path: String },
     Unstage { path: String },
     Discard { path: String, confirmation: String },
+    Commit { message: String },
 }
 
 /// 只读预览：确认只适用于这次读到的磁盘与 index 版本。

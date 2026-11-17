@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { BatchReview, GitPanelAction, GitPanelRecord, GitTreeStatus, ReviewFile } from '@durio/protocol';
+import type { Tab } from './editorView.ts';
+import { gitCommitView, type CommitInput } from './gitCommitView.ts';
+import { followGitPanel, type GitPanelState } from './gitPanelView.ts';
+
+const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
+  state: 'ready',
+  repository: {
+    root: '/repo',
+    rootAboveWorkspace: false,
+    linkedWorktree: false,
+    head: { kind: 'branch', name: 'main' },
+    upstream: null,
+    operation: null,
+  },
+  entries: [],
+  nested: [],
+  changes: {
+    staged: [{ path: 'partial.txt', status: 'modified', partiallyStaged: true }],
+    unstaged: [{ path: 'partial.txt', status: 'modified', partiallyStaged: true }],
+    untracked: [],
+    conflicts: [],
+  },
+});
+
+function reviewFile(path: string, pending: boolean): ReviewFile {
+  const version = { kind: 'absent' as const };
+  const acceptance = { version, scope: 'file' as const, acceptedAt: 1 };
+  return {
+    path,
+    change: { kind: 'deleted' },
+    baseline: version,
+    result: version,
+    current: { state: 'read', version },
+    currentObjectIdentity: null,
+    sources: [],
+    review: pending ? { state: 'pending', superseded: null } : { state: 'accepted', acceptance },
+  };
+}
+
+function tab(path: string, workspaceId: string, dirty: boolean): Tab {
+  const version = { sha256: 'disk-version', size: 5 };
+  return {
+    key: `/repo/${path}`,
+    workspaceId,
+    file: {
+      path,
+      target: `/repo/${path}`,
+      inWorkspace: path,
+      version,
+      content: { kind: 'text', text: 'disk\n', encoding: 'utf8', eol: 'lf', mixedEol: false, readOnly: null },
+    },
+    generation: 1,
+    base: version,
+    saved: { revision: 1, eol: 'lf' },
+    current: { revision: dirty ? 2 : 1, eol: 'lf' },
+    saving: false,
+    savedHere: false,
+  };
+}
+
+test('CommitBox warns about pending review and unsaved buffers without treating commit as acceptance or saving', () => {
+  const given = input();
+  const batch: BatchReview = {
+    batchId: 'batch',
+    runId: 'run',
+    seq: 1,
+    state: 'released',
+    openedAt: 1,
+    baselineId: 'before',
+    rootPath: '/repo',
+    result: { checkpointId: 'after', capturedAt: 2 },
+    restores: [],
+    files: [reviewFile('partial.txt', true), reviewFile('other.txt', true)],
+  };
+  given.batches = [batch, { ...batch, batchId: 'another', files: [reviewFile('partial.txt', true)] }];
+  given.tabs = [
+    tab('partial.txt', 'workspace', true),
+    tab('clean.txt', 'workspace', false),
+    tab('foreign.txt', 'elsewhere', true),
+  ];
+  const before = structuredClone(given);
+  const view = gitCommitView(given);
+  assert.match(view.pending, /1 个.*待审阅.*不会.*接受/);
+  assert.deepEqual(view.unsaved, ['partial.txt']);
+  assert.ok(view.action, 'review and unsaved warnings do not block a valid commit');
+  assert.deepEqual(given, before, 'previewing cannot accept changes or save editor buffers');
+  assert.equal(gitCommitView({ ...given, batches: [] }).pending, '');
+  assert.equal(
+    gitCommitView({ ...given, batches: [{ ...batch, files: [reviewFile('partial.txt', false)] }] }).pending,
+    '',
+  );
+  assert.equal(gitCommitView({ ...given, batches: [{ ...batch, rootPath: '/foreign' }] }).pending, '');
+});
+const input = (): CommitInput => ({
+  git: { workspaceId: 'workspace', status: ready() },
+  workspaceId: 'workspace',
+  workspace: { workspace: { rootPath: '/repo' } },
+  message: '多行\n\n"原文"\n',
+  working: false,
+  batches: [],
+  tabs: [],
+});
+
+test('CommitBox lists only staged files and submits the untouched required message', () => {
+  const given = input();
+  const view = gitCommitView(given);
+  assert.equal(view.hidden, false);
+  assert.equal(view.workspaceRoot, '/repo');
+  assert.equal(gitCommitView({ ...given, workspace: null }).workspaceRoot, undefined);
+  assert.equal(view.disabled, false);
+  assert.equal(view.noUnsaved, true);
+  assert.deepEqual(view.files, ['partial.txt']);
+  assert.deepEqual(view.action, { kind: 'commit', message: given.message });
+  assert.match(view.note, /暂存.*磁盘.*未保存/);
+  assert.deepEqual(gitCommitView({ ...given, message: ' \n\t' }).action, undefined);
+  assert.equal(gitCommitView({ ...given, message: ' \n\t' }).disabled, true);
+  assert.match(gitCommitView({ ...given, message: '' }).reason, /填写提交信息/);
+  const empty = ready();
+  empty.changes.staged = [];
+  assert.match(gitCommitView({ ...given, git: { workspaceId: 'workspace', status: empty } }).reason, /没有已暂存/);
+  assert.equal(gitCommitView({ ...given, working: true }).action, undefined);
+  for (const git of [
+    { workspaceId: 'elsewhere', status: ready() },
+    { workspaceId: 'workspace' },
+    { workspaceId: 'workspace', status: { state: 'failed' as const, detail: 'damaged index' } },
+    { workspaceId: 'workspace', status: { state: 'notRepository' as const, nested: [] } },
+  ]) {
+    assert.equal(gitCommitView({ ...given, git }).hidden, true);
+    assert.equal(gitCommitView({ ...given, git }).action, undefined);
+  }
+});
+
+test('CommitBox waits for unresolved files to be marked resolved before offering a commit', () => {
+  const given = input();
+  const status = ready();
+  status.changes.conflicts = [{ path: 'conflict.txt', kind: 'bothModified', binary: false }];
+  const view = gitCommitView({ ...given, git: { workspaceId: 'workspace', status } });
+  assert.equal(view.action, undefined, 'an unmerged index cannot be committed');
+  assert.match(view.reason, /合并冲突/);
+});
+
+test('a CommitBox request uses the existing recorded operation flow and refreshes state and history after failure too', async () => {
+  const states: GitPanelState[] = [];
+  const writes: { workspaceId: string; action: GitPanelAction }[] = [];
+  let refreshes = 0;
+  const panel = followGitPanel(
+    {
+      perform: async (workspaceId, action): Promise<GitPanelRecord> => {
+        writes.push({ workspaceId, action });
+        return {
+          id: 'operation',
+          workspaceId,
+          action,
+          startedAt: 1,
+          before: null,
+          result: {
+            endedAt: 2,
+            execution: {
+              state: 'finished',
+              exit: { kind: 'code', code: 1 },
+              collection: { state: 'collected', forced: false },
+            },
+            output: [{ stream: 'stderr', data: [...new TextEncoder().encode('hook 原始输出\n')] }],
+            after: { state: 'known', position: { branch: 'main', head: 'before-sha' } },
+          },
+        };
+      },
+      previewDiscard: async () => {
+        throw Error('a commit does not ask to discard files');
+      },
+      refresh: async () => {
+        refreshes++;
+      },
+    },
+    (state) => states.push(state),
+  );
+  panel.attach('workspace');
+  const given = input();
+  await panel.request(gitCommitView(given).action);
+  assert.deepEqual(writes, [{ workspaceId: 'workspace', action: { kind: 'commit', message: given.message } }]);
+  assert.equal(refreshes, 1, 'the common Git refresh also invalidates the commit-history revision');
+  assert.match(states.at(-1)?.notice ?? '', /失败.*\n.*hook 原始输出\n/s);
+});
