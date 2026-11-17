@@ -310,7 +310,35 @@ async fn a_missing_author_identity_is_refused_with_guidance_before_dispatch() {
         fx.repo.git(&["diff", "--cached", "--name-only"]),
         "file.txt"
     );
-    assert!(fx.panel.records(&fx.workspace_id).unwrap().is_empty());
+    // 票 41 Q9 场景 6：缺作者身份与 hook 失败、强制签名一样「记录为失败」；派发前拒绝（规格 86 §3），git 没有启动。
+    let records = fx.panel.records(&fx.workspace_id).unwrap();
+    let refused: Vec<_> = records
+        .iter()
+        .map(
+            |record| match &record.result.as_ref().map(|r| &r.execution) {
+                Some(GitPanelExecution::NotStarted { detail }) => detail.as_str(),
+                other => panic!("each refused commit is recorded as not started: {other:?}"),
+            },
+        )
+        .collect();
+    assert_eq!(
+        refused.len(),
+        3,
+        "every refused commit is recorded: {records:?}"
+    );
+    assert!(
+        refused[..2]
+            .iter()
+            .all(|detail| detail.contains("user.name"))
+            && refused[2].contains("user.email")
+            && !refused[2].contains("user.name"),
+        "the record keeps the guidance the user saw: {refused:?}"
+    );
+    assert!(
+        records
+            .iter()
+            .all(|record| matches!(record.action, GitPanelAction::Commit { .. }))
+    );
     fx.repo
         .git(&["config", "user.email", "repository@example.invalid"]);
     commit().await.unwrap();

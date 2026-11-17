@@ -337,6 +337,7 @@ impl GitPanel {
         )?;
         noninteractive(&mut prepared.authorized);
         let args = arguments(&self.workbench, workspace_id, &action, status, &prepared)?;
+        let refused = recorded_refusal(&action, &prepared);
         let program = self.toolchain.git_program()?;
         let before =
             git_read::capture_head(Path::new(&prepared.root)).map_err(|e| e.to_string())?;
@@ -351,15 +352,21 @@ impl GitPanel {
         CoreStore::lock(self.workbench.store())?
             .begin_git_panel(&record, &prepared.authorized.grant, &prepared.access)
             .map_err(|error| format!("Git 操作意图没能记下，未执行：{error}"))?;
-        let exec_id = supervisor.next_exec_id();
-        let events = supervisor.spawn_program(
-            exec_id,
-            &program,
-            args,
-            &prepared.root,
-            &prepared.authorized,
-        );
-        supervisor.input(exec_id, input(&record.action), true);
+        let events = match refused {
+            Some(detail) => not_dispatched(detail),
+            None => {
+                let exec_id = supervisor.next_exec_id();
+                let events = supervisor.spawn_program(
+                    exec_id,
+                    &program,
+                    args,
+                    &prepared.root,
+                    &prepared.authorized,
+                );
+                supervisor.input(exec_id, input(&record.action), true);
+                events
+            }
+        };
         let rules = workspace_execution::rule_ids(&prepared.access);
         Ok(Dispatched {
             record,
@@ -512,12 +519,34 @@ fn commit_command(
     if message.trim().is_empty() {
         return Err("请填写提交信息，未提交".into());
     }
-    git_read::commit_identity(root, Path::new(global_config(&prepared.authorized)))
-        .map_err(|error| error.message().to_owned())?;
     Ok(git_command(
         &["commit", "--cleanup=verbatim", "-F", "-"],
         vec![],
     ))
+}
+
+/// 票 41 Q9 场景 6：缺作者身份与 hook 失败、强制签名一样「记录为失败」，但仍在派发前拒绝（规格 86 §3）：
+/// 意图照常登记，结果记为未启动并带指引，git 不运行。
+fn recorded_refusal(
+    action: &GitPanelAction,
+    prepared: &workspace_execution::Prepared,
+) -> Option<String> {
+    let GitPanelAction::Commit { .. } = action else {
+        return None;
+    };
+    let global = Path::new(global_config(&prepared.authorized));
+    git_read::commit_identity(Path::new(&prepared.root), global)
+        .err()
+        .map(|error| error.message().to_owned())
+}
+
+/// 没有派发的操作经同一条结果收束路径记下：通道里只有「未启动」这一结局。
+fn not_dispatched(detail: String) -> mpsc::UnboundedReceiver<Interactive> {
+    let (sender, events) = mpsc::unbounded_channel();
+    sender
+        .send(Interactive::Ended(ExecOutcome::StartFailed(detail)))
+        .expect("接收端仍在本函数返回值里");
+    events
 }
 
 fn create_command(root: &str, name: &str) -> Result<Vec<String>, String> {
