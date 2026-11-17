@@ -25,3 +25,6 @@
 - 协调者复核第八条无 RED：原始请求要求「每个行为变化」先 RED；该条无产品行为变化（96 已提供），首跑 GREEN 如实保留，接受。与 96 A5 一致。
 - 100 实现者交回：HEAD 1c46de26b；产品 414ece7d7 完整 hook exit 0；合 INT 42fa0f33e 后合并树完整 pnpm check exit 0；RED 5/GREEN 齐；40 变更函数 CRAP 最高 9.01；变异 41K/0S。披露限制 A4（pending 收束时归属交叠不延长）。
 - 派 fresh merger 并入 100，重点审计 A4 是否违背验收/规格：违背则不关票、保留 worktree。
+- 100 merger 交回：INT a05b065ab；INT 完整 pnpm check exit 0；A4 判为验收范围外已披露限制（93 README「交叠归属须保留不确定性」部分满足，已写入 Delivery record，留给最终评审/用户）；变异 41K 审计成立；100 closed；场景 13、14 自动通过；worktree 已 remove。13/14 closed，只剩 99。
+- 99 实现者交回：HEAD 4c36d9939；产品 99c8ccc21；合 INT a05b065ab 的合并 01caa266b 完整 hook 通过；CRAP 最高 9.0；变异 74K/4 等价/2 语法无效不计；8 条验收有证据；A1–A7。
+- 疑点：继续/中止 RED 由临时换入去掉行为的源产生（可能事后补 RED）。派 fresh merger 并入 99 并审计 RED 有效性、等价理由、continue 提交无 durio 标记、A7 对 100 影响；要求 SCENARIOS 给出 15 场景结论。

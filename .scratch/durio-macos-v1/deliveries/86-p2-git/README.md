@@ -1,13 +1,13 @@
 # P2 Git 86 集成交付
 
-本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87–98 与 100 共 13 张已本地集成并技术关闭（待用户接受）；99 仍 open（实施中）。详细规格只维护在责任票中。
+本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87–100 共 14 张已本地集成并技术关闭（待用户接受）。详细规格只维护在责任票中。
 
 - 基线：`main` 的 `02d829fcc949dd50e8da2da94be84eb95ce50741`，创建前工作区干净。
 - 集成分支：`int/p2-git-86`。
 - 集成 worktree：`/Users/nineofour/Durio-desktop/.claude/worktrees/p2-git-86-integration`，merger 单写。
-- 产品候选尚未固定；当前源码整合 HEAD `1c46de26b827cf1fd58d91ef07366b8d84e02b9f`，tree `2a81478db1be1d9f352b9b154fa65735915b9e4d`（100 并入）；后续记账不改变产品源码。
+- 产品候选尚未固定；当前源码整合 HEAD `4c36d99399b4de71708d7806b617fe8188734910`，tree `896577fe3a7b559e2633e0d777b29dcfb0d667ef`（99 并入，14 票全部集成）；后续记账不改变产品源码。
 - 授权与限制：[SESSION](SESSION.md)；行动及理由：[ACTIONS](ACTIONS.md)。不推送、不合 main、不运行真实模型、不读取真实凭证或默认 App 数据、不做原生验收。
-- 87–98、100 已完成；99 前置均已满足，实施中。其余前置关系不变，共享主题 README／SYNC 由 merger 单写。
+- 87–100 已全部完成并集成；下一步为固定候选、独立评审与最终完整检查。前置关系不变，共享主题 README／SYNC 由 merger 单写。
 
 ## 子票任务图
 
@@ -25,12 +25,12 @@
 | [96：提交](../../issues/96-commit.md) | 87, 93 | closed；技术关闭，待用户接受 | 产品 `5b1bd7d66`；同步／整合 `06a64d85e`；正式交回 `86c05ad5c`；[集成证据](96/MERGER.md) |
 | [97：分支创建与切换](../../issues/97-branch-create-and-switch.md) | 93 | closed；技术关闭，待用户接受 | 产品 `d39a7302f`；同步／整合 `00fd256b5`；游离 HEAD 提交用例 `ed84a4585`；[集成与关票审计](97/MERGER.md) |
 | [98：让 durio 解决合并冲突](../../issues/98-agent-assisted-conflict-resolution.md) | 95 | closed；技术关闭，待用户接受 | 产品 `ed1084fac`；正式交回 `15cefb658`；同步／整合 `2fe439f6a`；[集成证据](98/MERGER.md) |
-| [99：标记已解决、继续与中止](../../issues/99-resolve-continue-and-abort.md) | 89, 95, 96 | open；前置均已完成，实施中 | 尚无 |
+| [99：标记已解决、继续与中止](../../issues/99-resolve-continue-and-abort.md) | 89, 95, 96 | closed；技术关闭，待用户接受 | 产品 `99c8ccc21`；同步／整合 `01caa266b`；正式交回 `4c36d9939`；[集成与关票审计](99/MERGER.md) |
 | [100：提交历史的 durio 标记与操作记录](../../issues/100-durio-commit-marks-and-operation-log.md) | 92, 94, 96 | closed；技术关闭，待用户接受 | 产品 `414ece7d7`；同步／整合 `f6afbe281`；正式交回 `1c46de26b`；[集成证据](100/MERGER.md) |
 
 ## 验证与待办
 
-P2 Git 操作面场景 1、2、3、4、5、6、7、9、10、12、13、14、15 已自动通过；场景 8 的切换部分通过，「中止」部分仍待 99；场景 11 的块级动作切片通过，整场景仍等待 99。见 [十五场景索引](SCENARIOS.md)。最终报告将逐项绑定完整证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
+P2 Git 操作面 15 个场景均已自动通过（场景 8、11 随 99 补齐；无原生 UI 验收，12、15 不验证真实模型遵守）。见 [十五场景索引](SCENARIOS.md)。最终报告将逐项绑定完整证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
 
 92 的 13 组有效 RED、36 个变更函数 CRAP 最大 9.0、dryer 无 ≥0.8 重复、44 有效 K＋1 等价存活与原件哈希已核验；合并后 35 函数字节不变，组合协议函数重新测量 CRAP 3／覆盖率 100%。来源正常完整 hook PASS（Rust 1186／0／26 原有 ignored，Node 480＋48＋145 全过），INT 独立聚焦 339 passed／4 原有 ignored＋41 passed；首轮遗漏筛选的 INCOMPLETE 保留，补齐后 PASS。迁移保持 91→92 顺序；343 份 ignored 原件／刷新副本保全，来源正常回收、分支保留，空间实测增加约 8.91 GB；[集成与回收](92/MERGER.md)。
 
@@ -64,3 +64,5 @@ P2 Git 操作面场景 1、2、3、4、5、6、7、9、10、12、13、14、15 �
 96已完成CommitBox提交：原样提交index（`--cleanup=verbatim -F -`，信息经stdin）、派发前范围／冲突／空index／空白信息／身份预检、待审阅与未保存缓冲提示、hook与强制签名失败原样呈现；**技术关闭**。来源已合入INT `a45751dce`（合并提交 `06a64d85e` 正常完整hook PASS），INT正常快进到 `86c05ad5c`；因tree比hook验证的多一笔交付文档，在INT经heavy.sh重跑完整 `pnpm check`，exit 0（Rust1243／0／26既有ignored＋518／48／145）。9份有效RED、17函数CRAP最高9.0027、41有效K＋2等价存活（`add_file` force标志）经merger逐项审计成立；合入时一次 `free_port` 竞态失败作为历史失败保留。P2场景4、5、6自动通过；ignored原件保全后正常回收；[集成与变异审计](96/MERGER.md)。99、100已解锁。
 
 97 补上第八条「游离 HEAD 时可以提交」的宿主用例 `committing_on_a_detached_head_stays_detached_at_the_new_commit`（`ed84a4585`，只有测试，首跑即 GREEN、没有 RED，裁定 A3），**技术关闭**。INT 正常快进到 `ed84a4585`；该提交的完整 hook 没有 stagedTree 记录，因此在 INT 经 heavy.sh 重跑完整 `pnpm check`，exit 0（Rust1244／0／26既有ignored＋518／48／145）。八条验收逐项有证据；TS 变异逐站点审计结论为当前站点 29 K（其中 1 个 INVALID 原件保留，重新比较后为 K）、3 等价存活、第一轮 4 个存活第二轮被杀死；Rust 11 K。场景7、9自动通过，场景8切换部分通过；[集成与关票审计](97/MERGER.md)。
+
+99 已完成标记已解决（残留标记警告、删除同样暂存）、rebase／cherry-pick／revert 非交互继续、merge 经 CommitBox 完成与需确认的中止（写入归属门控），**技术关闭**。来源已合入 INT `a05b065ab`（合并提交 `01caa266b` 正常完整 hook PASS），INT 正常快进到 `4c36d9939`；tree 多交付文档，在 INT 经 heavy.sh 重跑完整 `pnpm check`：exit 0（Rust 1255／0／26 既有 ignored，desktop 537、Gateway 48、fixtures 145；协议、格式、文档、类型与 Clippy 通过）。八条验收逐项有证据；9 份计入的有效 RED，其中继续／中止两组为事后换入桩源取得（过程偏差 R1，输入哈希可证，如实记录）；41 函数 CRAP 最高 9.0；74 K＋4 等价（`??`/`||`、cherry-pick／revert 共用 sequencer）经审计成立。限制：子目录 Workspace 需打开仓库根；继续产生的提交在 Run 期间带 durio 标记并标归属不确定。673 份 ignored 原件保全后正常回收；[审计与集成](99/MERGER.md)。场景 8、11 自动通过。

@@ -1238,3 +1238,9 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 100 来源 `ticket/100-durio-commit-marks-and-operation-log`／`1c46de26b827cf1fd58d91ef07366b8d84e02b9f`（产品 `414ece7d7`，正常完整 hook 通过；合入 INT `42fa0f33e` 的合并提交 `f6afbe281` 另经 heavy.sh 完整 `pnpm check` 通过）已正常快进进入 `int/p2-git-86`。State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。INT tree 与已验证的合并树不同（多两份交付文档），因此在 INT 经 heavy.sh 重跑完整 `pnpm check`：exit 0（Rust1247／0／26既有ignored＋529／48／145）。 七条验收逐项有自动证据；5 份有效 RED；40 个变更函数 CRAP 最高 9.01；变异 41 K，每个都有 receipt 和 KILLED compare。限制 A4 经审计属于验收范围外的已披露限制。见 [merger 记录](deliveries/86-p2-git/100/MERGER.md)。
 
 主题 README／任务图／SCENARIOS 已同步；场景 13、14 自动通过。只剩 99 仍在实施。86 只追加 Comments 并保持 open，41 与 p2.md 不改。GitHub 恢复并获授权后，创建真实映射并发布；当前未推送、未合 main、未写 GitHub，不宣称 P2 整体或原生 UI 通过。
+
+## 2026-11-18：99 并入并技术关闭
+
+99 来源 `ticket/99-resolve-continue-and-abort`／`4c36d99399b4de71708d7806b617fe8188734910`（产品 `99c8ccc21`、合入 INT `a05b065ab` 的合并提交 `01caa266b` 均正常完整 hook 通过）已正常快进进入 `int/p2-git-86`。State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。INT tree 与已验证的合并树不同（多交付文档与 Comments），因此在 INT 经 heavy.sh 重跑完整 `pnpm check`：exit 0（Rust1255／0／26既有ignored＋537／48／145）。八条验收逐项有自动证据；9 份计入的有效 RED，其中继续／中止两组为事后换入桩源取得，记为过程偏差 R1；41 个变更函数 CRAP 最高 9.0；变异 74 K＋4 等价。见 [merger 记录](deliveries/86-p2-git/99/MERGER.md)。
+
+主题 README／任务图／SCENARIOS 已同步；场景 8、11 自动通过，15 个场景均自动通过。14 张子票全部技术关闭，下一步为固定候选、独立评审与最终完整检查。86 只追加 Comments 并保持 open，41 与 p2.md 不改。GitHub 恢复并获授权后，创建真实映射并发布；当前未推送、未合 main、未写 GitHub，不宣称 P2 整体或原生 UI 通过。

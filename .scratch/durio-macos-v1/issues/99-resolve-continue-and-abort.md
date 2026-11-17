@@ -3,7 +3,8 @@
 ID: 99
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（技术关闭，待用户接受）
 Assignee: none
 Blocked by: 89, 95, 96
 Parent: 86
@@ -11,7 +12,7 @@ Stage: P2
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅发布本地实施票；远端恢复后创建真实映射）
-Updated: 2026-11-14
+Updated: 2026-11-18
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -36,6 +37,20 @@ Updated: 2026-11-14
 
 验证沿用[父规格的 Testing Decisions](86-p2-git-operations.md#testing-decisions)：接缝 ①③；场景 8、11。领域依据：[票 41](41-git-operations-surface.md#answer) Q6。 本票通过只证明本切片，不自动宣告 P2「Git 操作面」行通过。
 
+## Delivery record
+
+- 实现分支：`ticket/99-resolve-continue-and-abort`；产品提交 `99c8ccc21`（tree `177ec7239`，正常完整 hook）；合入 INT `a05b065ab` 的合并提交 `01caa266b`（tree `1cff61860`，正常完整 hook exit 0）；交回文档提交 `4c36d99399b4de71708d7806b617fe8188734910`（tree `896577fe3`）；起点 INT `0c3accb68`。
+- `int/p2-git-86` 正常快进到 `4c36d9939`。INT tree 与 hook 验证过的合并树不同（多交付文档与 Comments），不按哈希复用，在 INT 经 heavy.sh 重跑完整 `pnpm check`：exit 0（Rust 1255／0／26 既有 ignored，desktop 537、Gateway 48、fixtures 145；协议、格式、文档、类型与 Clippy 通过）。日志 `/Users/nineofour/Durio-artifacts/p2-git-86/99/merger/int-pnpm-check.log`。
+- 证据：[实现交付](../deliveries/86-p2-git/99/README.md)（八条验收逐项绑定；9 份计入的有效 RED 与对应 GREEN；41 个变更函数 CRAP 最高 9.0；dryer 无新增 ≥0.8 重复；变异 74 K／4 等价／2 语法无效不计）；[merger 记录](../deliveries/86-p2-git/99/MERGER.md)；原件根 `/Users/nineofour/Durio-artifacts/p2-git-86/99/`。
+- 覆盖 P2 场景 8 的「中止」部分与场景 11 的标记警告、继续、中止部分；与 89、97 的切片合起来，场景 8、11 自动通过。不宣告 P2「Git 操作面」整行通过。
+- 过程偏差 R1：继续／中止的测试与实现同一轮写成，RED 由临时换入只去掉被测行为的源事后取得（输入哈希可证，见 Comments 的 merger 审计）。不冒称测试先行。
+- 已披露的限制：
+  - 子目录 Workspace（仓库根在上级）时，面板标记／继续／中止在 Seatbelt 边界内读不到上级仓库，需打开仓库根执行（与 96 同一边界）；界面显示 git 原始失败，没有主动给出「打开仓库根」提示。继续的全仓库门控照样生效。
+  - 继续产生的提交若发生在 Run 的 ToolCall 期间，会带 durio 标记，同时标「归属不确定」；票 100 只排除面板 Commit 的 SHA。
+  - cherry-pick／revert 子命令互换的等价判定依赖本机 git 2.54 的共用 sequencer。
+  - 未运行原生 UI、真实模型／Provider、默认应用数据区、真实 Keychain／签名／TCC。
+- 自主裁定 A1–A7 见下方 Comments。
+
 ## Comments
 
 - 2026-11-18 自主裁定（实现者 A1，依据：票 41 Q6 → 86 §3／§8 → 93/95/97 既有做法 → 最小可逆）：
@@ -47,3 +62,9 @@ Updated: 2026-11-14
   - A6 继续、中止的 git 子命令不接受 `--` 之后的参数（本机 git 2.54 实测 usage 129），这两条命令不追加 `--`；`--continue` 在面板既有的非交互环境（`GIT_EDITOR=/usr/bin/true`）下接受 git 准备好的信息。
   - A7 合入 INT 时票 100 的操作记录名称对三种新动作无分支：补「标记为已解决 <路径>」「继续进行中的 Git 操作」「中止进行中的 Git 操作」，并把名称 switch 改为按 kind 的类型化表（新增动作时类型检查强制补名称）。继续产生的提交是否在提交历史上带 durio 标记属票 100 的范围，未改动。
 - 已披露限制：子目录 Workspace（仓库根在上级）时，面板命令在 Seatbelt 边界内无法读取上级仓库（git `unable to get current working directory: Operation not permitted`），与 93／96 的既有边界相同，需改为打开仓库根执行标记、继续与中止；继续的全仓库门控在子目录 Workspace 中照样生效（派发前拒绝）。未做原生界面验收。
+- 2026-11-18 merger 审计（关票）：
+  - R1（RED 过程偏差）：ACTIONS 自述继续／中止的实现与测试同一轮写成，测试没有先于实现。red-continue-abort、red-continue-gate 的 `git_panel.rs` 输入哈希等于 `git_panel.red-a.rs`（只把可用性置空、派发返回「尚未实现」，与 red-mark 的桩相同），red-abort-ownership 等于 `git_panel.red-b.rs`（只去掉中止的归属门控）；失败均为预期断言，归属用例在 red-a 下的闸门超时未计入；换回后的源码与 green-host-5、变异时源码、产品提交相同。这些 RED 符合 testing.md 对有效 RED 的要求（保存、指定用例、预期原因、非编译／超时／零命中），也不是用变异 compare 追认，因此「RED 齐全」成立。原始请求要求的「先写失败测试」顺序未遵守，如实记为偏差，交用户接受时裁定。
+  - 等价存活 4 个成立：`?? ''`→`|| ''` 作用于 `string | null`；cherry-pick／revert 子命令互换经 `sequencer-equivalence.log` 在 git 2.54 实测四种交叉组合结果相同。74 个 K 均有 `phase: mutant`／`TEST_FAILED` receipt 和哈希一致的 KILLED compare。
+  - 继续产生的提交在 Run 期间带 durio 标记：不违反 99；对 100 验收第二条，与 100 A2 已接受的「Run 期间终端提交照样带标记并标归属不确定」同类（`user_overlap` 计入任何面板操作），列为已披露限制。
+  - 子目录 Workspace 引导打开仓库根：与 96 边界一致；99 没有主动提示仓库根，验收「说明原因」已满足，列为可选改进。
+  - A7：票 100 的 `gitOperationLogView.test.ts` 只追加三种名称的期望，原有期望不变；INT 完整 `pnpm check` 中 100 的视图与 `git_log::*` 宿主用例全部通过。
