@@ -68,3 +68,5 @@ Updated: 2026-11-18
   - 继续产生的提交在 Run 期间带 durio 标记：不违反 99；对 100 验收第二条，与 100 A2 已接受的「Run 期间终端提交照样带标记并标归属不确定」同类（`user_overlap` 计入任何面板操作），列为已披露限制。
   - 子目录 Workspace 引导打开仓库根：与 96 边界一致；99 没有主动提示仓库根，验收「说明原因」已满足，列为可选改进。
   - A7：票 100 的 `gitOperationLogView.test.ts` 只追加三种名称的期望，原有期望不变；INT 完整 `pnpm check` 中 100 的视图与 `git_log::*` 宿主用例全部通过。
+
+- 2026-11-18 自主裁定（评审修复 P-2，依据：规格 86 Testing Decisions 场景 8 落点「①②」→ 最小可逆）：补一条经接缝 ②（真实 Gateway／Pi SDK／宿主中继／假上游脚本化 Run／真实监督器）的用例 `run_manager::tests::git_log::a_scripted_run_writing_the_workspace_keeps_switching_and_aborting_unavailable_until_it_settles`：Run 的 bash 在 Workspace 写入、仍在运行时，BranchPicker 与进行中操作栏给出「正在写入」原因，面板切换与中止派发前被拒、不登记，合并仍在进行；Run 写入者收束（批次结果记下、归属释放）后中止与切换都成功。只加测试、未改产品：拒绝部分首跑即通过，记为回归证据而非 RED。首跑整体失败在测试自身把「Run 状态为 Completed」当作收束（归属在批次结果记下之后才释放，票 62），改为等批次结果并给有界时间后通过。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/p2-e2e`（首跑）→ `p2-e2e-2`。本条只追加 Comments，不改 State。

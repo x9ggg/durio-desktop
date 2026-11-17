@@ -383,3 +383,125 @@ async fn a_panel_operation_whose_result_was_never_recorded_keeps_later_git_effec
     );
     fx.shutdown().await;
 }
+
+/// 场景 8 经接缝 ②：真实脚本化 Run 的 bash 在 Workspace 里写入期间持有写入归属，面板的切换与中止被拒并说明原因；
+/// Run 收束后两者都能执行。
+#[tokio::test]
+async fn a_scripted_run_writing_the_workspace_keeps_switching_and_aborting_unavailable_until_it_settles()
+ {
+    let fx = fx_with_real_git().await;
+    let git = repository(&fx);
+    let ws = fx.workspace.clone();
+    std::fs::write(ws.join("shared.txt"), "base\n").unwrap();
+    git.git_at(&ws, &["add", "shared.txt"]);
+    git.git_at(&ws, &["commit", "-qm", "base"]);
+    git.git_at(&ws, &["branch", "topic"]);
+    git.git_at(&ws, &["switch", "-qc", "theirs"]);
+    std::fs::write(ws.join("shared.txt"), "theirs\n").unwrap();
+    git.git_at(&ws, &["commit", "-qam", "theirs"]);
+    git.git_at(&ws, &["switch", "-q", "main"]);
+    std::fs::write(ws.join("shared.txt"), "ours\n").unwrap();
+    git.git_at(&ws, &["commit", "-qam", "ours"]);
+    assert!(
+        !git.command_at(&ws, &["merge", "theirs"]).status.success(),
+        "the merge stops on a conflict"
+    );
+    let head = git.git_at(&ws, &["rev-parse", "HEAD"]);
+
+    let run = shell_probe(
+        &fx,
+        "echo $$ > durio-shell.pid\nprintf 'agent wrote this\\n' > agent.txt\nwhile [ ! -e durio-go ]; do sleep 0.02; done",
+    )
+    .await;
+    fx.slow_command_running(&run).await;
+    let switch = || {
+        fx.panel.perform(
+            &fx.workspace_id,
+            GitPanelAction::SwitchBranch {
+                name: "topic".into(),
+            },
+        )
+    };
+    let picker = fx.panel.branches(&fx.workspace_id).unwrap().unavailable;
+    assert!(
+        picker
+            .as_deref()
+            .is_some_and(|why| why.contains("正在写入")),
+        "BranchPicker says why switching is unavailable while the Run writes: {picker:?}"
+    );
+    let refused = switch()
+        .await
+        .expect_err("switching is refused while the Run writes");
+    assert!(refused.contains("暂不能切换分支"), "{refused}");
+    let abort = fx
+        .panel
+        .in_progress(&fx.workspace_id)
+        .unwrap()
+        .abort_unavailable;
+    assert!(
+        abort.as_deref().is_some_and(|why| why.contains("正在写入")),
+        "the operation bar says why aborting is unavailable: {abort:?}"
+    );
+    let refused = fx
+        .panel
+        .perform(&fx.workspace_id, GitPanelAction::Abort)
+        .await
+        .expect_err("aborting is refused while the Run writes");
+    assert!(refused.contains("暂不能中止"), "{refused}");
+    assert_eq!(git.git_at(&ws, &["rev-parse", "HEAD"]), head);
+    assert!(
+        ws.join(".git/MERGE_HEAD").exists(),
+        "the merge is still in progress"
+    );
+    assert!(
+        fx.panel.records(&fx.workspace_id).unwrap().is_empty(),
+        "refused operations are neither recorded nor dispatched"
+    );
+
+    std::fs::write(ws.join("durio-go"), "go").unwrap();
+    let detail = fx.finished(&run).await;
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    // 写入者收束：Run 结束后先记下批次结果，再释放写入归属（票 62）。归属在记下结果之后立刻释放，这里给它有界的时间。
+    fx.settled(&fx.workspace_id).await;
+    let mut abort = Some(String::new());
+    for _ in 0..40 {
+        abort = fx
+            .panel
+            .in_progress(&fx.workspace_id)
+            .unwrap()
+            .abort_unavailable;
+        if abort.is_none() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    assert_eq!(
+        abort, None,
+        "aborting is available once the Run has settled"
+    );
+    let aborted = fx
+        .panel
+        .perform(&fx.workspace_id, GitPanelAction::Abort)
+        .await
+        .unwrap();
+    assert!(succeeded(&aborted), "{aborted:?}");
+    assert!(!ws.join(".git/MERGE_HEAD").exists());
+    assert_eq!(
+        fx.panel.branches(&fx.workspace_id).unwrap().unavailable,
+        None
+    );
+    let switched = switch().await.unwrap();
+    assert!(succeeded(&switched), "{switched:?}");
+    assert_eq!(git.git_at(&ws, &["branch", "--show-current"]), "topic");
+    fx.shutdown().await;
+}
+
+fn succeeded(record: &durio_protocol::git_panel::GitPanelRecord) -> bool {
+    matches!(
+        record.result.as_ref().map(|result| &result.execution),
+        Some(durio_protocol::git_panel::GitPanelExecution::Finished {
+            exit: Some(durio_protocol::supervisor::ExecExit::Code { code: 0 }),
+            ..
+        })
+    )
+}
