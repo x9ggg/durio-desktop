@@ -39,3 +39,12 @@
 
 - A4：面板命令收束 pending 时，归属交叠不会延长到 `ended_at` 之后（三处接缝都造不出 pending，没有诚实测试）。界面会明确显示「进程收束未确认」。
 - 未运行原生 UI、真实模型／Provider、默认应用数据区、真实 Keychain／签名／TCC。未推送，未写 INT／main，未写 GitHub。
+
+## 提交
+
+| 提交 | 说明 |
+| --- | --- |
+| `414ece7d7`（tree `a0bac506413b78a1e7e99d6a06fafea6e2b9d752`） | 产品提交，经 heavy.sh 走正常 pre-commit hook，完整 `pnpm check` exit 0：Rust 1246 passed／0 failed／26 既有 ignored，desktop 529、Gateway 48、fixtures 145。hook 前冻结的暂存 tree 等于提交 tree。日志 `EVIDENCE/product-commit.log`（sha256 `b9a3e347…329f`） |
+| `f6afbe281`（tree `e376f1c69d65822d14e6680c69a8f8a3f00da517`） | 合入当时的 INT tip `42fa0f33e`（97 收尾，含新的 `git_panel::commit_tests` 用例），无冲突，无产品改动。`git merge` 不触发 pre-commit，因此在合并后的树上另经 heavy.sh 跑完整 `pnpm check`，exit 0：Rust 1247／0／26，desktop 529、Gateway 48、fixtures 145。日志 `EVIDENCE/merged-pnpm-check.log`（sha256 `12bc0199…85fa`） |
+
+此后只有本目录的文档提交。

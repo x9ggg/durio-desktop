@@ -21,3 +21,5 @@
 | 2026-11-18 | 补强宿主用例：非 Git 时与无变化的 ToolCall、面板暂存与被 hook 拒绝的提交、Agent 在并发窗口内提交、另一 Workspace 结果未记下 | 为变异补测试；首次运行时另一 Workspace 的登记切换了当前 Workspace，导致第二次面板操作在登记意图前被拒，于是改为重新登记原 Workspace（baseline-2 失败原件保留） |
 | 2026-11-18 | 变异：TS 24／24 K，Rust 17／17 K（manual-mutate.py → run-mutation-isolated.py，receipt＋compare） | 只认 receipt＋compare |
 | 2026-11-18 | Prettier 格式化变更文件；docs:check PASS | 提交前格式门槛；格式变化的适用性已在 README 写明 |
+| 2026-11-18 | 经 heavy.sh 做产品提交 `414ece7d7`，正常 hook 完整 `pnpm check` exit 0 | 正常完整 hook |
+| 2026-11-18 | 合入 INT tip `42fa0f33e` → `f6afbe281`（无冲突）；merge 不跑 pre-commit，另经 heavy.sh 在合并树上跑完整 `pnpm check`，exit 0 | 交回前合入 INT 并重跑受影响检查 |
