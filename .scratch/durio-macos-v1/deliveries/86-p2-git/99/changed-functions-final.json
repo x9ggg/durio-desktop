@@ -1,0 +1,3818 @@
+{
+  "changed": [
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "branches",
+      "line": 200,
+      "endLine": 204,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "a67c978361749324df7d69aa66283ca693f534225fff59b5f40715244eb3b0c0",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "moving_files",
+      "line": 207,
+      "endLine": 218,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "2b07a83e7f70300f618bf2e00c7ff7483eaf397cea697e627f8cd43a1144a2dc",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "ownership",
+      "line": 222,
+      "endLine": 240,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "e42806034f795a8e98de96432a1c452c0be5319055757e1195f677305d0cf5d8",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "in_progress",
+      "line": 243,
+      "endLine": 254,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "4abd2b8d01148fd5bec3de76d4cb95f0f6c277663d68f5c4f9e91d45485354e5",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "index_arguments",
+      "line": 379,
+      "endLine": 412,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "603e5c4d2e7ebdcab2e08ec97673f998dd372c3dc24c45ad51d271bb2944b626",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 8.0,
+        "coverage": 96.6667,
+        "crap": 8.0024
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "repository_command",
+      "line": 415,
+      "endLine": 424,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "171e5b8ac956fc8de0feced696d2ea75f16f946888a78c5fbd7a9f6333d9aa9e",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 7.0,
+        "coverage": 88.8889,
+        "crap": 7.0672
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "resolve_command",
+      "line": 427,
+      "endLine": 436,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "b1b014732a620079ece284f55b4ced5074fe366e85dac419f313d3f8655dba2b",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "operation_command",
+      "line": 439,
+      "endLine": 447,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "c6ef9f5ee453a97c840a40dca948787b6b0f4ace8afd1a9ab87a5e5e6e5caec0",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "continuation",
+      "line": 450,
+      "endLine": 462,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "fee26635e8774a96b9396227aa66ba458e5cb2b6f5d6d0f7738862de2a3e23b5",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "subcommand",
+      "line": 465,
+      "endLine": 472,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "b588927314dacdf69afc39cf3f53c573fa303d170e18109ef9d97e64e22bf0ed",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "commit_command",
+      "line": 474,
+      "endLine": 498,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "9420dea965fece4faabc42e3403d6a64542cbdc2f2ee9f92576440ca9445f9db",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 7.0,
+        "coverage": 100.0,
+        "crap": 7.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "workspace_in_progress",
+      "line": 26,
+      "endLine": 32,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "1e87db0ae3f4406cba0971dc9be8aa2f0ba87f541c7360ac03fd9d063b4716cb",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/conflicts.rs",
+      "namespace": "durio_desktop::git_read::conflicts",
+      "name": "in_progress",
+      "line": 80,
+      "endLine": 88,
+      "sourceSha256": "60346d067c3f8c4e3e122e06b7a4fbc2c1d8c812780ad0e5be3e28b5581ae1dc",
+      "functionSha256": "d8dd394aa7900d4d27aa990f662362e903de82c1496e17ac809418b6f039e843",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 8.0,
+        "coverage": 100.0,
+        "crap": 8.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/conflicts.rs",
+      "namespace": "durio_desktop::git_read::conflicts",
+      "name": "merge_message",
+      "line": 91,
+      "endLine": 99,
+      "sourceSha256": "60346d067c3f8c4e3e122e06b7a4fbc2c1d8c812780ad0e5be3e28b5581ae1dc",
+      "functionSha256": "028629bd8cc01cfb0084af52cdaaa8a833612abb086040850c1fcd851f314c3f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "git_in_progress",
+      "line": 336,
+      "endLine": 342,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "627ccfe4a913b493f9714eb9805720c25c8c8655ca8de8e9a78e68b8c156d265",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "main",
+      "line": 1154,
+      "endLine": 1250,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "6c9a7a35f008bba3cb0393bfbf4d35d865084874aa26cded3a91b77ab8d56a33",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitChangesPanel.tsx",
+      "namespace": "GitChangesPanel",
+      "name": "ChangeGroup",
+      "line": 33,
+      "endLine": 86,
+      "sourceSha256": "57e73681900eecb9b00607365c1b9c739efbd9aa98b6e4498bd03a9c5595a8a0",
+      "functionSha256": "ac937b67345b8d106333fdce6c584d1905996e7c8671de7f1aed4d02af6778b8",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitChangesPanel.tsx",
+      "namespace": "GitChangesPanel",
+      "name": "MarkResolved",
+      "line": 111,
+      "endLine": 127,
+      "sourceSha256": "57e73681900eecb9b00607365c1b9c739efbd9aa98b6e4498bd03a9c5595a8a0",
+      "functionSha256": "7ce4e21aa18c03730749dd2ee315865e0ce3e8b2d691f37d0f246bdc2fac25b3",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitCommitBox.tsx",
+      "namespace": "GitCommitBox",
+      "name": "GitCommitBox",
+      "line": 8,
+      "endLine": 54,
+      "sourceSha256": "6820a339cef09fd38ddca240d667fd03b6a507699ae3fcb19973da134cfe1af4",
+      "functionSha256": "c27e7a208687dda619c7a6f660f9543675770173c92e5ed0efd15f3b6a12abd8",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitOperationBar.tsx",
+      "namespace": "GitOperationBar",
+      "name": "useGitInProgress",
+      "line": 12,
+      "endLine": 22,
+      "sourceSha256": "0bc3f17bcb8240d85646ceda4aa8eb4f84ae5dbe314f45f39d94bdda0e3dacee",
+      "functionSha256": "54ac5402126bdd5f4115f7f3847092343effd9f180489df47115b8412af56ef0",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitOperationBar.tsx",
+      "namespace": "GitOperationBar",
+      "name": "GitOperationBar",
+      "line": 24,
+      "endLine": 55,
+      "sourceSha256": "0bc3f17bcb8240d85646ceda4aa8eb4f84ae5dbe314f45f39d94bdda0e3dacee",
+      "functionSha256": "4269adb113431e659e65e143bbd431cf6469c653b46aff303a4ccc86cfa31272",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitPanelControls.tsx",
+      "namespace": "GitPanelControls",
+      "name": "useGitPanel",
+      "line": 20,
+      "endLine": 43,
+      "sourceSha256": "a7e6fa289a28fddbf8333fa8956c3c16e20a5d344ef3ac969e719a7ae23739dc",
+      "functionSha256": "d1604980b757bc1431995259873fd9da54ed0b45def00c7d4da979d1ed352ccc",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitPanelControls.tsx",
+      "namespace": "GitPanelControls",
+      "name": "GitPanelBox",
+      "line": 114,
+      "endLine": 142,
+      "sourceSha256": "a7e6fa289a28fddbf8333fa8956c3c16e20a5d344ef3ac969e719a7ae23739dc",
+      "functionSha256": "c4b81064e77938114f8edcb8d32e89f1d8ea7dd18266a2c50413ebe4f97b20be",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitPanelControls.tsx",
+      "namespace": "GitPanelControls",
+      "name": "GitConfirmDialog",
+      "line": 172,
+      "endLine": 197,
+      "sourceSha256": "a7e6fa289a28fddbf8333fa8956c3c16e20a5d344ef3ac969e719a7ae23739dc",
+      "functionSha256": "aad0da83335a9d3b4cd7f416e2cfe11842486f324f4b065dbbb7a50cf4f2331a",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/ReviewPanel.tsx",
+      "namespace": "ReviewPanel",
+      "name": "ReviewPanel",
+      "line": 74,
+      "endLine": 231,
+      "sourceSha256": "7a28b9fc1058b4f5cba5cd96d8df75624857b833828e83518ffc67b1a0797557",
+      "functionSha256": "baa4c271cab845e64e1eb47046f2109a554ad5fe700c5c411bd949d63e784d45",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitCommitView.ts",
+      "namespace": "gitCommitView",
+      "name": "gitCommitView",
+      "line": 18,
+      "endLine": 39,
+      "sourceSha256": "77328c762dad4a50dfc320e4b7edbe27aa44c080b06dd822689f297d12525719",
+      "functionSha256": "f672a7e4aa597c9309c6c172dbf5c248f53c284d09f219d3db56e64b690bc7c6",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 8.0,
+        "coverage": 100.0,
+        "crap": 8.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitCommitView.ts",
+      "namespace": "gitCommitView",
+      "name": "currentStatus",
+      "line": 43,
+      "endLine": 46,
+      "sourceSha256": "77328c762dad4a50dfc320e4b7edbe27aa44c080b06dd822689f297d12525719",
+      "functionSha256": "e70cc008c7d4a0c62b20fb553ba66fea6675ee200e3d99a0afc5b864e55bb7f0",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitCommitView.ts",
+      "namespace": "gitCommitView",
+      "name": "commitUnavailable",
+      "line": 62,
+      "endLine": 72,
+      "sourceSha256": "77328c762dad4a50dfc320e4b7edbe27aa44c080b06dd822689f297d12525719",
+      "functionSha256": "a43b32966386eb2fdb1ca326cc7be81d691c95f26c5802012df616f3cb4b8200",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 7.0,
+        "coverage": 100.0,
+        "crap": 7.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitConflictView.ts",
+      "namespace": "gitConflictView",
+      "name": "conflictRow",
+      "line": 27,
+      "endLine": 35,
+      "sourceSha256": "4f0a166702c2b2028010fc3801d126342b100f2c451b8936e79de4e57604a252",
+      "functionSha256": "fdad80c06df7a569c2a85f5ce3b2158e1be1b4f17358be58bfccafd1a586223e",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitOperationView.ts",
+      "namespace": "gitOperationView",
+      "name": "gitOperationView",
+      "line": 9,
+      "endLine": 35,
+      "sourceSha256": "fd8a53aec3f992e276a4fd812ec6e63e70765a79c80ad9161339eb024ba1563c",
+      "functionSha256": "1b225925305f697a1d5996c79f620dbe008d60003dcbe5117e1af0d606307600",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 9.0,
+        "coverage": 100.0,
+        "crap": 9.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitOperationView.ts",
+      "namespace": "gitOperationView",
+      "name": "markerConfirm",
+      "line": 38,
+      "endLine": 45,
+      "sourceSha256": "fd8a53aec3f992e276a4fd812ec6e63e70765a79c80ad9161339eb024ba1563c",
+      "functionSha256": "fd368be228b18ba3afc20caf497b7dcd1e8cfaf4afa9038a9d2084ad96281712",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitOperationView.ts",
+      "namespace": "gitOperationView",
+      "name": "openedText",
+      "line": 47,
+      "endLine": 49,
+      "sourceSha256": "fd8a53aec3f992e276a4fd812ec6e63e70765a79c80ad9161339eb024ba1563c",
+      "functionSha256": "74866c0958729fe111bdfd6f1af1212a09d458050cce4ef77f29e032f02fc1a1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "followGitPanel",
+      "line": 124,
+      "endLine": 133,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "41d9519ab05b35340fbe4c1630e3e49f10741e7533b4e7ed6dcf8059e0ddd55e",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "panelWork",
+      "line": 160,
+      "endLine": 164,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "0fad8f9f8018eeb37239ef97c939cd13e649982bad55835be82f6dbe223910a3",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "requestPanel",
+      "line": 166,
+      "endLine": 170,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "d7475979ea7bf3c6e0386c6c9770baf363709c3aa95f471c4409d570ed5fb8f6",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "askPanel",
+      "line": 172,
+      "endLine": 176,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "c941ffdb69de24f7de07a5614a33c9fe7a385730f09cb6445510649d1d572546",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 50.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "confirmPending",
+      "line": 179,
+      "endLine": 182,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "d8f715a59e4d1b75fab56f661abc0aaef09dad23757c07569caf674c5867e2a8",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "confirmedAction",
+      "line": 184,
+      "endLine": 188,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "e5276056541b1372e9b33e30e16d00bad9fad35b3f1e40506a951db684983ef8",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "performPanel",
+      "line": 205,
+      "endLine": 213,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "70770c4db9207e4c7d223244d1fb9c9983771dca39b3c8670f704cb829792c11",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "publishPanel",
+      "line": 215,
+      "endLine": 231,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "4ffc9ff8220651d4e7adb3928745a26f14dd2e71acae21a96065a214393e1aa5",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 8.0,
+        "coverage": 100.0,
+        "crap": 8.0
+      }
+    },
+    {
+      "path": "crates/protocol/src/lib.rs",
+      "namespace": "durio_protocol",
+      "name": "typescript",
+      "line": 33,
+      "endLine": 386,
+      "sourceSha256": "6f5d1eb57d2786b79c5b50d590898987fc2f906dea3cf8b823c726f43d7c1941",
+      "functionSha256": "6e848e1c9ac24c2ecdb9aba9a00a37543774db7dc07d4ebd7fda6d5ddc188c97",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    }
+  ],
+  "unchanged": [
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "new",
+      "line": 57,
+      "endLine": 73,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "88595c4af36d5ae12a0a0dd3295929d8e17b40edd228aedf88612eea38bf57bd",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "perform",
+      "line": 75,
+      "endLine": 116,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "db02dddf07736e2eda7866819896c46e49fb2214e2a6ad064fbe31b22aa104cb",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "follow",
+      "line": 118,
+      "endLine": 145,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "33a2d95620fc54b9791311ac19f517804dde0b629918ccfc368188b2f8825996",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "finish",
+      "line": 147,
+      "endLine": 164,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "90f31cff8a2a36419d3530ef03f33b99cafb38b31b78d6dadc5eefae5c9db400",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "wait_completion",
+      "line": 166,
+      "endLine": 173,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "ea18190af9ff5913026c8b550987172ca6a8f2d100842a09a5286b49a39cb77a",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "revoke_rule",
+      "line": 175,
+      "endLine": 197,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "af3f906017ccda2a0652bdd08804f7203ae26e63ff9091a0a954441e5e8970f4",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "records",
+      "line": 256,
+      "endLine": 264,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "e511f82ca1ef351c82c5e5d513c79e69c53c6ec55d9fd4e268c709267a73a526",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "preview_discard",
+      "line": 266,
+      "endLine": 279,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "daa05cb6a4c7335272c85c3642d55a7f6f15a142b9622ffc8adcb90cbd1b80df",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "read_result",
+      "line": 281,
+      "endLine": 292,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "09b44b2ea440fc84c4be5deb53ee5a62621fec28cb09ed80c021b6e91803f7b9",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "save_result",
+      "line": 294,
+      "endLine": 306,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "de7d7853577aa8c152608bdae67f7d560e67f1acfb9a08b7788a07a2f83108bb",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel::GitPanel",
+      "name": "dispatch",
+      "line": 308,
+      "endLine": 357,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "75e1b416cae23955cdcf4fa004d6e369464e8592c6c3ac6758f2ebc45d40d8a6",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 9.0,
+        "coverage": 100.0,
+        "crap": 9.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "arguments",
+      "line": 360,
+      "endLine": 377,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "8dbb078a39d28fc99fec409b33297df48cb2ad6b4b37ec293928e5b9395936f6",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 85.7143,
+        "crap": 5.0729
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "create_command",
+      "line": 500,
+      "endLine": 503,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "4e96bfb701946d87d73cebcedffc1b0c3e8948da2f12d0a161dd78e8af07e995",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "switch_command",
+      "line": 505,
+      "endLine": 508,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "533f0596862ae1af4a5b354001c9dbea774f7c3c7357fbf1d11d2883b56c009d",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "track_command",
+      "line": 510,
+      "endLine": 516,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "27e7cc6028c7c30b7db116d6a041ab9be7c62212d0f440a23a51cf3edfb9ce37",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "repository_changes",
+      "line": 518,
+      "endLine": 524,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "80e17a94f87ef928f7729f367ae07c1c871fcd0e5ad801e7ac3b76172a0544af",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 66.6667,
+        "crap": 4.5926
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "working_changes",
+      "line": 526,
+      "endLine": 528,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "36284592542d6d69df2fc1ebe8513c557738770fc3dfd64f594f3dd70c84d095",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "read_discard",
+      "line": 530,
+      "endLine": 538,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "dd698b250d9ee3f006fec4679089b4d92f9b2ea8f9548cf6eeb401a781e2cc11",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "discard_command",
+      "line": 540,
+      "endLine": 556,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "dccfad42fa7f7c5bb7e8cb6688c408078c8d4a3156e31d72a4aa6f5ad514010f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "file_command",
+      "line": 558,
+      "endLine": 572,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "ef460ea3060db66bfb634986682c31e5508f84c063d1b547af2d6a994655cb39",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "require_file",
+      "line": 574,
+      "endLine": 579,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "ce1273bd0d05979b4b50afff38c095a2fb93f46c6a2bfd41dc632292fb668d3a",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 83.3333,
+        "crap": 2.0185
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "git_command",
+      "line": 581,
+      "endLine": 589,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "c99c104feabc432646d06a9e90601a5514b8437d34e4a06334916027737fffc6",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "global_config",
+      "line": 592,
+      "endLine": 598,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "adc00adf8f6e5ce6bc503287a6d3d97571a98ef4ded72dc6b0158f8ab98e1ed1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "input",
+      "line": 600,
+      "endLine": 605,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "e4eed47a9383dfd1e2453ae975a3e19f3bd31956abd187c007b21d8df275c268",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "noninteractive",
+      "line": 607,
+      "endLine": 618,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "421d327a4975c82e7453212e99cc46e64a4966dd4df254f607050c31f1888962",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "collect",
+      "line": 620,
+      "endLine": 632,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "d6f06244090eca0e7a2e7617968ba78e54e63da2157a4dd10558720e70af4b30",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 90.9091,
+        "crap": 5.0188
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "execution",
+      "line": 634,
+      "endLine": 644,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "38b0fd8dbc30e0364fec5bc99385ac8c35d4b8c3a1e23dc2ab555c8f7d646e27",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 87.5,
+        "crap": 4.0312
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "blockers",
+      "line": 647,
+      "endLine": 661,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "c69e625de0db4f861ad0ae43d52b503c4d49458abedf29731c8d0a73ca459e36",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_panel.rs",
+      "namespace": "durio_desktop::git_panel",
+      "name": "position",
+      "line": 663,
+      "endLine": 670,
+      "sourceSha256": "b58bc948b9eb96db9b9e8d5bfa02fa3cd887c141c3ab99413836c9551fb12bcd",
+      "functionSha256": "e993816342992457d433b35651c4251d036948968583d9572653eff00fec9501",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 57.1429,
+        "crap": 3.7085
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "metadata_paths",
+      "line": 35,
+      "endLine": 48,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "f68e4249e63a97ff1deb7c30dd2d3fdcba55622aef2113e41d3d4db2b373d8e9",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "outermost_paths",
+      "line": 50,
+      "endLine": 58,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "b8b5b8b63d1327e5d03acce58dc615e6b246f4284a61fafde4040d2b4758e8cb",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "workspace_status",
+      "line": 60,
+      "endLine": 66,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "9901e49b5633d68b50f1e5012f198dfc0517e6c1a98003e5400d9356287fa69e",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "workspace_diff",
+      "line": 68,
+      "endLine": 76,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "7fb32c5f352c075557a88050168b000f6b7ce3b338dcd9d5646f1c7e7be7f5a3",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "workspace_discard_preview",
+      "line": 78,
+      "endLine": 85,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "cdc1b7d91ea357e65da9a4af34392d225941093e63d22498343f643048b0172d",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "current_registered_root",
+      "line": 87,
+      "endLine": 102,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "4350c5d025b0c4439a9c212f4a11cfa26b63bb46f2bf4f5f8f9ad08f5c154cc1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "current_root",
+      "line": 104,
+      "endLine": 118,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "2945d5b349d2ecf7f649952c6e8bcff978bd7476d904bb4352cb50f441a6d87c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "refresh_workspace",
+      "line": 120,
+      "endLine": 134,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "5b38286135d0d273a807f4c14b521db5cb4a27fff436f7d0d0dbd02cbda63dfa",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "root_to_open",
+      "line": 136,
+      "endLine": 144,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "8c1590dc6057b4cb0af68f6bedebe80f5cd96f712fc3fadd8e5e61ed4f00c2de",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "tree_status",
+      "line": 146,
+      "endLine": 150,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "5324ed1dc37ceb000494378ad75e7af25bfbee18ffa577f597ab8dbd9c9d2e9d",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "read_tree",
+      "line": 152,
+      "endLine": 166,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "196dfdb812100cfa54a839cd7c2cf760b64a5527c15688074e3981135829b7e8",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 7.0,
+        "coverage": 100.0,
+        "crap": 7.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "repository_status",
+      "line": 168,
+      "endLine": 178,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "1123d7e51af3651a5552ba933a4b9ac1a7f68eb69897ff43f1251f8476774b5b",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "real_path",
+      "line": 180,
+      "endLine": 182,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "eca9a0396f05c0d085a1bdb9b4bffd0889261395398e4b0f013c81c7eb9aae99",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "read_error",
+      "line": 184,
+      "endLine": 186,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "6a92136e42be116fec3a746e9de0998d629f9a7bd024ecf00776fdf723f44e8c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "has_marker",
+      "line": 188,
+      "endLine": 194,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "978b62c1faa991f7a4e4826cfe462bb5c3b62ca956aa06becba258863f1a5aca",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 83.3333,
+        "crap": 4.0741
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "discover",
+      "line": 197,
+      "endLine": 204,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "384eb4d04a1291e4793203c31d65b49d7f0d216c27328c2671a1df3ee3284247",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "open_repository",
+      "line": 206,
+      "endLine": 212,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "a8adc6da792fd0497174584d41e0e5f77656f1bc460b5b7168af27905f150bac",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "repository_root",
+      "line": 214,
+      "endLine": 219,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "f06e35343bcba1c5f832a44eb20c273a92ce87c0e913105f3023322b500097ad",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "read_head",
+      "line": 221,
+      "endLine": 227,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "5dc4e71ae73b74a36197008ba0b9777a65a216e976c6768d821874eea9a7199f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "resolved_head",
+      "line": 229,
+      "endLine": 239,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "a09aac2cbb017531a790cbf5063ad4f72fa6b6ab3b5ace3c0cb58354a30229a8",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "unborn_head",
+      "line": 241,
+      "endLine": 243,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "e8b5e9d078aaa5712ec6ce0bb26e53db10047ae4a486c923acc8f82f1013c115",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read.rs",
+      "namespace": "durio_desktop::git_read",
+      "name": "branch_head",
+      "line": 245,
+      "endLine": 252,
+      "sourceSha256": "c6c6bb57f83a58e3aadb9567030c25ade9043c93954e6d0bc81b55933e92c4ba",
+      "functionSha256": "8f13747c59a1bbc7225ed6edf3026d4f79fbe94241b2245506c3cb676910aee3",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/conflicts.rs",
+      "namespace": "durio_desktop::git_read::conflicts",
+      "name": "read",
+      "line": 7,
+      "endLine": 22,
+      "sourceSha256": "60346d067c3f8c4e3e122e06b7a4fbc2c1d8c812780ad0e5be3e28b5581ae1dc",
+      "functionSha256": "984e2304ea64460777d431149ffd19422405684e0644de15b9759837424b403d",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 8.0,
+        "coverage": 100.0,
+        "crap": 8.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/conflicts.rs",
+      "namespace": "durio_desktop::git_read::conflicts",
+      "name": "project",
+      "line": 24,
+      "endLine": 46,
+      "sourceSha256": "60346d067c3f8c4e3e122e06b7a4fbc2c1d8c812780ad0e5be3e28b5581ae1dc",
+      "functionSha256": "929043d1bde4ae5bad2980e1285b5b7a2ce4687ac25371e001b762327d57fff4",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/conflicts.rs",
+      "namespace": "durio_desktop::git_read::conflicts",
+      "name": "kind",
+      "line": 48,
+      "endLine": 60,
+      "sourceSha256": "60346d067c3f8c4e3e122e06b7a4fbc2c1d8c812780ad0e5be3e28b5581ae1dc",
+      "functionSha256": "acba1d4c78e0e34b6b14996c00390c43548d941f66a90fb3bf6be64fb6594ad2",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 9.0,
+        "coverage": 90.9091,
+        "crap": 9.0609
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/git_read/conflicts.rs",
+      "namespace": "durio_desktop::git_read::conflicts",
+      "name": "binary",
+      "line": 62,
+      "endLine": 71,
+      "sourceSha256": "60346d067c3f8c4e3e122e06b7a4fbc2c1d8c812780ad0e5be3e28b5581ae1dc",
+      "functionSha256": "08ff736f1b94ab2252d6597be391bf8b764a7fa306a714f4cc715e13d15d0dd0",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "quit_view",
+      "line": 76,
+      "endLine": 78,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "0d5d780af94ca453e98d35a8ad68127edee5441beac2f0edd8f2b407a7d31889",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "cancel_quit",
+      "line": 81,
+      "endLine": 88,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "0517819a6117642fc3cde872258571dfaac1573a3d2d2bbffe0a2092f5f0b89b",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 0.0,
+        "crap": 12.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "confirm_quit",
+      "line": 91,
+      "endLine": 98,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "1ce19c71979aa545893b89cfcde3796e895139619c2aaf0dc1df4941f659158d",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 0.0,
+        "crap": 12.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "finish_quit",
+      "line": 101,
+      "endLine": 110,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "b0674d3d5bde47382d756b030ea39ae7bb8037c29f9c4393de4fdfffd14b0d9d",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "finish_blocked_quit",
+      "line": 112,
+      "endLine": 119,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "52e6e176296da4a3fbb3afe7404ff38e57c3df04d68a7ff80602e7afde602e86",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 0.0,
+        "crap": 12.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "force_quit",
+      "line": 122,
+      "endLine": 129,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "fbbb8f6c1b7c3725f2a9568dab1cb9d11c76fcab7e4e51cdca18f30eb983c2d9",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "publish_quit",
+      "line": 131,
+      "endLine": 141,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "65f2d37ecdd70ffce7df5940e34c573780e33c132f2d55f2513b392b3fe20cc1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 0.0,
+        "crap": 20.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "request_native_quit",
+      "line": 143,
+      "endLine": 150,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "ad86103b9da09a1d79366a7c1515fa064b68dc4dce353810ab764c761a832e94",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "show_quit_request",
+      "line": 152,
+      "endLine": 163,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "df53305768b512eec47fdc9fadf9a59cb1c41858fdcdc1972488aba6285f6f02",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 0.0,
+        "crap": 20.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "show_main_window",
+      "line": 165,
+      "endLine": 173,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "a4e28bb884ac21aa47bae0b83ae1c9bb4c281d28424478fca518dcca90a67118",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 0.0,
+        "crap": 20.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "startup_report",
+      "line": 177,
+      "endLine": 179,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "2e01a0bcd8f3b8ad05ac8d0c8dbea0468a42a2c3e30b9af99ea237fcc505ceb2",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "export_diagnostics",
+      "line": 182,
+      "endLine": 212,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "857d4bdb01b54a45a78050705201fd2364db1b350eeb76c205bbdc3d7a02ea38",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 0.0,
+        "crap": 30.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "gateway_status",
+      "line": 215,
+      "endLine": 217,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "776ab4aa4daf1ca2490eb18a536c34335de2382eb8bd31c52049829e301abaf3",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "open_workspace",
+      "line": 221,
+      "endLine": 223,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "363e68d2ae048631e5cc5c9a87c56e3f0f2627524d0d24c34520ac8ade2a6553",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "open_requested_workspace",
+      "line": 228,
+      "endLine": 236,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "c4867d0f2ede8fcbe026900f32ce5a9514ebdd85c4148b1bac91fcc1afbb7627",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "activate",
+      "line": 238,
+      "endLine": 250,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "1394c17e74db6b93d5dfb0363676f2d41c67710eab2c61aefa37c7e25662c108",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 0.0,
+        "crap": 12.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "pick_folder",
+      "line": 253,
+      "endLine": 255,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "1b46ed2e423fd796de4512a6ade5159356455439fb080d5211169f2915f0075f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "choose_path",
+      "line": 258,
+      "endLine": 283,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "654cb6568bd5fce491a228d9d9b4066e57cb2f2a6a9500d4e533beba1a980f01",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 0.0,
+        "crap": 12.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "off_main",
+      "line": 286,
+      "endLine": 292,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "85851ff5f32c43b79455996f7e8c1cbf06c0023e64e54c9e9954812bbe66e111",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "list_workspaces",
+      "line": 296,
+      "endLine": 298,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "87d8ac8b531f008135eee34072139a88749facd3ca9c5141e4af5673bf9ede51",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "current_workspace",
+      "line": 302,
+      "endLine": 305,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "4ce8177a724591ddc1a24f350ff1cde3c21fbb6dc67c560c0fe4b80c51b745e2",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "git_tree_status",
+      "line": 308,
+      "endLine": 314,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "a57f9b90e9c695cdb3d0e417e2d7c9362aa3e258339b0dc9c3931366e8ad4885",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "git_panel_action",
+      "line": 317,
+      "endLine": 323,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "5f37f59634e40f1598222260b93553f5cb3511a17c26e18e62170c61171b4e52",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "git_branches",
+      "line": 326,
+      "endLine": 332,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "f2453d5d21c213ef0137d36b1047daeb66b9f48ff01641495b5399830cb0e3b0",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "git_panel_records",
+      "line": 345,
+      "endLine": 351,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "692ca5fbc12093f0e95304054adb57ae8e20aa0406166861a282e436cff3ad8c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "git_history",
+      "line": 354,
+      "endLine": 361,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "66d968a87de163fc05160ca199d673d08cd9ea95b24eb8dbcc02867c62454142",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "git_diff",
+      "line": 364,
+      "endLine": 372,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "7a797d7ac26292faf1f61942c39e125d29e5bc082ad504590d08bd93b3ad641c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "git_discard_preview",
+      "line": 375,
+      "endLine": 382,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "7dc1d9a8407bc7692596f885e0d46d8e43effbfc5cf8b7ff9a364cc8c3cfdf87",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "open_repository_root",
+      "line": 385,
+      "endLine": 397,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "c4c2025157f5f618c01091977fd8f6d32730b48c19bb43dd113ff81c333d2837",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "open_file",
+      "line": 402,
+      "endLine": 405,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "97ea72732a31a447da596ab42d848edf1f8b64a28f50661dd0dbc096d102490b",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "save_file",
+      "line": 409,
+      "endLine": 412,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "a6bda6c52171dffb0c8b96fcad76418177625c77be502557fc450516c7065bd3",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "check_files",
+      "line": 416,
+      "endLine": 422,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "a3970021d17f332aed229199a95e500690471bf96c4e027fea8e30f0de58a21f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "save_file_as",
+      "line": 426,
+      "endLine": 429,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "d66ad9c01c5526d841a10e1bfd166b4ccf9a00806556c00b81e5a1875731a54a",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "watch_workspace",
+      "line": 433,
+      "endLine": 436,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "65a78910925f034c7698481db07ccfe06c9d8ac76f166038a4885ff8e7059e80",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "put_draft",
+      "line": 440,
+      "endLine": 442,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "4f9dab31761de046e0517ed73460cc8b2dd0374568fcfe2757bf049369c9cd98",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "drop_draft",
+      "line": 445,
+      "endLine": 447,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "d93ebcc304c2f9b8bd9a0fd34296eafd8d6ec940b76cfa85eb5e4d2a50607254",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "recover_drafts",
+      "line": 451,
+      "endLine": 457,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "33d7af91363a82522802a5fc0a2b75b3adbefa3a408e4bc9f71a3f42ed33d43b",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "record_gate_decision",
+      "line": 461,
+      "endLine": 463,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "b43c9a0bb419deb961568040d0c01f8cb42dadc85db185add0f32e7086db1204",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "answer_buffer_probe",
+      "line": 467,
+      "endLine": 476,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "6cde738e387742b329a045a476665bc452aa7ae5986567173533dbf289637e8f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "await_editor_writes",
+      "line": 479,
+      "endLine": 482,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "c685d841420d42c37763b936f95751aa14f322c5ce6f8195c050fe4cb26a9af8",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "answer_buffer_gate",
+      "line": 486,
+      "endLine": 488,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "20b5b77cd7f54b03ceabf7c1c8d1982c868451a4f83529b12b45d61cf9b07961",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "busy_files",
+      "line": 492,
+      "endLine": 497,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "27b7cddfce16e7c0e62a24ac9f35b5c09cdd3be809dec510124b0701c2cfca60",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "show_file",
+      "line": 501,
+      "endLine": 504,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "6dd1805ae05c84b4d5bf0cb2c7f72213847a6f1ff9093dc89c2dabb0893e8beb",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "list_directory",
+      "line": 508,
+      "endLine": 511,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "5a45710d4216de961414050d7458096c9afe9d66fc526b3bbaba2cb830cc5d27",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "perform_file_operation",
+      "line": 515,
+      "endLine": 521,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "2d6755a713f0fd4b937a72e29df9f56f9e0d199e5f80ee2d82479fbfcb064407",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "list_files",
+      "line": 525,
+      "endLine": 528,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "0f3853c53aa08cfc776f13e6ee6db6c046d144397191c9cae00b66b65f16742c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "search_project",
+      "line": 532,
+      "endLine": 538,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "e2b1eeec854b1bc9d22ad160df0b727d4cd1ee2a2c8fd4b2ba43a9a819e74816",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "toolchain_status",
+      "line": 542,
+      "endLine": 545,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "751bf3f48f625c487c83e6c2a28268c325aaf07b1333616b693f6a94a26cc4fa",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "discover_toolchain",
+      "line": 549,
+      "endLine": 552,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "453682ec4e3de5d0879aaccb838ca4ca961f112780e7455a4c490b080701fb21",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "register_toolchain",
+      "line": 556,
+      "endLine": 562,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "5e8246bbad020c43ec8e0d2b10ca7cba4e00bd1bbe4b2bb8c0c5010155ea629c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "model_settings",
+      "line": 567,
+      "endLine": 570,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "f63694d16868c13f60aa973219218b226f1a99c6ed54b195d1907fc69f705221",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "save_model_settings",
+      "line": 574,
+      "endLine": 581,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "ca06641c1dfee64227bc830fc87552ed48041a2d0a49ec1075ac03a61ed63b78",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "change_model_service",
+      "line": 586,
+      "endLine": 592,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "d413997417bc8e160e262ad65a0f8f26994711fcb4761a95b9b181030f6c83c1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "run_readiness",
+      "line": 595,
+      "endLine": 597,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "58ce1b1fcceb89c61b36b9b96a1df47cab434dc1510783f4598fb71c1344a2ae",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "start_run",
+      "line": 601,
+      "endLine": 607,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "9acabf14e91a580dd9a4f1b57b1c3eb287b96ec91c6ac3bc7f0b3e0ae0897784",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "list_runs",
+      "line": 610,
+      "endLine": 612,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "c24fd7608d99fc0b040a96ceb026124c446ccf964f286f512f1de839ea6e8a33",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "run_detail",
+      "line": 615,
+      "endLine": 617,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "2d11fe784c6c4ea9107af8fda73fbbeee6d76ddefbb599ea16c80f45286e94a4",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "process_recoveries",
+      "line": 620,
+      "endLine": 625,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "f70efccf18dcae71873bcaad84be9ebc3600febed411518f6cfee87e4a4909a2",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "confirm_process_release",
+      "line": 628,
+      "endLine": 634,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "e7124298be2daac6ebe69cb7a3a264b90c7c761fd04fb200815684535dc9ce73",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "turn_context_content",
+      "line": 638,
+      "endLine": 645,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "09fef3df94357cd0dd552b1b212ba5e951861c0d51e2c5d228d9c20493ba7f37",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "answer_approval",
+      "line": 648,
+      "endLine": 654,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "a433f30585ec07a7c95391f0b43a676280ac9f7dbb9a89fcab51cd8507f08ace",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "pause_run",
+      "line": 657,
+      "endLine": 663,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "fceb25024d712137720872a4ef6a2170cf2a8fbe3efa8a8e963672c36ff15860",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "resume_run",
+      "line": 666,
+      "endLine": 672,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "750bf005b1d9be36d2e7da13fb7567373f9e585fb74a69aa964b665f08c1f1c7",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "workspace_rules",
+      "line": 675,
+      "endLine": 677,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "061cd73cc2b39b6608824341fc8bc4d1609647eef4771ccc7c0fafc5fa507044",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "stop_run",
+      "line": 681,
+      "endLine": 683,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "db579fdcfd419471eee52e40d44002687e56f14bc60b9a7380df5df9957717f7",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "revoke_approval",
+      "line": 686,
+      "endLine": 688,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "986667dbdf9cc13fb698236354d6dbdc7162af7e4c83320403c47c733a6d9d60",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "remove_workspace_rule",
+      "line": 692,
+      "endLine": 699,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "8a1ef98b58100519a81541f41f7d51c71c77b63cb663e97ad2d3476474117ac0",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "start_terminal",
+      "line": 703,
+      "endLine": 708,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "fff66ddeba0ec4099d140c491607c7a59b54e090d20cf2eb1f03ab59072590b9",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "restart_terminal",
+      "line": 711,
+      "endLine": 717,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "6a3d0070329adaca07b1ba73c409b6b644c782cd5bb800d9939651945e00da1d",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "terminal_input",
+      "line": 720,
+      "endLine": 727,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "189763b301d29974ae129e4ad7edb708a02e96dd98d044240f54a0927d834b0c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "resize_terminal",
+      "line": 730,
+      "endLine": 732,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "48fb93895fcb658de77dfbe05615a49c321b33296a1946fbd46e6455db02ce8c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "stop_terminal",
+      "line": 735,
+      "endLine": 737,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "02847b45c9beb582cbc53ece78c7b60dcc28d60c1915c86dd50c0285c056d1cf",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "keep_service",
+      "line": 741,
+      "endLine": 743,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "f803ac61eaa5c64f693969f683760f1eb8cdf11984a89e5a246b3affecbf4ebb",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "open_service",
+      "line": 747,
+      "endLine": 749,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "cf8fbcdd78b4e42eca6114a10e3f3514142c8d86e0a96c57cf27ce301b6f369b",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "list_terminals",
+      "line": 752,
+      "endLine": 754,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "3525bf5211fe455df8c72f8b2a72c6d3128eace02e176563ded853f03e622043",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "terminal_output",
+      "line": 757,
+      "endLine": 759,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "d2fd247d152ee0261b76fd41996c3fcd83fa39e54ae74b050ea6dc6cd29091bb",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "attempt_records",
+      "line": 762,
+      "endLine": 764,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "9329e3704855064fe3b8ffbe6b7bcd54199cec2ddf3f56c3160abfafc77eb142",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "review_batches",
+      "line": 768,
+      "endLine": 774,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "da9bf2378d3a152c7784d73057a3c27029c4e80896bfeddca8e758eeee92cbe1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "review_diff",
+      "line": 778,
+      "endLine": 785,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "c39f052cbc07199e26b31536c7c922c465cd5f951e6120871461cd25327d0daa",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "review_checkpoint_diff",
+      "line": 788,
+      "endLine": 795,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "ffafe550576db220527d79fc1d6fccffd2f336e7c030ca706f75da949a8f05e1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "restore_precheck",
+      "line": 799,
+      "endLine": 805,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "209a41e60808b0a200c47b0d55afe8735e6274f549f0a923a6b38cba2f86fe46",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "restore_changes",
+      "line": 809,
+      "endLine": 814,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "9fef4155d740ad8b1b8c0528e3b491a741e6d4fe6f4f05196e96902a76ad3d51",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "restore_while_open",
+      "line": 816,
+      "endLine": 827,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "7b8cf108b134f7f46bc4e901111c8c90fae5e65e0a6aefd915bb01fcdc83911e",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "accept_changes",
+      "line": 831,
+      "endLine": 837,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "2e3eb29f28f3a3c58d75f79ce9045da0276c6c98d04488e738648b5fa979a315",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "verification_view",
+      "line": 842,
+      "endLine": 848,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "534c6b7c9a1213ee427d97f56086c561bb62faea8be7c1e5cb7a0893cfacdbde",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "task_results",
+      "line": 852,
+      "endLine": 855,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "d49793a79c6499abe60a2e21ed019aeb241200f63c8ffd2e6b3882e2931d7d73",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "price_book",
+      "line": 859,
+      "endLine": 861,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "729f59cdc4fe5ccbc66c72bad92bd3c6ff6f8b3bd68f3905b7e9b0d33424a317",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "save_price_rule",
+      "line": 865,
+      "endLine": 867,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "55b336cb9dd2e7e9b49e45b005c297f70bdcf78abb642ed826cfccf3ca2d2f79",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "save_exchange_rate",
+      "line": 871,
+      "endLine": 876,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "d00d7282e50779450bba52fe804fcfd41e8a19e78560cdb0177d6f0715e3cdf0",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "adjust_verification",
+      "line": 880,
+      "endLine": 885,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "9fd513ed82445fa8869ccb247f3597d4d7bb555b301db6bfafcbfc8c6ab24b34",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "end_with_gaps",
+      "line": 889,
+      "endLine": 891,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "54528335429769a9bb6ef7d502a72b30f05a38e3fa0bdfc99997672985c7ca0f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "confirm_requirement",
+      "line": 895,
+      "endLine": 901,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "e31f8d9e8444b0560de6ff45f1785d80c931a5175ef6b6632194de93a5888cc3",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "extend_repair",
+      "line": 905,
+      "endLine": 907,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "07cb0138c98d2356cd4560885afef173bcfbbf89dbaa59f4620b7daebd53137b",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "tool_call_records",
+      "line": 910,
+      "endLine": 915,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "63c0d17a0a7aca9a33b5f4f5e1562eca2cd42bdb40413b3d45ace7ede8ac60f5",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "setup",
+      "line": 917,
+      "endLine": 933,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "878219429bf5d442db8f98a44e366400b590bd12f853221b72238a765778243c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 0.0,
+        "crap": 42.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "setup_window",
+      "line": 935,
+      "endLine": 960,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "a85619ebae0d26d4dd95fd9b28cfc238fa1c7a36241234734283df72d64a08c1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 0.0,
+        "crap": 42.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "claim_instance",
+      "line": 962,
+      "endLine": 973,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "56c6a02198827acf723d3f77965cf47ce1126238e7cb128b19ffa6771c7700e7",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 0.0,
+        "crap": 20.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "requested_folders",
+      "line": 975,
+      "endLine": 988,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "02da047afd56e94c4aa0c2b37f1d921c8f4cf5b42385803a0a7053cfd68f69f8",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 0.0,
+        "crap": 20.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "start_application",
+      "line": 990,
+      "endLine": 1022,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "63aabb3c4cb197af07dea3b3e6bc9efb828242cc050ed2508bc0b9d1df4c85d1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 0.0,
+        "crap": 20.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "failed_startup",
+      "line": 1024,
+      "endLine": 1034,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "0c38666c3e58bb32509987ed0d3126c09b791698b189a02e599f1dc76b90b10e",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop::AppHandle",
+      "name": "startup",
+      "line": 1038,
+      "endLine": 1040,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "8a71100c77ea763fd369ce8fb10d651bc2eeed2c2141ed0f40f9ef6901d1a77e",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop::AppHandle",
+      "name": "host",
+      "line": 1042,
+      "endLine": 1050,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "e83e2597e4863176c4ab7fe33894eb39e77e05430f5f89ebb484eb391c49ffe1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop::AppHandle",
+      "name": "blocked",
+      "line": 1052,
+      "endLine": 1059,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "f257580884e5c218a741bf435ac38e15ca15e254ef5b1e7ff7e48adf757a40aa",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "register_quit_observer",
+      "line": 1062,
+      "endLine": 1066,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "98553a3360874d4348c89f04120f1fb9cf4131ea4e583cde4f793abe0029e4fd",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "emit_ui",
+      "line": 1068,
+      "endLine": 1071,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "f8f56fe0066deb57935d6b864e565c538b3870a8b351f67c03406ad7b595f86b",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "forward_status",
+      "line": 1073,
+      "endLine": 1081,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "4890a4283220320510227bf6fed8a2e67234e069988eb821d82f73f4a4ba451e",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 0.0,
+        "crap": 12.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "on_run_event",
+      "line": 1084,
+      "endLine": 1108,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "061a6c25cf0482ab4af082a96437657e740ded2a1291c40b6d9c382d1698ebb6",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 7.0,
+        "coverage": 0.0,
+        "crap": 56.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "hide_window",
+      "line": 1110,
+      "endLine": 1116,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "6eb08cf6378dc2cc20e61edd3d4c96c4be1484a752ed5f57e7bf282a32d50fb3",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "defer_native_exit",
+      "line": 1118,
+      "endLine": 1126,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "5ff234af1263aafe6ec09d788b49b87e7bc781d0362ee631d88d7f262ab4330f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "close_exiting_runtime",
+      "line": 1128,
+      "endLine": 1142,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "da1b3ac94ce339642bc2841e523f95da3c3f840945b41fafe7bea2db08e50cbf",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 0.0,
+        "crap": 20.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop",
+      "name": "close_exiting",
+      "line": 1145,
+      "endLine": 1152,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "0e3930638354b98034b07bfdadd9f6d16f1619613a223c0cdc64fc07e1812d87",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "namespace": "durio_desktop::quit_commands",
+      "name": "blocked_startup_can_complete_its_confirmed_quit_without_a_host",
+      "line": 1257,
+      "endLine": 1269,
+      "sourceSha256": "a8cbeb8bdbc0484275882d65d9b8d7002b5feb92a5b85e8464684c0ef143ef41",
+      "functionSha256": "be6e29b7ed5d6303bbd443e00126558cae7805547d0bd9561fbf8494d214f84c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitChangesPanel.tsx",
+      "namespace": "GitChangesPanel",
+      "name": "GitChangesPanel",
+      "line": 9,
+      "endLine": 31,
+      "sourceSha256": "57e73681900eecb9b00607365c1b9c739efbd9aa98b6e4498bd03a9c5595a8a0",
+      "functionSha256": "dd6e7feeddac0f8c4ad2cdfa53e813fed956c046ddcfdbc0bf19c8c9014c1442",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitChangesPanel.tsx",
+      "namespace": "GitChangesPanel",
+      "name": "ResolutionButton",
+      "line": 88,
+      "endLine": 95,
+      "sourceSha256": "57e73681900eecb9b00607365c1b9c739efbd9aa98b6e4498bd03a9c5595a8a0",
+      "functionSha256": "9c46eed445a2df829326b745e745b07adf5c8aed024a8d3a3e8b81f840efae95",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitChangesPanel.tsx",
+      "namespace": "GitChangesPanel",
+      "name": "ChangeRow",
+      "line": 97,
+      "endLine": 109,
+      "sourceSha256": "57e73681900eecb9b00607365c1b9c739efbd9aa98b6e4498bd03a9c5595a8a0",
+      "functionSha256": "48b0239f5258e2c96b5a054ebacec43aa0bbfcc3efad853989fe805b15d2e1ae",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitCommitBox.tsx",
+      "namespace": "GitCommitBox",
+      "name": "CommitFiles",
+      "line": 56,
+      "endLine": 64,
+      "sourceSha256": "6820a339cef09fd38ddca240d667fd03b6a507699ae3fcb19973da134cfe1af4",
+      "functionSha256": "82a87fcc1998c12d4601c58097fe61dcd8eb02e21409d2d46b8b6ca9b02284c2",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitPanelControls.tsx",
+      "namespace": "GitPanelControls",
+      "name": "GitDiscardButton",
+      "line": 49,
+      "endLine": 62,
+      "sourceSha256": "a7e6fa289a28fddbf8333fa8956c3c16e20a5d344ef3ac969e719a7ae23739dc",
+      "functionSha256": "8b301b4c69043584300966ab2d391f19786a79b30e1899a3b45fee49cc6d176a",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitPanelControls.tsx",
+      "namespace": "GitPanelControls",
+      "name": "GitFileMenu",
+      "line": 64,
+      "endLine": 93,
+      "sourceSha256": "a7e6fa289a28fddbf8333fa8956c3c16e20a5d344ef3ac969e719a7ae23739dc",
+      "functionSha256": "7fc886f521fca3812e6407656784e274bea5187192f1c1c9480c4317bb4d4b74",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitPanelControls.tsx",
+      "namespace": "GitPanelControls",
+      "name": "GitStagingCheckbox",
+      "line": 95,
+      "endLine": 112,
+      "sourceSha256": "a7e6fa289a28fddbf8333fa8956c3c16e20a5d344ef3ac969e719a7ae23739dc",
+      "functionSha256": "e3faf583a38f8fdf7bb530365060e1860b4f8cf954be95027776d30b5c74cd3f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/GitPanelControls.tsx",
+      "namespace": "GitPanelControls",
+      "name": "GitDiscardDialog",
+      "line": 144,
+      "endLine": 169,
+      "sourceSha256": "a7e6fa289a28fddbf8333fa8956c3c16e20a5d344ef3ac969e719a7ae23739dc",
+      "functionSha256": "75371b5bd1842294882f4fd2c56733474ebc7aa79f97ae4696f1a75f55052ad7",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/ReviewPanel.tsx",
+      "namespace": "ReviewPanel",
+      "name": "useReviews",
+      "line": 55,
+      "endLine": 72,
+      "sourceSha256": "7a28b9fc1058b4f5cba5cd96d8df75624857b833828e83518ffc67b1a0797557",
+      "functionSha256": "9409a2592ea7a2d99cbbe663fadc224b60800a304927e0126ddd718c14bbc033",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/ReviewPanel.tsx",
+      "namespace": "ReviewPanel",
+      "name": "SelectedComparison",
+      "line": 233,
+      "endLine": 254,
+      "sourceSha256": "7a28b9fc1058b4f5cba5cd96d8df75624857b833828e83518ffc67b1a0797557",
+      "functionSha256": "bacde864d0707fc2f7cf86a69e0b408334fee9b0b0eb3f0edc35f188ba28d500",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/ReviewPanel.tsx",
+      "namespace": "ReviewPanel",
+      "name": "RestoreGitPrecheckView",
+      "line": 256,
+      "endLine": 271,
+      "sourceSha256": "7a28b9fc1058b4f5cba5cd96d8df75624857b833828e83518ffc67b1a0797557",
+      "functionSha256": "c4298b99a268c6597dde59b0e5e2d9ae4efadeba9a1c6f23cff911ae22e5ef16",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 0.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/ReviewPanel.tsx",
+      "namespace": "ReviewPanel",
+      "name": "RestoreNoticeView",
+      "line": 274,
+      "endLine": 309,
+      "sourceSha256": "7a28b9fc1058b4f5cba5cd96d8df75624857b833828e83518ffc67b1a0797557",
+      "functionSha256": "075021c14d4eb78e455a5af65801d3e4ca29ccc113a4ffca52c7a18c9204eca1",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/ReviewPanel.tsx",
+      "namespace": "ReviewPanel",
+      "name": "BatchCardView",
+      "line": 311,
+      "endLine": 354,
+      "sourceSha256": "7a28b9fc1058b4f5cba5cd96d8df75624857b833828e83518ffc67b1a0797557",
+      "functionSha256": "cbaaa4e17a4021d3061ed4b20a557ef0b6d1dcdca88903988170768d9e4ce794",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/ReviewPanel.tsx",
+      "namespace": "ReviewPanel",
+      "name": "FileRowView",
+      "line": 358,
+      "endLine": 392,
+      "sourceSha256": "7a28b9fc1058b4f5cba5cd96d8df75624857b833828e83518ffc67b1a0797557",
+      "functionSha256": "029f98d2ac39b7d68a15ced3e87b380e272e71d6b3e06b3e5ea7f70ce68b996b",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "selectedReviewSession",
+      "line": 28,
+      "endLine": 39,
+      "sourceSha256": "4d3fd0d1b2521db529379b213105c99ff09be05e6cd1cd910dea61c6ebb1377b",
+      "functionSha256": "15766201cb86a6db4e9e6fa25aa28e44db90d8b1d04ad2d6493cf83f16737af7",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "sessionBatches",
+      "line": 41,
+      "endLine": 48,
+      "sourceSha256": "4d3fd0d1b2521db529379b213105c99ff09be05e6cd1cd910dea61c6ebb1377b",
+      "functionSha256": "da44cd9bea46d86b380125034052978878d7024428cc0416689ee9798724b63c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "sessionEmptyLine",
+      "line": 50,
+      "endLine": 53,
+      "sourceSha256": "4d3fd0d1b2521db529379b213105c99ff09be05e6cd1cd910dea61c6ebb1377b",
+      "functionSha256": "0110ef1fbb6cb59cdc843a3d56a30ee5a01e26fcd41252279bb1e2ed238fab6c",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "reviewSessionKey",
+      "line": 55,
+      "endLine": 57,
+      "sourceSha256": "4d3fd0d1b2521db529379b213105c99ff09be05e6cd1cd910dea61c6ebb1377b",
+      "functionSha256": "65a953d0e1c6d24184ecebb049837aea12af2a7575acc205e2af415fbeceb89e",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "changesPresentation",
+      "line": 59,
+      "endLine": 73,
+      "sourceSha256": "4d3fd0d1b2521db529379b213105c99ff09be05e6cd1cd910dea61c6ebb1377b",
+      "functionSha256": "b865210777f20f064206705928a0dbb6e0cfa4a81b601696b89c1e0329edffb9",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "scopedStatus",
+      "line": 75,
+      "endLine": 78,
+      "sourceSha256": "4d3fd0d1b2521db529379b213105c99ff09be05e6cd1cd910dea61c6ebb1377b",
+      "functionSha256": "e0061ee6f43fdb40e53998e7b933e0e7dbcd24d411761d71f5c82da788079fb0",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "gitChangesView",
+      "line": 80,
+      "endLine": 126,
+      "sourceSha256": "4d3fd0d1b2521db529379b213105c99ff09be05e6cd1cd910dea61c6ebb1377b",
+      "functionSha256": "8961514304e612c9cd034f0be1177a14b466d92ae88f49a9df6a2571ab40c15d",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "unavailableHeader",
+      "line": 128,
+      "endLine": 131,
+      "sourceSha256": "4d3fd0d1b2521db529379b213105c99ff09be05e6cd1cd910dea61c6ebb1377b",
+      "functionSha256": "93e90dd1e3e46729cb43714dc2b6bb9cd0de8e47abbbeeb1a53d7c26b629d57b",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "row",
+      "line": 133,
+      "endLine": 141,
+      "sourceSha256": "4d3fd0d1b2521db529379b213105c99ff09be05e6cd1cd910dea61c6ebb1377b",
+      "functionSha256": "d11bcb92e26e0d27c64e6633c91b137bfbb85f62a217308446b682c9b52af6a3",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitChangesView.ts",
+      "namespace": "gitChangesView",
+      "name": "changesHeader",
+      "line": 143,
+      "endLine": 149,
+      "sourceSha256": "4d3fd0d1b2521db529379b213105c99ff09be05e6cd1cd910dea61c6ebb1377b",
+      "functionSha256": "e894f6f512c9cd59f29ac2d171e6546a538154965245e419eeebc2e17d942b34",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitCommitView.ts",
+      "namespace": "gitCommitView",
+      "name": "unsavedFiles",
+      "line": 48,
+      "endLine": 50,
+      "sourceSha256": "77328c762dad4a50dfc320e4b7edbe27aa44c080b06dd822689f297d12525719",
+      "functionSha256": "d5b4936ddf2c4c989bc61bdde2eff893aa825f8d5628fa4ecf7d817ea400460f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitCommitView.ts",
+      "namespace": "gitCommitView",
+      "name": "pendingNotice",
+      "line": 52,
+      "endLine": 60,
+      "sourceSha256": "77328c762dad4a50dfc320e4b7edbe27aa44c080b06dd822689f297d12525719",
+      "functionSha256": "025aad359757adfb466cd41ced1375687eb3294ba7e25b5dbbc623e7f2e25de8",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitConflictView.ts",
+      "namespace": "gitConflictView",
+      "name": "gitConflictSummary",
+      "line": 21,
+      "endLine": 25,
+      "sourceSha256": "4f0a166702c2b2028010fc3801d126342b100f2c451b8936e79de4e57604a252",
+      "functionSha256": "f448eaa53cb3bf79142d382f3fee0a779ca057b6b2a3b7b8a654561c79e4f3cf",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "gitPanelView",
+      "line": 13,
+      "endLine": 17,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "0d5674c0d04336bb029b0718528f0e6859becb04059cfa281169db22e9bf36a6",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "initialGitPanelState",
+      "line": 33,
+      "endLine": 35,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "b72593224d15e34d4a87cba12fbcac0331fc4718ae8783e3202d780552e0a4a4",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "gitFileActions",
+      "line": 37,
+      "endLine": 47,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "207ddb45d5d283eefb3d0f8e30bf59c291362cebd8c1a4b887a7e2ea18055337",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 8.0,
+        "coverage": 100.0,
+        "crap": 8.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "hasChange",
+      "line": 49,
+      "endLine": 51,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "d488a6bc19353530b14fa67586da92d41f2bdb51e678ffe48843a7a053bca608",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "gitFileAction",
+      "line": 53,
+      "endLine": 60,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "b9fc9a79f41ba33b98794d1b980f5889b208e936bd0fc14b4d3de84aa513ec54",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "gitFileMenuView",
+      "line": 62,
+      "endLine": 65,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "db353e3dd3f05c9003c7ee9092a40fd73fa7052b730d22af2285d9bdcd3d9029",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "gitFileContextMenu",
+      "line": 67,
+      "endLine": 72,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "67a570b163ecb583e57206834bf83bfa9e477f4806871dd0ccd36ef85fa83945",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "gitDiscardButtonView",
+      "line": 74,
+      "endLine": 77,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "c2eb2931469a45c5ccb9a58d3bbe7d6d99418be58d2a3bba1386548d07537758",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "gitDiscardDialogView",
+      "line": 79,
+      "endLine": 82,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "5783d4fa6b0bb6d0dfa9a35dec3950f95e5a69ff26f94debc73fe8498fdee527",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 2.0,
+        "coverage": 100.0,
+        "crap": 2.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "gitStagingView",
+      "line": 91,
+      "endLine": 107,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "d90121e82723e1123e6039e568c0db5c9f1865ed377c4082276e3ba09f70e093",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "resetPanel",
+      "line": 150,
+      "endLine": 153,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "e82311c175e0f830ef096dae10b910ba7683c1b7eb7a10c321f3a5df07d65665",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "showPanel",
+      "line": 155,
+      "endLine": 158,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "0b6202196d6d4c8ff0bb037679a2a288fe0ea44f985be9a44fb2354507678a39",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "submitPanel",
+      "line": 190,
+      "endLine": 203,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "edf79dc52d6bc85243f7db5bf580b32a6394318c37cb9b07114d178b5855e96f",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 6.0,
+        "coverage": 100.0,
+        "crap": 6.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "discardText",
+      "line": 233,
+      "endLine": 239,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "fa2dc3eaa10f214f3c4b56dccbfb725ab7eb6894d72d8eb58b328b514dea0321",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "gitPanelResultText",
+      "line": 241,
+      "endLine": 247,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "06fb74e66a8fab6126313580b791a5a3dbe67c4d2d7b3fa95ffa21dadcc85206",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 3.0,
+        "coverage": 100.0,
+        "crap": 3.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "outputText",
+      "line": 249,
+      "endLine": 260,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "21a41ea6bef532c7ef53e3bfd8c43abdfb04122fff7c523922cc3fae26518d80",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 100.0,
+        "crap": 1.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "executionText",
+      "line": 262,
+      "endLine": 271,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "7d137bd8bcee1a9426c39e3dd95a68c5d95546bc012e09903d127e7aaef59a19",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 4.0,
+        "coverage": 100.0,
+        "crap": 4.0
+      }
+    },
+    {
+      "path": "apps/desktop/src/gitPanelView.ts",
+      "namespace": "gitPanelView",
+      "name": "finishedText",
+      "line": 273,
+      "endLine": 281,
+      "sourceSha256": "eae9b8c6e9c58ccf27ec4fedf98fc5747bdc60d9ad34db1c03bd547a2e6b772a",
+      "functionSha256": "2140f25e200c86d2e332d9d2f2a961204d812cab71328f3f7340d2979f5ddaf6",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 5.0,
+        "coverage": 100.0,
+        "crap": 5.0
+      }
+    },
+    {
+      "path": "crates/protocol/src/lib.rs",
+      "namespace": "durio_protocol",
+      "name": "frame_line",
+      "line": 26,
+      "endLine": 30,
+      "sourceSha256": "6f5d1eb57d2786b79c5b50d590898987fc2f906dea3cf8b823c726f43d7c1941",
+      "functionSha256": "3ae41b4f492a60179b2078cb862bcb783196a11391f13a121831ec2a7f9485cc",
+      "base": "0c3accb688570636978a00422878446ccfc9e2f9",
+      "metric": {
+        "complexity": 1.0,
+        "coverage": 0.0,
+        "crap": 2.0
+      }
+    }
+  ],
+  "metricRowsMissing": [],
+  "atOrAboveTen": []
+}
