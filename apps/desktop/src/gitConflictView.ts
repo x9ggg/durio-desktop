@@ -1,7 +1,7 @@
 import type { GitConflict, GitConflictKind, GitOperation } from '@durio/protocol';
 import type { GitChangeRow } from './gitChangesView.ts';
 
-const OPERATION: Record<GitOperation, string> = {
+export const OPERATION: Record<GitOperation, string> = {
   merge: '合并',
   rebase: '变基',
   cherryPick: 'Cherry-pick',
@@ -27,6 +27,9 @@ export function gitConflictSummary(operation: GitOperation | null, count: number
 export function conflictRow(conflict: GitConflict, pending: Set<string>): GitChangeRow {
   const badges = conflict.binary ? ['二进制'] : [];
   if (conflict.binary || !['bothModified', 'bothAdded'].includes(conflict.kind)) badges.push('需在终端或由 Agent 处理');
-  if (pending.has(conflict.path)) badges.push('待审阅');
-  return { path: conflict.path, status: CONFLICT[conflict.kind], badges };
+  const reviewing = pending.has(conflict.path);
+  if (reviewing) badges.push('待审阅');
+  const hint = reviewing ? '仍待审阅：可以标记为已解决，标记不会接受这些改动。' : '';
+  const resolve = { action: { kind: 'markResolved' as const, path: conflict.path }, hint };
+  return { path: conflict.path, status: CONFLICT[conflict.kind], badges, resolve };
 }

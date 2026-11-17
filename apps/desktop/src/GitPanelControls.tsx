@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useState } from 'react';
-import type { GitDiscardPreview, GitPanelRecord } from '@durio/protocol';
+import type { GitDiscardPreview, GitPanelRecord, OpenFile } from '@durio/protocol';
 import {
   followGitPanel,
   gitDiscardButtonView,
@@ -12,6 +12,7 @@ import {
   type GitPanelState,
 } from './gitPanelView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
+import { openedText } from './gitOperationView.ts';
 import type { Editor } from './editorView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
@@ -28,6 +29,7 @@ export function useGitPanel(workspaceId: string | undefined, refresh: () => Prom
           refresh,
           gate: (go) => editor.send(() => go(), 'switch'),
           moved: () => editor.recheck(),
+          inspect: (path) => invoke<OpenFile>('open_file', { path, asText: true }).then(openedText),
         },
         setState,
       ),
@@ -131,6 +133,7 @@ export function GitPanelBox({
         {view.initialize}
       </button>
       <GitDiscardDialog panel={panel} />
+      <GitConfirmDialog panel={panel} />
       <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
         {panel.state.notice}
       </pre>
@@ -163,4 +166,32 @@ function GitDiscardDialog({ panel }: { panel: GitPanelControls }) {
       </div>
     </div>
   );
+}
+
+/** 中止、仍含冲突标记时的标记为已解决：写明后果，默认焦点在取消。 */
+function GitConfirmDialog({ panel }: { panel: GitPanelControls }) {
+  const confirm = panel.state.confirm;
+  return confirm ? (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-label={confirm.label}
+      aria-describedby="git-confirm-text"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+    >
+      <div className="flex w-[440px] flex-col gap-3 rounded-xl border border-line bg-raised p-5 text-sm">
+        <p id="git-confirm-text" className="break-all text-body">
+          {confirm.text}
+        </p>
+        <div className="flex justify-end gap-2">
+          <button type="button" className={BUTTON} autoFocus onClick={panel.control.cancel}>
+            取消
+          </button>
+          <button type="button" className={`${BUTTON} text-err`} onClick={() => void panel.control.continue()}>
+            {confirm.label}
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
 }

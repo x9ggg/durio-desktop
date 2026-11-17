@@ -10,7 +10,7 @@ export function GitCommitBox(
     panel: GitPanelControls;
   },
 ) {
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<string>();
   const view = gitCommitView({ ...props, message, working: props.panel.state.working });
   return (
     <section hidden={view.hidden} aria-label="提交已暂存改动" className="mt-3 flex flex-col gap-2 text-xs">
@@ -33,7 +33,7 @@ export function GitCommitBox(
         {...LITERAL}
         required
         rows={4}
-        value={message}
+        value={view.message}
         disabled={props.panel.state.working}
         onChange={(event) => setMessage(event.target.value)}
         className="rounded-md border border-line bg-base p-2 text-sm text-primary"

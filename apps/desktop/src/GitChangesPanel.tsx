@@ -75,6 +75,7 @@ function ChangeGroup({
             ) : (
               <div className="flex flex-wrap items-center gap-2 rounded bg-base px-2 py-1.5">
                 <ChangeRow row={row} />
+                <MarkResolved row={row} panel={panel} />
               </div>
             )}
           </li>
@@ -103,6 +104,24 @@ function ChangeRow({ row }: { row: GitChangeRow }) {
           {badge}
         </span>
       ))}
+    </>
+  );
+}
+
+function MarkResolved({ row, panel }: { row: GitChangeRow; panel: GitPanelControls }) {
+  if (!row.resolve) return null;
+  const { action, hint } = row.resolve;
+  return (
+    <>
+      <button
+        type="button"
+        className="ml-auto shrink-0 rounded-md border border-line px-2 py-1 disabled:opacity-40"
+        disabled={panel.state.working}
+        onClick={() => void panel.control.request(action)}
+      >
+        标记为已解决
+      </button>
+      <span className="basis-full text-muted empty:hidden">{hint}</span>
     </>
   );
 }

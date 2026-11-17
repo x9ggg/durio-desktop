@@ -22,6 +22,7 @@ import { GitPanelBox, type GitPanelControls } from './GitPanelControls.tsx';
 import { GitHistoryPanel } from './GitHistoryPanel.tsx';
 import { GitCommitBox } from './GitCommitBox.tsx';
 import { GitBranchPicker } from './GitBranchPicker.tsx';
+import { GitOperationBar, useGitInProgress } from './GitOperationBar.tsx';
 import type { Buffers } from './RunsPanel.tsx';
 import { historyWorkspaces } from './gitHistoryView.ts';
 import {
@@ -138,6 +139,7 @@ export function ReviewPanel({
     const batch = batches.find((b) => b.batchId === batchId);
     if (batch) open(batch, path);
   };
+  const progress = useGitInProgress(workspaceId, git.status, gitPanel.state.working);
   const shown = noticeView(notice);
 
   return (
@@ -199,8 +201,10 @@ export function ReviewPanel({
           workspaceId={workspaceId}
         />
       </div>
+      <GitOperationBar progress={progress} panel={gitPanel} />
       <GitCommitBox
         key={workspaceId}
+        progress={progress}
         panel={gitPanel}
         git={git}
         workspaceId={workspaceId}

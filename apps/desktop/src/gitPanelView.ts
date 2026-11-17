@@ -1,5 +1,6 @@
 import type { GitTreeView } from './gitTreeView.ts';
 import type { Row } from './fileTreeView.ts';
+import { markerConfirm, type GitConfirm } from './gitOperationView.ts';
 import type {
   GitChange,
   GitDiscardPreview,
@@ -22,6 +23,8 @@ export type GitPanelState = {
   confirmation?: GitDiscardPreview;
   /** 切换被 Git 拒绝时会被覆盖的未提交文件。 */
   blocked?: string[];
+  /** 等待用户再确认的动作（中止、仍含冲突标记时的标记为已解决）。 */
+  confirm?: GitConfirm;
 };
 export type GitPanelRequest = Exclude<GitPanelAction, { kind: 'discard' }> | { kind: 'discard'; path: string };
 export type GitFileAction = { label: string; kind: 'stage' | 'unstage' | 'discard'; path: string };
@@ -110,17 +113,22 @@ export type GitPanelPort = {
   gate?: (go: () => Promise<void>) => Promise<void>;
   /** 这类操作结束后，按磁盘核对打开的缓冲。 */
   moved?: () => Promise<void>;
+  /** 标记为已解决前读取该文件此刻的磁盘文本；已删除或不是文本时为 null。 */
+  inspect?: (path: string) => Promise<string | null>;
 };
 
-const MOVES_FILES: ReadonlySet<GitPanelAction['kind']> = new Set(['switchBranch', 'trackBranch']);
+/** 切换先过未保存门控；切换、继续与中止都会改动工作区文件，结束后按磁盘核对打开的缓冲。 */
+const GATED: ReadonlySet<GitPanelAction['kind']> = new Set(['switchBranch', 'trackBranch']);
+const MOVES_FILES: ReadonlySet<GitPanelAction['kind']> = new Set([...GATED, 'continue', 'abort']);
 
 export function followGitPanel(port: GitPanelPort, render: (state: GitPanelState) => void) {
   const s: FollowingPanel = { port, render, state: initialGitPanelState(), revision: Symbol() };
   return {
     attach: (workspaceId?: string) => resetPanel(s, workspaceId),
     cancel: () => resetPanel(s, s.state.workspaceId),
-    continue: () => confirmDiscard(s),
+    continue: () => confirmPending(s),
     request: (action: GitPanelRequest | undefined) => requestPanel(s, action),
+    ask: (confirm: GitConfirm | undefined) => askPanel(s, confirm),
   };
 }
 
@@ -130,8 +138,14 @@ type FollowingPanel = {
   state: GitPanelState;
   revision: symbol;
 };
-type PanelWork = { kind: 'preview'; path: string } | { kind: 'execute'; action: GitPanelAction };
-type PanelAnswer = { kind: 'preview'; value: GitDiscardPreview } | { kind: 'execute'; value: GitPanelRecord };
+type PanelWork =
+  | { kind: 'preview'; path: string }
+  | { kind: 'inspect'; path: string; inspect: (path: string) => Promise<string | null> }
+  | { kind: 'execute'; action: GitPanelAction };
+type PanelAnswer =
+  | { kind: 'preview'; value: GitDiscardPreview }
+  | { kind: 'confirm'; value: GitConfirm }
+  | { kind: 'execute'; value: GitPanelRecord };
 
 function resetPanel(s: FollowingPanel, workspaceId?: string) {
   s.revision = Symbol();
@@ -143,23 +157,34 @@ function showPanel(s: FollowingPanel, state: GitPanelState) {
   s.render(state);
 }
 
-function panelWork(action: GitPanelRequest): PanelWork {
-  return action.kind === 'discard' ? { kind: 'preview', path: action.path } : { kind: 'execute', action };
+function panelWork(action: GitPanelRequest, inspect: GitPanelPort['inspect']): PanelWork {
+  if (action.kind === 'discard') return { kind: 'preview', path: action.path };
+  if (action.kind === 'markResolved' && inspect) return { kind: 'inspect', path: action.path, inspect };
+  return { kind: 'execute', action };
 }
 
 function requestPanel(s: FollowingPanel, action: GitPanelRequest | undefined) {
   if (!action) return Promise.resolve();
-  const submit = () => submitPanel(s, panelWork(action));
-  return MOVES_FILES.has(action.kind) && s.port.gate ? s.port.gate(submit) : submit();
+  const submit = () => submitPanel(s, panelWork(action, s.port.inspect));
+  return GATED.has(action.kind) && s.port.gate ? s.port.gate(submit) : submit();
 }
 
-async function confirmDiscard(s: FollowingPanel) {
-  const preview = s.state.confirmation;
-  if (!preview) return;
-  await submitPanel(s, {
-    kind: 'execute',
-    action: { kind: 'discard', path: preview.path, confirmation: preview.confirmation },
-  });
+function askPanel(s: FollowingPanel, confirm: GitConfirm | undefined) {
+  const workspaceId = s.state.workspaceId;
+  if (!confirm || !workspaceId || s.state.working) return;
+  showPanel(s, { workspaceId, working: false, confirm });
+}
+
+/** 用户确认后执行所确认的那一个动作，一次确认只执行一次。 */
+async function confirmPending(s: FollowingPanel) {
+  const action = confirmedAction(s.state);
+  if (action) await submitPanel(s, { kind: 'execute', action });
+}
+
+function confirmedAction(state: GitPanelState): GitPanelAction | undefined {
+  const preview = state.confirmation;
+  if (preview) return { kind: 'discard', path: preview.path, confirmation: preview.confirmation };
+  return state.confirm?.action;
 }
 
 async function submitPanel(s: FollowingPanel, work: PanelWork) {
@@ -179,12 +204,19 @@ async function submitPanel(s: FollowingPanel, work: PanelWork) {
 
 async function performPanel(port: GitPanelPort, workspaceId: string, work: PanelWork): Promise<PanelAnswer> {
   if (work.kind === 'preview') return { kind: 'preview', value: await port.previewDiscard(workspaceId, work.path) };
+  if (work.kind === 'inspect') {
+    const confirm = markerConfirm(work.path, await work.inspect(work.path));
+    if (confirm) return { kind: 'confirm', value: confirm };
+    return { kind: 'execute', value: await port.perform(workspaceId, { kind: 'markResolved', path: work.path }) };
+  }
   return { kind: 'execute', value: await port.perform(workspaceId, work.action) };
 }
 
 async function publishPanel(s: FollowingPanel, workspaceId: string, answer: PanelAnswer) {
   if (answer.kind === 'preview') {
     showPanel(s, { workspaceId, working: false, confirmation: answer.value });
+  } else if (answer.kind === 'confirm') {
+    showPanel(s, { workspaceId, working: false, confirm: answer.value });
   } else {
     const blocked = answer.value.result?.switchBlockers;
     showPanel(s, {

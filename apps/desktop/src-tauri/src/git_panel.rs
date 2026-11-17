@@ -4,9 +4,10 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use durio_protocol::git::{GitChange, GitChanges, GitTreeStatus};
+use durio_protocol::git_effects::GitOperation;
 use durio_protocol::git_panel::{
-    GitBranches, GitDiscardEffect, GitDiscardPreview, GitPanelAction, GitPanelExecution,
-    GitPanelOutput, GitPanelPosition, GitPanelRecord, GitPanelResult,
+    GitBranches, GitDiscardEffect, GitDiscardPreview, GitInProgress, GitPanelAction,
+    GitPanelExecution, GitPanelOutput, GitPanelPosition, GitPanelRecord, GitPanelResult,
 };
 use durio_protocol::supervisor::ExecExit;
 use futures_util::FutureExt;
@@ -198,33 +199,33 @@ impl GitPanel {
     /// BranchPicker 的分支选择；此刻不能切换时带原因。
     pub fn branches(&self, workspace_id: &str) -> Result<GitBranches, String> {
         let mut branches = git_read::workspace_branches(&self.workbench, workspace_id)?;
-        branches.unavailable = self.ownership(workspace_id).err();
+        branches.unavailable = self.ownership(workspace_id, "切换分支").err();
         Ok(branches)
     }
 
-    /// 切换与跟踪会移动工作区文件，执行期间持有写入归属；其余面板操作不取归属。
+    /// 切换、跟踪与中止会移动工作区文件，执行期间持有写入归属；其余面板操作不取归属。
     fn moving_files(
         &self,
         workspace_id: &str,
         action: &GitPanelAction,
     ) -> Result<Option<WriteLease>, String> {
-        match action {
-            GitPanelAction::SwitchBranch { .. } | GitPanelAction::TrackBranch { .. } => {
-                self.ownership(workspace_id).map(Some)
-            }
-            _ => Ok(None),
-        }
+        let purpose = match action {
+            GitPanelAction::SwitchBranch { .. } | GitPanelAction::TrackBranch { .. } => "切换分支",
+            GitPanelAction::Abort => "中止",
+            _ => return Ok(None),
+        };
+        self.ownership(workspace_id, purpose).map(Some)
     }
 
     /// 切换要移动工作区文件：此刻就取得该 Workspace 的写入归属，不排队；有停止未决的 Run 或其他受管写入者
     /// （Agent、恢复、另一次切换）持有归属时为原因。
-    fn ownership(&self, workspace_id: &str) -> Result<WriteLease, String> {
+    fn ownership(&self, workspace_id: &str, purpose: &str) -> Result<WriteLease, String> {
         let (root, identity) = {
             let store = CoreStore::lock(self.workbench.store())?;
             let unread = |error: rusqlite::Error| error.to_string();
             if let Some(run_id) = store.unsettled_run(workspace_id).map_err(unread)? {
                 return Err(format!(
-                    "Run {run_id} 的命令进程收束未确认，写入尚未收束，暂不能切换分支"
+                    "Run {run_id} 的命令进程收束未确认，写入尚未收束，暂不能{purpose}"
                 ));
             }
             store
@@ -235,7 +236,21 @@ impl GitPanel {
         self.writes
             .acquire(WriteScope::new(root, identity))
             .now_or_never()
-            .ok_or_else(|| "Agent 或恢复正在写入这个 Workspace，暂不能切换分支".into())
+            .ok_or_else(|| format!("Agent 或恢复正在写入这个 Workspace，暂不能{purpose}"))
+    }
+
+    /// 进行中的 Git 操作与此刻的继续／中止可用性；与派发前的判定是同一处。
+    pub fn in_progress(&self, workspace_id: &str) -> Result<GitInProgress, String> {
+        let state = git_read::workspace_in_progress(&self.workbench, workspace_id)?;
+        let abort_unavailable = subcommand(&state)
+            .and_then(|_| self.ownership(workspace_id, "中止").map(drop))
+            .err();
+        Ok(GitInProgress {
+            operation: state.operation,
+            continue_unavailable: continuation(&state).err(),
+            merge_message: state.merge_message,
+            abort_unavailable,
+        })
     }
 
     pub fn records(&self, workspace_id: &str) -> Result<Vec<GitPanelRecord>, String> {
@@ -391,9 +406,68 @@ fn index_arguments(
             working_changes(changes),
         ),
         GitPanelAction::Commit { message } => commit_command(prepared, message, &changes),
+        GitPanelAction::MarkResolved { path } => resolve_command(path, &changes),
+        repository => repository_command(root, repository),
+    }
+}
+
+/// 不带文件参数、作用于整个 Repository 的命令：分支的创建、切换与跟踪，进行中操作的继续与中止。
+fn repository_command(root: &str, action: &GitPanelAction) -> Result<Vec<String>, String> {
+    match action {
         GitPanelAction::CreateBranch { name } => create_command(root, name),
         GitPanelAction::SwitchBranch { name } => switch_command(root, name),
         GitPanelAction::TrackBranch { remote } => track_command(root, remote),
+        GitPanelAction::Continue => operation_command(root, continuation, "--continue"),
+        GitPanelAction::Abort => operation_command(root, subcommand, "--abort"),
+        other => unreachable!("{other:?} 带文件参数，由 index_arguments 处理"),
+    }
+}
+
+/// 标记为已解决＝暂存该文件；文件已删除时暂存删除。只接受当前 Workspace 里仍未解决的冲突。
+fn resolve_command(path: &str, changes: &GitChanges) -> Result<Vec<String>, String> {
+    if !changes
+        .conflicts
+        .iter()
+        .any(|conflict| conflict.path == path)
+    {
+        return Err("文件已不在未解决的合并冲突中，请刷新 Git 状态后重试".into());
+    }
+    Ok(git_command(&["add"], vec![path.to_owned()]))
+}
+
+/// 继续或中止整个 Repository 的进行中操作；这两条 git 子命令不接受 `--` 之后的参数。
+fn operation_command(
+    root: &str,
+    choose: fn(&git_read::InProgress) -> Result<&'static str, String>,
+    flag: &str,
+) -> Result<Vec<String>, String> {
+    let state = git_read::in_progress(Path::new(root)).map_err(|error| error.to_string())?;
+    let command = choose(&state)?;
+    Ok(["--no-pager", command, flag].map(str::to_owned).to_vec())
+}
+
+/// merge 经 CommitBox 提交完成；rebase、cherry-pick、revert 各有继续命令。整个 Repository 仍有未解决冲突时不可继续。
+fn continuation(state: &git_read::InProgress) -> Result<&'static str, String> {
+    let command = subcommand(state)?;
+    if state.unresolved > 0 {
+        return Err(format!(
+            "整个仓库仍有 {} 个未解决的合并冲突；全部标记为已解决后才能继续",
+            state.unresolved
+        ));
+    }
+    if state.operation == Some(GitOperation::Merge) {
+        return Err("合并在 CommitBox 提交即完成".into());
+    }
+    Ok(command)
+}
+
+/// 进行中操作对应的 git 子命令；中止对四种操作都适用。
+fn subcommand(state: &git_read::InProgress) -> Result<&'static str, String> {
+    match state.operation.ok_or("没有进行中的 Git 操作")? {
+        GitOperation::Merge => Ok("merge"),
+        GitOperation::Rebase => Ok("rebase"),
+        GitOperation::CherryPick => Ok("cherry-pick"),
+        GitOperation::Revert => Ok("revert"),
     }
 }
 
@@ -404,7 +478,12 @@ fn commit_command(
 ) -> Result<Vec<String>, String> {
     let root = Path::new(&prepared.root);
     git_read::commit_scope(root).map_err(|error| error.message().to_owned())?;
-    if changes.staged.is_empty() {
+    // 合并的解决结果可以与 HEAD 相同；那时提交仍是完成这次合并的唯一方式。
+    let merging = git_read::in_progress(root)
+        .map_err(|error| error.message().to_owned())?
+        .operation
+        == Some(GitOperation::Merge);
+    if changes.staged.is_empty() && !merging {
         return Err("没有已暂存的改动，未提交".into());
     }
     if message.trim().is_empty() {

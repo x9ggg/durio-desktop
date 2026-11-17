@@ -1,5 +1,6 @@
-use super::{read_error, repository_root, status::workspace_path};
+use super::{discover, read_error, real_path, repository_root, status::workspace_path};
 use durio_protocol::git::{GitConflict, GitConflictKind};
+use durio_protocol::git_effects::GitOperation;
 use git2::{Error, IndexConflict, Repository};
 use std::path::Path;
 
@@ -67,4 +68,32 @@ fn binary(repo: &Repository, entry: &IndexConflict) -> Result<bool, Error> {
         binary |= repo.find_blob(stage.id)?.is_binary();
     }
     Ok(binary)
+}
+
+/// 整个 Repository 的进行中操作与未解决冲突；不按 Workspace 子路径过滤（票 95：子目录的空列表不代表全仓库已解决）。
+pub(crate) struct InProgress {
+    pub(crate) operation: Option<GitOperation>,
+    pub(crate) unresolved: usize,
+    pub(crate) merge_message: Option<String>,
+}
+
+pub(crate) fn in_progress(workspace: &Path) -> Result<InProgress, Error> {
+    let repo = discover(&real_path(workspace)?)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
+    let operation = super::observation::operation(&repo)?;
+    Ok(InProgress {
+        operation,
+        unresolved: repo.index()?.conflicts()?.count(),
+        merge_message: merge_message(&repo, operation)?,
+    })
+}
+
+/// git 为 merge 准备好的信息，去掉注释行（`# Conflicts:` 等），与经编辑器提交时 git 的默认清理一致。
+fn merge_message(
+    repo: &Repository,
+    operation: Option<GitOperation>,
+) -> Result<Option<String>, Error> {
+    if operation != Some(GitOperation::Merge) {
+        return Ok(None);
+    }
+    Ok(Some(git2::message_prettify(repo.message()?, Some(b'#'))?))
 }

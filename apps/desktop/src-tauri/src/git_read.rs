@@ -20,7 +20,16 @@ mod upstream;
 pub use capture::capture_head;
 pub(crate) use panel::{IndexChange, commit_identity, commit_scope, staging_targets};
 
+pub(crate) use conflicts::{InProgress, in_progress};
 pub(crate) use observation::{Snapshot, effects, observe};
+
+pub(crate) fn workspace_in_progress(
+    workbench: &crate::workspace::Workbench,
+    workspace_id: &str,
+) -> Result<InProgress, String> {
+    let root = current_root(workbench, workspace_id)?;
+    in_progress(&root).map_err(|error| error.to_string())
+}
 
 /// Workspace 递归监听以外还需要监听的 Git 元数据根。
 pub(crate) fn metadata_paths(workspace: &Path) -> Result<Vec<PathBuf>, Error> {

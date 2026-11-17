@@ -331,6 +331,16 @@ async fn git_branches(
     off_main(move || panel.branches(&workspace_id)).await?
 }
 
+/// 进行中的 Git 操作及此刻能否继续或中止（票 99）。只读取。
+#[tauri::command]
+async fn git_in_progress(
+    host: State<'_, Host>,
+    workspace_id: String,
+) -> Result<durio_protocol::git_panel::GitInProgress, String> {
+    let panel = host.git_panel.clone();
+    off_main(move || panel.in_progress(&workspace_id)).await?
+}
+
 #[tauri::command]
 async fn git_panel_records(
     host: State<'_, Host>,
@@ -1163,6 +1173,7 @@ fn main() {
             git_panel_action,
             git_panel_records,
             git_branches,
+            git_in_progress,
             git_discard_preview,
             git_diff,
             git_history,

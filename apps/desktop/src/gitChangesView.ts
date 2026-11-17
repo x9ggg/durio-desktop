@@ -1,10 +1,16 @@
-import type { BatchReview, GitChange, GitRepository, GitTreeStatus, RunSummary } from '@durio/protocol';
+import type { BatchReview, GitChange, GitPanelAction, GitRepository, GitTreeStatus, RunSummary } from '@durio/protocol';
 import { GIT_STATUS_LABEL, gitHeadText, type GitTreeView } from './gitTreeView.ts';
 import { GIT_COMPARISONS } from './gitDiffView.ts';
 import { conflictRow, gitConflictSummary } from './gitConflictView.ts';
 import type { TurnDraft } from './turnContextView.ts';
 
-export type GitChangeRow = { path: string; status: string; badges: string[] };
+export type GitChangeRow = {
+  path: string;
+  status: string;
+  badges: string[];
+  /** 合并冲突行：「标记为已解决」及仍待审阅时的提示（不阻塞）。 */
+  resolve?: { action: GitPanelAction; hint: string };
+};
 export type GitChangeGroup = {
   label: string;
   comparison: 'indexToHead' | 'worktreeToIndex' | null;

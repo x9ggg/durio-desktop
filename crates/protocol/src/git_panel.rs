@@ -39,6 +39,25 @@ pub enum GitPanelAction {
     Commit {
         message: String,
     },
+    /// 标记合并冲突已解决：暂存该文件的当前工作区版本，文件已删除时暂存删除。
+    MarkResolved {
+        path: String,
+    },
+    /// 继续进行中的 rebase、cherry-pick 或 revert，非交互地接受 git 准备好的信息。
+    Continue,
+    /// 中止进行中的 Git 操作：工作区与 index 回到操作开始前。
+    Abort,
+}
+
+/// 进行中的 Git 操作此刻能否继续或中止；按整个 Repository 判断，不按 Workspace 子路径过滤。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GitInProgress {
+    pub operation: Option<crate::git_effects::GitOperation>,
+    /// merge 进行中时 git 准备好的合并信息（去掉注释行），供 CommitBox 预填。
+    pub merge_message: Option<String>,
+    pub continue_unavailable: Option<String>,
+    pub abort_unavailable: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

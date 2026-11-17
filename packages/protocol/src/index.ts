@@ -71,7 +71,16 @@ export type GitDiff = { path: string, comparison: GitComparison, baseline: DiffS
 
 export type GitFileStatus = "modified" | "added" | "untracked" | "deleted" | "renamed" | "copied" | "conflict";
 
-export type GitPanelAction = { "kind": "init" } | { "kind": "stage", path: string, } | { "kind": "unstage", path: string, } | { "kind": "discard", path: string, confirmation: string, } | { "kind": "createBranch", name: string, } | { "kind": "switchBranch", name: string, } | { "kind": "trackBranch", remote: string, } | { "kind": "commit", message: string, };
+export type GitPanelAction = { "kind": "init" } | { "kind": "stage", path: string, } | { "kind": "unstage", path: string, } | { "kind": "discard", path: string, confirmation: string, } | { "kind": "createBranch", name: string, } | { "kind": "switchBranch", name: string, } | { "kind": "trackBranch", remote: string, } | { "kind": "commit", message: string, } | { "kind": "markResolved", path: string, } | { "kind": "continue" } | { "kind": "abort" };
+
+/**
+ * 进行中的 Git 操作此刻能否继续或中止；按整个 Repository 判断，不按 Workspace 子路径过滤。
+ */
+export type GitInProgress = { operation: GitOperation | null, 
+/**
+ * merge 进行中时 git 准备好的合并信息（去掉注释行），供 CommitBox 预填。
+ */
+mergeMessage: string | null, continueUnavailable: string | null, abortUnavailable: string | null, };
 
 /**
  * 意图先持久化；结果尚未记下时保持 None，不能冒充成功或无变化。

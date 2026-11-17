@@ -91,6 +91,7 @@ pub fn typescript() -> String {
         decl::<git::GitDiff>(&cfg),
         decl::<git::GitFileStatus>(&cfg),
         decl::<git_panel::GitPanelAction>(&cfg),
+        decl::<git_panel::GitInProgress>(&cfg),
         decl::<git_panel::GitPanelRecord>(&cfg),
         decl::<git_panel::GitPanelResult>(&cfg),
         decl::<git_panel::GitPanelExecution>(&cfg),

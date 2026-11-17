@@ -185,3 +185,36 @@ test('a CommitBox request uses the existing recorded operation flow and refreshe
   assert.equal(refreshes, 1, 'the common Git refresh also invalidates the commit-history revision');
   assert.match(states.at(-1)?.notice ?? '', /失败.*\n.*hook 原始输出\n/s);
 });
+
+test('during a merge CommitBox offers git’s prepared message until the user edits it and completes even an empty resolution', () => {
+  const prepared = "Merge branch 'topic'\n";
+  const progress = {
+    operation: 'merge' as const,
+    mergeMessage: prepared,
+    continueUnavailable: 'CommitBox',
+    abortUnavailable: null,
+  };
+  const given = { ...input(), message: undefined, progress };
+  const view = gitCommitView(given);
+  assert.equal(view.message, prepared, 'the message box is prefilled');
+  assert.deepEqual(view.action, { kind: 'commit', message: prepared });
+  assert.match(gitCommitView({ ...given, message: '' }).reason, /填写提交信息/, 'a cleared message is not refilled');
+  assert.equal(gitCommitView({ ...given, message: 'mine\n' }).message, 'mine\n');
+  const empty = ready();
+  empty.changes.staged = [];
+  assert.deepEqual(
+    gitCommitView({ ...given, git: { workspaceId: 'workspace', status: empty } }).action,
+    { kind: 'commit', message: prepared },
+    'a resolution equal to HEAD still completes the merge',
+  );
+  assert.equal(gitCommitView({ ...input(), message: undefined }).message, '', 'outside a merge the box starts empty');
+  assert.match(
+    gitCommitView({
+      ...given,
+      progress: { ...progress, mergeMessage: '' },
+      git: { workspaceId: 'workspace', status: empty },
+    }).reason,
+    /填写提交信息/,
+    'an empty prepared message still marks a merge in progress; only the message is missing',
+  );
+});

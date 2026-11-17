@@ -87,6 +87,7 @@ test('Git operation headers survive resolution until completion and cleared or f
     path: 'unmerged',
     status: '当前侧修改，传入侧删除',
     badges: ['需在终端或由 Agent 处理'],
+    resolve: { action: { kind: 'markResolved', path: 'unmerged' }, hint: '' },
   });
   for (const failed of [undefined, { state: 'failed' as const, detail: 'index corrupt' }]) {
     assert.deepEqual(gitChangesView(failed, []).groups, []);
@@ -104,9 +105,24 @@ test('rename conflict stages retain distinct labels and terminal guidance for ea
     ],
   });
   assert.deepEqual(gitChangesView(status, []).groups[0]?.rows, [
-    { path: 'removed', status: '双方删除', badges: ['需在终端或由 Agent 处理'] },
-    { path: 'current', status: '当前侧新增', badges: ['需在终端或由 Agent 处理'] },
-    { path: 'incoming', status: '传入侧新增', badges: ['需在终端或由 Agent 处理'] },
+    {
+      path: 'removed',
+      resolve: { action: { kind: 'markResolved', path: 'removed' }, hint: '' },
+      status: '双方删除',
+      badges: ['需在终端或由 Agent 处理'],
+    },
+    {
+      path: 'current',
+      resolve: { action: { kind: 'markResolved', path: 'current' }, hint: '' },
+      status: '当前侧新增',
+      badges: ['需在终端或由 Agent 处理'],
+    },
+    {
+      path: 'incoming',
+      resolve: { action: { kind: 'markResolved', path: 'incoming' }, hint: '' },
+      status: '传入侧新增',
+      badges: ['需在终端或由 Agent 处理'],
+    },
   ]);
 });
 

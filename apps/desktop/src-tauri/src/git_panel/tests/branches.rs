@@ -3,7 +3,7 @@ use super::*;
 
 /// 用户可见的工作现场：index 的全部条目（模式、对象、阶段、路径）、工作区文件与 `git status` 的完整输出。
 /// 不比较 index 原字节：Git 读取状态时会刷新其中的文件时间戳缓存，那不是内容变化。
-fn working_state(fx: &Fx, files: &[&str]) -> (String, Vec<Option<String>>, String) {
+pub(super) fn working_state(fx: &Fx, files: &[&str]) -> (String, Vec<Option<String>>, String) {
     let index = fx.repo.git(&["ls-files", "--stage"]);
     let contents = files
         .iter()
@@ -15,7 +15,7 @@ fn working_state(fx: &Fx, files: &[&str]) -> (String, Vec<Option<String>>, Strin
     (index, contents, status)
 }
 
-fn current_branch(fx: &Fx) -> String {
+pub(super) fn current_branch(fx: &Fx) -> String {
     fx.repo.git(&["symbolic-ref", "--short", "HEAD"])
 }
 
@@ -177,7 +177,7 @@ fn settled_agent_batch(fx: &Fx) -> crate::review::Review {
     crate::review::Review::new(store.clone(), fx.blobs.clone())
 }
 
-fn checkpoint_rows(fx: &Fx) -> [i64; 3] {
+pub(super) fn checkpoint_rows(fx: &Fx) -> [i64; 3] {
     let store = CoreStore::lock(fx.workbench.store()).unwrap();
     ["change_batch", "code_checkpoint", "checkpoint_entry"].map(|t| store.row_count_for_test(t))
 }
@@ -393,7 +393,7 @@ async fn choosing_a_remote_tracking_branch_creates_a_same_name_local_branch_trac
     fx.close().await;
 }
 
-fn workspace_scope(fx: &Fx) -> crate::write_lease::WriteScope {
+pub(super) fn workspace_scope(fx: &Fx) -> crate::write_lease::WriteScope {
     let (root, identity) = CoreStore::lock(fx.workbench.store())
         .unwrap()
         .workspace_root(&fx.workspace_id)

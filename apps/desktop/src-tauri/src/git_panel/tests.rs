@@ -1371,3 +1371,4 @@ print "fixture-token\0/\0";
 }
 
 mod branches;
+mod resolution;
