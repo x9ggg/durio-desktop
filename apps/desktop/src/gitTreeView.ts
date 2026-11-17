@@ -15,8 +15,13 @@ export function gitHeader(status: GitTreeStatus | undefined): { text: string; ro
     : { text };
 }
 
-export function gitHeadText(head: GitHead, detachedPrefix = ''): string {
-  return head.kind === 'branch' ? head.name : `${detachedPrefix}${head.sha.slice(0, 8)}`;
+/** 当前位置的唯一写法：分支名，或票 41 Q2 的「游离 HEAD @短 SHA」。 */
+export function gitHeadText(head: GitHead): string {
+  return head.kind === 'branch' ? head.name : detachedHeadText(head.sha);
+}
+
+export function detachedHeadText(sha: string): string {
+  return `游离 HEAD @${sha.slice(0, 8)}`;
 }
 
 export const GIT_STATUS_LABEL: Record<GitFileStatus, string> = {

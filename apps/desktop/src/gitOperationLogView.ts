@@ -9,6 +9,7 @@ import type {
 } from '@durio/protocol';
 import { gitEffectFacts } from './gitEffectView.ts';
 import { gitPanelOutcome } from './gitPanelView.ts';
+import { detachedHeadText } from './gitTreeView.ts';
 import type { Picked } from './turnContextView.ts';
 
 export const OPERATION_LOG_SCOPE =
@@ -77,9 +78,7 @@ function afterText(record: GitPanelRecord): string {
 function position(capture: GitCapture | null): string {
   if (!capture) return '不是 Git 仓库';
   if (capture.head === null) return `${capture.branch}（尚无提交）`;
-  return capture.branch === null
-    ? `游离 HEAD@${capture.head.slice(0, 8)}`
-    : `${capture.branch}@${capture.head.slice(0, 8)}`;
+  return capture.branch === null ? detachedHeadText(capture.head) : `${capture.branch}@${capture.head.slice(0, 8)}`;
 }
 
 function logTime(millis: number): string {

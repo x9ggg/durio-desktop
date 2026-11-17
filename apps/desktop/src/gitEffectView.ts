@@ -1,4 +1,5 @@
-import type { GitEffect, GitHead, GitOperation, ToolGitEffects } from '@durio/protocol';
+import type { GitEffect, GitOperation, ToolGitEffects } from '@durio/protocol';
+import { gitHeadText } from './gitTreeView.ts';
 
 const OPERATION: Record<GitOperation, string> = {
   merge: 'merge',
@@ -29,16 +30,12 @@ function summary(observation: ToolGitEffects): string {
   }
 }
 
-function headName(head: GitHead): string {
-  return head.kind === 'branch' ? head.name : `游离 HEAD @ ${head.sha}`;
-}
-
 function effectText(effect: GitEffect): string {
   switch (effect.kind) {
     case 'newCommit':
       return `新提交 ${effect.sha}`;
     case 'branchSwitched':
-      return `HEAD／分支变化 ${headName(effect.from)} → ${headName(effect.to)}`;
+      return `HEAD／分支变化 ${gitHeadText(effect.from)} → ${gitHeadText(effect.to)}`;
     case 'branchCreated':
       return `新建分支 ${effect.name} @ ${effect.sha}`;
     case 'branchDeleted':

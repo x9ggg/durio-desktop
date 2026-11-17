@@ -141,7 +141,7 @@ test('HEAD positions say when there was no repository, no commit, a detached HEA
   }).map((row) => row.facts[1]);
   assert.deepEqual(heads, [
     ['HEAD', '不是 Git 仓库 → main（尚无提交）'],
-    ['HEAD', '游离 HEAD@cccccccc → 未采集：HEAD 损坏'],
+    ['HEAD', '游离 HEAD @cccccccc → 未采集：HEAD 损坏'],
     ['HEAD', 'main@aaaaaaaa → 不是 Git 仓库'],
   ]);
 });

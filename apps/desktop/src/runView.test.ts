@@ -609,7 +609,7 @@ test('Git effects name deleted branches and operation boundaries without claimin
   );
   assert.equal(
     Object.fromEntries(shown.facts)['Git 效果'],
-    '发生在该 ToolCall 期间：删除分支 old @ 11111111；分支前移 main：11111111 → 22222222；HEAD／分支变化 游离 HEAD @ 11111111 → main；HEAD／分支变化 游离 HEAD @ 11111111 → 游离 HEAD @ 22222222；开始 merge；结束 merge；开始 rebase；结束 rebase；开始 cherry-pick；结束 revert',
+    '发生在该 ToolCall 期间：删除分支 old @ 11111111；分支前移 main：11111111 → 22222222；HEAD／分支变化 游离 HEAD @11111111 → main；HEAD／分支变化 游离 HEAD @11111111 → 游离 HEAD @22222222；开始 merge；结束 merge；开始 rebase；结束 rebase；开始 cherry-pick；结束 revert',
   );
 });
 

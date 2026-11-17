@@ -1,5 +1,6 @@
 import type { GitBranch, GitBranches, GitPanelAction } from '@durio/protocol';
 import type { GitPanelState } from './gitPanelView.ts';
+import { gitHeadText } from './gitTreeView.ts';
 
 const LOADING = { title: '分支读取中…', createLabel: '创建分支', disabled: true, reason: '', rows: [] };
 
@@ -9,7 +10,7 @@ export function branchPickerView(branches: GitBranches | undefined, working = fa
   const { head, unavailable } = branches;
   const disabled = working || unavailable !== null;
   return {
-    title: head.kind === 'branch' ? head.name : `游离 HEAD @${head.sha.slice(0, 8)}`,
+    title: gitHeadText(head),
     createLabel: head.kind === 'detached' ? '从这里创建分支' : '创建分支',
     disabled,
     reason: unavailable ?? '',

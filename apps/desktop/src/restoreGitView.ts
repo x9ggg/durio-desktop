@@ -1,10 +1,12 @@
 import type { GitCapture, RestoreChanges, RestoreGitCheck } from '@durio/protocol';
+import { detachedHeadText } from './gitTreeView.ts';
 
 function position(capture: GitCapture | null): string {
   if (!capture) return '不是 Git 仓库';
+  // 游离 HEAD 总有提交（GitCapture 的约定）；分支为空即游离。
+  if (capture.branch === null) return detachedHeadText(capture.head ?? '');
   const head = capture.head ? `@${capture.head.slice(0, 8)}` : '尚无提交';
-  const branch = capture.branch === null ? '游离 HEAD' : capture.branch;
-  return `${branch} ${head}`;
+  return `${capture.branch} ${head}`;
 }
 
 /** 恢复前的 Git 位置说明；文件版本规则仍由宿主判定。 */

@@ -59,3 +59,5 @@ Updated: 2026-11-14
 - 八项自动验收与并入后检查成立，故 State closed，Resolution `completed（技术关闭，待用户接受）`。场景 3 自动通过；场景 2 只通过状态读取切片，Diff 仍待 90；不表示 P2 Git 操作面整体通过。原无效 RED、超时／缺 receipt、存活变异及覆盖率失败原件全部保留。
 - [merger 记录](../deliveries/86-p2-git/88/MERGER.md)及 [原件索引](../deliveries/86-p2-git/88/MERGER-ARTIFACTS.json)记录合并、检查、24 份 ignored 原件保全和正常 worktree 回收；来源分支保留 `2a239255dd28f86ea0f587d7f4df9097ea38c60c`。下游 90／91／92 前置已满足，由协调者分派。
 - 只用临时数据、合成凭证与假上游；未运行原生 UI／真实 Provider、未推送、未合 main、未写 GitHub。上述实现交回段的 open 是合入前历史状态，本节为当前本地技术状态；沿用已有自主裁定，无新增产品裁定。
+
+- 2026-11-18 自主裁定（评审修复 S-H4，依据：票 41 Q2「游离 HEAD @短 SHA」→ CODING_STANDARDS「一个决定只放一处」→ 最小可逆）：游离 HEAD 的写法只在 `gitTreeView.ts` 的 `gitHeadText`／`detachedHeadText` 定义一次，文件树状态头、「改动」页签头、BranchPicker、时间线 Git 效果、操作记录与恢复预检都复用它。可见变化：文件树状态头由只显示短 SHA 改为「游离 HEAD @短 SHA」（41 Q2 对状态头的原文）；Git 效果里的 HEAD 位置由「游离 HEAD @ 完整 SHA」改为同一短写法；操作记录由「游离 HEAD@…」补上空格。规格只要求新提交「带 SHA」，那里的完整 SHA 不变；没有一处规格要求 HEAD 位置显示完整 SHA。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/red-sh4` → `green-sh4`。本条只追加 Comments，不改 State。

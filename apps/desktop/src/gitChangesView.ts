@@ -142,7 +142,7 @@ function row(change: GitChange, pending: Set<string>): GitChangeRow {
 
 function changesHeader(repository: GitRepository): string {
   const { head, upstream } = repository;
-  const name = gitHeadText(head, '游离 HEAD @');
+  const name = gitHeadText(head);
   return upstream
     ? `${name} · ${upstream.name} · 领先 ${upstream.ahead}／落后 ${upstream.behind}（相对上次获取）`
     : name;

@@ -29,7 +29,7 @@ test('detached worktrees, non repositories and failed reads show their own facts
   worktree.repository.rootAboveWorkspace = false;
   worktree.repository.linkedWorktree = true;
   worktree.repository.head = { kind: 'detached', sha: '0123456789abcdef' };
-  assert.deepEqual(gitHeader(worktree), { text: '01234567 · linked worktree' });
+  assert.deepEqual(gitHeader(worktree), { text: '游离 HEAD @01234567 · linked worktree' });
   assert.deepEqual(gitHeader({ state: 'notRepository', nested: [] }), { text: '不是 git 仓库' });
   assert.deepEqual(gitHeader({ state: 'failed', detail: 'index corrupt' }), { text: 'Git 读取失败：index corrupt' });
   assert.deepEqual(gitHeader(undefined), { text: '正在读取 Git 状态…' });
