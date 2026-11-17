@@ -99,10 +99,14 @@ fn add_occupation(repo: &Repository, occupied: &mut BTreeMap<String, String>) ->
 
 /// 新分支名能否从当前 HEAD 创建：名称合法且本地尚无同名分支；否则为给用户的说明。
 pub fn new_branch(root: &Path, name: &str) -> Result<(), String> {
-    let repo = discover(root)
+    new_local(&repository(root)?, name)
+}
+
+/// 预检读到的 Repository；读不到时为给用户的说明。
+fn repository(root: &Path) -> Result<Repository, String> {
+    discover(root)
         .map_err(|error| error.to_string())?
-        .ok_or("不是 Git 仓库")?;
-    new_local(&repo, name)
+        .ok_or_else(|| "不是 Git 仓库".to_owned())
 }
 
 fn new_local(repo: &Repository, name: &str) -> Result<(), String> {
@@ -130,10 +134,7 @@ pub fn switch_target(root: &Path, name: &str) -> Result<(), String> {
 /// 远端跟踪分支 `remote`（如 `origin/topic`）对应要创建的同名本地分支；不存在、不属于已配置的远端或同名
 /// 本地分支已存在时为给用户的说明。
 pub fn tracked_branch(root: &Path, remote: &str) -> Result<String, String> {
-    let repo = discover(root)
-        .map_err(|error| error.to_string())?
-        .ok_or("不是 Git 仓库")?;
-    tracked_local(&repo, remote)
+    tracked_local(&repository(root)?, remote)
 }
 
 /// 分支行与跟踪预检共用：远端跟踪分支对应的同名本地分支，或不能跟踪的原因。

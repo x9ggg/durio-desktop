@@ -65,19 +65,24 @@ fn rename_source_in_workspace(
 pub(crate) fn commit_scope(workspace: &Path) -> Result<(), Error> {
     let workspace = real_path(workspace)?;
     let repo = discover(&workspace)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
-    let root = repository_root(&repo)?;
-    let statuses = status::statuses(&repo)?;
-    for entry in statuses.iter() {
-        if index_paths(&entry).any(|path| !root.join(path).starts_with(&workspace)) {
-            return Err(Error::from_str(
-                "Index 含当前 Workspace 以外的已暂存内容或冲突；请改为打开仓库根后提交，未提交",
-            ));
-        }
+    if index_outside(&repo, &workspace)? {
+        return Err(Error::from_str(
+            "Index 含当前 Workspace 以外的已暂存内容或冲突；请改为打开仓库根后提交，未提交",
+        ));
     }
     if super::conflicts::unresolved(&repo)? > 0 {
         return Err(Error::from_str("请先处理并标记合并冲突为已解决，未提交"));
     }
     Ok(())
+}
+
+/// index 里是否有已暂存内容或冲突落在所选 Workspace 之外。
+fn index_outside(repo: &git2::Repository, workspace: &Path) -> Result<bool, Error> {
+    let root = repository_root(repo)?;
+    let statuses = status::statuses(repo)?;
+    Ok(statuses
+        .iter()
+        .any(|entry| index_paths(&entry).any(|path| !root.join(path).starts_with(workspace))))
 }
 
 /// 提交身份预检：读取边界内 git 将用的同一份生成账户配置及仓库配置；缺项时不派发。

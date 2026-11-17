@@ -339,34 +339,17 @@ impl GitPanel {
         let args = arguments(&self.workbench, workspace_id, &action, status, &prepared)?;
         let refused = recorded_refusal(&action, &prepared);
         let program = self.toolchain.git_program()?;
-        let before =
-            git_read::capture_head(Path::new(&prepared.root)).map_err(|e| e.to_string())?;
-        let record = GitPanelRecord {
-            id: id.to_owned(),
-            workspace_id: workspace_id.to_owned(),
-            action,
-            started_at: now_millis(),
-            before,
-            result: None,
-        };
+        let record = intent(id, workspace_id, action, &prepared.root)?;
         CoreStore::lock(self.workbench.store())?
             .begin_git_panel(&record, &prepared.authorized.grant, &prepared.access)
             .map_err(|error| format!("Git 操作意图没能记下，未执行：{error}"))?;
-        let events = match refused {
-            Some(detail) => not_dispatched(detail),
-            None => {
-                let exec_id = supervisor.next_exec_id();
-                let events = supervisor.spawn_program(
-                    exec_id,
-                    &program,
-                    args,
-                    &prepared.root,
-                    &prepared.authorized,
-                );
-                supervisor.input(exec_id, input(&record.action), true);
-                events
-            }
-        };
+        let events = start(
+            supervisor,
+            refused,
+            (&program, args),
+            &prepared,
+            &record.action,
+        );
         let rules = workspace_execution::rule_ids(&prepared.access);
         Ok(Dispatched {
             record,
@@ -538,6 +521,42 @@ fn recorded_refusal(
     git_read::commit_identity(Path::new(&prepared.root), global)
         .err()
         .map(|error| error.message().to_owned())
+}
+
+/// 要先登记的意图：操作、目标与发起时的 HEAD 和分支。
+fn intent(
+    id: &str,
+    workspace_id: &str,
+    action: GitPanelAction,
+    root: &str,
+) -> Result<GitPanelRecord, String> {
+    let before = git_read::capture_head(Path::new(root)).map_err(|e| e.to_string())?;
+    Ok(GitPanelRecord {
+        id: id.to_owned(),
+        workspace_id: workspace_id.to_owned(),
+        action,
+        started_at: now_millis(),
+        before,
+        result: None,
+    })
+}
+
+/// 交出命令；派发前已被拒（`refused`）时不启动 git，只把「未启动」这一结局交给结果收束。
+fn start(
+    supervisor: &Supervisor,
+    refused: Option<String>,
+    (program, args): (&str, Vec<String>),
+    prepared: &workspace_execution::Prepared,
+    action: &GitPanelAction,
+) -> mpsc::UnboundedReceiver<Interactive> {
+    if let Some(detail) = refused {
+        return not_dispatched(detail);
+    }
+    let exec_id = supervisor.next_exec_id();
+    let events =
+        supervisor.spawn_program(exec_id, program, args, &prepared.root, &prepared.authorized);
+    supervisor.input(exec_id, input(action), true);
+    events
 }
 
 /// 没有派发的操作经同一条结果收束路径记下：通道里只有「未启动」这一结局。
