@@ -67,16 +67,14 @@ pub(crate) fn commit_scope(workspace: &Path) -> Result<(), Error> {
     let repo = discover(&workspace)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
     let root = repository_root(&repo)?;
     let statuses = status::statuses(&repo)?;
-    let mut conflicted = false;
     for entry in statuses.iter() {
         if index_paths(&entry).any(|path| !root.join(path).starts_with(&workspace)) {
             return Err(Error::from_str(
                 "Index 含当前 Workspace 以外的已暂存内容或冲突；请改为打开仓库根后提交，未提交",
             ));
         }
-        conflicted |= entry.status().is_conflicted();
     }
-    if conflicted {
+    if super::conflicts::unresolved(&repo)? > 0 {
         return Err(Error::from_str("请先处理并标记合并冲突为已解决，未提交"));
     }
     Ok(())

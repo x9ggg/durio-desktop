@@ -82,9 +82,14 @@ pub(crate) fn in_progress(workspace: &Path) -> Result<InProgress, Error> {
     let operation = super::observation::operation(&repo)?;
     Ok(InProgress {
         operation,
-        unresolved: repo.index()?.conflicts()?.count(),
+        unresolved: unresolved(&repo)?,
         merge_message: merge_message(&repo, operation)?,
     })
+}
+
+/// 整个 Repository 尚未解决的未合并条目数；继续与提交的门控共用这一处，不按 Workspace 过滤（票 95）。
+pub(super) fn unresolved(repo: &Repository) -> Result<usize, Error> {
+    Ok(repo.index()?.conflicts()?.count())
 }
 
 /// git 为 merge 准备好的信息，去掉注释行（`# Conflicts:` 等），与经编辑器提交时 git 的默认清理一致。
