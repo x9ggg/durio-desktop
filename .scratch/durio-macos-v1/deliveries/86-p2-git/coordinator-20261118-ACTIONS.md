@@ -21,3 +21,7 @@
 - 派 3 名实现者（opus/medium）：99（新 worktree 自 INT 0c3accb68）、100（同）、97 接续补「游离 HEAD 下面板提交」用例（重建 97 worktree 自原分支并合 INT）。理由：96 并入解锁 99/100 与 97 第八条；并发 3。
 - 97 接续交回：HEAD ed84a4585；新增 committing_on_a_detached_head_stays_detached_at_the_new_commit，首跑 GREEN（非有效 RED，如实改名保留），无产品改动（裁定 A3）；完整 hook exit 0。
 - 派 fresh merger 并入 97 并做关票审计（含 TS 变异逐站点审计）。
+- 97 关票 merger 交回：INT 42fa0f33e（快进 ed84a4585＋记账）；INT 完整 pnpm check exit 0（97/merger/close/int-pnpm-check.log）；TS 变异逐站点审计 29K/3 等价/1 INVALID 重比 K；97 closed。12/14 closed。
+- 协调者复核第八条无 RED：原始请求要求「每个行为变化」先 RED；该条无产品行为变化（96 已提供），首跑 GREEN 如实保留，接受。与 96 A5 一致。
+- 100 实现者交回：HEAD 1c46de26b；产品 414ece7d7 完整 hook exit 0；合 INT 42fa0f33e 后合并树完整 pnpm check exit 0；RED 5/GREEN 齐；40 变更函数 CRAP 最高 9.01；变异 41K/0S。披露限制 A4（pending 收束时归属交叠不延长）。
+- 派 fresh merger 并入 100，重点审计 A4 是否违背验收/规格：违背则不关票、保留 worktree。

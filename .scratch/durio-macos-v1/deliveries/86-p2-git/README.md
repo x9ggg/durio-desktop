@@ -1,13 +1,13 @@
 # P2 Git 86 集成交付
 
-本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87–98 共 12 张已本地集成并技术关闭（待用户接受）；99、100 仍 open（实施中）。详细规格只维护在责任票中。
+本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87–98 与 100 共 13 张已本地集成并技术关闭（待用户接受）；99 仍 open（实施中）。详细规格只维护在责任票中。
 
 - 基线：`main` 的 `02d829fcc949dd50e8da2da94be84eb95ce50741`，创建前工作区干净。
 - 集成分支：`int/p2-git-86`。
 - 集成 worktree：`/Users/nineofour/Durio-desktop/.claude/worktrees/p2-git-86-integration`，merger 单写。
-- 产品候选尚未固定；当前源码整合 HEAD `ed84a45859dc7d97cf04d93b3ee9647ea0605985`，tree `d91a70634f8dd6958bc44b85c5c298ce315e1a8c`（97 游离 HEAD 提交用例，仅测试）；后续记账不改变产品源码。
+- 产品候选尚未固定；当前源码整合 HEAD `1c46de26b827cf1fd58d91ef07366b8d84e02b9f`，tree `2a81478db1be1d9f352b9b154fa65735915b9e4d`（100 并入）；后续记账不改变产品源码。
 - 授权与限制：[SESSION](SESSION.md)；行动及理由：[ACTIONS](ACTIONS.md)。不推送、不合 main、不运行真实模型、不读取真实凭证或默认 App 数据、不做原生验收。
-- 87–98 已完成；99、100 前置均已满足，实施中。其余前置关系不变，共享主题 README／SYNC 由 merger 单写。
+- 87–98、100 已完成；99 前置均已满足，实施中。其余前置关系不变，共享主题 README／SYNC 由 merger 单写。
 
 ## 子票任务图
 
@@ -26,11 +26,11 @@
 | [97：分支创建与切换](../../issues/97-branch-create-and-switch.md) | 93 | closed；技术关闭，待用户接受 | 产品 `d39a7302f`；同步／整合 `00fd256b5`；游离 HEAD 提交用例 `ed84a4585`；[集成与关票审计](97/MERGER.md) |
 | [98：让 durio 解决合并冲突](../../issues/98-agent-assisted-conflict-resolution.md) | 95 | closed；技术关闭，待用户接受 | 产品 `ed1084fac`；正式交回 `15cefb658`；同步／整合 `2fe439f6a`；[集成证据](98/MERGER.md) |
 | [99：标记已解决、继续与中止](../../issues/99-resolve-continue-and-abort.md) | 89, 95, 96 | open；前置均已完成，实施中 | 尚无 |
-| [100：提交历史的 durio 标记与操作记录](../../issues/100-durio-commit-marks-and-operation-log.md) | 92, 94, 96 | open；前置均已完成，实施中 | 尚无 |
+| [100：提交历史的 durio 标记与操作记录](../../issues/100-durio-commit-marks-and-operation-log.md) | 92, 94, 96 | closed；技术关闭，待用户接受 | 产品 `414ece7d7`；同步／整合 `f6afbe281`；正式交回 `1c46de26b`；[集成证据](100/MERGER.md) |
 
 ## 验证与待办
 
-P2 Git 操作面场景 1、2、3、4、5、6、7、9、10、12、15 已自动通过；场景 8 的切换部分通过，「中止」部分仍待 99；场景 11 的块级动作切片通过，整场景仍等待 99；场景 13 的 ToolCall 记录、14 的未采集切片通过，历史跳转与面板并发归属仍待 100。见 [十五场景索引](SCENARIOS.md)。最终报告将逐项绑定完整证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
+P2 Git 操作面场景 1、2、3、4、5、6、7、9、10、12、13、14、15 已自动通过；场景 8 的切换部分通过，「中止」部分仍待 99；场景 11 的块级动作切片通过，整场景仍等待 99。见 [十五场景索引](SCENARIOS.md)。最终报告将逐项绑定完整证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
 
 92 的 13 组有效 RED、36 个变更函数 CRAP 最大 9.0、dryer 无 ≥0.8 重复、44 有效 K＋1 等价存活与原件哈希已核验；合并后 35 函数字节不变，组合协议函数重新测量 CRAP 3／覆盖率 100%。来源正常完整 hook PASS（Rust 1186／0／26 原有 ignored，Node 480＋48＋145 全过），INT 独立聚焦 339 passed／4 原有 ignored＋41 passed；首轮遗漏筛选的 INCOMPLETE 保留，补齐后 PASS。迁移保持 91→92 顺序；343 份 ignored 原件／刷新副本保全，来源正常回收、分支保留，空间实测增加约 8.91 GB；[集成与回收](92/MERGER.md)。
 

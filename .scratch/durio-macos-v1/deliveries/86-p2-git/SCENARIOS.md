@@ -16,8 +16,8 @@
 | 10 merge/rebase 冲突含无标记类型 | 95 | 自动通过 | [95 真实 merge/rebase、二进制与删除／修改、七种阶段类型、外部中止／完成](95/MERGER.md)；INT 27宿主＋22视图全部通过 |
 | 11 块级动作、标记警告、继续、中止 | 89、99 | 部分通过；整场景未完成 | [89 块级动作与残留标记查询](89/MERGER.md)已通过，99 的标记已解决／继续／中止仍待交付 |
 | 12 辅助解决产出待审阅，可拒绝恢复，实际请求四项约定 | 98 | 自动通过 | [98 实现交付逐项绑定](98/README.md)与[集成后检查](98/MERGER.md)：真实 Gateway／Pi／中继／假上游的实际 system 指示含不暂存、不继续、不提交、不中止；Run 写入进入待审阅批次（基线为带标记磁盘版本），整批拒绝后逐字恢复标记，index／MERGE_HEAD 不变；INT 完整 `pnpm check` 中 `conflict_resolution_*` 全部通过。不验证真实模型遵守 |
-| 13 Run 提交/切换/改写效果及历史跳转 | 92、94、100 | ToolCall 记录与只读历史切片通过；整场景未完成 | [92 真实 Run、对应 ToolCall 与 SHA](92/MERGER.md)，INT 339 passed／4 原有 ignored＋41 passed；[94 只读历史列表、文件与第一父 Diff](94/MERGER.md)，INT35宿主＋48视图PASS；历史标记与跳转仍待100，100仍等96 |
-| 14 并发面板提交归属不确定及快照失败未采集 | 92、100 | 未采集切片通过；整场景未完成 | [92 前后快照失败带原因且保留真实工具结果](92/MERGER.md)；另有终端交叠归属证据，面板并发归属仍待 100 |
+| 13 Run 提交/切换/改写效果及历史跳转 | 92、94、100 | 自动通过 | [92 真实 Run、对应 ToolCall 与 SHA](92/MERGER.md)，INT 339 passed／4 原有 ignored＋41 passed；[94 只读历史列表、文件与第一父 Diff](94/MERGER.md)，INT35宿主＋48视图PASS；[100 durio 标记与跳转](100/README.md)：真实脚本化 Run 提交、切分支、改写历史后，由 SHA 查到对应 Run 与 ToolCall，面板与终端提交不带标记（`run_commits_carry_durio_marks_back_to_their_tool_calls_and_the_log_merges_panel_operations`），视图跳转选中 Run／Task 并聚焦 ToolCall；[集成记录](100/MERGER.md)，均在 INT 完整 `pnpm check` 中通过 |
+| 14 并发面板提交归属不确定及快照失败未采集 | 92、100 | 自动通过 | [92 前后快照失败带原因且保留真实工具结果](92/MERGER.md)及终端交叠归属；[100 面板并发归属](100/README.md)：ToolCall 进行中由面板真实提交，该 ToolCall 的 Git 效果标「归属不确定」、面板提交不带标记、之后的 ToolCall 恢复确定（`a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_leaves_the_commit_unmarked`），结果没能记下的面板操作之后仍不确定；限制 A4（收束 pending 时交叠不延长）见[集成记录](100/MERGER.md)；均在 INT 完整 `pnpm check` 中通过 |
 | 15 普通 Run 实际系统指示 Git 约定 | 87 | 自动通过 | [87 集成稳定 GREEN](87/MERGER.md)：真实 Gateway／Pi／中继／假上游捕获的实际请求含 Task 范围 Git 约定；不验证真实模型遵守情况 |
 
 RED/GREEN/度量/变异/并入后检查是各票关闭条件；其中某项通过不替代本表的完整行为证据。

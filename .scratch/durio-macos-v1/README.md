@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-2026-11-14 P2 Git 本轮已启动：从干净 `main=02d829fcc949dd50e8da2da94be84eb95ce50741` 创建 `int/p2-git-86`，仅做本地集成。父规格 86 保持 open；87–98 共 12 张已本地集成并技术关闭（待用户接受）；99、100 实施中。场景 1、2、3、4、5、6、7、9、10、12、15 自动通过，场景 8 的切换、11 的块级动作、13 的 ToolCall 记录与 14 的未采集切片通过。87 历史单次检查失败未定因的限制保留。当前授权、任务图和行动日志见 [P2 Git 集成交付入口](deliveries/86-p2-git/README.md)。下表的 P1 工作区与授权记录保留其历史范围，本轮以该交付入口为准。
+2026-11-14 P2 Git 本轮已启动：从干净 `main=02d829fcc949dd50e8da2da94be84eb95ce50741` 创建 `int/p2-git-86`，仅做本地集成。父规格 86 保持 open；87–98 与 100 共 13 张已本地集成并技术关闭（待用户接受）；99 实施中。场景 1、2、3、4、5、6、7、9、10、12、13、14、15 自动通过，场景 8 的切换与 11 的块级动作切片通过。87 历史单次检查失败未定因的限制保留。当前授权、任务图和行动日志见 [P2 Git 集成交付入口](deliveries/86-p2-git/README.md)。下表的 P1 工作区与授权记录保留其历史范围，本轮以该交付入口为准。
 
 | 项目           | 当前事实与入口                                                                                                                                                                                                                                                                                                                                                          |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -216,7 +216,7 @@
 | [97：分支创建与切换](issues/97-branch-create-and-switch.md)                                                    | [93](issues/93-panel-git-operations-init-and-staging.md)                                                          | closed／completed（技术关闭）  | 用户在 BranchPicker 里从当前位置创建并切换到新分支，或切换到已有分支。未提交的内容不会被静默清理；Agent 还在写入时不能切换。                                                                            |
 | [98：让 durio 解决合并冲突](issues/98-agent-assisted-conflict-resolution.md)                                   | [95](issues/95-merge-conflict-detection.md)                                                                       | closed／completed（技术关闭）  | 用户在「合并冲突」组上点「让 durio 解决」，Agent 给出一份解决方案；它以待审阅改动呈现，由用户决定接受还是拒绝。                                                                                         |
 | [99：标记已解决、继续与中止](issues/99-resolve-continue-and-abort.md)                                          | [89](issues/89-editor-conflict-blocks.md)、[95](issues/95-merge-conflict-detection.md)、[96](issues/96-commit.md) | open                           | 合并冲突处理完后，用户在 durio 内把文件标记为已解决并继续完成这次操作；也可以中止，回到操作开始前。                                                                                                     |
-| [100：提交历史的 durio 标记与操作记录](issues/100-durio-commit-marks-and-operation-log.md)                     | [92](issues/92-git-effects-on-tool-calls.md)、[94](issues/94-commit-history.md)、[96](issues/96-commit.md)        | open                           | 用户可以从提交历史追到是哪个 Run 的哪次工具调用产生了某个提交，并在一处列表里回顾这个工作目录的 Git 操作经过。                                                                                          |
+| [100：提交历史的 durio 标记与操作记录](issues/100-durio-commit-marks-and-operation-log.md)                     | [92](issues/92-git-effects-on-tool-calls.md)、[94](issues/94-commit-history.md)、[96](issues/96-commit.md)        | closed／completed（技术关闭）  | 用户可以从提交历史追到是哪个 Run 的哪次工具调用产生了某个提交，并在一处列表里回顾这个工作目录的 Git 操作经过。                                                                                          |
 
 ## 使用方式
 
