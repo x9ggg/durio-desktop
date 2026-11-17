@@ -14,3 +14,6 @@
 - 97 实现者交回：HEAD 00fd256b5（已合 INT 6961343，全量 pnpm check exit 0），产品 d39a7302f 完整 hook PASS；RED 8/GREEN 8；CRAP 最高 9.0；变异 40K/0S/3 等价；除「游离 HEAD 时可以提交」（依赖 96 提交能力）外全部有证据。
 - 自主裁定（协调者）：97 先集成不关票；96 并入后派 97 接续实现者补「游离 HEAD 下提交成功」自动用例再关。理由：关票需逐条证据；集成不阻塞其余条目，最易撤回。
 - 派 fresh merger 并入 97（不关票）。
+- 97 merger 交回：INT a45751dce（产品整合 00fd256b5，ff-only，tree 与票分支已验证 stagedTree 相同，复用全量 pnpm check exit 0）。场景 7、9 自动通过；8 仅切换部分（中止待 99）。97 open 待 96。97 worktree 已 remove，分支保留。TS 变异逐站点审计留到关票时。
+- 96 实现者交回：HEAD 86c05ad5c；产品 5b1bd7d66 完整 pnpm check 通过；合 INT a45751dce 的合并 06a64d85e hook 通过；CRAP 最高 9.0027；变异 41K/2 等价/5 无效不计/1 未跑（理由在 mutation-summary.json）；自主裁定 A2–A5。核对无残留轮询/重型进程；磁盘 99 GiB。
+- 派 fresh merger 并入 96，含变异审计。96 关闭后派：99、100、97 补测（游离 HEAD 提交）三名实现者。

@@ -3,15 +3,16 @@
 ID: 96
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（技术关闭，待用户接受）
 Assignee: none
 Blocked by: 87, 93
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅发布本地实施票；远端恢复后创建真实映射）
-Updated: 2026-11-14
+Sync: pending（本地已集成并技术关闭，待用户接受；远端恢复后创建映射并同步）
+Updated: 2026-11-18
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -36,6 +37,14 @@ Updated: 2026-11-14
 
 验证沿用[父规格的 Testing Decisions](86-p2-git-operations.md#testing-decisions)：接缝 ①③；场景 4、5、6。领域依据：[票 41](41-git-operations-surface.md#answer) Q3。 本票通过只证明本切片，不自动宣告 P2「Git 操作面」行通过。
 
+## Delivery record
+
+- 实现分支：`ticket/96-commit`；产品提交 `5b1bd7d66105718b26a8acd56e3ffd26313ce4a0`（tree `00cc664a3`）；同步当前 INT `a45751dce` 的合并提交 `06a64d85e6639264a04b69be9aefa1387e1120bc`；正式交回（docs）`86c05ad5c6fde0fa06a9eac15def53b4f090a86a`；起点 `ff5eeda2e`。
+- `int/p2-git-86` 正常快进到 `86c05ad5c`（tree `3be27af1a`），INT 上经 heavy.sh 完整 `pnpm check` exit 0（Rust 1243／0／26 既有 ignored，desktop 518、Gateway 48、fixtures 145）。
+- 证据：[实现交付](../deliveries/86-p2-git/96/README.md)（八条验收逐项绑定，9 份有效 RED、GREEN、17 函数 CRAP 最高 9.0027、41 有效 K＋2 等价存活）；[merger 记录与变异审计](../deliveries/86-p2-git/96/MERGER.md)；原件根 `/Users/nineofour/Durio-artifacts/p2-git-86/96/`。
+- 覆盖 P2 场景 4、5、6，自动通过；不宣告 P2「Git 操作面」整行通过。
+- 限制：未运行原生 UI、真实模型／Provider、默认应用数据区、真实 Keychain／签名身份／TCC，强制签名用失败签名程序模拟；合入 INT 时一次 `free_port` 竞态失败（无关用例，原样重试通过）作为历史失败保留，未定因、未修复。自主裁定 A1–A5 见下方 Comments。
+
 ## Comments
 
 - 2026-11-14 自主裁定（A1）：票 41 Answer Q3 要求原样提交整个 index，票 22 Answer「打开、身份与 Git 识别」及「多 Workspace 下的 Git 界面与两种审阅范围」（行 100／165）要求操作当前选定 Workspace、提供「改为打开仓库根」。二者交界采用派发前核对整个 Repository：若 index 含 Workspace 范围外的已暂存内容或未解决冲突，拒绝并指引打开仓库根；不静默部分提交。真实拒绝与根目录继续证据在本票交付中登记。本条不改父规格或已决 Answer。
@@ -43,3 +52,4 @@ Updated: 2026-11-14
 - 2026-11-18 自主裁定（A3）：身份预检读取本次授权生成、边界内 git 实际使用的账户配置（`GIT_CONFIG_GLOBAL`，只含账户的 user.name／user.email）与仓库共享配置 `commondir/config`；空白值视为缺失（git 本身拒绝空身份）。不评估 `includeIf` 条件与 `config.worktree`：只会在这些少见配置下多拒绝，不会让 git 以自动推断的身份提交。依据：真实 RED 证明缺 user.name 时边界内 git 会用推断身份 exit 0 提交。
 - 2026-11-18 自主裁定（A4）：沿用 A1，Workspace 内的未解决冲突同样在派发前拒绝，指引先标记已解决；范围外冲突或已暂存内容（含从范围外重命名进来的旧路径）指引打开仓库根。
 - 2026-11-18 自主裁定（A5）：hook 失败、强制签名失败、提交后审阅状态不变、未保存缓冲不入提交，均由 git 与既有两段式记录原生满足，本票未改产品代码，因此只有通过的行为测试、没有 RED；变异中相关语义点仍需被这些测试杀死。`--no-verify`／amend／生成提交信息不提供：协议 `GitPanelAction::Commit` 只携带 `message`，参数固定。
+- 2026-11-18（fresh merger）：来源已含 INT `a45751dce`，INT 正常快进到 `86c05ad5c`；该 tree 比合并提交 hook 验证的 tree 多一笔文档提交，故在 INT 经 heavy.sh 重跑完整 `pnpm check`，exit 0。变异审计：41 K 均有 receipt 与 compare KILLED；2 个存活（`add_file` 的 force 标志）在新建空 `Config` 上每级只添加一次，按 git2／libgit2 语义等价；5 个无 receipt 的 overlay 结果不计，同位置已有有效 K；未运行的 eof 标志与基线逐字相同，不属于本票变更，本行的变更部分已被杀死。满足关票条件，技术关闭，待用户接受；[merger记录](../deliveries/86-p2-git/96/MERGER.md)。
