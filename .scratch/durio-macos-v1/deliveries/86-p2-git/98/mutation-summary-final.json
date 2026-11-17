@@ -1,0 +1,351 @@
+{
+  "toolSites": 13,
+  "semanticSites": 17,
+  "currentUniqueKilled": 30,
+  "currentSurvivors": 0,
+  "rawReceiptCounts": {
+    "KILLED": 42,
+    "INVALID": 1,
+    "UNCOMPARED": 2
+  },
+  "noReceiptAttempts": [
+    "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643249358801000-63525-wrapper-failure.txt"
+  ],
+  "rows": [
+    {
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "line": 75,
+      "original": "?.",
+      "mutant": ".",
+      "candidateSha256": "fdb53b95219fa83d863df53f4e46aefba03f08739de095480a1ffc1caf547b24",
+      "functions": [
+        "gitChangesView"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643486251593000-70720/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643486251593000-70720/comparison-result.json",
+      "kind": "tool",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "line": 75,
+      "original": "!==",
+      "mutant": "===",
+      "candidateSha256": "cf3b75c8ec94e85db8229a25a81bd5dd6f4a158191724837133a060551ab9ace",
+      "functions": [
+        "gitChangesView"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643486705709000-70757/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643486705709000-70757/comparison-result.json",
+      "kind": "tool",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "line": 77,
+      "original": "?.",
+      "mutant": ".",
+      "candidateSha256": "729b4739babccb23718a1e60912f331c7859100afb8095b8b237a7d2fa7e2e38",
+      "functions": [
+        "gitChangesView"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643487152110000-70793/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643487152110000-70793/comparison-result.json",
+      "kind": "tool",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "line": 77,
+      "original": "===",
+      "mutant": "!==",
+      "candidateSha256": "3f4be792bd4260f42f4e63605981df81d00174695351361f4f099e75e52192d6",
+      "functions": [
+        "gitChangesView"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643487594457000-70828/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643487594457000-70828/comparison-result.json",
+      "kind": "tool",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "line": 83,
+      "original": "===",
+      "mutant": "!==",
+      "candidateSha256": "f6e08880a838f1f2a4ecee630d25f1311b58a1f4e5530ea709b683e9e56e136f",
+      "functions": [
+        "gitChangesView"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643488044104000-70865/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643488044104000-70865/comparison-result.json",
+      "kind": "tool",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "source": "apps/desktop/src/turnContextView.ts",
+      "line": 45,
+      "original": "===",
+      "mutant": "!==",
+      "candidateSha256": "03678ea8840e08ef09cb6081392feababb065813c84bada5668e198af2dec529",
+      "functions": [
+        "attachmentLabel"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643328624807000-65704/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643328624807000-65704/comparison-result.json",
+      "kind": "tool",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "source": "apps/desktop/src/turnContextView.ts",
+      "line": 46,
+      "original": "===",
+      "mutant": "!==",
+      "candidateSha256": "09969ead3ef7304264aa75be00dddc5b77fdb5ccb8c3344e1dacfdd002bf11d5",
+      "functions": [
+        "attachmentLabel"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643553562550000-71837/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643553562550000-71837/comparison-result.json",
+      "kind": "tool",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "line": 89,
+      "original": ">",
+      "mutant": ">=",
+      "candidateSha256": "3dd9df65730e383935163ce633a255b3bb34990022ed834ea0cc25d9a8cc4ad6",
+      "functions": [
+        "prepare"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643625566354000-73269/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643625566354000-73269/comparison-result.json",
+      "kind": "tool",
+      "applicability": "reuse-escaped-secret.json"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "line": 227,
+      "original": "!",
+      "mutant": "",
+      "candidateSha256": "ccf136cdaca7edc21c992ca1d043cc3d4f3544a00eea21248a071134cebe837a",
+      "functions": [
+        "read_file"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643663334142000-74102/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643663334142000-74102/comparison-result.json",
+      "kind": "tool",
+      "applicability": "reuse-escaped-secret.json"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "line": 238,
+      "original": ">",
+      "mutant": ">=",
+      "candidateSha256": "0db12a723a6289d6c338b99988f65ce69d684ca969d60013773fee5543b661b0",
+      "functions": [
+        "require_read_size"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643692392899000-74812/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643692392899000-74812/comparison-result.json",
+      "kind": "tool",
+      "applicability": "reuse-escaped-secret.json"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "line": 479,
+      "original": "false",
+      "mutant": "true",
+      "candidateSha256": "5d43202b5fcfb87e021296e2378584093931ff5f9be443e6612817f752a61e8f",
+      "functions": [
+        "attachment"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643721779440000-75450/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643721779440000-75450/comparison-result.json",
+      "kind": "tool",
+      "applicability": "reuse-escaped-secret.json"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "line": 22,
+      "original": "false",
+      "mutant": "true",
+      "candidateSha256": "883a2ad8c746a1214085cb132023add9ab6c08d88a579c8d33121103ef046693",
+      "functions": [
+        "attachment"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645635428418000-83427/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645635428418000-83427/comparison-result.json",
+      "kind": "tool",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "line": 57,
+      "original": "!=",
+      "mutant": "==",
+      "candidateSha256": "dcb6c220770864e0af803a3953b01ce1b951c08d3ad1213adfc453f280447caf",
+      "functions": [
+        "require_safe_values"
+      ],
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645674810740000-84423/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645674810740000-84423/comparison-result.json",
+      "kind": "tool",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "preserve-user-input",
+      "source": "apps/desktop/src/turnContextView.ts",
+      "candidateSha256": "0b60acebf92e4a857862d6c2fb2cf97734e6b0822836c9a6973e4d5db85ae067",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643564245643000-72039/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643564245643000-72039/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "preserve-user-attachments",
+      "source": "apps/desktop/src/turnContextView.ts",
+      "candidateSha256": "b048e20b810a1b5157f929c0ad648e6581c2b6b84348b960d3f77021877916e9",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643566875226000-72098/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643566875226000-72098/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "attach-conflict-request",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "candidateSha256": "1878d0af0f98b7cae7f472386f29f845ef10646fad44ce9985b1c318126062c3",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643569514245000-72186/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643569514245000-72186/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "offer-conflict-draft",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "candidateSha256": "ae0d52d16a865ef13d17a63d555c1189876317bc061af9787786a6538b14c124",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643572135145000-72243/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643572135145000-72243/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "send-special-convention",
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "candidateSha256": "07c69e98787fd0eb47421ea393616469ca99403399f45fda17edcb75bfe2bdf0",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643870697240000-81307/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643870697240000-81307/comparison-result.json",
+      "applicability": "reuse-escaped-secret.json"
+    },
+    {
+      "kind": "semantic",
+      "id": "scope-special-convention",
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "candidateSha256": "a986c007802804ad332a843d4b7e40d0abcf832f3a69cea532adfd051ed9dbb8",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643942702345000-83115/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643942702345000-83115/comparison-result.json",
+      "applicability": "reuse-escaped-secret.json"
+    },
+    {
+      "kind": "semantic",
+      "id": "convention-stage",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "candidateSha256": "95522bbda4574de5f70f207375f7399bf4cb440b0685ea0079d22726d619d2f8",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645718206641000-85485/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645718206641000-85485/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "convention-continue",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "candidateSha256": "6650cdc05c2a8c342f2565c3482360fe67b37a33d7211f6315d5e8ba783d7c13",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645759847183000-86474/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645759847183000-86474/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "convention-commit",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "candidateSha256": "a6dec3c5e133d08d033bdb21d23b9fe56b3346cd5fec57fa7f66076367480f40",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645801173005000-87421/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645801173005000-87421/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "convention-abort",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "candidateSha256": "6ba6c4182ece5b1bc1f5cf8f6f1cdce96d99270b86a51e293fcac57204ae24c1",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645843185753000-88626/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645843185753000-88626/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "conflict-operation",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "candidateSha256": "9e96db0e87f713403fa01577e4b05e35ac063d615853a2b9d4ec62ee322f1e2d",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645885424031000-89636/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645885424031000-89636/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "conflict-list",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "candidateSha256": "8b119fb4d98b103f331d63ba2a3ab2646f9018e658ef1e08cc96a852dae4545d",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645926797273000-90616/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645926797273000-90616/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "empty-conflicts-refused",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "candidateSha256": "dcb36d88819d1cc8bb09d85e01798904de9e64b2430f158688ecd7e327675822",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646470579318000-67135/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646470579318000-67135/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "sensitive-context-refused",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "candidateSha256": "f7a3ec8176c7680631c971a0855d7cd0ce12eb37612034559e2d100876c1b1e1",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646515986339000-68384/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646515986339000-68384/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "hide-empty-conflict-entry",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "candidateSha256": "b25e442990cb4c39e62753995af93b0a28af5c63c8a2df3580196d68b0562941",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643574728381000-72315/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643574728381000-72315/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "metadata-size-enforced",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "candidateSha256": "96eaa9617ac0341e09eaaa725069e130a82b940b8fc78623c26379c450c84490",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646557123108000-69373/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646557123108000-69373/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    },
+    {
+      "kind": "semantic",
+      "id": "raw-sensitive-values-refused",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "candidateSha256": "e5c2194c4fb174cbc9b731e4c6e449c07190b84cb459435252c94b48be514e0b",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646598817420000-70425/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646598817420000-70425/comparison-result.json",
+      "applicability": "all baseline inputs match current bytes"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "command": "$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test",
+  "product": "ed1084fac30e50268ac98e79f2534e262f4ba6a0",
+  "tree": "54c6e0367aca7857e2be621a5eef6bcf3c36c407",
+  "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/product-commit-2.json",
+  "receiptSha256": "b9fbe365d4315b7af0847f94025582542067eb3e2e35027ce616db87df04930c",
+  "log": "/Users/nineofour/Durio-artifacts/p2-git-86/98/product-commit-2.log",
+  "logSha256": "1dbf7e09eb16bc8f0684fdfdb77416656d05a1f4a3f6e8ad357ffcee927cfa22",
+  "logSha256MatchesReceipt": true,
+  "exit": 0,
+  "before": "f3e68cd4dee9dd14fb33ec23bdef331a93e06769",
+  "after": "ed1084fac30e50268ac98e79f2534e262f4ba6a0",
+  "stagedTreeEqualsCommitTree": true,
+  "productInputs": 378,
+  "productInputsDifferingFromHead": [],
+  "hookStatusLine": "{\"status\":\"PASS\",\"documents\":{\"status\":\"SKIP\",\"checked\":[],\"failed\":[],\"excluded\":[]},\"checks\":\"pnpm check\",\"exitCode\":0}",
+  "nodeTestsPassed": {
+    "apps/desktop": 486,
+    "packages/gateway": 48,
+    "fixtures": 145
+  },
+  "nodeFailures": [
+    0,
+    0,
+    0
+  ],
+  "rust": {
+    "passed": 1195,
+    "failed": 0,
+    "ignored": 26
+  },
+  "historicalFailure": {
+    "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/product-commit-1.json",
+    "exit": 1,
+    "cause": "ignored sidecars 符号链接指向主树，被 scripts/tier-a/stage.test.ts 的 asset escapes sidecars 正确拒绝；未改产品或降低门槛",
+    "remedy": "/Users/nineofour/Durio-artifacts/p2-git-86/98/runtime-materialization.json"
+  }
+}
