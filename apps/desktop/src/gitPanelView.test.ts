@@ -1,0 +1,452 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { GitDiscardPreview, GitPanelAction, GitPanelRecord, GitTreeStatus } from '@durio/protocol';
+import {
+  followGitPanel,
+  gitPanelView,
+  gitPanelResultText,
+  gitFileActions,
+  gitStagingView,
+  discardText,
+  gitDiscardButtonView,
+  gitDiscardDialogView,
+  gitFileMenuView,
+  gitFileContextMenu,
+  type GitPanelState,
+} from './gitPanelView.ts';
+import type { Row } from './fileTreeView.ts';
+
+async function noPreview(): Promise<GitDiscardPreview> {
+  throw new Error('no discard preview expected');
+}
+
+test('a non-repository offers explicit Git initialization only for the current Workspace', () => {
+  const notRepository = { workspaceId: 'workspace', status: { state: 'notRepository' as const, nested: [] } };
+  assert.equal(gitPanelView(notRepository, 'workspace').initialize, '初始化 Git…');
+  assert.equal(gitPanelView(notRepository, 'workspace').hidden, false);
+  assert.equal(gitPanelView(notRepository, 'elsewhere').hidden, true);
+  assert.equal(gitPanelView(notRepository, 'elsewhere').initialize, undefined);
+  assert.equal(gitPanelView(notRepository, undefined).initialize, undefined);
+  assert.equal(gitPanelView({ workspaceId: 'workspace' }, 'workspace').initialize, undefined);
+  assert.equal(gitPanelView({ workspaceId: 'workspace', status: stagedAndUnstaged }, 'workspace').hidden, true);
+  assert.equal(
+    gitPanelView({ workspaceId: 'workspace', status: { state: 'failed', detail: 'unreadable index' } }, 'workspace')
+      .initialize,
+    undefined,
+  );
+});
+
+test('Git failures and unknown outcomes retain the original output and never claim success', () => {
+  assert.ok(initialized.result);
+  const result = initialized.result;
+  assert.match(gitPanelResultText({ ...initialized, result: null }), /结果尚未记下.*未确认/);
+  assert.match(
+    gitPanelResultText({
+      ...initialized,
+      result: {
+        ...result,
+        execution: {
+          state: 'finished',
+          exit: null,
+          collection: { state: 'collected', forced: false },
+        },
+      },
+    }),
+    /退出未确认/,
+  );
+  assert.match(
+    gitPanelResultText({
+      ...initialized,
+      result: {
+        ...result,
+        execution: {
+          state: 'finished',
+          exit: { kind: 'signal', signal: 15 },
+          collection: { state: 'collected', forced: true },
+        },
+      },
+    }),
+    /失败.*信号 15/,
+  );
+  assert.match(
+    gitPanelResultText({
+      ...initialized,
+      result: {
+        ...result,
+        execution: {
+          state: 'finished',
+          exit: { kind: 'code', code: 0 },
+          collection: { state: 'pending', running: [], detail: 'fixture child still present' },
+        },
+      },
+    }),
+    /收束未确认.*fixture child still present/,
+  );
+  const failed: GitPanelRecord = {
+    ...initialized,
+    result: {
+      ...result,
+      execution: {
+        state: 'finished',
+        exit: { kind: 'code', code: 7 },
+        collection: { state: 'collected', forced: false },
+      },
+      output: [{ stream: 'stderr', data: [...new TextEncoder().encode('fatal: fixture denied\n')] }],
+    },
+  };
+  assert.match(gitPanelResultText(failed), /失败.*7/);
+  assert.match(gitPanelResultText(failed), /fatal: fixture denied\n/);
+  assert.doesNotMatch(gitPanelResultText(failed), /已完成/);
+  assert.match(
+    gitPanelResultText({
+      ...initialized,
+      result: { ...result, execution: { state: 'notStarted', detail: 'isolation refused' } },
+    }),
+    /未启动.*isolation refused/,
+  );
+  assert.match(
+    gitPanelResultText({
+      ...initialized,
+      result: {
+        ...result,
+        execution: {
+          state: 'uncertain',
+          detail: 'control connection lost',
+          collection: { state: 'pending', running: [], detail: 'unconfirmed process' },
+        },
+      },
+    }),
+    /未确认.*control connection lost/,
+  );
+  assert.match(
+    gitPanelResultText({
+      ...initialized,
+      result: { ...result, after: { state: 'unavailable', detail: 'HEAD unreadable' } },
+    }),
+    /HEAD.*未采集.*HEAD unreadable/,
+  );
+});
+
+test('rejected and late Git operations cannot leave a busy or obsolete Workspace notice', async () => {
+  const states: GitPanelState[] = [];
+  let refreshes = 0;
+  const pending = Promise.withResolvers<GitPanelRecord>();
+  const panel = followGitPanel(
+    {
+      perform: async () => pending.promise,
+      previewDiscard: noPreview,
+      refresh: async () => {
+        refreshes++;
+      },
+    },
+    (state) => states.push(state),
+  );
+  panel.attach('workspace');
+  const running = panel.request({ kind: 'init' });
+  assert.equal(states.at(-1)?.working, true);
+  panel.attach('elsewhere');
+  pending.resolve(initialized);
+  await running;
+  assert.deepEqual(
+    states.at(-1),
+    { workspaceId: 'elsewhere', working: false },
+    'a late old operation must not replace the new Workspace state',
+  );
+  assert.equal(refreshes, 0, 'do not refresh a different Workspace for the old result');
+
+  const denied = followGitPanel(
+    {
+      perform: async () => {
+        throw new Error('record could not be saved');
+      },
+      previewDiscard: noPreview,
+      refresh: async () => {
+        refreshes++;
+      },
+    },
+    (state) => states.push(state),
+  );
+  denied.attach('workspace');
+  await denied.request({ kind: 'init' });
+  assert.equal(states.at(-1)?.working, false, 'a refusal clears the pending state');
+  assert.match(states.at(-1)?.notice ?? '', /record could not be saved/);
+});
+
+const initialized: GitPanelRecord = {
+  id: 'operation',
+  workspaceId: 'workspace',
+  action: { kind: 'init' },
+  startedAt: 1,
+  before: null,
+  result: {
+    endedAt: 2,
+    execution: {
+      state: 'finished',
+      exit: { kind: 'code', code: 0 },
+      collection: { state: 'collected', forced: false },
+    },
+    output: [{ stream: 'stdout', data: [...new TextEncoder().encode('Initialized empty Git repository\n')] }],
+    after: { state: 'known', position: { branch: 'main', head: null } },
+  },
+};
+
+const stagedAndUnstaged: GitTreeStatus = {
+  state: 'ready',
+  repository: {
+    root: '/repo',
+    rootAboveWorkspace: false,
+    linkedWorktree: false,
+    head: { kind: 'branch', name: 'main' },
+    upstream: null,
+    operation: null,
+  },
+  entries: [],
+  nested: ['nested'],
+  changes: {
+    conflicts: [],
+    staged: [
+      { path: 'partial.txt', status: 'modified', partiallyStaged: true },
+      { path: 'staged.txt', status: 'added', partiallyStaged: false },
+    ],
+    unstaged: [
+      { path: 'partial.txt', status: 'modified', partiallyStaged: true },
+      { path: 'deleted.txt', status: 'deleted', partiallyStaged: false },
+    ],
+    untracked: [{ path: '-新 文件.txt', status: 'untracked', partiallyStaged: false }],
+  },
+};
+
+test('file actions preserve partial staging and expose only the current file and Workspace operations', () => {
+  const git = { workspaceId: 'workspace', status: stagedAndUnstaged };
+  const before = JSON.stringify(git);
+  assert.deepEqual(gitFileActions(git, 'workspace', 'partial.txt'), [
+    { label: '暂存整个文件', kind: 'stage', path: 'partial.txt' },
+    { label: '取消暂存整个文件', kind: 'unstage', path: 'partial.txt' },
+    { label: '放弃更改…', kind: 'discard', path: 'partial.txt' },
+  ]);
+  assert.deepEqual(
+    gitFileActions(git, 'workspace', 'staged.txt').map((action) => action.kind),
+    ['unstage'],
+  );
+  assert.deepEqual(
+    gitFileActions(git, 'workspace', 'deleted.txt').map((action) => action.kind),
+    ['stage', 'discard'],
+  );
+  assert.deepEqual(
+    gitFileActions(git, 'workspace', '-新 文件.txt').map((action) => action.kind),
+    ['stage', 'discard'],
+  );
+  for (const path of ['clean.txt', 'nested', 'nested/file.txt'])
+    assert.deepEqual(gitFileActions(git, 'workspace', path), []);
+  assert.deepEqual(gitFileActions(git, 'elsewhere', 'partial.txt'), []);
+  assert.deepEqual(gitFileActions({ status: stagedAndUnstaged }, undefined, 'partial.txt'), []);
+  assert.deepEqual(gitFileActions({ workspaceId: 'workspace' }, 'workspace', 'partial.txt'), []);
+  assert.equal(JSON.stringify(git), before, 'rendering controls must leave the partial index observation untouched');
+  assert.equal(gitFileMenuView(git, 'workspace', undefined).hidden, true);
+  assert.equal(gitFileMenuView(git, 'workspace', 'clean.txt').hidden, true);
+  assert.equal(gitFileMenuView(git, 'workspace', 'partial.txt').hidden, false);
+  assert.deepEqual(
+    gitFileMenuView(git, 'workspace', 'partial.txt').actions,
+    gitFileActions(git, 'workspace', 'partial.txt'),
+  );
+  assert.equal(gitDiscardButtonView(git, 'workspace', 'staged.txt').hidden, true);
+  assert.deepEqual(gitDiscardButtonView(git, 'workspace', 'partial.txt'), {
+    hidden: false,
+    label: '放弃更改…',
+    action: { label: '放弃更改…', kind: 'discard', path: 'partial.txt' },
+  });
+});
+
+test('each change group checkbox explicitly stages or unstages the complete selected file', () => {
+  const git = { workspaceId: 'workspace', status: stagedAndUnstaged };
+  assert.deepEqual(gitStagingView(git, 'workspace', 'partial.txt', 'indexToHead'), {
+    checked: true,
+    disabled: false,
+    label: '取消暂存整个文件 partial.txt',
+    action: { kind: 'unstage', path: 'partial.txt' },
+  });
+  assert.deepEqual(gitStagingView(git, 'workspace', 'partial.txt', 'worktreeToIndex'), {
+    checked: false,
+    disabled: false,
+    label: '暂存整个文件 partial.txt',
+    action: { kind: 'stage', path: 'partial.txt' },
+  });
+  assert.equal(gitStagingView(git, 'elsewhere', 'partial.txt', 'indexToHead').action, undefined);
+  assert.equal(gitStagingView(git, 'workspace', 'clean.txt', 'worktreeToIndex').action, undefined);
+});
+
+test('Git output keeps UTF-8 text intact when stdout fragments interleave with stderr', () => {
+  assert.ok(initialized.result);
+  const record: GitPanelRecord = {
+    ...initialized,
+    result: {
+      ...initialized.result,
+      output: [
+        { stream: 'stdout', data: [0xe4] },
+        { stream: 'stderr', data: [...new TextEncoder().encode('warning\n')] },
+        { stream: 'stdout', data: [0xb8, 0xad, 0x0a] },
+      ],
+    },
+  };
+  const text = gitPanelResultText(record);
+  assert.match(text, /中\n/);
+  assert.match(text, /warning\n/);
+  assert.doesNotMatch(text, /�/, 'separate output streams must not corrupt a split character');
+});
+
+test('explicit initialization shows the outcome and refreshes repository state after the command', async () => {
+  const states: GitPanelState[] = [];
+  const pending = Promise.withResolvers<GitPanelRecord>();
+  const requests: string[] = [];
+  let refreshes = 0;
+  const panel = followGitPanel(
+    {
+      perform: async (workspaceId, action) => {
+        requests.push(`${workspaceId}:${action.kind}`);
+        return pending.promise;
+      },
+      previewDiscard: noPreview,
+      refresh: async () => {
+        refreshes++;
+      },
+    },
+    (state) => states.push(state),
+  );
+  panel.attach('workspace');
+  assert.deepEqual(requests, [], 'showing the panel must never change the repository');
+  const running = panel.request({ kind: 'init' });
+  assert.equal(states.at(-1)?.working, true, 'the user sees that the explicit action is running');
+  assert.equal(refreshes, 0, 'do not claim a refreshed repository before the command ends');
+  pending.resolve(initialized);
+  await running;
+  assert.deepEqual(requests, ['workspace:init']);
+  assert.equal(states.at(-1)?.working, false);
+  assert.match(states.at(-1)?.notice ?? '', /已完成/);
+  assert.match(states.at(-1)?.notice ?? '', /Initialized empty Git repository/);
+  assert.equal(refreshes, 1, 'completed commands trigger a fresh repository read');
+});
+
+test('discard confirmation names the lost content and preserves the staged version explicitly', () => {
+  assert.match(
+    discardText({ path: 'partial.txt', confirmation: 'version', effect: { kind: 'restoreIndex' } }),
+    /partial\.txt.*暂存区.*尚未暂存.*丢失.*已暂存.*保留/,
+  );
+  assert.match(
+    discardText({ path: 'new.txt', confirmation: 'version', effect: { kind: 'deleteFile', renamedFrom: null } }),
+    /new\.txt.*永久删除.*不进入废纸篓/,
+  );
+  assert.match(
+    discardText({
+      path: 'renamed.txt',
+      confirmation: 'version',
+      effect: { kind: 'deleteFile', renamedFrom: 'old.txt' },
+    }),
+    /old\.txt.*仍.*删除.*单独恢复/,
+  );
+});
+
+test('discard cancellation never writes and only explicit confirmation submits the previewed version once', async () => {
+  const preview: GitDiscardPreview = {
+    path: 'partial.txt',
+    confirmation: 'version-from-host',
+    effect: { kind: 'restoreIndex' },
+  };
+  const states: GitPanelState[] = [];
+  const writes: GitPanelAction[] = [];
+  const panel = followGitPanel(
+    {
+      previewDiscard: async () => preview,
+      perform: async (_id, action) => {
+        writes.push(action);
+        return { ...initialized, action };
+      },
+      refresh: async () => {},
+    },
+    (state) => states.push(state),
+  );
+  panel.attach('workspace');
+  await panel.request({ kind: 'discard', path: 'partial.txt' });
+  assert.deepEqual(
+    states.at(-1)?.confirmation,
+    preview,
+    'the user must receive the host preview before a destructive command',
+  );
+  assert.deepEqual(writes, []);
+  const confirming = states.at(-1);
+  assert.ok(confirming);
+  assert.equal(gitDiscardDialogView(confirming).hidden, false);
+  assert.match(gitDiscardDialogView(confirming).text, /partial.txt.*尚未暂存.*丢失/);
+  panel.cancel();
+  await panel.continue();
+  assert.deepEqual(writes, [], 'cancelled confirmation must never submit a command');
+  assert.equal(states.at(-1)?.confirmation, undefined);
+  const cancelled = states.at(-1);
+  assert.ok(cancelled);
+  assert.deepEqual(gitDiscardDialogView(cancelled), { hidden: true, text: '' });
+  await panel.request({ kind: 'discard', path: 'partial.txt' });
+  await Promise.all([panel.continue(), panel.continue()]);
+  assert.deepEqual(writes, [{ kind: 'discard', path: 'partial.txt', confirmation: 'version-from-host' }]);
+  assert.equal(states.at(-1)?.confirmation, undefined);
+  assert.equal(states.at(-1)?.working, false);
+});
+
+test('staging controls disable pending or unavailable actions and an empty selection does not submit', async () => {
+  const git = { workspaceId: 'workspace', status: stagedAndUnstaged };
+  assert.equal(gitStagingView(git, 'workspace', 'partial.txt', 'worktreeToIndex', true).disabled, true);
+  assert.equal(gitStagingView(git, 'workspace', 'partial.txt', 'worktreeToIndex', false).disabled, false);
+  assert.equal(gitStagingView(git, 'elsewhere', 'partial.txt', 'worktreeToIndex', false).disabled, true);
+  const writes: GitPanelAction[] = [];
+  const panel = followGitPanel(
+    {
+      previewDiscard: noPreview,
+      perform: async (_id, action) => {
+        writes.push(action);
+        return { ...initialized, action };
+      },
+      refresh: async () => {},
+    },
+    () => {},
+  );
+  await panel.request({ kind: 'init' });
+  assert.equal(writes.length, 0, 'a detached panel cannot execute any action');
+  panel.attach('workspace');
+  await panel.request(undefined);
+  assert.deepEqual(writes, []);
+});
+
+test('the file context menu selects the actual file and leaves explanatory rows alone', () => {
+  const base: Row = {
+    kind: 'note',
+    key: 'note',
+    depth: 0,
+    text: 'empty directory',
+    mark: '',
+    tone: 'faint',
+    selected: false,
+    expanded: undefined,
+    busy: false,
+  };
+  const opened: string[] = [];
+  let prevented = 0;
+  const event = {
+    preventDefault: () => {
+      prevented++;
+    },
+  };
+  gitFileContextMenu(event, base, (path) => opened.push(path));
+  assert.equal(prevented, 0);
+  assert.equal(opened.length, 0);
+  gitFileContextMenu(
+    event,
+    {
+      ...base,
+      kind: 'entry',
+      path: 'folder/新 file.txt',
+      name: '新 file.txt',
+      entry: { name: '新 file.txt', path: 'folder/新 file.txt', kind: 'file', ignored: false, object: 'identity' },
+    },
+    (path) => opened.push(path),
+  );
+  assert.equal(prevented, 1);
+  assert.deepEqual(opened, ['folder/新 file.txt']);
+});

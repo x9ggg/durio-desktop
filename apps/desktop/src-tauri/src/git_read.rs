@@ -6,11 +6,15 @@ use std::path::{Path, PathBuf};
 mod capture;
 mod conflicts;
 mod diff;
+mod history;
+pub use history::workspace_history;
 mod nested;
 mod observation;
+mod panel;
 mod status;
 mod upstream;
 pub use capture::capture_head;
+pub(crate) use panel::{IndexChange, staging_targets};
 
 pub(crate) use observation::{Snapshot, effects, observe};
 
@@ -54,6 +58,23 @@ pub fn workspace_diff(
     path: &str,
     comparison: GitComparison,
 ) -> Result<GitDiff, String> {
+    let root = current_registered_root(workbench, workspace_id)?;
+    diff::read(&root, path, comparison).map_err(|error| error.to_string())
+}
+
+pub(crate) fn workspace_discard_preview(
+    workbench: &crate::workspace::Workbench,
+    workspace_id: &str,
+    path: &str,
+) -> Result<durio_protocol::git_panel::GitDiscardPreview, String> {
+    let root = current_registered_root(workbench, workspace_id)?;
+    panel::discard_preview(&root, path).map_err(|error| error.to_string())
+}
+
+fn current_registered_root(
+    workbench: &crate::workspace::Workbench,
+    workspace_id: &str,
+) -> Result<crate::workspace_files::RegisteredRoot, String> {
     let (workspace, identity) = crate::store::CoreStore::lock(workbench.store())?
         .current_workspace()
         .map_err(|error| error.to_string())?
@@ -61,11 +82,10 @@ pub fn workspace_diff(
     if workspace.id != workspace_id {
         return Err("当前 Workspace 已改变，请重新读取".into());
     }
-    let root = crate::workspace_files::RegisteredRoot {
+    Ok(crate::workspace_files::RegisteredRoot {
         path: workspace.root_path,
         identity,
-    };
-    diff::read(&root, path, comparison).map_err(|error| error.to_string())
+    })
 }
 
 fn current_root(
@@ -222,5 +242,7 @@ fn branch_head(name: Option<&str>) -> Result<GitHead, Error> {
 mod conflict_tests;
 #[cfg(test)]
 mod diff_tests;
+#[cfg(test)]
+mod history_tests;
 #[cfg(test)]
 mod tests;

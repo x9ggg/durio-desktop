@@ -34,6 +34,8 @@ import {
 } from './fileTreeView.ts';
 import { LITERAL } from './literalInput.ts';
 import { followGitTree, gitHeader, gitRows, type GitTreeView } from './gitTreeView.ts';
+import { GitFileMenu, useGitPanel, type GitPanelControls } from './GitPanelControls.tsx';
+import { gitFileContextMenu } from './gitPanelView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import { treeAttachment } from './turnContextView.ts';
 import {
@@ -97,7 +99,8 @@ export function useFiles(
   useFollowWorkspace(control, workspace);
   useFileEvents(control);
   useQuickOpenKey(control.quick.show);
-  return { tree, search, quick, git, control, workspace };
+  const gitPanel = useGitPanel(workspaceTarget(workspace).id, control.git.refresh);
+  return { tree, search, quick, git, gitPanel, control, workspace };
 }
 
 /** 当前 Workspace 或其目录可用性变化：三者都从头开始。目录不可用时不列出。 */
@@ -176,10 +179,12 @@ export function FilesPanel({
       </p>
       <div hidden={!view.tree}>
         <FileTree
+          key={`${files.tree.workspaceId}:${files.tree.root}`}
           state={files.tree}
           tree={files.control.tree}
           git={files.git}
           gitControl={files.control.git}
+          panel={files.gitPanel}
           onAttach={onAttach}
         />
       </div>
@@ -224,25 +229,39 @@ function FileTree({
   tree,
   git,
   gitControl,
+  panel,
   onAttach,
 }: {
   state: TreeState;
   tree: Tree;
   git: GitTreeView;
   gitControl: Files['control']['git'];
+  panel: GitPanelControls;
   onAttach: Attach;
 }) {
+  const [menu, setMenu] = useState<string>();
+  const openMenu = (path: string) => {
+    tree.select(path);
+    setMenu(path);
+  };
   return (
     <div className="flex flex-col gap-2">
       <GitTreeHeader state={git} control={gitControl} />
       <TreeToolbar state={state} tree={tree} onAttach={onAttach} />
+      <GitFileMenu
+        panel={panel}
+        git={git}
+        workspaceId={state.workspaceId}
+        path={menu}
+        close={() => setMenu(undefined)}
+      />
       <p role="status" className="text-sm break-all text-ok empty:hidden">
         {noticeText(state)}
       </p>
       <TreeDialogForm state={state} tree={tree} />
       <ul role="tree" aria-label="文件树" className="flex max-h-[360px] flex-col overflow-auto font-mono text-sm">
         {gitRows(treeRows(state), git.status).map((row) => (
-          <TreeRow key={row.key} row={row} tree={tree} />
+          <TreeRow key={row.key} row={row} tree={tree} onMenu={openMenu} />
         ))}
       </ul>
     </div>
@@ -318,7 +337,7 @@ const TONE: Record<Row['tone'], string> = {
 };
 
 /** 一行：条目可点击（打开文件或展开目录），说明行只显示文字。 */
-function TreeRow({ row, tree }: { row: Row & { git: string }; tree: Tree }) {
+function TreeRow({ row, tree, onMenu }: { row: Row & { git: string }; tree: Tree; onMenu: (path: string) => void }) {
   return (
     <li role="treeitem" aria-selected={row.selected} aria-expanded={row.expanded}>
       <button
@@ -326,6 +345,7 @@ function TreeRow({ row, tree }: { row: Row & { git: string }; tree: Tree }) {
         style={{ paddingLeft: `${row.depth * 16}px` }}
         title={row.key}
         onClick={() => void tree.activateRow(row)}
+        onContextMenu={(event) => gitFileContextMenu(event, row, onMenu)}
         className={`w-full rounded px-1 text-left aria-selected:bg-subtle ${TONE[row.tone]}`}
       >
         <span className="inline-block w-4 text-muted">{row.mark}</span>

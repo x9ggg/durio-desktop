@@ -44,7 +44,8 @@ async fn upgrading_old_checkpoints_keeps_their_contents_and_restores_without_inv
     {
         let mut old = fx.store.lock().unwrap();
         old.inject_failure_for_test(&format!(
-            "ALTER TABLE tool_call DROP COLUMN git_effects;
+            "DROP TABLE git_panel_operation;
+             ALTER TABLE tool_call DROP COLUMN git_effects;
              ALTER TABLE code_checkpoint DROP COLUMN git_capture; PRAGMA user_version = {previous};"
         ));
         let (upgraded, startup) = CoreStore::open(old._area.clone()).unwrap();

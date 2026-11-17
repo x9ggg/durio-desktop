@@ -24,7 +24,7 @@ use durio_platform::{Leader, Platform, ProcessIdentity, StopPlan, stop_group};
 use durio_protocol::app::{ExecutionBasis, IsolationCheck};
 use durio_protocol::supervisor::{
     ENV_SUPERVISOR_RUN, ENV_SUPERVISOR_SOCKET, ENV_SUPERVISOR_TOKEN, ExecExit, ExecutionGrant,
-    OutputStream, ProcessCollection, SupervisorCommand, SupervisorFrame, TermSize,
+    OutputStream, ProcessCollection, ProcessCommand, SupervisorCommand, SupervisorFrame, TermSize,
 };
 use durio_protocol::{PROTOCOL_VERSION, frame_line};
 use futures_util::FutureExt;
@@ -850,7 +850,7 @@ struct Waiting {
 
 struct SpawnOp {
     exec_id: u64,
-    command: String,
+    command: ProcessCommand,
     cwd: String,
     authorized: Authorized,
     terminal: Option<TermSize>,
@@ -974,10 +974,45 @@ impl Supervisor {
         authorized: &Authorized,
         terminal: Option<TermSize>,
     ) -> mpsc::UnboundedReceiver<Interactive> {
+        self.spawn_command(
+            exec_id,
+            ProcessCommand::Shell {
+                script: command.to_owned(),
+            },
+            cwd,
+            authorized,
+            terminal,
+        )
+    }
+
+    /// 参数数组直接交给边界内程序；管道输入输出复用终端通路，没有 shell、伪终端或继承环境。
+    pub fn spawn_program(
+        &self,
+        exec_id: u64,
+        program: &str,
+        args: Vec<String>,
+        cwd: &str,
+        authorized: &Authorized,
+    ) -> mpsc::UnboundedReceiver<Interactive> {
+        let command = ProcessCommand::Program {
+            program: program.to_owned(),
+            args,
+        };
+        self.spawn_command(exec_id, command, cwd, authorized, None)
+    }
+
+    fn spawn_command(
+        &self,
+        exec_id: u64,
+        command: ProcessCommand,
+        cwd: &str,
+        authorized: &Authorized,
+        terminal: Option<TermSize>,
+    ) -> mpsc::UnboundedReceiver<Interactive> {
         let (events, received) = mpsc::unbounded_channel();
         let op = Op::Spawn(SpawnOp {
             exec_id,
-            command: command.to_owned(),
+            command,
             cwd: cwd.to_owned(),
             authorized: authorized.clone(),
             terminal,

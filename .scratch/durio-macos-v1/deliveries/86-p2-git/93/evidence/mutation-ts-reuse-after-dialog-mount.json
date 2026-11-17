@@ -1,0 +1,13 @@
+{
+  "uniqueKilled": 50,
+  "actualMutationSourceAndAllTestFilesUnchanged": true,
+  "broadInputDifferences": [
+    "apps/desktop/src/GitPanelControls.tsx"
+  ],
+  "observedV8CoverageSources": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "reason": "The only wider input difference is the unimported TSX dialog mounting adapter. gitPanelView.ts imports only erased types; all executed pure functions and test bytes match their original killed-run inputs. The JSX adapter now maps the same tested hidden decision to conditional mounting so autoFocus is applied on each new confirmation. Native focus is unverified.",
+  "beforeComponentSha256": "197e7c3408b0118a223d3676d73c9cc14d2e06598b2fe450510e17a4fa0bf664",
+  "currentComponentSha256": "9cd60dcf5403fecb44f929fa68d6f312b1d7ae4c291b890333e1c98d3cc93bbe"
+}

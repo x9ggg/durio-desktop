@@ -1,6 +1,6 @@
 // 由 crates/protocol 生成，勿手改；更新请运行 `pnpm protocol:gen`。
 
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;
 export const ENV_SOCKET = "DURIO_CONTROL_SOCKET";
 export const ENV_TOKEN = "DURIO_CONTROL_TOKEN";
 export const ENV_INSTANCE = "DURIO_GATEWAY_INSTANCE";
@@ -70,6 +70,45 @@ export type GitComparison = "worktreeToIndex" | "indexToHead" | "worktreeToHead"
 export type GitDiff = { path: string, comparison: GitComparison, baseline: DiffSide, current: DiffSide, };
 
 export type GitFileStatus = "modified" | "added" | "untracked" | "deleted" | "renamed" | "copied" | "conflict";
+
+export type GitPanelAction = { "kind": "init" } | { "kind": "stage", path: string, } | { "kind": "unstage", path: string, } | { "kind": "discard", path: string, confirmation: string, };
+
+/**
+ * 意图先持久化；结果尚未记下时保持 None，不能冒充成功或无变化。
+ */
+export type GitPanelRecord = { id: string, workspaceId: string, action: GitPanelAction, startedAt: number, before: GitCapture | null, result: GitPanelResult | null, };
+
+export type GitPanelResult = { endedAt: number, execution: GitPanelExecution, output: Array<GitPanelOutput>, after: GitPanelPosition, };
+
+export type GitPanelExecution = { "state": "finished", exit: ExecExit | null, collection: ProcessCollection, } | { "state": "notStarted", detail: string, } | { "state": "uncertain", detail: string, collection: ProcessCollection, };
+
+export type GitPanelPosition = { "state": "known", position: GitCapture | null, } | { "state": "unavailable", detail: string, };
+
+/**
+ * 监督器原始输出字节，按宿主收到的顺序；UTF-8 解码只在呈现时进行。
+ */
+export type GitPanelOutput = { stream: OutputStream, data: Array<number>, };
+
+/**
+ * 只读预览：确认只适用于这次读到的磁盘与 index 版本。
+ */
+export type GitDiscardPreview = { path: string, effect: GitDiscardEffect, confirmation: string, };
+
+export type GitDiscardEffect = { "kind": "restoreIndex" } | { "kind": "deleteFile", renamedFrom: string | null, };
+
+export type GitHistoryCursor = { head: string, offset: number, };
+
+export type GitCommitSummary = { sha: string, title: string, author: string, time: number, merge: boolean, };
+
+export type GitHistoryPage = { commits: Array<GitCommitSummary>, next: GitHistoryCursor | null, };
+
+export type GitCommitDetails = { commit: GitCommitSummary, firstParent: string | null, files: Array<GitTreeEntry>, };
+
+export type GitCommitDiff = { sha: string, firstParent: string | null, path: string, baseline: DiffSide, current: DiffSide, };
+
+export type GitHistoryRequest = { "kind": "page", cursor: GitHistoryCursor | null, } | { "kind": "commit", sha: string, } | { "kind": "diff", sha: string, path: string, };
+
+export type GitHistoryRead = { "kind": "page", page: GitHistoryPage, } | { "kind": "commit", details: GitCommitDetails, } | { "kind": "diff", diff: GitCommitDiff, };
 
 export type GatewayFrame = { "type": "hello", protocolVersion: number, gatewayInstanceId: string, token: string, 
 /**

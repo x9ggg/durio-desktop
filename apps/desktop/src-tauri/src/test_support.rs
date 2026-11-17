@@ -497,6 +497,16 @@ pub async fn registered_toolchain(
     exec_area: &std::path::Path,
     store: &std::sync::Arc<std::sync::Mutex<crate::store::CoreStore>>,
 ) -> std::sync::Arc<crate::toolchain::Toolchain> {
+    registered_toolchain_with_clt(root, area, exec_area, store, root.join("CommandLineTools")).await
+}
+
+pub async fn registered_toolchain_with_clt(
+    root: &std::path::Path,
+    area: &crate::data_area::AppDataArea,
+    exec_area: &std::path::Path,
+    store: &std::sync::Arc<std::sync::Mutex<crate::store::CoreStore>>,
+    command_line_tools: PathBuf,
+) -> std::sync::Arc<crate::toolchain::Toolchain> {
     let root = root.canonicalize().unwrap();
     let brew = root.join("brew");
     for (real, link, name) in [
@@ -517,7 +527,7 @@ pub async fn registered_toolchain(
         Locations {
             home: root.join("home"),
             homebrew: brew,
-            command_line_tools: root.join("CommandLineTools"),
+            command_line_tools,
             bundled_node: root.join("bundled/bin/node"),
             control: vec![area.root().to_path_buf()],
             temp_roots: vec![],

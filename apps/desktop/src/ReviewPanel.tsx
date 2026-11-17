@@ -18,6 +18,9 @@ import {
 } from '@durio/protocol';
 import { ComparisonPanel } from './DiffView.tsx';
 import { GitChangesPanel } from './GitChangesPanel.tsx';
+import { GitPanelBox, type GitPanelControls } from './GitPanelControls.tsx';
+import { GitHistoryPanel } from './GitHistoryPanel.tsx';
+import { historyWorkspaces } from './gitHistoryView.ts';
 import {
   changesPresentation,
   reviewSessionKey,
@@ -68,12 +71,14 @@ export function ReviewPanel({
   workspace,
   git,
   refreshGit,
+  gitPanel,
   session,
   resolve,
 }: {
   workspace: WorkspaceView | null | undefined;
   git: GitTreeView;
   refreshGit: () => Promise<void>;
+  gitPanel: GitPanelControls;
   session: ReviewSession;
   resolve: (draft: TurnDraft) => void;
 }) {
@@ -184,8 +189,15 @@ export function ReviewPanel({
             resolve(draft);
             setNotice({ tone: 'ok', text: '已填入当前会话的输入框，可编辑后发送，或清空草稿取消。' });
           }}
+          panel={gitPanel}
+          git={git}
+          workspaceId={workspaceId}
         />
       </div>
+      <GitPanelBox panel={gitPanel} git={git} workspaceId={workspaceId} />
+      {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
+        <GitHistoryPanel key={id} workspaceId={id} revision={git.status} />
+      ))}
     </section>
   );
 }

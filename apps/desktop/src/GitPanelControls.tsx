@@ -1,0 +1,163 @@
+import { invoke } from '@tauri-apps/api/core';
+import { useEffect, useMemo, useState } from 'react';
+import type { GitDiscardPreview, GitPanelRecord } from '@durio/protocol';
+import {
+  followGitPanel,
+  gitDiscardButtonView,
+  gitDiscardDialogView,
+  gitFileMenuView,
+  gitPanelView,
+  gitStagingView,
+  initialGitPanelState,
+  type GitPanelState,
+} from './gitPanelView.ts';
+import type { GitTreeView } from './gitTreeView.ts';
+
+const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
+
+export function useGitPanel(workspaceId: string | undefined, refresh: () => Promise<void>) {
+  const [state, setState] = useState<GitPanelState>(initialGitPanelState);
+  const control = useMemo(
+    () =>
+      followGitPanel(
+        {
+          perform: (workspaceId, action) => invoke<GitPanelRecord>('git_panel_action', { workspaceId, action }),
+          previewDiscard: (workspaceId, path) =>
+            invoke<GitDiscardPreview>('git_discard_preview', { workspaceId, path }),
+          refresh,
+        },
+        setState,
+      ),
+    [refresh],
+  );
+  useEffect(() => {
+    control.attach(workspaceId);
+    return () => control.attach(undefined);
+  }, [control, workspaceId]);
+  return { state, control };
+}
+
+export type GitPanelControls = ReturnType<typeof useGitPanel>;
+
+type FileControls = { panel: GitPanelControls; git: GitTreeView; workspaceId: string | undefined; path: string };
+
+export function GitDiscardButton(props: FileControls) {
+  const view = gitDiscardButtonView(props.git, props.workspaceId, props.path);
+  return (
+    <button
+      type="button"
+      hidden={view.hidden}
+      className={`${BUTTON} shrink-0`}
+      disabled={props.panel.state.working}
+      onClick={() => void props.panel.control.request(view.action)}
+    >
+      {view.label}
+    </button>
+  );
+}
+
+export function GitFileMenu(props: Omit<FileControls, 'path'> & { path?: string; close: () => void }) {
+  const view = gitFileMenuView(props.git, props.workspaceId, props.path);
+  return (
+    <div
+      hidden={view.hidden}
+      role="menu"
+      aria-label={`Git ${props.path}`}
+      className="flex flex-wrap gap-2 rounded-md border border-line bg-base p-2 text-xs"
+    >
+      {view.actions.map((action) => (
+        <button
+          key={action.kind}
+          type="button"
+          role="menuitem"
+          className={BUTTON}
+          disabled={props.panel.state.working}
+          onClick={() => {
+            props.close();
+            void props.panel.control.request(action);
+          }}
+        >
+          {action.label}
+        </button>
+      ))}
+      <button type="button" role="menuitem" className={BUTTON} onClick={props.close}>
+        关闭
+      </button>
+    </div>
+  );
+}
+
+export function GitStagingCheckbox(props: {
+  panel: GitPanelControls;
+  git: GitTreeView;
+  workspaceId: string | undefined;
+  path: string;
+  comparison: 'indexToHead' | 'worktreeToIndex';
+}) {
+  const view = gitStagingView(props.git, props.workspaceId, props.path, props.comparison, props.panel.state.working);
+  return (
+    <input
+      type="checkbox"
+      checked={view.checked}
+      aria-label={view.label}
+      disabled={view.disabled}
+      onChange={() => void props.panel.control.request(view.action)}
+    />
+  );
+}
+
+export function GitPanelBox({
+  panel,
+  git,
+  workspaceId,
+}: {
+  panel: GitPanelControls;
+  git: GitTreeView;
+  workspaceId: string | undefined;
+}) {
+  const view = gitPanelView(git, workspaceId);
+  return (
+    <div className="mt-3 flex flex-col gap-2" aria-label="Git 操作">
+      <button
+        type="button"
+        hidden={view.hidden}
+        className={`${BUTTON} self-start`}
+        disabled={panel.state.working}
+        onClick={() => void panel.control.request({ kind: 'init' })}
+      >
+        {view.initialize}
+      </button>
+      <GitDiscardDialog panel={panel} />
+      <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
+        {panel.state.notice}
+      </pre>
+    </div>
+  );
+}
+
+function GitDiscardDialog({ panel }: { panel: GitPanelControls }) {
+  const view = gitDiscardDialogView(panel.state);
+  return view.hidden ? null : (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-label="确认放弃更改"
+      aria-describedby="git-discard-loss"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+    >
+      <div className="flex w-[440px] flex-col gap-3 rounded-xl border border-line bg-raised p-5 text-sm">
+        <p id="git-discard-loss" className="break-all text-body">
+          {view.text}
+        </p>
+        <div className="flex justify-end gap-2">
+          <button type="button" className={BUTTON} autoFocus onClick={panel.control.cancel}>
+            取消
+          </button>
+          <button type="button" className={`${BUTTON} text-err`} onClick={() => void panel.control.continue()}>
+            放弃更改
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

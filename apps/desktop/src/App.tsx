@@ -330,6 +330,7 @@ function Workbench() {
       <ReviewPanel
         workspace={state.current}
         git={files.git}
+        gitPanel={files.gitPanel}
         refreshGit={files.control.git.refresh}
         session={reviewSession}
         resolve={next.prefill}

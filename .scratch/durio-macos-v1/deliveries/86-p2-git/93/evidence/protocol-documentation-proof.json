@@ -1,0 +1,14 @@
+{
+  "rustWithoutDocumentationIdentical": true,
+  "generatedTypeScriptTokensIdentical": true,
+  "tokenSha256": "8f4cae0930f0ec79a0498cdde22956d1231104552956f2182f00877ba547ef23",
+  "before": {
+    "rust": "a31e593fdae874b19e8c395bd7d3f56a531fc99cdc24d99ef0e641f440f45c3f",
+    "typescript": "48b55b1c1368fa20d515cf2e9241fc2e3a21728b6e1d9a826ff10ffe0604724a"
+  },
+  "after": {
+    "rust": "96648629ad2240d6d1084baaec96f0338e45e504d71b3d2881b4d82ff79be17d",
+    "typescript": "0f314061711d70b1255562155fdd3251b3e6184e88f6e30100bbfbafcf70ae3e"
+  },
+  "reason": "Moved the raw-output documentation from an inline field onto its named output type to avoid the generator emitting trailing whitespace; no protocol or runtime semantics changed."
+}

@@ -1,0 +1,55 @@
+# 93 行动与理由
+
+- 2026-11-14：读取 SESSION 及适用约定、规格、上位决议和前置交付；确认本人只做实现，不另派评审。
+- 从集成产品 `4541715f4f0ee3c176d297c80b6c63fef9c9fe9b` 创建独立票树，确认 clean；主树与INT未写入。首次读取在worktree checkout完成前返回文件不存在，待checkout结束后从本人树复读成功，不计测试证据。
+- 持久原件与恢复检查点建立于 `/Users/nineofour/Durio-artifacts/p2-git-86/93/`。检查到 crapper/dryer/mutator 可用、磁盘约90GiB。
+- 对照终端准备与监督器协议：现有仅shell命令入口，票93必须建立沿用相同边界/收束的参数数组入口；禁止把文件名拼入shell。与92协调协议命名及两段式记录接点，面板归属交叠由100整合。
+- 安装本票树锁文件固定依赖（207项全部复用本机pnpm store，无锁文件修改）；`pnpm sidecars:fetch` 校验随包固定运行时成功。
+- 初始化视图 `red-init-view` 真实失败于缺少「初始化 Git…」；实现当前Workspace与明确非仓库条件后 `green-init-view` PASS。显式动作流程 `red-init-flow` 失败于没有运行中反馈，最小实现后 `green-init-flow` PASS。
+- 宿主 `red-init` 经本树冷编译、真实监督器隔离自检 Passed 后失败于「尚未提供面板 Git 操作」，有效 RED。首轮命令约65秒；结束即让出票92正常提交完整hook窗口。
+- 现有终端授权准备抽为共用 `workspace_execution`；监督器的 Spawn 明确区分 Shell 与 Program，Program 以系统程序与参数数组直接进入sandbox-exec，共用进程会话收束与原始字节流。控制协议版本递增，原有终端测试夹具机械转换为Shell变体。
+- 原始输出按流来源和收到顺序保留字节数组，呈现层才UTF-8解码；避免对Git文案作判定。初始化后的观察位置独立记录读取失败。`green-init` 已排在共享heavy队列中，尚未认定通过。
+- `red-result-view` 实际命中两种独立失败：非零退出误报已完成，以及旧Workspace的迟到结果覆盖新Workspace。结果文案与代际校验修正后 `green-result-view` 4项全PASS，含原始失败输出与宿主拒绝原因。
+- Git命令依据：2026-11-14查阅 [git-reset](https://git-scm.com/docs/git-reset)、[git-restore](https://git-scm.com/docs/git-restore/2.50.0.html)、[git全局选项](https://git-scm.com/docs/git)，确认文件参数必须另加literal pathspec语义，`--`只终止选项解析；实际文件操作仍以真实仓库测试为证据。
+- `green-init` 实际 PASS：真实系统Git初始化、文件原字节、仓库即时可读与零Agent批次均成立。最小实现当时尚无持久记录；不凭返回值宣称验收条目3通过。
+- `red-record` 的两个目标均实际失败：历史为空，以及只读核心库时仍执行初始化。依此新增两段式表、Blob结果引用与派发前写入；同时保留旧schema迁移测试所需的尾表撤除。`green-record` 已备好，等待merger窗口，不先宣称GREEN。
+- 记录结果大对象使用已有BlobStore原子落盘与内容验证，核心库保存引用及时间/Workspace索引；既有文件操作记录与Agent归属不复用或改写。Host/Tauri薄接线和CommitBox位置初始化入口已接通。
+- `red-file-actions-view` → `green-file-actions-view`：部分暂存文件提供两个显式整文件动作，已暂存、未暂存与未跟踪按当前Workspace状态决定；纯展示不改写输入快照。
+- 一次临时仓库命令语义探查保存于 `git-command-semantics.json`：本机 `git version 2.54.0 (Apple Git-157)`；unborn HEAD的按文件reset成功；同时restore未暂存重命名的旧/新路径被Git拒绝且无变化。它只说明Git命令边界，不替代产品测试或新增已支持承诺。
+- `green-record` 实际3/3 PASS，随后 `red-staging` 两个新增目标因尚无Stage/Unstage命令有效失败。增加整文件add/reset与当前状态精确路径门控后 `green-staging` 5/5 PASS：特殊文件名、邻居文件保留、外部部分暂存显示不变及显式覆盖、unborn/deletion、HEAD与工作文件保留。
+- 暂存夹具中 `ls-files` 的独立核对补加 `--literal-pathspecs`，使它也按文件名而非glob核对；这是未执行到的后续断言纠正，不改写此前缺Stage/Unstage能力的有效RED。首次多文件apply_patch因上下文未匹配原子拒绝，没有半份修改；重新按实际行定位后成功。
+- `red-checkbox-view`→`green-checkbox-view`：已暂存组取消勾选＝整文件取消暂存，未暂存组勾选＝整文件暂存；旧Workspace或不在当前改动中的条目不可操作。薄复选框接入GitChangesPanel。
+- `red-output-view` 的原始失败为跨流交错的中文字符被替换成乱码；按stdout/stderr分别维护UTF-8解码器后 `green-output-view` PASS，底层原始字节仍不改写。
+- 提前调用实际crapper仅看复杂度（`crapper-complexity-initial.txt`，明确无覆盖率/CRAP结论）：当前命名产品函数最高CC9，供后续结构与测试规划；最终仍须带覆盖率再度量。
+- `red-renames` 已加入两个重命名方向的真实路径断言，并同时补真实filter的边界、非交互环境、非UTF8原始输出和Git失败保留index回归；等待本次有界检查结果。
+- `green-renames` 8/8 PASS，`red-discard` 的缺预览能力是有效失败，随后 `green-discard` 9/9 PASS；确认绑定磁盘/index，默认取消且取消不调用写入口，rename新路径删除的损失明确披露。
+- `green-safety-regressions` 14/14 PASS：隔离/工具链/Workspace换根拒绝，陈旧确认拒绝，symlink不跟随，结果DB/Blob失败仍保留未知意图，独立CoreStore可回读记录。
+- `red-lifecycle` 两个目标均有效失败：真实filter已经进入并有落库意图，取消调用者后收束仍无结果；结果Blob失败后退出问题为空。其他14项继续通过。由宿主保存Shared收束任务，并在Lifecycle准入锁内把派发与任务登记作为一体；调用者取消不取消任务，Host退出在监督器收束后等待结果并报告缺口。该修复尚待GREEN。
+- 95需要正常提交/full-hook窗口，本票生命周期RED完成后停止排新heavy；轻量实现与证据准备继续，未中断任何候选。
+- `green-lifecycle` 16/16 PASS，TypeScript类型检查PASS。`red-revocation` 的真实filter已经进入、持有现有规则；stub删除规则返回后释放文件闸门，filter仍写入旧授权目录并exit0，形成有效RED。此前夹具路径先canonicalize、`GitFixture::git`的trim语义在evidence开始前修正，receipt输入稳定。
+- 撤销删除与面板最终授权/派发共用live锁，回执等依赖该规则的监督器及结果收束；主Tauri删除规则入口包装原Run/终端删除流程。`green-revocation` 20/20 PASS：派发前删除规则、派发后撤销、派发前关闭宿主、调用者取消、结果DB/Blob失败等均经实际GitPanel入口。迟到事件不会把真实Git副作用改写成未开始；结果缺口仍在核心库中为None。
+- 独立gitdir及linked worktree实际行为：默认授权下Git拒绝外部metadata；通过既有精确Workspace规则给予metadata写权限后，stage/unstage成功；移动metadata并修改.git指针仍被拒绝，未沿新指针自动扩权。这是支持前提与限制，不把默认拒绝当完整功能满足。原件同上。
+- `green-revocation`必要运行同时记录了真实spawn/全程微秒样本；文件闸门用例的等待不是通常交互耗时，最终报告区分样本范围，不宣称原生UX验收。
+- 纯视图显隐与右键目标选择归入既有gitPanelView函数/控制器，JSX只接线。11项纯视图覆盖率检查PASS；补右键夹具时先修正Tone类型与assert.deepEqual导致never[]窄化，随后typecheck PASS。这些类型失败不算RED。
+- 按协调者依86 Testing Decisions的明确裁定，不新增TSX转译或React组件测试辅助。mutator扫描实际变更代码；同一AST函数中与固定起点整行原字节相同的旧JSX表达式，逐点保存原行号、SHA与基线映射，列为未变范围。完整变更函数仍按CRAP<10，无度量放宽。
+- 首次覆盖率脚本止于Clippy `useless_conversion`（冗余into_iter），最小删除后Clippy通过。第二次110项PASS，新增真实Host退出接线回归在执行前被工具链身份核对拒绝：合成候选先用夹具Locations登记，Host的实际Locations分类不同。保留原件，复用既有candidate_for_test按实际消费者重新获取这两个合成命令，再走正常register，不改产品核对规则。下一次coverage前保全并清除本树旧profraw，防止失败输入混入新LCOV。
+- 本窗口两次apply_patch因rustfmt后的let-else布局不匹配被原子拒绝，未发生半份变更。Attack the Premise：不能用上次补丁的布局预测当前源码；后续先读取实际完整目标区间，再应用最小匹配块。
+- 初始mutator单候选探针已核验真实证据：TS initialGitPanelState false→true由迟到Workspace/忙态断言杀死，有PASS基线、TEST_FAILED候选、KILLED compare和源码SHA绑定；不是仅采用工具标签。
+- Rust follow的保留谓词变异实际存活（21用例PASS，原件保留）：既有缺口回归只在一次失败后立刻退出，尚未覆盖“后续成功操作不能抹掉旧结果缺口”。补充同一行为用例：恢复合成Blob故障、再真实暂存另一个文件成功，仍要求原意图未知且退出报告旧缺口。产品代码不变，待重杀；不宣称原存活为等价。
+- TS工具变异50/50均有真实KILLED compare；`mutation-ts-audit.json`逐项核对当前产品源SHA及全部非变异输入，没有以工具汇总百分比代替独立计数。前端格式检查也已通过。
+- Rust follow旧存活在增强后的21例基线下重杀，原存活保留。下一组4点为3K/1S，S是关闭stdin true→false。查阅[Git v2.54 fsmonitor源码](https://github.com/git/git/blob/v2.54.0/fsmonitor.c#L146-L174)与[输入描述符约定](https://github.com/git/git/blob/v2.54.0/run-command.h#L79-L96)，发现fsmonitor会继承Git stdin，不能直接证明等价。新增第22例真实配置fsmonitor，用非阻塞读取产生EOF/OPEN事实，不拿超时作RED；产品代码未改，待实跑。
+- 新增stdin用例前保存原21例整份源码及其SHA，确认7份既有receipt匹配；`22-tests-append-only.json`证明原文件为新增文件的完整字节前缀，没有改旧断言或共享夹具。该事实用于判断既有通过/杀死证据是否仍适用，原结果不改写为新运行。
+- 关闭stdin存活已经重杀：22例基线PASS，变异用例明确记录PANEL_STDIN_OPEN而非EOF；compare只归属于新的真实fsmonitor断言，不以超时或上游文档推断代替实际结果。
+- 14个宿主工具点均已杀死；监督器2点首轮都存活，但它们按逻辑应被既有Shell边界测试杀死，因此没有判等价或继续手工批次。
+- Attack the Premise：原假设是克隆target后Cargo会自动为新overlay重建integration test中编译进去的CARGO_BIN_EXE路径。实际候选确实重编监督器，而消费二进制的测试可沿用克隆缓存；原测试可执行文件明确含主票树的绝对program路径。持旧路径的角色是integration test消费者，不是候选源文件。撤销“缓存会自动换绑定”的假设：监督器候选现在同时强制重编既有integration test消费者，并保存实际测试二进制、program路径/哈希及自身路径出现证据；原2个存活保留为未接受结果，待该绑定修正后重跑。宿主候选从一开始已强制重编main且按自身exe推导helper，不沿用此绝对路径入口。
+- 监督器修正绑定后的两点均实际 K；`supervisor-binding-summary.json` 保存强制重编前后的自身路径、程序及消费者二进制 SHA，第一候选自身路径从 0 变成 1。历史两次不接受结果未覆盖。
+- 18 个关键语义候选实际运行完毕并全部 K，包括直接 argv、路径字面量/选项终止、两段式顺序、前后 HEAD、输出原始字节、非交互环境、规则依赖、确认版本、部分暂存来源及 Host 等待。最终严格审计 84 个唯一 K（66 工具＋18 语义），当前 S/等价均 0；没有以工具百分比代替逐项 receipt/失败目标/源码 SHA 核对。
+- 最终 crapper 覆盖完整 107 个变更函数，缺失 0、CRAP 最大 9.0011、全部 <10。dryer 唯一 1.00 对经固定起点完整函数字节证明是旧 `toolchain_status`/`model_settings`，本票变化没有 >=0.8 候选。保留真实输出与范围证明。
+- 确认框改为按已测纯视图结果条件挂载，保留每次打开的取消按钮 autoFocus；薄 JSX 真实 CC 2、覆盖率 0%、CRAP 6，实际 mutator 零点输出已保存。原生焦点未验证；纯视图测试入口及被变异源字节未改，使用精确复用证明，不新增 TSX 测试接缝。
+- 协议字段 JSDoc 生成引入一处尾空白，移至 Rust 类型级说明并正常运行 `protocol:gen` 后差异检查通过。Rust 剔除 doc 行字节相等、生成 TS token 序列相等的证明已保存；这是说明整理，不重跑仍适用的行为变异。
+- 最终交付整理逐项自动验收、15 组有效 RED、覆盖率原件与 84 K 审计；大文件留在持久证据根，提交小汇总、实际运行脚本及 SHA-256 清单。票保持 open，等待正常完整 hook、本地提交和独立 merger 集成验证；不宣称原生 UI 或用户接受。
+- 第一次正常完整 hook `full-hook-1` 的协议、格式、文档、类型检查及 Clippy 通过，测试止于 Gateway 打包夹具仍写死 `protocolVersion: 11`；本票协议为 12，真实 hello 断言明确失败。全仓核对仅该文件两处旧值，最小同步 welcome/hello 为 12，产品代码不变。失败完整原件保留，不计新的有效行为 RED；下一次仍走正常完整 hook。
+- 2026-11-14 08:35:29–08:39:27 UTC：`full-hook-2` 正常完整 `pnpm check` PASS、Git exit 0，产品提交 `78961c09ffce7135ec21e72ee0f189b643386e6a`，tree `565512060ffb216ea0fec0c7695589fbcf13b59b`。前端 488、Gateway 48、脚本 145、Rust 1194 全通过，Rust 26 个既有 ignored，本票 GitPanel 22 个均执行通过。
+- 定点 GREEN 指示到达时第二次完整检查已开始；协调者随后明确继续原检查并回读同一输出，不中断或重复。Gateway 打包目标在 stderr 第 685 行 PASS，原来的两处精确版本断言保留。
+- 外层 receipt 为 SOURCE_CHANGED，原样保留：`evidence.mjs:236` 同时核对 Git 身份，正常提交改变 HEAD。实际 708 个输入前后内容无差异，61 个暂存文件逐一等于最终提交内容，原 HEAD 等于提交父提交；精确证明在 `full-hook-proof.json`。未把外层 verdict 改为 PASS，也未为已适用的完整 hook 再造重复运行。
+- 完整窗口结束立即让回 98；归档最后 13 份检查/提交原件 SHA，补最终交付记录。仅作正常文档提交，保持票 open，交由 merger 同步当前 INT、验证共享迁移与面板接线后处理技术关闭。

@@ -41,7 +41,7 @@ test('a relocated production Gateway reports the actual adapter and Pi SDK versi
           const frame = JSON.parse(line);
           if (frame.type === 'hello') {
             accept(frame);
-            send({ type: 'welcome', protocolVersion: 11, gatewayInstanceId: 'bundled-gateway' });
+            send({ type: 'welcome', protocolVersion: 12, gatewayInstanceId: 'bundled-gateway' });
             send({
               type: 'startRun',
               runId: 'synthetic-bundle-run',
@@ -92,7 +92,7 @@ test('a relocated production Gateway reports the actual adapter and Pi SDK versi
     ]);
     assert.deepEqual(frame, {
       type: 'hello',
-      protocolVersion: 11,
+      protocolVersion: 12,
       gatewayInstanceId: 'bundled-gateway',
       token: 'synthetic-token',
       nodeVersion: process.version,
