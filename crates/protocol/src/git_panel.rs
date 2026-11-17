@@ -128,6 +128,9 @@ pub struct GitPanelResult {
     /// 切换被 Git 拒绝时，目标版本会覆盖的未提交文件（相对仓库根，排序）；其余情况为空。
     #[serde(default)]
     pub switch_blockers: Vec<String>,
+    /// 宿主判定这次操作会换掉工作区文件的版本（切换、继续、中止）；界面据此按磁盘核对打开的缓冲。
+    #[serde(default)]
+    pub moved_files: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

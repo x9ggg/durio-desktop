@@ -169,9 +169,15 @@ printf 'GIT_STEP_DONE\n'
     assert_eq!(
         log.entries[3..],
         [
-            GitLogEntry::Panel { record: staged },
-            GitLogEntry::Panel { record: refused },
-            GitLogEntry::Panel { record: panel },
+            GitLogEntry::Panel {
+                record: staged.into(),
+            },
+            GitLogEntry::Panel {
+                record: refused.into(),
+            },
+            GitLogEntry::Panel {
+                record: panel.into(),
+            },
         ],
         "panel operations, failed ones included, follow the Run with their results; an unchanged \
          ToolCall and the outside commit {outside} are not listed: {log:?}"
@@ -256,7 +262,9 @@ async fn a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_l
                 tool: tool.tool.clone(),
                 observation: tool.git_effects.clone().unwrap(),
             },
-            GitLogEntry::Panel { record: panel },
+            GitLogEntry::Panel {
+                record: panel.into(),
+            },
         ],
         "both the uncertain Git effect and the panel commit are listed in time order"
     );

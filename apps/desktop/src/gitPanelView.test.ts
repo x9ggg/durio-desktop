@@ -188,6 +188,7 @@ const initialized: GitPanelRecord = {
     output: [{ stream: 'stdout', data: [...new TextEncoder().encode('Initialized empty Git repository\n')] }],
     after: { state: 'known', position: { branch: 'main', head: null } },
     switchBlockers: [],
+    movedFiles: false,
   },
 };
 
@@ -467,6 +468,7 @@ test('switching passes the unsaved gate first, lists refused files, and rechecks
         collection: { state: 'collected', forced: false },
       },
       switchBlockers: ['a.txt', 'new.txt'],
+      movedFiles: true,
     },
   };
   const panel = followGitPanel(

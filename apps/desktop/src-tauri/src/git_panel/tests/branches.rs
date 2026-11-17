@@ -373,10 +373,12 @@ async fn choosing_a_remote_tracking_branch_creates_a_same_name_local_branch_trac
         );
     }
 
-    fx.perform(GitPanelAction::TrackBranch {
-        remote: "origin/feature".into(),
-    })
-    .await;
+    let tracked = fx
+        .perform(GitPanelAction::TrackBranch {
+            remote: "origin/feature".into(),
+        })
+        .await;
+    assert!(tracked.result.unwrap().moved_files);
 
     assert_eq!(current_branch(&fx), "feature");
     assert_eq!(fx.repo.git(&["rev-parse", "feature"]), topic);
@@ -481,6 +483,7 @@ async fn switching_is_unavailable_while_an_agent_writes_and_holds_write_ownershi
     fx.repo.write("gate-release", "release\n");
     let record = switching.await.unwrap().unwrap();
     assert!(succeeded(&record), "{record:?}");
+    assert!(record.result.as_ref().unwrap().moved_files);
     assert!(
         fx.writes.acquire(scope).now_or_never().is_some(),
         "the ownership is released once the switch has finished"

@@ -36,6 +36,8 @@ function record(action: GitPanelAction): GitPanelRecord {
       output: [],
       after: { state: 'known', position: null },
       switchBlockers: [],
+      // 宿主的判定：继续与中止会换掉工作区文件，标记为已解决不会。
+      movedFiles: action.kind === 'continue' || action.kind === 'abort',
     },
   };
 }

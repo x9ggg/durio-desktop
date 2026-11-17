@@ -105,7 +105,11 @@ export type GitPanelResult = { endedAt: number, execution: GitPanelExecution, ou
 /**
  * 切换被 Git 拒绝时，目标版本会覆盖的未提交文件（相对仓库根，排序）；其余情况为空。
  */
-switchBlockers: Array<string>, };
+switchBlockers: Array<string>, 
+/**
+ * 宿主判定这次操作会换掉工作区文件的版本（切换、继续、中止）；界面据此按磁盘核对打开的缓冲。
+ */
+movedFiles: boolean, };
 
 export type GitPanelExecution = { "state": "finished", exit: ExecExit | null, collection: ProcessCollection, } | { "state": "notStarted", detail: string, } | { "state": "uncertain", detail: string, collection: ProcessCollection, };
 

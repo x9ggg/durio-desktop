@@ -97,7 +97,7 @@ pub struct GitOperationLog {
 pub enum GitLogEntry {
     /// 用户在面板发起的操作；结果尚未记下时 `record.result` 为 None。
     Panel {
-        record: crate::git_panel::GitPanelRecord,
+        record: Box<crate::git_panel::GitPanelRecord>,
     },
     /// 某次 ToolCall 期间观察到的 Git 效果（有效果或未采集）；`at` 是该 ToolCall 的登记时刻。
     Effect {

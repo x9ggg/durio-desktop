@@ -341,6 +341,10 @@ async fn whole_file_staging_uses_literal_paths_and_preserves_other_partial_index
         let record = fx
             .perform(GitPanelAction::Stage { path: path.into() })
             .await;
+        assert!(
+            !record.result.as_ref().unwrap().moved_files,
+            "staging keeps every working file as it is"
+        );
         assert_eq!(
             fx.repo.git(&["show", &format!(":{path}")]),
             "chosen disk bytes"

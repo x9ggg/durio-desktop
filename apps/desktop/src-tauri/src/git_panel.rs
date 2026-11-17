@@ -151,9 +151,11 @@ impl GitPanel {
         events: mpsc::UnboundedReceiver<Interactive>,
     ) -> Result<GitPanelRecord, String> {
         let (execution, output) = collect(events).await;
+        let reach = reach(&record.action);
         let result = GitPanelResult {
             ended_at: now_millis(),
-            switch_blockers: blockers(&record.action, &execution, &root),
+            switch_blockers: blockers(&reach, &execution, &root),
+            moved_files: !matches!(reach, Reach::InPlace),
             execution,
             output,
             after: position(&root),
@@ -203,16 +205,16 @@ impl GitPanel {
         Ok(branches)
     }
 
-    /// 切换、跟踪与中止会移动工作区文件，执行期间持有写入归属；其余面板操作不取归属。
+    /// 切换与中止执行期间持有写入归属（规格 86 §3）；其余面板操作不取归属。
     fn moving_files(
         &self,
         workspace_id: &str,
         action: &GitPanelAction,
     ) -> Result<Option<WriteLease>, String> {
-        let purpose = match action {
-            GitPanelAction::SwitchBranch { .. } | GitPanelAction::TrackBranch { .. } => "切换分支",
-            GitPanelAction::Abort => "中止",
-            _ => return Ok(None),
+        let purpose = match reach(action) {
+            Reach::Switch { .. } => "切换分支",
+            Reach::Abort => "中止",
+            Reach::InPlace | Reach::Continue => return Ok(None),
         };
         self.ownership(workspace_id, purpose).map(Some)
     }
@@ -651,12 +653,36 @@ fn execution(outcome: ExecOutcome) -> GitPanelExecution {
     }
 }
 
+/// 面板动作对工作区文件版本的影响；写入归属、阻塞文件与结果里的 `moved_files` 都取自这一处。
+enum Reach {
+    /// 不换工作区文件的版本：按文件的暂存、取消暂存、放弃，提交，创建分支，标记已解决，初始化。
+    InPlace,
+    /// 切换到 `target` 引用的版本（本地分支或远端跟踪分支）。
+    Switch { target: String },
+    /// 继续：后续提交可能改写工作区文件；不取写入归属（票 99 A5）。
+    Continue,
+    /// 中止：工作区与 index 回到操作开始前。
+    Abort,
+}
+
+fn reach(action: &GitPanelAction) -> Reach {
+    match action {
+        GitPanelAction::SwitchBranch { name } => Reach::Switch {
+            target: format!("refs/heads/{name}"),
+        },
+        GitPanelAction::TrackBranch { remote } => Reach::Switch {
+            target: format!("refs/remotes/{remote}"),
+        },
+        GitPanelAction::Continue => Reach::Continue,
+        GitPanelAction::Abort => Reach::Abort,
+        _ => Reach::InPlace,
+    }
+}
+
 /// 切换（含跟踪）被 Git 以非零退出拒绝时，读取模块得出的阻塞文件；读不出时为空，原始输出仍在结果里。
-fn blockers(action: &GitPanelAction, execution: &GitPanelExecution, root: &str) -> Vec<String> {
-    let target = match action {
-        GitPanelAction::SwitchBranch { name } => format!("refs/heads/{name}"),
-        GitPanelAction::TrackBranch { remote } => format!("refs/remotes/{remote}"),
-        _ => return Vec::new(),
+fn blockers(reach: &Reach, execution: &GitPanelExecution, root: &str) -> Vec<String> {
+    let Reach::Switch { target } = reach else {
+        return Vec::new();
     };
     let refused = matches!(
         execution,
@@ -665,7 +691,7 @@ fn blockers(action: &GitPanelAction, execution: &GitPanelExecution, root: &str) 
     if !refused {
         return Vec::new();
     }
-    git_read::switch_blockers(Path::new(root), &target).unwrap_or_default()
+    git_read::switch_blockers(Path::new(root), target).unwrap_or_default()
 }
 
 fn position(root: &str) -> GitPanelPosition {

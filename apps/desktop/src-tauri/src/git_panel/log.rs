@@ -18,7 +18,9 @@ pub(super) fn operation_log(
 ) -> GitOperationLog {
     let mut entries: Vec<GitLogEntry> = panel
         .into_iter()
-        .map(|record| GitLogEntry::Panel { record })
+        .map(|record| GitLogEntry::Panel {
+            record: Box::new(record),
+        })
         .chain(
             effects
                 .into_iter()

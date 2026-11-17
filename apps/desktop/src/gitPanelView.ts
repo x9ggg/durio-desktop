@@ -117,9 +117,8 @@ export type GitPanelPort = {
   inspect?: (path: string) => Promise<string | null>;
 };
 
-/** 切换先过未保存门控；切换、继续与中止都会改动工作区文件，结束后按磁盘核对打开的缓冲。 */
+/** 切换先过界面的未保存门控（规格 86 §3）；会不会换掉工作区文件由宿主在结果里给出（`movedFiles`）。 */
 const GATED: ReadonlySet<GitPanelAction['kind']> = new Set(['switchBranch', 'trackBranch']);
-const MOVES_FILES: ReadonlySet<GitPanelAction['kind']> = new Set([...GATED, 'continue', 'abort']);
 
 export function followGitPanel(port: GitPanelPort, render: (state: GitPanelState) => void) {
   const s: FollowingPanel = { port, render, state: initialGitPanelState(), revision: Symbol() };
@@ -226,7 +225,7 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
       blocked: blocked?.length ? blocked : undefined,
     });
     await s.port.refresh();
-    if (MOVES_FILES.has(answer.value.action.kind)) await s.port.moved?.();
+    if (answer.value.result?.movedFiles) await s.port.moved?.();
   }
 }
 

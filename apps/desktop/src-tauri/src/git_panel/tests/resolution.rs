@@ -180,7 +180,11 @@ async fn continuing_a_rebase_accepts_gits_messages_and_a_later_conflict_returns_
 
     fx.repo.write("a.txt", "second on main\n");
     fx.perform(mark("a.txt")).await;
-    fx.perform(GitPanelAction::Continue).await;
+    let continued = fx.perform(GitPanelAction::Continue).await;
+    assert!(
+        continued.result.unwrap().moved_files,
+        "continuing may move working files, so open buffers are rechecked"
+    );
     assert_eq!(operation(&fx), None);
     assert_eq!(current_branch(&fx), "topic");
     assert_eq!(
@@ -315,6 +319,7 @@ async fn aborting_returns_the_repository_to_before_the_operation_and_drops_the_r
         None
     );
     let aborted = fx.perform(GitPanelAction::Abort).await;
+    assert!(aborted.result.as_ref().unwrap().moved_files);
     assert_eq!(operation(&fx), None);
     assert_eq!(
         (
