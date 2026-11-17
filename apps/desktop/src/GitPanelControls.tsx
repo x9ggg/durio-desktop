@@ -12,10 +12,11 @@ import {
   type GitPanelState,
 } from './gitPanelView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
+import type { Editor } from './editorView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
-export function useGitPanel(workspaceId: string | undefined, refresh: () => Promise<void>) {
+export function useGitPanel(workspaceId: string | undefined, refresh: () => Promise<void>, editor: Editor) {
   const [state, setState] = useState<GitPanelState>(initialGitPanelState);
   const control = useMemo(
     () =>
@@ -25,10 +26,12 @@ export function useGitPanel(workspaceId: string | undefined, refresh: () => Prom
           previewDiscard: (workspaceId, path) =>
             invoke<GitDiscardPreview>('git_discard_preview', { workspaceId, path }),
           refresh,
+          gate: (go) => editor.send(() => go(), 'switch'),
+          moved: () => editor.recheck(),
         },
         setState,
       ),
-    [refresh],
+    [refresh, editor],
   );
   useEffect(() => {
     control.attach(workspaceId);

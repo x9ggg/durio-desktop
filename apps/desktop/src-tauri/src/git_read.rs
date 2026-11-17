@@ -3,7 +3,11 @@ use durio_protocol::git::{GitComparison, GitDiff, GitHead, GitRepository, GitTre
 use git2::{Error, ErrorCode, Repository, RepositoryOpenFlags};
 use std::path::{Path, PathBuf};
 
+mod branches;
 mod capture;
+pub use branches::{
+    new_branch, switch_blockers, switch_target, tracked_branch, workspace_branches,
+};
 mod conflicts;
 mod diff;
 mod history;
@@ -238,6 +242,8 @@ fn branch_head(name: Option<&str>) -> Result<GitHead, Error> {
     })
 }
 
+#[cfg(test)]
+mod branch_tests;
 #[cfg(test)]
 mod conflict_tests;
 #[cfg(test)]

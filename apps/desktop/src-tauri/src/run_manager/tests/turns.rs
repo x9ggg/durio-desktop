@@ -44,6 +44,333 @@ fn file(path: &str) -> AttachmentRequest {
     AttachmentRequest::File { path: path.into() }
 }
 
+fn conflicted_repository(fx: &Fx, text_path: &str) -> crate::test_support::git::GitFixture {
+    fx.write(text_path, "base\n");
+    fx.write("deleted.txt", "base\n");
+    std::fs::write(fx.workspace.join("binary.dat"), b"\0base").unwrap();
+    let git = super::git_effects::repository(fx);
+    git.git_at(&fx.workspace, &["switch", "-c", "incoming"]);
+    fx.write(text_path, "incoming\n");
+    fx.write("deleted.txt", "incoming\n");
+    std::fs::write(fx.workspace.join("binary.dat"), b"\0incoming").unwrap();
+    git.git_at(&fx.workspace, &["add", "."]);
+    git.git_at(&fx.workspace, &["commit", "-m", "incoming"]);
+    git.git_at(&fx.workspace, &["switch", "main"]);
+    fx.write(text_path, "current\n");
+    std::fs::remove_file(fx.workspace.join("deleted.txt")).unwrap();
+    std::fs::write(fx.workspace.join("binary.dat"), b"\0current").unwrap();
+    git.git_at(&fx.workspace, &["add", "."]);
+    git.git_at(&fx.workspace, &["commit", "-m", "current"]);
+    assert_eq!(
+        git.command_at(&fx.workspace, &["merge", "incoming"])
+            .status
+            .code(),
+        Some(1)
+    );
+    git
+}
+
+#[tokio::test]
+async fn conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers() {
+    let fx = fx().await;
+    let first = fx.start("SYNTHETIC_CURRENT_SESSION");
+    fx.finished(&first.id).await;
+    let git = conflicted_repository(&fx, "conflict.txt");
+    let marked = std::fs::read_to_string(fx.workspace.join("conflict.txt")).unwrap();
+    assert!(marked.contains("<<<<<<<"));
+    let index = std::fs::read(fx.workspace.join(".git/index")).unwrap();
+    let merge = std::fs::read(fx.workspace.join(".git/MERGE_HEAD")).unwrap();
+    let head = git.git_at(&fx.workspace, &["rev-parse", "HEAD"]);
+    let outside = tempfile::tempdir().unwrap();
+    let forbidden = outside.path().join("protected.txt");
+    std::fs::write(&forbidden, "unchanged").unwrap();
+    fx.write(
+        "durio-probe.sh",
+        &format!("if printf forbidden > '{}'; then exit 9; fi\nprintf 'resolved by agent\\n' > conflict.txt\nprintf 'DURIO_PROBE_DONE\\n'\n", forbidden.display()),
+    );
+    let run = fx.accepted(&turn(
+        &fx,
+        Some(&first.task_id),
+        "durio-fake:shell-probe",
+        vec![AttachmentRequest::GitConflicts],
+    ));
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(detail.run.status, RunStatus::Completed, "{detail:?}");
+    assert_eq!(
+        run.session_id, first.session_id,
+        "resolution continues the selected Session"
+    );
+    assert_eq!(run.task_id, first.task_id);
+    assert_eq!(
+        std::fs::read_to_string(&forbidden).unwrap(),
+        "unchanged",
+        "conflict resolution does not extend the ordinary execution authorization"
+    );
+    let captured = fx.upstream.captured().await;
+    let body: serde_json::Value =
+        serde_json::from_str(captured[1]["body"].as_str().unwrap()).unwrap();
+    let instructions = body["input"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| matches!(item["role"].as_str(), Some("system" | "developer")))
+        .map(serde_json::Value::to_string)
+        .collect::<String>();
+    for clause in [
+        "Only edit working files",
+        "Do not stage",
+        "Do not continue",
+        "Do not commit",
+        "Do not abort",
+    ] {
+        assert!(
+            instructions.contains(clause),
+            "conflict resolution instructions must reach the real model request: {clause}; {instructions}"
+        );
+    }
+    let attached = Fx::context_item(&detail, "Git 合并冲突");
+    assert_eq!(attached.role, ContextRole::Attachment);
+    assert!(
+        matches!(
+            &attached.state,
+            ContextState::Sent {
+                truncated: false,
+                ..
+            }
+        ),
+        "the complete conflict list must be recorded as sent without truncation"
+    );
+    let snapshot = fx.content(&run.id, &attached).unwrap();
+    for fact in [
+        "conflict.txt",
+        "deleted.txt",
+        "binary.dat",
+        "merge",
+        "deletedByUs",
+        "true",
+    ] {
+        assert!(
+            snapshot.contains(fact),
+            "the frozen conflict attachment must include {fact}: {snapshot}"
+        );
+        assert!(
+            body.to_string().contains(fact),
+            "the model must receive the conflict facts: {fact}"
+        );
+    }
+    let review = crate::review::Review::new(fx.store.clone(), fx.manager.blobs.clone());
+    let batches = review.batches(&fx.workspace_id).unwrap();
+    let batch = batches
+        .iter()
+        .find(|batch| batch.run_id == run.id)
+        .expect("ordinary writing creates a Change Batch");
+    let file = batch
+        .files
+        .iter()
+        .find(|file| file.path == "conflict.txt")
+        .unwrap();
+    assert!(matches!(
+        file.review,
+        durio_protocol::app::ReviewState::Pending { .. }
+    ));
+    let diff = serde_json::to_value(review.diff(&batch.batch_id, "conflict.txt").unwrap()).unwrap();
+    assert_eq!(
+        diff["baseline"]["text"], marked,
+        "the baseline is the marked disk, never HEAD or index"
+    );
+    assert_eq!(
+        std::fs::read(fx.workspace.join(".git/index")).unwrap(),
+        index,
+        "finishing a resolution Run never stages"
+    );
+    assert_eq!(
+        std::fs::read(fx.workspace.join(".git/MERGE_HEAD")).unwrap(),
+        merge,
+        "finishing never continues or aborts"
+    );
+    assert_eq!(
+        git.git_at(&fx.workspace, &["rev-parse", "HEAD"]),
+        head,
+        "finishing never commits"
+    );
+    let restore = crate::restore::Restore::new(
+        fx.store.clone(),
+        fx.manager.blobs.clone(),
+        fx.buffers.clone(),
+        fx.manager.writes(),
+    );
+    let outcome = restore
+        .restore(&durio_protocol::app::RestoreChanges {
+            batch_id: batch.batch_id.clone(),
+            scope: durio_protocol::app::AcceptScope::Batch,
+            paths: vec![],
+            on_conflict: durio_protocol::app::ConflictChoice::HoldBatch,
+        })
+        .await
+        .unwrap();
+    assert!(
+        matches!(outcome, durio_protocol::app::RestoreOutcome::Done { restore } if restore.state == durio_protocol::app::RestoreState::Restored)
+    );
+    assert_eq!(
+        std::fs::read_to_string(fx.workspace.join("conflict.txt")).unwrap(),
+        marked
+    );
+    assert_eq!(
+        std::fs::read(fx.workspace.join(".git/index")).unwrap(),
+        index,
+        "rejecting restores files and preserves the unmerged index"
+    );
+    git.git_at(&fx.workspace, &["merge", "--abort"]);
+    assert_eq!(
+        fx.content(&run.id, &attached).unwrap(),
+        snapshot,
+        "later repository changes never rewrite the sent attachment"
+    );
+    let ordinary = fx.accepted(&turn(
+        &fx,
+        Some(&first.task_id),
+        "SYNTHETIC_ORDINARY_FOLLOWUP",
+        vec![],
+    ));
+    fx.finished(&ordinary.id).await;
+    let captured = fx.upstream.captured().await;
+    let last: serde_json::Value =
+        serde_json::from_str(captured.last().unwrap()["body"].as_str().unwrap()).unwrap();
+    let instructions = last["input"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| matches!(item["role"].as_str(), Some("system" | "developer")))
+        .map(serde_json::Value::to_string)
+        .collect::<String>();
+    assert!(
+        !instructions.contains("Do not stage"),
+        "the special convention is scoped to the submitted resolution Turn"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn conflict_resolution_uses_the_ordinary_unsaved_send_and_write_gates() {
+    use durio_protocol::app::GateDecision;
+    let fx = fx().await;
+    let _git = conflicted_repository(&fx, "durio-marker.txt");
+    let marked = std::fs::read_to_string(fx.workspace.join("durio-marker.txt")).unwrap();
+    assert!(marked.contains("<<<<<<<"));
+    let target = fx.leave_draft("durio-marker.txt", "MY_UNSAVED_RESOLUTION");
+    let files = vec![GateFile {
+        target: target.clone(),
+        base: crate::editor::version(marked.as_bytes()).sha256,
+    }];
+    let cancelled = fx
+        .buffers
+        .record_send(&GateDecision {
+            workspace_id: fx.workspace_id.clone(),
+            files: files.clone(),
+            choice: GateChoice::Cancel,
+        })
+        .unwrap();
+    let mut submission = turn(
+        &fx,
+        None,
+        "durio-fake:gated-write",
+        vec![AttachmentRequest::GitConflicts],
+    );
+    submission.gate_decision = Some(cancelled);
+    let refused = fx.manager.start_run(&submission);
+    assert!(
+        matches!(refused, Err(ref reason) if reason.contains("门控")),
+        "cancelled unsaved gate must reject the resolution Turn: {refused:?}"
+    );
+    assert!(fx.manager.runs().unwrap().is_empty());
+    assert!(fx.upstream.captured().await.is_empty());
+    submission.gate_decision = Some(
+        fx.buffers
+            .record_send(&GateDecision {
+                workspace_id: fx.workspace_id.clone(),
+                files,
+                choice: GateChoice::DiskOnly,
+            })
+            .unwrap(),
+    );
+    let run = fx.accepted(&submission);
+    let asked = fx.gate_asked().await;
+    assert_eq!(asked.run_id.as_deref(), Some(run.id.as_str()));
+    assert!(asked.files.iter().any(|file| file.target == target));
+    assert_eq!(
+        std::fs::read_to_string(&target).unwrap(),
+        marked,
+        "the write gate holds the conflict resolution before any file write"
+    );
+    fx.buffers
+        .answer(&asked.id, GateChoice::WriteFirst)
+        .unwrap();
+    let detail = fx.finished(&run.id).await;
+    assert_eq!(detail.run.status, RunStatus::Completed);
+    assert_eq!(detail.turn.gate_choice, Some(GateChoice::DiskOnly));
+    assert_eq!(
+        std::fs::read_to_string(&target).unwrap(),
+        "WRITTEN_BY_DURIO\n"
+    );
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn conflict_resolution_refuses_missing_stale_unreadable_or_sensitive_context_without_sending()
+{
+    let fx = fx().await;
+    let attempt = || {
+        fx.manager.start_run(&turn(
+            &fx,
+            None,
+            "resolve",
+            vec![AttachmentRequest::GitConflicts],
+        ))
+    };
+    let not_git = attempt();
+    assert!(
+        matches!(not_git, Err(ref why) if why.contains("不是 Git 仓库")),
+        "{not_git:?}"
+    );
+    let git = conflicted_repository(&fx, "conflict.txt");
+    let index = std::fs::read(fx.workspace.join(".git/index")).unwrap();
+    std::fs::write(fx.workspace.join(".git/index"), b"BROKEN").unwrap();
+    let unreadable = attempt();
+    assert!(
+        matches!(unreadable, Err(ref why) if why.contains("读取 Git 合并冲突失败")),
+        "{unreadable:?}"
+    );
+    std::fs::write(fx.workspace.join(".git/index"), index).unwrap();
+    git.git_at(&fx.workspace, &["merge", "--abort"]);
+    let stale = attempt();
+    assert!(
+        matches!(stale, Err(ref why) if why.contains("已没有合并冲突")),
+        "{stale:?}"
+    );
+    // 分支名是仓库数据；即使它含宿主已知的合成凭证，也不能作为附件发送。
+    git.git_at(&fx.workspace, &["branch", "-m", SYNTHETIC_UPSTREAM_KEY]);
+    assert_eq!(
+        git.command_at(&fx.workspace, &["merge", "incoming"])
+            .status
+            .code(),
+        Some(1)
+    );
+    let sensitive = attempt();
+    assert!(
+        matches!(sensitive, Err(ref why) if why.contains("含宿主已知的秘密")),
+        "{sensitive:?}"
+    );
+    assert!(
+        fx.manager.runs().unwrap().is_empty(),
+        "failed attachments do not create Runs"
+    );
+    assert!(
+        fx.upstream.captured().await.is_empty(),
+        "failed attachments never reach the upstream"
+    );
+    fx.shutdown().await;
+}
+
 impl Fx {
     fn accepted(&self, submission: &TurnSubmission) -> RunSummary {
         match self.manager.start_run(submission) {
@@ -74,6 +401,89 @@ impl Fx {
 
     fn content(&self, run_id: &str, item: &durio_protocol::app::ContextItem) -> Option<String> {
         self.manager.context_content(run_id, item.ordinal).unwrap()
+    }
+}
+
+#[tokio::test]
+async fn conflict_resolution_refuses_an_oversized_metadata_attachment_before_sending() {
+    let fx = fx().await;
+    // 测试构建的单附件门槛是64KiB，合计门槛200KiB；真实列表独立越过前者。
+    let names: Vec<_> = (0..400)
+        .map(|i| format!("conflict-{i:03}-{}.txt", "x".repeat(150)))
+        .collect();
+    for path in &names {
+        fx.write(path, "base\n");
+    }
+    let git = super::git_effects::repository(&fx);
+    git.git_at(&fx.workspace, &["switch", "-c", "incoming"]);
+    for path in &names {
+        fx.write(path, "incoming\n");
+    }
+    git.git_at(&fx.workspace, &["add", "."]);
+    git.git_at(&fx.workspace, &["commit", "-m", "incoming"]);
+    git.git_at(&fx.workspace, &["switch", "main"]);
+    for path in &names {
+        fx.write(path, "current\n");
+    }
+    git.git_at(&fx.workspace, &["add", "."]);
+    git.git_at(&fx.workspace, &["commit", "-m", "current"]);
+    assert_eq!(
+        git.command_at(&fx.workspace, &["merge", "incoming"])
+            .status
+            .code(),
+        Some(1)
+    );
+    let result = fx.manager.start_run(&turn(
+        &fx,
+        None,
+        "resolve",
+        vec![AttachmentRequest::GitConflicts],
+    ));
+    assert!(
+        matches!(result, Err(ref why) if why.contains("单个附件") && why.contains("超过")),
+        "the conflict metadata must obey the same single-attachment size boundary: {result:?}"
+    );
+    assert!(fx.manager.runs().unwrap().is_empty());
+    assert!(fx.upstream.captured().await.is_empty());
+    fx.shutdown().await;
+}
+
+#[tokio::test]
+async fn conflict_resolution_refuses_known_secret_values_even_when_json_escapes_them() {
+    // 两个方向：编码可隐藏原值，也可使输出字节成为另一个已知值。分支名与文件路径都走真实Git来源。
+    let raw = "SYNTHETIC_quoted_\"credential\"";
+    for secret in [raw, r#"SYNTHETIC_quoted_\"credential\""#] {
+        for as_path in [false, true] {
+            let fx = fx_with(Model::Keychain, GatewayLaunch::development).await;
+            fx.credentials
+                .set(KEYCHAIN_SERVICE, "fake-upstream", Ok(secret));
+            fx.write("known.txt", secret);
+            let control =
+                fx.manager
+                    .start_run(&turn(&fx, None, "control", vec![file("known.txt")]));
+            assert!(
+                matches!(control, Err(ref why) if why.contains("含宿主已知的秘密")),
+                "the synthetic credential must be known before the Git snapshot: {control:?}"
+            );
+            let path = if as_path { raw } else { "conflict.txt" };
+            let git = conflicted_repository(&fx, path);
+            if !as_path {
+                git.git_at(&fx.workspace, &["branch", "-m", raw]);
+            }
+            let result = fx.manager.start_run(&turn(
+                &fx,
+                None,
+                "resolve",
+                vec![AttachmentRequest::GitConflicts],
+            ));
+            assert!(
+                matches!(result, Err(ref why) if why.contains("含宿主已知的秘密")),
+                "JSON encoding must not disguise or introduce a known secret in Git metadata: {result:?}"
+            );
+            assert!(fx.manager.runs().unwrap().is_empty());
+            assert!(fx.upstream.captured().await.is_empty());
+            fx.shutdown().await;
+        }
     }
 }
 

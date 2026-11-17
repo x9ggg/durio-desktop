@@ -3,15 +3,16 @@
 ID: 98
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（技术关闭，待用户接受）
 Assignee: none
 Blocked by: 95
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅发布本地实施票；远端恢复后创建真实映射）
-Updated: 2026-11-14
+Sync: pending（本地已集成并技术关闭，待用户接受；远端恢复后创建映射并同步）
+Updated: 2026-11-18
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -34,3 +35,18 @@ Updated: 2026-11-14
 标记为已解决、继续与中止在票 99。不保证真实模型遵守约定。
 
 验证沿用[父规格的 Testing Decisions](86-p2-git-operations.md#testing-decisions)：接缝 ②③；场景 12。领域依据：[票 41](41-git-operations-surface.md#answer) Q7。 本票通过只证明本切片，不自动宣告 P2「Git 操作面」行通过。
+
+## Delivery record
+
+- 实现分支：`ticket/98-agent-assisted-conflict-resolution`；产品提交 `ed1084fac30e50268ac98e79f2534e262f4ba6a0`；正式交回 `15cefb658cb7f37eac3df79b25f55d7a3f481d66`；起点 `f3e68cd4`。
+- 同步当前 INT 的合并提交 `2fe439f6aca2fcfcd65a078f7a6283f93a971855`（tree `f280f47dd247c7f95bbfe33a6b417a663219a8ba`），`int/p2-git-86` 正常快进到该提交。
+- 证据：[实现交付](../deliveries/86-p2-git/98/README.md)（七条验收逐项绑定、5 份有效 RED、GREEN、18 函数 CRAP 最高 6、30 项当前唯一变异全部 KILLED）；[merger 记录](../deliveries/86-p2-git/98/MERGER.md)；原件根 `/Users/nineofour/Durio-artifacts/p2-git-86/98/`。
+- 覆盖 P2 场景 12（辅助解决产出待审阅、拒绝恢复标记、实际请求含四项约定），自动通过；不宣告 P2「Git 操作面」整行通过。
+- 限制：不验证真实模型遵守约定；未运行原生 UI、真实 Provider、真实凭证／Keychain／TCC；未推送、未合 main、未写 GitHub。自主裁定见下方 Comments（专用 `AttachmentRequest::GitConflicts` 附件、四项约定只进带附件 Turn 的系统指示、单附件上限与秘密编码前后核对）。
+
+## Comments
+
+- 2026-11-14（A1 实施，自主裁定）：冲突清单与进行中操作采用一种可移除的专用附件请求 `AttachmentRequest::GitConflicts`，在发送时由宿主重新读取并冻结，复用既有附件上限、幂等受理与 Blob／核心库记录；不新增执行模式、授权类型或 Git 写操作。清单范围沿用 95 的当前 Workspace 展示范围，操作类型属于整个 Repository，不推断范围外冲突已解决。
+- 2026-11-14（A1 实施，自主裁定）：四项约定只加入带该附件的 Turn 的系统指示，`InstructionText` 来源标识为宿主固定的 `durio:git-conflict-resolution`，不虚构 Workspace 文件；后续普通 Turn 不继承。生成附件与文件附件共用单项读取上限，超限整次拒绝而不截断清单；已知秘密值同时按编码前原值与编码后附件核对。
+- 2026-11-18（实现者交回）：产品提交 `ed1084fac30e50268ac98e79f2534e262f4ba6a0` 已过正常完整 hook；七条验收逐项绑定、有效 RED／GREEN、18 函数 CRAP 最高 6、30 项当前唯一变异全部 KILLED，详见[交付记录](../deliveries/86-p2-git/98/README.md)。来源基线 `f3e68cd4` 早于 93／94，合并时须保留双方面板接线并由 Rust 源重新生成协议 TS。集成与技术关闭待 merger，State 保持 open。
+- 2026-11-18（fresh merger）：INT `12b200af3` 合入票分支，`GitChangesPanel.tsx`／`ReviewPanel.tsx` 冲突按双方保留解决（93 暂存／放弃控件与 98 预填回调同时传递），协议 TS 由 Rust 源重新生成且与自动合并逐字相同。合并提交正常完整 hook 首次因 `crates/platform` 的 `dscl` 读取账户返回 eDSInvalidReference 失败（与本票无关，单独重跑通过），原样重试 PASS；INT 快进后经 heavy.sh 完整 `pnpm check` PASS（Rust 1225／0／26 既有 ignored，Node 505＋48＋145）。按关票条件技术关闭，待用户接受。

@@ -3,14 +3,15 @@
 ID: 93
 Type: task
 Status: ready-for-agent
-State: open
-Assignee: 93 A1
+State: closed
+Resolution: completed（技术关闭，待用户接受）
+Assignee: none
 Blocked by: 90
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地实现与证据已提交，待集成验证；远端恢复后创建真实映射并同步）
+Sync: pending（本地已集成并技术关闭，待用户接受；远端恢复后创建映射并同步）
 Updated: 2026-11-14
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
@@ -38,6 +39,8 @@ Updated: 2026-11-14
 
 ## Comments
 
+- 2026-11-14 fresh merger：八项自动验收及关闭条件成立，现已技术关闭（待用户接受），详见[集成记录](../deliveries/86-p2-git/93/MERGER.md)。96／97前置满足；场景4仅部分暂存保持前提通过，仍待96的提交断言。历史外层SOURCE_CHANGED、四次未接受变异与失败原件保留。
+
 - 2026-11-14 A1 自动验收完成：上述勾选仅代表[逐项自动证据](../deliveries/86-p2-git/93/README.md#逐项验收)，不代表原生界面接受或集成关闭。15 组有效 RED；当前 GitPanel 22 例、纯视图 11 例及监督器 30 例基线通过；111 宿主相关＋30 监督器覆盖率运行通过。107 个变更函数 CRAP 全部 <10（最大 9.0011），84 个唯一当前接受变异 K（66 工具、18 语义），4 条历史存活/非接受原件保留。正在正常完整 hook 提交，State 保持 open；merger 须先同步最新 INT 并验证。
 
 - 2026-11-14：A1 从集成产品 `4541715f4f0ee3c176d297c80b6c63fef9c9fe9b` 的独立票树开始实现，保持 open。原始证据与恢复检查点在 `/Users/nineofour/Durio-artifacts/p2-git-86/93/`，行动与理由见[交付日志](../deliveries/86-p2-git/93/ACTIONS.md)。初始化、意图不可写拒绝、记录回读及常规暂存／取消暂存已有有效 RED／GREEN；其余验收与度量未完成。
@@ -52,4 +55,4 @@ Updated: 2026-11-14
 - 已完成八项自动验收、15 组有效 RED／GREEN、107 个变更函数 CRAP <10（最大 9.0011）、84 个唯一当前接受 K（66 工具＋18 语义）；历史失败和存活原样保留。证据与自主裁定见[交付记录](../deliveries/86-p2-git/93/README.md)。
 - 正常完整 hook `pnpm check` PASS：前端 488、Gateway 48、脚本 145、Rust 1194 passed／26 原有 ignored。外层 receipt 因正常提交改变 Git HEAD 为 SOURCE_CHANGED；708 个输入前后哈希无差异，61 个暂存文件等于提交内容，精确证明随交付保存。
 - 仅为 P2 场景 4 提供外部部分暂存保持的前提，提交内容仍待 96；其它场景和 Git 操作面不自动通过。无原生界面、真实模型或用户接受证据。
-- State 保持 open；merger 尚须同步当前 INT 的 92／94／95 变更，保留全部尾迁移、冲突组与历史面板接线，再做两侧集成验证。未推送、未合 main、未写 GitHub。
+- fresh merger 已同步并正常快进集成 `ff5eeda2e6e283b605885abf4fb831d229b44023`，tree `503f23a4d5c0e923c666766b0c6431a1cff373e2`；来源完整hook1220／0／26＋502／48／145通过，INT稳定30监督器＋127宿主＋83视图全PASS。尾迁移、冲突静态行、历史面板与协议12均保留，技术关闭（待用户接受）；[merger证据及正常回收](../deliveries/86-p2-git/93/MERGER.md)。未推送、未合main、未写GitHub。

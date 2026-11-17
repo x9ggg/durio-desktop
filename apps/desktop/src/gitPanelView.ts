@@ -20,6 +20,8 @@ export type GitPanelState = {
   working: boolean;
   notice?: string;
   confirmation?: GitDiscardPreview;
+  /** 切换被 Git 拒绝时会被覆盖的未提交文件。 */
+  blocked?: string[];
 };
 export type GitPanelRequest = Exclude<GitPanelAction, { kind: 'discard' }> | { kind: 'discard'; path: string };
 export type GitFileAction = { label: string; kind: 'stage' | 'unstage' | 'discard'; path: string };
@@ -104,7 +106,13 @@ export type GitPanelPort = {
   perform: (workspaceId: string, action: GitPanelAction) => Promise<GitPanelRecord>;
   previewDiscard: (workspaceId: string, path: string) => Promise<GitDiscardPreview>;
   refresh: () => Promise<void>;
+  /** 会改动工作区文件的操作（切换）先过既有的未保存门控；门控不放行就不执行。 */
+  gate?: (go: () => Promise<void>) => Promise<void>;
+  /** 这类操作结束后，按磁盘核对打开的缓冲。 */
+  moved?: () => Promise<void>;
 };
+
+const MOVES_FILES: ReadonlySet<GitPanelAction['kind']> = new Set(['switchBranch', 'trackBranch']);
 
 export function followGitPanel(port: GitPanelPort, render: (state: GitPanelState) => void) {
   const s: FollowingPanel = { port, render, state: initialGitPanelState(), revision: Symbol() };
@@ -140,7 +148,9 @@ function panelWork(action: GitPanelRequest): PanelWork {
 }
 
 function requestPanel(s: FollowingPanel, action: GitPanelRequest | undefined) {
-  return action ? submitPanel(s, panelWork(action)) : Promise.resolve();
+  if (!action) return Promise.resolve();
+  const submit = () => submitPanel(s, panelWork(action));
+  return MOVES_FILES.has(action.kind) && s.port.gate ? s.port.gate(submit) : submit();
 }
 
 async function confirmDiscard(s: FollowingPanel) {
@@ -176,8 +186,15 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
   if (answer.kind === 'preview') {
     showPanel(s, { workspaceId, working: false, confirmation: answer.value });
   } else {
-    showPanel(s, { workspaceId, working: false, notice: gitPanelResultText(answer.value) });
+    const blocked = answer.value.result?.switchBlockers;
+    showPanel(s, {
+      workspaceId,
+      working: false,
+      notice: gitPanelResultText(answer.value),
+      blocked: blocked?.length ? blocked : undefined,
+    });
     await s.port.refresh();
+    if (MOVES_FILES.has(answer.value.action.kind)) await s.port.moved?.();
   }
 }
 

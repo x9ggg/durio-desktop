@@ -21,7 +21,8 @@ import { GitChangesPanel } from './GitChangesPanel.tsx';
 import { GitPanelBox, type GitPanelControls } from './GitPanelControls.tsx';
 import { GitHistoryPanel } from './GitHistoryPanel.tsx';
 import { GitCommitBox } from './GitCommitBox.tsx';
-import type { EditorState } from './editorView.ts';
+import { GitBranchPicker } from './GitBranchPicker.tsx';
+import type { Buffers } from './RunsPanel.tsx';
 import { historyWorkspaces } from './gitHistoryView.ts';
 import {
   changesPresentation,
@@ -45,6 +46,7 @@ import { Facts } from './RunsPanel.tsx';
 import { composerTarget, DOT, latestOnly } from './runView.ts';
 import { noticeView, type Notice } from './workspaceView.ts';
 import { restorePrecheckFlow } from './restoreGitView.ts';
+import type { TurnDraft } from './turnContextView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
@@ -74,14 +76,16 @@ export function ReviewPanel({
   refreshGit,
   gitPanel,
   session,
-  editor,
+  buffers,
+  resolve,
 }: {
   workspace: WorkspaceView | null | undefined;
   git: GitTreeView;
   refreshGit: () => Promise<void>;
   gitPanel: GitPanelControls;
   session: ReviewSession;
-  editor: EditorState;
+  buffers: Buffers;
+  resolve: (draft: TurnDraft) => void;
 }) {
   const [notice, setNotice] = useState<Notice>();
   const [diff, setDiff] = useState<FileComparison>();
@@ -183,7 +187,17 @@ export function ReviewPanel({
         </div>
       </div>
       <div role="tabpanel" hidden={view.scope !== '仓库未提交改动'}>
-        <GitChangesPanel groups={view.groups} open={openGit} panel={gitPanel} git={git} workspaceId={workspaceId} />
+        <GitChangesPanel
+          groups={view.groups}
+          open={openGit}
+          resolve={(draft) => {
+            resolve(draft);
+            setNotice({ tone: 'ok', text: '已填入当前会话的输入框，可编辑后发送，或清空草稿取消。' });
+          }}
+          panel={gitPanel}
+          git={git}
+          workspaceId={workspaceId}
+        />
       </div>
       <GitCommitBox
         key={workspaceId}
@@ -192,9 +206,19 @@ export function ReviewPanel({
         workspaceId={workspaceId}
         workspace={workspace}
         batches={allBatches}
-        tabs={editor.tabs}
+        tabs={buffers.state.tabs}
       />
       <GitPanelBox panel={gitPanel} git={git} workspaceId={workspaceId} />
+      {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
+        <GitBranchPicker
+          key={id}
+          workspaceId={id}
+          revision={git.status}
+          panel={gitPanel}
+          buffers={buffers}
+          goCommit={() => setScope('仓库未提交改动')}
+        />
+      ))}
       {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
         <GitHistoryPanel key={id} workspaceId={id} revision={git.status} />
       ))}

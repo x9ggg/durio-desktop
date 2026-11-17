@@ -42,6 +42,8 @@ type BufferVersion = BufferMark & { workspaceId: string | undefined; generation:
 type QuitBufferApproval = BufferVersion & { choice: QuitBufferChoice };
 /** 发送一个任务；`decision` 是放行它的未保存门控决定（没有未保存缓冲时为 undefined）。 */
 export type Send = (decision: string | undefined) => Promise<void>;
+/** 未保存门控放行的操作：默认是发送任务；票 97 的切换分支沿用同一门控。 */
+export type GatePurpose = 'switch';
 export type SaveAction = 'overwrite' | 'reload';
 /** 最近一次没有成功的保存：说明、可选的操作，以及「覆盖」所依据的那个磁盘版本。 */
 export type SaveProblem = { tone: Tone; text: string; actions: SaveAction[]; overwriteBase?: string };
@@ -102,7 +104,7 @@ export type EditorState = {
   sync?: SyncState;
   comparing?: { key: string; disk: OpenedFile };
   savingAs?: { key: string; decision?: string; problem?: string };
-  sendGate?: { problem?: string };
+  sendGate?: { problem?: string; purpose?: GatePurpose };
   hostGate?: { request: BufferGateRequest; problem?: string };
   recovery?: { damaged: Array<{ target: string; detail: string }>; error?: string };
   reveal?: Reveal;
@@ -629,7 +631,13 @@ export function followEditor(host: EditorHost, render: (state: EditorState) => v
     workspaceChanged: (workspaceId: string | undefined, watch: () => Promise<WatchState>) =>
       workspaceChanged(s, workspaceId, watch),
     /** 发送任务：没有未保存缓冲时直接发送；否则等门控的选择，保存成功或只用磁盘版才发送。 */
-    send: (go: Send) => sendTask(s, go),
+    send: (go: Send, purpose?: GatePurpose) => sendTask(s, go, purpose),
+    /** 票 97：Git 切换等面板操作完成后，按真实读取核对全部打开的标签。 */
+    recheck: async () =>
+      void (await verify(
+        s,
+        s.state.tabs.map((t) => t.key),
+      )),
     watchState: (state: WatchState) => update(s, { sync: syncOf(state) }),
     /** 文件监听的信号：变化的路径只是线索，按真实读取核对；重新同步时核对全部打开的标签。 */
     fileEvent: (event: FileWatchEvent) => fileEvent(s, event),
@@ -927,13 +935,22 @@ export function syncView(sync: SyncState | undefined): { text: string; tone: Ton
 
 const shownName = (tab: Tab) => tab.file.inWorkspace ?? tab.key;
 
-/** 发送任务的未保存门控：列出的文件与说明。 */
-export function sendGateView(
-  state: EditorState,
-): { files: Array<{ key: string; name: string }>; problem?: string } | undefined {
-  if (!state.sendGate) return undefined;
+const GATE_TEXT = {
+  task: {
+    text: '这些文件有未保存的修改。任务只会读到磁盘上的版本：',
+    choices: { cancel: '取消', diskOnly: '只用磁盘版发送', save: '全部保存后发送' },
+  },
+  switch: {
+    text: '这些文件有未保存的修改。切换分支按磁盘版本进行，保留的修改在切换后与新内容并列为冲突：',
+    choices: { cancel: '取消', diskOnly: '保留未保存修改并切换', save: '全部保存后切换' },
+  },
+};
+
+/** 未保存门控：列出的文件、说明与三个选择；只在门控为 `purpose` 打开时显示。 */
+export function sendGateView(state: EditorState, purpose?: GatePurpose) {
+  if (!state.sendGate || state.sendGate.purpose !== purpose) return undefined;
   const files = unsavedInWorkspace(state).map((t) => ({ key: t.key, name: shownName(t) }));
-  return { files, problem: state.sendGate.problem };
+  return { files, problem: state.sendGate.problem, ...GATE_TEXT[purpose ?? 'task'] };
 }
 
 /** 并排比较：比较的标签与磁盘上的文本。 */
@@ -1314,9 +1331,9 @@ function moveTab(s: Session, tab: Tab, file: OpenedFile, workspaceId: string | u
   update(s, { tabs, active: replacement.key, savingAs: undefined, comparing });
 }
 
-async function sendTask(s: Session, go: Send) {
+async function sendTask(s: Session, go: Send, purpose?: GatePurpose) {
   s.pendingSend = go;
-  if (askSend(s)) await go(undefined);
+  if (askSend(s, purpose)) await go(undefined);
 }
 
 /** 门控的选择允许发送时发送等着的任务，并把放行它的决定交给发送（票 60：受理时绑定到这个 Turn）。 */
@@ -1326,9 +1343,9 @@ async function chooseSend(s: Session, choice: 'save' | 'diskOnly' | 'cancel', sn
   return decision !== undefined;
 }
 
-function askSend(s: Session): boolean {
+function askSend(s: Session, purpose?: GatePurpose): boolean {
   if (unsavedInWorkspace(s.state).length === 0) return true;
-  update(s, { sendGate: {} });
+  update(s, { sendGate: { purpose } });
   return false;
 }
 
@@ -1342,7 +1359,9 @@ async function decide(s: Session, choice: GateChoice, tabs: Tab[]): Promise<stri
     return epoch === s.workspaceEpoch ? decision : undefined;
   } catch (error) {
     if (epoch !== s.workspaceEpoch) return undefined;
-    update(s, { sendGate: { problem: `没能记录这次选择，没有保存也没有发送（${String(error)}）。` } });
+    update(s, {
+      sendGate: { ...s.state.sendGate, problem: `没能记录这次选择，没有保存也没有继续（${String(error)}）。` },
+    });
     return undefined;
   }
 }
@@ -1354,6 +1373,7 @@ async function resolveSend(
   snapshot: (key: string) => Snapshot,
 ): Promise<string | undefined> {
   const epoch = s.workspaceEpoch;
+  const purpose = s.state.sendGate?.purpose;
   const tabs = unsavedInWorkspace(s.state);
   const decision = await decide(s, choice, tabs);
   if (decision === undefined) return undefined;
@@ -1362,14 +1382,14 @@ async function resolveSend(
     return undefined;
   }
   if (choice === 'diskOnly') {
-    tabs.forEach((t) => patch(s, t.key, { diskOnly: true }));
+    if (!purpose) tabs.forEach((t) => patch(s, t.key, { diskOnly: true }));
     update(s, { sendGate: undefined });
     return decision;
   }
   const saved = await saveAll(s, tabs, snapshot, decision);
   if (epoch !== s.workspaceEpoch) return undefined;
   const problem = '有文件没有保存，任务没有发送。原因见各文件；可以重试、另存为或只用磁盘版。';
-  update(s, { sendGate: saved ? undefined : { problem } });
+  update(s, { sendGate: saved ? undefined : { ...s.state.sendGate, problem } });
   return saved ? decision : undefined;
 }
 

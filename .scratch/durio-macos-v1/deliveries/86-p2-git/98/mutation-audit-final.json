@@ -1,0 +1,1341 @@
+{
+  "counts": {
+    "KILLED": 42,
+    "INVALID": 1,
+    "UNCOMPARED": 2
+  },
+  "entries": [
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/turnContextView.ts",
+      "function": "attachmentLabel",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643323636932000-65604/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643328624807000-65704/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643328624807000-65704/comparison-result.json",
+      "killedBy": [
+        "a merge conflict group offers an editable ordinary Turn with a removable conflict attachment"
+      ],
+      "delta": [
+        {
+          "line": 45,
+          "column": 17,
+          "old": "=",
+          "new": "!",
+          "beforeLine": "  if (item.kind === 'gitConflicts') return 'Git 合并冲突（发送时快照）';"
+        }
+      ],
+      "originalSha256": "679c6118648c2a97a35be6004a205d58709c69551cdec6f579f836abfa35638a",
+      "candidateSha256": "03678ea8840e08ef09cb6081392feababb065813c84bada5668e198af2dec529",
+      "startedAt": "2026-11-14T08:02:08.729Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643422619508000-69593/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643427606698000-69681/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643427606698000-69681/comparison-result.json",
+      "killedBy": [
+        "no resolution entry is offered for empty conflicts, unreadable Git, or a previous Workspace"
+      ],
+      "delta": [
+        {
+          "line": 75,
+          "column": 13,
+          "old": "?",
+          "new": "",
+          "beforeLine": "  if (status?.state !== 'ready')"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "fdb53b95219fa83d863df53f4e46aefba03f08739de095480a1ffc1caf547b24",
+      "startedAt": "2026-11-14T08:03:47.710Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "mutator",
+      "verdict": "INVALID",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643422619508000-69593/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643428053397000-69719/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643428053397000-69719/comparison-result.json",
+      "killedBy": [],
+      "delta": [
+        {
+          "line": 75,
+          "column": 21,
+          "old": "!",
+          "new": "=",
+          "beforeLine": "  if (status?.state !== 'ready')"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "cf3b75c8ec94e85db8229a25a81bd5dd6f4a158191724837133a060551ab9ace",
+      "startedAt": "2026-11-14T08:03:48.152Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643422619508000-69593/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643428503510000-69754/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643428503510000-69754/comparison-result.json",
+      "killedBy": [
+        "no resolution entry is offered for empty conflicts, unreadable Git, or a previous Workspace"
+      ],
+      "delta": [
+        {
+          "line": 77,
+          "column": 21,
+          "old": "?",
+          "new": "",
+          "beforeLine": "      scopes: status?.state === 'notRepository' ? ['本会话批次改动'] : ['本会话批次改动', '仓库未提交改动'],"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "729b4739babccb23718a1e60912f331c7859100afb8095b8b237a7d2fa7e2e38",
+      "startedAt": "2026-11-14T08:03:48.609Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "mutator",
+      "verdict": "UNCOMPARED",
+      "checkVerdict": "RUNNER_ERROR",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643422619508000-69593/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643428968819000-69807/receipt.json",
+      "comparison": null,
+      "killedBy": [],
+      "delta": [
+        {
+          "line": 77,
+          "column": 29,
+          "old": "=",
+          "new": "!",
+          "beforeLine": "      scopes: status?.state === 'notRepository' ? ['本会话批次改动'] : ['本会话批次改动', '仓库未提交改动'],"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "3f4be792bd4260f42f4e63605981df81d00174695351361f4f099e75e52192d6",
+      "startedAt": "2026-11-14T08:03:49.072Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "mutator",
+      "verdict": "UNCOMPARED",
+      "checkVerdict": "RUNNER_ERROR",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643422619508000-69593/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643429322169000-69838/receipt.json",
+      "comparison": null,
+      "killedBy": [],
+      "delta": [
+        {
+          "line": 83,
+          "column": 79,
+          "old": "=",
+          "new": "!",
+          "beforeLine": "    batches.flatMap((batch) => batch.files.filter((file) => file.review.state === 'pending').map((file) => file.path)),"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "f6e08880a838f1f2a4ecee630d25f1311b58a1f4e5530ea709b683e9e56e136f",
+      "startedAt": "2026-11-14T08:03:49.420Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643481230338000-70612/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643486251593000-70720/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643486251593000-70720/comparison-result.json",
+      "killedBy": [
+        "Git operation headers survive resolution until completion and cleared or failed refreshes remove old conflicts",
+        "unavailable Git state clears the groups and exposes its reason while non Git has only batch changes",
+        "changing Workspace cannot display the prior repository or open a comparison without its current identity",
+        "no resolution entry is offered for empty conflicts, unreadable Git, or a previous Workspace"
+      ],
+      "delta": [
+        {
+          "line": 75,
+          "column": 13,
+          "old": "?",
+          "new": "",
+          "beforeLine": "  if (status?.state !== 'ready')"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "fdb53b95219fa83d863df53f4e46aefba03f08739de095480a1ffc1caf547b24",
+      "startedAt": "2026-11-14T08:04:46.357Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643481230338000-70612/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643486705709000-70757/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643486705709000-70757/comparison-result.json",
+      "killedBy": [
+        "merge conflicts have their own typed group and distinct tree letter with honest markerless guidance"
+      ],
+      "delta": [
+        {
+          "line": 75,
+          "column": 21,
+          "old": "!",
+          "new": "=",
+          "beforeLine": "  if (status?.state !== 'ready')"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "cf3b75c8ec94e85db8229a25a81bd5dd6f4a158191724837133a060551ab9ace",
+      "startedAt": "2026-11-14T08:04:46.803Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643481230338000-70612/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643487152110000-70793/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643487152110000-70793/comparison-result.json",
+      "killedBy": [
+        "Git operation headers survive resolution until completion and cleared or failed refreshes remove old conflicts",
+        "unavailable Git state clears the groups and exposes its reason while non Git has only batch changes",
+        "changing Workspace cannot display the prior repository or open a comparison without its current identity",
+        "no resolution entry is offered for empty conflicts, unreadable Git, or a previous Workspace"
+      ],
+      "delta": [
+        {
+          "line": 77,
+          "column": 21,
+          "old": "?",
+          "new": "",
+          "beforeLine": "      scopes: status?.state === 'notRepository' ? ['本会话批次改动'] : ['本会话批次改动', '仓库未提交改动'],"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "729b4739babccb23718a1e60912f331c7859100afb8095b8b237a7d2fa7e2e38",
+      "startedAt": "2026-11-14T08:04:47.251Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643481230338000-70612/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643487594457000-70828/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643487594457000-70828/comparison-result.json",
+      "killedBy": [
+        "unavailable Git state clears the groups and exposes its reason while non Git has only batch changes"
+      ],
+      "delta": [
+        {
+          "line": 77,
+          "column": 29,
+          "old": "=",
+          "new": "!",
+          "beforeLine": "      scopes: status?.state === 'notRepository' ? ['本会话批次改动'] : ['本会话批次改动', '仓库未提交改动'],"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "3f4be792bd4260f42f4e63605981df81d00174695351361f4f099e75e52192d6",
+      "startedAt": "2026-11-14T08:04:47.695Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643481230338000-70612/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643488044104000-70865/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643488044104000-70865/comparison-result.json",
+      "killedBy": [
+        "merge conflicts have their own typed group and distinct tree letter with honest markerless guidance",
+        "pending review badges reflect pending files only and coexist with partial staging",
+        "switching Session changes visible batches and same-path pending badges without mixing other sessions or Workspaces"
+      ],
+      "delta": [
+        {
+          "line": 83,
+          "column": 79,
+          "old": "=",
+          "new": "!",
+          "beforeLine": "    batches.flatMap((batch) => batch.files.filter((file) => file.review.state === 'pending').map((file) => file.path)),"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "f6e08880a838f1f2a4ecee630d25f1311b58a1f4e5530ea709b683e9e56e136f",
+      "startedAt": "2026-11-14T08:04:48.144Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/turnContextView.ts",
+      "function": "attachmentLabel",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643548538723000-71748/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643553562550000-71837/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643553562550000-71837/comparison-result.json",
+      "killedBy": [
+        "attachments keep the order they were added in and the same file or selection is added once"
+      ],
+      "delta": [
+        {
+          "line": 46,
+          "column": 20,
+          "old": "=",
+          "new": "!",
+          "beforeLine": "  return item.kind === 'file' ? item.path : `${item.path} ${linesText(item.startLine, item.endLine)}`;"
+        }
+      ],
+      "originalSha256": "679c6118648c2a97a35be6004a205d58709c69551cdec6f579f836abfa35638a",
+      "candidateSha256": "09969ead3ef7304264aa75be00dddc5b77fdb5ccb8c3344e1dacfdd002bf11d5",
+      "startedAt": "2026-11-14T08:05:53.671Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/turnContextView.ts",
+      "function": "prefillDraft",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643548538723000-71748/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643564245643000-72039/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643564245643000-72039/comparison-result.json",
+      "killedBy": [
+        "prefilling a resolution preserves the user draft and existing attachments without sending or changing its task"
+      ],
+      "delta": [
+        {
+          "line": 14,
+          "column": 12,
+          "old": "[current.input, ",
+          "new": "",
+          "beforeLine": "    input: [current.input, incoming.input].filter(Boolean).join('\\n\\n'),"
+        },
+        {
+          "line": 14,
+          "column": 42,
+          "old": "].filter(Boolean).join('\\n\\n')",
+          "new": "",
+          "beforeLine": "    input: [current.input, incoming.input].filter(Boolean).join('\\n\\n'),"
+        }
+      ],
+      "originalSha256": "679c6118648c2a97a35be6004a205d58709c69551cdec6f579f836abfa35638a",
+      "candidateSha256": "0b60acebf92e4a857862d6c2fb2cf97734e6b0822836c9a6973e4d5db85ae067",
+      "startedAt": "2026-11-14T08:06:04.357Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/turnContextView.ts",
+      "function": "prefillDraft",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643548538723000-71748/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643566875226000-72098/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643566875226000-72098/comparison-result.json",
+      "killedBy": [
+        "prefilling a resolution preserves the user draft and existing attachments without sending or changing its task"
+      ],
+      "delta": [
+        {
+          "line": 15,
+          "column": 38,
+          "old": ".reduce(addAttachment, current.attachments)",
+          "new": "",
+          "beforeLine": "    attachments: incoming.attachments.reduce(addAttachment, current.attachments),"
+        }
+      ],
+      "originalSha256": "679c6118648c2a97a35be6004a205d58709c69551cdec6f579f836abfa35638a",
+      "candidateSha256": "b048e20b810a1b5157f929c0ad648e6581c2b6b84348b960d3f77021877916e9",
+      "startedAt": "2026-11-14T08:06:06.987Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643548538723000-71748/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643569514245000-72186/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643569514245000-72186/comparison-result.json",
+      "killedBy": [
+        "a merge conflict group offers an editable ordinary Turn with a removable conflict attachment"
+      ],
+      "delta": [
+        {
+          "line": 114,
+          "column": 23,
+          "old": "{ kind: 'gitConflicts' }",
+          "new": "",
+          "beforeLine": "        attachments: [{ kind: 'gitConflicts' }],"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "1878d0af0f98b7cae7f472386f29f845ef10646fad44ce9985b1c318126062c3",
+      "startedAt": "2026-11-14T08:06:09.627Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643548538723000-71748/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643572135145000-72243/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643572135145000-72243/comparison-result.json",
+      "killedBy": [
+        "a merge conflict group offers an editable ordinary Turn with a removable conflict attachment"
+      ],
+      "delta": [
+        {
+          "line": 112,
+          "column": 1,
+          "old": "      resolve: {\n        input: '请解决附件所列的合并冲突，只修改工作文件，结果交给我审阅。不要暂存、继续、提交或中止 Git 操作。',\n        attachments: [{ kind: 'gitConflicts' }],\n      },",
+          "new": "",
+          "beforeLine": "      resolve: {"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "ae0d52d16a865ef13d17a63d555c1189876317bc061af9787786a6538b14c124",
+      "startedAt": "2026-11-14T08:06:12.245Z"
+    },
+    {
+      "kind": "ts",
+      "source": "apps/desktop/src/gitChangesView.ts",
+      "function": "gitChangesView",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643548538723000-71748/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643574728381000-72315/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-ts-runs/1794643574728381000-72315/comparison-result.json",
+      "killedBy": [
+        "Git operation headers survive resolution until completion and cleared or failed refreshes remove old conflicts",
+        "no resolution entry is offered for empty conflicts, unreadable Git, or a previous Workspace"
+      ],
+      "delta": [
+        {
+          "line": 106,
+          "column": 7,
+          "old": "chang",
+          "new": "tru",
+          "beforeLine": "  if (changes.conflicts.length)"
+        },
+        {
+          "line": 106,
+          "column": 13,
+          "old": "s.conflicts.length",
+          "new": "",
+          "beforeLine": "  if (changes.conflicts.length)"
+        }
+      ],
+      "originalSha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f",
+      "candidateSha256": "b25e442990cb4c39e62753995af93b0a28af5c63c8a2df3580196d68b0562941",
+      "startedAt": "2026-11-14T08:06:14.836Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "function": "prepare",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643587399356000-72505/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643625566354000-73269/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643625566354000-73269/comparison-result.json",
+      "killedBy": [
+        "turn_context::tests::attachments_may_reach_the_limits_exactly_but_not_go_one_byte_over"
+      ],
+      "delta": [
+        {
+          "line": 89,
+          "column": 15,
+          "old": "",
+          "new": "=",
+          "beforeLine": "    if total > TURN_LIMIT {"
+        }
+      ],
+      "originalSha256": "407f08bec514f1a98536f9b95e1646e9692162f7c48546d843e599c3f2def731",
+      "candidateSha256": "3dd9df65730e383935163ce633a255b3bb34990022ed834ea0cc25d9a8cc4ad6",
+      "startedAt": "2026-11-14T08:07:05.753Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "function": "read_file",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643587399356000-72505/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643663334142000-74102/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643663334142000-74102/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::follow_up_turns_keep_the_task_and_carry_instructions_history_and_frozen_attachments"
+      ],
+      "delta": [
+        {
+          "line": 227,
+          "column": 8,
+          "old": "!",
+          "new": "",
+          "beforeLine": "    if !meta.is_file() {"
+        }
+      ],
+      "originalSha256": "407f08bec514f1a98536f9b95e1646e9692162f7c48546d843e599c3f2def731",
+      "candidateSha256": "ccf136cdaca7edc21c992ca1d043cc3d4f3544a00eea21248a071134cebe837a",
+      "startedAt": "2026-11-14T08:07:43.461Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "function": "require_read_size",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643587399356000-72505/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643692392899000-74812/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643692392899000-74812/comparison-result.json",
+      "killedBy": [
+        "turn_context::tests::attachments_may_reach_the_limits_exactly_but_not_go_one_byte_over"
+      ],
+      "delta": [
+        {
+          "line": 238,
+          "column": 14,
+          "old": "",
+          "new": "=",
+          "beforeLine": "    if size > READ_LIMIT {"
+        }
+      ],
+      "originalSha256": "407f08bec514f1a98536f9b95e1646e9692162f7c48546d843e599c3f2def731",
+      "candidateSha256": "0db12a723a6289d6c338b99988f65ce69d684ca969d60013773fee5543b661b0",
+      "startedAt": "2026-11-14T08:08:12.515Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "function": "attachment",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643587399356000-72505/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643721779440000-75450/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643721779440000-75450/comparison-result.json",
+      "killedBy": [
+        "turn_context::tests::a_selection_may_span_the_first_to_the_last_line_or_a_single_one_but_not_run_backwards"
+      ],
+      "delta": [
+        {
+          "line": 479,
+          "column": 28,
+          "old": "fals",
+          "new": "tru",
+          "beforeLine": "                truncated: false,"
+        }
+      ],
+      "originalSha256": "407f08bec514f1a98536f9b95e1646e9692162f7c48546d843e599c3f2def731",
+      "candidateSha256": "5d43202b5fcfb87e021296e2378584093931ff5f9be443e6612817f752a61e8f",
+      "startedAt": "2026-11-14T08:08:41.904Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "attachment",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": false,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643807830896000-79623/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643807830896000-79623/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 22,
+          "column": 24,
+          "old": "fals",
+          "new": "tru",
+          "beforeLine": "            truncated: false,"
+        }
+      ],
+      "originalSha256": "7830ebdab6c85179607ca8ffefc86888b8dc7a149b4e5025c0cae7927f0d5d76",
+      "candidateSha256": "ff853b8c69826183dbe4f4091d7549fa6fa1826d7bb9d4635e4af544448b24e8",
+      "startedAt": "2026-11-14T08:10:08.026Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "function": "injected_instructions",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643870697240000-81307/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643870697240000-81307/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 131,
+          "column": 8,
+          "old": "",
+          "new": "f",
+          "beforeLine": "    if attachments.contains(&AttachmentRequest::GitConflicts) {"
+        },
+        {
+          "line": 131,
+          "column": 9,
+          "old": "ttachm",
+          "new": "ls",
+          "beforeLine": "    if attachments.contains(&AttachmentRequest::GitConflicts) {"
+        },
+        {
+          "line": 131,
+          "column": 16,
+          "old": "nts.contains(&AttachmentRequest::GitConflicts)",
+          "new": "",
+          "beforeLine": "    if attachments.contains(&AttachmentRequest::GitConflicts) {"
+        }
+      ],
+      "originalSha256": "407f08bec514f1a98536f9b95e1646e9692162f7c48546d843e599c3f2def731",
+      "candidateSha256": "07c69e98787fd0eb47421ea393616469ca99403399f45fda17edcb75bfe2bdf0",
+      "startedAt": "2026-11-14T08:11:10.856Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context.rs",
+      "function": "injected_instructions",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643942702345000-83115/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643942702345000-83115/comparison-result.json",
+      "killedBy": [
+        "turn_context::tests::agents_md_is_loaded_and_a_claude_md_beside_it_is_recorded_as_not_loaded",
+        "turn_context::tests::an_instruction_file_that_cannot_be_read_as_it_is_stays_a_recorded_gap_and_is_not_replaced",
+        "turn_context::tests::without_agents_md_claude_md_is_loaded_and_without_either_both_are_recorded_absent"
+      ],
+      "delta": [
+        {
+          "line": 131,
+          "column": 8,
+          "old": "a",
+          "new": "",
+          "beforeLine": "    if attachments.contains(&AttachmentRequest::GitConflicts) {"
+        },
+        {
+          "line": 131,
+          "column": 10,
+          "old": "tachments.contains(&AttachmentReq",
+          "new": "r",
+          "beforeLine": "    if attachments.contains(&AttachmentRequest::GitConflicts) {"
+        },
+        {
+          "line": 131,
+          "column": 45,
+          "old": "st::GitConflicts)",
+          "new": "",
+          "beforeLine": "    if attachments.contains(&AttachmentRequest::GitConflicts) {"
+        }
+      ],
+      "originalSha256": "407f08bec514f1a98536f9b95e1646e9692162f7c48546d843e599c3f2def731",
+      "candidateSha256": "a986c007802804ad332a843d4b7e40d0abcf832f3a69cea532adfd051ed9dbb8",
+      "startedAt": "2026-11-14T08:12:22.885Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": null,
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": false,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644013648081000-84915/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644013648081000-84915/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 6,
+          "column": 98,
+          "old": "Do not stage.",
+          "new": "",
+          "beforeLine": "pub(super) const CONVENTION: &str = \"For this conflict-resolution Turn: Only edit working files. Do not stage. Do not continue any Git operation. Do not commit. Do not abort any Git operation. Leave the result for the user's review.\";"
+        }
+      ],
+      "originalSha256": "7830ebdab6c85179607ca8ffefc86888b8dc7a149b4e5025c0cae7927f0d5d76",
+      "candidateSha256": "ed4a13fda831be1ee1091b0e7677ff001ed634d909f046922e96566e6aedb314",
+      "startedAt": "2026-11-14T08:13:33.837Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": null,
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": false,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644083800141000-86687/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644083800141000-86687/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 6,
+          "column": 112,
+          "old": "Do not continue any Git operation.",
+          "new": "",
+          "beforeLine": "pub(super) const CONVENTION: &str = \"For this conflict-resolution Turn: Only edit working files. Do not stage. Do not continue any Git operation. Do not commit. Do not abort any Git operation. Leave the result for the user's review.\";"
+        }
+      ],
+      "originalSha256": "7830ebdab6c85179607ca8ffefc86888b8dc7a149b4e5025c0cae7927f0d5d76",
+      "candidateSha256": "4b1a6e092d39c2acda4e0e245326e61cc581728c71b56d50159656d66a4ca098",
+      "startedAt": "2026-11-14T08:14:44.000Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": null,
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": false,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644154457145000-88459/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644154457145000-88459/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 6,
+          "column": 147,
+          "old": "Do not commit.",
+          "new": "",
+          "beforeLine": "pub(super) const CONVENTION: &str = \"For this conflict-resolution Turn: Only edit working files. Do not stage. Do not continue any Git operation. Do not commit. Do not abort any Git operation. Leave the result for the user's review.\";"
+        }
+      ],
+      "originalSha256": "7830ebdab6c85179607ca8ffefc86888b8dc7a149b4e5025c0cae7927f0d5d76",
+      "candidateSha256": "b213a2912f0f8e702528b757fe02805fb5c9cdce588e39dffce8fef178c3351d",
+      "startedAt": "2026-11-14T08:15:54.641Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": null,
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": false,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644225580037000-90626/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644225580037000-90626/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 6,
+          "column": 162,
+          "old": "Do not abort any Git operation.",
+          "new": "",
+          "beforeLine": "pub(super) const CONVENTION: &str = \"For this conflict-resolution Turn: Only edit working files. Do not stage. Do not continue any Git operation. Do not commit. Do not abort any Git operation. Leave the result for the user's review.\";"
+        }
+      ],
+      "originalSha256": "7830ebdab6c85179607ca8ffefc86888b8dc7a149b4e5025c0cae7927f0d5d76",
+      "candidateSha256": "c866c0b1cf6400bd9bc206acc310f630b0719fea416311648772d001cb425686",
+      "startedAt": "2026-11-14T08:17:05.772Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "snapshot",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": false,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644667622549000-1963/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644667622549000-1963/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 38,
+          "column": 75,
+          "old": "repo",
+          "new": "",
+          "beforeLine": "                serde_json::json!({ \"head\": repository.head, \"operation\": repository.operation, \"conflicts\": changes.conflicts }),"
+        },
+        {
+          "line": 38,
+          "column": 80,
+          "old": "itory.op",
+          "new": "",
+          "beforeLine": "                serde_json::json!({ \"head\": repository.head, \"operation\": repository.operation, \"conflicts\": changes.conflicts }),"
+        },
+        {
+          "line": 38,
+          "column": 90,
+          "old": "ati",
+          "new": "de_js",
+          "beforeLine": "                serde_json::json!({ \"head\": repository.head, \"operation\": repository.operation, \"conflicts\": changes.conflicts }),"
+        },
+        {
+          "line": 38,
+          "column": 95,
+          "old": "",
+          "new": "::Value::Null",
+          "beforeLine": "                serde_json::json!({ \"head\": repository.head, \"operation\": repository.operation, \"conflicts\": changes.conflicts }),"
+        }
+      ],
+      "originalSha256": "7830ebdab6c85179607ca8ffefc86888b8dc7a149b4e5025c0cae7927f0d5d76",
+      "candidateSha256": "36ba9c8520bbedf3d011d495641a9bf94fb95840ef2d9d2487a743e5e8d4ea4c",
+      "startedAt": "2026-11-14T08:24:27.813Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "snapshot",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": false,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644715567501000-2916/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644715567501000-2916/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 38,
+          "column": 110,
+          "old": "changes.conflicts",
+          "new": "[]",
+          "beforeLine": "                serde_json::json!({ \"head\": repository.head, \"operation\": repository.operation, \"conflicts\": changes.conflicts }),"
+        }
+      ],
+      "originalSha256": "7830ebdab6c85179607ca8ffefc86888b8dc7a149b4e5025c0cae7927f0d5d76",
+      "candidateSha256": "7339b61a78b9667e8e1c3238b3d2b08ebc74eec695bf78cf065e5c63bb4e3a3e",
+      "startedAt": "2026-11-14T08:25:15.760Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "snapshot",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": false,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644755490305000-3724/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644755490305000-3724/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_refuses_missing_stale_unreadable_or_sensitive_context_without_sending"
+      ],
+      "delta": [
+        {
+          "line": 34,
+          "column": 16,
+          "old": "ch",
+          "new": "f",
+          "beforeLine": "            if changes.conflicts.is_empty() {"
+        },
+        {
+          "line": 34,
+          "column": 19,
+          "old": "ng",
+          "new": "ls",
+          "beforeLine": "            if changes.conflicts.is_empty() {"
+        },
+        {
+          "line": 34,
+          "column": 22,
+          "old": "s.conflicts.is_empty()",
+          "new": "",
+          "beforeLine": "            if changes.conflicts.is_empty() {"
+        }
+      ],
+      "originalSha256": "7830ebdab6c85179607ca8ffefc86888b8dc7a149b4e5025c0cae7927f0d5d76",
+      "candidateSha256": "ca9d3e1ab1f7461ce474c7e9da06ace40139366efc600179e90c0c5d8aa9aade",
+      "startedAt": "2026-11-14T08:25:55.678Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "attachment",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": false,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644795335321000-4497/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644795335321000-4497/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_refuses_missing_stale_unreadable_or_sensitive_context_without_sending"
+      ],
+      "delta": [
+        {
+          "line": 14,
+          "column": 20,
+          "old": "_of(text.as_bytes(), redactor).map_err(|reason| format!(\"{LABEL}：{reason}\"))?",
+          "new": "",
+          "beforeLine": "    let text = text_of(text.as_bytes(), redactor).map_err(|reason| format!(\"{LABEL}：{reason}\"))?;"
+        }
+      ],
+      "originalSha256": "7830ebdab6c85179607ca8ffefc86888b8dc7a149b4e5025c0cae7927f0d5d76",
+      "candidateSha256": "6637dc00f8d51f0aa2345fa02c912f20a5efe8081b924057d0f753bd5b361698",
+      "startedAt": "2026-11-14T08:26:35.486Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "attachment",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": false,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794643772825706000-78943/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644835526702000-5359/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794644835526702000-5359/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_refuses_an_oversized_metadata_attachment_before_sending"
+      ],
+      "delta": [
+        {
+          "line": 12,
+          "column": 1,
+          "old": "    super::require_read_size(text.len() as u64)\n        .map_err(|reason| format!(\"{LABEL} 单个附件：{reason}\"))?;",
+          "new": "",
+          "beforeLine": "    super::require_read_size(text.len() as u64)"
+        }
+      ],
+      "originalSha256": "7830ebdab6c85179607ca8ffefc86888b8dc7a149b4e5025c0cae7927f0d5d76",
+      "candidateSha256": "f3d3b1719d8c64d2cafdc1a9177b0a6379699fafb7b134982b9c0a1c4af7c038",
+      "startedAt": "2026-11-14T08:27:15.682Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "attachment",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645635428418000-83427/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645635428418000-83427/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 22,
+          "column": 24,
+          "old": "fals",
+          "new": "tru",
+          "beforeLine": "            truncated: false,"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "883a2ad8c746a1214085cb132023add9ab6c08d88a579c8d33121103ef046693",
+      "startedAt": "2026-11-14T08:40:35.620Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "require_safe_values",
+      "origin": "mutator",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645674810740000-84423/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645674810740000-84423/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_uses_the_ordinary_unsaved_send_and_write_gates"
+      ],
+      "delta": [
+        {
+          "line": 57,
+          "column": 50,
+          "old": "!",
+          "new": "=",
+          "beforeLine": "    if values.any(|value| redactor.redact(value) != *value) {"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "dcb6c220770864e0af803a3953b01ce1b951c08d3ad1213adfc453f280447caf",
+      "startedAt": "2026-11-14T08:41:14.941Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": null,
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645718206641000-85485/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645718206641000-85485/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 6,
+          "column": 98,
+          "old": "Do not stage.",
+          "new": "",
+          "beforeLine": "pub(super) const CONVENTION: &str = \"For this conflict-resolution Turn: Only edit working files. Do not stage. Do not continue any Git operation. Do not commit. Do not abort any Git operation. Leave the result for the user's review.\";"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "95522bbda4574de5f70f207375f7399bf4cb440b0685ea0079d22726d619d2f8",
+      "startedAt": "2026-11-14T08:41:58.396Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": null,
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645759847183000-86474/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645759847183000-86474/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 6,
+          "column": 112,
+          "old": "Do not continue any Git operation.",
+          "new": "",
+          "beforeLine": "pub(super) const CONVENTION: &str = \"For this conflict-resolution Turn: Only edit working files. Do not stage. Do not continue any Git operation. Do not commit. Do not abort any Git operation. Leave the result for the user's review.\";"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "6650cdc05c2a8c342f2565c3482360fe67b37a33d7211f6315d5e8ba783d7c13",
+      "startedAt": "2026-11-14T08:42:40.041Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": null,
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645801173005000-87421/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645801173005000-87421/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 6,
+          "column": 147,
+          "old": "Do not commit.",
+          "new": "",
+          "beforeLine": "pub(super) const CONVENTION: &str = \"For this conflict-resolution Turn: Only edit working files. Do not stage. Do not continue any Git operation. Do not commit. Do not abort any Git operation. Leave the result for the user's review.\";"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "a6dec3c5e133d08d033bdb21d23b9fe56b3346cd5fec57fa7f66076367480f40",
+      "startedAt": "2026-11-14T08:43:21.382Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": null,
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645843185753000-88626/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645843185753000-88626/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 6,
+          "column": 162,
+          "old": "Do not abort any Git operation.",
+          "new": "",
+          "beforeLine": "pub(super) const CONVENTION: &str = \"For this conflict-resolution Turn: Only edit working files. Do not stage. Do not continue any Git operation. Do not commit. Do not abort any Git operation. Leave the result for the user's review.\";"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "6ba6c4182ece5b1bc1f5cf8f6f1cdce96d99270b86a51e293fcac57204ae24c1",
+      "startedAt": "2026-11-14T08:44:03.378Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "snapshot",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645885424031000-89636/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645885424031000-89636/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 39,
+          "column": 75,
+          "old": "repo",
+          "new": "",
+          "beforeLine": "                serde_json::json!({ \"head\": repository.head, \"operation\": repository.operation, \"conflicts\": changes.conflicts }),"
+        },
+        {
+          "line": 39,
+          "column": 80,
+          "old": "itory.op",
+          "new": "",
+          "beforeLine": "                serde_json::json!({ \"head\": repository.head, \"operation\": repository.operation, \"conflicts\": changes.conflicts }),"
+        },
+        {
+          "line": 39,
+          "column": 90,
+          "old": "ati",
+          "new": "de_js",
+          "beforeLine": "                serde_json::json!({ \"head\": repository.head, \"operation\": repository.operation, \"conflicts\": changes.conflicts }),"
+        },
+        {
+          "line": 39,
+          "column": 95,
+          "old": "",
+          "new": "::Value::Null",
+          "beforeLine": "                serde_json::json!({ \"head\": repository.head, \"operation\": repository.operation, \"conflicts\": changes.conflicts }),"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "9e96db0e87f713403fa01577e4b05e35ac063d615853a2b9d4ec62ee322f1e2d",
+      "startedAt": "2026-11-14T08:44:45.612Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "snapshot",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645926797273000-90616/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645926797273000-90616/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+      ],
+      "delta": [
+        {
+          "line": 39,
+          "column": 110,
+          "old": "changes.conflicts",
+          "new": "[]",
+          "beforeLine": "                serde_json::json!({ \"head\": repository.head, \"operation\": repository.operation, \"conflicts\": changes.conflicts }),"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "8b119fb4d98b103f331d63ba2a3ab2646f9018e658ef1e08cc96a852dae4545d",
+      "startedAt": "2026-11-14T08:45:26.996Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "snapshot",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646470579318000-67135/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646470579318000-67135/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_refuses_missing_stale_unreadable_or_sensitive_context_without_sending"
+      ],
+      "delta": [
+        {
+          "line": 34,
+          "column": 16,
+          "old": "ch",
+          "new": "f",
+          "beforeLine": "            if changes.conflicts.is_empty() {"
+        },
+        {
+          "line": 34,
+          "column": 19,
+          "old": "ng",
+          "new": "ls",
+          "beforeLine": "            if changes.conflicts.is_empty() {"
+        },
+        {
+          "line": 34,
+          "column": 22,
+          "old": "s.conflicts.is_empty()",
+          "new": "",
+          "beforeLine": "            if changes.conflicts.is_empty() {"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "dcb36d88819d1cc8bb09d85e01798904de9e64b2430f158688ecd7e327675822",
+      "startedAt": "2026-11-14T08:54:30.782Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "attachment",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646515986339000-68384/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646515986339000-68384/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_refuses_known_secret_values_even_when_json_escapes_them"
+      ],
+      "delta": [
+        {
+          "line": 14,
+          "column": 20,
+          "old": "_of(text.as_bytes(), redactor).map_err(|reason| format!(\"{LABEL}：{reason}\"))?",
+          "new": "",
+          "beforeLine": "    let text = text_of(text.as_bytes(), redactor).map_err(|reason| format!(\"{LABEL}：{reason}\"))?;"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "f7a3ec8176c7680631c971a0855d7cd0ce12eb37612034559e2d100876c1b1e1",
+      "startedAt": "2026-11-14T08:55:16.170Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "attachment",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646557123108000-69373/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646557123108000-69373/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_refuses_an_oversized_metadata_attachment_before_sending"
+      ],
+      "delta": [
+        {
+          "line": 12,
+          "column": 1,
+          "old": "    super::require_read_size(text.len() as u64)\n        .map_err(|reason| format!(\"{LABEL} 单个附件：{reason}\"))?;",
+          "new": "",
+          "beforeLine": "    super::require_read_size(text.len() as u64)"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "96eaa9617ac0341e09eaaa725069e130a82b940b8fc78623c26379c450c84490",
+      "startedAt": "2026-11-14T08:55:57.307Z"
+    },
+    {
+      "kind": "rust",
+      "source": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+      "function": "snapshot",
+      "origin": "manual",
+      "verdict": "KILLED",
+      "checkVerdict": "TEST_FAILED",
+      "currentSource": true,
+      "baseline": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794645596039414000-82497/receipt.json",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646598817420000-70425/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/98/mutation-rust-runs/1794646598817420000-70425/comparison-result.json",
+      "killedBy": [
+        "run_manager::tests::turns::conflict_resolution_refuses_known_secret_values_even_when_json_escapes_them"
+      ],
+      "delta": [
+        {
+          "line": 37,
+          "column": 13,
+          "old": "require_safe_values(&repository.head, &changes.conflicts, redactor)?;",
+          "new": "",
+          "beforeLine": "            require_safe_values(&repository.head, &changes.conflicts, redactor)?;"
+        }
+      ],
+      "originalSha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf",
+      "candidateSha256": "e5c2194c4fb174cbc9b731e4c6e449c07190b84cb459435252c94b48be514e0b",
+      "startedAt": "2026-11-14T08:56:38.997Z"
+    }
+  ]
+}

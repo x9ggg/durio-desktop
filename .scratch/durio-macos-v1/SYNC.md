@@ -1202,3 +1202,21 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 94 来源 `ticket/94-commit-history`／`736224491ab13da046e3f0fdea3371e87e1caa63` 先同步当前 INT，再以 `76047883df11f1e7432bc6057b56d27dd305f655` 正常快进集成；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。六项自动验收、9 组有效 RED、CRAP／dryer、43 项有效 K 和原件核验成立；来源完整 hook Rust1198／0／26既有ignored＋491／48／145通过，INT 35宿主＋48视图全过。40函数原字节复用，组合协议函数实际刷新 CRAP3／覆盖率100%。3240份ignored原件／刷新副本保全后正常回收来源树，票分支保留；[merger记录](deliveries/86-p2-git/94/MERGER.md)。历史INVALID索引保留17条，当前16条仍无receipt，另1条过早历史分类已有独立有效K且在43项内，活跃记账已更正。
 
 主题 README／任务图／SCENARIOS 同步；只读提交历史切片通过，场景13仍待100的标记与跳转，100前置92／94已满足而96未完成。93／98独立实施，96仍等93，99仍等96。86只追加Comments且保持open，41与p2.md不改。恢复GitHub并获授权后创建真实映射、发布实现与证据／历史限制／技术关闭事实并回读；当前未推送、未合main、未写GitHub，不宣称P2整体或原生UI通过。
+
+## 票93本地集成与技术关闭（2026-11-14）
+
+93来源 `ticket/93-panel-git-operations-init-and-staging`／`ef071c93f302448ae0d3e5ca2c1d93f9c2d51aff` 先同步当前INT，再以 `ff5eeda2e6e283b605885abf4fb831d229b44023` 正常快进进入 `int/p2-git-86`；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。八项自动验收、15组有效RED、107函数CRAP<10和84唯一有效K成立；来源正常完整hook1220／0／26＋502／48／145、INT稳定30监督器＋127宿主＋83视图全部通过。保留SOURCE_CHANGED外层原判、历史失败与四条未接受变异。12244份ignored原件保全，来源clean无占用后正常回收，分支保留；[merger记录](deliveries/86-p2-git/93/MERGER.md)。
+
+主题README、任务图和SCENARIOS同步；96／97前置满足，99／100仍等待96，场景4只通过外部部分暂存保持前提。86只追加Comments并保持open，41和p2.md不改。远端恢复并获授权后创建真实映射、发布实现/证据/限制/技术关闭事实并回读；当前未推送、未合main、未写GitHub，不宣称原生UI、用户接受或P2整体通过。
+
+## 2026-11-18：98 本地集成与技术关闭（待用户接受）
+
+98 来源 `ticket/98-agent-assisted-conflict-resolution`／`15cefb658cb7f37eac3df79b25f55d7a3f481d66`（产品 `ed1084fac`）先合入当前 INT `12b200af3`，合并提交 `2fe439f6aca2fcfcd65a078f7a6283f93a971855`（tree `f280f47dd247c7f95bbfe33a6b417a663219a8ba`）经正常完整 hook PASS，再正常快进 `int/p2-git-86`；State closed，Resolution `completed（技术关闭，待用户接受）`，Assignee none。七条自动验收、5 份有效 RED、18 函数 CRAP 最高 6、30 项当前唯一有效 K 成立；INT 完整 `pnpm check` Rust1225／0／26既有ignored＋505／48／145通过。面板冲突双方保留，协议 TS 由 Rust 源重新生成；首次 hook 的 `dscl` 环境失败原件保留。ignored 原件保全后正常回收来源树，分支保留；[merger记录](deliveries/86-p2-git/98/MERGER.md)。
+
+主题 README／任务图／SCENARIOS 同步；场景12自动通过。96／97 仍在实施，99／100 仍等待 96。86 只追加 Comments 并保持 open，41 与 p2.md 不改。恢复 GitHub 并获授权后创建真实映射、发布实现／证据／限制／技术关闭事实并回读；当前未推送、未合 main、未写 GitHub，不宣称 P2 整体或原生 UI 通过。
+
+## 2026-11-18：97 本地集成（保持 open，待 96）
+
+97 来源 `ticket/97-branch-create-and-switch`／`00fd256b59bd27c8ddf5c5d1ae156a3b6f7e8163`（产品 `d39a7302f`）已先合入当前 INT `6961343`，合并提交经正常完整 hook（`pnpm check` exit 0，Rust1235／0／26既有ignored＋514／48／145）验证；随后正常快进 `int/p2-git-86`，INT tree `a0f637825540aa485d6badcb904d6cd46e45c81a` 与 hook 验证的 stagedTree 相同，按哈希复用该完整检查。**State 保持 open**：「游离 HEAD 时可以提交」的提交动作依赖尚未并入的 96，96 并入后补自动用例再审计关票（协调者裁定，记于责任票 Comments）。ignored 原件保全后正常回收来源树，分支保留；[merger记录](deliveries/86-p2-git/97/MERGER.md)。
+
+主题 README／任务图／SCENARIOS 同步；场景7、9自动通过，场景8切换部分通过、「中止」待99。96 仍在实施，99／100 仍等待 96。86 只追加 Comments 并保持 open，41 与 p2.md 不改。恢复 GitHub 并获授权后创建真实映射并发布实现／证据／限制；当前未推送、未合 main、未写 GitHub，不宣称 P2 整体或原生 UI 通过。

@@ -1177,7 +1177,7 @@ async fn a_restore_does_not_start_while_any_writer_still_holds_the_workspace() {
 }
 
 /// 一条命令的进程组收束未确认（票 59）。
-fn pending_collection(store: &Mutex<CoreStore>, run_id: &str) {
+pub(crate) fn pending_collection(store: &Mutex<CoreStore>, run_id: &str) {
     let mut store = store.lock().unwrap();
     store.inject_failure_for_test(&format!(
         "INSERT INTO model_request VALUES ('{run_id}-q1', '{run_id}', 1, 'agent', 1);

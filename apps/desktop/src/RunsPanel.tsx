@@ -39,7 +39,7 @@ import {
   TEXT,
   type ToneText,
 } from './approvalView.ts';
-import { sendGateView, type Editor, type EditorState } from './editorView.ts';
+import { sendGateView, type Editor, type EditorState, type GatePurpose } from './editorView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
 import {
   acceptanceOutcome,
@@ -137,7 +137,7 @@ function useHostRuns() {
 
 /** `workspace` 是工作台的当前 Workspace；宿主拒绝受理时调用 `onRefused`，让工作台重新读取目录。 */
 /** 发送任务前的未保存门控所需的编辑器（票 51）。 */
-type Buffers = { state: EditorState; editor: Editor; binding: MonacoBinding };
+export type Buffers = { state: EditorState; editor: Editor; binding: MonacoBinding };
 
 export function RunsPanel({
   workspace,
@@ -233,7 +233,7 @@ function Composer(props: {
   onRefused: () => void;
 }) {
   const { readiness, workspace, buffers, next, task } = props;
-  const [input, setInput] = useState('');
+  const { input, edit: setInput } = next;
   const [error, setError] = useState<string>();
   // 没有收到受理答复的提交：重试同一内容时沿用它的幂等键。
   const pending = useRef<Submission>(undefined);
@@ -246,7 +246,6 @@ function Composer(props: {
     setError(result.error);
     if (result.runId) {
       pending.current = undefined;
-      setInput('');
       next.clear();
       props.onStarted(target.id!, result.runId, result.taskId!);
     } else {
@@ -281,6 +280,9 @@ function Composer(props: {
           className="rounded-md bg-durio px-4 py-1.5 text-sm font-medium text-on-durio disabled:opacity-50"
         >
           发送
+        </button>
+        <button type="button" onClick={next.clear} className="rounded-md border border-line px-2 py-1 text-xs">
+          清空草稿
         </button>
       </div>
       <ErrorLine error={error} />
@@ -323,9 +325,17 @@ function NextTurnLine({ next, task, buffers }: { next: NextTurn; task: ComposerT
   );
 }
 
-/** 发送任务时的未保存门控：未保存文件清单与三选（保存／另存／只用磁盘版），以及取消。 */
-function SendGate({ buffers, choose }: { buffers: Buffers; choose: (c: 'save' | 'diskOnly' | 'cancel') => void }) {
-  const view = sendGateView(buffers.state);
+/** 未保存门控：未保存文件清单与三选（保存／另存／只用磁盘版），以及取消（票 51）；票 97 的切换分支沿用。 */
+export function SendGate({
+  buffers,
+  choose,
+  purpose,
+}: {
+  buffers: Buffers;
+  choose: (c: 'save' | 'diskOnly' | 'cancel') => void;
+  purpose?: GatePurpose;
+}) {
+  const view = sendGateView(buffers.state, purpose);
   if (!view) return null;
   const button = 'rounded-md border border-line px-2 py-1 text-xs';
   return (
@@ -334,7 +344,7 @@ function SendGate({ buffers, choose }: { buffers: Buffers; choose: (c: 'save' | 
       aria-label="未保存的文件"
       className="flex flex-col gap-2 rounded-md bg-subtle px-3 py-2 text-sm"
     >
-      <p className="text-primary">这些文件有未保存的修改。任务只会读到磁盘上的版本：</p>
+      <p className="text-primary">{view.text}</p>
       <ul className="flex flex-col gap-1 font-mono text-xs">
         {view.files.map((f) => (
           <li key={f.key} className="flex items-center gap-2">
@@ -348,13 +358,13 @@ function SendGate({ buffers, choose }: { buffers: Buffers; choose: (c: 'save' | 
       <p className="text-err empty:hidden">{view.problem}</p>
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" onClick={() => choose('cancel')} className={button}>
-          取消
+          {view.choices.cancel}
         </button>
         <button type="button" onClick={() => choose('diskOnly')} className={button}>
-          只用磁盘版发送
+          {view.choices.diskOnly}
         </button>
         <button type="button" onClick={() => choose('save')} className={button}>
-          全部保存后发送
+          {view.choices.save}
         </button>
       </div>
     </div>

@@ -13,10 +13,56 @@ use crate::supervisor::{ExecExit, OutputStream, ProcessCollection};
 )]
 pub enum GitPanelAction {
     Init,
-    Stage { path: String },
-    Unstage { path: String },
-    Discard { path: String, confirmation: String },
-    Commit { message: String },
+    Stage {
+        path: String,
+    },
+    Unstage {
+        path: String,
+    },
+    Discard {
+        path: String,
+        confirmation: String,
+    },
+    /// 从当前 HEAD（含游离 HEAD）创建并切换；工作区与 index 原样带过去。
+    CreateBranch {
+        name: String,
+    },
+    /// 切换到已有的本地分支；会覆盖未提交内容时由 Git 拒绝，不强制、不 stash。
+    SwitchBranch {
+        name: String,
+    },
+    /// 选远端跟踪分支：创建同名本地分支并跟踪它，再切换过去；不联网。
+    TrackBranch {
+        remote: String,
+    },
+    /// 原样提交整个 index；信息经 stdin 传给 git。
+    Commit {
+        message: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum GitBranchKind {
+    Local,
+    Remote,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GitBranch {
+    pub name: String,
+    pub kind: GitBranchKind,
+    pub current: bool,
+    pub occupied_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct GitBranches {
+    pub head: crate::git::GitHead,
+    pub branches: Vec<GitBranch>,
+    pub unavailable: Option<String>,
 }
 
 /// 只读预览：确认只适用于这次读到的磁盘与 index 版本。
@@ -60,6 +106,9 @@ pub struct GitPanelResult {
     pub execution: GitPanelExecution,
     pub output: Vec<GitPanelOutput>,
     pub after: GitPanelPosition,
+    /// 切换被 Git 拒绝时，目标版本会覆盖的未提交文件（相对仓库根，排序）；其余情况为空。
+    #[serde(default)]
+    pub switch_blockers: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -986,4 +986,4 @@ in this conversation about their contents is out of date; read them again before
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -1,0 +1,38 @@
+{
+ "root": "/Users/nineofour/Durio-artifacts/p2-git-86/98/merger",
+ "files": {
+  "merge-commit-hook-1-fail.log": "82115cd56524c550e118c3ebb8e5098dd8a4f1b040477a053b077a02d38208d4",
+  "ignored-originals-manifest.json": "71e927a98ad3cba54155714196d671caac14a7d5473d877e56d751dd7b474e7f",
+  "merge-msg.txt": "36d58ed05f413201a400ce9193d2972cb6f7ea8298cc8c2ae1e117309e2b3014",
+  "merge-commit-hook-2.log": "db0ea3d47130e28ea2f3dbfb08b8333f366024e77d1d157d905bd61f0c1ab5c6",
+  "crapper-merged-tsx.txt": "cdd689e8420e8b64bacde4e64da9f5f72edab8535a65a05c83a5dafe39d2729b",
+  "int-pnpm-check.log": "e7f265c9034aaecb6a2704ffa73c14b77faa67e76467b50218c8dd4ded53ae7f",
+  "int-check-identity.txt": "2cf0b5e7739b6da3a7a8e44284cc8fc1e8724824f9f31f164df6bc4ca0aec3e1",
+  "ACTIONS.md": "ebeb2aba24334fc725a568f3d050bb4d1137e584233c7111ef392e819a78bbd3",
+  "merge-staged-tree.txt": "cdab687be2c5a2ed634225abc5bf347117c4149d968fa6db1beff20e8854cbd3",
+  "pre-rust/stdout.txt": "7dbaaf1b9cb96be96ef65a3aa0742218b7c4ec14f9578f4b2ee9be9e8f70b8f7",
+  "pre-rust/plan.json": "766a5addc601e78d97345cebdd42d06711983731daffede085a1c9dc8f12c984",
+  "pre-rust/stderr.txt": "68f55ce787c816005d124336db864a15d09f25f99d09ce698c514dbd2d46fc2e",
+  "pre-rust/receipt.json": "90dbf4bc53911afac464573c24c23ac9e8d1669359d60bec4fc1620abc407dd1",
+  "plans/view-affected.json": "e24b2ad8db65389e0f74e3936d76d5d5787987938750f8bb25b9aa9a0717b254",
+  "plans/rust-affected.json": "3f31fb0a68ee7d57bd1c55d7488f4c833480df51840d030436f502235e26362d",
+  "pre-view/stdout.txt": "3dc5372d4228145cb9f6e31be079250690dd85aad0a99f153e1428276a494093",
+  "pre-view/plan.json": "3eb99e607aeaa7ad773f37380d85f6a56455b677a18339df5391b718e323dd3c",
+  "pre-view/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "pre-view/receipt.json": "e6baf2c931b4ee463f7ab46451a810f44609c0ddaae4b689f8ea050be6cb25a2"
+ },
+ "ignoredOriginals": {
+  "dir": "/Users/nineofour/Durio-artifacts/p2-git-86/98/merger/ignored-originals",
+  "files": 10694,
+  "bytes": 269364198,
+  "symlinks": 379,
+  "mismatches": 0
+ },
+ "identities": {
+  "intStart": "12b200af3d0583c8f5f76491650fb92766ca4c88",
+  "source": "15cefb658cb7f37eac3df79b25f55d7a3f481d66",
+  "product": "ed1084fac30e50268ac98e79f2534e262f4ba6a0",
+  "merge": "2fe439f6aca2fcfcd65a078f7a6283f93a971855",
+  "mergeTree": "f280f47dd247c7f95bbfe33a6b417a663219a8ba"
+ }
+}

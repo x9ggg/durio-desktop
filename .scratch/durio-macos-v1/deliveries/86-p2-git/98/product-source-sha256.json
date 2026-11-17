@@ -1,0 +1,58 @@
+[
+  {
+    "path": "apps/desktop/src-tauri/src/run_manager/tests/files.rs",
+    "sha256": "1b0abe7db2acecda9e30103bfdc6cdd39d565cc1ca88a0bb266c54ec68717d15"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+    "sha256": "d8ffd5d7774b776359d879b5c479ae57b8fb7b168695f8e4a5778869deb60937"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/turn_context.rs",
+    "sha256": "407f08bec514f1a98536f9b95e1646e9692162f7c48546d843e599c3f2def731"
+  },
+  {
+    "path": "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+    "sha256": "6ce587c42283b8497e8cc4ae8e64745345747971acdb6249c5f61542e8dcffbf"
+  },
+  {
+    "path": "apps/desktop/src/App.tsx",
+    "sha256": "9bc0dbc93f1057e46f6db27161cb7e62e9ca03b09f922930f963271ff831af39"
+  },
+  {
+    "path": "apps/desktop/src/GitChangesPanel.tsx",
+    "sha256": "77397a67363733866146581d097a656858174e077050a1886298dadd9b31eefb"
+  },
+  {
+    "path": "apps/desktop/src/ReviewPanel.tsx",
+    "sha256": "75d6e07a2eaa50340a34b9151f4b692c13d297094108fa72bcf6e051158d40ec"
+  },
+  {
+    "path": "apps/desktop/src/RunsPanel.tsx",
+    "sha256": "387e7032d82f56b44d12fbd33331fb30e0e62d1042e7f8aa17646415f860ab34"
+  },
+  {
+    "path": "apps/desktop/src/gitChangesView.ts",
+    "sha256": "9c0be41af0f4e12d1729258bd5524f57b750934764c286760b4302fa05e9c86f"
+  },
+  {
+    "path": "apps/desktop/src/gitConflictResolutionView.test.ts",
+    "sha256": "58ab35d139faceb8154564cf60c959e53875268ad3f0073915c5b8792fe81bfe"
+  },
+  {
+    "path": "apps/desktop/src/turnContextView.ts",
+    "sha256": "679c6118648c2a97a35be6004a205d58709c69551cdec6f579f836abfa35638a"
+  },
+  {
+    "path": "crates/protocol/src/app.rs",
+    "sha256": "9cfdf9ed5b7f4136c7ebae33507df67b86c44ae0e197a56684c2978487afcebe"
+  },
+  {
+    "path": "crates/protocol/src/control.rs",
+    "sha256": "b836ce98672d0f3af624a2c828813ac9fa8c65b5ede91141274fb62ee9745823"
+  },
+  {
+    "path": "packages/protocol/src/index.ts",
+    "sha256": "a076f1b066099980781df66082b43ca59bfc475d1b2f66a2508c4293246ee500"
+  }
+]
