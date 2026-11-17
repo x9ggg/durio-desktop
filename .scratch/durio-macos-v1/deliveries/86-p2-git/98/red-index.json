@@ -1,0 +1,53 @@
+[
+  {
+    "name": "red-view",
+    "expectedFailure": "缺少合并冲突组解决草稿",
+    "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/red-view/receipt.json",
+    "sha256": "4b5e0e29a46d83304e632c77b843eedd70a5ed793177e690dc2fcb46e57b7a6a",
+    "expectedTests": [
+      "a merge conflict group offers an editable ordinary Turn with a removable conflict attachment"
+    ],
+    "verdict": "TEST_FAILED"
+  },
+  {
+    "name": "red-view-draft",
+    "expectedFailure": "预填未保留并追加用户输入与附件",
+    "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/red-view-draft/receipt.json",
+    "sha256": "42bc8b11652b24f002ec90541a6e6cafe490325e4c8f63e5f06ecd037344c9a0",
+    "expectedTests": [
+      "a merge conflict group offers an editable ordinary Turn with a removable conflict attachment",
+      "prefilling a resolution preserves the user draft and existing attachments without sending or changing its task"
+    ],
+    "verdict": "TEST_FAILED"
+  },
+  {
+    "name": "red-host",
+    "expectedFailure": "公开Run入口尚不支持Git冲突附件",
+    "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/red-host/receipt.json",
+    "sha256": "b7c6b0450647621360358a16f6a8eb4c0b6ffb888f4a5159334cc76d7fff0e78",
+    "expectedTests": [
+      "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers"
+    ],
+    "verdict": "TEST_FAILED"
+  },
+  {
+    "name": "red-size",
+    "expectedFailure": "真实超限冲突列表被错误受理",
+    "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/red-size/receipt.json",
+    "sha256": "ba266e40034533331d9c2ce902d239c141ffeb29f1200218f8b44375cb0cb58c",
+    "expectedTests": [
+      "run_manager::tests::turns::conflict_resolution_refuses_an_oversized_metadata_attachment_before_sending"
+    ],
+    "verdict": "TEST_FAILED"
+  },
+  {
+    "name": "red-escaped-secret",
+    "expectedFailure": "真实Git分支中的已知合成凭证因JSON转义被错误受理；普通文件阳性对照已拒绝",
+    "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/red-escaped-secret/receipt.json",
+    "sha256": "0a9bcf3b288ca47f4685f017ddc07c5abb8f63f61b45c38ce6287c5eec336131",
+    "expectedTests": [
+      "run_manager::tests::turns::conflict_resolution_refuses_known_secret_values_even_when_json_escapes_them"
+    ],
+    "verdict": "TEST_FAILED"
+  }
+]

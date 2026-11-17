@@ -22,6 +22,8 @@ use crate::editor::{Decoded, decode, version};
 use crate::redact::Redactor;
 use crate::store::{ContextOutcome, ContextRecord};
 
+mod git_conflicts;
+
 /// 说明文件与项目事实各自的注入上限（票 23：说明文件注入 ≤ 32 KiB）。
 pub const INJECTION_LIMIT: usize = 32 * 1024;
 /// 单个文件的读取上限，也是单个附件的上限（票 11：附件单个 ≤ 32 MB）。测试中缩小，只核对边界。
@@ -93,14 +95,7 @@ pub fn prepare(
     let (manifests, facts) = project_manifests(root, plan, redactor);
     let prompt_text = compose(input, &attached);
     let prompt = save(blobs, &redactor.redact(&prompt_text))?;
-    let injected = instructions
-        .iter()
-        .filter_map(|p| p.sent_text().map(|text| (p.path.clone(), text)))
-        .map(|(path, content)| InstructionText {
-            path: path.unwrap_or_default(),
-            content: content.to_owned(),
-        })
-        .collect();
+    let injected = injected_instructions(&instructions, attachments);
     let project_facts = facts
         .as_ref()
         .and_then(Pending::sent_text)
@@ -119,6 +114,27 @@ pub fn prepare(
         instructions: injected,
         project_facts,
     })
+}
+
+fn injected_instructions(
+    instructions: &[Pending],
+    attachments: &[AttachmentRequest],
+) -> Vec<InstructionText> {
+    let mut injected: Vec<_> = instructions
+        .iter()
+        .filter_map(|p| p.sent_text().map(|text| (p.path.clone(), text)))
+        .map(|(path, content)| InstructionText {
+            path: path.unwrap_or_default(),
+            content: content.to_owned(),
+        })
+        .collect();
+    if attachments.contains(&AttachmentRequest::GitConflicts) {
+        injected.push(InstructionText {
+            path: "durio:git-conflict-resolution".into(),
+            content: git_conflicts::CONVENTION.into(),
+        });
+    }
+    injected
 }
 
 /// 尚未保存内容的一项记录。
@@ -211,12 +227,18 @@ fn read_file(real: &Path) -> Result<Found, String> {
     if !meta.is_file() {
         return Err("不是普通文件".into());
     }
-    if meta.len() > READ_LIMIT {
-        return Err(format!("{} 字节，超过上限 {READ_LIMIT} 字节", meta.len()));
-    }
+    require_read_size(meta.len())?;
     let bytes = std::fs::read(real).map_err(unreadable)?;
     let v = version(&bytes);
     Ok(Found::Bytes(bytes, v))
+}
+
+/// 文件与宿主生成附件共用单项大小门槛，恰好到上限仍可发送。
+fn require_read_size(size: u64) -> Result<(), String> {
+    if size > READ_LIMIT {
+        return Err(format!("{size} 字节，超过上限 {READ_LIMIT} 字节"));
+    }
+    Ok(())
 }
 
 /// 可以交给模型的文本：可靠解码，且不含宿主已知的秘密。
@@ -448,6 +470,7 @@ fn attachment(
     redactor: &Redactor,
 ) -> Result<Pending, String> {
     match request {
+        AttachmentRequest::GitConflicts => git_conflicts::attachment(root, redactor),
         AttachmentRequest::File { path } => {
             let (bytes, v) = existing(root, path)?;
             let text = text_of(&bytes, redactor).map_err(|r| format!("附件 {path}：{r}"))?;

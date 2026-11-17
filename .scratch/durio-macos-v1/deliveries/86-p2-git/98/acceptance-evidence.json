@@ -1,0 +1,281 @@
+{
+  "product": "ed1084fac30e50268ac98e79f2534e262f4ba6a0",
+  "tree": "54c6e0367aca7857e2be621a5eef6bcf3c36c407",
+  "note": "GREEN receipt 均在提交前 f3e68cd4 工作区运行；绑定依据是输入字节与 HEAD 逐项比较，以及同一 HEAD 的正常完整 hook 日志。coverage-ts-frozen 唯一差异为生成协议三条注释，见 coverage-applicability.json。",
+  "receipts": {
+    "red-view": {
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/red-view/receipt.json",
+      "receiptSha256": "4b5e0e29a46d83304e632c77b843eedd70a5ed793177e690dc2fcb46e57b7a6a",
+      "phase": "red",
+      "verdict": "TEST_FAILED",
+      "startedAt": "2026-11-14T07:34:49.481Z",
+      "artifactsMatch": true,
+      "inputsStable": true,
+      "inputCount": 95,
+      "inputsDifferingFromHead": [
+        "apps/desktop/src/App.tsx",
+        "apps/desktop/src/GitChangesPanel.tsx",
+        "apps/desktop/src/gitChangesView.ts",
+        "apps/desktop/src/gitConflictResolutionView.test.ts",
+        "apps/desktop/src/ReviewPanel.tsx",
+        "apps/desktop/src/RunsPanel.tsx",
+        "apps/desktop/src/turnContextView.ts",
+        "packages/protocol/src/index.ts"
+      ]
+    },
+    "red-view-draft": {
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/red-view-draft/receipt.json",
+      "receiptSha256": "42bc8b11652b24f002ec90541a6e6cafe490325e4c8f63e5f06ecd037344c9a0",
+      "phase": "red",
+      "verdict": "TEST_FAILED",
+      "startedAt": "2026-11-14T07:35:18.056Z",
+      "artifactsMatch": true,
+      "inputsStable": true,
+      "inputCount": 95,
+      "inputsDifferingFromHead": [
+        "apps/desktop/src/App.tsx",
+        "apps/desktop/src/GitChangesPanel.tsx",
+        "apps/desktop/src/gitChangesView.ts",
+        "apps/desktop/src/gitConflictResolutionView.test.ts",
+        "apps/desktop/src/ReviewPanel.tsx",
+        "apps/desktop/src/RunsPanel.tsx",
+        "apps/desktop/src/turnContextView.ts",
+        "packages/protocol/src/index.ts"
+      ]
+    },
+    "red-host": {
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/red-host/receipt.json",
+      "receiptSha256": "b7c6b0450647621360358a16f6a8eb4c0b6ffb888f4a5159334cc76d7fff0e78",
+      "phase": "red",
+      "verdict": "TEST_FAILED",
+      "startedAt": "2026-11-14T07:37:03.309Z",
+      "artifactsMatch": true,
+      "inputsStable": true,
+      "inputCount": 227,
+      "inputsDifferingFromHead": [
+        "apps/desktop/src-tauri/src/run_manager/tests/files.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+        "apps/desktop/src-tauri/src/turn_context.rs",
+        "crates/protocol/src/control.rs"
+      ]
+    },
+    "red-size": {
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/red-size/receipt.json",
+      "receiptSha256": "ba266e40034533331d9c2ce902d239c141ffeb29f1200218f8b44375cb0cb58c",
+      "phase": "red",
+      "verdict": "TEST_FAILED",
+      "startedAt": "2026-11-14T07:50:31.441Z",
+      "artifactsMatch": true,
+      "inputsStable": true,
+      "inputCount": 228,
+      "inputsDifferingFromHead": [
+        "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+        "apps/desktop/src-tauri/src/turn_context.rs",
+        "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs"
+      ]
+    },
+    "red-escaped-secret": {
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/red-escaped-secret/receipt.json",
+      "receiptSha256": "0a9bcf3b288ca47f4685f017ddc07c5abb8f63f61b45c38ce6287c5eec336131",
+      "phase": "red",
+      "verdict": "TEST_FAILED",
+      "startedAt": "2026-11-14T08:31:07.607Z",
+      "artifactsMatch": true,
+      "inputsStable": true,
+      "inputCount": 228,
+      "inputsDifferingFromHead": [
+        "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+        "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs"
+      ]
+    },
+    "green-view": {
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/green-view/receipt.json",
+      "receiptSha256": "173041e3378121df1e6455c0fe326ea1c60dcf8a6ca535658402124e5b36ba9e",
+      "phase": "green",
+      "verdict": "PASS",
+      "startedAt": "2026-11-14T07:36:00.820Z",
+      "artifactsMatch": true,
+      "inputsStable": true,
+      "inputCount": 95,
+      "inputsDifferingFromHead": [
+        "apps/desktop/src/App.tsx",
+        "apps/desktop/src/GitChangesPanel.tsx",
+        "apps/desktop/src/gitConflictResolutionView.test.ts",
+        "apps/desktop/src/ReviewPanel.tsx",
+        "apps/desktop/src/RunsPanel.tsx",
+        "packages/protocol/src/index.ts"
+      ]
+    },
+    "green-host-2": {
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/green-host-2/receipt.json",
+      "receiptSha256": "c4b2e88b3620cd93a2e510cd0de911ab875101fe16d9baae0bf941edeeeaa395",
+      "phase": "green",
+      "verdict": "PASS",
+      "startedAt": "2026-11-14T07:40:26.222Z",
+      "artifactsMatch": true,
+      "inputsStable": true,
+      "inputCount": 228,
+      "inputsDifferingFromHead": [
+        "apps/desktop/src-tauri/src/run_manager/tests/files.rs",
+        "apps/desktop/src-tauri/src/run_manager/tests/turns.rs",
+        "apps/desktop/src-tauri/src/turn_context.rs",
+        "apps/desktop/src-tauri/src/turn_context/git_conflicts.rs",
+        "crates/protocol/src/control.rs"
+      ]
+    },
+    "coverage-ts-frozen": {
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-ts-frozen/receipt.json",
+      "receiptSha256": "e41d91989aaaeeb09e4ccb07339ac424cfe705204793b4c478d76bf35bc80668",
+      "phase": "green",
+      "verdict": "PASS",
+      "startedAt": "2026-11-14T07:52:14.078Z",
+      "artifactsMatch": true,
+      "inputsStable": true,
+      "inputCount": 95,
+      "inputsDifferingFromHead": [
+        "packages/protocol/src/index.ts"
+      ]
+    },
+    "coverage-rust-escaped-secret": {
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+      "receiptSha256": "cdef33c8d705d8a84dc06bf11280ba823cd8e4311769641c0e311b17e22b23a1",
+      "phase": "green",
+      "verdict": "PASS",
+      "startedAt": "2026-11-14T08:34:56.028Z",
+      "artifactsMatch": true,
+      "inputsStable": true,
+      "inputCount": 228,
+      "inputsDifferingFromHead": []
+    }
+  },
+  "items": [
+    {
+      "criterion": "预填当前会话、可编辑或取消、附件含冲突清单与进行中操作",
+      "evidence": [
+        {
+          "test": "a merge conflict group offers an editable ordinary Turn with a removable conflict attachment",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-ts-frozen/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        },
+        {
+          "test": "prefilling a resolution preserves the user draft and existing attachments without sending or changing its task",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-ts-frozen/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        },
+        {
+          "test": "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        }
+      ]
+    },
+    {
+      "criterion": "实际模型请求的指示含不暂存／不继续／不提交／不中止（场景 12）",
+      "evidence": [
+        {
+          "test": "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        },
+        {
+          "test": "run_manager::tests::turns::ordinary_runs_send_the_task_scoped_git_convention_to_the_model",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        }
+      ]
+    },
+    {
+      "criterion": "随后的 Run 是普通 Run：授权、写入门控、未保存门控相同",
+      "evidence": [
+        {
+          "test": "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        },
+        {
+          "test": "run_manager::tests::turns::conflict_resolution_uses_the_ordinary_unsaved_send_and_write_gates",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        }
+      ]
+    },
+    {
+      "criterion": "Agent 修改进入待审阅批次，基线为带冲突标记的磁盘版本",
+      "evidence": [
+        {
+          "test": "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        }
+      ]
+    },
+    {
+      "criterion": "拒绝批次后恢复带标记版本（场景 12）",
+      "evidence": [
+        {
+          "test": "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        }
+      ]
+    },
+    {
+      "criterion": "Run 结束后 index 与进行中操作由用户决定",
+      "evidence": [
+        {
+          "test": "run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        }
+      ]
+    },
+    {
+      "criterion": "没有合并冲突时不显示入口",
+      "evidence": [
+        {
+          "test": "no resolution entry is offered for empty conflicts, unreadable Git, or a previous Workspace",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-ts-frozen/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        },
+        {
+          "test": "run_manager::tests::turns::conflict_resolution_refuses_missing_stale_unreadable_or_sensitive_context_without_sending",
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+          "result": "passed",
+          "inFullHook": true
+        }
+      ]
+    }
+  ],
+  "failurePaths": [
+    {
+      "test": "run_manager::tests::turns::conflict_resolution_refuses_an_oversized_metadata_attachment_before_sending",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+      "result": "passed",
+      "inFullHook": true
+    },
+    {
+      "test": "run_manager::tests::turns::conflict_resolution_refuses_known_secret_values_even_when_json_escapes_them",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+      "result": "passed",
+      "inFullHook": true
+    },
+    {
+      "test": "turn_context::tests::attachments_may_reach_the_limits_exactly_but_not_go_one_byte_over",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/98/coverage-rust-escaped-secret/receipt.json",
+      "result": "passed",
+      "inFullHook": true
+    }
+  ],
+  "allBound": true
+}

@@ -6,8 +6,19 @@ import { isDirty, type EditorState, type Tab } from './editorView.ts';
 import { selectedEntry, type TreeState } from './fileTreeView.ts';
 
 /** 下一 Turn 的附件及其操作（工作台持有，文件树、编辑器与发送框共用）。 */
-export type NextTurn = {
-  attachments: AttachmentRequest[];
+export type TurnDraft = { input: string; attachments: AttachmentRequest[] };
+
+/** 只准备下一条可编辑输入，保留用户已写的内容与附件；发送与 Task 选择仍由发送框负责。 */
+export function prefillDraft(current: TurnDraft, incoming: TurnDraft): TurnDraft {
+  return {
+    input: [current.input, incoming.input].filter(Boolean).join('\n\n'),
+    attachments: incoming.attachments.reduce(addAttachment, current.attachments),
+  };
+}
+
+export type NextTurn = TurnDraft & {
+  edit: (input: string) => void;
+  prefill: (draft: TurnDraft) => void;
   attach: (attachment: AttachmentRequest | undefined) => void;
   remove: (index: number) => void;
   clear: () => void;
@@ -31,6 +42,7 @@ export function removeAttachment(list: AttachmentRequest[], index: number): Atta
 const linesText = (start: number, end: number) => (start === end ? `第 ${start} 行` : `第 ${start}–${end} 行`);
 
 export function attachmentLabel(item: AttachmentRequest): string {
+  if (item.kind === 'gitConflicts') return 'Git 合并冲突（发送时快照）';
   return item.kind === 'file' ? item.path : `${item.path} ${linesText(item.startLine, item.endLine)}`;
 }
 

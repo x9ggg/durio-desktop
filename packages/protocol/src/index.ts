@@ -240,7 +240,7 @@ toolOutputToken: string, } | { "type": "abortRun", runId: string, reason: string
  */
 export type RunContext = { 
 /**
- * Run 开始时按优先级加载的 Workspace 根说明文件（已按注入上限截断）。
+ * Workspace 根说明文件（已按注入上限截断），以及本 Turn 的宿主固定约定。
  */
 instructions: Array<InstructionText>, 
 /**
@@ -253,11 +253,11 @@ projectFacts: string | null,
 history: Array<PriorTurn>, };
 
 /**
- * 一份交给 Provider 的说明文件内容。
+ * 一份由宿主准备、交给 Provider 的指示内容；只提供上下文，不授予权限。
  */
 export type InstructionText = { 
 /**
- * 相对 Workspace 根目录的路径。
+ * 来源标识：说明文件是相对 Workspace 根的路径，宿主固定约定使用 `durio:` 前缀。
  */
 path: string, content: string, };
 
@@ -856,7 +856,7 @@ gateDecision: string | null, idempotencyKey: string, };
 /**
  * 用户加入下一 Turn 的一项上下文（票 22「添加到上下文」）。路径相对当前 Workspace 根目录。
  */
-export type AttachmentRequest = { "kind": "file", path: string, } | { "kind": "selection", path: string, startLine: number, endLine: number, text: string, base: string, };
+export type AttachmentRequest = { "kind": "gitConflicts" } | { "kind": "file", path: string, } | { "kind": "selection", path: string, startLine: number, endLine: number, text: string, base: string, };
 
 /**
  * 宿主对一次提交的受理结果（票 07、票 19）。界面为每次提交铸造幂等键，没有收到受理结果时以同一键、同一内容

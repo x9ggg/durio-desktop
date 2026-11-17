@@ -2,6 +2,7 @@ import type { GitComparison } from '@durio/protocol';
 import type { GitChangeGroup, GitChangeRow } from './gitChangesView.ts';
 import { GitDiscardButton, GitStagingCheckbox, type GitPanelControls } from './GitPanelControls.tsx';
 import type { GitTreeView } from './gitTreeView.ts';
+import type { TurnDraft } from './turnContextView.ts';
 
 type Controls = { panel: GitPanelControls; git: GitTreeView; workspaceId: string | undefined };
 
@@ -9,6 +10,7 @@ export function GitChangesPanel(
   props: {
     groups: GitChangeGroup[];
     open: (path: string, comparison: GitComparison) => void;
+    resolve: (draft: TurnDraft) => void;
   } & Controls,
 ) {
   return (
@@ -18,6 +20,7 @@ export function GitChangesPanel(
           key={group.label}
           group={group}
           open={props.open}
+          resolve={props.resolve}
           panel={props.panel}
           git={props.git}
           workspaceId={props.workspaceId}
@@ -30,12 +33,14 @@ export function GitChangesPanel(
 function ChangeGroup({
   group,
   open,
+  resolve,
   panel,
   git,
   workspaceId,
 }: {
   group: GitChangeGroup;
   open: (path: string, comparison: GitComparison) => void;
+  resolve: (draft: TurnDraft) => void;
 } & Controls) {
   const comparison = group.comparison;
   return (
@@ -44,6 +49,7 @@ function ChangeGroup({
         {group.label} · {group.rows.length}
       </h3>
       <p className="mt-1 text-muted">{group.compared}</p>
+      <ResolutionButton draft={group.resolve} prepare={resolve} />
       <ul className="mt-2 flex flex-col gap-2">
         {group.rows.map((row) => (
           <li key={row.path} className="flex items-center gap-2">
@@ -75,6 +81,15 @@ function ChangeGroup({
         ))}
       </ul>
     </section>
+  );
+}
+
+function ResolutionButton({ draft, prepare }: { draft: TurnDraft | undefined; prepare: (draft: TurnDraft) => void }) {
+  if (!draft) return null;
+  return (
+    <button type="button" className="mt-2 rounded-md border border-line px-2 py-1" onClick={() => prepare(draft)}>
+      让 durio 解决
+    </button>
   );
 }
 
