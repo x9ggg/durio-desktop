@@ -17,3 +17,11 @@
 - 97 merger 交回：INT a45751dce（产品整合 00fd256b5，ff-only，tree 与票分支已验证 stagedTree 相同，复用全量 pnpm check exit 0）。场景 7、9 自动通过；8 仅切换部分（中止待 99）。97 open 待 96。97 worktree 已 remove，分支保留。TS 变异逐站点审计留到关票时。
 - 96 实现者交回：HEAD 86c05ad5c；产品 5b1bd7d66 完整 pnpm check 通过；合 INT a45751dce 的合并 06a64d85e hook 通过；CRAP 最高 9.0027；变异 41K/2 等价/5 无效不计/1 未跑（理由在 mutation-summary.json）；自主裁定 A2–A5。核对无残留轮询/重型进程；磁盘 99 GiB。
 - 派 fresh merger 并入 96，含变异审计。96 关闭后派：99、100、97 补测（游离 HEAD 提交）三名实现者。
+- 96 merger 交回：INT 0c3accb68（产品整合 06a64d85e）；INT 完整 pnpm check exit 0；96 closed；场景 4、5、6 自动通过；变异审计成立；worktree 已 remove。11/14 closed。
+- 派 3 名实现者（opus/medium）：99（新 worktree 自 INT 0c3accb68）、100（同）、97 接续补「游离 HEAD 下面板提交」用例（重建 97 worktree 自原分支并合 INT）。理由：96 并入解锁 99/100 与 97 第八条；并发 3。
+- 97 接续交回：HEAD ed84a4585；新增 committing_on_a_detached_head_stays_detached_at_the_new_commit，首跑 GREEN（非有效 RED，如实改名保留），无产品改动（裁定 A3）；完整 hook exit 0。
+- 派 fresh merger 并入 97 并做关票审计（含 TS 变异逐站点审计）。
+- 97 关票 merger 交回：INT 42fa0f33e（快进 ed84a4585＋记账）；INT 完整 pnpm check exit 0（97/merger/close/int-pnpm-check.log）；TS 变异逐站点审计 29K/3 等价/1 INVALID 重比 K；97 closed。12/14 closed。
+- 协调者复核第八条无 RED：原始请求要求「每个行为变化」先 RED；该条无产品行为变化（96 已提供），首跑 GREEN 如实保留，接受。与 96 A5 一致。
+- 100 实现者交回：HEAD 1c46de26b；产品 414ece7d7 完整 hook exit 0；合 INT 42fa0f33e 后合并树完整 pnpm check exit 0；RED 5/GREEN 齐；40 变更函数 CRAP 最高 9.01；变异 41K/0S。披露限制 A4（pending 收束时归属交叠不延长）。
+- 派 fresh merger 并入 100，重点审计 A4 是否违背验收/规格：违背则不关票、保留 worktree。

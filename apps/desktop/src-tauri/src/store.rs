@@ -53,6 +53,7 @@ pub use buffers::{Occasion, SaveKind, StoredDraft};
 #[cfg(test)]
 pub use events::RunEvents;
 pub use events::{CommandReceipt, EventRecord, Receipted};
+pub(crate) use git_effects::RecordedGitEffect;
 pub(crate) use git_panel::StoredGitPanel;
 pub use model_settings::ServiceUnchanged;
 pub use pauses::PauseEnd;

@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use durio_protocol::git::{GitChange, GitChanges, GitTreeStatus};
-use durio_protocol::git_effects::GitOperation;
+use durio_protocol::git_effects::{GitOperation, GitOperationLog};
 use durio_protocol::git_panel::{
     GitBranches, GitDiscardEffect, GitDiscardPreview, GitInProgress, GitPanelAction,
     GitPanelExecution, GitPanelOutput, GitPanelPosition, GitPanelRecord, GitPanelResult,
@@ -251,6 +251,14 @@ impl GitPanel {
             merge_message: state.merge_message,
             abort_unavailable,
         })
+    }
+
+    /// 「操作记录」与提交历史的 durio 标记。
+    pub fn operation_log(&self, workspace_id: &str) -> Result<GitOperationLog, String> {
+        let effects = CoreStore::lock(self.workbench.store())?
+            .workspace_git_effects(workspace_id)
+            .map_err(|error| error.to_string())?;
+        Ok(log::operation_log(self.records(workspace_id)?, effects))
     }
 
     pub fn records(&self, workspace_id: &str) -> Result<Vec<GitPanelRecord>, String> {
@@ -668,6 +676,8 @@ fn position(root: &str) -> GitPanelPosition {
         },
     }
 }
+
+mod log;
 
 #[cfg(test)]
 mod commit_tests;

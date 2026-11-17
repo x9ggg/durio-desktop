@@ -1,13 +1,13 @@
 # P2 Git 86 集成交付
 
-本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87、88、89、90、91、92、93、94、95、96、98 已本地集成并技术关闭（待用户接受）；97 已集成但保持 open（待补游离 HEAD 提交证据）；99、100 仍 open。详细规格只维护在责任票中。
+本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87–98 与 100 共 13 张已本地集成并技术关闭（待用户接受）；99 仍 open（实施中）。详细规格只维护在责任票中。
 
 - 基线：`main` 的 `02d829fcc949dd50e8da2da94be84eb95ce50741`，创建前工作区干净。
 - 集成分支：`int/p2-git-86`。
 - 集成 worktree：`/Users/nineofour/Durio-desktop/.claude/worktrees/p2-git-86-integration`，merger 单写。
-- 产品候选尚未固定；当前产品整合 HEAD `06a64d85e6639264a04b69be9aefa1387e1120bc`，tree `63e442f6bdf2bf3e6756e6add62c321c74e4fa9f`（96 并入）；后续记账不改变产品源码。
+- 产品候选尚未固定；当前源码整合 HEAD `1c46de26b827cf1fd58d91ef07366b8d84e02b9f`，tree `2a81478db1be1d9f352b9b154fa65735915b9e4d`（100 并入）；后续记账不改变产品源码。
 - 授权与限制：[SESSION](SESSION.md)；行动及理由：[ACTIONS](ACTIONS.md)。不推送、不合 main、不运行真实模型、不读取真实凭证或默认 App 数据、不做原生验收。
-- 87、88、89、90、91、92、93、94、95、96、98 已完成；97 已集成、待补游离 HEAD 提交证据（96 已并入）；99、100 前置均已满足，待分派。其余前置关系不变，共享主题 README／SYNC 由 merger 单写。
+- 87–98、100 已完成；99 前置均已满足，实施中。其余前置关系不变，共享主题 README／SYNC 由 merger 单写。
 
 ## 子票任务图
 
@@ -23,14 +23,14 @@
 | [94：提交历史](../../issues/94-commit-history.md) | 90 | closed；技术关闭，待用户接受 | 产品 `0a73ba82f`；正式交回 `736224491`；同步／整合 `76047883d`；[集成证据](94/MERGER.md) |
 | [95：合并冲突的检测与呈现](../../issues/95-merge-conflict-detection.md) | 90 | closed；技术关闭，待用户接受 | 产品 `4cf4e8076`；正式交回 `de33f62aa`；同步／整合 `34422e317`；[集成证据](95/MERGER.md) |
 | [96：提交](../../issues/96-commit.md) | 87, 93 | closed；技术关闭，待用户接受 | 产品 `5b1bd7d66`；同步／整合 `06a64d85e`；正式交回 `86c05ad5c`；[集成证据](96/MERGER.md) |
-| [97：分支创建与切换](../../issues/97-branch-create-and-switch.md) | 93 | open；已集成，待补游离 HEAD 提交证据 | 产品 `d39a7302f`；同步／整合 `00fd256b5`；[集成证据](97/MERGER.md) |
+| [97：分支创建与切换](../../issues/97-branch-create-and-switch.md) | 93 | closed；技术关闭，待用户接受 | 产品 `d39a7302f`；同步／整合 `00fd256b5`；游离 HEAD 提交用例 `ed84a4585`；[集成与关票审计](97/MERGER.md) |
 | [98：让 durio 解决合并冲突](../../issues/98-agent-assisted-conflict-resolution.md) | 95 | closed；技术关闭，待用户接受 | 产品 `ed1084fac`；正式交回 `15cefb658`；同步／整合 `2fe439f6a`；[集成证据](98/MERGER.md) |
-| [99：标记已解决、继续与中止](../../issues/99-resolve-continue-and-abort.md) | 89, 95, 96 | open；前置均已完成，待分派 | 尚无 |
-| [100：提交历史的 durio 标记与操作记录](../../issues/100-durio-commit-marks-and-operation-log.md) | 92, 94, 96 | open；前置均已完成，待分派 | 尚无 |
+| [99：标记已解决、继续与中止](../../issues/99-resolve-continue-and-abort.md) | 89, 95, 96 | open；前置均已完成，实施中 | 尚无 |
+| [100：提交历史的 durio 标记与操作记录](../../issues/100-durio-commit-marks-and-operation-log.md) | 92, 94, 96 | closed；技术关闭，待用户接受 | 产品 `414ece7d7`；同步／整合 `f6afbe281`；正式交回 `1c46de26b`；[集成证据](100/MERGER.md) |
 
 ## 验证与待办
 
-P2 Git 操作面场景 1、2、3、4、5、6、7、9、10、12、15 已自动通过；场景 8 的切换部分通过，「中止」部分仍待 99；场景 11 的块级动作切片通过，整场景仍等待 99；场景 13 的 ToolCall 记录、14 的未采集切片通过，历史跳转与面板并发归属仍待 100。见 [十五场景索引](SCENARIOS.md)。最终报告将逐项绑定完整证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
+P2 Git 操作面场景 1、2、3、4、5、6、7、9、10、12、13、14、15 已自动通过；场景 8 的切换部分通过，「中止」部分仍待 99；场景 11 的块级动作切片通过，整场景仍等待 99。见 [十五场景索引](SCENARIOS.md)。最终报告将逐项绑定完整证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
 
 92 的 13 组有效 RED、36 个变更函数 CRAP 最大 9.0、dryer 无 ≥0.8 重复、44 有效 K＋1 等价存活与原件哈希已核验；合并后 35 函数字节不变，组合协议函数重新测量 CRAP 3／覆盖率 100%。来源正常完整 hook PASS（Rust 1186／0／26 原有 ignored，Node 480＋48＋145 全过），INT 独立聚焦 339 passed／4 原有 ignored＋41 passed；首轮遗漏筛选的 INCOMPLETE 保留，补齐后 PASS。迁移保持 91→92 顺序；343 份 ignored 原件／刷新副本保全，来源正常回收、分支保留，空间实测增加约 8.91 GB；[集成与回收](92/MERGER.md)。
 
@@ -61,4 +61,6 @@ P2 Git 操作面场景 1、2、3、4、5、6、7、9、10、12、15 已自动通
 
 97已完成BranchPicker列表、创建／切换、远端跟踪、阻塞文件、写入归属门控、未保存门控与切换后重载；**已集成但保持open**。来源已合入INT `6961343`，合并提交 `00fd256b5` 正常快进进入INT，tree `a0f637825` 与合并提交正常完整hook验证的stagedTree相同，按哈希复用该次完整 `pnpm check`（Rust1235／0／26既有ignored＋514／48／145）。8份有效RED、变更函数CRAP最高9.0、Rust11＋TS当前K与3等价存活见[97交付](97/README.md)。第八条「游离HEAD时可以提交」依赖96，96并入后补自动用例再关票（协调者裁定）。场景7、9自动通过，场景8切换部分通过；ignored原件保全后正常回收；[集成与回收](97/MERGER.md)。
 
-96已完成CommitBox提交：原样提交index（`--cleanup=verbatim -F -`，信息经stdin）、派发前范围／冲突／空index／空白信息／身份预检、待审阅与未保存缓冲提示、hook与强制签名失败原样呈现；**技术关闭**。来源已合入INT `a45751dce`（合并提交 `06a64d85e` 正常完整hook PASS），INT正常快进到 `86c05ad5c`；因tree比hook验证的多一笔交付文档，在INT经heavy.sh重跑完整 `pnpm check`，exit 0（Rust1243／0／26既有ignored＋518／48／145）。9份有效RED、17函数CRAP最高9.0027、41有效K＋2等价存活（`add_file` force标志）经merger逐项审计成立；合入时一次 `free_port` 竞态失败作为历史失败保留。P2场景4、5、6自动通过；ignored原件保全后正常回收；[集成与变异审计](96/MERGER.md)。99、100已解锁，97待补游离HEAD提交用例。
+96已完成CommitBox提交：原样提交index（`--cleanup=verbatim -F -`，信息经stdin）、派发前范围／冲突／空index／空白信息／身份预检、待审阅与未保存缓冲提示、hook与强制签名失败原样呈现；**技术关闭**。来源已合入INT `a45751dce`（合并提交 `06a64d85e` 正常完整hook PASS），INT正常快进到 `86c05ad5c`；因tree比hook验证的多一笔交付文档，在INT经heavy.sh重跑完整 `pnpm check`，exit 0（Rust1243／0／26既有ignored＋518／48／145）。9份有效RED、17函数CRAP最高9.0027、41有效K＋2等价存活（`add_file` force标志）经merger逐项审计成立；合入时一次 `free_port` 竞态失败作为历史失败保留。P2场景4、5、6自动通过；ignored原件保全后正常回收；[集成与变异审计](96/MERGER.md)。99、100已解锁。
+
+97 补上第八条「游离 HEAD 时可以提交」的宿主用例 `committing_on_a_detached_head_stays_detached_at_the_new_commit`（`ed84a4585`，只有测试，首跑即 GREEN、没有 RED，裁定 A3），**技术关闭**。INT 正常快进到 `ed84a4585`；该提交的完整 hook 没有 stagedTree 记录，因此在 INT 经 heavy.sh 重跑完整 `pnpm check`，exit 0（Rust1244／0／26既有ignored＋518／48／145）。八条验收逐项有证据；TS 变异逐站点审计结论为当前站点 29 K（其中 1 个 INVALID 原件保留，重新比较后为 K）、3 等价存活、第一轮 4 个存活第二轮被杀死；Rust 11 K。场景7、9自动通过，场景8切换部分通过；[集成与关票审计](97/MERGER.md)。

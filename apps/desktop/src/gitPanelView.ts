@@ -240,10 +240,15 @@ export function discardText(preview: GitDiscardPreview): string {
 
 export function gitPanelResultText(record: GitPanelRecord): string {
   const result = record.result;
-  if (!result) return 'Git 操作结果尚未记下，结局未确认';
+  if (!result) return gitPanelOutcome(record);
   const output = outputText(result.output);
   const after = result.after.state === 'unavailable' ? `结束时 HEAD 未采集：${result.after.detail}` : '';
-  return [executionText(result.execution), output, after].filter(Boolean).join('\n');
+  return [gitPanelOutcome(record), output, after].filter(Boolean).join('\n');
+}
+
+/** 面板操作的结局一句话；结果尚未记下时不冒充成功或无变化。 */
+export function gitPanelOutcome(record: GitPanelRecord): string {
+  return record.result ? executionText(record.result.execution) : 'Git 操作结果尚未记下，结局未确认';
 }
 
 function outputText(chunks: GitPanelOutput[]): string {

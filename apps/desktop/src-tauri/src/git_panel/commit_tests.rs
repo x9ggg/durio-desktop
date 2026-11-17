@@ -68,6 +68,70 @@ async fn committing_preserves_partial_staging_and_the_users_verbatim_message() {
 }
 
 #[tokio::test]
+async fn committing_on_a_detached_head_stays_detached_at_the_new_commit() {
+    use durio_protocol::git::GitHead;
+    let fx = Fx::new().await;
+    fx.repo.write("file.txt", "first\n");
+    fx.repo.commit();
+    let first = fx.repo.git(&["rev-parse", "HEAD"]);
+    fx.repo.write("file.txt", "second\n");
+    fx.repo.commit();
+    fx.repo.git(&["switch", "--detach", &first]);
+    fx.repo.write("file.txt", "detached work\n");
+    fx.repo.git(&["add", "."]);
+    let branches = fx.repo.git(&[
+        "for-each-ref",
+        "--format=%(refname) %(objectname)",
+        "refs/heads",
+    ]);
+
+    let record = fx
+        .perform(GitPanelAction::Commit {
+            message: "游离提交\n".into(),
+        })
+        .await;
+
+    let head = fx.repo.git(&["rev-parse", "HEAD"]);
+    assert_ne!(head, first, "the commit must create a new commit");
+    assert_eq!(fx.repo.git(&["rev-parse", "HEAD^"]), first);
+    assert_eq!(fx.repo.git(&["show", "HEAD:file.txt"]), "detached work");
+    assert!(
+        !fx.repo
+            .command_at(&fx.repo.root, &["symbolic-ref", "-q", "HEAD"])
+            .status
+            .success(),
+        "HEAD must stay detached after the commit"
+    );
+    assert_eq!(
+        fx.repo.git(&[
+            "for-each-ref",
+            "--format=%(refname) %(objectname)",
+            "refs/heads"
+        ]),
+        branches,
+        "a detached commit must not move or create any branch"
+    );
+    assert!(
+        matches!(&record.result.as_ref().unwrap().after,
+        GitPanelPosition::Known { position: Some(capture) } if capture.head.as_deref() == Some(head.as_str())),
+        "the persisted result must carry the new commit SHA"
+    );
+    let detached = GitHead::Detached { sha: head.clone() };
+    assert_eq!(
+        fx.panel.branches(&fx.workspace_id).unwrap().head,
+        detached,
+        "BranchPicker reads the detached HEAD at the new commit (shown as its short SHA with 从这里创建分支)"
+    );
+    let GitTreeStatus::Ready { repository, .. } =
+        git_read::workspace_status(&fx.workbench, &fx.workspace_id).unwrap()
+    else {
+        panic!("repository status must refresh");
+    };
+    assert_eq!(repository.head, detached);
+    fx.close().await;
+}
+
+#[tokio::test]
 async fn blank_messages_and_empty_indexes_are_refused_before_any_operation_is_recorded() {
     let fx = Fx::new().await;
     fx.repo.write("file.txt", "base\n");

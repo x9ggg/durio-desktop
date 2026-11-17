@@ -80,6 +80,7 @@ import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 import { attemptCost, attemptCostLines } from './costView.ts';
 import { PRICE_BOOK_CHANGED } from './PriceBookPanel.tsx';
 import { selectedReviewSession, type ReviewSession } from './gitChangesView.ts';
+import { followToolCallJumps, revealFocused } from './gitOperationLogView.ts';
 import { TaskUsageCard, UsageCard } from './UsageCard.tsx';
 import { requestUsage } from './usageView.ts';
 import {
@@ -165,6 +166,20 @@ export function RunsPanel({
   );
   useEffect(() => onReviewSession(reviewSession), [onReviewSession, reviewSession]);
   const select = (owner: string, run: string, task: string | null) => setPicked({ workspaceId: owner, run, task });
+  // 提交历史与「操作记录」的跳转（票 100）：选中该 Run 与 Task，并把该 ToolCall 滚到视野内。
+  const [focus, setFocus] = useState<string>();
+  useEffect(
+    () =>
+      followToolCallJumps(
+        window,
+        () => hostRuns.runs,
+        (next, toolCallId) => {
+          setPicked(next);
+          setFocus(toolCallId);
+        },
+      ),
+    [hostRuns.runs],
+  );
 
   return (
     <section className="rounded-xl border border-line bg-raised p-5">
@@ -190,7 +205,7 @@ export function RunsPanel({
           />
         ))}
       </ul>
-      <RunTrace runId={selected} revision={revision} />
+      <RunTrace runId={selected} revision={revision} focus={focus} />
     </section>
   );
 }
@@ -423,7 +438,7 @@ function StopButton({ runId, canStop }: { runId: string; canStop: boolean }) {
 }
 
 /** 选中 Run 的 Provider Binding 与逐次模型调用；Run 有变化时重新从宿主读取。 */
-function RunTrace({ runId, revision }: { runId?: string; revision: number }) {
+function RunTrace({ runId, revision, focus }: { runId?: string; revision: number; focus?: string }) {
   const [detail, setDetail] = useState<RunDetail | null>();
   const read = useMemo(() => latestOnly<RunDetail | null>(), []);
 
@@ -431,7 +446,7 @@ function RunTrace({ runId, revision }: { runId?: string; revision: number }) {
   const book = usePriceBook(revision);
 
   const shown = traceFor(detail, runId);
-  return shown ? <TraceDetail detail={shown} revision={revision} book={book} /> : null;
+  return shown ? <TraceDetail detail={shown} revision={revision} book={book} focus={focus} /> : null;
 }
 
 /** 票 75：参考价格规则与汇率；Run 变化或模型服务面板保存了新版本时重新读取。 */
@@ -455,7 +470,17 @@ function readDetail(
   if (runId) void read(() => invoke<RunDetail | null>('run_detail', { runId }), apply);
 }
 
-function TraceDetail({ detail, revision, book }: { detail: RunDetail; revision: number; book: PriceBook }) {
+function TraceDetail({
+  detail,
+  revision,
+  book,
+  focus,
+}: {
+  detail: RunDetail;
+  revision: number;
+  book: PriceBook;
+  focus?: string;
+}) {
   const attempts = detail.modelRequests.flatMap((r) => r.attempts);
   const scope = detail.binding;
   return (
@@ -478,6 +503,7 @@ function TraceDetail({ detail, revision, book }: { detail: RunDetail; revision: 
           tool={tool}
           requests={detail.modelRequests}
           restart={restartNote(tool, detail.approvals)}
+          focused={tool.id === focus}
         />
       ))}
       {detail.modelRequests.map((request) => (
@@ -760,11 +786,15 @@ function ToolCallCard({
   tool,
   requests,
   restart,
+  focused,
 }: {
   tool: ToolCallView;
   requests: ModelRequestView[];
   restart: string;
+  focused: boolean;
 }) {
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => revealFocused(focused, card.current), [focused]);
   const [records, setRecords] = useState<ToolCallRecords>();
   const [error, setError] = useState<string>();
   const shown = describeToolCall(tool, requests);
@@ -772,7 +802,11 @@ function ToolCallCard({
     invoke<ToolCallRecords>('tool_call_records', { toolCallId: tool.id }).then(setRecords, (e) => setError(String(e)));
 
   return (
-    <div className="rounded-md bg-subtle p-3 text-xs">
+    <div
+      ref={card}
+      data-focused={focused}
+      className="rounded-md bg-subtle p-3 text-xs data-[focused=true]:ring-1 data-[focused=true]:ring-brand"
+    >
       <p className="flex items-center gap-2 font-medium text-primary">
         <span className={`size-2 rounded-full ${DOT[shown.tone]}`} />
         {shown.label}

@@ -3,7 +3,8 @@
 ID: 100
 Type: task
 Status: ready-for-agent
-State: open
+State: closed
+Resolution: completed（技术关闭，待用户接受）
 Assignee: none
 Blocked by: 92, 94, 96
 Parent: 86
@@ -11,7 +12,7 @@ Stage: P2
 GitHub: none
 GitHub last known: not-created
 Sync: pending（仅发布本地实施票；远端恢复后创建真实映射）
-Updated: 2026-11-14
+Updated: 2026-11-18
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -34,3 +35,29 @@ Updated: 2026-11-14
 不记录 Run 之外的仓库变化。
 
 验证沿用[父规格的 Testing Decisions](86-p2-git-operations.md#testing-decisions)：接缝 ①②③；场景 13、14。领域依据：[票 41](41-git-operations-surface.md#answer) Q8。 本票通过只证明本切片，不自动宣告 P2「Git 操作面」行通过。
+
+## Delivery record
+
+- 实现分支：`ticket/100-durio-commit-marks-and-operation-log`；产品提交 `414ece7d7`（tree `a0bac5064`，正常完整 hook exit 0）；合入 INT `42fa0f33e` 的合并提交 `f6afbe281`（tree `e376f1c69`，合并树另经 heavy.sh 完整 `pnpm check` exit 0）；交回文档提交 `1c46de26b827cf1fd58d91ef07366b8d84e02b9f`（tree `2a81478db`，只多两份交付文档）；起点 INT `0c3accb68`。
+- `int/p2-git-86` 正常快进到 `1c46de26b`。INT tree 与已验证的合并树不同（多两份交付文档），不按哈希复用，在 INT 经 heavy.sh 重跑完整 `pnpm check`：exit 0（Rust 1247／0／26 既有 ignored，desktop 529、Gateway 48、fixtures 145；三个 `git_log::*` 用例在其中通过）。日志 `/Users/nineofour/Durio-artifacts/p2-git-86/100/merger/int-pnpm-check.log`。
+- 证据：[实现交付](../deliveries/86-p2-git/100/README.md)（七条验收逐项绑定，5 份有效 RED、对应 GREEN、40 个变更函数 CRAP 最高 9.01、dryer 无新增 ≥0.8 重复、变异 41 K／0 存活）；[merger 记录](../deliveries/86-p2-git/100/MERGER.md)；原件根 `/Users/nineofour/Durio-artifacts/p2-git-86/100/`。
+- 覆盖 P2 场景 13 的 durio 标记与跳转部分、场景 14 的面板并发归属部分；与 92、94 的切片合起来，场景 13、14 自动通过。不宣告 P2「Git 操作面」整行通过。
+- 已披露的限制：
+  - A4：面板命令的进程收束为 pending 时，归属交叠只按核心库 `ended_at`（收到结局的时刻）计算，不延长到之后；「操作记录」里这类条目显示「Git 命令已退出，进程收束未确认」，不冒称已收束。merger 审计认定它在验收条目与规格 86 明文之外（见 Comments）。
+  - 跳转只在前端窗口事件内完成，Run 不在列表里时不跳转（A5）。
+  - 未运行原生 UI、真实模型／Provider、默认应用数据区、真实 Keychain／签名／TCC。
+- 自主裁定 A1–A5 见下方 Comments。
+
+## Comments
+
+- 2026-11-18 自主裁定（A1）：「操作记录」按时间合并时，面板操作取意图登记时刻（`started_at`），Git 效果取所在 ToolCall 的登记时刻（`requested_at`）。「无变化」的观察不列出；「未采集」列出并带原因（票 41 Q8「读取失败记 Git 效果未采集，不当作无变化」，CODING_STANDARDS「结果如实列出被跳过的对象」）。非 Git 时的 ToolCall 没有观察，不列出。两类条目都只读既有记录（`git_panel_operation`、`tool_call.git_effects`），不新增表或列。
+- 2026-11-18 自主裁定（A2）：durio 标记取自 ToolCall 上记录的「新提交」效果（含改写历史后的新提交），指向记录它的 Run 与 ToolCall；用户在面板**成功**提交后结束时的 HEAD SHA 不带标记，失败的面板提交不排除任何 SHA。Run 之外由终端或外部程序做的提交本就不被观察，因而没有标记；Run 期间由终端或外部程序做的提交与 Agent 的提交无法区分，按票 41「只表述发生在该 ToolCall 期间」照样带标记，并随该 Git 效果显示「归属不确定」。同一 SHA 若出现在多条效果里，以时间最早的 ToolCall 为准（界面取第一条）。
+- 2026-11-18 自主裁定（A3）：面板操作与 ToolCall 观察时段的交叠判定和终端交叠放在同一处 SQL（`store/git_effects.rs::user_overlap`）。条件为：同一 Workspace 的面板意图已登记，且其结果结束时刻不早于观察开始，或结果没能记下（`ended_at` 为空，按 93 契约视作仍在进行）。没有再核对「意图登记早于观察结束」：Git 效果在 ToolCall 结束时才写入，此前登记的意图都应计入；仅在观察结束与写入之间极窄的时间里登记的面板操作会被偏保守地算作交叠。
+- 2026-11-18 自主裁定（A4，已披露限制）：93 交接要求 `collection: pending` 不能当作进程已收束。「操作记录」里，这类面板条目明确显示「Git 命令已退出，进程收束未确认」。但归属交叠只按核心库里的 `ended_at`（收到结局的时刻）计算，没有在收束 pending 时把交叠时段延长到之后：pending 只会在强制终止后仍有成员存活时出现，三处接缝都造不出这种情况，写出来的实现也没有诚实的测试能覆盖。若要支持，需要在核心库记下「已收束时刻」，这超出本票「不另建存储」的范围。
+- 2026-11-18 自主裁定（A5）：跳转经前端窗口事件 `durio:focus-tool-call` 实现。Run 列表收到后选中该 Run 与 Task，并把对应的 ToolCall 卡片滚动到视野内、加高亮。Run 不在列表里时不跳转。判定在纯视图函数 `toolCallJump`／`followToolCallJumps` 中完成，组件只负责接线。
+- 2026-11-18 merger 审计（A4）：结论为验收范围外的已披露限制，不构成缺口，技术关闭。理由：
+  - 验收第五条只要求「Run 期间用户同时在面板提交」时，重叠时段的 Git 效果标「归属不确定」。`a_panel_commit_during_a_tool_call_makes_its_git_effects_uncertain_and_leaves_the_commit_unmarked` 用真实面板提交证明了这一点；结果没能记下的情形也由 `a_panel_operation_whose_result_was_never_recorded_keeps_later_git_effects_uncertain` 证明，仍视作进行中。
+  - 规格 86 的明文是「同一时段内该 Workspace 有面板 Git 操作记录或运行中的终端实例时」标「归属不确定」。它按操作记录的时段界定，没有要求把交叠延长到进程收束为止。
+  - 93 交付给下游的约束（见 93 MERGER「下游」）是：`result: null` 与 `collection: pending` 不能当作「无变化」或「进程已收束」。本票满足这两点：未记下的结果按进行中处理；pending 条目在「操作记录」里显示「进程收束未确认」，并且有视图测试 `a pending process collection is not presented as a settled panel operation`。93 README 里「后续交叠归属必须保留这种不确定性」一句只部分做到：交叠窗口的终点仍取 `ended_at`。这一点如实列为限制。
+  - 现有同类做法一致：92 的终端交叠同样只用 `terminal_instance.ended_at`，没有看 `collection`。97 的 merger 也接受了同类限制（「面板自身收束未确认时不单独保留写入归属」）。
+  - 后续若要补上，可以在交叠判定里把 pending 结果当作结束时刻未知、一律算作交叠。这不需要新表，但每次判定都要读结果 Blob；精确的做法则需要记下「已收束时刻」。是否要做，留给用户接受时决定。
