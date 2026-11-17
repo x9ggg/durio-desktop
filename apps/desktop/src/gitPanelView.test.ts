@@ -197,6 +197,7 @@ const stagedAndUnstaged: GitTreeStatus = {
   repository: {
     root: '/repo',
     rootAboveWorkspace: false,
+    writesUnavailable: null,
     linkedWorktree: false,
     head: { kind: 'branch', name: 'main' },
     upstream: null,
@@ -537,4 +538,18 @@ test('an operation whose result was not recorded shows that and lists no blockin
   await panel.request({ kind: 'switchBranch', name: 'topic' });
   assert.equal(states.at(-1)?.notice, 'Git 操作结果尚未记下，结局未确认');
   assert.equal(states.at(-1)?.blocked, undefined);
+});
+
+const TO_ROOT = '仓库根在上级，执行边界够不到仓库元数据；请改为打开仓库根后操作';
+
+test('when the host says panel writes need the repository root, no file write is offered', () => {
+  const status = structuredClone(stagedAndUnstaged) as Extract<GitTreeStatus, { state: 'ready' }>;
+  status.repository.writesUnavailable = TO_ROOT;
+  const git = { workspaceId: 'workspace', status };
+  assert.deepEqual(gitFileActions(git, 'workspace', 'partial.txt'), []);
+  assert.equal(gitFileMenuView(git, 'workspace', 'partial.txt').hidden, true);
+  assert.equal(gitDiscardButtonView(git, 'workspace', 'deleted.txt').hidden, true);
+  const staging = gitStagingView(git, 'workspace', 'staged.txt', 'indexToHead');
+  assert.equal(staging.disabled, true);
+  assert.equal(staging.action, undefined);
 });

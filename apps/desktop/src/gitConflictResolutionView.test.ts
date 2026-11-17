@@ -9,6 +9,7 @@ const conflict = {
   repository: {
     root: '/ws',
     rootAboveWorkspace: false,
+    writesUnavailable: null,
     linkedWorktree: false,
     head: { kind: 'branch', name: 'main' },
     upstream: null,

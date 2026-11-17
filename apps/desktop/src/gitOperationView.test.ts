@@ -205,6 +205,7 @@ test('conflict rows offer marking resolved and only hint when the file still awa
     repository: {
       root: '/repo',
       rootAboveWorkspace: false,
+      writesUnavailable: null,
       linkedWorktree: false,
       head: { kind: 'branch', name: 'main' },
       upstream: null,

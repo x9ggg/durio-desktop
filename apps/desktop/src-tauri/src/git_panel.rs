@@ -201,7 +201,9 @@ impl GitPanel {
     /// BranchPicker 的分支选择；此刻不能切换时带原因。
     pub fn branches(&self, workspace_id: &str) -> Result<GitBranches, String> {
         let mut branches = git_read::workspace_branches(&self.workbench, workspace_id)?;
-        branches.unavailable = self.ownership(workspace_id, "切换分支").err();
+        if branches.unavailable.is_none() {
+            branches.unavailable = self.ownership(workspace_id, "切换分支").err();
+        }
         Ok(branches)
     }
 
@@ -244,12 +246,14 @@ impl GitPanel {
     /// 进行中的 Git 操作与此刻的继续／中止可用性；与派发前的判定是同一处。
     pub fn in_progress(&self, workspace_id: &str) -> Result<GitInProgress, String> {
         let state = git_read::workspace_in_progress(&self.workbench, workspace_id)?;
+        let reach = || state.writes_unavailable.clone().map_or(Ok(()), Err);
         let abort_unavailable = subcommand(&state)
+            .and_then(|_| reach())
             .and_then(|_| self.ownership(workspace_id, "中止").map(drop))
             .err();
         Ok(GitInProgress {
             operation: state.operation,
-            continue_unavailable: continuation(&state).err(),
+            continue_unavailable: continuation(&state).and_then(|_| reach()).err(),
             merge_message: state.merge_message,
             abort_unavailable,
         })
@@ -380,8 +384,17 @@ fn arguments(
         }
         (_, GitTreeStatus::Failed { detail }) => Err(format!("Git 状态读取失败，未执行：{detail}")),
         (_, GitTreeStatus::NotRepository { .. }) => Err("不是 Git 仓库，未执行".into()),
-        (action, GitTreeStatus::Ready { changes, .. }) => {
-            index_arguments(workbench, workspace_id, action, *changes, prepared)
+        (
+            action,
+            GitTreeStatus::Ready {
+                repository,
+                changes,
+                ..
+            },
+        ) => {
+            let args = index_arguments(workbench, workspace_id, action, *changes, prepared)?;
+            // 动作自身的原因先说（例如仍有冲突），都满足后才引导打开仓库根。
+            repository.writes_unavailable.map_or(Ok(args), Err)
         }
     }
 }

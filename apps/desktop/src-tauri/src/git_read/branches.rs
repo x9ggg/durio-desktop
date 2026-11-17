@@ -17,7 +17,7 @@ fn read(root: &Path) -> Result<GitBranches, Error> {
     Ok(GitBranches {
         head,
         branches,
-        unavailable: None,
+        unavailable: writes_unavailable(&repository_root(&repo)?, &real_path(root)?),
     })
 }
 

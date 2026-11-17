@@ -24,6 +24,8 @@ pub enum GitTreeStatus {
 pub struct GitRepository {
     pub root: String,
     pub root_above_workspace: bool,
+    /// 面板写操作此刻不能从这个 Workspace 执行的原因（仓库根在上级时引导打开仓库根）；与派发前预检同一处判定。
+    pub writes_unavailable: Option<String>,
     pub linked_worktree: bool,
     pub head: GitHead,
     pub upstream: Option<GitUpstream>,

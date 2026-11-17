@@ -10,6 +10,7 @@ const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
   repository: {
     root: '/repo',
     rootAboveWorkspace: false,
+    writesUnavailable: null,
     linkedWorktree: false,
     head: { kind: 'branch', name: 'main' },
     upstream: null,
@@ -218,4 +219,14 @@ test('during a merge CommitBox offers git’s prepared message until the user ed
     /填写提交信息/,
     'an empty prepared message still marks a merge in progress; only the message is missing',
   );
+});
+
+test('CommitBox shows the host reason when panel writes need the repository root', () => {
+  const status = ready();
+  status.repository.writesUnavailable = '仓库根在上级，执行边界够不到仓库元数据；请改为打开仓库根后操作';
+  const view = gitCommitView({ ...input(), git: { workspaceId: 'workspace', status } });
+  assert.equal(view.hidden, false, 'the files that would be committed stay visible');
+  assert.equal(view.disabled, true);
+  assert.equal(view.action, undefined);
+  assert.match(view.reason, /打开仓库根/);
 });

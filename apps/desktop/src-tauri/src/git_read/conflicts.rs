@@ -73,15 +73,19 @@ fn binary(repo: &Repository, entry: &IndexConflict) -> Result<bool, Error> {
 /// 整个 Repository 的进行中操作与未解决冲突；不按 Workspace 子路径过滤（票 95：子目录的空列表不代表全仓库已解决）。
 pub(crate) struct InProgress {
     pub(crate) operation: Option<GitOperation>,
+    /// 子目录 Workspace 时引导打开仓库根（[`super::writes_unavailable`]）。
+    pub(crate) writes_unavailable: Option<String>,
     pub(crate) unresolved: usize,
     pub(crate) merge_message: Option<String>,
 }
 
 pub(crate) fn in_progress(workspace: &Path) -> Result<InProgress, Error> {
-    let repo = discover(&real_path(workspace)?)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
+    let workspace = real_path(workspace)?;
+    let repo = discover(&workspace)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
     let operation = super::observation::operation(&repo)?;
     Ok(InProgress {
         operation,
+        writes_unavailable: super::writes_unavailable(&repository_root(&repo)?, &workspace),
         unresolved: unresolved(&repo)?,
         merge_message: merge_message(&repo, operation)?,
     })

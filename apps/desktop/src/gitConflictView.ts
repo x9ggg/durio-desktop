@@ -24,12 +24,18 @@ export function gitConflictSummary(operation: GitOperation | null, count: number
   return count > 0 ? conflicts : '';
 }
 
-export function conflictRow(conflict: GitConflict, pending: Set<string>): GitChangeRow {
+/** 宿主说面板写操作此刻不可用（`writesUnavailable`）时不提供「标记为已解决」。 */
+export function conflictRow(
+  conflict: GitConflict,
+  pending: Set<string>,
+  writesUnavailable: string | null,
+): GitChangeRow {
   const badges = conflict.binary ? ['二进制'] : [];
   if (conflict.binary || !['bothModified', 'bothAdded'].includes(conflict.kind)) badges.push('需在终端或由 Agent 处理');
   const reviewing = pending.has(conflict.path);
   if (reviewing) badges.push('待审阅');
   const hint = reviewing ? '仍待审阅：可以标记为已解决，标记不会接受这些改动。' : '';
   const resolve = { action: { kind: 'markResolved' as const, path: conflict.path }, hint };
-  return { path: conflict.path, status: CONFLICT[conflict.kind], badges, resolve };
+  const row = { path: conflict.path, status: CONFLICT[conflict.kind], badges };
+  return writesUnavailable === null ? { ...row, resolve } : row;
 }

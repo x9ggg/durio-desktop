@@ -37,7 +37,11 @@ export type GitCommitMark = { sha: string, runId: string, toolCallId: string, at
 
 export type GitTreeStatus = { "state": "notRepository", nested: Array<string>, } | { "state": "ready", repository: GitRepository, entries: Array<GitTreeEntry>, changes: GitChanges, nested: Array<string>, } | { "state": "failed", detail: string, };
 
-export type GitRepository = { root: string, rootAboveWorkspace: boolean, linkedWorktree: boolean, head: GitHead, upstream: GitUpstream | null, operation: GitOperation | null, };
+export type GitRepository = { root: string, rootAboveWorkspace: boolean, 
+/**
+ * 面板写操作此刻不能从这个 Workspace 执行的原因（仓库根在上级时引导打开仓库根）；与派发前预检同一处判定。
+ */
+writesUnavailable: string | null, linkedWorktree: boolean, head: GitHead, upstream: GitUpstream | null, operation: GitOperation | null, };
 
 /**
  * 仅比较本机已有的远端跟踪引用，不执行获取。

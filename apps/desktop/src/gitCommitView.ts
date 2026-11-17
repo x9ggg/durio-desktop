@@ -65,6 +65,7 @@ function commitUnavailable(
 ): string {
   if (!status) return 'Git 状态尚不可用';
   if (input.working) return 'Git 操作正在进行';
+  if (status.repository.writesUnavailable) return status.repository.writesUnavailable;
   if (status.changes.conflicts.length) return '请先处理并标记合并冲突为已解决';
   // 合并的解决结果可以与 HEAD 相同，提交仍是完成合并的方式。
   if (status.changes.staged.length === 0 && input.mergeMessage === null) return '没有已暂存的改动';

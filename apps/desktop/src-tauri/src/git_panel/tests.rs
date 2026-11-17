@@ -1376,3 +1376,146 @@ print "fixture-token\0/\0";
 
 mod branches;
 mod resolution;
+
+/// 票 22／规格 US2：子目录 Workspace 的执行边界够不到上级仓库元数据，面板写操作派发后必然失败（git 128）。宿主先判不可用，
+/// 在每个入口给出「打开仓库根」的引导，不登记、不派发；打开仓库根后同样的操作可用（票 96 A1 的既有做法）。
+#[tokio::test]
+async fn a_subdirectory_workspace_points_every_panel_write_to_the_repository_root() {
+    let fx = Fx::in_subdirectory("app").await;
+    let to_root = |why: &str| why.contains("打开仓库根");
+    fx.repo.write("app/tracked.txt", "base\n");
+    fx.repo.write("app/staged.txt", "base\n");
+    fx.repo.write("app/conflict.txt", "base\n");
+    fx.repo.commit();
+    fx.repo.git(&["branch", "topic"]);
+    fx.repo.write("app/tracked.txt", "changed\n");
+    fx.repo.write("app/staged.txt", "staged\n");
+    fx.repo.git(&["add", "app/staged.txt"]);
+    fx.repo.write("app/new.txt", "new\n");
+
+    let GitTreeStatus::Ready { repository, .. } =
+        git_read::workspace_status(&fx.workbench, &fx.workspace_id).unwrap()
+    else {
+        panic!("the subdirectory is inside a readable repository");
+    };
+    assert!(
+        repository
+            .writes_unavailable
+            .as_deref()
+            .is_some_and(to_root),
+        "file actions and CommitBox say why they are unavailable: {repository:?}"
+    );
+    let picker = fx.panel.branches(&fx.workspace_id).unwrap().unavailable;
+    assert!(
+        picker.as_deref().is_some_and(to_root),
+        "BranchPicker says why: {picker:?}"
+    );
+    let preview = fx
+        .panel
+        .preview_discard(&fx.workspace_id, "tracked.txt")
+        .unwrap();
+    let head = fx.repo.git(&["rev-parse", "HEAD"]);
+    let index = fx.repo.git(&["diff", "--cached", "--name-only"]);
+    for action in [
+        GitPanelAction::Stage {
+            path: "tracked.txt".into(),
+        },
+        GitPanelAction::Stage {
+            path: "new.txt".into(),
+        },
+        GitPanelAction::Unstage {
+            path: "staged.txt".into(),
+        },
+        GitPanelAction::Discard {
+            path: "tracked.txt".into(),
+            confirmation: preview.confirmation.clone(),
+        },
+        GitPanelAction::Commit {
+            message: "从子目录提交\n".into(),
+        },
+        GitPanelAction::CreateBranch {
+            name: "from-here".into(),
+        },
+        GitPanelAction::SwitchBranch {
+            name: "topic".into(),
+        },
+    ] {
+        let reason = refusal(fx.panel.perform(&fx.workspace_id, action.clone()).await);
+        assert!(to_root(&reason), "{action:?} points to the root: {reason}");
+    }
+    assert_eq!(fx.repo.git(&["rev-parse", "HEAD"]), head);
+    assert_eq!(fx.repo.git(&["diff", "--cached", "--name-only"]), index);
+    assert_eq!(fx.repo.git(&["branch", "--show-current"]), "main");
+    assert_eq!(
+        std::fs::read_to_string(fx.repo.root.join("app/tracked.txt")).unwrap(),
+        "changed\n"
+    );
+
+    fx.repo.git(&["stash", "-u"]);
+    fx.repo.git(&["switch", "-q", "topic"]);
+    fx.repo.write("app/conflict.txt", "theirs\n");
+    fx.repo.commit();
+    fx.repo.git(&["switch", "-q", "main"]);
+    fx.repo.write("app/conflict.txt", "ours\n");
+    fx.repo.commit();
+    assert!(
+        !fx.repo
+            .command_at(&fx.repo.root, &["merge", "topic"])
+            .status
+            .success()
+    );
+    let progress = fx.panel.in_progress(&fx.workspace_id).unwrap();
+    assert!(
+        progress.abort_unavailable.as_deref().is_some_and(to_root),
+        "the operation bar says why aborting is unavailable: {progress:?}"
+    );
+    for action in [
+        GitPanelAction::MarkResolved {
+            path: "conflict.txt".into(),
+        },
+        GitPanelAction::Abort,
+    ] {
+        let reason = refusal(fx.panel.perform(&fx.workspace_id, action.clone()).await);
+        assert!(to_root(&reason), "{action:?} points to the root: {reason}");
+    }
+    assert!(fx.repo.root.join(".git/MERGE_HEAD").exists());
+    assert!(
+        fx.panel.records(&fx.workspace_id).unwrap().is_empty(),
+        "nothing was recorded or dispatched"
+    );
+
+    let root = git_read::root_to_open(&fx.workbench, &fx.workspace_id).unwrap();
+    let OpenWorkspace::Opened { view, .. } = fx.workbench.open(async { Ok(Some(root)) }).await
+    else {
+        panic!("the repository root must open");
+    };
+    let GitTreeStatus::Ready { repository, .. } =
+        git_read::workspace_status(&fx.workbench, &view.workspace.id).unwrap()
+    else {
+        panic!("the repository root is readable");
+    };
+    assert_eq!(repository.writes_unavailable, None);
+    assert_eq!(
+        fx.panel
+            .in_progress(&view.workspace.id)
+            .unwrap()
+            .abort_unavailable,
+        None
+    );
+    let aborted = fx
+        .panel
+        .perform(&view.workspace.id, GitPanelAction::Abort)
+        .await
+        .unwrap();
+    assert!(
+        matches!(
+            &aborted.result.as_ref().unwrap().execution,
+            GitPanelExecution::Finished {
+                exit: Some(ExecExit::Code { code: 0 }),
+                ..
+            }
+        ),
+        "the same abort runs from the repository root: {aborted:?}"
+    );
+    fx.close().await;
+}

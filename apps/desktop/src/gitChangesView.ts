@@ -114,14 +114,16 @@ export function gitChangesView(status: GitTreeStatus | undefined, batches: Batch
       label: '合并冲突',
       comparison: null,
       compared: '未合并条目；无冲突标记的文件需在终端或由 Agent 处理。',
-      rows: changes.conflicts.map((conflict) => conflictRow(conflict, pending)),
+      rows: changes.conflicts.map((conflict) => conflictRow(conflict, pending, status.repository.writesUnavailable)),
       resolve: {
         input: '请解决附件所列的合并冲突，只修改工作文件，结果交给我审阅。不要暂存、继续、提交或中止 Git 操作。',
         attachments: [{ kind: 'gitConflicts' }],
       },
     });
   const summary = gitConflictSummary(status.repository.operation, changes.conflicts.length);
-  const header = [changesHeader(status.repository), summary].filter(Boolean).join(' · ');
+  const header = [changesHeader(status.repository), summary, status.repository.writesUnavailable]
+    .filter(Boolean)
+    .join(' · ');
   return { scopes: ['本会话批次改动', '仓库未提交改动'], header, groups };
 }
 

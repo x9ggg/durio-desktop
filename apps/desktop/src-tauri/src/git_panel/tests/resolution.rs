@@ -290,8 +290,23 @@ async fn continuing_is_unavailable_until_every_conflict_in_the_repository_is_res
 
     fx.repo.write("outside.txt", "resolved\n");
     fx.repo.git(&["add", "outside.txt"]);
+    let reason =
+        unavailable(&fx).expect("the subdirectory cannot run git (spec 86 US2, ticket 22)");
+    assert!(
+        !reason.contains("未解决") && reason.contains("打开仓库根"),
+        "every conflict in the repository is resolved; only the root can continue: {reason}"
+    );
+    let root = git_read::root_to_open(&fx.workbench, &fx.workspace_id).unwrap();
+    let durio_protocol::app::OpenWorkspace::Opened { view, .. } =
+        fx.workbench.open(async { Ok(Some(root)) }).await
+    else {
+        panic!("the repository root must open");
+    };
     assert_eq!(
-        unavailable(&fx),
+        fx.panel
+            .in_progress(&view.workspace.id)
+            .unwrap()
+            .continue_unavailable,
         None,
         "every conflict in the repository is resolved"
     );

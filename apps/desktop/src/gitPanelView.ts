@@ -37,6 +37,7 @@ export function initialGitPanelState(workspaceId?: string): GitPanelState {
 /** 按宿主的分组呈现：文件出现在哪一组就提供那一组的动作，宿主派发前按同一分组核对（`require_file`）。 */
 export function gitFileActions(git: GitTreeView, workspaceId: string | undefined, path = ''): GitFileAction[] {
   if (!workspaceId || git.workspaceId !== workspaceId || git.status?.state !== 'ready') return [];
+  if (git.status.repository.writesUnavailable !== null) return [];
   const { changes } = git.status;
   const stage = hasChange([...changes.unstaged, ...changes.untracked], path);
   const unstage = hasChange(changes.staged, path);

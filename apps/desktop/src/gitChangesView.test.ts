@@ -17,6 +17,7 @@ const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
   repository: {
     root: '/repository',
     rootAboveWorkspace: false,
+    writesUnavailable: null,
     linkedWorktree: false,
     head: { kind: 'branch', name: 'topic' },
     upstream: { name: 'origin/topic', ahead: 2, behind: 3 },
@@ -308,4 +309,15 @@ test('staged-only, unstaged-only and untracked files stay in their own visible g
     [['partial', 'only-index'], ['partial', 'only-worktree'], ['new']],
     'staged group must show its own files, even when a partially staged path appears in both groups',
   );
+});
+
+test('a Workspace below the repository root says so in the changes header and offers no marking resolved', () => {
+  const status = ready();
+  status.repository.writesUnavailable = '仓库根在上级，执行边界够不到仓库元数据；请改为打开仓库根后操作';
+  status.changes.conflicts = [{ path: 'text', kind: 'bothModified', binary: false }];
+  const view = gitChangesView(status, []);
+  assert.match(view.header, /请改为打开仓库根后操作/);
+  const conflicts = view.groups.find((group) => group.label === '合并冲突');
+  assert.equal(conflicts?.rows[0]?.resolve, undefined);
+  assert.ok(conflicts?.resolve, 'asking durio to resolve only edits working files and stays available');
 });

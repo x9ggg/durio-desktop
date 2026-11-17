@@ -170,11 +170,19 @@ fn repository_status(repo: &Repository, workspace: &Path) -> Result<GitRepositor
     Ok(GitRepository {
         root: root.display().to_string(),
         root_above_workspace: root != workspace,
+        writes_unavailable: writes_unavailable(&root, workspace),
         linked_worktree: repo.is_worktree(),
         head: read_head(repo)?,
         upstream: upstream::read(repo)?,
         operation: observation::operation(repo)?,
     })
+}
+
+/// 面板写操作能否从所选 Workspace 执行：子目录 Workspace 的执行边界够不到上级的仓库元数据（票 93／96／99 实测，
+/// git 在边界内读不到当前目录），所以引导打开仓库根。文件动作、CommitBox、BranchPicker、继续与中止和派发前预检都取这一处。
+fn writes_unavailable(root: &Path, workspace: &Path) -> Option<String> {
+    (root != workspace)
+        .then(|| "仓库根在上级，执行边界够不到仓库元数据；请改为打开仓库根后操作".to_owned())
 }
 
 fn real_path(path: &Path) -> Result<PathBuf, Error> {
