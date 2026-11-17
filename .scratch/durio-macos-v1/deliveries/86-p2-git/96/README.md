@@ -26,7 +26,21 @@
 
 ## 检查与度量
 
-见下文「最终度量」，数值以最终合入 INT 后的重测为准。
+- 有效 RED（均为 TEST_FAILED 且命中预期断言，非编译／超时）：宿主 red-index、red-blank、red-outside、red-conflicts、red-identity；视图 red-commit-view、red-warnings-view、red-unmerged-view；源级字面输入检查 red-literal。对应 GREEN 见同名 green-*（green-conflicts 首次为编译失败，保留，有效 GREEN 为 green-conflicts-2）。合并 INT 后 coverage-rust-final（git_panel:: 39 例，含 97 分支用例）与 coverage-ts-final 均 PASS。
+- CRAP（合并后 LCOV，[changed-functions-final.json](changed-functions-final.json)，以 INT `a45751dce` 为比较基）：17 个变更函数全部 <10，最高 `index_arguments` 9.0027（合入 97 分支动作后的分派）、`dispatch` 9.0、`commit_scope` 9.0。薄 TSX 组件无覆盖但 CC≤2，CRAP≤6。
+- dryer 0.8：变更产品文件与测试均无候选（dryer-final.txt）。
+- 变异（[mutation-summary.json](mutation-summary.json)）：43 个候选，41 KILLED（TS 23、Rust 18），每个均有 receipt 与 `check:evidence compare` 的 KILLED；2 个存活为 `git2::Config::add_file` 的 force 标志，新建空 Config 上各级只添加一次，替换与否行为相同，判为等价。mutator overlay 的 5 个历史 TS 结果无 receipt，记为无效不计；`supervisor.input(..., true)` 的 eof 标志与基线逐字相同且只能超时，未运行，理由同文件。[mutation-applicability.json](mutation-applicability.json) 证明变异时的源码等于产品提交，且被变异函数在合并后字节不变。
+- 正常完整 hook：产品提交与合并提交均经 heavy.sh 跑完整 `pnpm check` 通过（product-commit-2.log：desktop 506、Gateway 48、fixtures 145、Rust 1096／0 failed；merge-commit-2.log：desktop 518、Gateway 48、fixtures 145、Rust 1111／0 failed）。提交 tree 均等于 hook 前冻结的暂存 tree。
+- 历史失败保留：product-commit-1.log（`literalInput.test.ts` 发现提交信息未关闭文本替换，已按 RED/GREEN 修复）；merge-commit.log（与本票无关的 `free_port` 端口竞态 `when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it`，未改代码原样重试通过）。
+
+## 提交
+
+| 提交 | 说明 |
+| --- | --- |
+| `5b1bd7d66105718b26a8acd56e3ffd26313ce4a0`（tree `00cc664a3f30bffc388c449aad5a214bfb7d7dfa`） | 产品提交，正常完整 hook |
+| `06a64d85e6639264a04b69be9aefa1387e1120bc`（tree `63e442f6bdf2bf3e6756e6add62c321c74e4fa9f`） | 合入 INT `a45751dce72af5fd70421fab493a85e50ed85c3e`，正常完整 hook |
+
+之后只有本目录与票据的文档提交。合并冲突的取舍见 ACTIONS；下游注意：`ReviewPanel` 不再接收 `editor`，CommitBox 从 `buffers.state.tabs` 取未保存标签。
 
 ## 限制
 

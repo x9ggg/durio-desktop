@@ -1,0 +1,470 @@
+{
+  "baselines": {
+    "ts": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794942853187130000-40232/receipt.json",
+    "rust": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794943176084870000-48399/receipt.json"
+  },
+  "mutants": [
+    {
+      "id": "ts16",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 16,
+      "old": "?.workspace",
+      "new": ".workspace",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794942986997369000-42340/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794942986997369000-42340/comparison-result.json"
+    },
+    {
+      "id": "ts23",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 23,
+      "old": "===",
+      "new": "!==",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943012009501000-44406/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943012009501000-44406/comparison-result.json"
+    },
+    {
+      "id": "ts27a",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 27,
+      "old": "===",
+      "new": "!==",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943033867154000-44937/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943033867154000-44937/comparison-result.json"
+    },
+    {
+      "id": "ts27b",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 27,
+      "old": "=== 0",
+      "new": "=== 1",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943055565994000-45251/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943055565994000-45251/comparison-result.json"
+    },
+    {
+      "id": "ts30",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 30,
+      "old": "!==",
+      "new": "===",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943076530648000-45603/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943076530648000-45603/comparison-result.json"
+    },
+    {
+      "id": "ts38a",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 38,
+      "old": "(!input.workspaceId",
+      "new": "(input.workspaceId",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943098049162000-45997/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943098049162000-45997/comparison-result.json"
+    },
+    {
+      "id": "ts38b",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 38,
+      "old": "||",
+      "new": "&&",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943118728640000-46290/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943118728640000-46290/comparison-result.json"
+    },
+    {
+      "id": "ts38c",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 38,
+      "old": "!== input.workspaceId",
+      "new": "=== input.workspaceId",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943139388254000-46632/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943139388254000-46632/comparison-result.json"
+    },
+    {
+      "id": "ts39a",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 39,
+      "old": "status?.state",
+      "new": "status.state",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943160596057000-47041/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943160596057000-47041/comparison-result.json"
+    },
+    {
+      "id": "ts39b",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 39,
+      "old": "=== 'ready'",
+      "new": "!== 'ready'",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943182383662000-48528/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943182383662000-48528/comparison-result.json"
+    },
+    {
+      "id": "ts43a",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 43,
+      "old": "tab.workspaceId === input",
+      "new": "tab.workspaceId !== input",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943204156782000-48847/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943204156782000-48847/comparison-result.json"
+    },
+    {
+      "id": "ts43b",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 43,
+      "old": "&&",
+      "new": "||",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943227723140000-50336/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943227723140000-50336/comparison-result.json"
+    },
+    {
+      "id": "ts49",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 49,
+      "old": "===",
+      "new": "!==",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943248806820000-51106/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943248806820000-51106/comparison-result.json"
+    },
+    {
+      "id": "ts50",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 50,
+      "old": "===",
+      "new": "!==",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943269512070000-51488/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943269512070000-51488/comparison-result.json"
+    },
+    {
+      "id": "ts57",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 57,
+      "old": "(!status)",
+      "new": "(status)",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943290234808000-51821/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943290234808000-51821/comparison-result.json"
+    },
+    {
+      "id": "ts60a",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 60,
+      "old": "===",
+      "new": "!==",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943310690267000-52188/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943310690267000-52188/comparison-result.json"
+    },
+    {
+      "id": "ts60b",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 60,
+      "old": "=== 0",
+      "new": "=== 1",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943332874747000-52983/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943332874747000-52983/comparison-result.json"
+    },
+    {
+      "id": "ts18-sem",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 18,
+      "old": "status ? status.changes.staged.map((file) => file.path) : []",
+      "new": "[]",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943353761017000-53399/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943353761017000-53399/comparison-result.json"
+    },
+    {
+      "id": "ts31-sem",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 31,
+      "old": "reason ? undefined :",
+      "new": "false ? undefined :",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943375863850000-53752/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943375863850000-53752/comparison-result.json"
+    },
+    {
+      "id": "ts54-sem",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 53,
+      "old": "return count ?",
+      "new": "return true ?",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943432105860000-55086/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943432105860000-55086/comparison-result.json"
+    },
+    {
+      "id": "ts58-sem",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 58,
+      "old": "if (input.working)",
+      "new": "if (false)",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943454379098000-55651/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943454379098000-55651/comparison-result.json"
+    },
+    {
+      "id": "ts59-sem",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 59,
+      "old": "if (status.changes.conflicts.length)",
+      "new": "if (false)",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943475699732000-56050/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943475699732000-56050/comparison-result.json"
+    },
+    {
+      "id": "ts61-sem",
+      "source": "apps/desktop/src/gitCommitView.ts",
+      "line": 61,
+      "old": "input.message.trim()",
+      "new": "input.message",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943498021496000-56706/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794943498021496000-56706/comparison-result.json"
+    },
+    {
+      "id": "r280-input",
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 280,
+      "old": "input(&record.action)",
+      "new": "Vec::new()",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794943776948748000-61958/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794943776948748000-61958/comparison-result.json"
+    },
+    {
+      "id": "r349-scope",
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 349,
+      "old": "git_read::commit_scope(root)",
+      "new": "Ok::<(), git2::Error>(())",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794943844053244000-63631/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794943844053244000-63631/comparison-result.json"
+    },
+    {
+      "id": "r350-staged",
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 350,
+      "old": "changes.staged.is_empty()",
+      "new": "false",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944135303986000-35884/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944135303986000-35884/comparison-result.json"
+    },
+    {
+      "id": "r353-trim",
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 353,
+      "old": "message.trim().is_empty()",
+      "new": "message.is_empty()",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944195602439000-37418/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944195602439000-37418/comparison-result.json"
+    },
+    {
+      "id": "r356-identity",
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 356,
+      "old": "git_read::commit_identity(root, Path::new(global_config(&prepared.authorized)))",
+      "new": "Ok::<(), git2::Error>(())",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944478469491000-9498/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944478469491000-9498/comparison-result.json"
+    },
+    {
+      "id": "r359-verbatim",
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 359,
+      "old": "\"--cleanup=verbatim\", ",
+      "new": "",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944537908220000-11069/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944537908220000-11069/comparison-result.json"
+    },
+    {
+      "id": "r442-tool",
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 442,
+      "old": "key == ",
+      "new": "key != ",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944597801812000-12953/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944597801812000-12953/comparison-result.json"
+    },
+    {
+      "id": "r448-message",
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 448,
+      "old": "message.as_bytes().to_vec()",
+      "new": "Vec::new()",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944656884774000-14631/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944656884774000-14631/comparison-result.json"
+    },
+    {
+      "id": "p72-tool",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 72,
+      "old": "|path| !root",
+      "new": "|path| root",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944716072810000-16128/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944716072810000-16128/comparison-result.json"
+    },
+    {
+      "id": "p77-conflicted",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 77,
+      "old": "entry.status().is_conflicted()",
+      "new": "false",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944774800073000-17533/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944774800073000-17533/comparison-result.json"
+    },
+    {
+      "id": "p79-conflicted",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 79,
+      "old": "if conflicted",
+      "new": "if false",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944832514026000-19298/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944832514026000-19298/comparison-result.json"
+    },
+    {
+      "id": "p89-tool",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 89,
+      "old": "Global, false",
+      "new": "Global, true",
+      "verdict": "SURVIVED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944891256215000-20604/receipt.json",
+      "comparison": null,
+      "equivalence": "git2::Config::add_file 的 force 只在同一 ConfigLevel 已有文件时替换它；Config::new() 起始为空且 Global／Local 各只添加一次，force=true 与 false 行为相同。"
+    },
+    {
+      "id": "p89-global",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 89,
+      "old": "config.add_file(global, git2::ConfigLevel::Global, false)?;",
+      "new": "let _ = global;",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944947767042000-21886/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794944947767042000-21886/comparison-result.json"
+    },
+    {
+      "id": "p91-local",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 91,
+      "old": "join(\"config\")",
+      "new": "join(\"absent-config\")",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945004037200000-23190/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945004037200000-23190/comparison-result.json"
+    },
+    {
+      "id": "p93-tool",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 93,
+      "old": "false",
+      "new": "true",
+      "verdict": "SURVIVED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945060617488000-24463/receipt.json",
+      "comparison": null,
+      "equivalence": "git2::Config::add_file 的 force 只在同一 ConfigLevel 已有文件时替换它；Config::new() 起始为空且 Global／Local 各只添加一次，force=true 与 false 行为相同。"
+    },
+    {
+      "id": "p98-tool",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 98,
+      "old": "!config",
+      "new": "config",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945116583759000-25721/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945116583759000-25721/comparison-result.json"
+    },
+    {
+      "id": "p100-tool",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 100,
+      "old": "|value| !value",
+      "new": "|value| value",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945173056761000-26975/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945173056761000-26975/comparison-result.json"
+    },
+    {
+      "id": "p100-trim",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 100,
+      "old": "value.trim().is_empty()",
+      "new": "value.is_empty()",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945230877195000-28226/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945230877195000-28226/comparison-result.json"
+    },
+    {
+      "id": "p103-missing",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 103,
+      "old": "missing.is_empty()",
+      "new": "true",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945287631458000-29505/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945287631458000-29505/comparison-result.json"
+    },
+    {
+      "id": "p116-rename",
+      "source": "apps/desktop/src-tauri/src/git_read/panel.rs",
+      "line": 116,
+      "old": "delta.old_file().path()",
+      "new": "delta.new_file().path()",
+      "verdict": "KILLED",
+      "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945344440601000-30827/receipt.json",
+      "comparison": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-rust-runs/1794945344440601000-30827/comparison-result.json"
+    }
+  ],
+  "invalidHistorical": [
+    {
+      "tool": "mutator overlay (run-tool-groups.py ts t1)",
+      "lines": [
+        16,
+        23,
+        27,
+        30
+      ],
+      "note": "mutator 报 KILLED，但 5 个候选的 evidence 运行没有产生 receipt（wrapper-failure.txt），不计 K；同一位置已由 clone worker 重跑得到有效 KILLED。",
+      "runs": [
+        {
+          "receipt": "/Users/nineofour/Durio-artifacts/p2-git-86/96/mutation-ts-runs/1794942853187130000-40232/receipt.json",
+          "verdict": "BASELINE-PASS"
+        }
+      ]
+    }
+  ],
+  "notRun": [
+    {
+      "source": "apps/desktop/src-tauri/src/git_panel.rs",
+      "line": 280,
+      "mutation": "eof true -> false",
+      "reason": "该 token 与基线代码逐字相同（票 93 的 stdin 收束）；变异会让 git 永久等待 stdin 只能超时，不形成有效 RED；本行的变更部分 input(&record.action) 已由 r280-input 杀死。票 93 的 repository_fsmonitor_programs_observe_end_of_input_for_noninteractive_panel_commands 覆盖 EOF 语义。"
+    }
+  ],
+  "counts": {
+    "KILLED": 41,
+    "SURVIVED": 2
+  }
+}

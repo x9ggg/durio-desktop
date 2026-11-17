@@ -23,3 +23,5 @@
 - 产品提交第 2 次 `5b1bd7d66105718b26a8acd56e3ffd26313ce4a0`（tree `00cc664a…` = hook 前暂存 tree）：正常完整 hook PASS（desktop 506、Gateway 48、fixtures 145、Rust 1096 passed／0 failed）。见 product-commit-2.log。
 - 合入 INT tip `a45751dce`（98、97 已集成）：冲突在 git_panel.rs／tests.rs／protocol／App.tsx／ReviewPanel.tsx，双方保留；Commit 排在 97 分支动作之后并重新生成 TS；CommitBox 改从 98/97 的 `buffers.state.tabs` 取未保存标签，删去本票单独的 `editor` 属性；视图夹具补 97 新字段 `switchBlockers: []`。desktop typecheck、518 前端测试通过。
 - 合并提交第 1 次 hook 失败（merge-commit.log）：唯一失败为 `run_manager::tests::services::when_the_gateway_is_lost_the_runs_server_is_taken_down_with_it`，原因「端口 61112 已被其他进程占用」——`free_port` 选口后被并行用例抢占的既有竞态，与本票无关文件。不改代码，按原样重试一次。
+- 合并提交第 2 次 `06a64d85e6639264a04b69be9aefa1387e1120bc` 正常完整 hook PASS（Rust 1111／0 failed）。合并后重测：coverage-rust-final（39 例）、coverage-ts-final PASS；crapper-final 17 个变更函数最高 9.0027；dryer-final 无候选；mutation-applicability 证明变异源等于产品提交且被变异函数合并后字节不变，变异结果沿用。
+- 更新 README（逐项验收、度量、提交）、复制摘要 JSON、持久 checkpoint 改为 handed-back；票 State 不改，由 merger 关票。

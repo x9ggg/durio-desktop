@@ -1,0 +1,224 @@
+{
+  "functions": [
+    {
+      "id": "r280-input",
+      "function": "dispatch",
+      "identical": true
+    },
+    {
+      "id": "r349-scope",
+      "function": "commit_command",
+      "identical": true
+    },
+    {
+      "id": "r350-staged",
+      "function": "commit_command",
+      "identical": true
+    },
+    {
+      "id": "r353-trim",
+      "function": "commit_command",
+      "identical": true
+    },
+    {
+      "id": "r356-identity",
+      "function": "commit_command",
+      "identical": true
+    },
+    {
+      "id": "r359-verbatim",
+      "function": "commit_command",
+      "identical": true
+    },
+    {
+      "id": "r442-tool",
+      "function": "global_config",
+      "identical": true
+    },
+    {
+      "id": "r448-message",
+      "function": "input",
+      "identical": true
+    },
+    {
+      "id": "p72-tool",
+      "function": "commit_scope",
+      "identical": true
+    },
+    {
+      "id": "p77-conflicted",
+      "function": "commit_scope",
+      "identical": true
+    },
+    {
+      "id": "p79-conflicted",
+      "function": "commit_scope",
+      "identical": true
+    },
+    {
+      "id": "p89-tool",
+      "function": "commit_identity",
+      "identical": true
+    },
+    {
+      "id": "p89-global",
+      "function": "commit_identity",
+      "identical": true
+    },
+    {
+      "id": "p91-local",
+      "function": "commit_identity",
+      "identical": true
+    },
+    {
+      "id": "p93-tool",
+      "function": "commit_identity",
+      "identical": true
+    },
+    {
+      "id": "p98-tool",
+      "function": "commit_identity",
+      "identical": true
+    },
+    {
+      "id": "p100-tool",
+      "function": "commit_identity",
+      "identical": true
+    },
+    {
+      "id": "p100-trim",
+      "function": "commit_identity",
+      "identical": true
+    },
+    {
+      "id": "p103-missing",
+      "function": "commit_identity",
+      "identical": true
+    },
+    {
+      "id": "p116-rename",
+      "function": "index_paths",
+      "identical": true
+    },
+    {
+      "id": "ts16",
+      "function": "gitCommitView",
+      "identical": true
+    },
+    {
+      "id": "ts23",
+      "function": "gitCommitView",
+      "identical": true
+    },
+    {
+      "id": "ts27a",
+      "function": "gitCommitView",
+      "identical": true
+    },
+    {
+      "id": "ts27b",
+      "function": "gitCommitView",
+      "identical": true
+    },
+    {
+      "id": "ts30",
+      "function": "gitCommitView",
+      "identical": true
+    },
+    {
+      "id": "ts38a",
+      "function": "currentStatus",
+      "identical": true
+    },
+    {
+      "id": "ts38b",
+      "function": "currentStatus",
+      "identical": true
+    },
+    {
+      "id": "ts38c",
+      "function": "currentStatus",
+      "identical": true
+    },
+    {
+      "id": "ts39a",
+      "function": "currentStatus",
+      "identical": true
+    },
+    {
+      "id": "ts39b",
+      "function": "currentStatus",
+      "identical": true
+    },
+    {
+      "id": "ts43a",
+      "function": "unsavedFiles",
+      "identical": true
+    },
+    {
+      "id": "ts43b",
+      "function": "unsavedFiles",
+      "identical": true
+    },
+    {
+      "id": "ts49",
+      "function": "pendingNotice",
+      "identical": true
+    },
+    {
+      "id": "ts50",
+      "function": "pendingNotice",
+      "identical": true
+    },
+    {
+      "id": "ts57",
+      "function": "commitUnavailable",
+      "identical": true
+    },
+    {
+      "id": "ts60a",
+      "function": "commitUnavailable",
+      "identical": true
+    },
+    {
+      "id": "ts60b",
+      "function": "commitUnavailable",
+      "identical": true
+    },
+    {
+      "id": "ts18-sem",
+      "function": "gitCommitView",
+      "identical": true
+    },
+    {
+      "id": "ts31-sem",
+      "function": "gitCommitView",
+      "identical": true
+    },
+    {
+      "id": "ts54-sem",
+      "function": "pendingNotice",
+      "identical": true
+    },
+    {
+      "id": "ts58-sem",
+      "function": "commitUnavailable",
+      "identical": true
+    },
+    {
+      "id": "ts59-sem",
+      "function": "commitUnavailable",
+      "identical": true
+    },
+    {
+      "id": "ts61-sem",
+      "function": "commitUnavailable",
+      "identical": true
+    }
+  ],
+  "baselineSourceEqualsProductCommit": {
+    "rust:apps/desktop/src-tauri/src/git_panel.rs": true,
+    "rust:apps/desktop/src-tauri/src/git_read/panel.rs": true,
+    "ts:apps/desktop/src/gitCommitView.ts": true
+  }
+}
