@@ -19,3 +19,7 @@
 - 首次产品提交 product-commit-1 被 hook 的 cargo fmt --check 拒绝（变异前补的嵌套目录断言行超宽）；格式化后重新暂存再提交。
 - 产品提交 `d39a7302f`（tree `24d7a9f03a969e2af4ab493b895995650b6d90ac`）正常完整 hook PASS（`product-commit-2.json/log`，暂存 tree＝提交 tree，输入前后一致）。
 - 交回前合入 INT 当前 tip `6961343063ca90391f09b58c089a0b175b38b80d`（含 98）：`App.tsx`、`ReviewPanel.tsx` 冲突为双方各加一个属性（97 `buffers`、98 `resolve`），两者都保留；`RunsPanel.tsx`、生成协议自动合并。`protocol:check`、prettier、tsc、前端 514 项全部通过；合并提交经 heavy 走正常完整 hook（全量 `pnpm check`）。
+- 2026-11-18 接续实现者 A3（全新上下文，只补第八条证据）：读票 97 Comments、97 README／MERGER、96 README 与 A5 裁定、testing／orchestration 约定。主 checkout 重建 worktree（分支保留在 `00fd256b5`），INT tip `0c3accb68` 快进合入（含 96）；sidecars 按 98 MERGER 做法从 INT 树 `cp -a`（`diff -r` 一致），离线安装依赖。
+- 接缝①：在 96 的 `git_panel/commit_tests.rs` 复用 `Fx` 新增 `committing_on_a_detached_head_stays_detached_at_the_new_commit`：游离到第一个提交、暂存改动后经 GitPanel 提交，断言新提交父为原 HEAD、内容来自 index、`symbolic-ref` 失败（仍游离）、`refs/heads` 不变、记录 after 与 `branches().head`／`workspace_status` 的 head 都是新 SHA。磁盘 98 GiB，经 heavy.sh 以 `phase: red` 首跑：用例 passed、verdict PASS，不是有效 RED（96 原生支持）。目录如实改名为 `green-detached-commit-first-run`（字节未动），不另造 RED；按 96 A5 写法记票 97 Comments 裁定 A3。
+- 接缝③：未改视图，重跑 `gitBranchView.test.ts` 为 `green-detached-view`（4/4 PASS，含游离 HEAD 显示 `游离 HEAD @<8 位>` 与「从这里创建分支」）。无产品改动、无变更函数，CRAP／变异不适用。
+- 提交前 `cargo fmt --check` 指出新用例两处换行；仅格式化后以同一参数、`phase: green` 重跑为 `green-detached-commit`（PASS，输入哈希即提交字节），首跑记录保留不动。

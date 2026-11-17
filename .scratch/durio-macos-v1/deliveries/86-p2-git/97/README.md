@@ -13,7 +13,7 @@
 | 有未收束的写入 Run 时切换不可用并说明；切换期间持有写入归属，与 Agent 写入、恢复串行（场景 8 切换部分） | ① | `red-blockers-track-ownership`→`green-branch-panel`（Agent 持有归属、停止未决两种原因；真实 post-checkout 闸门期间他人取不到归属，结束后释放） |
 | 有未保存缓冲时先走既有的未保存门控 | ③ | `red-switch-buffers`→`green-switch-buffers`；`green-panel-switch-flow`（门控先于执行，取消不执行） |
 | 切换后干净缓冲重载、脏缓冲进入冲突、版本变化的待审阅文件刷新；批次与检查点不删除、不改写，切换前不建检查点（场景 9 重载部分） | ①③ | `red-switch`→`green-switch`／`green-branch-panel`（真实 Agent 批次前后一致、检查点行数不变、审阅读到新磁盘版本）；`green-switch-buffers`（`recheck`） |
-| 游离 HEAD 时可以提交，并提供「从这里创建分支」 | ①③ | 「从这里创建分支」：`green-create`（游离 HEAD 用例）、`green-branch-view`。游离 HEAD 下提交属票 96 的提交动作，本分支未含，见「限制」 |
+| 游离 HEAD 时可以提交，并提供「从这里创建分支」 | ①③ | 「从这里创建分支」：`green-create`（游离 HEAD 用例）、`green-branch-view`。游离 HEAD 下面板提交（合入 INT `0c3accb68` 后，96 的提交能力）：宿主 `committing_on_a_detached_head_stays_detached_at_the_new_commit`（`green-detached-commit-first-run`：首跑即 PASS，无 RED；`cargo fmt` 后按提交字节重跑 `green-detached-commit` PASS；行为已由 96 满足，见票 97 Comments 裁定 A3）断言新提交以原 HEAD 为父、HEAD 仍游离、分支引用不动、记录与 BranchPicker／状态读取都指向新提交；视图 `green-detached-view` 证明游离 HEAD 显示 8 位短 SHA 与「从这里创建分支」 |
 
 回归：`affected-1`（git_、restore::、host::、write_lease 共 178 passed）；前端全部 node 测试；`cargo clippy --workspace --all-targets -D warnings`、`tsc`。
 
@@ -25,6 +25,6 @@
 
 ## 限制
 
-- 「游离 HEAD 时可以提交」的提交动作由票 96 实现；本票只证明游离 HEAD 下「从这里创建分支」。并入后应由 96／merger 的提交用例覆盖。
+- 「游离 HEAD 时可以提交」的提交动作由票 96 实现；本票补的用例只有首跑 GREEN，没有 RED（无产品改动，不适用 CRAP／变异）。
 - 读取阻塞文件失败时 `switchBlockers` 为空，Git 原始输出仍完整保留在结果中。
 - 收束未确认（ProcessCollection pending）的切换结果仍在结果记下后释放写入归属；停止未决的 Run 由 `unsettled_run` 拦截，面板自身的未确认收束未单独保留归属。
