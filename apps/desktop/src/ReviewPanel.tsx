@@ -20,6 +20,8 @@ import { ComparisonPanel } from './DiffView.tsx';
 import { GitChangesPanel } from './GitChangesPanel.tsx';
 import { GitPanelBox, type GitPanelControls } from './GitPanelControls.tsx';
 import { GitHistoryPanel } from './GitHistoryPanel.tsx';
+import { GitBranchPicker } from './GitBranchPicker.tsx';
+import type { Buffers } from './RunsPanel.tsx';
 import { historyWorkspaces } from './gitHistoryView.ts';
 import {
   changesPresentation,
@@ -72,12 +74,14 @@ export function ReviewPanel({
   refreshGit,
   gitPanel,
   session,
+  buffers,
 }: {
   workspace: WorkspaceView | null | undefined;
   git: GitTreeView;
   refreshGit: () => Promise<void>;
   gitPanel: GitPanelControls;
   session: ReviewSession;
+  buffers: Buffers;
 }) {
   const [notice, setNotice] = useState<Notice>();
   const [diff, setDiff] = useState<FileComparison>();
@@ -182,6 +186,16 @@ export function ReviewPanel({
         <GitChangesPanel groups={view.groups} open={openGit} panel={gitPanel} git={git} workspaceId={workspaceId} />
       </div>
       <GitPanelBox panel={gitPanel} git={git} workspaceId={workspaceId} />
+      {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
+        <GitBranchPicker
+          key={id}
+          workspaceId={id}
+          revision={git.status}
+          panel={gitPanel}
+          buffers={buffers}
+          goCommit={() => setScope('仓库未提交改动')}
+        />
+      ))}
       {historyWorkspaces(workspaceId, view.gitReady).map((id) => (
         <GitHistoryPanel key={id} workspaceId={id} revision={git.status} />
       ))}

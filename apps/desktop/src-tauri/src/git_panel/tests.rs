@@ -14,6 +14,7 @@ struct Fx {
     workbench: Arc<Workbench>,
     hub: Arc<SupervisorHub>,
     panel: Arc<GitPanel>,
+    writes: Arc<WriteCoordinator>,
     area: Arc<crate::data_area::AppDataArea>,
     blobs: Arc<crate::blob_store::BlobStore>,
     toolchain: Arc<Toolchain>,
@@ -73,17 +74,20 @@ impl Fx {
         if checked {
             assert_eq!(hub.self_check().await, IsolationCheck::Passed);
         }
+        let writes = WriteCoordinator::new();
         let panel = GitPanel::new(
             workbench.clone(),
             hub.clone(),
             toolchain.clone(),
             blobs.clone(),
+            writes.clone(),
         );
         Self {
             repo,
             workbench,
             hub,
             panel,
+            writes,
             area,
             blobs,
             toolchain,
@@ -240,6 +244,7 @@ async fn the_panel_operation_retains_its_intent_result_and_raw_output_in_the_cor
         fx.hub.clone(),
         fx.toolchain.clone(),
         fx.blobs.clone(),
+        fx.writes.clone(),
     );
     assert_eq!(
         reloaded.records(&fx.workspace_id).unwrap(),
@@ -1353,3 +1358,5 @@ print "fixture-token\0/\0";
     );
     fx.close().await;
 }
+
+mod branches;

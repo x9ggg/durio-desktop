@@ -2507,3 +2507,58 @@ for (const choice of ['edit', 'discard'] as const) {
     assert.equal(drafts.has('/ws/a.ts'), false);
   });
 }
+
+// —— 票 97：切换分支 ——
+
+test('after a branch switch every open tab is checked: clean ones reload, unsaved ones become conflicts', async () => {
+  const b = await attached();
+  await b.load(file('/ws/clean.ts'));
+  await b.load(file('/ws/dirty.ts'));
+  b.edit('/ws/dirty.ts');
+  b.files.set('/ws/clean.ts', file('/ws/clean.ts', v('switched'), 'other branch\n'));
+  b.disk.set('/ws/dirty.ts', present(v('switched')));
+
+  await b.editor.recheck();
+
+  assert.deepEqual(b.tab('/ws/clean.ts').base, v('switched'), 'the clean buffer shows the new disk content');
+  assert.equal(isDirty(b.tab('/ws/clean.ts')), false);
+  assert.equal(isDirty(b.tab('/ws/dirty.ts')), true, 'unsaved edits are never replaced');
+  assert.deepEqual(b.tab('/ws/dirty.ts').external, { kind: 'changed', disk: v('switched') });
+  assert.doesNotMatch(b.last().notice?.text ?? '', /监听可能漏掉/, 'an explicit check is not a watch failure');
+});
+
+test('the unsaved gate before switching explains the switch and keeping edits is not a task send', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  const switched: string[] = [];
+
+  await b.editor.send(async () => void switched.push('switch'), 'switch');
+  const gate = sendGateView(b.last(), 'switch')!;
+  assert.deepEqual(gate.files, [{ key: '/ws/a.ts', name: 'a.ts' }]);
+  assert.match(gate.text, /切换分支/);
+  assert.deepEqual(gate.choices, { cancel: '取消', diskOnly: '保留未保存修改并切换', save: '全部保存后切换' });
+  assert.equal(sendGateView(b.last()), undefined, 'the task composer does not show a switch gate');
+  assert.equal(switched.length, 0, 'nothing is switched while the gate is open');
+
+  await b.editor.resolveSend('diskOnly', (key) => b.snapshot(key, 'mine\n'));
+  assert.deepEqual(switched, ['switch']);
+  assert.equal(isDirty(b.tab('/ws/a.ts')), true);
+  assert.doesNotMatch(
+    statusItems(b.tab('/ws/a.ts'), 'TypeScript', 'typescript').join(' '),
+    /任务/,
+    'keeping edits for a switch does not claim a task used the disk version',
+  );
+});
+
+test('a late second gate choice after the gate closed is harmless and switches nothing', async () => {
+  const b = await attached();
+  await b.load(file('/ws/a.ts'));
+  b.edit('/ws/a.ts');
+  const switched: string[] = [];
+  await b.editor.send(async () => void switched.push('switch'), 'switch');
+  assert.equal(await b.editor.resolveSend('cancel', (key) => b.snapshot(key, 'mine\n')), false);
+  assert.equal(await b.editor.resolveSend('cancel', (key) => b.snapshot(key, 'mine\n')), false);
+  assert.deepEqual(switched, []);
+  assert.equal(b.last().sendGate, undefined);
+});

@@ -1,0 +1,176 @@
+use super::*;
+use durio_protocol::git_panel::{GitBranch, GitBranchKind, GitBranches};
+use std::collections::BTreeMap;
+
+pub fn workspace_branches(
+    workbench: &crate::workspace::Workbench,
+    workspace_id: &str,
+) -> Result<GitBranches, String> {
+    let root = current_root(workbench, workspace_id)?;
+    read(&root).map_err(|error| error.to_string())
+}
+
+fn read(root: &Path) -> Result<GitBranches, Error> {
+    let repo = discover(root)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
+    let head = read_head(&repo)?;
+    let branches = choices(&repo, &occupation(&repo)?)?;
+    Ok(GitBranches {
+        head,
+        branches,
+        unavailable: None,
+    })
+}
+
+/// 本地与远端跟踪分支，按名称排序；远端的符号引用（如 `origin/HEAD`）不是可选的分支。
+fn choices(
+    repo: &Repository,
+    occupied: &BTreeMap<String, String>,
+) -> Result<Vec<GitBranch>, Error> {
+    let mut branches = Vec::new();
+    for item in repo.branches(None)? {
+        let (branch, kind) = item?;
+        if branch.get().symbolic_target_bytes().is_none() {
+            branches.push(choice(repo, branch, kind, occupied)?);
+        }
+    }
+    branches.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(branches)
+}
+
+fn choice(
+    repo: &Repository,
+    branch: git2::Branch<'_>,
+    kind: git2::BranchType,
+    occupied: &BTreeMap<String, String>,
+) -> Result<GitBranch, Error> {
+    let name = branch
+        .name()?
+        .ok_or_else(|| Error::from_str("分支名不是 UTF-8"))?
+        .to_owned();
+    let current = branch.is_head();
+    let occupied_at = occupied
+        .get(&name)
+        .filter(|path| Path::new(path) != repo.workdir().unwrap())
+        .cloned();
+    Ok(GitBranch {
+        name,
+        kind: if kind == git2::BranchType::Local {
+            GitBranchKind::Local
+        } else {
+            GitBranchKind::Remote
+        },
+        current,
+        occupied_at,
+    })
+}
+
+fn occupation(repo: &Repository) -> Result<BTreeMap<String, String>, Error> {
+    let mut occupied = BTreeMap::new();
+    let main = Repository::open(repo.commondir())?;
+    add_occupation(&main, &mut occupied)?;
+    for name in repo.worktrees()?.iter() {
+        add_occupation(&linked_worktree(repo, name?)?, &mut occupied)?;
+    }
+    Ok(occupied)
+}
+
+fn linked_worktree(repo: &Repository, name: Option<&str>) -> Result<Repository, Error> {
+    let name = name.ok_or_else(|| Error::from_str("worktree 名不是 UTF-8"))?;
+    Repository::open(repo.find_worktree(name)?.path())
+}
+
+fn add_occupation(repo: &Repository, occupied: &mut BTreeMap<String, String>) -> Result<(), Error> {
+    if let GitHead::Branch { name } = read_head(repo)? {
+        occupied.insert(name, repository_root(repo)?.display().to_string());
+    }
+    Ok(())
+}
+
+/// 新分支名能否从当前 HEAD 创建：名称合法且本地尚无同名分支；否则为给用户的说明。
+pub fn new_branch(root: &Path, name: &str) -> Result<(), String> {
+    if !git2::Branch::name_is_valid(name).map_err(|error| error.to_string())? {
+        return Err(format!("分支名「{name}」不合法"));
+    }
+    let repo = discover(root)
+        .map_err(|error| error.to_string())?
+        .ok_or("不是 Git 仓库")?;
+    match repo.find_branch(name, git2::BranchType::Local) {
+        Ok(_) => Err(format!("分支「{name}」已存在")),
+        Err(error) if error.code() == ErrorCode::NotFound => Ok(()),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// 能否切换到本地分支 `name`：存在、不是当前分支、未被其他 worktree 占用；否则为给用户的说明。
+pub fn switch_target(root: &Path, name: &str) -> Result<(), String> {
+    let list = read(root).map_err(|error| error.to_string())?;
+    let branch = list
+        .branches
+        .into_iter()
+        .find(|b| b.kind == GitBranchKind::Local && b.name == name)
+        .ok_or_else(|| format!("本地分支「{name}」不存在"))?;
+    if branch.current {
+        return Err(format!("「{name}」已是当前分支"));
+    }
+    match branch.occupied_at {
+        Some(path) => Err(format!("分支「{name}」已在其他 worktree 打开：{path}")),
+        None => Ok(()),
+    }
+}
+
+/// 远端跟踪分支 `remote`（如 `origin/topic`）对应要创建的同名本地分支；不存在、不属于已配置的远端或同名
+/// 本地分支已存在时为给用户的说明。
+pub fn tracked_branch(root: &Path, remote: &str) -> Result<String, String> {
+    let repo = discover(root)
+        .map_err(|error| error.to_string())?
+        .ok_or("不是 Git 仓库")?;
+    let reference = format!("refs/remotes/{remote}");
+    if repo.find_reference(&reference).is_err() {
+        return Err(format!("远端跟踪分支「{remote}」不存在"));
+    }
+    let owner = repo
+        .branch_remote_name(&reference)
+        .map_err(|_| format!("「{remote}」不属于已配置的远端"))?;
+    let prefix = format!("{}/", owner.as_str().unwrap_or_default());
+    let local = remote.strip_prefix(&prefix).unwrap_or(remote);
+    new_branch(root, local)?;
+    Ok(local.to_owned())
+}
+
+/// Git 拒绝切换到 `target` 后：HEAD 与目标提交之间不同、且有未提交内容（index、工作区或未跟踪）的文件，
+/// 即切换会覆盖的文件（相对仓库根，排序）。
+pub fn switch_blockers(root: &Path, target: &str) -> Result<Vec<String>, Error> {
+    let repo = discover(root)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
+    let differing = differing_paths(&repo, target)?;
+    Ok(uncommitted_paths(&repo)?
+        .into_iter()
+        .filter(|path| differing.contains(Path::new(path)))
+        .collect())
+}
+
+/// HEAD 与 `target` 两个提交之间内容不同的路径（含两侧的改名路径）。
+fn differing_paths(
+    repo: &Repository,
+    target: &str,
+) -> Result<std::collections::BTreeSet<PathBuf>, Error> {
+    let head = repo.head()?.peel_to_tree()?;
+    let target = repo.revparse_single(target)?.peel_to_tree()?;
+    let diff = repo.diff_tree_to_tree(Some(&head), Some(&target), None)?;
+    Ok(diff
+        .deltas()
+        .flat_map(|delta| [delta.old_file().path(), delta.new_file().path()])
+        .flatten()
+        .map(Path::to_path_buf)
+        .collect())
+}
+
+/// index、工作区或未跟踪中有未提交内容的路径（忽略的文件除外）。
+fn uncommitted_paths(repo: &Repository) -> Result<std::collections::BTreeSet<String>, Error> {
+    let mut options = git2::StatusOptions::new();
+    options.include_untracked(true).recurse_untracked_dirs(true);
+    let statuses = repo.statuses(Some(&mut options))?;
+    statuses
+        .iter()
+        .map(|entry| entry.path().map(str::to_owned))
+        .collect()
+}

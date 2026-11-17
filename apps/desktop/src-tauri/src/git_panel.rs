@@ -5,9 +5,10 @@ use std::sync::{Arc, Mutex};
 
 use durio_protocol::git::{GitChange, GitChanges, GitTreeStatus};
 use durio_protocol::git_panel::{
-    GitDiscardEffect, GitDiscardPreview, GitPanelAction, GitPanelExecution, GitPanelOutput,
-    GitPanelPosition, GitPanelRecord, GitPanelResult,
+    GitBranches, GitDiscardEffect, GitDiscardPreview, GitPanelAction, GitPanelExecution,
+    GitPanelOutput, GitPanelPosition, GitPanelRecord, GitPanelResult,
 };
+use durio_protocol::supervisor::ExecExit;
 use futures_util::FutureExt;
 use futures_util::future::{BoxFuture, Shared, join_all};
 use tokio::sync::mpsc;
@@ -21,6 +22,7 @@ use crate::{
     toolchain::Toolchain,
     workspace::Workbench,
     workspace_execution,
+    write_lease::{WriteCoordinator, WriteLease, WriteScope},
 };
 
 pub struct GitPanel {
@@ -28,6 +30,7 @@ pub struct GitPanel {
     supervisors: Arc<SupervisorHub>,
     toolchain: Arc<Toolchain>,
     blobs: Arc<BlobStore>,
+    writes: Arc<WriteCoordinator>,
     completion: Mutex<Vec<Completion>>,
     live: Mutex<HashMap<String, Live>>,
 }
@@ -45,6 +48,8 @@ struct Dispatched {
     root: String,
     events: mpsc::UnboundedReceiver<Interactive>,
     rules: Vec<i64>,
+    /// 切换期间持有的 Workspace 写入归属，随结果收束任务一起释放。
+    ownership: Option<WriteLease>,
 }
 
 impl GitPanel {
@@ -53,12 +58,14 @@ impl GitPanel {
         supervisors: Arc<SupervisorHub>,
         toolchain: Arc<Toolchain>,
         blobs: Arc<BlobStore>,
+        writes: Arc<WriteCoordinator>,
     ) -> Arc<Self> {
         Arc::new(Self {
             workbench,
             supervisors,
             toolchain,
             blobs,
+            writes,
             completion: Mutex::default(),
             live: Mutex::default(),
         })
@@ -86,7 +93,7 @@ impl GitPanel {
                 supervisor.clone(),
                 dispatched.record,
                 dispatched.root,
-                dispatched.events,
+                (dispatched.events, dispatched.ownership),
             );
             live.insert(
                 id,
@@ -112,7 +119,7 @@ impl GitPanel {
         supervisor: Arc<Supervisor>,
         record: GitPanelRecord,
         root: String,
-        events: mpsc::UnboundedReceiver<Interactive>,
+        (events, ownership): (mpsc::UnboundedReceiver<Interactive>, Option<WriteLease>),
     ) -> Completion {
         let panel = self.clone();
         let id = record.id.clone();
@@ -121,6 +128,7 @@ impl GitPanel {
             let result = panel.finish(record, root, events).await;
             unpoisoned(&panel.live).remove(&completed_id);
             drop(supervisor);
+            drop(ownership);
             result
         });
         let completion = async move {
@@ -144,6 +152,7 @@ impl GitPanel {
         let (execution, output) = collect(events).await;
         let result = GitPanelResult {
             ended_at: now_millis(),
+            switch_blockers: blockers(&record.action, &execution, &root),
             execution,
             output,
             after: position(&root),
@@ -184,6 +193,49 @@ impl GitPanel {
         };
         join_all(pending).await;
         Ok(removed)
+    }
+
+    /// BranchPicker 的分支选择；此刻不能切换时带原因。
+    pub fn branches(&self, workspace_id: &str) -> Result<GitBranches, String> {
+        let mut branches = git_read::workspace_branches(&self.workbench, workspace_id)?;
+        branches.unavailable = self.ownership(workspace_id).err();
+        Ok(branches)
+    }
+
+    /// 切换与跟踪会移动工作区文件，执行期间持有写入归属；其余面板操作不取归属。
+    fn moving_files(
+        &self,
+        workspace_id: &str,
+        action: &GitPanelAction,
+    ) -> Result<Option<WriteLease>, String> {
+        match action {
+            GitPanelAction::SwitchBranch { .. } | GitPanelAction::TrackBranch { .. } => {
+                self.ownership(workspace_id).map(Some)
+            }
+            _ => Ok(None),
+        }
+    }
+
+    /// 切换要移动工作区文件：此刻就取得该 Workspace 的写入归属，不排队；有停止未决的 Run 或其他受管写入者
+    /// （Agent、恢复、另一次切换）持有归属时为原因。
+    fn ownership(&self, workspace_id: &str) -> Result<WriteLease, String> {
+        let (root, identity) = {
+            let store = CoreStore::lock(self.workbench.store())?;
+            let unread = |error: rusqlite::Error| error.to_string();
+            if let Some(run_id) = store.unsettled_run(workspace_id).map_err(unread)? {
+                return Err(format!(
+                    "Run {run_id} 的命令进程收束未确认，写入尚未收束，暂不能切换分支"
+                ));
+            }
+            store
+                .workspace_root(workspace_id)
+                .map_err(unread)?
+                .ok_or("Workspace 未登记")?
+        };
+        self.writes
+            .acquire(WriteScope::new(root, identity))
+            .now_or_never()
+            .ok_or_else(|| "Agent 或恢复正在写入这个 Workspace，暂不能切换分支".into())
     }
 
     pub fn records(&self, workspace_id: &str) -> Result<Vec<GitPanelRecord>, String> {
@@ -245,6 +297,7 @@ impl GitPanel {
         workspace_id: &str,
         action: GitPanelAction,
     ) -> Result<Dispatched, String> {
+        let ownership = self.moving_files(workspace_id, &action)?;
         let status = git_read::workspace_status(&self.workbench, workspace_id)?;
         let mut prepared = workspace_execution::prepare(
             self.workbench.store(),
@@ -290,6 +343,7 @@ impl GitPanel {
             root: prepared.root,
             events,
             rules,
+            ownership,
         })
     }
 }
@@ -341,7 +395,28 @@ fn index_arguments(
             confirmation,
             working_changes(changes),
         ),
+        GitPanelAction::CreateBranch { name } => create_command(root, name),
+        GitPanelAction::SwitchBranch { name } => switch_command(root, name),
+        GitPanelAction::TrackBranch { remote } => track_command(root, remote),
     }
+}
+
+fn create_command(root: &str, name: &str) -> Result<Vec<String>, String> {
+    git_read::new_branch(Path::new(root), name)?;
+    Ok(git_command(&["switch", "--no-guess", "-c", name], vec![]))
+}
+
+fn switch_command(root: &str, name: &str) -> Result<Vec<String>, String> {
+    git_read::switch_target(Path::new(root), name)?;
+    Ok(git_command(&["switch", "--no-guess", name], vec![]))
+}
+
+fn track_command(root: &str, remote: &str) -> Result<Vec<String>, String> {
+    let local = git_read::tracked_branch(Path::new(root), remote)?;
+    Ok(git_command(
+        &["switch", "--no-guess", "-c", &local, "--track", remote],
+        vec![],
+    ))
 }
 
 fn repository_changes(status: GitTreeStatus) -> Result<GitChanges, String> {
@@ -454,6 +529,23 @@ fn execution(outcome: ExecOutcome) -> GitPanelExecution {
             detail, collection, ..
         } => GitPanelExecution::Uncertain { detail, collection },
     }
+}
+
+/// 切换（含跟踪）被 Git 以非零退出拒绝时，读取模块得出的阻塞文件；读不出时为空，原始输出仍在结果里。
+fn blockers(action: &GitPanelAction, execution: &GitPanelExecution, root: &str) -> Vec<String> {
+    let target = match action {
+        GitPanelAction::SwitchBranch { name } => format!("refs/heads/{name}"),
+        GitPanelAction::TrackBranch { remote } => format!("refs/remotes/{remote}"),
+        _ => return Vec::new(),
+    };
+    let refused = matches!(
+        execution,
+        GitPanelExecution::Finished { exit: Some(ExecExit::Code { code }), .. } if *code != 0
+    );
+    if !refused {
+        return Vec::new();
+    }
+    git_read::switch_blockers(Path::new(root), &target).unwrap_or_default()
 }
 
 fn position(root: &str) -> GitPanelPosition {

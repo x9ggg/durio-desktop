@@ -71,14 +71,18 @@ export type GitDiff = { path: string, comparison: GitComparison, baseline: DiffS
 
 export type GitFileStatus = "modified" | "added" | "untracked" | "deleted" | "renamed" | "copied" | "conflict";
 
-export type GitPanelAction = { "kind": "init" } | { "kind": "stage", path: string, } | { "kind": "unstage", path: string, } | { "kind": "discard", path: string, confirmation: string, };
+export type GitPanelAction = { "kind": "init" } | { "kind": "stage", path: string, } | { "kind": "unstage", path: string, } | { "kind": "discard", path: string, confirmation: string, } | { "kind": "createBranch", name: string, } | { "kind": "switchBranch", name: string, } | { "kind": "trackBranch", remote: string, };
 
 /**
  * 意图先持久化；结果尚未记下时保持 None，不能冒充成功或无变化。
  */
 export type GitPanelRecord = { id: string, workspaceId: string, action: GitPanelAction, startedAt: number, before: GitCapture | null, result: GitPanelResult | null, };
 
-export type GitPanelResult = { endedAt: number, execution: GitPanelExecution, output: Array<GitPanelOutput>, after: GitPanelPosition, };
+export type GitPanelResult = { endedAt: number, execution: GitPanelExecution, output: Array<GitPanelOutput>, after: GitPanelPosition, 
+/**
+ * 切换被 Git 拒绝时，目标版本会覆盖的未提交文件（相对仓库根，排序）；其余情况为空。
+ */
+switchBlockers: Array<string>, };
 
 export type GitPanelExecution = { "state": "finished", exit: ExecExit | null, collection: ProcessCollection, } | { "state": "notStarted", detail: string, } | { "state": "uncertain", detail: string, collection: ProcessCollection, };
 
@@ -95,6 +99,12 @@ export type GitPanelOutput = { stream: OutputStream, data: Array<number>, };
 export type GitDiscardPreview = { path: string, effect: GitDiscardEffect, confirmation: string, };
 
 export type GitDiscardEffect = { "kind": "restoreIndex" } | { "kind": "deleteFile", renamedFrom: string | null, };
+
+export type GitBranchKind = "local" | "remote";
+
+export type GitBranch = { name: string, kind: GitBranchKind, current: boolean, occupiedAt: string | null, };
+
+export type GitBranches = { head: GitHead, branches: Array<GitBranch>, unavailable: string | null, };
 
 export type GitHistoryCursor = { head: string, offset: number, };
 

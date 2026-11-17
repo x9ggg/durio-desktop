@@ -187,6 +187,7 @@ const initialized: GitPanelRecord = {
     },
     output: [{ stream: 'stdout', data: [...new TextEncoder().encode('Initialized empty Git repository\n')] }],
     after: { state: 'known', position: { branch: 'main', head: null } },
+    switchBlockers: [],
   },
 };
 
@@ -449,4 +450,89 @@ test('the file context menu selects the actual file and leaves explanatory rows 
   );
   assert.equal(prevented, 1);
   assert.deepEqual(opened, ['folder/新 file.txt']);
+});
+
+test('switching passes the unsaved gate first, lists refused files, and rechecks moved files afterwards', async () => {
+  const states: GitPanelState[] = [];
+  const order: string[] = [];
+  let allow = true;
+  const refusedSwitch: GitPanelRecord = {
+    ...initialized,
+    action: { kind: 'switchBranch', name: 'topic' },
+    result: {
+      ...initialized.result!,
+      execution: {
+        state: 'finished',
+        exit: { kind: 'code', code: 1 },
+        collection: { state: 'collected', forced: false },
+      },
+      switchBlockers: ['a.txt', 'new.txt'],
+    },
+  };
+  const panel = followGitPanel(
+    {
+      perform: async (_workspaceId, action) => {
+        order.push(`perform:${action.kind}`);
+        return action.kind === 'switchBranch' ? refusedSwitch : initialized;
+      },
+      previewDiscard: noPreview,
+      refresh: async () => void order.push('refresh'),
+      gate: async (go) => {
+        order.push('gate');
+        if (allow) await go();
+      },
+      moved: async () => void order.push('moved'),
+    },
+    (state) => states.push(state),
+  );
+  panel.attach('workspace');
+
+  await panel.request({ kind: 'switchBranch', name: 'topic' });
+  assert.deepEqual(order, ['gate', 'perform:switchBranch', 'refresh', 'moved']);
+  assert.deepEqual(states.at(-1)?.blocked, ['a.txt', 'new.txt'], 'the refusal lists the blocking files');
+  panel.cancel();
+  assert.equal(states.at(-1)?.blocked, undefined, 'cancel closes the refusal without any Git action');
+
+  order.length = 0;
+  await panel.request({ kind: 'stage', path: 'a.txt' });
+  assert.deepEqual(order, ['perform:stage', 'refresh'], 'index-only actions neither gate nor recheck buffers');
+
+  order.length = 0;
+  allow = false;
+  await panel.request({ kind: 'trackBranch', remote: 'origin/feature' });
+  assert.deepEqual(order, ['gate'], 'a cancelled unsaved gate switches nothing');
+  assert.equal(states.at(-1)?.working, false);
+  const plain: string[] = [];
+  const ungatedStates: GitPanelState[] = [];
+  const ungated = followGitPanel(
+    {
+      perform: async (_workspaceId, action) => {
+        plain.push(action.kind);
+        return refusedSwitch;
+      },
+      previewDiscard: noPreview,
+      refresh: async () => {},
+    },
+    (state) => ungatedStates.push(state),
+  );
+  ungated.attach('workspace');
+  await ungated.request({ kind: 'switchBranch', name: 'topic' });
+  assert.deepEqual(plain, ['switchBranch'], 'without an editor gate the switch still runs once');
+  assert.deepEqual(ungatedStates.at(-1)?.blocked, ['a.txt', 'new.txt'], 'and its refusal is still shown');
+});
+
+test('an operation whose result was not recorded shows that and lists no blocking files', async () => {
+  const states: GitPanelState[] = [];
+  const panel = followGitPanel(
+    {
+      perform: async () => ({ ...initialized, action: { kind: 'switchBranch', name: 'topic' }, result: null }),
+      previewDiscard: noPreview,
+      refresh: async () => {},
+    },
+    (state) => states.push(state),
+  );
+  panel.attach('workspace');
+  await panel.request({ kind: 'switchBranch', name: 'topic' });
+  assert.equal(states.at(-1)?.notice, 'Git 操作结果尚未记下，结局未确认');
+  assert.equal(states.at(-1)?.blocked, undefined);
 });

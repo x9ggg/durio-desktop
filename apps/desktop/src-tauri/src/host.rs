@@ -333,12 +333,7 @@ impl Host {
             }),
         });
         let restore_parts = (store.clone(), blobs.clone(), buffers.clone());
-        let git_panel = GitPanel::new(
-            workbench.clone(),
-            supervisors.clone(),
-            toolchain.clone(),
-            blobs.clone(),
-        );
+        let panel_parts = (workbench.clone(), blobs.clone());
         let runs = RunManager::start(RunDeps {
             store,
             blobs,
@@ -359,6 +354,13 @@ impl Host {
             Err(error) => return Err(fail_run_startup(&supervisors, gateway, error).await),
         };
         let writes = runs.writes();
+        let git_panel = GitPanel::new(
+            panel_parts.0,
+            supervisors.clone(),
+            toolchain.clone(),
+            panel_parts.1,
+            writes.clone(),
+        );
         Ok(Launched::Ready(Box::new(Self {
             lifecycle,
             startup,
