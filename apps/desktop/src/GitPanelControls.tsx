@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useMemo, useState } from 'react';
-import type { GitDiscardPreview, GitPanelRecord, OpenFile } from '@durio/protocol';
+import type { GitDiscardPreview, GitPanelRecord, OpenFile, ToolchainView } from '@durio/protocol';
 import {
   followGitPanel,
   gitDiscardButtonView,
@@ -15,6 +15,7 @@ import {
 import type { GitTreeView } from './gitTreeView.ts';
 import { openedText } from './gitOperationView.ts';
 import type { Editor } from './editorView.ts';
+import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
@@ -40,6 +41,21 @@ export function useGitPanel(workspaceId: string | undefined, refresh: () => Prom
     control.attach(workspaceId);
     return () => control.attach(undefined);
   }, [control, workspaceId]);
+  // 工具链未登记时的拒绝在登记后不再显示：工具链面板核对之后、回到窗口时重新读取能否执行。
+  useEffect(() => {
+    const reread = () =>
+      void invoke<ToolchainView>('toolchain_status').then(
+        (view) => control.toolchain(view.execution !== null),
+        () => {},
+      );
+    reread();
+    window.addEventListener(TOOLCHAIN_CHECKED, reread);
+    window.addEventListener('focus', reread);
+    return () => {
+      window.removeEventListener(TOOLCHAIN_CHECKED, reread);
+      window.removeEventListener('focus', reread);
+    };
+  }, [control]);
   return { state, control };
 }
 
@@ -136,7 +152,7 @@ export function GitPanelBox({
       <GitDiscardDialog panel={panel} />
       <GitConfirmDialog panel={panel} />
       <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
-        {gitPanelNotice(panel.state, git)}
+        {gitPanelNotice(panel.state, git, 'panel')}
       </pre>
     </div>
   );

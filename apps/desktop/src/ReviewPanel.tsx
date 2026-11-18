@@ -231,7 +231,7 @@ export function ReviewPanel({
         <GitBranchPicker
           key={id}
           workspaceId={id}
-          revision={git.status}
+          git={git}
           panel={gitPanel}
           buffers={buffers}
           goCommit={() => setScope('仓库未提交改动')}

@@ -1,6 +1,7 @@
 import type { GitComparison } from '@durio/protocol';
 import type { GitChangeGroup, GitChangeRow } from './gitChangesView.ts';
 import { GitDiscardButton, GitStagingCheckbox, type GitPanelControls } from './GitPanelControls.tsx';
+import { gitPanelNotice } from './gitPanelView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
 import type { TurnDraft } from './turnContextView.ts';
 
@@ -15,6 +16,9 @@ export function GitChangesPanel(
 ) {
   return (
     <div className="mt-3 flex flex-col gap-3">
+      <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
+        {gitPanelNotice(props.panel.state, props.git, 'changes')}
+      </pre>
       {props.groups.map((group) => (
         <ChangeGroup
           key={group.label}

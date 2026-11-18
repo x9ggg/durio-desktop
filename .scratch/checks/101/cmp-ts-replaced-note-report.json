@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t101/.scratch/checks/101/green-ts/receipt.json",
+    "sha256": "2c0cf52fd1e9aef9475a6cba7ca5ed5efe772508b8bd0ebc4af1824fd57a71b0"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t101/.scratch/checks/101/mutant-ts-replaced-note/receipt.json",
+    "sha256": "6dcf1315c67464ca6338b972272ea5611535466a4bcbf5e15ace06c8822c5486"
+  },
+  "actualChanges": [
+    "apps/desktop/src/restoreView.ts"
+  ],
+  "failureContains": [
+    "+   'a.txt · 已恢复',"
+  ],
+  "killedBy": [
+    "an object replaced after the batch is named as replaced, never as a failed read"
+  ]
+}

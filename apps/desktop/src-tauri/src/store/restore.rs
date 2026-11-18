@@ -262,7 +262,8 @@ fn restored_write(r: &rusqlite::Row<'_>, path: &str) -> rusqlite::Result<Restore
 
 /// 整体状态：没有记下结束是中断；否则按各项结局，部分恢复不算整批成功。保留的范围外改动不在恢复之列，不计入。
 fn state_of(record: &RestoreRecord) -> RestoreState {
-    let restored = |i: &&RestoreItem| matches!(i.outcome, Some(RestoreItemOutcome::Restored));
+    let restored =
+        |i: &&RestoreItem| matches!(i.outcome, Some(RestoreItemOutcome::Restored { .. }));
     let conflict =
         |i: &&RestoreItem| matches!(i.outcome, Some(RestoreItemOutcome::Conflict { .. }));
     let items: Vec<&RestoreItem> = record

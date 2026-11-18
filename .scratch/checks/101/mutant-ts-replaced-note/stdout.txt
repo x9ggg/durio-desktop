@@ -1,0 +1,105 @@
+TAP version 13
+# Subtest: rejecting asks the host to restore with the whole batch held on any conflict by default
+ok 1 - rejecting asks the host to restore with the whole batch held on any conflict by default
+  ---
+  duration_ms: 1.490917
+  type: 'test'
+  ...
+# Subtest: changes Outside Agent Reach cannot be rejected and a mixed source is a conflict
+ok 2 - changes Outside Agent Reach cannot be rejected and a mixed source is a conflict
+  ---
+  duration_ms: 0.382333
+  type: 'test'
+  ...
+# Subtest: a held restore says nothing was written and offers only the clean items or a manual merge
+ok 3 - a held restore says nothing was written and offers only the clean items or a manual merge
+  ---
+  duration_ms: 0.15025
+  type: 'test'
+  ...
+# Subtest: a held restore with nothing clean offers no partial restore
+ok 4 - a held restore with nothing clean offers no partial restore
+  ---
+  duration_ms: 0.085083
+  type: 'test'
+  ...
+# Subtest: a partial restore never reads as a whole-batch restore and lists every real outcome
+ok 5 - a partial restore never reads as a whole-batch restore and lists every real outcome
+  ---
+  duration_ms: 0.175209
+  type: 'test'
+  ...
+# Subtest: a complete restore says what now needs review again
+ok 6 - a complete restore says what now needs review again
+  ---
+  duration_ms: 0.071458
+  type: 'test'
+  ...
+# Subtest: an object replaced after the batch is named as replaced, never as a failed read
+not ok 7 - an object replaced after the batch is named as replaced, never as a failed read
+  ---
+  duration_ms: 0.7385
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/t101/apps/desktop/src/restoreView.test.ts:181:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'a.txt · 已恢复',
+    -   'a.txt · 已恢复（该路径上的对象在批次之后被替换过，内容仍是批次结果）',
+        'link · 冲突：该路径上的对象在批次之后被替换过，不是批次写出的那个对象'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a.txt · 已恢复（该路径上的对象在批次之后被替换过，内容仍是批次结果）'
+    1: 'link · 冲突：该路径上的对象在批次之后被替换过，不是批次写出的那个对象'
+  actual:
+    0: 'a.txt · 已恢复'
+    1: 'link · 冲突：该路径上的对象在批次之后被替换过，不是批次写出的那个对象'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/t101/apps/desktop/src/restoreView.test.ts:193:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a restore lists the changes it kept Outside Agent Reach without counting them as restored
+ok 8 - a restore lists the changes it kept Outside Agent Reach without counting them as restored
+  ---
+  duration_ms: 1.760375
+  type: 'test'
+  ...
+# Subtest: nothing restored and an interrupted restore are reported as such
+ok 9 - nothing restored and an interrupted restore are reported as such
+  ---
+  duration_ms: 0.387542
+  type: 'test'
+  ...
+# Subtest: a refused restore says why nothing started
+ok 10 - a refused restore says why nothing started
+  ---
+  duration_ms: 0.417166
+  type: 'test'
+  ...
+# Subtest: the batch card keeps each restore as history with its real result
+ok 11 - the batch card keeps each restore as history with its real result
+  ---
+  duration_ms: 0.235792
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 10
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 192.285333

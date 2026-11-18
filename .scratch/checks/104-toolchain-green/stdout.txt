@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: a refusal given while the toolchain was unusable is gone once the toolchain is registered
+ok 1 - a refusal given while the toolchain was unusable is gone once the toolchain is registered
+  ---
+  duration_ms: 1.045125
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81.671583

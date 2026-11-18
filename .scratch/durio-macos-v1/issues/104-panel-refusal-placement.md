@@ -3,15 +3,15 @@
 ID: 104
 Type: task
 Status: ready-for-agent
-State: open
+State: 已实现，待用户接受
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建；远端恢复并获授权后创建真实映射）
-Updated: 2026-11-18
+Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-19
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -23,10 +23,10 @@ Updated: 2026-11-18
 
 ## Acceptance criteria
 
-- [ ] 分支创建、切换、跟踪被拒的原因显示在 BranchPicker 处。
-- [ ] 暂存、取消暂存、放弃、标记已解决被拒的原因显示在改动列表处。
-- [ ] 工具链登记成功后，「项目工具链未登记…」不再显示。
-- [ ] 提交被拒的原因仍在 CommitBox，既有用例不回退。
+- [x] 分支创建、切换、跟踪被拒的原因显示在 BranchPicker 处。
+- [x] 暂存、取消暂存、放弃、标记已解决被拒的原因显示在改动列表处。
+- [x] 工具链登记成功后，「项目工具链未登记…」不再显示。
+- [x] 提交被拒的原因仍在 CommitBox，既有用例不回退。
 
 ## Scope and verification
 
@@ -35,3 +35,6 @@ Updated: 2026-11-18
 ## Comments
 
 - 2026-11-18：按用户「9 条都开票」新建。未认领、未实施；未推送、未写 GitHub。
+- 2026-11-19：实现分支 `impl/104`，HEAD `2ea1de4fe`（已含集成分支 `a6c6e9182`）。修复提交 `ea9e76e04`（面板结果显示在发起它的控件处）、`6a7de5dd2`（工具链登记后不再显示工具链拒绝），测试补充 `ebe3630f6`。改动在 `gitPanelView.ts`／`gitPanelView.test.ts`、`GitBranchPicker.tsx`、`GitChangesPanel.tsx`、`GitPanelControls.tsx`、`ReviewPanel.tsx`。证据在 `.scratch/checks/104-*`：`104-place-red`、`104-toolchain-red`（TEST_FAILED）→ `104-place-green`、`104-place-green-2`、`104-toolchain-green`（PASS），合入集成分支后 `104-place-green-merged`、`104-toolchain-green-merged`（PASS）；`104-toolchain-red-no-method` 不是有效 RED，未作为 RED 证据。度量与变异汇总见 `.scratch/checks/104-metrics/README.md`。四条验收均由自动化覆盖满足。
+- 2026-11-19 备注：①落点按动作划分（`PLACE` 表），成功／失败结果文字也随之移到 BranchPicker 或改动列表；commit／init／continue／abort 仍在 CommitBox 下。②从文件树右键菜单（GitFileMenu）暂存时结果显示在改动列表，若当前在「本会话批次改动」标签则暂时看不到。③工具链不可执行期间所有派发前被拒的结果都标记 `untilToolchain`，工具链可执行后一并清除（如无工具链时非法分支名的拒绝也会在登记后消失），前端不匹配宿主原文。④`publishPanel` CRAP 11.1，留到评审修复阶段。⑤原生界面未验。
+- 2026-11-19：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `b2374b540`，无冲突）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1266 通过／0 失败／26 ignored，Node 744 通过／0 失败（desktop 551、gateway 48、fixtures 145）；日志 `.scratch/checks/104/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。
