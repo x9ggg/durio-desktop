@@ -14,7 +14,7 @@ import { diskText } from './reviewView.ts';
 import { gapText, type Tone } from './runView.ts';
 
 export type RestoreNotice = {
-  /** 恢复针对的批次；没有开始时为 undefined。 */
+  /** 恢复针对的批次（被拒时为所请求的批次）；没有结果时为 undefined。 */
   batchId: string | undefined;
   tone: Tone;
   text: string;
@@ -140,11 +140,16 @@ function refusalText(reason: RestoreRefusal): string {
   }
 }
 
+/** 批次卡片上显示的恢复结果：只显示在它所属的批次上。 */
+export function restoreNoticeOn(notice: RestoreNotice, batch: BatchReview): RestoreNotice {
+  return notice.batchId === batch.batchId ? notice : NO_RESTORE;
+}
+
 /** 恢复请求的结果。 */
-export function restoreNotice(outcome: RestoreOutcome): RestoreNotice {
+export function restoreNotice(outcome: RestoreOutcome, requested?: RestoreChanges): RestoreNotice {
   if (outcome.outcome === 'refused') {
     return {
-      batchId: undefined,
+      batchId: requested?.batchId,
       tone: 'err',
       text: refusalText(outcome.reason),
       items: [],

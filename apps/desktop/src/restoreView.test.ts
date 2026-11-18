@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { BatchReview, ObjectVersion, RestoreItem, RestoreOutcome, RestoreRecord } from '@durio/protocol';
-import { restoreAll, restoreFile, restoreHistory, restoreNotice } from './restoreView.ts';
+import { NO_RESTORE, restoreAll, restoreFile, restoreHistory, restoreNotice, restoreNoticeOn } from './restoreView.ts';
 
 const file = (sha: string): ObjectVersion => ({ kind: 'file', sha256: sha.padEnd(64, '0'), size: 3 });
 const V1 = file('aaaa1111');
@@ -270,4 +270,19 @@ test('the batch card keeps each restore as history with its real result', () => 
     ['恢复 · 2026-11-04T08:00:00.000Z', '整批暂缓（有冲突，未写入） · 0 / 1 项已恢复'],
     ['恢复 · 2026-11-04T08:00:00.000Z', '部分恢复 · 1 / 2 项已恢复'],
   ]);
+});
+
+test('a restore result shows only on the batch it belongs to', () => {
+  const b1 = batch();
+  const b2 = batch({ batchId: 'b2' });
+  const restored = restoreNotice(done(record({ items: [item('a.txt', { outcome: 'restored' })] })), restoreAll(b1));
+  assert.match(restoreNoticeOn(restored, b1).text, /已恢复全部 1 项/);
+  assert.equal(restoreNoticeOn(restored, b2), NO_RESTORE, 'another batch never shows it');
+  const refused = restoreNotice({ outcome: 'refused', reason: { kind: 'notSettled' } }, restoreAll(b2));
+  assert.equal(
+    restoreNoticeOn(refused, b2).text,
+    '写入者尚未收束，没有开始恢复',
+    'a refusal shows on the batch asked for',
+  );
+  assert.equal(restoreNoticeOn(refused, b1), NO_RESTORE);
 });
