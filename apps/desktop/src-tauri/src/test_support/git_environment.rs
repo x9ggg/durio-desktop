@@ -63,6 +63,7 @@ pub fn assert_visible(workspace: &Path, name: Option<&str>, email: Option<&str>)
     let mut actual: Vec<_> = observed.lines().map(str::to_owned).collect();
     let mut expected = vec![
         "credential.helper=".to_owned(),
+        "user.useconfigonly=true".to_owned(),
         format!("safe.directory={}", workspace.display()),
     ];
     if let Some(name) = name {

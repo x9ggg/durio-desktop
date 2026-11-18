@@ -32,6 +32,8 @@ fn write(source: &Config, path: &Path, workspace: &str) -> Result<(), Error> {
     let mut target = Config::open(path)?;
     copy_identity(source, &mut target, "user.name")?;
     copy_identity(source, &mut target, "user.email")?;
+    // 缺姓名或邮箱时 git 不得按用户名与主机名推断作者（票 87、41）：只认配置里的身份，缺了就拒绝提交。
+    target.set_bool("user.useConfigOnly", true)?;
     target.set_str("credential.helper", "")?;
     target.set_str("safe.directory", workspace)
 }
