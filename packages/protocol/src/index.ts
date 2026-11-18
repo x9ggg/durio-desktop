@@ -44,7 +44,8 @@ export type GitRepository = { root: string, rootAboveWorkspace: boolean,
 writesUnavailable: string | null, 
 /**
  * CommitBox 此刻不能提交的、由仓库状态决定的原因（index 范围、未解决冲突、没有已暂存改动且不在合并中、
- * 仓库根在上级，按此先后）；与派发前预检同一处判定。提交信息是请求自身的输入，不在这里。
+ * 仓库根在上级，按此先后；面板读取的状态最后再加缺作者身份，票 105）；与派发前预检同一处判定。
+ * 提交信息是请求自身的输入，不在这里。
  */
 commitUnavailable: string | null, linkedWorktree: boolean, head: GitHead, upstream: GitUpstream | null, operation: GitOperation | null, };
 

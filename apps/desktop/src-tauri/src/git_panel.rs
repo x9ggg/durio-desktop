@@ -256,6 +256,27 @@ impl GitPanel {
             .ok_or_else(|| format!("Agent 或恢复正在写入这个 Workspace，暂不能{purpose}"))
     }
 
+    /// 面板读取的仓库状态（票 88、96）。仓库状态的原因都满足后，缺作者身份也随状态下发给 CommitBox（票 105）：
+    /// 与派发前预检同一处判定，读账户配置——边界内生成配置的来源。派发读取的状态不带这一句，过期请求由预检记下。
+    pub fn tree_status(
+        &self,
+        files: &crate::file_watch::FileWatch,
+        workspace_id: &str,
+    ) -> Result<GitTreeStatus, String> {
+        let mut status = git_read::refresh_workspace(&self.workbench, files, workspace_id)?;
+        if let GitTreeStatus::Ready { repository, .. } = &mut status
+            && repository.commit_unavailable.is_none()
+        {
+            repository.commit_unavailable = self
+                .supervisors
+                .account_git_config()
+                .and_then(|account| git_read::commit_identity(Path::new(&repository.root), account))
+                .err()
+                .map(|error| error.message().to_owned());
+        }
+        Ok(status)
+    }
+
     /// 进行中的 Git 操作与此刻的继续／中止可用性；与派发前的判定是同一处。
     pub fn in_progress(&self, workspace_id: &str) -> Result<GitInProgress, String> {
         let state = git_read::workspace_in_progress(&self.workbench, workspace_id)?;
@@ -547,9 +568,13 @@ fn recorded_refusal(
         return None;
     };
     let global = Path::new(global_config(&prepared.authorized));
-    git_read::commit_identity(Path::new(&prepared.root), global)
+    git2::Config::new()
+        .and_then(|mut config| {
+            config.add_file(global, git2::ConfigLevel::Global, false)?;
+            git_read::commit_identity(Path::new(&prepared.root), config)
+        })
         .err()
-        .map(|error| error.message().to_owned())
+        .map(|error| format!("{}后重试，未提交", error.message()))
 }
 
 /// 要先登记的意图：操作、目标与发起时的 HEAD 和分支。

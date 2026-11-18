@@ -471,6 +471,11 @@ impl SupervisorHub {
         Ok(Authorized { env, grant })
     }
 
+    /// 账户记录中主目录的 Git 配置；只经 libgit2 读取。
+    pub(crate) fn account_git_config(&self) -> Result<git2::Config, git2::Error> {
+        git_environment::account(&self.home)
+    }
+
     /// 禁区（实际路径）：应用数据区（含控制 socket）与凭证库。即使授权放行也拒绝，也不能经审批开放（票 25、票 57）。
     pub fn denied(&self) -> Vec<String> {
         let credentials = durio_platform::current().credential_store(&self.home);

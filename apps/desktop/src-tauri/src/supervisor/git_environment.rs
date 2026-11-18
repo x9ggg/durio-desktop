@@ -15,13 +15,14 @@ fn generate(
     directory: &Path,
     workspace: &str,
 ) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let source = global(home)?;
+    let source = account(home)?;
     let file = tempfile::NamedTempFile::new_in(directory)?;
     write(&source, file.path(), workspace)?;
     Ok(file.into_temp_path().keep()?)
 }
 
-fn global(home: &Path) -> Result<Config, Error> {
+/// 账户 Git 配置（XDG 与 ~/.gitconfig）；边界内的配置从这里复制身份，CommitBox 的身份预检也读它（票 105）。
+pub(super) fn account(home: &Path) -> Result<Config, Error> {
     let mut config = Config::new()?;
     config.add_file(&home.join(".config/git/config"), ConfigLevel::XDG, false)?;
     config.add_file(&home.join(".gitconfig"), ConfigLevel::Global, false)?;

@@ -93,11 +93,10 @@ pub(super) fn index_outside(statuses: &git2::Statuses<'_>, root: &Path, workspac
         .any(|entry| index_paths(&entry).any(|path| !root.join(path).starts_with(workspace)))
 }
 
-/// 提交身份预检：读取边界内 git 将用的同一份生成账户配置及仓库配置；缺项时不派发。
-pub(crate) fn commit_identity(workspace: &Path, global: &Path) -> Result<(), Error> {
+/// 提交身份判定：账户层配置（派发前是边界内 git 将用的生成配置，CommitBox 读取状态时是它的来源）叠加仓库配置。
+/// 派发前预检与随状态下发给 CommitBox 的原因都取这一处（票 102、105）。
+pub(crate) fn commit_identity(workspace: &Path, mut config: git2::Config) -> Result<(), Error> {
     let repo = discover(&real_path(workspace)?)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
-    let mut config = git2::Config::new()?;
-    config.add_file(global, git2::ConfigLevel::Global, false)?;
     config.add_file(
         &repo.commondir().join("config"),
         git2::ConfigLevel::Local,
@@ -115,7 +114,7 @@ pub(crate) fn commit_identity(workspace: &Path, global: &Path) -> Result<(), Err
         return Ok(());
     }
     Err(Error::from_str(&format!(
-        "缺少提交者身份（{}）；请在账户 Git 配置（~/.gitconfig）或仓库配置中设置后重试，未提交",
+        "缺少提交者身份（{}）；请在账户 Git 配置（~/.gitconfig）或仓库配置中设置",
         missing.join("、")
     )))
 }
