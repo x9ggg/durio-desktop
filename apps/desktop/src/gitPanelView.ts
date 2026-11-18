@@ -9,6 +9,7 @@ import type {
   GitPanelAction,
   GitPanelExecution,
   GitPanelOutput,
+  GitPanelPosition,
   GitPanelRecord,
 } from '@durio/protocol';
 
@@ -22,8 +23,8 @@ export type GitPanelState = {
   workspaceId?: string;
   working: boolean;
   notice?: string;
-  /** 结果文字所对应的操作后位置；未记下时为 undefined，无从与当前 HEAD 比较。 */
-  noticeAt?: GitCapture | null;
+  /** 结果文字所对应的操作后位置；未采集或结果未记下时无从与当前 HEAD 比较。 */
+  noticeAt?: GitPanelPosition;
   confirmation?: GitDiscardPreview;
   /** 切换被 Git 拒绝时会被覆盖的未提交文件。 */
   blocked?: string[];
@@ -223,13 +224,12 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
   } else if (answer.kind === 'confirm') {
     showPanel(s, { workspaceId, working: false, confirm: answer.value });
   } else {
-    const result = answer.value.result;
-    const blocked = result?.switchBlockers;
+    const blocked = answer.value.result?.switchBlockers;
     showPanel(s, {
       workspaceId,
       working: false,
       notice: gitPanelResultText(answer.value),
-      noticeAt: result?.after.state === 'known' ? result.after.position : undefined,
+      noticeAt: answer.value.result?.after,
       blocked: blocked?.length ? blocked : undefined,
     });
     await s.port.refresh();
@@ -241,9 +241,9 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
 export function gitPanelNotice(state: GitPanelState, git: GitTreeView): string | undefined {
   if (git.status?.state === 'failed') return undefined;
   if (
-    state.noticeAt !== undefined &&
+    state.noticeAt?.state === 'known' &&
     git.status?.state === 'ready' &&
-    !sameHead(state.noticeAt, git.status.repository.head)
+    !sameHead(state.noticeAt.position, git.status.repository.head)
   )
     return undefined;
   return state.notice;
