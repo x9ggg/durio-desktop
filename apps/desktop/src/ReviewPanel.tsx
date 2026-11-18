@@ -26,6 +26,8 @@ import { GitOperationBar, useGitInProgress } from './GitOperationBar.tsx';
 import type { Buffers } from './RunsPanel.tsx';
 import { historyWorkspaces } from './gitHistoryView.ts';
 import {
+  afterDraft,
+  PREFILLED,
   changesPresentation,
   reviewSessionKey,
   sessionBatches,
@@ -79,6 +81,7 @@ export function ReviewPanel({
   gitPanel,
   session,
   buffers,
+  draft,
   resolve,
 }: {
   workspace: WorkspaceView | null | undefined;
@@ -87,6 +90,7 @@ export function ReviewPanel({
   gitPanel: GitPanelControls;
   session: ReviewSession;
   buffers: Buffers;
+  draft: TurnDraft;
   resolve: (draft: TurnDraft) => void;
 }) {
   const [notice, setNotice] = useState<Notice>();
@@ -141,6 +145,7 @@ export function ReviewPanel({
     if (batch) open(batch, path);
   };
   const progress = useGitInProgress(workspaceId, git.status, gitPanel.state.working);
+  useEffect(() => setNotice((current) => afterDraft(current, draft)), [draft]);
   const shown = noticeView(notice);
 
   return (
@@ -201,7 +206,7 @@ export function ReviewPanel({
           open={openGit}
           resolve={(draft) => {
             resolve(draft);
-            setNotice({ tone: 'ok', text: '已填入当前会话的输入框，可编辑后发送，或清空草稿取消。' });
+            setNotice(PREFILLED);
           }}
           panel={gitPanel}
           git={git}

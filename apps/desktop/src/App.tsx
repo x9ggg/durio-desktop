@@ -334,6 +334,7 @@ function Workbench() {
         refreshGit={files.control.git.refresh}
         session={reviewSession}
         buffers={editor}
+        draft={next}
         resolve={next.prefill}
       />
       <VerificationPanel workspace={state.current} editor={editor.editor} />
