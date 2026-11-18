@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/102/baseline/receipt.json",
+  "mutant": ".scratch/checks/102/m2-toolchain/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/git_panel.rs"],
+  "failureContains": ["recorded once: []"]
+}

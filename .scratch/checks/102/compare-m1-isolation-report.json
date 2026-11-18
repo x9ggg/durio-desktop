@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t102/.scratch/checks/102/baseline/receipt.json",
+    "sha256": "d118a0732ed36f14bf789ba6ccfbd9aacb565ac8d39ac03c6f861ca89edfe093"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t102/.scratch/checks/102/m1-isolation/receipt.json",
+    "sha256": "05bc283e20a4590f405b3b5b313704b6b9d77b21f518c00364fa920b6e7cd85a"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_panel.rs"
+  ],
+  "failureContains": [
+    "recorded once: []"
+  ],
+  "killedBy": [
+    "git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains"
+  ]
+}

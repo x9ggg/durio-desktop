@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo","test","-p","durio-desktop","git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains","--","--exact","--color","never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src","crates","Cargo.toml","Cargo.lock"],
+  "expectedTests": ["git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains"],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；真实执行监督器与 Seatbelt；临时仓库与合成账户目录"
+}
