@@ -108,7 +108,6 @@ impl CoreStore {
         end_runs(&tx, now)?;
         let mut processes = end_calls(&tx, now)?;
         processes.extend(end_instances(&tx, now, instance_lost)?);
-        end_panel_operations(&tx, now)?;
         super::process_release::register_unknown(&tx, now)?;
         tx.commit()?;
         Ok(Leftovers {
@@ -150,7 +149,7 @@ fn unsettled_batches(tx: &Transaction<'_>) -> rusqlite::Result<Vec<LeftBatch>> {
 }
 
 /// 停止意图先落实：已请求停止的按停止结束，其余按宿主重启结束；它们仍在捕获或已打开的批次释放（结果等写入者收束
-/// 后记下）。
+/// 后记下）；结果没记下的面板 Git 操作同样随上次运行结束。
 fn end_runs(tx: &Transaction<'_>, now: i64) -> rusqlite::Result<()> {
     tx.execute(
         "UPDATE run SET status = 'aborted', ended_at = ?1, reconciled_at = ?1,
@@ -169,7 +168,7 @@ fn end_runs(tx: &Transaction<'_>, now: i64) -> rusqlite::Result<()> {
         "UPDATE change_batch SET state = 'released', ended_at = ?1 WHERE state IN ('capturing', 'open')",
         [now],
     )?;
-    Ok(())
+    end_panel_operations(tx, now)
 }
 
 /// 执行中的 ToolCall：没有交出事实（交出时刻或组长）的未执行；其余结局未知、收束未确认。
