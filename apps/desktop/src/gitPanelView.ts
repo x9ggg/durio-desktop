@@ -25,11 +25,30 @@ export type GitPanelState = {
   notice?: string;
   /** 结果文字所对应的操作后位置；未采集或结果未记下时无从与当前 HEAD 比较。 */
   noticeAt?: GitPanelPosition;
+  /** 结果文字显示在发起它的控件处。 */
+  noticeFor?: GitPanelPlace;
+  /** 派发前被拒时项目工具链不能执行：工具链可以执行后，这条拒绝不再显示。 */
+  untilToolchain?: true;
   confirmation?: GitDiscardPreview;
   /** 切换被 Git 拒绝时会被覆盖的未提交文件。 */
   blocked?: string[];
   /** 等待用户再确认的动作（中止、仍含冲突标记时的标记为已解决）。 */
   confirm?: GitConfirm;
+};
+/** 分支操作在 BranchPicker，文件操作在改动列表，其余（提交、初始化、继续、中止）在 CommitBox 下方。 */
+export type GitPanelPlace = 'branch' | 'changes' | 'panel';
+const PLACE: Record<GitPanelAction['kind'], GitPanelPlace> = {
+  createBranch: 'branch',
+  switchBranch: 'branch',
+  trackBranch: 'branch',
+  stage: 'changes',
+  unstage: 'changes',
+  discard: 'changes',
+  markResolved: 'changes',
+  commit: 'panel',
+  init: 'panel',
+  continue: 'panel',
+  abort: 'panel',
 };
 export type GitPanelRequest = Exclude<GitPanelAction, { kind: 'discard' }> | { kind: 'discard'; path: string };
 export type GitFileAction = { label: string; kind: 'stage' | 'unstage' | 'discard'; path: string };
@@ -135,6 +154,7 @@ export function followGitPanel(port: GitPanelPort, render: (state: GitPanelState
     continue: () => confirmPending(s),
     request: (action: GitPanelRequest | undefined) => requestPanel(s, action),
     ask: (confirm: GitConfirm | undefined) => askPanel(s, confirm),
+    toolchain: (usable: boolean) => toolchainPanel(s, usable),
   };
 }
 
@@ -143,6 +163,8 @@ type FollowingPanel = {
   render: (state: GitPanelState) => void;
   state: GitPanelState;
   revision: symbol;
+  /** 项目工具链此刻能否执行；尚未读到时为 undefined。 */
+  toolchain?: boolean;
 };
 type PanelWork =
   | { kind: 'preview'; path: string }
@@ -156,6 +178,16 @@ type PanelAnswer =
 function resetPanel(s: FollowingPanel, workspaceId?: string) {
   s.revision = Symbol();
   showPanel(s, initialGitPanelState(workspaceId));
+}
+
+function toolchainPanel(s: FollowingPanel, usable: boolean) {
+  s.toolchain = usable;
+  if (usable && s.state.untilToolchain) showPanel(s, initialGitPanelState(s.state.workspaceId));
+}
+
+/** 派发前被拒（宿主交回错误或「未启动」）时项目工具链不能执行，就把这条拒绝记为等工具链。 */
+function refusedWithoutToolchain(s: FollowingPanel, refused: boolean): true | undefined {
+  return refused && s.toolchain === false ? true : undefined;
 }
 
 function showPanel(s: FollowingPanel, state: GitPanelState) {
@@ -199,14 +231,23 @@ async function submitPanel(s: FollowingPanel, work: PanelWork): Promise<GitPanel
   if (!workspaceId || s.state.working) return;
   const request = Symbol();
   s.revision = request;
+  // 放弃前的预览、标记为已解决前的读取都从文件行发起。
+  const noticeFor = work.kind === 'execute' ? PLACE[work.action.kind] : 'changes';
   showPanel(s, { workspaceId, working: true });
   try {
     const answer = await performPanel(s.port, workspaceId, work);
     if (request !== s.revision) return;
-    await publishPanel(s, workspaceId, answer);
+    await publishPanel(s, workspaceId, answer, noticeFor);
     if (answer.kind === 'execute') return answer.value;
   } catch (error) {
-    if (request === s.revision) showPanel(s, { workspaceId, working: false, notice: String(error) });
+    if (request === s.revision)
+      showPanel(s, {
+        workspaceId,
+        working: false,
+        notice: String(error),
+        noticeFor,
+        untilToolchain: refusedWithoutToolchain(s, true),
+      });
   }
 }
 
@@ -220,7 +261,7 @@ async function performPanel(port: GitPanelPort, workspaceId: string, work: Panel
   return { kind: 'execute', value: await port.perform(workspaceId, work.action) };
 }
 
-async function publishPanel(s: FollowingPanel, workspaceId: string, answer: PanelAnswer) {
+async function publishPanel(s: FollowingPanel, workspaceId: string, answer: PanelAnswer, noticeFor: GitPanelPlace) {
   if (answer.kind === 'preview') {
     showPanel(s, { workspaceId, working: false, confirmation: answer.value });
   } else if (answer.kind === 'confirm') {
@@ -232,6 +273,8 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
       working: false,
       notice: gitPanelResultText(answer.value),
       noticeAt: answer.value.result?.after,
+      noticeFor,
+      untilToolchain: refusedWithoutToolchain(s, answer.value.result?.execution.state === 'notStarted'),
       blocked: blocked?.length ? blocked : undefined,
     });
     await s.port.refresh();
@@ -239,9 +282,9 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
   }
 }
 
-/** 面板此刻显示的操作结果文字：Git 读取失败或 HEAD 已不在操作结束时的位置，就不再当作当前结果显示。 */
-export function gitPanelNotice(state: GitPanelState, git: GitTreeView): string | undefined {
-  if (git.status?.state === 'failed') return undefined;
+/** 面板此刻在 `place` 处显示的操作结果文字：只在发起操作的控件处显示；Git 读取失败或 HEAD 已不在操作结束时的位置，就不再当作当前结果显示。 */
+export function gitPanelNotice(state: GitPanelState, git: GitTreeView, place: GitPanelPlace): string | undefined {
+  if (state.noticeFor !== place || git.status?.state === 'failed') return undefined;
   if (
     state.noticeAt?.state === 'known' &&
     git.status?.state === 'ready' &&
