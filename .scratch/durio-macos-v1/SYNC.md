@@ -1272,3 +1272,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-18：103 本地实现并入跟进集成分支
 
 `impl/103`（`2dacb5406`）以 `--no-ff` 并入 `int/p2-followups-101-107`，合入 `pnpm check` 通过。103 State 为「已实现，待用户接受」：验收条目 2 只部分满足（同一分支上的 HEAD 移动看不出来），另有调用抛错／HEAD 未采集结果的隐藏范围、被拒恢复回落到顶部显示三项待裁定；原生界面未验。详见[票 103](issues/103-stale-panel-result-text.md)。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
+
+## 2026-11-19：102 本地实现并入跟进集成分支
+
+`impl/102`（`6d449909d`）以 `--no-ff` 并入 `int/p2-followups-101-107`，合入 `pnpm check` 通过。102 State 为「已实现，待用户接受」：四条验收自动化覆盖，环境前提类拒绝登记「未启动」、输入校验类不留记录，判定只在 `git_panel.rs::recorded_refusal`，规则同日写入票 100 Comments（票 100 State 不变）；`dispatch` CRAP 19 留到评审修复；原生界面未验。详见[票 102](issues/102-panel-refusals-in-operation-log.md)。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
