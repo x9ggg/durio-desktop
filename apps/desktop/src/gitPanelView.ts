@@ -2,7 +2,9 @@ import type { GitTreeView } from './gitTreeView.ts';
 import type { Row } from './fileTreeView.ts';
 import { markerConfirm, type GitConfirm } from './gitOperationView.ts';
 import type {
+  GitCapture,
   GitChange,
+  GitHead,
   GitDiscardPreview,
   GitPanelAction,
   GitPanelExecution,
@@ -20,6 +22,8 @@ export type GitPanelState = {
   workspaceId?: string;
   working: boolean;
   notice?: string;
+  /** 结果文字所对应的操作后位置；未记下时为 undefined，无从与当前 HEAD 比较。 */
+  noticeAt?: GitCapture | null;
   confirmation?: GitDiscardPreview;
   /** 切换被 Git 拒绝时会被覆盖的未提交文件。 */
   blocked?: string[];
@@ -219,16 +223,36 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
   } else if (answer.kind === 'confirm') {
     showPanel(s, { workspaceId, working: false, confirm: answer.value });
   } else {
-    const blocked = answer.value.result?.switchBlockers;
+    const result = answer.value.result;
+    const blocked = result?.switchBlockers;
     showPanel(s, {
       workspaceId,
       working: false,
       notice: gitPanelResultText(answer.value),
+      noticeAt: result?.after.state === 'known' ? result.after.position : undefined,
       blocked: blocked?.length ? blocked : undefined,
     });
     await s.port.refresh();
     if (answer.value.result?.movedFiles) await s.port.moved?.();
   }
+}
+
+/** 面板此刻显示的操作结果文字：Git 读取失败或 HEAD 已不在操作结束时的位置，就不再当作当前结果显示。 */
+export function gitPanelNotice(state: GitPanelState, git: GitTreeView): string | undefined {
+  if (git.status?.state === 'failed') return undefined;
+  if (
+    state.noticeAt !== undefined &&
+    git.status?.state === 'ready' &&
+    !sameHead(state.noticeAt, git.status.repository.head)
+  )
+    return undefined;
+  return state.notice;
+}
+
+/** 状态里的分支只带名字：同一分支上的提交移动看不出来，只比较分支名或游离 HEAD 的 SHA。 */
+function sameHead(at: GitCapture | null, head: GitHead): boolean {
+  if (!at) return false;
+  return head.kind === 'branch' ? at.branch === head.name : at.branch === null && at.head === head.sha;
 }
 
 export function discardText(preview: GitDiscardPreview): string {

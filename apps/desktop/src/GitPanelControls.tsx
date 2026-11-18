@@ -6,6 +6,7 @@ import {
   gitDiscardButtonView,
   gitDiscardDialogView,
   gitFileMenuView,
+  gitPanelNotice,
   gitPanelView,
   gitStagingView,
   initialGitPanelState,
@@ -135,7 +136,7 @@ export function GitPanelBox({
       <GitDiscardDialog panel={panel} />
       <GitConfirmDialog panel={panel} />
       <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
-        {panel.state.notice}
+        {gitPanelNotice(panel.state, git)}
       </pre>
     </div>
   );

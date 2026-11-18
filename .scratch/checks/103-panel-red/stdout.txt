@@ -1,0 +1,36 @@
+TAP version 13
+# Subtest: the last panel result is not shown while Git is unreadable or after HEAD moved elsewhere
+not ok 1 - the last panel result is not shown while Git is unreadable or after HEAD moved elsewhere
+  ---
+  duration_ms: 1.36075
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/t103/apps/desktop/src/gitPanelView.test.ts:583:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a failed Git read hides the previous result
+    + actual - expected
+    
+    + 'Git 操作已完成\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作已完成
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/t103/apps/desktop/src/gitPanelView.test.ts:602:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 86.872792
