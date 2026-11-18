@@ -1280,3 +1280,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-19：101 本地实现并入跟进集成分支
 
 `impl/101`（`a88212888`）以 `--no-ff` 并入 `int/p2-followups-101-107`，合入 `pnpm check` 通过。101 State 为「已实现，待用户接受」：验收 2–4 自动化覆盖；验收 1 只对修改类改动满足，内容相同、身份不同的新建／重命名文件仍暂缓（原因改为 Replaced），待用户裁定；协议 `Restored` 新增 `replaced`、新增 `RestoreConflict::Replaced`；原生界面未验。详见[票 101](issues/101-restore-after-branch-round-trip.md)。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
+
+## 2026-11-19：104 本地实现并入跟进集成分支
+
+`impl/104`（`2ea1de4fe`）以 `--no-ff` 并入 `int/p2-followups-101-107`，合入 `pnpm check` 通过。104 State 为「已实现，待用户接受」：四条验收自动化覆盖；落点按动作划分，成功／失败结果文字随之移到 BranchPicker 或改动列表，commit／init／continue／abort 仍在 CommitBox 下；从文件树右键菜单暂存时结果显示在改动列表，在「本会话批次改动」标签时暂时看不到；工具链不可执行期间派发前被拒的结果在工具链可执行后一并清除；`publishPanel` CRAP 11.1 留到评审修复；原生界面未验。详见[票 104](issues/104-panel-refusal-placement.md)。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
