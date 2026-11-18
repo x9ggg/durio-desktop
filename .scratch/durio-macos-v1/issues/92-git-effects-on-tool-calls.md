@@ -56,3 +56,5 @@ Updated: 2026-11-14
 - 2026-11-14 实现交回：产品提交 `e597eb9ec81fed280aa8c11e100b6896cfe47e15` 已经正常完整pre-commit `pnpm check`通过（exit0、暂存/提交tree一致）。逐项验收、44个有效变异K＋1项等价证明、36函数CRAP<10及原始日志哈希均在[交付目录](../deliveries/86-p2-git/92/README.md)。保持open，等待merger合入当前INT及受影响验证；未推送/合main/原生UI/真实Provider验收。
 
 - 2026-11-14 fresh merger：逐项验收、有效 RED/GREEN、度量／变异、正常完整 hook 和并入后检查成立，92 本地技术关闭（待用户接受）；主题 README/SYNC 与场景切片同步，原始失败和等价存活保留。
+
+- 2026-11-18 用户裁定（用户回复「裁定项目都按你推荐」；以下是协调者的推荐，经此批准）：「新提交」按本地分支及 HEAD 的可达差集计算的语义被接受。Agent 在 Run 期间把远端跟踪分支快进、合并或检出为本地分支时，由此进入本地分支的他人提交也记为「新提交」，并在提交历史带 durio 标记。标记表述的是「这次 ToolCall 期间出现在本地分支」（票 86 User Story 61「追到是哪次模型调用引发的」），不表述作者。这一情形由协调者读 `git_read/observation.rs` 的 `new_commits` 确认，没有实跑，也没有核对是否已有专门用例。本条只追加 Comments，不改 State。

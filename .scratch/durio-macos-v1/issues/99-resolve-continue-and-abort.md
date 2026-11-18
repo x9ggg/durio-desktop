@@ -71,3 +71,5 @@ Updated: 2026-11-18
   - A7：票 100 的 `gitOperationLogView.test.ts` 只追加三种名称的期望，原有期望不变；INT 完整 `pnpm check` 中 100 的视图与 `git_log::*` 宿主用例全部通过。
 
 - 2026-11-18 自主裁定（评审修复 P-2，依据：规格 86 Testing Decisions 场景 8 落点「①②」→ 最小可逆）：补一条经接缝 ②（真实 Gateway／Pi SDK／宿主中继／假上游脚本化 Run／真实监督器）的用例 `run_manager::tests::git_log::a_scripted_run_writing_the_workspace_keeps_switching_and_aborting_unavailable_until_it_settles`：Run 的 bash 在 Workspace 写入、仍在运行时，BranchPicker 与进行中操作栏给出「正在写入」原因，面板切换与中止派发前被拒、不登记，合并仍在进行；Run 写入者收束（批次结果记下、归属释放）后中止与切换都成功。只加测试、未改产品：拒绝部分首跑即通过，记为回归证据而非 RED。首跑整体失败在测试自身把「Run 状态为 Completed」当作收束（归属在批次结果记下之后才释放，票 62），改为等批次结果并给有界时间后通过。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/p2-e2e`（首跑）→ `p2-e2e-2`。本条只追加 Comments，不改 State。
+
+- 2026-11-18 用户裁定（用户回复「裁定项目都按你推荐」；以下是协调者的推荐，经此批准）：过程偏差 R1 被接受：继续／中止的 RED 是有效 RED，「先写失败测试」的顺序没有遵守这一点记录在案，不要求重做。本条只追加 Comments，不改 State。
