@@ -9,6 +9,7 @@
 - 基线：`main` 的 `02d829fcc949dd50e8da2da94be84eb95ce50741`，开工前工作区干净。本轮没有写 main。
 - 集成分支：`int/p2-git-86`。集成 worktree：`/Users/nineofour/Durio-desktop/.claude/worktrees/p2-git-86-integration`，只由 merger 写入。
 - **最终候选**：`747f937638e639f29722740177c951fa81b1ad8b`，tree `54dc33c7fadfc637b213d7fb8d9d8e00e96bfdf5`。它是 94 偶发修复分支 `fix/86-flake-94-history` 合入 INT `a7dfdcc0e` 后的合并提交，INT 正常快进到这里。第 4 节的完整 `pnpm check` 就跑在这个提交上。
+- **第二轮评审修复后的当前候选**：`b20e2293bf09cf795d012c9353e767fa4562e74a`，tree `785f45c0a5525b8b67e4082b29fec935ad1742af`（见第 11 节）。上一条的 `747f93763` 是第二轮之前的候选；第 2–8、10 节描述的是那个候选，没有改写。
 - 候选之后只有本报告这一笔记账提交（只改 `.scratch/` 下的票据和交付文档，不改产品、测试或构建配置）。它的 HEAD 记在提交说明和最终回复里。
 
 产品源码的演进：两轴评审候选 `88559eb7a` → 评审修复 `e38975556` → 测试夹具修复 `e97815f07`（只改 `apps/desktop/src-tauri/src/test_support/git.rs`）→ 最终候选 `747f93763`。
@@ -152,6 +153,7 @@ merger 在并入后正常回收了各来源 worktree（`git worktree remove`，�
 - 把 `int/p2-git-86` 合并进 `main`；推送；同步 GitHub（按 `SYNC.md`）；开 PR。本轮都没做。
 - 判定 P2「Git 操作面」行是否通过，并接受 14 张技术关闭的票。
 - 裁定：99 偏差 R1；100 A4；P-3；P-4 文案；第 5 节的可选建议与范围蔓延项。
+- 第二轮评审新增的裁定项（第 11 节）：子目录 Workspace 下面板写操作一律引导「打开仓库根」是否符合规格；「新提交」按可达差集计算时，Agent 合并进来的他人提交是否算新提交并带 durio 标记；孤儿面板记录在重启后的文字。
 
 ## 10. 本次 merger 行动
 
@@ -160,6 +162,21 @@ merger 在并入后正常回收了各来源 worktree（`git worktree remove`，�
 3. 固定最终候选 `747f93763`／tree `54dc33c7f`，经 heavy.sh 跑完整 `pnpm check`，exit 0（第 4 节）。
 4. 检查结束后才写记账：票 94 的 Delivery record 追加偶发修复一行（State 不改）；票 86 只追加 Comments；重写本报告；把协调者 ACTIONS 与 FINDINGS 原件再复制覆盖到 `coordinator-20261118-ACTIONS.md`、`review-20261118-FINDINGS.md`。
 5. 回收 `86-flake-94-history`：ignored 内容只有依赖、sidecars、构建产物和生成的 `src-tauri/gen`。两个诊断用测试二进制已在 `EVIDENCE/flake-94-history/bin/`（target 里现存的测试二进制 sha256 `d20b840f…` 与其中修后版本相同）；`gen/` 复制到 `EVIDENCE/flake-94-history/merger-ignored/`，并记下 ignored 清单和哈希。之后用正常 `git worktree remove` 删除，不加 `--force`，分支保留。详见提交说明与最终回复中的 worktree 清单。
+
+## 11. 第二轮两轴评审与修复（2026-11-18，用户在线）
+
+用户在候选 `d3f630f17` 上再次发起两轴评审（固定点 `main` `02d829fcc`，排除 `.scratch`，两名互不知情的评审者，不读上一轮结论），随后指示按协调者的推荐全部修复。
+
+- **评审结论**：Standards 轴 2 条硬性违规（提交可用性在宿主与视图各判一遍且已不一致；Git 位置文案两种写法）、4 条判断题。Spec 轴 1 条部分实现、2 条实现有误、2 条可疑，没有范围蔓延，验收条款原文未被改写。
+- **修复**：一名实现者在 `fix/86-review-fixes-2`（起点 `d3f630f17`）完成 F1–F6，逐条结论、证据、度量、变异、改动过的既有断言和限制见 [review-fixes-2](review-fixes-2/README.md)。F6（边界内 git 在缺身份时自行推断作者）在派发前由协调者用相同环境变量实测坐实。
+- **审计与并入**：协调者读了全部产品 diff（32 个文件，+426／−100）和 F5、F6 的新用例；`8f94629a1` 之后只有文档提交。INT 以 `git merge --ff-only` 快进到 `b20e2293b`。本轮没有另派 merger，也没有再派评审者复核修复 diff。
+- **完整检查**：INT `b20e2293b` 上经 heavy.sh 跑完整 `pnpm check`，**exit 0**。Rust 1262 passed／0 failed／26 个既有 ignored；desktop 543／543、Gateway 48／48、fixtures 145／145。原件 `EVIDENCE/final-check-2/pnpm-check.log`（sha256 `52800671edc35297b48554ecf5884bda8100a0f7831bdb80a9e798cd6c346650`）。
+- **没有修、留给用户裁定**：
+  - 评审 Spec (a)1：仓库根在上级时，暂存、提交、分支、继续、中止统一引导「打开仓库根」（上一轮 P-1 的修复）。票 86 §3 与票 93 没有给子目录 Workspace 留这个例外，而执行边界够不到上级 `.git`；两轮评审者读法相反。
+  - 评审 Spec (c)2 即 P-3，没有新信息。
+  - `git_read/observation.rs` 的「新提交」按可达差集计算：非快进合并带进来的他人提交是否算新提交并带 durio 标记，未核实、未改。
+  - 第二轮修复的限制：孤儿面板记录重启后仍显示「结果尚未记下」；F1 连带的「能否暂存」分组仍是宿主与视图各一份；F5 没有加 `started_at` 上界。
+- **未验证**：与第 8 节相同（原生界面、真实模型／Provider、真实 Keychain／签名身份／TCC）。本轮没有合并 main、没有推送、没有写 GitHub。
 
 ## 行动日志位置
 
