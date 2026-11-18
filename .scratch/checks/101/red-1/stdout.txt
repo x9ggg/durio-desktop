@@ -1,0 +1,20 @@
+
+running 1 test
+test restore::tests::a_file_replaced_with_the_same_content_after_a_branch_round_trip_is_restored ... FAILED
+
+failures:
+
+---- restore::tests::a_file_replaced_with_the_same_content_after_a_branch_round_trip_is_restored stdout ----
+
+thread 'restore::tests::a_file_replaced_with_the_same_content_after_a_branch_round_trip_is_restored' (48215094) panicked at apps/desktop/src-tauri/src/restore/tests.rs:722:5:
+assertion `left == right` failed: RestoreRecord { id: "01a1ef48-1c1d-75f2-925b-8edad9e71dc8", batch_id: "01a1ef48-1c0b-740f-9d82-241cdd44a000", scope: Batch, on_conflict: HoldBatch, basis_checkpoint: "01a1ef48-1c19-73d4-9036-4616d52a2eac", requested_at: 1795015842845, ended_at: Some(1795015842845), state: Held, items: [RestoreItem { path: "a.txt", change: Modified, target: File { sha256: "0111f7554519f7126c570c154b894f1fbcddf4faa126f6d644b974dab6c77411", size: 3 }, before: Read { version: File { sha256: "333d36c15ed252b52c66eda5bf9c1ad3e730b6d6eef9401a336db63ccf7558e7", size: 3 } }, outcome: Some(Conflict { conflict: Unconfirmed { reason: Unreadable { detail: "路径上的对象已被替换" } } }) }] }
+  left: Held
+ right: Restored
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    restore::tests::a_file_replaced_with_the_same_content_after_a_branch_round_trip_is_restored
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1152 filtered out; finished in 0.11s
+

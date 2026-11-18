@@ -1,0 +1,44 @@
+TAP version 13
+# Subtest: an object replaced after the batch is named as replaced, never as a failed read
+not ok 1 - an object replaced after the batch is named as replaced, never as a failed read
+  ---
+  duration_ms: 2.462583
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/t101/apps/desktop/src/restoreView.test.ts:181:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'a.txt · 已恢复',
+    +   'link · 冲突：undefined'
+    -   'a.txt · 已恢复（该路径上的对象在批次之后被替换过，内容仍是批次结果）',
+    -   'link · 冲突：该路径上的对象在批次之后被替换过，不是批次写出的那个对象'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a.txt · 已恢复（该路径上的对象在批次之后被替换过，内容仍是批次结果）'
+    1: 'link · 冲突：该路径上的对象在批次之后被替换过，不是批次写出的那个对象'
+  actual:
+    0: 'a.txt · 已恢复'
+    1: 'link · 冲突：undefined'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/t101/apps/desktop/src/restoreView.test.ts:193:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 139.692917

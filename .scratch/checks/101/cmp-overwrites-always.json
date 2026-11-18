@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/101/green-rust-2/receipt.json", "mutant": ".scratch/checks/101/mutant-overwrites-always/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/restore.rs"], "failureContains": ["a same-content replacement after preflight must survive"]}
