@@ -200,6 +200,10 @@ merger 在并入后正常回收了各来源 worktree（`git worktree remove`，�
 - `main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`（tree `4deab08919ae9433c7d067f085c410068419701d`），无冲突，合入后工作区干净。相对通过完整检查的候选 `b20e2293b`，`.scratch` 以外没有差异，复用第 11 节的完整 `pnpm check`。回读见 [main-merge.json](main-merge.json)。
 - 之后在 `main` 上有一笔只改文档的记账提交。父规格 86 保持 open。未推送、未写 GitHub。
 
+## 14. 原生界面验收（2026-11-18）
+
+用户在合入后要求做原生界面验收。在开发构建（`main` `fd6ab757a`）上用隔离 HOME、本机假上游和 cmux-cua 分四段走完十五个场景：十四个半通过，场景 6 的缺作者身份原生不可构造、记为未验证。没有发现违反票 41 Q9 的缺陷；九条界面现象没有修，待用户决定是否开票。记录见 [native-20261118](native-20261118/README.md)。第 8、11、13 节里「没有原生界面验收」是各自写下时的事实。
+
 ## 行动日志位置
 
 - 本轮协调日志：[coordinator-20261118-ACTIONS](coordinator-20261118-ACTIONS.md)（原件 `EVIDENCE/coordinator-20261118/ACTIONS.md`）；交接与原始请求在 `EVIDENCE/coordinator-20261118/`。
