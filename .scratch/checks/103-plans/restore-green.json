@@ -1,0 +1,9 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "--test-name-pattern=batch it belongs to", "apps/desktop/src/restoreView.test.ts"],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": ["apps/desktop/src", "packages/protocol/src"],
+  "expectedTests": ["a restore result shows only on the batch it belongs to"],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node；纯函数测试"
+}
