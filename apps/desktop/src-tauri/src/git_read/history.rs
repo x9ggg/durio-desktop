@@ -82,13 +82,6 @@ fn changes<'a>(repo: &'a Repository, commit: &git2::Commit<'_>) -> Result<git2::
     Ok(diff)
 }
 
-fn file_status(status: git2::Delta) -> GitFileStatus {
-    match status {
-        git2::Delta::Renamed => GitFileStatus::Renamed,
-        _ => GitFileStatus::Modified,
-    }
-}
-
 type Blob = (git2::Oid, u32);
 
 fn diff_side(
@@ -186,7 +179,8 @@ fn scoped_status(old: &Option<String>, new: &Option<String>, status: git2::Delta
     match (old, new) {
         (None, Some(_)) => GitFileStatus::Added,
         (Some(_), None) => GitFileStatus::Deleted,
-        _ => file_status(status),
+        // 两侧都在范围内时只剩改名、修改与类型变化（零 id 的一侧已是 None），与状态读取同一份映射。
+        _ => super::status::delta_status(status),
     }
 }
 

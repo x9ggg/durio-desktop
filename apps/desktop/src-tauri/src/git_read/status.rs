@@ -111,7 +111,9 @@ fn append_change(
     Ok(())
 }
 
-fn delta_status(delta: Delta) -> GitFileStatus {
+/// git 改动类型到文件状态的唯一映射（状态分组与提交历史共用）；复制与类型变化都按修改呈现，复制另由
+/// `mark_copies` 按 index 对 HEAD 的复制检测标出。
+pub(super) fn delta_status(delta: Delta) -> GitFileStatus {
     match delta {
         Delta::Added => GitFileStatus::Added,
         Delta::Deleted => GitFileStatus::Deleted,
