@@ -309,6 +309,19 @@ test('CommitBox clears the message only after a commit succeeds, so a later merg
     execution: { state: 'finished', exit: null, collection: { state: 'collected', forced: false } },
   };
   assert.equal(messageAfterCommit(await commit(exitUnknown), typed), typed, 'an unconfirmed exit keeps it');
+  const collectionPending: GitPanelRecord['result'] = {
+    ...finished(0)!,
+    execution: {
+      state: 'finished',
+      exit: { kind: 'code', code: 0 },
+      collection: { state: 'pending', running: [], detail: 'fixture child still present' },
+    },
+  };
+  assert.equal(
+    messageAfterCommit(await commit(collectionPending), typed),
+    undefined,
+    'git exited 0 with its process collection unconfirmed: the commit took effect, the box empties',
+  );
   assert.equal(messageAfterCommit(await commit(null), typed), typed, 'an unrecorded outcome keeps it');
   assert.equal(messageAfterCommit(await commit(Error('invoke failed')), typed), typed, 'a rejected request keeps it');
 });

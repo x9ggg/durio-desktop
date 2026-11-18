@@ -346,12 +346,18 @@ function executionText(execution: GitPanelExecution): string {
   }
 }
 
+/** Git 命令以退出码 0 结束，操作已生效；进程收束未确认只改变结局文字，不改变这一结论。结局文字与 CommitBox
+ * 的清空共用这一判定。 */
+export function gitPanelSucceeded(execution: GitPanelExecution | undefined): boolean {
+  return execution?.state === 'finished' && execution.exit?.kind === 'code' && execution.exit.code === 0;
+}
+
 function finishedText(execution: Extract<GitPanelExecution, { state: 'finished' }>): string {
+  if (gitPanelSucceeded(execution))
+    return execution.collection.state === 'pending'
+      ? `Git 命令已退出，进程收束未确认：${execution.collection.detail}`
+      : 'Git 操作已完成';
   const exit = execution.exit;
   if (!exit) return 'Git 操作退出未确认';
-  if (exit.kind === 'signal') return `Git 操作失败（信号 ${exit.signal}）`;
-  if (exit.code !== 0) return `Git 操作失败（退出码 ${exit.code}）`;
-  return execution.collection.state === 'pending'
-    ? `Git 命令已退出，进程收束未确认：${execution.collection.detail}`
-    : 'Git 操作已完成';
+  return exit.kind === 'signal' ? `Git 操作失败（信号 ${exit.signal}）` : `Git 操作失败（退出码 ${exit.code}）`;
 }
