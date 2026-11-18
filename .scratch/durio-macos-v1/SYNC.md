@@ -1264,3 +1264,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-18：107 本地实现并入跟进集成分支
 
 `impl/107`（`4649c5363`）以 `--no-ff` 并入 `int/p2-followups-101-107`，合入 `pnpm check` 通过。107 State 为「已实现，待用户接受」，两条验收仅自动化覆盖、原生界面未验证；成功提交后刷新出错时保留信息一项待裁定。详见[票 107](issues/107-commit-message-cleared-after-commit.md)。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
+
+## 2026-11-18：106 本地实现并入跟进集成分支
+
+`impl/106`（`cfd5f11a9`）以 `--no-ff` 并入 `int/p2-followups-101-107`，合入 `pnpm check` 通过。106 State 为「已实现，待用户接受」：只修头部状态读取路径，diff、面板、冲突读取遇短 index 仍报「no longer exists」，是否扩展待裁定；原生界面未复验。详见[票 106](issues/106-git-read-failure-reason-text.md)。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
