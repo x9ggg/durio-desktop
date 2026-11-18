@@ -50,6 +50,7 @@ Updated: 2026-11-18
   - cherry-pick／revert 子命令互换的等价判定依赖本机 git 2.54 的共用 sequencer。
   - 未运行原生 UI、真实模型／Provider、默认应用数据区、真实 Keychain／签名／TCC。
 - 自主裁定 A1–A7 见下方 Comments。
+- 评审修复（2026-11-18）：`fix/86-review-fixes` 经 fresh merger 正常快进并入 INT `e389755560afac61b390202084320ba1f19d8c18`（tree `1700c2887`），INT 经 heavy.sh 完整 `pnpm check` exit 0；S-H1 `ccdf9a807`（继续不取写入归属，沿用 A5）；P-1 `61ab8bcd3` 后子目录 Workspace 的标记／继续／中止由宿主判为不可用并引导打开仓库根（上方「界面显示 git 原始失败」限制随之消除），子目录继续用例末段改为打开仓库根后断言可继续；P-2 `7b5e067ee` 补场景 8 经接缝 ② 的用例（首跑拒绝部分即通过，回归证据非 RED）；证据 `/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/`，[实现交付](../deliveries/86-p2-git/review-fixes/README.md)、[集成审计](../deliveries/86-p2-git/review-fixes/MERGER.md)。State 不变。
 
 ## Comments
 
