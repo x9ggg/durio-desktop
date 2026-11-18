@@ -43,6 +43,7 @@ Updated: 2026-11-14
 - 自动验收沿用接缝 ①／③：27 个宿主／真实文件监听用例、13 个前端视图用例；Rust 45、TypeScript 31 个当前候选均有有效 KILLED 比较。原存活点已补充行为断言，冗余配置已删除；保留历史存活与无效记录。
 - 表中勾选只表示本票自动切片已具备证据，State 保持 open，等待 merger 并入当前集成分支及检查后裁定技术关闭。场景 2 仅覆盖状态读取，Diff 由票 90 负责；未运行原生 UI、真实 Provider 或 P2 整体验收。
 - 原始证据：`/Users/nineofour/Durio-artifacts/p2-git-86/88/`，不依赖待清理 worktree 内的 ignored 文件。未推送、未写 GitHub、未合 main。
+- 评审修复（2026-11-18）：`fix/86-review-fixes` 经 fresh merger 正常快进并入 INT `e389755560afac61b390202084320ba1f19d8c18`（tree `1700c2887`），INT 经 heavy.sh 完整 `pnpm check` exit 0；S-H4 `3bc06f538`：游离 HEAD 文案收敛为 `gitHeadText`／`detachedHeadText` 唯一写法「游离 HEAD @短 SHA」（41 Q2），`red-sh4`→`green-sh4`；证据 `/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/`，[实现交付](../deliveries/86-p2-git/review-fixes/README.md)、[集成审计](../deliveries/86-p2-git/review-fixes/MERGER.md)。State 不变。
 
 ## Comments
 

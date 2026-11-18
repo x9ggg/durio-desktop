@@ -44,6 +44,7 @@ Updated: 2026-11-18
 - 证据：[实现交付](../deliveries/86-p2-git/96/README.md)（八条验收逐项绑定，9 份有效 RED、GREEN、17 函数 CRAP 最高 9.0027、41 有效 K＋2 等价存活）；[merger 记录与变异审计](../deliveries/86-p2-git/96/MERGER.md)；原件根 `/Users/nineofour/Durio-artifacts/p2-git-86/96/`。
 - 覆盖 P2 场景 4、5、6，自动通过；不宣告 P2「Git 操作面」整行通过。
 - 限制：未运行原生 UI、真实模型／Provider、默认应用数据区、真实 Keychain／签名身份／TCC，强制签名用失败签名程序模拟；合入 INT 时一次 `free_port` 竞态失败（无关用例，原样重试通过）作为历史失败保留，未定因、未修复。自主裁定 A1–A5 见下方 Comments。
+- 评审修复（2026-11-18）：`fix/86-review-fixes` 经 fresh merger 正常快进并入 INT `e389755560afac61b390202084320ba1f19d8c18`（tree `1700c2887`），INT 经 heavy.sh 完整 `pnpm check` exit 0；P-4 `c570fbd9f`：缺作者身份仍派发前拒绝、git 不运行，但每次拒绝留一条「未启动」失败记录并带指引（41 Q9 场景 6），原 `records().is_empty()` 断言按规格改为三条记录，`red-p4`→`green-p4`；S-H2 `5baf8ad69` 提交与继续共用一处全仓库未解决冲突计数；证据 `/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/`，[实现交付](../deliveries/86-p2-git/review-fixes/README.md)、[集成审计](../deliveries/86-p2-git/review-fixes/MERGER.md)。State 不变。
 
 ## Comments
 

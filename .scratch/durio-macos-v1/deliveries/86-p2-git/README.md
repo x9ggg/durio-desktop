@@ -5,9 +5,9 @@
 - 基线：`main` 的 `02d829fcc949dd50e8da2da94be84eb95ce50741`，创建前工作区干净。
 - 集成分支：`int/p2-git-86`。
 - 集成 worktree：`/Users/nineofour/Durio-desktop/.claude/worktrees/p2-git-86-integration`，merger 单写。
-- 产品候选尚未固定；当前源码整合 HEAD `4c36d99399b4de71708d7806b617fe8188734910`，tree `896577fe3a7b559e2633e0d777b29dcfb0d667ef`（99 并入，14 票全部集成）；后续记账不改变产品源码。
+- 两轴评审候选 `88559eb7a`；评审修复并入后当前源码整合 HEAD `e389755560afac61b390202084320ba1f19d8c18`，tree `1700c288733b71d1ff9afb6b51c7cc11cdf860b1`；后续记账不改变产品源码。
 - 授权与限制：[SESSION](SESSION.md)；行动及理由：[ACTIONS](ACTIONS.md)。不推送、不合 main、不运行真实模型、不读取真实凭证或默认 App 数据、不做原生验收。
-- 87–100 已全部完成并集成；下一步为固定候选、独立评审与最终完整检查。前置关系不变，共享主题 README／SYNC 由 merger 单写。
+- 87–100 已全部完成并集成；两轴评审已完成，需修复项已由评审修复并入，INT 完整 `pnpm check` 通过（见文末）。前置关系不变，共享主题 README／SYNC 由 merger 单写。
 
 ## 子票任务图
 
@@ -66,3 +66,5 @@ P2 Git 操作面 15 个场景均已自动通过（场景 8、11 随 99 补齐；
 97 补上第八条「游离 HEAD 时可以提交」的宿主用例 `committing_on_a_detached_head_stays_detached_at_the_new_commit`（`ed84a4585`，只有测试，首跑即 GREEN、没有 RED，裁定 A3），**技术关闭**。INT 正常快进到 `ed84a4585`；该提交的完整 hook 没有 stagedTree 记录，因此在 INT 经 heavy.sh 重跑完整 `pnpm check`，exit 0（Rust1244／0／26既有ignored＋518／48／145）。八条验收逐项有证据；TS 变异逐站点审计结论为当前站点 29 K（其中 1 个 INVALID 原件保留，重新比较后为 K）、3 等价存活、第一轮 4 个存活第二轮被杀死；Rust 11 K。场景7、9自动通过，场景8切换部分通过；[集成与关票审计](97/MERGER.md)。
 
 99 已完成标记已解决（残留标记警告、删除同样暂存）、rebase／cherry-pick／revert 非交互继续、merge 经 CommitBox 完成与需确认的中止（写入归属门控），**技术关闭**。来源已合入 INT `a05b065ab`（合并提交 `01caa266b` 正常完整 hook PASS），INT 正常快进到 `4c36d9939`；tree 多交付文档，在 INT 经 heavy.sh 重跑完整 `pnpm check`：exit 0（Rust 1255／0／26 既有 ignored，desktop 537、Gateway 48、fixtures 145；协议、格式、文档、类型与 Clippy 通过）。八条验收逐项有证据；9 份计入的有效 RED，其中继续／中止两组为事后换入桩源取得（过程偏差 R1，输入哈希可证，如实记录）；41 函数 CRAP 最高 9.0；74 K＋4 等价（`??`/`||`、cherry-pick／revert 共用 sequencer）经审计成立。限制：子目录 Workspace 需打开仓库根；继续产生的提交在 Run 期间带 durio 标记并标归属不确定。673 份 ignored 原件保全后正常回收；[审计与集成](99/MERGER.md)。场景 8、11 自动通过。
+
+评审修复：候选 `88559eb7a` 的两轴评审（[FINDINGS](review-20261118-FINDINGS.md)）中七条需修复项 S-H1..H4、P-1、P-2、P-4 由 `fix/86-review-fixes` 修复，INT 正常快进到 `e38975556`（tree `1700c2887`）；INT 经 heavy.sh 完整 `pnpm check` exit 0（Rust 1258／0／26 既有 ignored，desktop 541、Gateway 48、fixtures 145），94 已知偶发本次未出现。行为变化各有有效 RED（`red-p1-host` 编译失败不计）；P-2 只加测试、首跑即通过的拒绝部分记为回归证据；P-1 与 P-4 改动的既有断言由规格驱动（裁定见 93、96）；44 函数 CRAP 最高 9.0，108 K＋2 等价，s04 超时未判定。「不修」建议原样待用户裁定。777 份 ignored 原件保全后正常回收；[实现交付](review-fixes/README.md)、[审计与集成](review-fixes/MERGER.md)。场景 6、7、8、11 补证据路径，15 个场景仍自动通过。

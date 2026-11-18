@@ -44,6 +44,7 @@ Updated: 2026-11-18
 - 证据：[实现交付](../deliveries/86-p2-git/97/README.md)（八条验收逐项绑定，8 份有效 RED、GREEN、CRAP 最高 9.0、Rust 11 K、TS 当前站点 29 K＋3 等价存活）；[merger 记录与 TS 变异逐站点审计](../deliveries/86-p2-git/97/MERGER.md)；原件根 `/Users/nineofour/Durio-artifacts/p2-git-86/97/`。
 - 覆盖 P2 场景 7、9，自动通过；场景 8 只通过切换部分（「中止」待 99）。不宣告 P2「Git 操作面」整行通过。
 - 限制：第八条「游离 HEAD 时可以提交」由 96 的提交动作原生满足，只有 GREEN、没有 RED，本票为此没有改产品代码，也就不涉及 CRAP／变异（裁定 A3）。读取阻塞文件失败时 `switchBlockers` 为空，Git 原始输出仍保留；面板自身收束未确认时不单独保留写入归属。未运行原生 UI、真实模型／Provider、默认应用数据区、真实 Keychain／签名／TCC。自主裁定 A2、A3 和协调者裁定见下方 Comments。
+- 评审修复（2026-11-18）：`fix/86-review-fixes` 经 fresh merger 正常快进并入 INT `e389755560afac61b390202084320ba1f19d8c18`（tree `1700c2887`），INT 经 heavy.sh 完整 `pnpm check` exit 0；S-H3 `87c0e9654`：BranchPicker 行可用性 `GitBranch.unavailable` 由宿主与切换预检同一处给出，视图只呈现，`red-sh3-host`／`red-sh3-view`→`green-sh3-host-2`／`green-sh3-view`；S-H1 `ccdf9a807` 会移动工作文件的动作由宿主 `Reach` 一处分类（`movedFiles`）；证据 `/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/`，[实现交付](../deliveries/86-p2-git/review-fixes/README.md)、[集成审计](../deliveries/86-p2-git/review-fixes/MERGER.md)。State 不变。
 
 ## Comments
 

@@ -28,3 +28,12 @@
 - 100 merger 交回：INT a05b065ab；INT 完整 pnpm check exit 0；A4 判为验收范围外已披露限制（93 README「交叠归属须保留不确定性」部分满足，已写入 Delivery record，留给最终评审/用户）；变异 41K 审计成立；100 closed；场景 13、14 自动通过；worktree 已 remove。13/14 closed，只剩 99。
 - 99 实现者交回：HEAD 4c36d9939；产品 99c8ccc21；合 INT a05b065ab 的合并 01caa266b 完整 hook 通过；CRAP 最高 9.0；变异 74K/4 等价/2 语法无效不计；8 条验收有证据；A1–A7。
 - 疑点：继续/中止 RED 由临时换入去掉行为的源产生（可能事后补 RED）。派 fresh merger 并入 99 并审计 RED 有效性、等价理由、continue 提交无 durio 标记、A7 对 100 影响；要求 SCENARIOS 给出 15 场景结论。
+- 99 merger 交回：INT 88559eb7a（tree 8cd7af86c）；INT 完整 pnpm check exit 0；RED 事后补记为偏差 R1（桩源 RED 满足有效定义，交用户裁定）；等价成立；99 closed。14/14 技术关闭。SCENARIOS 15 条自动层面均通过（无原生 UI；12、15 不验真实模型）。
+- 固定候选：int/p2-git-86 @ 88559eb7a10565ad21b4256ddc685ac0ff276e73。下一步两轴评审。
+- 派 2 名独立评审者（opus/medium，并行，互不知对方结论）：Standards 轴、Spec 轴，固定候选 88559eb7a，基线 02d829fcc，范围排除 .scratch（产品＋测试 135 文件约 1.8 万行）。理由：原始请求第 7 步；code-review 技能要求独立两轴。
+- Standards 评审交回：4 硬违规（H1 moving_files 宿主/前端不一致，continue 不持 WriteLease——与 99 A5「继续不取归属」相关；H2 未解决冲突两种来源判定；H3 视图重算可用性；H4 游离 HEAD 文案 5 种写法）＋ 8 类气味（可选）。等待 Spec 轴后统一裁定修复范围。
+- Spec 评审交回：无明文违背；可疑 P-1 子目录写操作必然失败、P-2 场景 8 未走接缝②、P-3 continue 提交带标记、P-4 缺身份未记失败（41 Q9）。
+- 协调者裁定修复范围：S-H1..H4、P-1、P-2、P-4 → 一名 fresh 实现者；P-3、气味、范围蔓延单列不修。详见 /Users/nineofour/Durio-artifacts/p2-git-86/review-20261118/FINDINGS.md。理由：原始请求「被证实的缺陷和规格违背修复；可选建议单列」；硬违规为文档化标准；P-1 按 96 同类做法；P-4 依 41 优先于 86。
+- 派 1 名 fresh 修复实现者（opus/medium），分支 fix/86-review-fixes 自候选 88559eb7a，worktree .claude/worktrees/86-review-fixes。
+- 修复实现者交回：fix/86-review-fixes @ e38975556；S-H1..H4、P-1、P-2（首跑拒绝部分 GREEN 记回归）、P-4（41 Q9 明文覆盖）全部已修；CRAP 最高 9.0；变异 Rust 43K/1 未判定（s04 超时，基线代码）、TS 65K/2 等价；9 提交完整 hook PASS。剩余：94 history_pages_show_real_commit_metadata… 3 次偶发（could not parse HEAD/object not found），未定因。
+- 派 fresh merger 并入修复（并审计改动的既有断言是否规格驱动）；并行派诊断实现者调查 94 偶发（分支 fix/86-flake-94-history 自 e38975556）。理由：偶发已在多轮出现（99、修复轮），最终 pnpm check 需可信；按 ub-mode Fix Root Causes。
