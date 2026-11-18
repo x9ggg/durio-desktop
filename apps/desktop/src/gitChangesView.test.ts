@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { BatchReview, GitTreeStatus, ObjectVersion, ReviewFile } from '@durio/protocol';
 import {
+  afterDraft,
+  PREFILLED,
   changesPresentation,
   gitChangesView,
   reviewSessionKey,
@@ -321,4 +323,12 @@ test('a Workspace below the repository root says so in the changes header and of
   const conflicts = view.groups.find((group) => group.label === '合并冲突');
   assert.equal(conflicts?.rows[0]?.resolve, undefined);
   assert.ok(conflicts?.resolve, 'asking durio to resolve only edits working files and stays available');
+});
+
+test('the resolve prefill notice goes once the draft is sent or cleared', () => {
+  const draft = { input: '解决冲突', attachments: [{ kind: 'gitConflicts' as const }] };
+  assert.equal(afterDraft(PREFILLED, draft), PREFILLED, 'still shown while the prefilled draft is there');
+  assert.equal(afterDraft(PREFILLED, { input: '', attachments: [] }), undefined, 'sent or cleared');
+  const other = { tone: 'err' as const, text: 'accept failed' };
+  assert.equal(afterDraft(other, { input: '', attachments: [] }), other, 'other notices are not the draft’s');
 });

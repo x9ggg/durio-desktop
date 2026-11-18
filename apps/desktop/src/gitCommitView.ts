@@ -1,4 +1,4 @@
-import type { BatchReview, GitInProgress, GitTreeStatus } from '@durio/protocol';
+import type { BatchReview, GitInProgress, GitPanelRecord, GitTreeStatus } from '@durio/protocol';
 import { isDirty, type Tab } from './editorView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
 
@@ -65,4 +65,11 @@ function commitUnavailable(input: CommitInput & { message: string }, status: Rea
   if (input.working) return 'Git 操作正在进行';
   if (status.repository.commitUnavailable) return status.repository.commitUnavailable;
   return input.message.trim() ? '' : '请填写提交信息';
+}
+
+/** 提交确认成功后清空输入框（回到未动过，合并中仍预填 git 准备的信息）；失败、未启动或结局未确认时保留用户写的信息。 */
+export function messageAfterCommit(record: GitPanelRecord | void, message: string | undefined): string | undefined {
+  const execution = record?.result?.execution;
+  const committed = execution?.state === 'finished' && execution.exit?.kind === 'code' && execution.exit.code === 0;
+  return committed ? undefined : message;
 }

@@ -3,7 +3,7 @@
 // 判断都在 reviewView／restoreView 的纯函数里。
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   EVENT_FILE_WATCH,
   EVENT_RUN_CHANGED,
@@ -26,6 +26,8 @@ import { GitOperationBar, useGitInProgress } from './GitOperationBar.tsx';
 import type { Buffers } from './RunsPanel.tsx';
 import { historyWorkspaces } from './gitHistoryView.ts';
 import {
+  afterDraft,
+  PREFILLED,
   changesPresentation,
   reviewSessionKey,
   sessionBatches,
@@ -41,6 +43,8 @@ import {
   restoreFile,
   restoreHistory,
   restoreNotice,
+  restoreNoticeOn,
+  restoreNoticeUnplaced,
   type RestoreNotice,
 } from './restoreView.ts';
 import { Facts } from './RunsPanel.tsx';
@@ -78,6 +82,7 @@ export function ReviewPanel({
   gitPanel,
   session,
   buffers,
+  draft,
   resolve,
 }: {
   workspace: WorkspaceView | null | undefined;
@@ -86,6 +91,7 @@ export function ReviewPanel({
   gitPanel: GitPanelControls;
   session: ReviewSession;
   buffers: Buffers;
+  draft: TurnDraft;
   resolve: (draft: TurnDraft) => void;
 }) {
   const [notice, setNotice] = useState<Notice>();
@@ -115,7 +121,7 @@ export function ReviewPanel({
   const performRestore = useCallback(
     (request: RestoreChanges) =>
       void invoke<RestoreOutcome>('restore_changes', { request }).then((outcome) => {
-        setRestored(restoreNotice(outcome));
+        setRestored(restoreNotice(outcome, request));
         setNotice(undefined);
         setDiff(undefined);
         refresh();
@@ -140,6 +146,7 @@ export function ReviewPanel({
     if (batch) open(batch, path);
   };
   const progress = useGitInProgress(workspaceId, git.status, gitPanel.state.working);
+  useEffect(() => setNotice((current) => afterDraft(current, draft)), [draft]);
   const shown = noticeView(notice);
 
   return (
@@ -180,11 +187,18 @@ export function ReviewPanel({
       />
       <div role="tabpanel" hidden={view.scope !== '本会话批次改动'}>
         <p className="text-xs text-muted">{REVIEW_NOTE}</p>
-        <RestoreNoticeView notice={restored} restore={restore} merge={merge} />
+        <RestoreNoticeView notice={restoreNoticeUnplaced(restored, batches)} restore={restore} merge={merge} />
         <p className="mt-2 text-sm text-muted empty:hidden">{sessionEmptyLine(session, batches)}</p>
         <div className="mt-3 flex flex-col gap-3">
           {batches.map((batch) => (
-            <BatchCardView key={batch.batchId} batch={batch} open={open} accept={accept} restore={restore} />
+            <BatchCardView
+              key={batch.batchId}
+              batch={batch}
+              open={open}
+              accept={accept}
+              restore={restore}
+              restored={<RestoreNoticeView notice={restoreNoticeOn(restored, batch)} restore={restore} merge={merge} />}
+            />
           ))}
         </div>
       </div>
@@ -194,7 +208,7 @@ export function ReviewPanel({
           open={openGit}
           resolve={(draft) => {
             resolve(draft);
-            setNotice({ tone: 'ok', text: '已填入当前会话的输入框，可编辑后发送，或清空草稿取消。' });
+            setNotice(PREFILLED);
           }}
           panel={gitPanel}
           git={git}
@@ -313,6 +327,7 @@ function BatchCardView(props: {
   open: (batch: BatchReview, path: string) => void;
   accept: (request: AcceptChanges) => void;
   restore: (request: RestoreChanges) => void;
+  restored: ReactNode;
 }) {
   const card = batchCard(props.batch);
   const rejectAll = restoreAll(props.batch);
@@ -336,6 +351,7 @@ function BatchCardView(props: {
           </button>
         </span>
       </div>
+      {props.restored}
       <Facts facts={[...card.facts, ...restoreHistory(props.batch)]} />
       <ul className="mt-2 flex flex-col gap-2">
         {card.files.map((row) => (

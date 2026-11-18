@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: CommitBox warns about pending review and unsaved buffers without treating commit as acceptance or saving
+ok 1 - CommitBox warns about pending review and unsaved buffers without treating commit as acceptance or saving
+  ---
+  duration_ms: 1.414542
+  type: 'test'
+  ...
+# Subtest: CommitBox lists only staged files and submits the untouched required message
+ok 2 - CommitBox lists only staged files and submits the untouched required message
+  ---
+  duration_ms: 0.232042
+  type: 'test'
+  ...
+# Subtest: CommitBox waits for unresolved files to be marked resolved before offering a commit
+ok 3 - CommitBox waits for unresolved files to be marked resolved before offering a commit
+  ---
+  duration_ms: 0.08575
+  type: 'test'
+  ...
+# Subtest: a CommitBox request uses the existing recorded operation flow and refreshes state and history after failure too
+ok 4 - a CommitBox request uses the existing recorded operation flow and refreshes state and history after failure too
+  ---
+  duration_ms: 0.476125
+  type: 'test'
+  ...
+# Subtest: during a merge CommitBox offers git’s prepared message until the user edits it and completes even an empty resolution
+ok 5 - during a merge CommitBox offers git’s prepared message until the user edits it and completes even an empty resolution
+  ---
+  duration_ms: 0.177417
+  type: 'test'
+  ...
+# Subtest: CommitBox shows the host reason when panel writes need the repository root
+ok 6 - CommitBox shows the host reason when panel writes need the repository root
+  ---
+  duration_ms: 0.077375
+  type: 'test'
+  ...
+# Subtest: CommitBox shows only the host’s commit reason and never derives one from the groups it lists
+ok 7 - CommitBox shows only the host’s commit reason and never derives one from the groups it lists
+  ---
+  duration_ms: 0.117833
+  type: 'test'
+  ...
+# Subtest: CommitBox clears the message only after a commit succeeds, so a later merge still offers git’s prepared message
+ok 8 - CommitBox clears the message only after a commit succeeds, so a later merge still offers git’s prepared message
+  ---
+  duration_ms: 0.435459
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 138.058916

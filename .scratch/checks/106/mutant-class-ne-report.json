@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t106/.scratch/checks/106/green2/receipt.json",
+    "sha256": "1caed8b60fb4025bce3ac3194e35b95cc69986e82235d9b8d740768c1dc9687b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t106/.scratch/checks/106/mutant-class-ne/receipt.json",
+    "sha256": "91dc124fff4db08c34397ecb873c0cc21ea3b526588e0c5ab31e9c2d43ae0430"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_read.rs"
+  ],
+  "failureContains": [
+    "must not be reported as missing"
+  ],
+  "killedBy": [
+    "git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing"
+  ]
+}

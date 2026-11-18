@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t106/.scratch/checks/106/green2/receipt.json",
+    "sha256": "1caed8b60fb4025bce3ac3194e35b95cc69986e82235d9b8d740768c1dc9687b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t106/.scratch/checks/106/mutant-and-or/receipt.json",
+    "sha256": "cbed02366054e39f6288b95316c816264ea4c7df0ccf1400f2c800027bc03002"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_read.rs"
+  ],
+  "failureContains": [
+    "incorrect header signature"
+  ],
+  "killedBy": []
+}

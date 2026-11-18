@@ -1,0 +1,57 @@
+TAP version 13
+# Subtest: a restore result shows only on the batch it belongs to
+not ok 1 - a restore result shows only on the batch it belongs to
+  ---
+  duration_ms: 1.55475
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/t103/apps/desktop/src/restoreView.test.ts:275:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    another batch never shows it
+    + actual - expected
+    
+      {
+    +   batchId: 'b1',
+    -   batchId: undefined,
+        cleanOnly: undefined,
+    +   items: [
+    +     'a.txt · 已恢复'
+    +   ],
+    -   items: [],
+        merge: [],
+    +   text: '已恢复全部 1 项为写入前基线的版本；恢复前的版本保留在批次结果检查点中。恢复产生的是新版本：需要重新审阅，旧接受与验证结论不作用于它。',
+    -   text: '',
+        tone: 'ok'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    tone: 'ok'
+    text: ''
+    items:
+    merge:
+  actual:
+    batchId: 'b1'
+    tone: 'ok'
+    text: '已恢复全部 1 项为写入前基线的版本；恢复前的版本保留在批次结果检查点中。恢复产生的是新版本：需要重新审阅，旧接受与验证结论不作用于它。'
+    items:
+      0: 'a.txt · 已恢复'
+    merge:
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/t103/apps/desktop/src/restoreView.test.ts:280:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 93.8245
