@@ -244,7 +244,7 @@ export function gitPanelResultText(record: GitPanelRecord): string {
   if (!result) return gitPanelOutcome(record);
   const output = outputText(result.output);
   const after = result.after.state === 'unavailable' ? `结束时 HEAD 未采集：${result.after.detail}` : '';
-  return [gitPanelOutcome(record), output, after].filter(Boolean).join('\n');
+  return [gitPanelOutcome(record), output, after, result.switchBlockersUnread].filter(Boolean).join('\n');
 }
 
 /** 面板操作的结局一句话；结果尚未记下时不冒充成功或无变化。 */

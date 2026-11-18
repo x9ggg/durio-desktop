@@ -170,6 +170,7 @@ test('a CommitBox request uses the existing recorded operation flow and refreshe
             output: [{ stream: 'stderr', data: [...new TextEncoder().encode('hook 原始输出\n')] }],
             after: { state: 'known', position: { branch: 'main', head: 'before-sha' } },
             switchBlockers: [],
+            switchBlockersUnread: null,
             movedFiles: false,
           },
         };

@@ -33,6 +33,7 @@ function finished(code: number, after: GitPanelResult['after']): GitPanelResult 
     output: [],
     after,
     switchBlockers: [],
+    switchBlockersUnread: null,
     movedFiles: false,
   };
 }

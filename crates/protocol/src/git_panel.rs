@@ -130,6 +130,9 @@ pub struct GitPanelResult {
     /// 切换被 Git 拒绝时，目标版本会覆盖的未提交文件（相对仓库根，排序）；其余情况为空。
     #[serde(default)]
     pub switch_blockers: Vec<String>,
+    /// 切换被 Git 拒绝、但读不出会被覆盖的文件时，「阻塞文件未读出」及原因；此时 `switch_blockers` 为空不代表没有。
+    #[serde(default)]
+    pub switch_blockers_unread: Option<String>,
     /// 宿主判定这次操作会换掉工作区文件的版本（切换、继续、中止）；界面据此按磁盘核对打开的缓冲。
     #[serde(default)]
     pub moved_files: bool,

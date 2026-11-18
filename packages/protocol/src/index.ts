@@ -116,6 +116,10 @@ export type GitPanelResult = { endedAt: number, execution: GitPanelExecution, ou
  */
 switchBlockers: Array<string>, 
 /**
+ * 切换被 Git 拒绝、但读不出会被覆盖的文件时，「阻塞文件未读出」及原因；此时 `switch_blockers` 为空不代表没有。
+ */
+switchBlockersUnread: string | null, 
+/**
  * 宿主判定这次操作会换掉工作区文件的版本（切换、继续、中止）；界面据此按磁盘核对打开的缓冲。
  */
 movedFiles: boolean, };

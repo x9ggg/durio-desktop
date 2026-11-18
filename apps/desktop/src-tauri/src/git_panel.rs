@@ -152,9 +152,11 @@ impl GitPanel {
     ) -> Result<GitPanelRecord, String> {
         let (execution, output) = collect(events).await;
         let reach = reach(&record.action);
+        let (switch_blockers, switch_blockers_unread) = blockers(&reach, &execution, &root);
         let result = GitPanelResult {
             ended_at: now_millis(),
-            switch_blockers: blockers(&reach, &execution, &root),
+            switch_blockers,
+            switch_blockers_unread,
             moved_files: !matches!(reach, Reach::InPlace),
             execution,
             output,
@@ -736,19 +738,26 @@ fn reach(action: &GitPanelAction) -> Reach {
     }
 }
 
-/// 切换（含跟踪）被 Git 以非零退出拒绝时，读取模块得出的阻塞文件；读不出时为空，原始输出仍在结果里。
-fn blockers(reach: &Reach, execution: &GitPanelExecution, root: &str) -> Vec<String> {
+/// 切换（含跟踪）被 Git 以非零退出拒绝时，读取模块得出的阻塞文件；读不出时如实说明原因，原始输出仍在结果里。
+fn blockers(
+    reach: &Reach,
+    execution: &GitPanelExecution,
+    root: &str,
+) -> (Vec<String>, Option<String>) {
     let Reach::Switch { target } = reach else {
-        return Vec::new();
+        return (Vec::new(), None);
     };
     let refused = matches!(
         execution,
         GitPanelExecution::Finished { exit: Some(ExecExit::Code { code }), .. } if *code != 0
     );
     if !refused {
-        return Vec::new();
+        return (Vec::new(), None);
     }
-    git_read::switch_blockers(Path::new(root), target).unwrap_or_default()
+    match git_read::switch_blockers(Path::new(root), target) {
+        Ok(files) => (files, None),
+        Err(error) => (Vec::new(), Some(format!("阻塞文件未读出：{error}"))),
+    }
 }
 
 fn position(root: &str) -> GitPanelPosition {

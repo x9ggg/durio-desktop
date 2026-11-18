@@ -538,3 +538,52 @@ async fn switching_is_refused_while_a_stopped_run_has_unsettled_processes() {
     assert_eq!(current_branch(&fx), "main");
     fx.close().await;
 }
+
+/// 阻塞文件读不出时（这里是从尚无提交的分支切出，没有 HEAD 可比）结果如实说明，不当作没有阻塞文件；git 原始输出照旧保留。
+#[tokio::test]
+async fn a_refused_switch_whose_blocking_files_cannot_be_read_says_so_and_keeps_gits_output() {
+    let fx = Fx::new().await;
+    two_branches(&fx);
+    fx.repo.git(&["switch", "--orphan", "scratch"]);
+    fx.repo.write("a.txt", "untracked collision\n");
+
+    let record = fx
+        .panel
+        .perform(
+            &fx.workspace_id,
+            GitPanelAction::SwitchBranch {
+                name: "main".into(),
+            },
+        )
+        .await
+        .expect("Git itself refuses the switch; the attempt is recorded");
+
+    let result = record.result.unwrap();
+    assert!(
+        matches!(
+            result.execution,
+            GitPanelExecution::Finished {
+                exit: Some(ExecExit::Code { code }),
+                ..
+            } if code != 0
+        ),
+        "{result:?}"
+    );
+    assert_eq!(result.switch_blockers, Vec::<String>::new());
+    let unread = result
+        .switch_blockers_unread
+        .as_deref()
+        .expect("the result says the blocking files were not read");
+    assert!(unread.contains("阻塞文件未读出"), "{unread}");
+    let output: Vec<u8> = result
+        .output
+        .iter()
+        .flat_map(|chunk| chunk.data.clone())
+        .collect();
+    assert!(
+        String::from_utf8_lossy(&output).contains("a.txt"),
+        "git's own refusal stays in the result: {result:?}"
+    );
+    assert_eq!(current_branch(&fx), "scratch");
+    fx.close().await;
+}

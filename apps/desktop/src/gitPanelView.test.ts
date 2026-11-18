@@ -188,6 +188,7 @@ const initialized: GitPanelRecord = {
     output: [{ stream: 'stdout', data: [...new TextEncoder().encode('Initialized empty Git repository\n')] }],
     after: { state: 'known', position: { branch: 'main', head: null } },
     switchBlockers: [],
+    switchBlockersUnread: null,
     movedFiles: false,
   },
 };
@@ -553,4 +554,27 @@ test('when the host says panel writes need the repository root, no file write is
   const staging = gitStagingView(git, 'workspace', 'staged.txt', 'indexToHead');
   assert.equal(staging.disabled, true);
   assert.equal(staging.action, undefined);
+});
+
+test('a refused switch whose blocking files could not be read says so next to git’s own output', () => {
+  const refused: GitPanelRecord = {
+    ...initialized,
+    action: { kind: 'switchBranch', name: 'main' },
+    result: {
+      ...initialized.result!,
+      execution: {
+        state: 'finished',
+        exit: { kind: 'code', code: 1 },
+        collection: { state: 'collected', forced: false },
+      },
+      output: [{ stream: 'stderr', data: [...new TextEncoder().encode('error: a.txt would be overwritten\n')] }],
+      switchBlockersUnread: '阻塞文件未读出：reference HEAD not found',
+      movedFiles: true,
+    },
+  };
+  const text = gitPanelResultText(refused);
+  assert.match(text, /失败（退出码 1）/);
+  assert.match(text, /a\.txt would be overwritten/, 'git’s raw output is kept');
+  assert.match(text, /阻塞文件未读出：reference HEAD not found/);
+  assert.doesNotMatch(gitPanelResultText(initialized), /阻塞文件/);
 });
