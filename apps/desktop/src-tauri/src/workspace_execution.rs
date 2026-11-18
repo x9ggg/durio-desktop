@@ -1,7 +1,7 @@
 //! 用户终端与 Git 面板共用当前工具链、Workspace 身份及已重验的权限规则。
 use std::sync::{Arc, Mutex};
 
-use durio_protocol::app::{AccessSource, DirectoryState, GrantedAccess};
+use durio_protocol::app::{AccessSource, DirectoryState, ExecutionBasis, GrantedAccess};
 
 use crate::{
     approvals,
@@ -35,10 +35,7 @@ pub(crate) fn prepare(
     instance_id: &str,
 ) -> Result<Prepared, String> {
     let root = registered_root(store, workspace_id)?;
-    let basis = toolchain
-        .view()?
-        .execution
-        .ok_or("项目工具链未登记或与登记不一致，未启动")?;
+    let basis = basis(toolchain)?;
     let mut authorized = supervisors.authorize(instance_id, &root, &basis)?;
     let access = rules(store, workspace_id, &authorized.grant.denied)?;
     for extra in &access {
@@ -50,6 +47,14 @@ pub(crate) fn prepare(
         authorized,
         access,
     })
+}
+
+/// 登记的项目工具链此刻的执行依据；未登记或与登记不一致时为原因。
+pub(crate) fn basis(toolchain: &Toolchain) -> Result<ExecutionBasis, String> {
+    toolchain
+        .view()?
+        .execution
+        .ok_or_else(|| "项目工具链未登记或与登记不一致，未启动".into())
 }
 
 fn rules(

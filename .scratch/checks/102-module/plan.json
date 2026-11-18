@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "git_panel",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "command",
+  "phase": "check",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；真实执行监督器与 Seatbelt；临时仓库与合成账户目录"
+}

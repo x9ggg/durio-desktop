@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use durio_protocol::app::IsolationCheck;
 use durio_protocol::git::{GitChange, GitChanges, GitRepository, GitTreeStatus};
 use durio_protocol::git_effects::{GitOperation, GitOperationLog};
 use durio_protocol::git_panel::{
@@ -81,7 +82,14 @@ impl GitPanel {
         let started = std::time::Instant::now();
         let admission = self.supervisors.lifecycle.enter()?;
         let id = uuid::Uuid::now_v7().to_string();
-        let supervisor = Arc::new(self.supervisors.spawn_admitted(&id, &admission).await?);
+        // 隔离自检未通过时不拉起监督器，操作照常登记并记为未启动（票 102）。
+        let (supervisor, isolation) = match self.supervisors.spawn_admitted(&id, &admission).await {
+            Ok(supervisor) => (Some(Arc::new(supervisor)), Ok(())),
+            Err(reason) if self.supervisors.isolation() != IsolationCheck::Passed => {
+                (None, Err(reason))
+            }
+            Err(reason) => return Err(reason),
+        };
         #[cfg(test)]
         eprintln!(
             "[git-panel-timing] id={id} action={action:?} spawn_us={}",
@@ -89,21 +97,24 @@ impl GitPanel {
         );
         let completion = admission.commit(|| {
             let mut live = unpoisoned(&self.live);
-            let dispatched = self.dispatch(&supervisor, &id, workspace_id, action)?;
+            let dispatched =
+                self.dispatch(supervisor.as_deref(), isolation, &id, workspace_id, action)?;
             let completion = self.follow(
                 supervisor.clone(),
                 dispatched.record,
                 dispatched.root,
                 (dispatched.events, dispatched.ownership),
             );
-            live.insert(
-                id,
-                Live {
-                    supervisor,
-                    rules: dispatched.rules,
-                    completion: completion.clone(),
-                },
-            );
+            if let Some(supervisor) = supervisor {
+                live.insert(
+                    id,
+                    Live {
+                        supervisor,
+                        rules: dispatched.rules,
+                        completion: completion.clone(),
+                    },
+                );
+            }
             Ok(completion)
         })?;
         let result = completion.await;
@@ -117,7 +128,7 @@ impl GitPanel {
 
     fn follow(
         self: &Arc<Self>,
-        supervisor: Arc<Supervisor>,
+        supervisor: Option<Arc<Supervisor>>,
         record: GitPanelRecord,
         root: String,
         (events, ownership): (mpsc::UnboundedReceiver<Interactive>, Option<WriteLease>),
@@ -321,41 +332,56 @@ impl GitPanel {
             .map_err(|e| failed(e.to_string()))
     }
 
+    /// `isolation`：拉起监督器时的隔离自检结果；未通过时没有 `supervisor`。
     fn dispatch(
         &self,
-        supervisor: &Supervisor,
+        supervisor: Option<&Supervisor>,
+        isolation: Result<(), String>,
         id: &str,
         workspace_id: &str,
         action: GitPanelAction,
     ) -> Result<Dispatched, String> {
         let ownership = self.moving_files(workspace_id, &action)?;
         let status = git_read::workspace_status(&self.workbench, workspace_id)?;
-        let mut prepared = workspace_execution::prepare(
-            self.workbench.store(),
-            &self.supervisors,
-            &self.toolchain,
-            workspace_id,
-            id,
-        )?;
-        noninteractive(&mut prepared.authorized);
-        let args = arguments(&self.workbench, workspace_id, &action, status, &prepared)?;
+        let store = self.workbench.store();
+        // 环境前提（隔离自检、项目工具链）不满足时没有授权，`Err` 是记下的未启动原因。
+        let prepared = match isolation.and_then(|()| workspace_execution::basis(&self.toolchain)) {
+            Ok(_) => Ok(workspace_execution::prepare(
+                store,
+                &self.supervisors,
+                &self.toolchain,
+                workspace_id,
+                id,
+            )?),
+            Err(reason) => Err(reason),
+        };
+        let root = match &prepared {
+            Ok(prepared) => prepared.root.clone(),
+            Err(_) => workspace_execution::registered_root(store, workspace_id)?,
+        };
+        let args = arguments(&self.workbench, workspace_id, &action, status, &root)?;
         let refused = recorded_refusal(&action, &prepared);
         let program = self.toolchain.git_program()?;
-        let record = intent(id, workspace_id, action, &prepared.root)?;
-        CoreStore::lock(self.workbench.store())?
-            .begin_git_panel(&record, &prepared.authorized.grant, &prepared.access)
+        let record = intent(id, workspace_id, action, &root)?;
+        let (grant, access) = match &prepared {
+            Ok(prepared) => (Some(&prepared.authorized.grant), prepared.access.as_slice()),
+            Err(_) => (None, &[][..]),
+        };
+        CoreStore::lock(store)?
+            .begin_git_panel(&record, grant, access)
             .map_err(|error| format!("Git 操作意图没能记下，未执行：{error}"))?;
-        let events = start(
-            supervisor,
-            refused,
-            (&program, args),
-            &prepared,
-            &record.action,
-        );
-        let rules = workspace_execution::rule_ids(&prepared.access);
+        let rules = workspace_execution::rule_ids(access);
+        let events = match (refused, supervisor, prepared) {
+            (Some(detail), ..) => not_dispatched(detail),
+            (None, Some(supervisor), Ok(mut prepared)) => {
+                noninteractive(&mut prepared.authorized);
+                start(supervisor, (&program, args), &prepared, &record.action)
+            }
+            (None, ..) => unreachable!("环境前提不满足时已有未启动原因"),
+        };
         Ok(Dispatched {
             record,
-            root: prepared.root,
+            root,
             events,
             rules,
             ownership,
@@ -368,7 +394,7 @@ fn arguments(
     workspace_id: &str,
     action: &GitPanelAction,
     status: GitTreeStatus,
-    prepared: &workspace_execution::Prepared,
+    root: &str,
 ) -> Result<Vec<String>, String> {
     match (action, status) {
         (GitPanelAction::Init, GitTreeStatus::NotRepository { .. }) => {
@@ -389,7 +415,7 @@ fn arguments(
                 workspace_id,
                 action,
                 (&repository, *changes),
-                prepared,
+                root,
             )?;
             // 动作自身的原因先说（例如仍有冲突），都满足后才引导打开仓库根。
             repository.writes_unavailable.map_or(Ok(args), Err)
@@ -402,9 +428,8 @@ fn index_arguments(
     workspace_id: &str,
     action: &GitPanelAction,
     (repository, changes): (&GitRepository, GitChanges),
-    prepared: &workspace_execution::Prepared,
+    root: &str,
 ) -> Result<Vec<String>, String> {
-    let root = prepared.root.as_str();
     match action {
         GitPanelAction::Init => Err("目录已经属于 Git 仓库，未重新初始化".into()),
         GitPanelAction::Stage { path } => file_command(
@@ -506,12 +531,18 @@ fn commit_command(repository: &GitRepository, message: &str) -> Result<Vec<Strin
     ))
 }
 
-/// 票 41 Q9 场景 6：缺作者身份与 hook 失败、强制签名一样「记录为失败」，但仍在派发前拒绝（规格 86 §3）：
-/// 意图照常登记，结果记为未启动并带指引，git 不运行。
+/// 派发前的拒绝哪些留「操作记录」，宿主只在这里判定（票 102）：用户已发起、因环境前提没能运行的操作——
+/// 隔离自检未通过、项目工具链未登记或不一致（`prepared` 为 `Err`）、提交缺作者身份——意图照常登记，结果
+/// 记为未启动并带原因，git 不运行。输入校验类拒绝（分支名非法或已存在、提交信息为空、目标不存在等）在此之前
+/// 返回，不留记录。缺作者身份见票 41 Q9 场景 6 与规格 86 §3。
 fn recorded_refusal(
     action: &GitPanelAction,
-    prepared: &workspace_execution::Prepared,
+    prepared: &Result<workspace_execution::Prepared, String>,
 ) -> Option<String> {
+    let prepared = match prepared {
+        Ok(prepared) => prepared,
+        Err(reason) => return Some(reason.clone()),
+    };
     let GitPanelAction::Commit { .. } = action else {
         return None;
     };
@@ -539,17 +570,13 @@ fn intent(
     })
 }
 
-/// 交出命令；派发前已被拒（`refused`）时不启动 git，只把「未启动」这一结局交给结果收束。
+/// 交出命令。
 fn start(
     supervisor: &Supervisor,
-    refused: Option<String>,
     (program, args): (&str, Vec<String>),
     prepared: &workspace_execution::Prepared,
     action: &GitPanelAction,
 ) -> mpsc::UnboundedReceiver<Interactive> {
-    if let Some(detail) = refused {
-        return not_dispatched(detail);
-    }
     let exec_id = supervisor.next_exec_id();
     let events =
         supervisor.spawn_program(exec_id, program, args, &prepared.root, &prepared.authorized);
