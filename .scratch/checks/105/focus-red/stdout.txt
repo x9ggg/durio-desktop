@@ -1,0 +1,32 @@
+TAP version 13
+# Subtest: returning to the window rereads the status, so an identity set in ~/.gitconfig reaches the CommitBox
+not ok 1 - returning to the window rereads the status, so an identity set in ~/.gitconfig reaches the CommitBox
+  ---
+  duration_ms: 2.299083
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/t105/apps/desktop/src/gitTreeView.test.ts:202:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    focus rereads the status
+    
+    1 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/t105/apps/desktop/src/gitTreeView.test.ts:230:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 93.877875

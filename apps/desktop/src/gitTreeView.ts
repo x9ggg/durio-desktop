@@ -115,6 +115,14 @@ export function followGitTree(
   };
 }
 
+/** 窗口重新获得焦点时重读 Git 状态（票 105）：账户 Git 配置（~/.gitconfig）不在文件监听范围内，CommitBox 的
+ * 缺作者身份原因随这次重读更新。 */
+export function followWindowFocus(events: EventTarget, refresh: () => Promise<void>): () => void {
+  const reread = () => void refresh();
+  events.addEventListener('focus', reread);
+  return () => events.removeEventListener('focus', reread);
+}
+
 async function openGitRoot(s: Following, open: (id: string) => Promise<void>) {
   const id = s.state.workspaceId;
   if (!id) return;

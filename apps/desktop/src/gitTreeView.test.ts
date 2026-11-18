@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { GitTreeStatus } from '@durio/protocol';
-import { followGitTree, gitHeader, gitMark, gitRows, type GitTreeView } from './gitTreeView.ts';
+import { followGitTree, followWindowFocus, gitHeader, gitMark, gitRows, type GitTreeView } from './gitTreeView.ts';
 import { treeRows } from './fileTreeView.ts';
 
 const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
@@ -197,6 +197,48 @@ test('a rejected host read becomes a visible failure and finishes refreshing', a
   assert.equal(gitHeader(state.status).text, 'Git 读取失败：Error: host unavailable');
   await completed(done);
   assert.ok(state.status, 'a completed read has a result');
+});
+
+test('returning to the window rereads the status, so an identity set in ~/.gitconfig reaches the CommitBox', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const missing = '缺少提交者身份（user.name）；请在账户 Git 配置（~/.gitconfig）或仓库配置中设置';
+  let reason: string | null = missing;
+  let reads = 0;
+  let state: GitTreeView = {};
+  const tree = follow(
+    async () => {
+      reads += 1;
+      const status = ready();
+      status.repository.commitUnavailable = reason;
+      return status;
+    },
+    (next) => {
+      state = next;
+    },
+  );
+  const first = tree.attach('w1');
+  t.mock.timers.tick(1000);
+  await completed(first);
+  assert.equal(state.status?.state === 'ready' && state.status.repository.commitUnavailable, missing);
+
+  const events = new EventTarget();
+  const stop = followWindowFocus(events, tree.refresh);
+  reason = null;
+  events.dispatchEvent(new Event('focus'));
+  t.mock.timers.tick(1000);
+  await setImmediate();
+  assert.equal(reads, 2, 'focus rereads the status');
+  assert.equal(
+    state.status?.state === 'ready' && state.status.repository.commitUnavailable,
+    null,
+    'the identity reason follows the reread status',
+  );
+
+  stop();
+  events.dispatchEvent(new Event('focus'));
+  t.mock.timers.tick(1000);
+  await setImmediate();
+  assert.equal(reads, 2, 'a stopped follower no longer rereads');
 });
 
 function follow(read: (id: string) => Promise<GitTreeStatus>, render: (state: GitTreeView) => void) {
