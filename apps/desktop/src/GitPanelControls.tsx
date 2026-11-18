@@ -46,7 +46,7 @@ export function useGitPanel(workspaceId: string | undefined, refresh: () => Prom
     const reread = () =>
       void invoke<ToolchainView>('toolchain_status').then(
         (view) => control.toolchain(view.execution !== null),
-        () => {},
+        () => control.toolchain(false),
       );
     reread();
     window.addEventListener(TOOLCHAIN_CHECKED, reread);

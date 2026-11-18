@@ -163,7 +163,7 @@ type FollowingPanel = {
   render: (state: GitPanelState) => void;
   state: GitPanelState;
   revision: symbol;
-  /** 项目工具链此刻能否执行；尚未读到时为 undefined。 */
+  /** 项目工具链此刻能否执行；尚未读到时为 undefined，最近一次读取失败时为 false。 */
   toolchain?: boolean;
 };
 type PanelWork =
@@ -185,9 +185,10 @@ function toolchainPanel(s: FollowingPanel, usable: boolean) {
   if (usable && s.state.untilToolchain) showPanel(s, initialGitPanelState(s.state.workspaceId));
 }
 
-/** 派发前被拒（宿主交回错误或「未启动」）时项目工具链不能执行，就把这条拒绝记为等工具链。 */
+/** 派发前被拒（宿主交回错误或「未启动」）时项目工具链不能执行，就把这条拒绝记为等工具链；尚未读到或读取失败
+ * 也按不能执行处理。 */
 function refusedWithoutToolchain(s: FollowingPanel, refused: boolean): true | undefined {
-  return refused && s.toolchain === false ? true : undefined;
+  return refused && s.toolchain !== true ? true : undefined;
 }
 
 function showPanel(s: FollowingPanel, state: GitPanelState) {
