@@ -1284,3 +1284,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-19：104 本地实现并入跟进集成分支
 
 `impl/104`（`2ea1de4fe`）以 `--no-ff` 并入 `int/p2-followups-101-107`，合入 `pnpm check` 通过。104 State 为「已实现，待用户接受」：四条验收自动化覆盖；落点按动作划分，成功／失败结果文字随之移到 BranchPicker 或改动列表，commit／init／continue／abort 仍在 CommitBox 下；从文件树右键菜单暂存时结果显示在改动列表，在「本会话批次改动」标签时暂时看不到；工具链不可执行期间派发前被拒的结果在工具链可执行后一并清除；`publishPanel` CRAP 11.1 留到评审修复；原生界面未验。详见[票 104](issues/104-panel-refusal-placement.md)。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
+
+## 2026-11-19：105 本地实现并入跟进集成分支
+
+`impl/105`（`4682232b5`）以 `--no-ff` 并入 `int/p2-followups-101-107`，合入 `pnpm check` 通过。105 State 为「已实现，待用户接受」：四条验收自动化覆盖；身份判定只在 `git_read::commit_identity` 一处，经 `commitUnavailable` 在点击前下发，派发预检复用同一判定，「未启动」记录不变；窗口聚焦时重读 Git 状态以反映 `~/.gitconfig` 变化，重读期间保留当前状态；`FilesPanel.tsx` 接线行无自动化覆盖；原生界面未验。详见[票 105](issues/105-commit-identity-reason-before-click.md)。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。

@@ -228,7 +228,7 @@
 | 2    | [102：被拒或未启动的面板 Git 操作在「操作记录」里的去留一致](issues/102-panel-refusals-in-operation-log.md)                    | ready-for-agent | 已实现，待用户接受 |
 | 3    | [103：面板与审阅区的操作结果文字不在状态变化后残留](issues/103-stale-panel-result-text.md)                                     | ready-for-agent | 已实现，待用户接受 |
 | 4    | [104：面板拒绝原因显示在对应控件处，前提满足后不再保留](issues/104-panel-refusal-placement.md)                                 | ready-for-agent | 已实现，待用户接受 |
-| 5    | [105：缺作者身份时 CommitBox 在提交前就给出原因](issues/105-commit-identity-reason-before-click.md)                            | ready-for-agent | open               |
+| 5    | [105：缺作者身份时 CommitBox 在提交前就给出原因](issues/105-commit-identity-reason-before-click.md)                            | ready-for-agent | 已实现，待用户接受 |
 | 6    | [106：index 被原地写坏时，Git 读取失败的原因文字如实](issues/106-git-read-failure-reason-text.md)                              | ready-for-agent | 已实现，待用户接受 |
 | 7    | [107：提交成功后清空提交信息框](issues/107-commit-message-cleared-after-commit.md)                                             | ready-for-agent | 已实现，待用户接受 |
 | 8    | [108：外部修改仓库配置后，面板的提交、分支、历史与操作记录不短暂消失](issues/108-panel-sections-vanish-after-config-change.md) | needs-info      | open               |

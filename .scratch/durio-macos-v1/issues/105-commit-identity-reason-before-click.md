@@ -3,15 +3,15 @@
 ID: 105
 Type: task
 Status: ready-for-agent
-State: open
+State: 已实现，待用户接受
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建；远端恢复并获授权后创建真实映射）
-Updated: 2026-11-18
+Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-19
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -23,10 +23,10 @@ Updated: 2026-11-18
 
 ## Acceptance criteria
 
-- [ ] 缺姓名或邮箱时，CommitBox 在点击前显示缺少哪一项和去哪里设置，提交按钮不可用。
-- [ ] 点击前的原因与派发前预检取自同一处判定，随仓库状态下发（CODING_STANDARDS「一个决定只放一处」）。
-- [ ] 请求仍到达宿主时（界面状态过期），宿主照旧在派发前拒绝并留「未启动」记录（票 96、票 102）。
-- [ ] 有身份时行为不变；账户层缺身份有一条经真实接缝的自动用例覆盖提交前的呈现。
+- [x] 缺姓名或邮箱时，CommitBox 在点击前显示缺少哪一项和去哪里设置，提交按钮不可用。
+- [x] 点击前的原因与派发前预检取自同一处判定，随仓库状态下发（CODING_STANDARDS「一个决定只放一处」）。
+- [x] 请求仍到达宿主时（界面状态过期），宿主照旧在派发前拒绝并留「未启动」记录（票 96、票 102）。
+- [x] 有身份时行为不变；账户层缺身份有一条经真实接缝的自动用例覆盖提交前的呈现。
 
 ## 裁定（2026-11-18）
 
@@ -42,3 +42,6 @@ Updated: 2026-11-18
 
 - 2026-11-18：按用户「9 条都开票」新建。未认领、未实施；未推送、未写 GitHub。
 - 2026-11-18：用户裁定待裁定项按协调者建议；其中「取消未启动记录」一项因与票 102 的裁定相抵触而不采纳，见本票裁定一节。Status 改为 `ready-for-agent`；按用户指示不开始实施。
+- 2026-11-19：实现分支 `impl/105`，HEAD `4682232b5`（已含集成分支 `f73c2fbf5`）。修复提交 `9f07741dc`（缺身份随状态在点击前下发）、`6239f6bcd`（窗口聚焦时重读 Git 状态）、`4682232b5`（重读期间保留当前状态），证据提交 `ae7eb6f82`、`a5ab34cbc`。证据在 `.scratch/checks/105/`：`red`、`focus-red`、`keep-red`（TEST_FAILED）→ `green`、`focus-green`、`keep-green`（PASS），合入集成分支后 `green-after-merge`（PASS）与 `merge/pnpm-check.log`；变异比较 `compare-*-report.json`（6 个变异均 KILLED）；`m1-no-status-fold-invalid-pre-commit-baseline` 是 INVALID 留痕，不作为结论；CRAP 见 `crapper.txt`。四条验收均由自动化覆盖满足。
+- 2026-11-19 备注：①身份判定只在 `git_read::commit_identity` 一处（叠加账户 `~/.gitconfig`／XDG 与仓库配置）；状态经 `GitPanel::tree_status` 把原因下发到 `commitUnavailable`，派发预检经 `git_panel.rs::recorded_refusal` 复用，「未启动」记录原文不变。②协调者要求的两处补修：`~/.gitconfig` 不在文件监听范围，改为窗口聚焦时重读 Git 状态（`followWindowFocus` → `followGitTree.reread`），重读期间保留当前状态不闪，读取失败仍显示失败；文件事件刷新未动（属票 108 范围）。③`FilesPanel.tsx` 的 React 接线行无自动化覆盖。④原生界面未验，可复用原生验收 part2 场景 6c 的仓库层空 `user.name` 构造。
+- 2026-11-19：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `535c52202`，无冲突）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1267 通过／0 失败／26 ignored，Node 746 通过／0 失败（desktop 553、gateway 48、fixtures 145）；日志 `.scratch/checks/105/integration/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。
