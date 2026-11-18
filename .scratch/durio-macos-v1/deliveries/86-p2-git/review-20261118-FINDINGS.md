@@ -21,3 +21,7 @@ P-4 票 41 Q9 表格对三种提交失败都「记录为失败」，但缺作者
 - 已知历史失败：98 合并 hook 首次 dscl eDSInvalidReference；96 when_the_gateway_is_lost… 一次 free_port 竞态；87 历史完整检查缺输出——均未定因。
 - 99 偏差 R1：继续/中止 RED 事后由桩源补得。
 - 100 A4：pending 收束时归属交叠不延长。
+
+## 复核评审（修复 diff 88559eb7a...e38975556）
+结论：S-H1..H4、P-1、P-2、P-4 均已消除原问题；无新阻断缺陷；改动的既有断言属规格驱动。
+可选建议（不修）：gitCommitView.ts:68 writesUnavailable/冲突原因顺序与宿主 git_panel.rs:385-387 相反（两边都拒绝，行为无差）；in_progress 局部闭包 `reach` 遮蔽同名函数；restoreGitView.ts:7 `capture.head ?? ''` 内部兜底；gitBranchView.ts:36-37 占用后缀文案与宿主 local_unavailable 两份副本；P-4 界面「Git 操作未启动：…」与 41 Q9「记录为失败」字面差异（待用户确认）；P-2 用例 40×25ms 轮询等待写入归属释放，时限偏紧有偶发风险；协议 movedFiles 注释在被拒/未启动时也为 true（无害）。

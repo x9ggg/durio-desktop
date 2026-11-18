@@ -1,70 +1,170 @@
-# P2 Git 86 集成交付
+# P2 Git 86 最终交付报告
 
-本轮于 2026-11-14 初始化。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open；87–100 共 14 张已本地集成并技术关闭（待用户接受）。详细规格只维护在责任票中。
+日期：2026-11-18（Asia/Shanghai）。由最终 merger 撰写，用户离线。父规格 [86](../../issues/86-p2-git-operations.md) 保持 open。87–100 共 14 张子票都已并入集成分支，并在本地技术关闭，等待用户接受。P2「Git 操作面」行是否通过由用户判定，本报告不改 [p2.md](../../../../docs/acceptance/stages/p2.md)。
 
-- 基线：`main` 的 `02d829fcc949dd50e8da2da94be84eb95ce50741`，创建前工作区干净。
-- 集成分支：`int/p2-git-86`。
-- 集成 worktree：`/Users/nineofour/Durio-desktop/.claude/worktrees/p2-git-86-integration`，merger 单写。
-- 两轴评审候选 `88559eb7a`；评审修复并入后当前源码整合 HEAD `e389755560afac61b390202084320ba1f19d8c18`，tree `1700c288733b71d1ff9afb6b51c7cc11cdf860b1`；后续记账不改变产品源码。
-- 授权与限制：[SESSION](SESSION.md)；行动及理由：[ACTIONS](ACTIONS.md)。不推送、不合 main、不运行真实模型、不读取真实凭证或默认 App 数据、不做原生验收。
-- 87–100 已全部完成并集成；两轴评审已完成，需修复项已由评审修复并入，INT 完整 `pnpm check` 通过（见文末）。前置关系不变，共享主题 README／SYNC 由 merger 单写。
+`EVIDENCE/` 指 `/Users/nineofour/Durio-artifacts/p2-git-86/`。
 
-## 子票任务图
+## 1. 集成分支与最终候选
 
-| 子票 | 前置 | 当前状态 | 实现提交 |
-| --- | --- | --- | --- |
-| [87：边界内的 Git 环境与 Agent Git 约定](../../issues/87-git-environment-and-agent-convention.md) | none | closed；技术关闭，待用户接受 | 产品 `33a327e0c`；诊断 `a1f22f185`；完整交回 `7e022bd32`；[集成证据](87/MERGER.md) |
-| [88：Git 识别与文件树状态](../../issues/88-git-identification-and-tree-status.md) | none | closed；技术关闭，待用户接受 | 产品 `4595b66b9`；完整交回 `87ee8bc31`；整合 `2a239255d`；[集成证据](88/MERGER.md) |
-| [89：编辑器里的冲突块](../../issues/89-editor-conflict-blocks.md) | none | closed；技术关闭，待用户接受 | 产品 `6b8cec79b`；清理 `2a9c3cab2`；完整交回 `ff0a5bb7d`；[集成证据](89/MERGER.md) |
-| [90：仓库未提交改动与 Diff 比较对象](../../issues/90-uncommitted-changes-and-diff-targets.md) | 88 | closed；技术关闭，待用户接受 | 产品 `2184ab90c`；完整交回 `a5da9770f`；同步／整合 `4541715f4`；[集成证据](90/MERGER.md) |
-| [91：批次与检查点记录捕获时的分支与 HEAD](../../issues/91-batch-capture-head-and-restore-precheck.md) | 88 | closed；技术关闭，待用户接受 | 产品 `932d5ff5b`；完整交回／整合 `9c1e57942`；[集成证据](91/MERGER.md) |
-| [92：Git 效果记在 ToolCall 上](../../issues/92-git-effects-on-tool-calls.md) | 88 | closed；技术关闭，待用户接受 | 产品 `e597eb9ec`；冻结交回 `374204aa7`；同步／整合 `17bed633b`；[集成证据](92/MERGER.md) |
-| [93：面板写操作通路：初始化 Git、暂存、取消暂存、放弃更改](../../issues/93-panel-git-operations-init-and-staging.md) | 90 | closed；技术关闭，待用户接受 | 产品 `78961c09f`；正式交回 `ef071c93f`；同步／整合 `ff5eeda2e`；[集成证据](93/MERGER.md) |
-| [94：提交历史](../../issues/94-commit-history.md) | 90 | closed；技术关闭，待用户接受 | 产品 `0a73ba82f`；正式交回 `736224491`；同步／整合 `76047883d`；[集成证据](94/MERGER.md) |
-| [95：合并冲突的检测与呈现](../../issues/95-merge-conflict-detection.md) | 90 | closed；技术关闭，待用户接受 | 产品 `4cf4e8076`；正式交回 `de33f62aa`；同步／整合 `34422e317`；[集成证据](95/MERGER.md) |
-| [96：提交](../../issues/96-commit.md) | 87, 93 | closed；技术关闭，待用户接受 | 产品 `5b1bd7d66`；同步／整合 `06a64d85e`；正式交回 `86c05ad5c`；[集成证据](96/MERGER.md) |
-| [97：分支创建与切换](../../issues/97-branch-create-and-switch.md) | 93 | closed；技术关闭，待用户接受 | 产品 `d39a7302f`；同步／整合 `00fd256b5`；游离 HEAD 提交用例 `ed84a4585`；[集成与关票审计](97/MERGER.md) |
-| [98：让 durio 解决合并冲突](../../issues/98-agent-assisted-conflict-resolution.md) | 95 | closed；技术关闭，待用户接受 | 产品 `ed1084fac`；正式交回 `15cefb658`；同步／整合 `2fe439f6a`；[集成证据](98/MERGER.md) |
-| [99：标记已解决、继续与中止](../../issues/99-resolve-continue-and-abort.md) | 89, 95, 96 | closed；技术关闭，待用户接受 | 产品 `99c8ccc21`；同步／整合 `01caa266b`；正式交回 `4c36d9939`；[集成与关票审计](99/MERGER.md) |
-| [100：提交历史的 durio 标记与操作记录](../../issues/100-durio-commit-marks-and-operation-log.md) | 92, 94, 96 | closed；技术关闭，待用户接受 | 产品 `414ece7d7`；同步／整合 `f6afbe281`；正式交回 `1c46de26b`；[集成证据](100/MERGER.md) |
+- 基线：`main` 的 `02d829fcc949dd50e8da2da94be84eb95ce50741`，开工前工作区干净。本轮没有写 main。
+- 集成分支：`int/p2-git-86`。集成 worktree：`/Users/nineofour/Durio-desktop/.claude/worktrees/p2-git-86-integration`，只由 merger 写入。
+- **最终候选**：`747f937638e639f29722740177c951fa81b1ad8b`，tree `54dc33c7fadfc637b213d7fb8d9d8e00e96bfdf5`。它是 94 偶发修复分支 `fix/86-flake-94-history` 合入 INT `a7dfdcc0e` 后的合并提交，INT 正常快进到这里。第 4 节的完整 `pnpm check` 就跑在这个提交上。
+- 候选之后只有本报告这一笔记账提交（只改 `.scratch/` 下的票据和交付文档，不改产品、测试或构建配置）。它的 HEAD 记在提交说明和最终回复里。
 
-## 验证与待办
+产品源码的演进：两轴评审候选 `88559eb7a` → 评审修复 `e38975556` → 测试夹具修复 `e97815f07`（只改 `apps/desktop/src-tauri/src/test_support/git.rs`）→ 最终候选 `747f93763`。
 
-P2 Git 操作面 15 个场景均已自动通过（场景 8、11 随 99 补齐；无原生 UI 验收，12、15 不验证真实模型遵守）。见 [十五场景索引](SCENARIOS.md)。最终报告将逐项绑定完整证据，当前不改写 [P2 场景及结果](../../../../docs/acceptance/stages/p2.md)。每票交付存放本目录的 `<NN>/`，保留有效 RED／GREEN、CRAP、dryer、mutator、验收与集成后检查记录。
+## 2. 14 张子票
 
-92 的 13 组有效 RED、36 个变更函数 CRAP 最大 9.0、dryer 无 ≥0.8 重复、44 有效 K＋1 等价存活与原件哈希已核验；合并后 35 函数字节不变，组合协议函数重新测量 CRAP 3／覆盖率 100%。来源正常完整 hook PASS（Rust 1186／0／26 原有 ignored，Node 480＋48＋145 全过），INT 独立聚焦 339 passed／4 原有 ignored＋41 passed；首轮遗漏筛选的 INCOMPLETE 保留，补齐后 PASS。迁移保持 91→92 顺序；343 份 ignored 原件／刷新副本保全，来源正常回收、分支保留，空间实测增加约 8.91 GB；[集成与回收](92/MERGER.md)。
+全部 `State: closed`，`Resolution: completed（技术关闭，待用户接受）`。没有搁置或被阻塞的票。
 
-90 的 19 组有效 RED、77 个函数 CRAP 最大 9.375、109 KILLED＋1 等价存活与原始证据已核对；合并后 74 个函数字节不变，3 个组合接线函数重新测量为 2／3／6。来源正常完整 hook PASS（Rust 1172／0／26 原有 ignored、Node 477＋48＋145 全过），INT 稳定受影响回归 148 passed／1 原有 ignored＋76 passed；[集成与正常回收](90/MERGER.md)。
+| 子票 | 前置 | 状态 | 实现与集成提交 | 集成证据 |
+| --- | --- | --- | --- | --- |
+| [87 边界内的 Git 环境与 Agent Git 约定](../../issues/87-git-environment-and-agent-convention.md) | none | closed（技术关闭） | 产品 `33a327e0c`；诊断 `a1f22f185`；交回 `7e022bd32` | [87/MERGER](87/MERGER.md) |
+| [88 Git 识别与文件树状态](../../issues/88-git-identification-and-tree-status.md) | none | closed（技术关闭） | 产品 `4595b66b9`；交回 `87ee8bc31`；整合 `2a239255d` | [88/MERGER](88/MERGER.md) |
+| [89 编辑器里的冲突块](../../issues/89-editor-conflict-blocks.md) | none | closed（技术关闭） | 产品 `6b8cec79b`；清理 `2a9c3cab2`；交回 `ff0a5bb7d` | [89/MERGER](89/MERGER.md) |
+| [90 未提交改动与 Diff 比较对象](../../issues/90-uncommitted-changes-and-diff-targets.md) | 88 | closed（技术关闭） | 产品 `2184ab90c`；交回 `a5da9770f`；整合 `4541715f4` | [90/MERGER](90/MERGER.md) |
+| [91 批次与检查点的分支与 HEAD](../../issues/91-batch-capture-head-and-restore-precheck.md) | 88 | closed（技术关闭） | 产品 `932d5ff5b`；交回／整合 `9c1e57942` | [91/MERGER](91/MERGER.md) |
+| [92 Git 效果记在 ToolCall 上](../../issues/92-git-effects-on-tool-calls.md) | 88 | closed（技术关闭） | 产品 `e597eb9ec`；交回 `374204aa7`；整合 `17bed633b` | [92/MERGER](92/MERGER.md) |
+| [93 面板写操作：初始化、暂存、取消暂存、放弃](../../issues/93-panel-git-operations-init-and-staging.md) | 90 | closed（技术关闭） | 产品 `78961c09f`；交回 `ef071c93f`；整合 `ff5eeda2e` | [93/MERGER](93/MERGER.md) |
+| [94 提交历史](../../issues/94-commit-history.md) | 90 | closed（技术关闭） | 产品 `0a73ba82f`；交回 `736224491`；整合 `76047883d`；夹具修复 `e97815f07` | [94/MERGER](94/MERGER.md)、[flake-94-history](flake-94-history/README.md) |
+| [95 合并冲突的检测与呈现](../../issues/95-merge-conflict-detection.md) | 90 | closed（技术关闭） | 产品 `4cf4e8076`；交回 `de33f62aa`；整合 `34422e317` | [95/MERGER](95/MERGER.md) |
+| [96 提交](../../issues/96-commit.md) | 87, 93 | closed（技术关闭） | 产品 `5b1bd7d66`；整合 `06a64d85e`；交回 `86c05ad5c` | [96/MERGER](96/MERGER.md) |
+| [97 分支创建与切换](../../issues/97-branch-create-and-switch.md) | 93 | closed（技术关闭） | 产品 `d39a7302f`；整合 `00fd256b5`；游离 HEAD 提交用例 `ed84a4585` | [97/MERGER](97/MERGER.md) |
+| [98 让 durio 解决合并冲突](../../issues/98-agent-assisted-conflict-resolution.md) | 95 | closed（技术关闭） | 产品 `ed1084fac`；交回 `15cefb658`；整合 `2fe439f6a` | [98/MERGER](98/MERGER.md) |
+| [99 标记已解决、继续与中止](../../issues/99-resolve-continue-and-abort.md) | 89, 95, 96 | closed（技术关闭） | 产品 `99c8ccc21`；整合 `01caa266b`；交回 `4c36d9939` | [99/MERGER](99/MERGER.md) |
+| [100 durio 标记与操作记录](../../issues/100-durio-commit-marks-and-operation-log.md) | 92, 94, 96 | closed（技术关闭） | 产品 `414ece7d7`；整合 `f6afbe281`；交回 `1c46de26b` | [100/MERGER](100/MERGER.md) |
 
-91 的 8 组有效 RED、22 个变更函数 CRAP 最大 8.0291、dryer 无涉及变更函数的 ≥0.8 候选、17 个当前有效 K 均已核对。来源与 INT 两侧稳定 HEAD 下宿主各 125 passed／1 原有 ignored、前端各 7 passed，完整 hook 的产品输入保持适用；首次旧夹具失败及显式列名修复原件保留。后续 90／92 merger 的 ReviewPanel 与迁移夹具协调点见 [91 交付](91/README.md#merger-协调)；[本次集成与正常回收](91/MERGER.md)。
+评审修复：`fix/86-review-fixes`，产品／测试提交 `ccdf9a807`…`2c9986300`，文档 `e38975556`（[review-fixes/README](review-fixes/README.md)、[MERGER](review-fixes/MERGER.md)）。
 
-88 的有效 RED、56 个变更产品函数 CRAP 最大 8.006、dryer 变更函数零 ≥0.8 候选、45 Rust／31 TS 有效 K 均已核对。同步 INT 后的正常完整 hook PASS，INT 并入后 35 个宿主／监听／Git 环境用例及 13 个视图用例全部通过；[集成、证据保全与回收](88/MERGER.md)。原无效 RED、存活／无效变异及工具失败保留。
+## 3. 15 个场景
 
-87 的三组有效 RED、Git GREEN、23 个变更函数 CRAP <10、dryer、工具 1 K／2 等价存活及 11 行为 K 已核对；第二次诊断函数 CRAP 1，mutator 实际跳过测试文件，不计变异通过。最新完整 hook PASS 且 365 项输入仍一致，保留外层 SOURCE_CHANGED；INT 稳定 GREEN 36/36。历史单次缺输出失败仍未定因，不声称修复，交最终双轴评审回看；[本票集成与回收](87/MERGER.md)。
+每条的证据以 [SCENARIOS.md](SCENARIOS.md) 为准，那里列出用例名和各票证据。下表是本报告核对后的结论。所有结论都是**自动层面**的：没有一条做过原生 UI 验收；12、15 只验证发出的实际请求，不验证真实模型是否遵守。
 
-89 有效 RED／GREEN、CRAP <10、dryer 无 >=0.8 重复、56 KILLED／2 等价存活均已核对；并入前后稳定 HEAD 聚焦检查各 30/30，复用未变产品字节的正常完整 hook。Standards／Spec 最终评审尚未执行，后续全部产品候选仍须完成。最终候选固定后执行两轴评审与共享重型锁下完整 `pnpm check`。
+| 场景 | 结论 | 证据（交付目录，原件在 `EVIDENCE/<NN>/`） |
+| --- | --- | --- |
+| 1 已暂存与未暂存并存及各自 diff 标签 | 自动通过 | [90](90/MERGER.md) |
+| 2 状态与 diff 不执行 hook／filter／fsmonitor | 自动通过 | [88](88/MERGER.md)、[90](90/MERGER.md) |
+| 3 读取失败带原因、不显示旧状态 | 自动通过 | [88](88/MERGER.md) |
+| 4 部分暂存后只提交 index，工作区余量保留 | 自动通过 | [93](93/MERGER.md)、[96](96/README.md)、[96 集成](96/MERGER.md) |
+| 5 提交不改变待审阅、不含未保存缓冲 | 自动通过 | [96](96/README.md)、[96 集成](96/MERGER.md) |
+| 6 hook／身份／签名失败：原始输出、index、记录 | 自动通过 | [87](87/MERGER.md)、[96](96/MERGER.md)、[评审修复 P-4](review-fixes/MERGER.md) |
+| 7 创建分支保留未提交内容，切换被拒列阻塞文件 | 自动通过 | [97](97/README.md)、[97 集成](97/MERGER.md)、[评审修复 S-H3](review-fixes/MERGER.md) |
+| 8 未收束写入 Run 时切换和中止被拒 | 自动通过 | [97](97/MERGER.md)、[99](99/MERGER.md)、[评审修复 P-2（接缝 ②）](review-fixes/MERGER.md) |
+| 9 切换后缓冲／审阅刷新，另一 HEAD 恢复明示，冲突暂缓 | 自动通过 | [91](91/MERGER.md)、[97](97/MERGER.md) |
+| 10 merge／rebase 冲突，含无标记类型 | 自动通过 | [95](95/MERGER.md) |
+| 11 块级动作、标记警告、继续、中止 | 自动通过 | [89](89/MERGER.md)、[99](99/MERGER.md)、[评审修复 P-1](review-fixes/MERGER.md) |
+| 12 辅助解决产出待审阅，可拒绝恢复，实际请求含四项约定 | 自动通过（不验证真实模型遵守） | [98](98/README.md)、[98 集成](98/MERGER.md) |
+| 13 Run 的提交／切换／改写效果及历史跳转 | 自动通过 | [92](92/MERGER.md)、[94](94/MERGER.md)、[100](100/README.md)、[100 集成](100/MERGER.md) |
+| 14 并发面板提交归属不确定，快照失败记未采集 | 自动通过（含已披露限制 A4） | [92](92/MERGER.md)、[100](100/README.md)、[100 集成](100/MERGER.md) |
+| 15 普通 Run 实际系统指示含 Git 约定 | 自动通过（不验证真实模型遵守） | [87](87/MERGER.md) |
 
-自主裁定见各票交付，本次 merger 未新增产品裁定。95 的 9530 份 ignored 原件已保全，具体回收记录见 [95 merger](95/MERGER.md)。87、88、89、90、91、92、93、94、95 worktree 均已正常回收、分支保留；90 的 31 份 ignored 原件与合并后 28 份副本已保全，空间实测增加约 6.33 GB，见 [90 merger](90/MERGER.md)；91 的 17 份 ignored 原件和覆盖二进制保全，空间实测增加约 8.08 GB，见 [91 merger](91/MERGER.md)；88 的 24 份 ignored 原件和覆盖二进制另存，空间实测增加约 7.09 GB，见 [88 merger](88/MERGER.md)。89 的 6 份 ignored 原件已另存，空间实测增加约 4.84 GB，见 [89 回收记录](89/MERGER.md#常规-worktree-回收)；差值可能受并发活动影响。剩余授权边界按 SESSION 执行；未具备关票条件的其余票保持 open。
+这些场景的用例都在第 4 节最终候选的完整 `pnpm check` 范围内。
 
-协调快照：[coordinator-ACTIONS](coordinator-ACTIONS.md)；既有 [ACTIONS](ACTIONS.md) 保留并追加 merger 行动。
+## 4. 最终 `pnpm check`
 
-初始化文档检查：`pnpm docs:check` PASS，3 份受维护文档通过；交付归档按项目规则 excluded，详见 [结果](initial-docs-check.json)。`git diff --check` 通过。
+在最终候选上经 `scripts/agent-checks/heavy.sh pnpm check` 跑了一次完整检查，**exit 0**，候选通过。
 
+- 跑前：HEAD `747f93763`，tree `54dc33c7f`，工作区干净，可用空间 103,146,124 KiB（约 98 GiB，不少于 4 GiB）。跑后 HEAD、tree 不变，工作区仍干净。时间 2026-11-18T01:31:09Z–01:35:08Z（UTC）。
+- 协议生成核对、`cargo fmt`／Prettier、文档检查（工作区干净，自动选择为 SKIP）、TypeScript 类型检查、Clippy `-D warnings` 都通过。
+- Rust 合计 1258 passed／0 failed／26 个既有 ignored；desktop 541／541、Gateway 48／48、fixtures 145／145。
+- 94 的偶发用例 `git_read::history_tests::history_pages_show_real_commit_metadata_without_duplicates_and_reject_changed_head` 这次 ok。只跑了一次，偶发修复的证据是第 5 节的修前／修后循环，不是这一次通过。
+- 原件：`EVIDENCE/final-check/pnpm-check.log`（sha256 `f452fa511d3494d36a12c6de1f45efeeedac2d676490744a4370f68047981393`），身份与退出码在 `EVIDENCE/final-check/identity.txt`。
 
-95 的六项自动验收、两组有效 RED、17 函数 CRAP 最大9.0609、dryer 与50项适用K已独立核验（38项当前全部输入一致＋12项透明Box布局明确复用）。来源完整hook的382项输入保持适用，正常文档合并hook通过；INT稳定回归27宿主＋22视图全部通过。1695来源原件及9530份ignored原件持久保全，首次Clippy失败与正常完整重试均保留；[集成、下游接口注意与回收](95/MERGER.md)。98已满足前置，99继续门控必须检查整个Repository。
+## 5. Code-review
 
-94 已完成只读历史切片并技术关闭；9 组有效 RED、31／45 原 GREEN、41 函数 CRAP<10 与 43 项有效 K 核验成立。同步后正常完整 hook Rust1198／0／26既有ignored＋491／48／145通过，INT独立35宿主＋48视图PASS。40函数原字节复用，组合协议函数实际刷新CRAP3／覆盖率100%；3233份ignored原件＋7份刷新副本保全后正常回收。历史INVALID索引保留17条，其中当前16条仍无receipt，另1条过早分类已有独立有效K并在43项内；[审计、更正与集成](94/MERGER.md)。100仍等96，场景13不整场通过。
+- **初评**（候选 `88559eb7a`，基线 `02d829fcc`，排除 `.scratch`）：两名互不知情的 fresh 评审者，Standards 轴与 Spec 轴并行。Standards 轴报 4 条硬违规 S-H1..H4 和 8 类气味；Spec 轴没有发现明文违背，列出 4 条可疑 P-1..P-4。原文见 [FINDINGS](review-20261118-FINDINGS.md)。
+- **协调者裁定的修复范围**：S-H1..H4、P-1、P-2、P-4 修复；P-3、气味和范围蔓延单列，不修。
+- **修复**：一名 fresh 实现者在 `fix/86-review-fixes` 完成（S-H1 宿主统一判定会移动文件的动作；S-H2 未解决冲突只有一种判定；S-H3 可用性由宿主给出；S-H4 游离 HEAD 文案只定义一处；P-1 子目录 Workspace 的写操作由宿主判为不可用并引导打开仓库根；P-2 补经接缝 ② 的端到端用例；P-4 缺作者身份在派发前拒绝的同时留一条「未启动」失败记录）。行为变化都有有效 RED；P-2 首跑即通过的拒绝部分记为回归证据。44 个变更函数 CRAP 最高 9.0；变异 108 K＋2 等价，s04 超时未判定。fresh merger 审计成立，INT `e38975556` 完整 `pnpm check` exit 0（[review-fixes/MERGER](review-fixes/MERGER.md)）。
+- **复核**（diff `88559eb7a...e38975556`，两轴）：7 条修复都消除了原问题，没有新的阻断缺陷，也没有降低测试。
+- **94 偶发修复**（复核之后）：根因是测试夹具里 git 2.54 的后台自动维护与夹具后续提交并发，删掉最新提交对象。修复 `e97815f07` 只改夹具，让夹具的 git 调用关闭 `maintenance.auto`。修前 8 并行 5/200 失败，修后 0/400；完整 hook PASS。不是产品缺陷，未改产品（[flake-94-history](flake-94-history/README.md)）。这笔改动只在测试夹具，没有再派评审。
 
-93已完成面板初始化、整文件暂存／取消暂存及确认放弃，并技术关闭；15组有效RED、107函数CRAP<10、84唯一有效K及1612原件已核验。来源正常完整hook1220／0／26＋502／48／145通过，INT稳定30监督器＋127宿主＋83视图PASS。100函数字节复用、2透明Box解包、5组合函数实际刷新CRAP；12244份ignored原件保全后正常回收。96／97前置满足，场景4仅部分暂存保持前提通过；[集成及记录契约](93/MERGER.md)。
+### 未修的可选建议（待用户决定）
 
-98已完成「让 durio 解决」预填普通 Turn、`GitConflicts` 附件与四项约定系统指示，并技术关闭；七条自动验收、5份有效RED、18函数CRAP最高6、30项唯一有效K及原件核验成立。来源基线早于93／94，合入INT时 `GitChangesPanel`／`ReviewPanel` 冲突按双方保留（93暂存／放弃控件＋98预填回调），协议TS由Rust源重新生成且与自动合并逐字一致。合并提交正常完整hook（首次 `dscl` 环境失败原件保留）与INT完整 `pnpm check` 均 PASS：Rust1225／0／26既有ignored＋505／48／145。P2场景12自动通过；ignored原件保全后正常回收；[集成与回收](98/MERGER.md)。
+初评「不修」一节：
 
-97已完成BranchPicker列表、创建／切换、远端跟踪、阻塞文件、写入归属门控、未保存门控与切换后重载；**已集成但保持open**。来源已合入INT `6961343`，合并提交 `00fd256b5` 正常快进进入INT，tree `a0f637825` 与合并提交正常完整hook验证的stagedTree相同，按哈希复用该次完整 `pnpm check`（Rust1235／0／26既有ignored＋514／48／145）。8份有效RED、变更函数CRAP最高9.0、Rust11＋TS当前K与3等价存活见[97交付](97/README.md)。第八条「游离HEAD时可以提交」依赖96，96并入后补自动用例再关票（协调者裁定）。场景7、9自动通过，场景8切换部分通过；ignored原件保全后正常回收；[集成与回收](97/MERGER.md)。
+- P-3：继续或终端在 Run 期间产生的提交带 durio 标记并标「归属不确定」，与 100 验收字面「用户在面板或终端做的提交不带标记」相反；由 100 A2 依 41 Q8 裁定，99 已披露。
+- 范围蔓延（已有裁定）：92 的 BranchAdvanced 效果；91 的「同一提交、不同分支」提示；96 A2 宿主拒绝空提交信息。
+- Standards 气味：HEAD 解析两套（`git_read/capture.rs` 与 `git_read.rs`）；「找仓库，找不到报不是 Git 仓库」重复约 9 处；`current_root`／`current_registered_root` 重复；状态读取失败文案两份；`branches.rs` 自建 `StatusOptions` 未排除 submodule；`GitPanelAction` 多处 match 与 `unreachable!`；`(root, workspace, nested)` Data Clump；`"GIT_CONFIG_GLOBAL"` 字面量耦合；`GitCapture` 两个 Option 与 `GitHead` 重叠；`panel.rs` 的 `(String,u32)` 元组；`cfg(test)` 计时 `eprintln!`。
 
-96已完成CommitBox提交：原样提交index（`--cleanup=verbatim -F -`，信息经stdin）、派发前范围／冲突／空index／空白信息／身份预检、待审阅与未保存缓冲提示、hook与强制签名失败原样呈现；**技术关闭**。来源已合入INT `a45751dce`（合并提交 `06a64d85e` 正常完整hook PASS），INT正常快进到 `86c05ad5c`；因tree比hook验证的多一笔交付文档，在INT经heavy.sh重跑完整 `pnpm check`，exit 0（Rust1243／0／26既有ignored＋518／48／145）。9份有效RED、17函数CRAP最高9.0027、41有效K＋2等价存活（`add_file` force标志）经merger逐项审计成立；合入时一次 `free_port` 竞态失败作为历史失败保留。P2场景4、5、6自动通过；ignored原件保全后正常回收；[集成与变异审计](96/MERGER.md)。99、100已解锁。
+复核提出的可选建议：
 
-97 补上第八条「游离 HEAD 时可以提交」的宿主用例 `committing_on_a_detached_head_stays_detached_at_the_new_commit`（`ed84a4585`，只有测试，首跑即 GREEN、没有 RED，裁定 A3），**技术关闭**。INT 正常快进到 `ed84a4585`；该提交的完整 hook 没有 stagedTree 记录，因此在 INT 经 heavy.sh 重跑完整 `pnpm check`，exit 0（Rust1244／0／26既有ignored＋518／48／145）。八条验收逐项有证据；TS 变异逐站点审计结论为当前站点 29 K（其中 1 个 INVALID 原件保留，重新比较后为 K）、3 等价存活、第一轮 4 个存活第二轮被杀死；Rust 11 K。场景7、9自动通过，场景8切换部分通过；[集成与关票审计](97/MERGER.md)。
+- `gitCommitView.ts:68` 的原因顺序与宿主 `git_panel.rs:385-387` 相反（两边都拒绝，行为无差）。
+- `in_progress` 里的局部闭包 `reach` 遮蔽同名函数。
+- `restoreGitView.ts:7` 的 `capture.head ?? ''` 内部兜底。
+- `gitBranchView.ts:36-37` 的占用后缀文案与宿主 `local_unavailable` 两份副本。
+- P-4 的界面文案「Git 操作未启动：…」与 41 Q9「记录为失败」字面不同，待用户确认。
+- P-2 用例以 40×25ms 轮询等待写入归属释放，时限偏紧，有偶发风险。
+- 协议 `movedFiles` 的注释不精确：被拒或未启动时也为 true（无害）。
 
-99 已完成标记已解决（残留标记警告、删除同样暂存）、rebase／cherry-pick／revert 非交互继续、merge 经 CommitBox 完成与需确认的中止（写入归属门控），**技术关闭**。来源已合入 INT `a05b065ab`（合并提交 `01caa266b` 正常完整 hook PASS），INT 正常快进到 `4c36d9939`；tree 多交付文档，在 INT 经 heavy.sh 重跑完整 `pnpm check`：exit 0（Rust 1255／0／26 既有 ignored，desktop 537、Gateway 48、fixtures 145；协议、格式、文档、类型与 Clippy 通过）。八条验收逐项有证据；9 份计入的有效 RED，其中继续／中止两组为事后换入桩源取得（过程偏差 R1，输入哈希可证，如实记录）；41 函数 CRAP 最高 9.0；74 K＋4 等价（`??`/`||`、cherry-pick／revert 共用 sequencer）经审计成立。限制：子目录 Workspace 需打开仓库根；继续产生的提交在 Run 期间带 durio 标记并标归属不确定。673 份 ignored 原件保全后正常回收；[审计与集成](99/MERGER.md)。场景 8、11 自动通过。
+协调者观察（不修）：产品在用户仓库里的 git 写入同样会触发 git 的后台维护，与在终端执行相同命令一致，属于 git 自身行为。
 
-评审修复：候选 `88559eb7a` 的两轴评审（[FINDINGS](review-20261118-FINDINGS.md)）中七条需修复项 S-H1..H4、P-1、P-2、P-4 由 `fix/86-review-fixes` 修复，INT 正常快进到 `e38975556`（tree `1700c2887`）；INT 经 heavy.sh 完整 `pnpm check` exit 0（Rust 1258／0／26 既有 ignored，desktop 541、Gateway 48、fixtures 145），94 已知偶发本次未出现。行为变化各有有效 RED（`red-p1-host` 编译失败不计）；P-2 只加测试、首跑即通过的拒绝部分记为回归证据；P-1 与 P-4 改动的既有断言由规格驱动（裁定见 93、96）；44 函数 CRAP 最高 9.0，108 K＋2 等价，s04 超时未判定。「不修」建议原样待用户裁定。777 份 ignored 原件保全后正常回收；[实现交付](review-fixes/README.md)、[审计与集成](review-fixes/MERGER.md)。场景 6、7、8、11 补证据路径，15 个场景仍自动通过。
+## 6. 自主裁定清单
+
+每条的依据和证据在对应票的 `## Comments`，下面是摘要。
+
+**协调者**
+
+- 子 agent 型号：原始请求指定 gpt-6-astra／xhigh／fast；用户在 2026-11-18 接续轮明确改为 Claude Opus 5.5／medium，本轮全部子 agent 照此执行（[协调日志](coordinator-20261118-ACTIONS.md)）。
+- 97 先集成、不关票；96 并入后补「游离 HEAD 下提交成功」用例再关。
+- 接受 97 第八条与 96 A5 只有 GREEN、没有 RED：没有产品行为变化。
+- 评审修复范围：修 S-H1..H4、P-1、P-2、P-4；P-3、气味、范围蔓延单列不修。
+- 并行派诊断实现者调查 94 偶发，再做最终 pnpm check。
+
+**各票**
+
+- 87：账户 Git 配置沿 SupervisorHub 的账户目录解析 `.config/git/config` 与 `.gitconfig`（XDG→Global）；每次授权生成独立快照，`safe.directory` 只列已登记 Workspace 根；读取失败拒绝派发。
+- 88：游离 HEAD 显示 8 位短 SHA；删除条目只读；75 ms 合并触发窗口；元数据损坏显示原因并清空旧状态；未初始化 submodule 按 gitlink 识别。评审修复 S-H4：游离 HEAD 文案只在 `gitTreeView.ts` 定义一次，按 41 Q2 写作「游离 HEAD @短 SHA」。
+- 89：导航从光标循环到上一／下一完整块；「两者都保留」按当前后传入拼接；只识别行首标准长度一致的标记；嵌套区域整体不操作。
+- 90：「本会话批次改动」「待审阅」按当前 Session 过滤；增加可独立选择的「批次结果检查点」比较对象。
+- 91：捕获位置只存在代码检查点上；同一提交不同分支也提示两边分支；仓库被移除或读取失败时说明并照常预检；8 位短 SHA。
+- 92：新提交取本地分支及 HEAD 的可达差集，快进单列「分支前移」；游离 HEAD 上提交统一写为「HEAD／分支变化」。
+- 93：面板只跑一条系统 git，literal pathspec 加 `--`；外部 gitdir 不自动获得执行授权；放弃未暂存重命名只删新路径；测试只走三处接缝。评审修复 P-1：仓库根在上级时面板写操作由宿主判为不可用并引导打开仓库根。
+- 94：按 HEAD 可达历史展示；每页 50 条，HEAD 变了拒绝续页。
+- 95：冲突标 `X`；子目录冲突列表沿 Workspace 范围，操作类型属于 Repository。
+- 96：A1 范围外已暂存内容或冲突在派发前拒绝并引导打开仓库根；A2 宿主拒绝空 index 与空白信息；A3 身份预检读取边界内 git 实际用的配置；A4 Workspace 内未解决冲突在派发前拒绝；A5 hook／签名失败等由 git 原生满足，只有 GREEN。评审修复 P-4：缺身份留一条「未启动」失败记录。
+- 97：A2 名称／目标等在派发前判定；阻塞文件由读取模块计算；切换与跟踪取写入归属；未保存门控沿发送任务。A3 游离 HEAD 下提交只有 GREEN。评审修复 S-H3：BranchPicker 行可用性由宿主给出。
+- 98：专用附件 `AttachmentRequest::GitConflicts`；四项约定只进带该附件 Turn 的系统指示；单附件上限与秘密编码前后核对。
+- 99：A1 继续／中止可用性由宿主一处给出，按整个 Repository 门控；A2 MERGE_MSG 去注释预填；A3 解决结果与 HEAD 相同仍可提交完成合并；A4 残留标记按磁盘文本警告；A5 中止与切换共用写入归属，继续不取；A6 继续／中止不追加 `--`；A7 为三种新动作补操作记录名称。评审修复 P-2：补经接缝 ② 的端到端用例。
+- 100：A1 操作记录的时间取法与「无变化」不列出；A2 durio 标记取自 ToolCall 的新提交效果，Run 期间终端提交照样带标记并标归属不确定；A3 交叠判定一处 SQL；A4（已披露限制）收束 pending 时交叠不延长；A5 跳转经窗口事件。
+
+**待用户裁定的偏差与限制**
+
+- 99 偏差 R1：继续／中止的 RED 是实现写完后临时换入桩源补得的。RED 本身满足有效定义，但「先写失败测试」的顺序没有遵守。
+- 100 A4：面板命令收束 pending 时，归属交叠不延长到 `ended_at` 之后。
+- P-3（见第 5 节）与 P-4 的文案。
+
+## 7. 磁盘清理记录
+
+协调者本轮没有因为磁盘不足做清理：每次重型检查前可用空间都远高于 4 GiB（本次最终检查前约 98 GiB）。
+
+merger 在并入后正常回收了各来源 worktree（`git worktree remove`，不加 `--force`，分支保留，ignored 原件先保全到 `EVIDENCE/`）：87–100 各票的 worktree（97 回收了两次，第二次是接续补测重建的）、`86-review-fixes`，以及本次的 `86-flake-94-history`。各次的路径、HEAD、保全份数和空间变化记在对应 `<NN>/MERGER.md` 的回收一节和 [review-fixes/MERGER](review-fixes/MERGER.md)。本次回收见第 10 节。
+
+## 8. 剩余缺口
+
+- 历史失败，始终未定因（原件保留，不声称已修）：87 的一次完整检查缺输出；98 合并提交首次 hook 因 `dscl` `eDSInvalidReference` 失败；96 合入时一次 `free_port` 竞态失败。
+- 评审修复的变异 s04（`supervisor.input(..., true)` 改为 false）超时，未判定，不计 K 也不计等价。
+- 94 的历史 INVALID 索引 17 条原样保留：16 条无 receipt，1 条已有独立有效 K 并计入 43 项内。
+- 评审修复 merger 记下的两处记账瑕疵（变异摘要路径与改名后目录不一致；Rust 第一轮 K 在补测前取得），不影响结论（[审计五](review-fixes/MERGER.md)）。
+- 未验证：原生 UI 验收、真实模型／Provider 行为、真实 Keychain／签名身份／TCC、默认应用数据区。原始请求不授权这些操作，本规格的自动证据也不依赖它们。
+
+## 9. 需要用户回来授权或裁定的事
+
+- 把 `int/p2-git-86` 合并进 `main`；推送；同步 GitHub（按 `SYNC.md`）；开 PR。本轮都没做。
+- 判定 P2「Git 操作面」行是否通过，并接受 14 张技术关闭的票。
+- 裁定：99 偏差 R1；100 A4；P-3；P-4 文案；第 5 节的可选建议与范围蔓延项。
+
+## 10. 本次 merger 行动
+
+1. 核对 INT 在 `a7dfdcc0e` 且干净；flake 来源 `fix/86-flake-94-history` 在 `1cfd5be00`（基于 `e38975556`），只多 1 笔 INT 记账提交，双方没有重叠文件。
+2. 在 flake 树把 INT `a7dfdcc0e` 合入，得到合并提交 `747f93763`（只带入文档）；INT `git merge --ff-only` 快进到它。
+3. 固定最终候选 `747f93763`／tree `54dc33c7f`，经 heavy.sh 跑完整 `pnpm check`，exit 0（第 4 节）。
+4. 检查结束后才写记账：票 94 的 Delivery record 追加偶发修复一行（State 不改）；票 86 只追加 Comments；重写本报告；把协调者 ACTIONS 与 FINDINGS 原件再复制覆盖到 `coordinator-20261118-ACTIONS.md`、`review-20261118-FINDINGS.md`。
+5. 回收 `86-flake-94-history`：ignored 内容只有依赖、sidecars、构建产物和生成的 `src-tauri/gen`。两个诊断用测试二进制已在 `EVIDENCE/flake-94-history/bin/`（target 里现存的测试二进制 sha256 `d20b840f…` 与其中修后版本相同）；`gen/` 复制到 `EVIDENCE/flake-94-history/merger-ignored/`，并记下 ignored 清单和哈希。之后用正常 `git worktree remove` 删除，不加 `--force`，分支保留。详见提交说明与最终回复中的 worktree 清单。
+
+## 行动日志位置
+
+- 本轮协调日志：[coordinator-20261118-ACTIONS](coordinator-20261118-ACTIONS.md)（原件 `EVIDENCE/coordinator-20261118/ACTIONS.md`）；交接与原始请求在 `EVIDENCE/coordinator-20261118/`。
+- 早期协调快照：[coordinator-ACTIONS](coordinator-ACTIONS.md)；merger 日志：[ACTIONS](ACTIONS.md)。
+- 每票行动：`<NN>/ACTIONS.md`；评审修复：[review-fixes](review-fixes/)；94 偶发：[flake-94-history/ACTIONS](flake-94-history/ACTIONS.md)。
+- 评审结论：[review-20261118-FINDINGS](review-20261118-FINDINGS.md)（原件 `EVIDENCE/review-20261118/FINDINGS.md`）。
+- 执行约定：[SESSION](SESSION.md)。

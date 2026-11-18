@@ -37,3 +37,8 @@
 - 派 1 名 fresh 修复实现者（opus/medium），分支 fix/86-review-fixes 自候选 88559eb7a，worktree .claude/worktrees/86-review-fixes。
 - 修复实现者交回：fix/86-review-fixes @ e38975556；S-H1..H4、P-1、P-2（首跑拒绝部分 GREEN 记回归）、P-4（41 Q9 明文覆盖）全部已修；CRAP 最高 9.0；变异 Rust 43K/1 未判定（s04 超时，基线代码）、TS 65K/2 等价；9 提交完整 hook PASS。剩余：94 history_pages_show_real_commit_metadata… 3 次偶发（could not parse HEAD/object not found），未定因。
 - 派 fresh merger 并入修复（并审计改动的既有断言是否规格驱动）；并行派诊断实现者调查 94 偶发（分支 fix/86-flake-94-history 自 e38975556）。理由：偶发已在多轮出现（99、修复轮），最终 pnpm check 需可信；按 ub-mode Fix Root Causes。
+- 修复 merger 交回：INT a7dfdcc0e（ff e38975556＋记账）；e38975556 完整 pnpm check exit 0（94 偶发未触发）；审计成立；worktree 已删。派两轴复核修复 diff 88559eb7a...e38975556。
+- 复核评审交回：7 条修复均消除原问题，无新阻断缺陷、无降低测试。可选（单列不修）：gitCommitView.ts:68 原因顺序与宿主相反；in_progress 局部闭包 reach 遮蔽；restoreGitView.ts:7 ?? '' 兜底；gitBranchView.ts:36-37 占用文案与宿主 local_unavailable 两份；P-4 界面文案「未启动」vs 41 Q9「记录为失败」字面（待用户）；P-2 用例 40×25ms 轮询偏紧；movedFiles 协议注释不精确。
+- 94 偶发诊断交回：根因 = 测试夹具中 git 2.54 后台 `maintenance run --auto`（松散对象>100 触发重打包）与夹具后续提交并发，删掉最新提交对象 → could not parse HEAD / object not found。修复 e97815f07：GitFixture::command_at 经 GIT_CONFIG_COUNT 设 maintenance.auto=false。证据：纯 git 复现 默认 3/320、1/320 → 修后 0/320；Rust 8 并行修前 5/200 → 修后 0/400。非产品缺陷；完整 hook PASS。分支 fix/86-flake-94-history @ 1cfd5be00。
+- 观察（报告给用户，不修）：产品在用户仓库的 git 写入同样触发 git 后台维护，与终端同命令一致，属 git 自身行为。
+- 派最终 merger：并入 94 偶发修复 → 固定最终候选 → heavy.sh 完整 pnpm check → 写最终报告并提交 → 清理 worktree。

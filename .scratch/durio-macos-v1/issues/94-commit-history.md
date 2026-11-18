@@ -52,3 +52,4 @@ Updated: 2026-11-14
 - 1456 份来源原件、113 回执／339 原始产物及全部比较原件核验。历史重命名存活已由增强夹具杀死。17 条历史 INVALID 索引原样保留；当前其中 16 条仍无 receipt，另 1 条 run `1794638456517670000-34785` 是过早历史分类，后续已有独立有效 K 且计入上述 43 项，其旧 wrapper-failure 指针不存在。不是 17 条都仍无回执；详见 merger 的交叉核验。
 - 3233 份 ignored 原件加 7 份刷新副本（合计 3240 份）已持久保全并逐 SHA 复核；来源干净、已集成、无占用后正常回收，保留票分支。本票只证明只读提交历史切片；100 的 92／94 前置满足，仍等 96，场景 13 的历史标记与跳转未完成。
 - 未做原生 UI、真实 Provider／模型、默认 App 数据、真实凭证、Keychain／TCC；未推送、未合 main、未写 GitHub。父票 86 保持 open，41 和 P2 场景结果不改，最终组合候选双轴评审由总流程承担。
+- 2026-11-18 偶发修复：`history_pages_show_real_commit_metadata…` 偶发的 `could not parse HEAD`／`object not found` 是测试夹具缺陷（git 2.54 后台自动维护与夹具后续提交并发），由 `fix/86-flake-94-history` 的 `e97815f07` 修复，只改 `test_support/git.rs`、不改产品；修前 8 并行 5/200 失败，修后 0/400。经最终 merger 并入 INT 最终候选 `747f937638e639f29722740177c951fa81b1ad8b`，其完整 `pnpm check` exit 0（`/Users/nineofour/Durio-artifacts/p2-git-86/final-check/`）。详见 [flake-94-history](../deliveries/86-p2-git/flake-94-history/README.md)。State 不变。
