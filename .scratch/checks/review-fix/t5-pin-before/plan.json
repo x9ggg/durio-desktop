@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=the resolve prefill notice goes once the draft is sent or cleared",
+    "apps/desktop/src/gitChangesView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "the resolve prefill notice goes once the draft is sent or cleared"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node；纯函数测试"
+}
