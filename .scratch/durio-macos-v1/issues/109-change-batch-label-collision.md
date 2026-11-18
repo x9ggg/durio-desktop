@@ -2,7 +2,7 @@
 
 ID: 109
 Type: task
-Status: needs-triage
+Status: ready-for-agent
 State: open
 Assignee: none
 Blocked by: none
@@ -23,11 +23,14 @@ Updated: 2026-11-18
 
 ## Acceptance criteria
 
-- [ ] 同一视图里出现的两个批次，标题或紧邻的说明能区分它们各自属于哪个 Run。
+- [ ] 同一视图里出现来自不同 Run 的批次时，每个批次的标题或紧邻的说明标出它所属的 Run，两个批次不再只显示相同的「Change Batch #1」。
+- [ ] `seq` 的含义与存储不变；同一 Run 内多个批次的序号显示不变。
 
-## 待裁定
+## 裁定（2026-11-18）
 
-`seq` 若本来就是 Run 内序号，这是呈现问题而不是数据问题；也可能是既有设计。先确认 `seq` 的含义再决定改标题还是补 Run 标识。
+用户 2026-11-18 回复「待裁定的都按你推荐，不开始实施」，按协调者建议裁定：已确认 `seq` 是 Run 内序号（`store/batches.rs` 按 `run_id` 取 `max(seq)+1`），数据不改。呈现上给批次标题补上所属 Run 的标识，使同一视图里来自不同 Run 的批次可以区分。
+
+裁定前的问题与选项：`seq` 若本来就是 Run 内序号，这是呈现问题而不是数据问题；也可能是既有设计。先确认 `seq` 的含义再决定改标题还是补 Run 标识。
 
 ## Scope and verification
 
@@ -36,3 +39,4 @@ Updated: 2026-11-18
 ## Comments
 
 - 2026-11-18：按用户「9 条都开票」新建。未认领、未实施；未推送、未写 GitHub。
+- 2026-11-18：用户裁定待裁定项按协调者建议。Status 改为 `ready-for-agent`；按用户指示不开始实施。
