@@ -39,6 +39,11 @@ impl GitFixture {
                 "GIT_CONFIG_GLOBAL",
                 self.area.path().join("empty-global-config"),
             )
+            // 自动维护会在命令返回后脱离到后台重打包；它与夹具紧接着的提交并发时会丢掉最新提交，
+            // 表现为偶发的 `could not parse HEAD`／`object not found`。夹具里不留这个并发写者。
+            .env("GIT_CONFIG_COUNT", "1")
+            .env("GIT_CONFIG_KEY_0", "maintenance.auto")
+            .env("GIT_CONFIG_VALUE_0", "false")
             .env("GIT_TERMINAL_PROMPT", "0")
             .env("HOME", self.area.path())
             .env("XDG_CONFIG_HOME", self.area.path())
