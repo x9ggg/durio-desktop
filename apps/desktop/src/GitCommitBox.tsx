@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { gitCommitView, messageAfterCommit, type CommitInput } from './gitCommitView.ts';
+import { afterCommit, gitCommitView, type CommitInput } from './gitCommitView.ts';
 import type { GitPanelControls } from './GitPanelControls.tsx';
 import { LITERAL } from './literalInput.ts';
 
@@ -45,11 +45,7 @@ export function GitCommitBox(
         type="button"
         className={`${BUTTON} self-start`}
         disabled={view.disabled}
-        onClick={() =>
-          void props.panel.control
-            .request(view.action)
-            .then((record) => setMessage(messageAfterCommit(record, message)))
-        }
+        onClick={() => void afterCommit(props.panel.control.request(view.action), setMessage)}
       >
         提交已暂存改动
       </button>

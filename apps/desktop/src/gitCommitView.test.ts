@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { BatchReview, GitPanelAction, GitPanelRecord, GitTreeStatus, ReviewFile } from '@durio/protocol';
 import type { Tab } from './editorView.ts';
-import { gitCommitView, messageAfterCommit, type CommitInput } from './gitCommitView.ts';
+import { afterCommit, gitCommitView, messageAfterCommit, type CommitInput, type SetMessage } from './gitCommitView.ts';
 import { followGitPanel, type GitPanelState } from './gitPanelView.ts';
 
 const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
@@ -311,4 +311,50 @@ test('CommitBox clears the message only after a commit succeeds, so a later merg
   assert.equal(messageAfterCommit(await commit(exitUnknown), typed), typed, 'an unconfirmed exit keeps it');
   assert.equal(messageAfterCommit(await commit(null), typed), typed, 'an unrecorded outcome keeps it');
   assert.equal(messageAfterCommit(await commit(Error('invoke failed')), typed), typed, 'a rejected request keeps it');
+});
+
+test('a message edited while a commit is finishing is kept when the commit fails, and cleared when it succeeds', async () => {
+  const typed = '最初的提交信息';
+  const edited = '提交期间改过的信息';
+  const finish = async (code: number) => {
+    let current: string | undefined = typed;
+    const setMessage: SetMessage = (next) => {
+      current = typeof next === 'function' ? next(current) : next;
+    };
+    const panel = followGitPanel(
+      {
+        perform: async (workspaceId, action) => ({
+          id: 'operation',
+          workspaceId,
+          action,
+          startedAt: 1,
+          before: null,
+          result: {
+            endedAt: 2,
+            execution: {
+              state: 'finished',
+              exit: { kind: 'code', code },
+              collection: { state: 'collected', forced: false },
+            },
+            output: [],
+            after: { state: 'known', position: { branch: 'main', head: 'after-sha' } },
+            switchBlockers: [],
+            switchBlockersUnread: null,
+            movedFiles: false,
+          },
+        }),
+        previewDiscard: async () => {
+          throw Error('a commit does not ask to discard files');
+        },
+        // 结果呈现后、刷新 Git 状态期间输入框已可编辑：用户在此改了信息。
+        refresh: async () => setMessage(edited),
+      },
+      () => {},
+    );
+    panel.attach('workspace');
+    await afterCommit(panel.request({ kind: 'commit', message: typed }), setMessage);
+    return current;
+  };
+  assert.equal(await finish(1), edited, 'a failed commit keeps what the user typed meanwhile');
+  assert.equal(await finish(0), undefined, 'a successful commit empties the box');
 });

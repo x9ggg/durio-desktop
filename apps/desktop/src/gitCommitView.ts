@@ -73,3 +73,11 @@ export function messageAfterCommit(record: GitPanelRecord | void, message: strin
   const committed = execution?.state === 'finished' && execution.exit?.kind === 'code' && execution.exit.code === 0;
   return committed ? undefined : message;
 }
+
+/** CommitBox 的输入框状态更新：直接给值，或按此刻的值给出新值。 */
+export type SetMessage = (next: string | undefined | ((current: string | undefined) => string | undefined)) => void;
+
+/** 提交请求结束后按结局更新输入框：按此刻的输入判定，不回写点击时的旧值——结果呈现后输入框即可编辑。 */
+export function afterCommit(request: Promise<GitPanelRecord | void>, setMessage: SetMessage): Promise<void> {
+  return request.then((record) => setMessage((current) => messageAfterCommit(record, current)));
+}
