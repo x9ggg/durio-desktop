@@ -3,14 +3,14 @@
 ID: 103
 Type: task
 Status: ready-for-agent
-State: open
+State: 已实现，待用户接受
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建；远端恢复并获授权后创建真实映射）
+Sync: pending（2026-11-18 本地新建并本地实现；未同步。远端恢复并获授权后创建真实映射）
 Updated: 2026-11-18
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
@@ -23,10 +23,10 @@ Updated: 2026-11-18
 
 ## Acceptance criteria
 
-- [ ] Git 状态读取失败时，面板不再显示上一次面板操作的成功或失败结果。
-- [ ] 外部造成 HEAD 或分支变化后，上一次面板操作的结果文字不再作为当前结果显示。
-- [ ] 恢复结果提示只显示在它所属的批次上；切换批次或会话后不显示别的批次的结果。
-- [ ] 「让 durio 解决」的预填提示在草稿发送或清空后消失。
+- [x] Git 状态读取失败时，面板不再显示上一次面板操作的成功或失败结果。（自动化覆盖；原生界面未验）
+- [ ] 外部造成 HEAD 或分支变化后，上一次面板操作的结果文字不再作为当前结果显示。（部分满足：分支名变化、游离 SHA 变化、分支↔游离切换已覆盖；同一分支上的 HEAD 移动未覆盖，待用户裁定，见 Comments）
+- [x] 恢复结果提示只显示在它所属的批次上；切换批次或会话后不显示别的批次的结果。（自动化覆盖；原生界面未验）
+- [x] 「让 durio 解决」的预填提示在草稿发送或清空后消失。（自动化覆盖；原生界面未验）
 
 ## Scope and verification
 
@@ -35,3 +35,6 @@ Updated: 2026-11-18
 ## Comments
 
 - 2026-11-18：按用户「9 条都开票」新建。未认领、未实施；未推送、未写 GitHub。
+- 2026-11-18：实现分支 `impl/103`，HEAD `2dacb5406`（已含集成分支 `edae87600`）。修复提交：`9e3e5e73f`（Git 读取失败或 HEAD 变化后不再显示面板结果）、`cd3e622dd`（恢复结果只显示在所属批次上）、`e6038a356`（草稿发送或清空后去掉「已填入当前会话的输入框」提示）、`3b7abbfb4`（面板结果保留宿主报告的 HEAD 位置，重构）、`e827333a0`（被拒恢复所属批次不在列表时仍可见）。改动在 `gitPanelView.ts`、`restoreView.ts`、`gitChangesView.ts` 及 `ReviewPanel.tsx`／`GitPanelControls.tsx`／`App.tsx`。证据 `.scratch/checks/103-*`，汇总 `.scratch/checks/103-metrics/README.md`：panel／restore／prefill／unplaced 各有 RED（TEST_FAILED）与 GREEN（PASS）；`103-restore-red-invalid-name` 为用例名写错的 INCOMPLETE 运行，以 `103-restore-red` 为准；变更行变异全部 KILLED。
+- 2026-11-18：验收条目 2 只算部分满足：分支名变化、游离 SHA 变化、分支↔游离切换会隐藏旧结果（覆盖原生观察「外部切换分支后」）。待用户裁定：①同一分支上的 HEAD 移动（外部提交／reset）看不出来，因为 `GitHead` 在分支上不带 SHA；补上需改协议与 Rust 侧约 17 处构造点，未做。②调用本身抛错的提示、宿主报告「HEAD 未采集」的结果只在读取失败时隐藏，HEAD 变化时不隐藏（无可比位置）。③被拒恢复所属批次不在列表时回落到顶部显示（协调者要求修的回退，已修，`e827333a0`）。④原生界面未验。
+- 2026-11-18：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `1385a925f`，无冲突，合并树与 `2dacb5406` 只差 106 的票据提交）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1264 通过／0 失败／26 ignored，Node 741 通过／0 失败（desktop 548、gateway 48、fixtures 145）；日志 `.scratch/checks/103/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。
