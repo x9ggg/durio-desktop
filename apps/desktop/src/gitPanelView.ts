@@ -164,10 +164,11 @@ function panelWork(action: GitPanelRequest, inspect: GitPanelPort['inspect']): P
   return { kind: 'execute', action };
 }
 
-function requestPanel(s: FollowingPanel, action: GitPanelRequest | undefined) {
+/** 执行并呈现了结果时交回这次的记录；预览、确认、被取代、请求失败或经门控的切换没有记录。 */
+function requestPanel(s: FollowingPanel, action: GitPanelRequest | undefined): Promise<GitPanelRecord | void> {
   if (!action) return Promise.resolve();
   const submit = () => submitPanel(s, panelWork(action, s.port.inspect));
-  return GATED.has(action.kind) && s.port.gate ? s.port.gate(submit) : submit();
+  return GATED.has(action.kind) && s.port.gate ? s.port.gate(async () => void (await submit())) : submit();
 }
 
 function askPanel(s: FollowingPanel, confirm: GitConfirm | undefined) {
@@ -188,7 +189,7 @@ function confirmedAction(state: GitPanelState): GitPanelAction | undefined {
   return state.confirm?.action;
 }
 
-async function submitPanel(s: FollowingPanel, work: PanelWork) {
+async function submitPanel(s: FollowingPanel, work: PanelWork): Promise<GitPanelRecord | void> {
   const workspaceId = s.state.workspaceId;
   if (!workspaceId || s.state.working) return;
   const request = Symbol();
@@ -198,6 +199,7 @@ async function submitPanel(s: FollowingPanel, work: PanelWork) {
     const answer = await performPanel(s.port, workspaceId, work);
     if (request !== s.revision) return;
     await publishPanel(s, workspaceId, answer);
+    if (answer.kind === 'execute') return answer.value;
   } catch (error) {
     if (request === s.revision) showPanel(s, { workspaceId, working: false, notice: String(error) });
   }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { BatchReview, GitPanelAction, GitPanelRecord, GitTreeStatus, ReviewFile } from '@durio/protocol';
 import type { Tab } from './editorView.ts';
-import { gitCommitView, type CommitInput } from './gitCommitView.ts';
+import { gitCommitView, messageAfterCommit, type CommitInput } from './gitCommitView.ts';
 import { followGitPanel, type GitPanelState } from './gitPanelView.ts';
 
 const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
@@ -250,4 +250,65 @@ test('CommitBox shows only the host’s commit reason and never derives one from
   assert.equal(refused.reason, status.repository.commitUnavailable, 'the host reason comes before the missing message');
   assert.equal(refused.action, undefined);
   assert.equal(refused.disabled, true);
+});
+
+test('CommitBox clears the message only after a commit succeeds, so a later merge still offers git’s prepared message', async () => {
+  const finished = (code: number): GitPanelRecord['result'] => ({
+    endedAt: 2,
+    execution: { state: 'finished', exit: { kind: 'code', code }, collection: { state: 'collected', forced: false } },
+    output: [],
+    after: { state: 'known', position: { branch: 'main', head: 'after-sha' } },
+    switchBlockers: [],
+    switchBlockersUnread: null,
+    movedFiles: false,
+  });
+  const notStarted: GitPanelRecord['result'] = {
+    ...finished(0)!,
+    execution: { state: 'notStarted', detail: '缺少提交身份' },
+  };
+  const commit = async (result: GitPanelRecord['result'] | Error) => {
+    const panel = followGitPanel(
+      {
+        perform: async (workspaceId, action) => {
+          if (result instanceof Error) throw result;
+          return { id: 'operation', workspaceId, action, startedAt: 1, before: null, result };
+        },
+        previewDiscard: async () => {
+          throw Error('a commit does not ask to discard files');
+        },
+        refresh: async () => {},
+      },
+      () => {},
+    );
+    panel.attach('workspace');
+    return panel.request(gitCommitView(input()).action);
+  };
+  const typed = input().message;
+  assert.equal(messageAfterCommit(await commit(finished(0)), typed), undefined, 'a successful commit empties the box');
+  assert.equal(gitCommitView({ ...input(), message: undefined }).message, '');
+  const progress = {
+    operation: 'merge' as const,
+    mergeMessage: "Merge branch 'topic'\n",
+    continueUnavailable: 'CommitBox',
+    abortUnavailable: null,
+  };
+  assert.equal(
+    gitCommitView({ ...input(), message: messageAfterCommit(await commit(finished(0)), typed), progress }).message,
+    progress.mergeMessage,
+    'after clearing, a merge in progress still prefills git’s prepared message',
+  );
+  assert.equal(messageAfterCommit(await commit(finished(1)), typed), typed, 'a failed commit keeps the message');
+  assert.equal(messageAfterCommit(await commit(notStarted), typed), typed, 'a commit that never started keeps it');
+  const uncertain: GitPanelRecord['result'] = {
+    ...finished(0)!,
+    execution: { state: 'uncertain', detail: '监督器失联', collection: { state: 'collected', forced: false } },
+  };
+  assert.equal(messageAfterCommit(await commit(uncertain), typed), typed, 'an unconfirmed outcome keeps it');
+  const exitUnknown: GitPanelRecord['result'] = {
+    ...finished(0)!,
+    execution: { state: 'finished', exit: null, collection: { state: 'collected', forced: false } },
+  };
+  assert.equal(messageAfterCommit(await commit(exitUnknown), typed), typed, 'an unconfirmed exit keeps it');
+  assert.equal(messageAfterCommit(await commit(null), typed), typed, 'an unrecorded outcome keeps it');
+  assert.equal(messageAfterCommit(await commit(Error('invoke failed')), typed), typed, 'a rejected request keeps it');
 });
