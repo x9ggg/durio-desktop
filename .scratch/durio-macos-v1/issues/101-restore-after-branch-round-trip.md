@@ -3,15 +3,15 @@
 ID: 101
 Type: task
 Status: ready-for-agent
-State: open
+State: 已实现，待用户接受
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建；远端恢复并获授权后创建真实映射）
-Updated: 2026-11-18
+Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-19
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -23,10 +23,10 @@ Updated: 2026-11-18
 
 ## Acceptance criteria
 
-- [ ] 普通文件的内容版本与批次结果一致、只有对象身份不同（例如切换分支再切回）时，恢复照常执行，并说明该路径上的对象在批次之后被替换过。
-- [ ] 符号链接、目录等非普通文件在对象身份不同时仍暂缓；原因如实写对象被替换，不出现「读取失败」。
-- [ ] 内容版本与批次结果不一致的文件仍按冲突暂缓，既有恢复用例不回退。
-- [ ] 批次没有保存对象身份的历史记录，行为不变。
+- [ ] 普通文件的内容版本与批次结果一致、只有对象身份不同（例如切换分支再切回）时，恢复照常执行，并说明该路径上的对象在批次之后被替换过。（部分满足：修改类改动满足，原生观察场景 9 的 `durio-marker.txt` 属此类；内容相同、身份不同的新建文件或重命名文件仍暂缓，原因已改为 Replaced，待用户裁定，见 Comments；原生界面未验）
+- [x] 符号链接、目录等非普通文件在对象身份不同时仍暂缓；原因如实写对象被替换，不出现「读取失败」。（自动化覆盖；原生界面未验）
+- [x] 内容版本与批次结果不一致的文件仍按冲突暂缓，既有恢复用例不回退。（自动化覆盖；原生界面未验）
+- [x] 批次没有保存对象身份的历史记录，行为不变。（自动化覆盖；原生界面未验）
 
 ## 裁定（2026-11-18）
 
@@ -42,3 +42,6 @@ Updated: 2026-11-18
 
 - 2026-11-18：按用户「9 条都开票」新建。未认领、未实施；未推送、未写 GitHub。
 - 2026-11-18：用户裁定待裁定项按协调者建议。Status 改为 `ready-for-agent`；按用户指示不开始实施。
+- 2026-11-19：实现分支 `impl/101`，HEAD `a88212888`（已含集成分支 `be4b95054`）。修复提交 `ebf31f06b`（内容相同、对象被分支往返替换的文件可以恢复），测试补充 `dc665bb39`，证据提交 `b302c66b7`。改动在 `restore.rs`、`restore/tests.rs`、`restore/tests/provenance.rs`、`store/restore.rs`、`crates/protocol/src/app.rs`、`packages/protocol/src/index.ts`、`restoreView.ts`／`restoreView.test.ts`。证据在 `.scratch/checks/101/`：`red-1`、`red-2`、`red-ts`（TEST_FAILED）→ `green-rust-2`、`green-ts`（PASS），合入集成分支后 `green-rust-merged`、`green-ts-merged-2`（PASS）；`green-rust` 为 RUNNER_ERROR，未作为通过证据。变异 `cmp-file-only-dropped`、`cmp-overwrites-always`、`cmp-replaced-false`、`cmp-settle-false`、`cmp-ts-replaced-conflict`、`cmp-ts-replaced-note` 六份报告均 KILLED。验收 2、3、4 满足；验收 1 对修改类改动满足（原生观察场景 9 的 `durio-marker.txt` 属此类）。
+- 2026-11-19 备注：①**待用户裁定**：内容相同、身份不同的新建文件或重命名文件仍暂缓（原因已改为 Replaced）。恢复这类文件要删除或移走另一个对象，既有用例 `workspace_boundary_restore_does_not_remove_equal_replacement_objects` 与 `workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary` 明确禁止；协调者保持暂缓。②相邻问题未修：恢复写入失败但磁盘未变时，`is_untouched` 仍按批次结果身份比对，被替换过的文件记为「未知」而非「未动」，超出本票。③协议：`Restored` 新增 `replaced: bool`（serde default），新增 `RestoreConflict::Replaced`。④`run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers` 在实现期间失败过一次、单独重跑通过，疑似不稳定用例；本次合入检查中该用例通过。⑤原生界面未验。
+- 2026-11-19：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `3640db7d1`，无冲突）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1266 通过／0 失败／26 ignored，Node 742 通过／0 失败（desktop 549、gateway 48、fixtures 145）；日志 `.scratch/checks/101/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。

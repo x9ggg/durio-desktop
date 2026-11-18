@@ -2581,6 +2581,9 @@ pub enum RestoreConflict {
     MaterialMissing { detail: String },
     /// 批次结果没能确认这一项，不知道恢复会覆盖什么。
     Unconfirmed { reason: GapReason },
+    /// 内容仍是批次结果，但路径上的对象在批次之后被替换过，且恢复要删除、移走它或它不是普通文件：处置的不是批次
+    /// 写出的那个对象。
+    Replaced,
     /// 上级目录不存在（也不在本次恢复中）。
     ParentMissing { path: String },
     /// 上级目录不可写。
@@ -2600,8 +2603,12 @@ pub enum RestoreConflict {
     rename_all_fields = "camelCase"
 )]
 pub enum RestoreItemOutcome {
-    /// 已恢复为基线版本。
-    Restored,
+    /// 已恢复为基线版本。`replaced`：该路径上的对象在批次之后被替换过（内容仍是批次结果，例如切换分支再切回），
+    /// 恢复照常执行；旧记录没有此字段，读作 false。
+    Restored {
+        #[serde(default)]
+        replaced: bool,
+    },
     /// 没有写入：整批暂缓，或写入失败而磁盘仍是恢复前的版本。
     Untouched { detail: String },
     /// 冲突，没有写入。

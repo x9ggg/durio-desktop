@@ -1,0 +1,18 @@
+
+running 1 test
+test git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains ... FAILED
+
+failures:
+
+---- git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains stdout ----
+
+thread 'git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains' (48234639) panicked at apps/desktop/src-tauri/src/git_panel/tests.rs:750:9:
+an operation refused for an unmet execution precondition is recorded once: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1151 filtered out; finished in 12.30s
+

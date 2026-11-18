@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/restoreView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "an object replaced after the batch is named as replaced, never as a failed read",
+    "a complete restore says what now needs review again",
+    "a restore lists the changes it kept Outside Agent Reach without counting them as restored"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node"
+}

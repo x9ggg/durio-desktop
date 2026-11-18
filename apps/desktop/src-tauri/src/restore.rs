@@ -493,7 +493,7 @@ impl Restore {
         if let Some(seam) = self.before_write.get() {
             seam(&item.change.path);
         }
-        let written = match apply_write(root, item, located, rebuilt) {
+        let (replaced, written) = match apply_write(root, item, located, rebuilt) {
             Ok(written) => written,
             Err(conflict) => return RestoreItemOutcome::Conflict { conflict },
         };
@@ -501,8 +501,8 @@ impl Restore {
         if let Some(seam) = self.after_write.get() {
             seam(&item.change.path);
         }
-        let outcome = settle_outcome(&root.open(), item, &written);
-        if outcome == RestoreItemOutcome::Restored
+        let outcome = settle_outcome(&root.open(), item, &written, replaced);
+        if matches!(outcome, RestoreItemOutcome::Restored { .. })
             && let Ok(Some(identity)) = written
         {
             rebuilt.insert(item.change.path.clone(), identity);
@@ -552,7 +552,8 @@ fn written_path<'a>(path: &'a str, action: Option<&'a Action>) -> &'a str {
     }
 }
 
-fn confirmed_version(change: &Change, current: &Observed) -> Result<(), RestoreConflict> {
+/// 此刻的磁盘仍是批次结果版本时成立；`true` 表示路径上的普通文件在批次之后被换成了内容相同的另一个对象。
+fn confirmed_version(change: &Change, current: &Observed) -> Result<bool, RestoreConflict> {
     if let ChangeKind::Unconfirmed { reason } = &change.kind {
         return Err(RestoreConflict::Unconfirmed {
             reason: reason.clone(),
@@ -567,14 +568,21 @@ fn confirmed_version(change: &Change, current: &Observed) -> Result<(), RestoreC
     if *result == ObjectVersion::Absent
         || current.identity() == change.result_identity && change.result_identity.is_some()
     {
-        return Ok(());
+        return Ok(false);
     }
-    let detail = if change.result_identity.is_none() {
-        "历史批次没有保存此对象的身份"
-    } else {
-        "路径上的对象已被替换"
-    };
-    Err(unconfirmed(detail))
+    if change.result_identity.is_none() {
+        return Err(unconfirmed("历史批次没有保存此对象的身份"));
+    }
+    // 内容仍是批次结果、只是对象被换过（例如切换分支再切回）：改写普通文件不丢内容，照常恢复。删除或移走它会
+    // 处置一个不是批次写出的对象，仍然暂缓。
+    let overwrites = !matches!(
+        change.kind,
+        ChangeKind::Created | ChangeKind::Renamed { .. }
+    );
+    if overwrites && matches!(result, ObjectVersion::File { .. }) {
+        return Ok(true);
+    }
+    Err(RestoreConflict::Replaced)
 }
 
 fn require_absent(path: &str, now: DiskObject) -> Result<(), RestoreConflict> {
@@ -752,7 +760,7 @@ fn apply_write(
     item: &Planned,
     located: &Located,
     rebuilt: &RebuiltDirectories,
-) -> Result<io::Result<Option<ObjectIdentity>>, RestoreConflict> {
+) -> Result<(bool, io::Result<Option<ObjectIdentity>>), RestoreConflict> {
     let root = root
         .open()
         .map_err(|error| unreadable_change(error.to_string()))?;
@@ -763,8 +771,8 @@ fn apply_write(
         .transpose()?;
     let current = source.as_ref().unwrap_or(&written);
     let now = observe_at(current);
-    confirmed_version(&item.change, &now)?;
-    Ok(match &located.action {
+    let replaced = confirmed_version(&item.change, &now)?;
+    let written = match &located.action {
         Action::Put(material) => put(&written, material, now.stat.as_ref()),
         Action::Remove => {
             remove(current, now.stat.as_ref().expect("确认的删除有当前对象")).map(|()| None)
@@ -775,7 +783,8 @@ fn apply_write(
                 remove(current, now.stat.as_ref().expect("确认的重命名有当前对象")).map(|()| None)
             })
         }
-    })
+    };
+    Ok((replaced, written))
 }
 
 /// 写入结果按此刻的磁盘判断：是基线版本即已恢复；仍是恢复前的对象为未动；其他为未知。
@@ -783,9 +792,12 @@ fn settle_outcome(
     root: &io::Result<Directory>,
     item: &Planned,
     written: &io::Result<Option<ObjectIdentity>>,
+    replaced: bool,
 ) -> RestoreItemOutcome {
     let failed = match written {
-        Ok(identity) if at_target(root, item, *identity) => return RestoreItemOutcome::Restored,
+        Ok(identity) if at_target(root, item, *identity) => {
+            return RestoreItemOutcome::Restored { replaced };
+        }
         Ok(_) => "写入后读回的版本不是基线版本".to_owned(),
         Err(e) if e.kind() == io::ErrorKind::DirectoryNotEmpty => {
             return RestoreItemOutcome::Conflict {
