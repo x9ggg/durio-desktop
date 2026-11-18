@@ -36,7 +36,9 @@
 
 场景 12、15 只证明约定已送达，不证明真实模型遵守。
 
-## 观察（未修，待用户决定是否开票）
+## 观察（未修；2026-11-18 已开为跟进票）
+
+用户要求九条都开票：第 1 条 → [101](../../../issues/101-restore-after-branch-round-trip.md)，第 2 条 → [102](../../../issues/102-panel-refusals-in-operation-log.md)，第 3 条 → [104](../../../issues/104-panel-refusal-placement.md)，第 4 条 → [103](../../../issues/103-stale-panel-result-text.md)，第 5 条 → [107](../../../issues/107-commit-message-cleared-after-commit.md)，第 6 条 → [108](../../../issues/108-panel-sections-vanish-after-config-change.md)，第 7 条 → [106](../../../issues/106-git-read-failure-reason-text.md)，第 8 条 → [109](../../../issues/109-change-batch-label-collision.md)，第 9 条 → [105](../../../issues/105-commit-identity-reason-before-click.md)。票号按处理顺序排。
 
 1. **切走再切回后，内容相同的批次仍不能恢复，原因文字不准。** 批次捕获后切到另一分支再切回，文件内容与批次结果相同，恢复仍「整批暂缓」，原因写「冲突：结果未确认：读取失败：路径上的对象已被替换」。读取其实成功了，被拒是因为 checkout 换了文件对象。票 91 写「HEAD 不同本身不构成拒绝理由」；这里不是按 HEAD 拒绝，但效果是切过分支的文件都恢复不了（part3b）。
 2. **被拒或未启动的面板操作，进不进「操作记录」不一致。** 提交失败、缺身份的「未启动」会进；工具链未登记的「未启动」、分支名非法或已存在的拒绝不进（part1、part2）。

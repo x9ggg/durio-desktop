@@ -1,0 +1,35 @@
+# 106：index 被原地写坏时，Git 读取失败的原因文字如实
+
+ID: 106
+Type: task
+Status: ready-for-agent
+State: open
+Assignee: none
+Blocked by: none
+Parent: 86
+Stage: P2
+GitHub: none
+GitHub last known: not-created
+Sync: pending（2026-11-18 本地新建；远端恢复并获授权后创建真实映射）
+Updated: 2026-11-18
+
+父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
+
+处理顺序：第 6／9。协调者推荐的处理顺序，用户 2026-11-18 回复「9 条都开票，按你推荐排优先级」批准。编号即顺序。
+
+**现象：** 把 `.git/index` 原地覆写成无效内容后，界面显示「Git 读取失败：failed to read index: '…/.git/index' no longer exists; class=Index (10)」，文件其实存在（17 字节）；外部 git 报的是 `index file smaller than expected`。用原子替换写坏时原因是准确的（`invalid data in index - incorrect header signature`）。旧状态确实没有显示，问题只在原因文字。
+
+**来源：** [P2 Git 原生验收记录](../deliveries/86-p2-git/native-20261118/README.md)的观察；证据在 `/Users/nineofour/Durio-artifacts/p2-git-86/native-20261118/`：part1 场景 3（`ax/s3-03…`、`ax/s3-07…`、`shots/s3-03-crop.png`）。
+
+## Acceptance criteria
+
+- [ ] index 文件存在但内容无效时，原因文字不说文件不存在。
+- [ ] 读取失败时不显示旧状态这一点不回退（票 41 Q9 场景 3）。
+
+## Scope and verification
+
+按 [docs/agents/testing.md](../../../docs/agents/testing.md)：行为变化先取得有效 RED，再做最小实现；复用既有用例与真实入口夹具。只改本票描述的现象，不顺手调整相邻行为。
+
+## Comments
+
+- 2026-11-18：按用户「9 条都开票」新建。未认领、未实施；未推送、未写 GitHub。

@@ -337,3 +337,5 @@ Agent 按固定约定行事：没有用户的明确要求，不提交、不切�
 - 2026-11-18：用户回复「接受，合并」。87–100 共 14 张子票由用户接受（`Resolution: completed（2026-11-18 用户接受）`）；P2「Git 操作面」行在 [p2.md](../../../docs/acceptance/stages/p2.md#结果) 记为通过。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`（[合入回读](../deliveries/86-p2-git/main-merge.json)）。本票保持 open。未推送、未写 GitHub。
 
 - 2026-11-18：用户要求做原生界面验收。开发构建 `main` `fd6ab757a`、隔离 HOME、本机假上游、cmux-cua，四段串行：十五个场景除场景 6 的缺作者身份（原生不可构造，未验证）外都通过，没有发现违反票 41 Q9 的缺陷；九条界面现象未修、未开票，见[原生验收记录](../deliveries/86-p2-git/native-20261118/README.md)。未推送、未写 GitHub。
+
+- 2026-11-18：用户要求把原生验收的九条观察都开票，按协调者推荐排顺序。新建 [101](101-restore-after-branch-round-trip.md)–[109](109-change-batch-label-collision.md)，`Parent: 86`，均未实施。
