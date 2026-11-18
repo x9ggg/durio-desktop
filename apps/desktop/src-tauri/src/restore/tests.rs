@@ -375,7 +375,7 @@ async fn rejecting_a_whole_batch_restores_its_baseline_exactly_and_leaves_everyt
         record
             .items
             .iter()
-            .all(|i| i.outcome == Some(RestoreItemOutcome::Restored)),
+            .all(|i| i.outcome == Some(RestoreItemOutcome::Restored { replaced: false })),
         "{:?}",
         outcomes(&record)
     );
@@ -504,7 +504,10 @@ async fn one_later_change_holds_the_whole_batch_until_the_user_restores_only_the
         RestoreState::Partial,
         "a partial restore is not a batch restore"
     );
-    assert_eq!(outcome_of(&partial, "a.txt"), RestoreItemOutcome::Restored);
+    assert_eq!(
+        outcome_of(&partial, "a.txt"),
+        RestoreItemOutcome::Restored { replaced: false }
+    );
     assert!(matches!(
         conflict_of(&partial, "b.txt"),
         RestoreConflict::ChangedSince { .. }
@@ -668,15 +671,12 @@ async fn workspace_boundary_restore_does_not_remove_equal_replacement_objects() 
         Path::new("clean.txt")
     );
     for path in ["equal.txt", "empty", "link"] {
-        assert!(matches!(
-            conflict_of(&record, path),
-            RestoreConflict::Unconfirmed { .. }
-        ));
+        assert_eq!(conflict_of(&record, path), RestoreConflict::Replaced);
     }
     assert!(!fx.exists("clean.txt"));
     assert_eq!(
         outcome_of(&record, "clean.txt"),
-        RestoreItemOutcome::Restored
+        RestoreItemOutcome::Restored { replaced: false }
     );
 }
 
@@ -700,10 +700,48 @@ async fn workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary
         Some(&b"same bytes\n"[..]),
         "a same-content replacement after preflight must survive"
     );
-    assert!(matches!(
-        conflict_of(&record, "made.txt"),
-        RestoreConflict::Unconfirmed { .. }
-    ));
+    assert_eq!(conflict_of(&record, "made.txt"), RestoreConflict::Replaced);
+}
+
+/// 切换分支再切回：文件内容仍是批次结果，只是对象被 checkout 换过。改写普通文件不会丢掉任何内容，照常恢复。
+#[tokio::test]
+async fn a_file_replaced_with_the_same_content_after_a_branch_round_trip_is_restored() {
+    let fx = fx().await;
+    fx.r.write("a.txt", "a1\n");
+    let batch = fx.r.open_batch();
+    fx.r.write("a.txt", "a2\n");
+    fx.r.settle(&batch);
+    fs::rename(fx.r.ws.join("a.txt"), fx.r.outside.join("a.txt")).unwrap();
+    fx.r.write("a.txt", "a2\n");
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(record.state, RestoreState::Restored, "{record:?}");
+    assert_eq!(
+        outcome_of(&record, "a.txt"),
+        RestoreItemOutcome::Restored { replaced: true }
+    );
+    assert_eq!(fx.bytes("a.txt").as_deref(), Some(&b"a1\n"[..]));
+}
+
+/// 符号链接被换成目标相同的另一个链接：不是普通文件，仍暂缓；原因是对象被替换，而不是读取失败。
+#[tokio::test]
+async fn a_link_replaced_with_the_same_target_is_held_as_replaced() {
+    let fx = fx().await;
+    let link = fx.r.ws.join("link");
+    std::os::unix::fs::symlink("a1", &link).unwrap();
+    let batch = fx.r.open_batch();
+    fs::remove_file(&link).unwrap();
+    std::os::unix::fs::symlink("a2", &link).unwrap();
+    fx.r.settle(&batch);
+    fs::rename(&link, fx.r.outside.join("link")).unwrap();
+    std::os::unix::fs::symlink("a2", &link).unwrap();
+
+    let record = fx.whole(&batch, ConflictChoice::HoldBatch).await;
+
+    assert_eq!(record.state, RestoreState::Held);
+    assert_eq!(conflict_of(&record, "link"), RestoreConflict::Replaced);
+    assert_eq!(fs::read_link(&link).unwrap(), Path::new("a2"));
 }
 
 #[tokio::test]
@@ -735,7 +773,7 @@ async fn a_legacy_result_is_reviewable_but_cannot_authorize_removing_an_existing
     );
     assert_eq!(
         outcome_of(&record, "gone.txt"),
-        RestoreItemOutcome::Restored
+        RestoreItemOutcome::Restored { replaced: false }
     );
     assert_eq!(
         fx.bytes("gone.txt").as_deref(),
@@ -781,7 +819,7 @@ async fn workspace_boundary_clean_only_skips_children_of_an_unwritable_link() {
     );
     assert_eq!(
         outcome_of(&record, "clean.txt"),
-        RestoreItemOutcome::Restored
+        RestoreItemOutcome::Restored { replaced: false }
     );
     assert!(!fx.exists("clean.txt"));
 }
@@ -812,7 +850,10 @@ async fn workspace_boundary_clean_only_rechecks_a_parent_changed_after_preflight
         "a previously restored parent cannot authorize writes through a later symlink"
     );
     assert!(!fx.exists("displaced-parent/file.txt"));
-    assert_eq!(outcome_of(&record, "parent"), RestoreItemOutcome::Restored);
+    assert_eq!(
+        outcome_of(&record, "parent"),
+        RestoreItemOutcome::Restored { replaced: false }
+    );
     assert_eq!(
         conflict_of(&record, "parent/file.txt"),
         RestoreConflict::ParentMissing {
@@ -1050,7 +1091,10 @@ async fn a_failure_part_way_reports_each_item_as_it_really_ended() {
         "{:?}",
         outcomes(&record)
     );
-    assert_eq!(outcome_of(&record, "a.txt"), RestoreItemOutcome::Restored);
+    assert_eq!(
+        outcome_of(&record, "a.txt"),
+        RestoreItemOutcome::Restored { replaced: false }
+    );
     assert!(
         matches!(
             outcome_of(&record, "locked/b.txt"),

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t101/.scratch/checks/101/green-rust-2/receipt.json",
+    "sha256": "486711ca43fd9c7bad5cbbaa209260bd5c09654a05077d5ac1db51733f192e80"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t101/.scratch/checks/101/mutant-overwrites-always/receipt.json",
+    "sha256": "d0cf6cc72758374e49ff66e640bbcaf89fb369897711099dea9d5b508d4fffcd"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/restore.rs"
+  ],
+  "failureContains": [
+    "a same-content replacement after preflight must survive"
+  ],
+  "killedBy": [
+    "restore::tests::workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary"
+  ]
+}

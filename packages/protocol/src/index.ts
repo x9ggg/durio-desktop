@@ -2013,12 +2013,12 @@ export type ConflictChoice = "holdBatch" | "cleanOnly";
 /**
  * 一项改动不能安全恢复的原因。
  */
-export type RestoreConflict = { "kind": "changedSince", now: DiskObject, } | { "kind": "occupied", path: string, now: DiskObject, } | { "kind": "materialMissing", detail: string, } | { "kind": "unconfirmed", reason: GapReason, } | { "kind": "parentMissing", path: string, } | { "kind": "notWritable", path: string, } | { "kind": "directoryNotEmpty" } | { "kind": "mixedSource" };
+export type RestoreConflict = { "kind": "changedSince", now: DiskObject, } | { "kind": "occupied", path: string, now: DiskObject, } | { "kind": "materialMissing", detail: string, } | { "kind": "unconfirmed", reason: GapReason, } | { "kind": "replaced" } | { "kind": "parentMissing", path: string, } | { "kind": "notWritable", path: string, } | { "kind": "directoryNotEmpty" } | { "kind": "mixedSource" };
 
 /**
  * 一项改动的恢复结局（按实际磁盘核对）。
  */
-export type RestoreItemOutcome = { "outcome": "restored" } | { "outcome": "untouched", detail: string, } | { "outcome": "conflict", conflict: RestoreConflict, } | { "outcome": "unknown", detail: string, } | { "outcome": "outsideAgentReach" };
+export type RestoreItemOutcome = { "outcome": "restored", replaced: boolean, } | { "outcome": "untouched", detail: string, } | { "outcome": "conflict", conflict: RestoreConflict, } | { "outcome": "unknown", detail: string, } | { "outcome": "outsideAgentReach" };
 
 /**
  * 恢复中的一项改动。

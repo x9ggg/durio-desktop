@@ -280,7 +280,10 @@ async fn a_whole_batch_restore_lists_the_changes_it_kept_outside_agent_reach() {
     assert_eq!(
         outcomes,
         [
-            ("a.txt", Some(&RestoreItemOutcome::Restored)),
+            (
+                "a.txt",
+                Some(&RestoreItemOutcome::Restored { replaced: false })
+            ),
             ("b.txt", Some(&RestoreItemOutcome::OutsideAgentReach)),
             ("x.txt", Some(&RestoreItemOutcome::OutsideAgentReach)),
         ],

@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: rejecting asks the host to restore with the whole batch held on any conflict by default
+ok 1 - rejecting asks the host to restore with the whole batch held on any conflict by default
+  ---
+  duration_ms: 0.997958
+  type: 'test'
+  ...
+# Subtest: changes Outside Agent Reach cannot be rejected and a mixed source is a conflict
+ok 2 - changes Outside Agent Reach cannot be rejected and a mixed source is a conflict
+  ---
+  duration_ms: 0.318959
+  type: 'test'
+  ...
+# Subtest: a held restore says nothing was written and offers only the clean items or a manual merge
+ok 3 - a held restore says nothing was written and offers only the clean items or a manual merge
+  ---
+  duration_ms: 0.141792
+  type: 'test'
+  ...
+# Subtest: a held restore with nothing clean offers no partial restore
+ok 4 - a held restore with nothing clean offers no partial restore
+  ---
+  duration_ms: 0.083458
+  type: 'test'
+  ...
+# Subtest: a partial restore never reads as a whole-batch restore and lists every real outcome
+ok 5 - a partial restore never reads as a whole-batch restore and lists every real outcome
+  ---
+  duration_ms: 0.174542
+  type: 'test'
+  ...
+# Subtest: a complete restore says what now needs review again
+ok 6 - a complete restore says what now needs review again
+  ---
+  duration_ms: 0.073584
+  type: 'test'
+  ...
+# Subtest: an object replaced after the batch is named as replaced, never as a failed read
+ok 7 - an object replaced after the batch is named as replaced, never as a failed read
+  ---
+  duration_ms: 0.072916
+  type: 'test'
+  ...
+# Subtest: a restore lists the changes it kept Outside Agent Reach without counting them as restored
+ok 8 - a restore lists the changes it kept Outside Agent Reach without counting them as restored
+  ---
+  duration_ms: 6.124166
+  type: 'test'
+  ...
+# Subtest: nothing restored and an interrupted restore are reported as such
+ok 9 - nothing restored and an interrupted restore are reported as such
+  ---
+  duration_ms: 0.2295
+  type: 'test'
+  ...
+# Subtest: a refused restore says why nothing started
+ok 10 - a refused restore says why nothing started
+  ---
+  duration_ms: 0.177292
+  type: 'test'
+  ...
+# Subtest: the batch card keeps each restore as history with its real result
+ok 11 - the batch card keeps each restore as history with its real result
+  ---
+  duration_ms: 0.107
+  type: 'test'
+  ...
+# Subtest: a restore result shows only on the batch it belongs to
+ok 12 - a restore result shows only on the batch it belongs to
+  ---
+  duration_ms: 0.102916
+  type: 'test'
+  ...
+# Subtest: a restore result whose batch is no longer listed still shows above the list
+ok 13 - a restore result whose batch is no longer listed still shows above the list
+  ---
+  duration_ms: 0.109458
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 111.850541

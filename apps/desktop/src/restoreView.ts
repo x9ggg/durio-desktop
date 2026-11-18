@@ -64,6 +64,8 @@ function conflictText(conflict: RestoreConflict): string {
       return `恢复材料缺失：${conflict.detail}`;
     case 'unconfirmed':
       return `结果未确认：${gapText(conflict.reason)}`;
+    case 'replaced':
+      return '该路径上的对象在批次之后被替换过，不是批次写出的那个对象';
     case 'parentMissing':
       return `上级目录 ${conflict.path} 不存在`;
     case 'notWritable':
@@ -79,7 +81,9 @@ function itemText({ path, outcome }: RestoreItem): string {
   if (!outcome) return `${path} · 未记下结局（效果未知）`;
   switch (outcome.outcome) {
     case 'restored':
-      return `${path} · 已恢复`;
+      return outcome.replaced
+        ? `${path} · 已恢复（该路径上的对象在批次之后被替换过，内容仍是批次结果）`
+        : `${path} · 已恢复`;
     case 'untouched':
       return `${path} · 未动：${outcome.detail}`;
     case 'conflict':

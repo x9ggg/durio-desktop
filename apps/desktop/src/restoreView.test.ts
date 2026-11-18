@@ -141,7 +141,7 @@ test('a partial restore never reads as a whole-batch restore and lists every rea
         onConflict: 'cleanOnly',
         state: 'partial',
         items: [
-          item('a.txt', { outcome: 'restored' }),
+          item('a.txt', { outcome: 'restored', replaced: false }),
           item('b.txt', { outcome: 'untouched', detail: '写入失败，磁盘未变：Permission denied' }),
           item('c.txt', { outcome: 'unknown', detail: '写入中失败' }),
           item('d.txt', {
@@ -179,17 +179,36 @@ test('a partial restore never reads as a whole-batch restore and lists every rea
 });
 
 test('a complete restore says what now needs review again', () => {
-  const notice = restoreNotice(done(record({ items: [item('a.txt', { outcome: 'restored' })] })));
+  const notice = restoreNotice(done(record({ items: [item('a.txt', { outcome: 'restored', replaced: false })] })));
   assert.equal(notice.tone, 'ok');
   assert.match(notice.text, /已恢复全部 1 项/);
   assert.match(notice.text, /重新审阅/);
   assert.match(notice.text, /验证/);
 });
 
+test('an object replaced after the batch is named as replaced, never as a failed read', () => {
+  const notice = restoreNotice(
+    done(
+      record({
+        state: 'held',
+        items: [
+          item('a.txt', { outcome: 'restored', replaced: true }),
+          item('link', { outcome: 'conflict', conflict: { kind: 'replaced' } }),
+        ],
+      }),
+    ),
+  );
+  assert.deepEqual(notice.items, [
+    'a.txt · 已恢复（该路径上的对象在批次之后被替换过，内容仍是批次结果）',
+    'link · 冲突：该路径上的对象在批次之后被替换过，不是批次写出的那个对象',
+  ]);
+  assert.doesNotMatch(notice.items.join('\n'), /读取失败/);
+});
+
 test('a restore lists the changes it kept Outside Agent Reach without counting them as restored', () => {
   const kept = record({
     items: [
-      item('a.txt', { outcome: 'restored' }),
+      item('a.txt', { outcome: 'restored', replaced: false }),
       item('b.txt', { outcome: 'outsideAgentReach' }),
       item('x.txt', { outcome: 'outsideAgentReach' }),
     ],
@@ -267,7 +286,7 @@ test('the batch card keeps each restore as history with its real result', () => 
           onConflict: 'cleanOnly',
           state: 'partial',
           items: [
-            item('a.txt', { outcome: 'restored' }),
+            item('a.txt', { outcome: 'restored', replaced: false }),
             item('b.txt', { outcome: 'conflict', conflict: { kind: 'directoryNotEmpty' } }),
           ],
         }),
@@ -283,7 +302,10 @@ test('the batch card keeps each restore as history with its real result', () => 
 test('a restore result shows only on the batch it belongs to', () => {
   const b1 = batch();
   const b2 = batch({ batchId: 'b2' });
-  const restored = restoreNotice(done(record({ items: [item('a.txt', { outcome: 'restored' })] })), restoreAll(b1));
+  const restored = restoreNotice(
+    done(record({ items: [item('a.txt', { outcome: 'restored', replaced: false })] })),
+    restoreAll(b1),
+  );
   assert.match(restoreNoticeOn(restored, b1).text, /已恢复全部 1 项/);
   assert.equal(restoreNoticeOn(restored, b2), NO_RESTORE, 'another batch never shows it');
   const refused = restoreNotice({ outcome: 'refused', reason: { kind: 'notSettled' } }, restoreAll(b2));
@@ -305,6 +327,8 @@ test('a restore result whose batch is no longer listed still shows above the lis
   const here = restoreNotice({ outcome: 'refused', reason: { kind: 'notSettled' } }, restoreAll(b1));
   assert.equal(restoreNoticeUnplaced(here, [b1]), NO_RESTORE, 'a listed batch keeps it on its card only');
   assert.equal(restoreNoticeUnplaced(NO_RESTORE, [b1]), NO_RESTORE);
-  const otherSession = restoreNotice(done(record({ batchId: 'b0', items: [item('a.txt', { outcome: 'restored' })] })));
+  const otherSession = restoreNotice(
+    done(record({ batchId: 'b0', items: [item('a.txt', { outcome: 'restored', replaced: false })] })),
+  );
   assert.equal(restoreNoticeUnplaced(otherSession, [b1]), NO_RESTORE, 'another batch’s result is not shown here');
 });

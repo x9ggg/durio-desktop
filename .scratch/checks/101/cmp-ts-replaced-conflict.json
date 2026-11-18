@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/101/green-ts/receipt.json", "mutant": ".scratch/checks/101/mutant-ts-replaced-conflict/receipt.json", "changedInputs": ["apps/desktop/src/restoreView.ts"], "failureContains": ["+   'link · 冲突：读取失败：路径上的对象已被替换'"]}

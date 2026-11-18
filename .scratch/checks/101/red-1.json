@@ -1,0 +1,9 @@
+{
+  "argv": ["cargo","test","-p","durio-desktop","a_file_replaced_with_the_same_content_after_a_branch_round_trip_is_restored","--","--color","never"],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": ["apps/desktop/src-tauri/src","crates","Cargo.toml","Cargo.lock"],
+  "expectedTests": ["restore::tests::a_file_replaced_with_the_same_content_after_a_branch_round_trip_is_restored"],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时目录夹具"
+}
