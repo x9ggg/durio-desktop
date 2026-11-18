@@ -44,6 +44,7 @@ import {
   restoreHistory,
   restoreNotice,
   restoreNoticeOn,
+  restoreNoticeUnplaced,
   type RestoreNotice,
 } from './restoreView.ts';
 import { Facts } from './RunsPanel.tsx';
@@ -186,6 +187,7 @@ export function ReviewPanel({
       />
       <div role="tabpanel" hidden={view.scope !== '本会话批次改动'}>
         <p className="text-xs text-muted">{REVIEW_NOTE}</p>
+        <RestoreNoticeView notice={restoreNoticeUnplaced(restored, batches)} restore={restore} merge={merge} />
         <p className="mt-2 text-sm text-muted empty:hidden">{sessionEmptyLine(session, batches)}</p>
         <div className="mt-3 flex flex-col gap-3">
           {batches.map((batch) => (

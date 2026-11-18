@@ -1,7 +1,15 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { BatchReview, ObjectVersion, RestoreItem, RestoreOutcome, RestoreRecord } from '@durio/protocol';
-import { NO_RESTORE, restoreAll, restoreFile, restoreHistory, restoreNotice, restoreNoticeOn } from './restoreView.ts';
+import {
+  NO_RESTORE,
+  restoreAll,
+  restoreFile,
+  restoreHistory,
+  restoreNotice,
+  restoreNoticeOn,
+  restoreNoticeUnplaced,
+} from './restoreView.ts';
 
 const file = (sha: string): ObjectVersion => ({ kind: 'file', sha256: sha.padEnd(64, '0'), size: 3 });
 const V1 = file('aaaa1111');
@@ -285,4 +293,18 @@ test('a restore result shows only on the batch it belongs to', () => {
     'a refusal shows on the batch asked for',
   );
   assert.equal(restoreNoticeOn(refused, b1), NO_RESTORE);
+});
+
+test('a restore result whose batch is no longer listed still shows above the list', () => {
+  const b1 = batch();
+  const gone = restoreNotice(
+    { outcome: 'refused', reason: { kind: 'unknownBatch' } },
+    restoreAll(batch({ batchId: 'gone' })),
+  );
+  assert.equal(restoreNoticeUnplaced(gone, [b1]).text, '批次不存在或不可审阅，没有开始恢复');
+  const here = restoreNotice({ outcome: 'refused', reason: { kind: 'notSettled' } }, restoreAll(b1));
+  assert.equal(restoreNoticeUnplaced(here, [b1]), NO_RESTORE, 'a listed batch keeps it on its card only');
+  assert.equal(restoreNoticeUnplaced(NO_RESTORE, [b1]), NO_RESTORE);
+  const otherSession = restoreNotice(done(record({ batchId: 'b0', items: [item('a.txt', { outcome: 'restored' })] })));
+  assert.equal(restoreNoticeUnplaced(otherSession, [b1]), NO_RESTORE, 'another batch’s result is not shown here');
 });

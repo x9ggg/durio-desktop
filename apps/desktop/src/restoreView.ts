@@ -24,6 +24,8 @@ export type RestoreNotice = {
   cleanOnly: RestoreChanges | undefined;
   /** 冲突项：可以打开 Diff 手动合并。 */
   merge: string[];
+  /** 宿主拒绝了请求，没有开始恢复。 */
+  refused: boolean;
 };
 
 /** 还没有恢复结果可显示。 */
@@ -34,6 +36,7 @@ export const NO_RESTORE: RestoreNotice = {
   items: [],
   cleanOnly: undefined,
   merge: [],
+  refused: false,
 };
 
 /** 在 Agent 写入范围内、可以恢复的改动；范围之外的只是批次期间观察到的改动。 */
@@ -145,6 +148,11 @@ export function restoreNoticeOn(notice: RestoreNotice, batch: BatchReview): Rest
   return notice.batchId === batch.batchId ? notice : NO_RESTORE;
 }
 
+/** 列表顶部显示的恢复结果：只有所请求的批次已不在列表里的拒绝，没有卡片可挂。 */
+export function restoreNoticeUnplaced(notice: RestoreNotice, batches: BatchReview[]): RestoreNotice {
+  return notice.refused && !batches.some((batch) => batch.batchId === notice.batchId) ? notice : NO_RESTORE;
+}
+
 /** 恢复请求的结果。 */
 export function restoreNotice(outcome: RestoreOutcome, requested?: RestoreChanges): RestoreNotice {
   if (outcome.outcome === 'refused') {
@@ -155,6 +163,7 @@ export function restoreNotice(outcome: RestoreOutcome, requested?: RestoreChange
       items: [],
       cleanOnly: undefined,
       merge: [],
+      refused: true,
     };
   }
   const record = outcome.restore;
@@ -173,6 +182,7 @@ export function restoreNotice(outcome: RestoreOutcome, requested?: RestoreChange
         }
       : undefined,
     merge: conflicts,
+    refused: false,
   };
 }
 
