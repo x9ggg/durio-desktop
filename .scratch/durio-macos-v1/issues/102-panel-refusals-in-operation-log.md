@@ -3,15 +3,15 @@
 ID: 102
 Type: task
 Status: ready-for-agent
-State: open
+State: 已实现，待用户接受
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建；远端恢复并获授权后创建真实映射）
-Updated: 2026-11-18
+Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-19
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -23,10 +23,10 @@ Updated: 2026-11-18
 
 ## Acceptance criteria
 
-- [ ] 工具链未登记或不一致、隔离自检未通过时发起的面板写操作，在「操作记录」里留一条「未启动」及原因，git 不运行，仓库不变。
-- [ ] 缺作者身份的提交继续留「未启动」记录（票 96 的现行为）。
-- [ ] 分支名非法或已存在、提交信息为空等输入校验类拒绝不留记录，界面仍显示原因。
-- [ ] 这条规则写进票 100 的 Comments，判定只在宿主一处（CODING_STANDARDS「一个决定只放一处」）。
+- [x] 工具链未登记或不一致、隔离自检未通过时发起的面板写操作，在「操作记录」里留一条「未启动」及原因，git 不运行，仓库不变。（自动化覆盖；原生界面未验）
+- [x] 缺作者身份的提交继续留「未启动」记录（票 96 的现行为）。（自动化覆盖；原生界面未验）
+- [x] 分支名非法或已存在、提交信息为空等输入校验类拒绝不留记录，界面仍显示原因。（自动化覆盖；原生界面未验）
+- [x] 这条规则写进票 100 的 Comments，判定只在宿主一处（CODING_STANDARDS「一个决定只放一处」）。（判定在 `git_panel.rs::recorded_refusal`；规则 2026-11-19 写入票 100 Comments）
 
 ## 裁定（2026-11-18）
 
@@ -42,3 +42,6 @@ Updated: 2026-11-18
 
 - 2026-11-18：按用户「9 条都开票」新建。未认领、未实施；未推送、未写 GitHub。
 - 2026-11-18：用户裁定待裁定项按协调者建议。Status 改为 `ready-for-agent`；按用户指示不开始实施。
+- 2026-11-19：实现分支 `impl/102`，HEAD `6d449909d`（已含集成分支 `1385a925f`）。修复提交 `2c28b4c8d`（派发前因环境前提被拒的面板操作登记为「未启动」），证据提交 `4ba667680`、`6d449909d`。改动在 `git_panel.rs`（判定 `recorded_refusal`）、`git_panel/tests.rs`、`store/git_panel.rs`、`workspace_execution.rs`。证据：`.scratch/checks/102-red`（TEST_FAILED）→ `102-green`（PASS），`102-module`（PASS），`.scratch/checks/102/baseline` 与 `green-after-merge`（PASS）；变异 `102/compare-m1-isolation-report.json`、`compare-m2-toolchain-report.json` 均 KILLED。规则全文已写入[票 100](100-durio-commit-marks-and-operation-log.md) Comments。
+- 2026-11-19 备注：①行为变化：环境不满足时输入校验先生效（如工具链未登记再输非法分支名，显示分支名原因、不留记录）；隔离自检未通过时 Workspace 写入归属与 Git 状态读取失败也会先于它报出；工具链在判定与 prepare 之间被改的极窄竞态以不留记录的 Err 拒绝。协调者已接受。②`dispatch` CRAP 19（CC 19，覆盖 95.8%），留到评审修复阶段处理。③原生界面未验。
+- 2026-11-19：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `971df9ea1`，无冲突，合并树与 `6d449909d` 只差 103 的票据提交）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1264 通过／0 失败／26 ignored，Node 741 通过／0 失败（desktop 548、gateway 48、fixtures 145）；日志 `.scratch/checks/102/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。
