@@ -675,3 +675,54 @@ test('a refusal is shown at the control that started it, not under the commit bu
     assert.deepEqual(await shownAt(action), ['changes'], action.kind);
   assert.deepEqual(await shownAt({ kind: 'commit', message: 'm' }), ['panel'], 'commit stays under CommitBox');
 });
+
+test('a refusal given while the toolchain was unusable is gone once the toolchain is registered', async () => {
+  const notStarted = (detail: string): GitPanelRecord => ({
+    ...initialized,
+    action: { kind: 'stage', path: 'a.txt' },
+    result: { ...initialized.result!, execution: { state: 'notStarted', detail }, output: [] },
+  });
+  const unregistered = '项目工具链未登记或与登记不一致，未启动';
+  const ready = { workspaceId: 'workspace', status: stagedAndUnstaged };
+  // 宿主在派发前拒绝：当前以错误交回，票 102 起记为「未启动」记录；两种都要随登记消失。
+  for (const refuse of [
+    async (): Promise<GitPanelRecord> => {
+      throw unregistered;
+    },
+    async () => notStarted(unregistered),
+  ]) {
+    const states: GitPanelState[] = [];
+    const panel = followGitPanel({ perform: refuse, previewDiscard: noPreview, refresh: async () => {} }, (state) =>
+      states.push(state),
+    );
+    panel.attach('workspace');
+    panel.toolchain(false);
+    await panel.request({ kind: 'stage', path: 'a.txt' });
+    assert.match(gitPanelNotice(states.at(-1)!, ready, 'changes') ?? '', /工具链未登记/);
+    panel.toolchain(false);
+    assert.match(gitPanelNotice(states.at(-1)!, ready, 'changes') ?? '', /工具链未登记/, 'still unusable');
+    panel.toolchain(true);
+    assert.equal(gitPanelNotice(states.at(-1)!, ready, 'changes'), undefined, 'registered: refusal no longer shown');
+  }
+
+  const states: GitPanelState[] = [];
+  const panel = followGitPanel(
+    {
+      perform: async () => {
+        throw '分支「topic」已存在';
+      },
+      previewDiscard: noPreview,
+      refresh: async () => {},
+    },
+    (state) => states.push(state),
+  );
+  panel.attach('workspace');
+  panel.toolchain(true);
+  await panel.request({ kind: 'createBranch', name: 'topic' });
+  panel.toolchain(true);
+  assert.match(
+    gitPanelNotice(states.at(-1)!, ready, 'branch') ?? '',
+    /已存在/,
+    'a refusal unrelated to the toolchain stays after a toolchain re-check',
+  );
+});

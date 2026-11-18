@@ -27,6 +27,8 @@ export type GitPanelState = {
   noticeAt?: GitPanelPosition;
   /** 结果文字显示在发起它的控件处。 */
   noticeFor?: GitPanelPlace;
+  /** 派发前被拒时项目工具链不能执行：工具链可以执行后，这条拒绝不再显示。 */
+  untilToolchain?: true;
   confirmation?: GitDiscardPreview;
   /** 切换被 Git 拒绝时会被覆盖的未提交文件。 */
   blocked?: string[];
@@ -152,6 +154,7 @@ export function followGitPanel(port: GitPanelPort, render: (state: GitPanelState
     continue: () => confirmPending(s),
     request: (action: GitPanelRequest | undefined) => requestPanel(s, action),
     ask: (confirm: GitConfirm | undefined) => askPanel(s, confirm),
+    toolchain: (usable: boolean) => toolchainPanel(s, usable),
   };
 }
 
@@ -160,6 +163,8 @@ type FollowingPanel = {
   render: (state: GitPanelState) => void;
   state: GitPanelState;
   revision: symbol;
+  /** 项目工具链此刻能否执行；尚未读到时为 undefined。 */
+  toolchain?: boolean;
 };
 type PanelWork =
   | { kind: 'preview'; path: string }
@@ -173,6 +178,16 @@ type PanelAnswer =
 function resetPanel(s: FollowingPanel, workspaceId?: string) {
   s.revision = Symbol();
   showPanel(s, initialGitPanelState(workspaceId));
+}
+
+function toolchainPanel(s: FollowingPanel, usable: boolean) {
+  s.toolchain = usable;
+  if (usable && s.state.untilToolchain) showPanel(s, initialGitPanelState(s.state.workspaceId));
+}
+
+/** 派发前被拒（宿主交回错误或「未启动」）时项目工具链不能执行，就把这条拒绝记为等工具链。 */
+function refusedWithoutToolchain(s: FollowingPanel, refused: boolean): true | undefined {
+  return refused && s.toolchain === false ? true : undefined;
 }
 
 function showPanel(s: FollowingPanel, state: GitPanelState) {
@@ -225,7 +240,14 @@ async function submitPanel(s: FollowingPanel, work: PanelWork): Promise<GitPanel
     await publishPanel(s, workspaceId, answer, noticeFor);
     if (answer.kind === 'execute') return answer.value;
   } catch (error) {
-    if (request === s.revision) showPanel(s, { workspaceId, working: false, notice: String(error), noticeFor });
+    if (request === s.revision)
+      showPanel(s, {
+        workspaceId,
+        working: false,
+        notice: String(error),
+        noticeFor,
+        untilToolchain: refusedWithoutToolchain(s, true),
+      });
   }
 }
 
@@ -252,6 +274,7 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
       notice: gitPanelResultText(answer.value),
       noticeAt: answer.value.result?.after,
       noticeFor,
+      untilToolchain: refusedWithoutToolchain(s, answer.value.result?.execution.state === 'notStarted'),
       blocked: blocked?.length ? blocked : undefined,
     });
     await s.port.refresh();
