@@ -673,7 +673,39 @@ test('a refusal is shown at the control that started it, not under the commit bu
     { kind: 'markResolved', path: 'a.txt' },
   ] as const)
     assert.deepEqual(await shownAt(action), ['changes'], action.kind);
-  assert.deepEqual(await shownAt({ kind: 'commit', message: 'm' }), ['panel'], 'commit stays under CommitBox');
+  for (const action of [
+    { kind: 'commit', message: 'm' },
+    { kind: 'init' },
+    { kind: 'continue' },
+    { kind: 'abort' },
+  ] as const)
+    assert.deepEqual(await shownAt(action), ['panel'], `${action.kind} stays under CommitBox`);
+
+  const states: GitPanelState[] = [];
+  const preview: GitDiscardPreview = {
+    path: 'a.txt',
+    confirmation: 'c',
+    effect: { kind: 'restoreIndex' },
+  };
+  const panel = followGitPanel(
+    {
+      perform: async () => {
+        throw new Error('refused confirmed discard');
+      },
+      previewDiscard: async () => preview,
+      refresh: async () => {},
+    },
+    (state) => states.push(state),
+  );
+  panel.attach('workspace');
+  await panel.request({ kind: 'discard', path: 'a.txt' });
+  await panel.continue();
+  assert.match(gitPanelNotice(states.at(-1)!, ready, 'changes') ?? '', /refused confirmed discard/);
+  assert.equal(
+    gitPanelNotice(states.at(-1)!, ready, 'panel'),
+    undefined,
+    'a confirmed discard refusal stays by the row',
+  );
 });
 
 test('a refusal given while the toolchain was unusable is gone once the toolchain is registered', async () => {
