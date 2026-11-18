@@ -43,6 +43,8 @@ Updated: 2026-11-14
 
 - 2026-11-14（fresh merger）：已先同步当前 INT（无新增差异），再正常快进集成 `9c1e579425a9176e0fe990fb399b4d6e0686c335`。六项自动验收、有效 RED／GREEN、度量与变异均成立，两侧稳定 HEAD 下宿主各 125 passed／1 原有 ignored、前端各 7 passed；完整 hook 适用性已核对，技术关闭（待用户接受）。场景 9 只通过恢复切片，缓冲／审阅刷新仍等待 97；[集成核验与回收记录](../deliveries/86-p2-git/91/MERGER.md)。
 
+- 2026-11-18 自主裁定（第二轮评审修复 F2，依据：本票 Comments「短 SHA 沿既有文件树使用 8 位」、票 41 Q2「游离 HEAD @短 SHA」→ CODING_STANDARDS「一个决定只放一处」→ 最小可逆）：捕获位置只在 `gitTreeView.ts` 的 `gitCaptureText` 写一次，恢复预检与「操作记录」共用；短 SHA 长度只在 `shortSha` 定义（8 位）。规格没有规定分支位置的写法，选与状态头同格式的「分支 @短 SHA」，尚无提交写「分支（尚无提交）」。可见变化：恢复预检的「new 尚无提交」改为「new（尚无提交）」；`capture.head ?? ''` 兜底随之去掉。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes-2/` `red-f2` → `green-f2`。本条只追加 Comments，不改 State。
+
 ## Delivery record
 
 - 实现分支：`ticket/91-batch-capture-head-and-restore-precheck`；产品提交：`932d5ff5b1be2d97990bf59ae9b25be612334aa4`。

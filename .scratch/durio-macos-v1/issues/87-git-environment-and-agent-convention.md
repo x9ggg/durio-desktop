@@ -42,6 +42,8 @@ Updated: 2026-11-14
 - 2026-11-14 实施指针：[交付记录](../deliveries/86-p2-git/87/README.md)；包含下游共享授权入口 `Result<Authorized, String>` 的处理要求。本票保持 open；实现者交回后待 merger 集成验证与技术关闭。
 - 2026-11-14 第二次尝试：原完整集成检查的缺输出失败仍未定因；诊断增强后完整宿主和有界 25 轮 services／jobs 并发组均未复现，仅提交不放宽断言的 ToolCall 状态诊断。最新提交 hook 完整 `pnpm check` PASS，原始失败保留；[本轮证据、工具限制与记录器分类说明](../deliveries/86-p2-git/87/ATTEMPT-2.md)。不声称根因已修复，State 保持 open，交 merger／最终评审核对。
 
+- 2026-11-18 自主裁定（第二轮评审修复 F6，依据：本票验收「生成的配置如实缺少对应项，不编造身份」、票 41「缺失时拒绝并给指引」、规格 86 US27 → 最小可逆）：实测（RED `red-f6`）账户配置缺姓名或邮箱时，脚本化 Run 的 bash 在边界内 `git commit` 成功、作者由 git 按用户名与主机名推断。生成配置一律写 `user.useConfigOnly = true`（有身份时也写，提交行为不变，只多一行配置），git 改为报「identity unknown」并拒绝提交；按 git 语义仓库自身配置里的身份仍可用，与面板身份预检读取的两层一致（这一点未单独测试）。`assert_visible` 的期望清单因此加入 `user.useconfigonly=true`（规格驱动）。面板缺身份在派发前拒绝并留「未启动」记录的行为（96 A3、P-4）不变。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes-2/` `red-f6` → `green-f6`。本条只追加 Comments，不改 State。
+
 ## Delivery record
 
 - 2026-11-14 第二次集成：来源完整 HEAD `7e022bd321f8e954dfc07f979693bd3e0281378f` 已正常快进至 `int/p2-git-86`，tree `88c891803b986e967e935a350147b7e2a0689137`。来源已经含最新 INT；复用其输入一致的完整 hook，并入后稳定 GREEN **36/36**，211 项输入前后相同。按本轮明确关票条件设置技术关闭，待用户接受；[merger 记录与原件](../deliveries/86-p2-git/87/MERGER.md)。
