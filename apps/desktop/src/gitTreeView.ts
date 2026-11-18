@@ -117,8 +117,8 @@ export function followGitTree(
   };
 }
 
-/** 窗口重新获得焦点时重读 Git 状态（票 105）：账户 Git 配置（~/.gitconfig）不在文件监听范围内，CommitBox 的
- * 缺作者身份原因随这次重读更新。 */
+/** 窗口重新获得焦点时重读文件监听看不到的宿主状态（票 105）：账户 Git 配置（~/.gitconfig）不在文件监听范围内，
+ * CommitBox 的缺作者身份原因随这次重读更新。窗口只有 `useGitPanel` 这一个聚焦监听，它决定重读哪些状态。 */
 export function followWindowFocus(events: EventTarget, refresh: () => Promise<void>): () => void {
   const reread = () => void refresh();
   events.addEventListener('focus', reread);
