@@ -505,3 +505,76 @@ fn succeeded(record: &durio_protocol::git_panel::GitPanelRecord) -> bool {
         })
     )
 }
+
+/// 票 86 §6：结果没能记下的面板操作只在发起它的那次应用运行里视作仍在进行；宿主重新启动时的核对（票 72）记下它随
+/// 上次运行结束，之后的 Git 效果不再因它标「归属不确定」；「操作记录」里它仍是结果未记下，不冒称成功或失败。
+#[tokio::test]
+async fn a_panel_operation_left_unrecorded_by_the_last_app_run_no_longer_makes_later_git_effects_uncertain()
+ {
+    let fx = fx_with_real_git().await;
+    let _git = repository(&fx);
+    std::fs::create_dir_all(fx.data.join("blobs")).unwrap();
+    std::fs::write(fx.workspace.join("staged.txt"), "staged\n").unwrap();
+    let frozen = fx.read_only_blobs();
+    let unrecorded = fx
+        .panel
+        .perform(
+            &fx.workspace_id,
+            GitPanelAction::Stage {
+                path: "staged.txt".into(),
+            },
+        )
+        .await;
+    drop(frozen);
+    assert!(
+        unrecorded
+            .as_ref()
+            .is_err_and(|error| error.contains("结果没能记下")),
+        "the result could not be recorded: {unrecorded:?}"
+    );
+    let same_run = shell_probe(&fx, &format!("{GIT} branch in-the-same-app-run")).await;
+    let same_run = fx.finished(&same_run).await;
+    assert!(
+        matches!(
+            same_run.tool_calls[0].git_effects,
+            Some(durio_protocol::git_effects::ToolGitEffects::Changed {
+                attribution_uncertain: true,
+                ..
+            })
+        ),
+        "within the app run that started it, the operation may still be running: {same_run:?}"
+    );
+
+    super::super::recovery::last_records(&fx.store).unwrap();
+    let after_restart = shell_probe(&fx, &format!("{GIT} branch after-the-restart")).await;
+    let after_restart = fx.finished(&after_restart).await;
+    assert_eq!(
+        after_restart.run.status,
+        RunStatus::Completed,
+        "{after_restart:?}"
+    );
+    assert!(
+        matches!(
+            after_restart.tool_calls[0].git_effects,
+            Some(durio_protocol::git_effects::ToolGitEffects::Changed {
+                attribution_uncertain: false,
+                ..
+            })
+        ),
+        "the operation ended with the app run that started it: {after_restart:?}"
+    );
+    let log = fx.reopened_log();
+    let [
+        GitLogEntry::Panel { record },
+        GitLogEntry::Effect { .. },
+        GitLogEntry::Effect { .. },
+    ] = &log.entries[..]
+    else {
+        panic!("the orphan intent and both Git effects are listed: {log:?}");
+    };
+    assert_eq!(
+        record.result, None,
+        "the orphan is still listed as having no recorded result"
+    );
+    fx.shutdown().await;
+}

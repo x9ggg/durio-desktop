@@ -94,7 +94,7 @@ impl CoreStore {
     }
 
     /// 一个事务：结束上次进程留下的未结束 Run（有停止请求的按停止结束）并释放它们的批次，按交出事实结束执行中的
-    /// ToolCall 与其步骤，把未结束的终端实例记为丢失；每次都返回全部收束未确认的进程，已记录的结局不改写。
+    /// ToolCall 与其步骤，把未结束的终端实例记为丢失，给结果未记下的面板 Git 操作记下核对时刻；每次都返回全部收束未确认的进程，已记录的结局不改写。
     /// `instance_lost` 是实例丢失的原因。
     pub fn reconcile_last_run(&mut self, instance_lost: &str) -> rusqlite::Result<Leftovers> {
         let tx = self.conn.transaction()?;
@@ -108,6 +108,7 @@ impl CoreStore {
         end_runs(&tx, now)?;
         let mut processes = end_calls(&tx, now)?;
         processes.extend(end_instances(&tx, now, instance_lost)?);
+        end_panel_operations(&tx, now)?;
         super::process_release::register_unknown(&tx, now)?;
         tx.commit()?;
         Ok(Leftovers {
@@ -227,6 +228,17 @@ fn end_instances(
             session: session.unwrap_or_default(),
         },
     )
+}
+
+/// 结果没能记下的面板 Git 操作随上次应用运行结束（监督器在控制通道结束时强制终止命令）：记下核对时刻作为它的
+/// 最晚结束，结果仍是未记下，不补造成功或失败。
+fn end_panel_operations(tx: &Transaction<'_>, now: i64) -> rusqlite::Result<()> {
+    tx.execute(
+        "UPDATE git_panel_operation SET reconciled_at = ?1
+         WHERE ended_at IS NULL AND reconciled_at IS NULL",
+        [now],
+    )?;
+    Ok(())
 }
 
 /// 按 `sql` 读出遗留的进程：第 0 列身份、第 1 列（可为 NULL）附带的身份、第 2 列占用写入归属的 Run、第 3–4 列

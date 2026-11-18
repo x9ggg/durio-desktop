@@ -1074,6 +1074,9 @@ const MIGRATIONS: &[&str] = &["
         CHECK ((ended_at IS NULL) = (result_blob IS NULL))
     ) STRICT;
     CREATE INDEX git_panel_workspace_time ON git_panel_operation(workspace_id, started_at);
+", "
+    -- 票 86 §6／100：结果没能记下的面板操作随发起它的那次应用运行结束；启动核对记下核对时刻，结果仍未记下。
+    ALTER TABLE git_panel_operation ADD COLUMN reconciled_at INTEGER;
 "];
 
 pub struct CoreStore {

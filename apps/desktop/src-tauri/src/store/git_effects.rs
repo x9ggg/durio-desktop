@@ -24,7 +24,8 @@ pub(super) fn record(
     ))
 }
 
-/// 观察时段内该 Workspace 有终端实例或用户在面板发起的 Git 操作；结果没能记下的面板操作视作仍在进行。
+/// 观察时段内该 Workspace 有终端实例或用户在面板发起的 Git 操作；结果没能记下的面板操作在发起它的那次应用运行
+/// 里视作仍在进行，宿主重启核对后以核对时刻为它的最晚结束（[`super::CoreStore::reconcile_last_run`]）。
 /// 面板意图在记下 Git 效果之前登记才会被看到，所以只需核对它在观察开始之后才结束（或尚未结束）。
 fn user_overlap(
     conn: &Connection,
@@ -42,7 +43,7 @@ fn user_overlap(
         ) OR EXISTS (
             SELECT 1 FROM tool_call t JOIN run r ON r.id = t.run_id
             JOIN git_panel_operation g ON g.workspace_id = r.workspace_id
-            WHERE t.id = ?1 AND (g.ended_at IS NULL OR g.ended_at >= ?2)
+            WHERE t.id = ?1 AND coalesce(g.ended_at, g.reconciled_at, ?2) >= ?2
         )",
         params![tool_call_id, from, until],
         |row| row.get(0),
