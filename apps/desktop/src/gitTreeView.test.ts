@@ -11,6 +11,7 @@ const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
     root: '/repo',
     rootAboveWorkspace: true,
     writesUnavailable: '仓库根在上级，执行边界够不到仓库元数据；请改为打开仓库根后操作',
+    commitUnavailable: '仓库根在上级，执行边界够不到仓库元数据；请改为打开仓库根后操作',
     linkedWorktree: false,
     head: { kind: 'branch', name: 'main' },
     upstream: null,

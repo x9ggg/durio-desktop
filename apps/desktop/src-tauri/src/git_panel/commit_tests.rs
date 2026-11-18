@@ -516,3 +516,70 @@ async fn a_staged_rename_from_outside_the_workspace_also_needs_the_repository_ro
     assert!(fx.panel.records(&fx.workspace_id).unwrap().is_empty());
     fx.close().await;
 }
+
+/// 随状态下发的提交原因（`GitRepository.commit_unavailable`）。
+fn commit_reason(fx: &Fx, workspace_id: &str) -> Option<String> {
+    match git_read::workspace_status(&fx.workbench, workspace_id).unwrap() {
+        GitTreeStatus::Ready { repository, .. } => repository.commit_unavailable,
+        other => panic!("the repository must be readable: {other:?}"),
+    }
+}
+
+/// 派发前预检给出的原因必须就是状态里下发的那一句；信息非空，只看仓库状态。
+async fn refused_as_delivered(fx: &Fx, workspace_id: &str, expected: &str) {
+    let delivered = commit_reason(fx, workspace_id);
+    let refused = refusal(
+        fx.panel
+            .perform(
+                workspace_id,
+                GitPanelAction::Commit {
+                    message: "有信息\n".into(),
+                },
+            )
+            .await,
+    );
+    assert!(refused.contains(expected), "{refused}");
+    assert_eq!(
+        delivered.as_deref(),
+        Some(refused.as_str()),
+        "the status carries the very reason the precheck refuses with"
+    );
+}
+
+#[tokio::test]
+async fn the_status_says_why_commit_is_unavailable_with_the_same_rule_the_precheck_uses() {
+    let fx = Fx::new().await;
+    fx.repo.write("file.txt", "base\n");
+    fx.repo.commit();
+    fx.repo.write("file.txt", "unstaged only\n");
+    refused_as_delivered(&fx, &fx.workspace_id, "没有已暂存").await;
+    fx.repo.git(&["add", "."]);
+    assert_eq!(commit_reason(&fx, &fx.workspace_id), None);
+    fx.repo.git(&["commit", "-qm", "staged"]);
+
+    conflict(&fx, "theirs", "file.txt");
+    refused_as_delivered(&fx, &fx.workspace_id, "冲突").await;
+    fx.repo.git(&["checkout", "--ours", "--", "file.txt"]);
+    fx.repo.git(&["add", "file.txt"]);
+    assert_eq!(fx.repo.git(&["diff", "--cached", "--name-only"]), "");
+    assert_eq!(
+        commit_reason(&fx, &fx.workspace_id),
+        None,
+        "a merge resolved to HEAD is still completed by committing"
+    );
+    assert!(fx.panel.records(&fx.workspace_id).unwrap().is_empty());
+    fx.close().await;
+
+    let fx = Fx::in_subdirectory("app").await;
+    fx.repo.write("app/inside.txt", "base\n");
+    fx.repo.write("outside.txt", "base\n");
+    fx.repo.commit();
+    fx.repo.write("app/inside.txt", "inside\n");
+    fx.repo.git(&["add", "."]);
+    refused_as_delivered(&fx, &fx.workspace_id, "仓库根").await;
+    fx.repo.write("outside.txt", "outside\n");
+    fx.repo.git(&["add", "."]);
+    refused_as_delivered(&fx, &fx.workspace_id, "Workspace 以外").await;
+    assert!(fx.panel.records(&fx.workspace_id).unwrap().is_empty());
+    fx.close().await;
+}

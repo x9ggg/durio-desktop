@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use durio_protocol::git::{GitChange, GitChanges, GitTreeStatus};
+use durio_protocol::git::{GitChange, GitChanges, GitRepository, GitTreeStatus};
 use durio_protocol::git_effects::{GitOperation, GitOperationLog};
 use durio_protocol::git_panel::{
     GitBranches, GitDiscardEffect, GitDiscardPreview, GitInProgress, GitPanelAction,
@@ -382,7 +382,13 @@ fn arguments(
                 ..
             },
         ) => {
-            let args = index_arguments(workbench, workspace_id, action, *changes, prepared)?;
+            let args = index_arguments(
+                workbench,
+                workspace_id,
+                action,
+                (&repository, *changes),
+                prepared,
+            )?;
             // 动作自身的原因先说（例如仍有冲突），都满足后才引导打开仓库根。
             repository.writes_unavailable.map_or(Ok(args), Err)
         }
@@ -393,7 +399,7 @@ fn index_arguments(
     workbench: &Workbench,
     workspace_id: &str,
     action: &GitPanelAction,
-    changes: GitChanges,
+    (repository, changes): (&GitRepository, GitChanges),
     prepared: &workspace_execution::Prepared,
 ) -> Result<Vec<String>, String> {
     let root = prepared.root.as_str();
@@ -418,7 +424,7 @@ fn index_arguments(
             confirmation,
             working_changes(changes),
         ),
-        GitPanelAction::Commit { message } => commit_command(prepared, message, &changes),
+        GitPanelAction::Commit { message } => commit_command(repository, message),
         GitPanelAction::MarkResolved { path } => resolve_command(path, &changes),
         repository => repository_command(root, repository),
     }
@@ -484,20 +490,10 @@ fn subcommand(state: &git_read::InProgress) -> Result<&'static str, String> {
     }
 }
 
-fn commit_command(
-    prepared: &workspace_execution::Prepared,
-    message: &str,
-    changes: &GitChanges,
-) -> Result<Vec<String>, String> {
-    let root = Path::new(&prepared.root);
-    git_read::commit_scope(root).map_err(|error| error.message().to_owned())?;
-    // 合并的解决结果可以与 HEAD 相同；那时提交仍是完成这次合并的唯一方式。
-    let merging = git_read::in_progress(root)
-        .map_err(|error| error.message().to_owned())?
-        .operation
-        == Some(GitOperation::Merge);
-    if changes.staged.is_empty() && !merging {
-        return Err("没有已暂存的改动，未提交".into());
+/// 仓库状态的原因取自派发时读到的状态里下发给 CommitBox 的那一句；空信息在边界再拒绝一次（票 96 A2）。
+fn commit_command(repository: &GitRepository, message: &str) -> Result<Vec<String>, String> {
+    if let Some(reason) = &repository.commit_unavailable {
+        return Err(reason.clone());
     }
     if message.trim().is_empty() {
         return Err("请填写提交信息，未提交".into());

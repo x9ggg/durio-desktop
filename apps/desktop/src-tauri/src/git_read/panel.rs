@@ -2,6 +2,7 @@
 use super::{diff, discover, read_error, real_path, repository_root, status};
 use crate::{review, workspace_files::RegisteredRoot};
 use durio_protocol::app::{DiskObject, ObjectVersion};
+use durio_protocol::git_effects::GitOperation;
 use durio_protocol::git_panel::{GitDiscardEffect, GitDiscardPreview};
 use git2::Error;
 use sha2::{Digest, Sha256};
@@ -61,28 +62,35 @@ fn rename_source_in_workspace(
     Ok(path.to_owned())
 }
 
-/// 提交原样提交整个 index（票 96 A1）：已暂存内容与冲突都在当前 Workspace 内才从这里提交，否则引导打开仓库根。
-pub(crate) fn commit_scope(workspace: &Path) -> Result<(), Error> {
-    let workspace = real_path(workspace)?;
-    let repo = discover(&workspace)?.ok_or_else(|| Error::from_str("不是 Git 仓库"))?;
-    if index_outside(&repo, &workspace)? {
-        return Err(Error::from_str(
-            "Index 含当前 Workspace 以外的已暂存内容或冲突；请改为打开仓库根后提交，未提交",
+/// CommitBox 此刻能否提交（票 96）：随状态下发，派发前预检取同一结论。提交原样提交整个 index（票 96 A1），
+/// 已暂存内容与冲突都在当前 Workspace 内才从这里提交，否则引导打开仓库根；整个仓库的未解决冲突先要标记为已解决
+/// （票 95）；没有已暂存改动时只有合并能提交（解决结果可以与 HEAD 相同，提交仍是完成合并的唯一方式）；动作自身的
+/// 原因都满足后才说仓库根在上级（[`super::writes_unavailable`]）。
+pub(super) fn commit_unavailable(
+    repo: &git2::Repository,
+    snapshot: &status::Snapshot,
+    operation: Option<GitOperation>,
+    writes_unavailable: &Option<String>,
+) -> Result<Option<String>, Error> {
+    if snapshot.index_outside {
+        return Ok(Some(
+            "Index 含当前 Workspace 以外的已暂存内容或冲突；请改为打开仓库根后提交".into(),
         ));
     }
-    if super::conflicts::unresolved(&repo)? > 0 {
-        return Err(Error::from_str("请先处理并标记合并冲突为已解决，未提交"));
+    if super::conflicts::unresolved(repo)? > 0 {
+        return Ok(Some("请先处理并标记合并冲突为已解决".into()));
     }
-    Ok(())
+    if snapshot.changes.staged.is_empty() && operation != Some(GitOperation::Merge) {
+        return Ok(Some("没有已暂存的改动".into()));
+    }
+    Ok(writes_unavailable.clone())
 }
 
 /// index 里是否有已暂存内容或冲突落在所选 Workspace 之外。
-fn index_outside(repo: &git2::Repository, workspace: &Path) -> Result<bool, Error> {
-    let root = repository_root(repo)?;
-    let statuses = status::statuses(repo)?;
-    Ok(statuses
+pub(super) fn index_outside(statuses: &git2::Statuses<'_>, root: &Path, workspace: &Path) -> bool {
+    statuses
         .iter()
-        .any(|entry| index_paths(&entry).any(|path| !root.join(path).starts_with(workspace))))
+        .any(|entry| index_paths(&entry).any(|path| !root.join(path).starts_with(workspace)))
 }
 
 /// 提交身份预检：读取边界内 git 将用的同一份生成账户配置及仓库配置；缺项时不派发。

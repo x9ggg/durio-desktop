@@ -10,6 +10,7 @@ const conflict = {
     root: '/ws',
     rootAboveWorkspace: false,
     writesUnavailable: null,
+    commitUnavailable: null,
     linkedWorktree: false,
     head: { kind: 'branch', name: 'main' },
     upstream: null,

@@ -11,6 +11,7 @@ const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
     root: '/repo',
     rootAboveWorkspace: false,
     writesUnavailable: null,
+    commitUnavailable: null,
     linkedWorktree: false,
     head: { kind: 'branch', name: 'main' },
     upstream: null,
@@ -121,6 +122,7 @@ test('CommitBox lists only staged files and submits the untouched required messa
   assert.match(gitCommitView({ ...given, message: '' }).reason, /填写提交信息/);
   const empty = ready();
   empty.changes.staged = [];
+  empty.repository.commitUnavailable = '没有已暂存的改动';
   assert.match(gitCommitView({ ...given, git: { workspaceId: 'workspace', status: empty } }).reason, /没有已暂存/);
   assert.equal(gitCommitView({ ...given, working: true }).action, undefined);
   for (const git of [
@@ -138,6 +140,7 @@ test('CommitBox waits for unresolved files to be marked resolved before offering
   const given = input();
   const status = ready();
   status.changes.conflicts = [{ path: 'conflict.txt', kind: 'bothModified', binary: false }];
+  status.repository.commitUnavailable = '请先处理并标记合并冲突为已解决';
   const view = gitCommitView({ ...given, git: { workspaceId: 'workspace', status } });
   assert.equal(view.action, undefined, 'an unmerged index cannot be committed');
   assert.match(view.reason, /合并冲突/);
@@ -224,9 +227,26 @@ test('during a merge CommitBox offers git’s prepared message until the user ed
 test('CommitBox shows the host reason when panel writes need the repository root', () => {
   const status = ready();
   status.repository.writesUnavailable = '仓库根在上级，执行边界够不到仓库元数据；请改为打开仓库根后操作';
+  status.repository.commitUnavailable = status.repository.writesUnavailable;
   const view = gitCommitView({ ...input(), git: { workspaceId: 'workspace', status } });
   assert.equal(view.hidden, false, 'the files that would be committed stay visible');
   assert.equal(view.disabled, true);
   assert.equal(view.action, undefined);
   assert.match(view.reason, /打开仓库根/);
+});
+
+test('CommitBox shows only the host’s commit reason and never derives one from the groups it lists', () => {
+  const given = input();
+  const status = ready();
+  status.changes.staged = [];
+  status.changes.conflicts = [{ path: 'conflict.txt', kind: 'bothModified', binary: false }];
+  status.repository.writesUnavailable = '仓库根在上级，执行边界够不到仓库元数据；请改为打开仓库根后操作';
+  const offered = gitCommitView({ ...given, git: { workspaceId: 'workspace', status } });
+  assert.equal(offered.reason, '', 'with no host reason the view adds none of its own');
+  assert.deepEqual(offered.action, { kind: 'commit', message: given.message });
+  status.repository.commitUnavailable = 'Index 含当前 Workspace 以外的已暂存内容或冲突；请改为打开仓库根后提交';
+  const refused = gitCommitView({ ...given, message: '', git: { workspaceId: 'workspace', status } });
+  assert.equal(refused.reason, status.repository.commitUnavailable, 'the host reason comes before the missing message');
+  assert.equal(refused.action, undefined);
+  assert.equal(refused.disabled, true);
 });

@@ -41,7 +41,12 @@ export type GitRepository = { root: string, rootAboveWorkspace: boolean,
 /**
  * 面板写操作此刻不能从这个 Workspace 执行的原因（仓库根在上级时引导打开仓库根）；与派发前预检同一处判定。
  */
-writesUnavailable: string | null, linkedWorktree: boolean, head: GitHead, upstream: GitUpstream | null, operation: GitOperation | null, };
+writesUnavailable: string | null, 
+/**
+ * CommitBox 此刻不能提交的、由仓库状态决定的原因（index 范围、未解决冲突、没有已暂存改动且不在合并中、
+ * 仓库根在上级，按此先后）；与派发前预检同一处判定。提交信息是请求自身的输入，不在这里。
+ */
+commitUnavailable: string | null, linkedWorktree: boolean, head: GitHead, upstream: GitUpstream | null, operation: GitOperation | null, };
 
 /**
  * 仅比较本机已有的远端跟踪引用，不执行获取。

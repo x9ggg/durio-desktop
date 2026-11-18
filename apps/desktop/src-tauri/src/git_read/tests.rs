@@ -91,6 +91,7 @@ fn identifies_a_repository_and_its_current_branch_without_changing_it() {
                 root: repo.root.canonicalize().unwrap().display().to_string(),
                 root_above_workspace: false,
                 writes_unavailable: None,
+                commit_unavailable: Some("没有已暂存的改动".into()),
                 linked_worktree: false,
                 head: GitHead::Branch {
                     name: "main".into()

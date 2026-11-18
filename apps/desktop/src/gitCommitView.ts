@@ -17,7 +17,7 @@ export type CommitInput = {
 
 export function gitCommitView(given: CommitInput) {
   const mergeMessage = given.progress?.mergeMessage ?? null;
-  const input = { ...given, mergeMessage, message: given.message ?? mergeMessage ?? '' };
+  const input = { ...given, message: given.message ?? mergeMessage ?? '' };
   const workspaceRoot = input.workspace?.workspace.rootPath;
   const status = currentStatus(input);
   const files = status ? status.changes.staged.map((file) => file.path) : [];
@@ -59,15 +59,10 @@ function pendingNotice(batches: BatchReview[], workspaceRoot: string | undefined
   return count ? `${count} 个将提交的文件仍待审阅；提交不会接受这些改动。` : '';
 }
 
-function commitUnavailable(
-  input: CommitInput & { message: string; mergeMessage: string | null },
-  status: Ready | undefined,
-): string {
+/** 仓库状态决定的原因只取宿主下发的 `commitUnavailable`；状态未到、操作进行中与提交信息为空是本地的输入状态。 */
+function commitUnavailable(input: CommitInput & { message: string }, status: Ready | undefined): string {
   if (!status) return 'Git 状态尚不可用';
   if (input.working) return 'Git 操作正在进行';
-  if (status.repository.writesUnavailable) return status.repository.writesUnavailable;
-  if (status.changes.conflicts.length) return '请先处理并标记合并冲突为已解决';
-  // 合并的解决结果可以与 HEAD 相同，提交仍是完成合并的方式。
-  if (status.changes.staged.length === 0 && input.mergeMessage === null) return '没有已暂存的改动';
+  if (status.repository.commitUnavailable) return status.repository.commitUnavailable;
   return input.message.trim() ? '' : '请填写提交信息';
 }

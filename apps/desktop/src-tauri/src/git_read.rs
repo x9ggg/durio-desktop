@@ -18,7 +18,7 @@ mod panel;
 mod status;
 mod upstream;
 pub use capture::capture_head;
-pub(crate) use panel::{IndexChange, commit_identity, commit_scope, staging_targets};
+pub(crate) use panel::{IndexChange, commit_identity, staging_targets};
 
 pub(crate) use conflicts::{InProgress, in_progress};
 pub(crate) use observation::{Snapshot, effects, observe};
@@ -158,23 +158,35 @@ fn read_tree(workspace: &Path) -> Result<GitTreeStatus, Error> {
     let nested = nested::with_gitlinks(nested, &repo, &workspace)?;
     let status = status::read(&repo, &workspace, &nested)?;
     Ok(GitTreeStatus::Ready {
-        repository: repository_status(&repo, &workspace)?,
+        repository: repository_status(&repo, &workspace, &status)?,
         entries: status.tree,
         changes: Box::new(status.changes),
         nested,
     })
 }
 
-fn repository_status(repo: &Repository, workspace: &Path) -> Result<GitRepository, Error> {
+fn repository_status(
+    repo: &Repository,
+    workspace: &Path,
+    status: &status::Snapshot,
+) -> Result<GitRepository, Error> {
     let root = repository_root(repo)?;
+    let operation = observation::operation(repo)?;
+    let writes_unavailable = writes_unavailable(&root, workspace);
     Ok(GitRepository {
         root: root.display().to_string(),
         root_above_workspace: root != workspace,
-        writes_unavailable: writes_unavailable(&root, workspace),
+        commit_unavailable: panel::commit_unavailable(
+            repo,
+            status,
+            operation,
+            &writes_unavailable,
+        )?,
+        writes_unavailable,
         linked_worktree: repo.is_worktree(),
         head: read_head(repo)?,
         upstream: upstream::read(repo)?,
-        operation: observation::operation(repo)?,
+        operation,
     })
 }
 

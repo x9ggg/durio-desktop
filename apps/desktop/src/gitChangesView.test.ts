@@ -18,6 +18,7 @@ const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
     root: '/repository',
     rootAboveWorkspace: false,
     writesUnavailable: null,
+    commitUnavailable: null,
     linkedWorktree: false,
     head: { kind: 'branch', name: 'topic' },
     upstream: { name: 'origin/topic', ahead: 2, behind: 3 },

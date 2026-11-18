@@ -198,6 +198,7 @@ const stagedAndUnstaged: GitTreeStatus = {
     root: '/repo',
     rootAboveWorkspace: false,
     writesUnavailable: null,
+    commitUnavailable: null,
     linkedWorktree: false,
     head: { kind: 'branch', name: 'main' },
     upstream: null,

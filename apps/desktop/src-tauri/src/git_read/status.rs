@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 pub(super) struct Snapshot {
     pub tree: Vec<GitTreeEntry>,
     pub changes: GitChanges,
+    /// index 里有已暂存内容或冲突落在所选 Workspace 之外（[`super::panel::commit_unavailable`]）。
+    pub index_outside: bool,
 }
 
 pub(super) fn read(
@@ -33,6 +35,7 @@ pub(super) fn read(
     Ok(Snapshot {
         tree: entries,
         changes,
+        index_outside: super::panel::index_outside(&statuses, &root, workspace),
     })
 }
 
