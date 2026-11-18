@@ -3,14 +3,14 @@
 ID: 107
 Type: task
 Status: ready-for-agent
-State: open
+State: 已实现，待用户接受
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建；远端恢复并获授权后创建真实映射）
+Sync: pending（2026-11-18 本地新建并本地实现；未同步。远端恢复并获授权后创建真实映射）
 Updated: 2026-11-18
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
@@ -23,8 +23,8 @@ Updated: 2026-11-18
 
 ## Acceptance criteria
 
-- [ ] 提交成功后输入框清空；合并进行中时的预填信息仍按 git 准备的内容出现。
-- [ ] 提交失败或未启动时保留用户已填的信息。
+- [x] 提交成功后输入框清空；合并进行中时的预填信息仍按 git 准备的内容出现。（自动化覆盖；原生界面未验证）
+- [x] 提交失败或未启动时保留用户已填的信息。（自动化覆盖；原生界面未验证）
 
 ## Scope and verification
 
@@ -33,3 +33,6 @@ Updated: 2026-11-18
 ## Comments
 
 - 2026-11-18：按用户「9 条都开票」新建。未认领、未实施；未推送、未写 GitHub。
+- 2026-11-18：实现分支 `impl/107`，HEAD `4649c5363`。CommitBox 仅在提交以 exit 0 结束时把信息重置为未动过（合并进行中仍预填 git 准备的信息）；失败、未启动、结局未确认与请求被拒均保留已填信息。证据 `.scratch/checks/107/`：RED `red/`（新用例 TEST_FAILED）、GREEN `green/`、`green-2/`；`messageAfterCommit` 变异 10／10 杀死，`requestPanel`／`submitPanel` 改动行 2／2 杀死；实现者 `pnpm check` 通过。
+- 2026-11-18：实现者备注。①提交成功但随后刷新 Git 状态出错时，信息框会保留已填信息；未处理，待裁定。②两条验收只有自动化覆盖，原生界面未验证。
+- 2026-11-18：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `8f410bc4b`，无冲突，合并树与 `4649c5363` 相同）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1262 通过／0 失败／26 ignored，Node 145 通过／0 失败；日志 `.scratch/checks/107/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。

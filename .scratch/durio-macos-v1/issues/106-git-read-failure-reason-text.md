@@ -3,14 +3,14 @@
 ID: 106
 Type: task
 Status: ready-for-agent
-State: open
+State: 已实现，待用户接受
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建；远端恢复并获授权后创建真实映射）
+Sync: pending（2026-11-18 本地新建并本地实现；未同步。远端恢复并获授权后创建真实映射）
 Updated: 2026-11-18
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
@@ -23,8 +23,8 @@ Updated: 2026-11-18
 
 ## Acceptance criteria
 
-- [ ] index 文件存在但内容无效时，原因文字不说文件不存在。
-- [ ] 读取失败时不显示旧状态这一点不回退（票 41 Q9 场景 3）。
+- [x] index 文件存在但内容无效时，原因文字不说文件不存在。（自动化覆盖，仅头部状态读取路径；原生界面未复验）
+- [x] 读取失败时不显示旧状态这一点不回退（票 41 Q9 场景 3）。（自动化覆盖；原生界面未复验）
 
 ## Scope and verification
 
@@ -33,3 +33,6 @@ Updated: 2026-11-18
 ## Comments
 
 - 2026-11-18：按用户「9 条都开票」新建。未认领、未实施；未推送、未写 GitHub。
+- 2026-11-18：实现分支 `impl/106`，HEAD `cfd5f11a9`（修复 `c43d016cd`）。`git_read.rs` 的 `read_tree` 把已打开仓库读取中的错误交给 `index_error`：仅当 libgit2 以 `class=Index` 报「no longer exists」且 index 文件实际存在时，改写为「index 文件内容无效：'<路径>' 只有 <N> 字节，短于 Git index 的最小长度」；更长的无效 index 保留 libgit2 原因（如 `incorrect header signature`），读取失败仍为 `GitTreeStatus::Failed`、不带旧状态。证据 `.scratch/checks/106/`：RED `red/`（17 字节原地覆写复现原生验收报文，TEST_FAILED）、GREEN `green/`、`green2/`、并入集成分支尖端后的 `green-merged/`；变异 `class-ne` 与 `and-or` 均 KILLED（`mutant-and-or-report.json` 为预期诊断写错的 INVALID 比较，以 `mutant-and-or-report2.json` 为准）。
+- 2026-11-18：实现者备注。①只修了头部状态读取路径（`git_read.rs` 的 `tree_status`）；diff、面板、冲突读取各自调用 `repo.index()`，遇短 index 仍会报「no longer exists」，未扩，待用户裁定。②原因文字用中文，带 index 路径与字节数。③原生界面未复验。
+- 2026-11-18：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `edae87600`，无冲突，合并树与 `cfd5f11a9` 相同）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1264 通过／0 失败／26 ignored，Node 737 通过／0 失败（desktop 544、gateway 48、fixtures 145）；日志 `.scratch/checks/106/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。

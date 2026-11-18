@@ -2,11 +2,14 @@ import type { GitTreeView } from './gitTreeView.ts';
 import type { Row } from './fileTreeView.ts';
 import { markerConfirm, type GitConfirm } from './gitOperationView.ts';
 import type {
+  GitCapture,
   GitChange,
+  GitHead,
   GitDiscardPreview,
   GitPanelAction,
   GitPanelExecution,
   GitPanelOutput,
+  GitPanelPosition,
   GitPanelRecord,
 } from '@durio/protocol';
 
@@ -20,6 +23,8 @@ export type GitPanelState = {
   workspaceId?: string;
   working: boolean;
   notice?: string;
+  /** 结果文字所对应的操作后位置；未采集或结果未记下时无从与当前 HEAD 比较。 */
+  noticeAt?: GitPanelPosition;
   confirmation?: GitDiscardPreview;
   /** 切换被 Git 拒绝时会被覆盖的未提交文件。 */
   blocked?: string[];
@@ -164,10 +169,11 @@ function panelWork(action: GitPanelRequest, inspect: GitPanelPort['inspect']): P
   return { kind: 'execute', action };
 }
 
-function requestPanel(s: FollowingPanel, action: GitPanelRequest | undefined) {
+/** 执行并呈现了结果时交回这次的记录；预览、确认、被取代、请求失败或经门控的切换没有记录。 */
+function requestPanel(s: FollowingPanel, action: GitPanelRequest | undefined): Promise<GitPanelRecord | void> {
   if (!action) return Promise.resolve();
   const submit = () => submitPanel(s, panelWork(action, s.port.inspect));
-  return GATED.has(action.kind) && s.port.gate ? s.port.gate(submit) : submit();
+  return GATED.has(action.kind) && s.port.gate ? s.port.gate(async () => void (await submit())) : submit();
 }
 
 function askPanel(s: FollowingPanel, confirm: GitConfirm | undefined) {
@@ -188,7 +194,7 @@ function confirmedAction(state: GitPanelState): GitPanelAction | undefined {
   return state.confirm?.action;
 }
 
-async function submitPanel(s: FollowingPanel, work: PanelWork) {
+async function submitPanel(s: FollowingPanel, work: PanelWork): Promise<GitPanelRecord | void> {
   const workspaceId = s.state.workspaceId;
   if (!workspaceId || s.state.working) return;
   const request = Symbol();
@@ -198,6 +204,7 @@ async function submitPanel(s: FollowingPanel, work: PanelWork) {
     const answer = await performPanel(s.port, workspaceId, work);
     if (request !== s.revision) return;
     await publishPanel(s, workspaceId, answer);
+    if (answer.kind === 'execute') return answer.value;
   } catch (error) {
     if (request === s.revision) showPanel(s, { workspaceId, working: false, notice: String(error) });
   }
@@ -224,11 +231,30 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
       workspaceId,
       working: false,
       notice: gitPanelResultText(answer.value),
+      noticeAt: answer.value.result?.after,
       blocked: blocked?.length ? blocked : undefined,
     });
     await s.port.refresh();
     if (answer.value.result?.movedFiles) await s.port.moved?.();
   }
+}
+
+/** 面板此刻显示的操作结果文字：Git 读取失败或 HEAD 已不在操作结束时的位置，就不再当作当前结果显示。 */
+export function gitPanelNotice(state: GitPanelState, git: GitTreeView): string | undefined {
+  if (git.status?.state === 'failed') return undefined;
+  if (
+    state.noticeAt?.state === 'known' &&
+    git.status?.state === 'ready' &&
+    !sameHead(state.noticeAt.position, git.status.repository.head)
+  )
+    return undefined;
+  return state.notice;
+}
+
+/** 状态里的分支只带名字：同一分支上的提交移动看不出来，只比较分支名或游离 HEAD 的 SHA。 */
+function sameHead(at: GitCapture | null, head: GitHead): boolean {
+  if (!at) return false;
+  return head.kind === 'branch' ? at.branch === head.name : at.branch === null && at.head === head.sha;
 }
 
 export function discardText(preview: GitDiscardPreview): string {

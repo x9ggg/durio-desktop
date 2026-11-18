@@ -12,6 +12,7 @@ import {
   gitDiscardDialogView,
   gitFileMenuView,
   gitFileContextMenu,
+  gitPanelNotice,
   type GitPanelState,
 } from './gitPanelView.ts';
 import type { Row } from './fileTreeView.ts';
@@ -577,4 +578,51 @@ test('a refused switch whose blocking files could not be read says so next to gi
   assert.match(text, /a\.txt would be overwritten/, 'git’s raw output is kept');
   assert.match(text, /阻塞文件未读出：reference HEAD not found/);
   assert.doesNotMatch(gitPanelResultText(initialized), /阻塞文件/);
+});
+
+test('the last panel result is not shown while Git is unreadable or after HEAD moved elsewhere', async () => {
+  const states: GitPanelState[] = [];
+  const committed: GitPanelRecord = {
+    ...initialized,
+    action: { kind: 'commit', message: 'm' },
+    result: { ...initialized.result!, after: { state: 'known', position: { branch: 'main', head: 'a'.repeat(40) } } },
+  };
+  const panel = followGitPanel(
+    { perform: async () => committed, previewDiscard: noPreview, refresh: async () => {} },
+    (state) => states.push(state),
+  );
+  panel.attach('workspace');
+  await panel.request({ kind: 'stage', path: 'a.txt' });
+  const state = states.at(-1)!;
+  const at = (head: Extract<GitTreeStatus, { state: 'ready' }>['repository']['head']) => ({
+    workspaceId: 'workspace',
+    status: { ...stagedAndUnstaged, repository: { ...stagedAndUnstaged.repository, head } } as GitTreeStatus,
+  });
+  assert.match(
+    gitPanelNotice(state, at({ kind: 'branch', name: 'main' })) ?? '',
+    /已完成/,
+    'same branch: still current',
+  );
+  assert.equal(
+    gitPanelNotice(state, { workspaceId: 'workspace', status: { state: 'failed', detail: 'bad index' } }),
+    undefined,
+    'a failed Git read hides the previous result',
+  );
+  assert.equal(gitPanelNotice(state, at({ kind: 'branch', name: 'other' })), undefined, 'external branch switch');
+  assert.equal(gitPanelNotice(state, at({ kind: 'detached', sha: 'b'.repeat(40) })), undefined, 'external detach');
+
+  const detached: GitPanelRecord = {
+    ...committed,
+    result: { ...committed.result!, after: { state: 'known', position: { branch: null, head: 'c'.repeat(40) } } },
+  };
+  const states2: GitPanelState[] = [];
+  const panel2 = followGitPanel(
+    { perform: async () => detached, previewDiscard: noPreview, refresh: async () => {} },
+    (s) => states2.push(s),
+  );
+  panel2.attach('workspace');
+  await panel2.request({ kind: 'stage', path: 'a.txt' });
+  const shown = states2.at(-1)!;
+  assert.match(gitPanelNotice(shown, at({ kind: 'detached', sha: 'c'.repeat(40) })) ?? '', /已完成/);
+  assert.equal(gitPanelNotice(shown, at({ kind: 'detached', sha: 'd'.repeat(40) })), undefined, 'detached HEAD moved');
 });

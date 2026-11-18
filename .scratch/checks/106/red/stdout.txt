@@ -1,0 +1,18 @@
+
+running 1 test
+test git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing ... FAILED
+
+failures:
+
+---- git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing stdout ----
+
+thread 'git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing' (48195431) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:331:45:
+an index that exists but is invalid must not be reported as missing: failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpliKrFU/repository/.git/index' no longer exists; class=Index (10)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1152 filtered out; finished in 0.07s
+

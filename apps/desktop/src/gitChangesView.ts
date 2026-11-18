@@ -3,6 +3,7 @@ import { GIT_STATUS_LABEL, gitHeadText, type GitTreeView } from './gitTreeView.t
 import { GIT_COMPARISONS } from './gitDiffView.ts';
 import { conflictRow, gitConflictSummary } from './gitConflictView.ts';
 import type { TurnDraft } from './turnContextView.ts';
+import type { Notice } from './workspaceView.ts';
 
 export type GitChangeRow = {
   path: string;
@@ -148,4 +149,13 @@ function changesHeader(repository: GitRepository): string {
   return upstream
     ? `${name} · ${upstream.name} · 领先 ${upstream.ahead}／落后 ${upstream.behind}（相对上次获取）`
     : name;
+}
+
+/** 「让 durio 解决」把草稿填入当前会话输入框后的提示。 */
+export const PREFILLED: Notice = { tone: 'ok', text: '已填入当前会话的输入框，可编辑后发送，或清空草稿取消。' };
+
+/** 草稿变化后仍应显示的提示：预填的草稿已发送或清空，就不再提示「已填入」。 */
+export function afterDraft(notice: Notice | undefined, draft: TurnDraft): Notice | undefined {
+  const empty = draft.input === '' && draft.attachments.length === 0;
+  return notice === PREFILLED && empty ? undefined : notice;
 }
