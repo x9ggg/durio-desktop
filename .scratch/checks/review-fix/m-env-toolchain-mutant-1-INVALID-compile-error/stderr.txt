@@ -1,0 +1,14 @@
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/apps/desktop/src-tauri)
+error[E0282]: type annotations needed
+   --> apps/desktop/src-tauri/src/git_panel.rs:389:22
+    |
+389 |         let basis = |supervisor| workspace_execution::basis(&self.toolchain).map(|_| supervisor);
+    |                      ^^^^^^^^^^  --------------------------------------------------------------- type must be known at this point
+    |
+help: consider giving this closure parameter an explicit type
+    |
+389 |         let basis = |supervisor: /* Type */| workspace_execution::basis(&self.toolchain).map(|_| supervisor);
+    |                                ++++++++++++
+
+For more information about this error, try `rustc --explain E0282`.
+error: could not compile `durio-desktop` (bin "durio-desktop" test) due to 1 previous error

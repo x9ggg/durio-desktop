@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/review-fix/m-env-baseline/receipt.json",
+  "mutant": ".scratch/checks/review-fix/m-env-identity-mutant/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/git_panel.rs"],
+  "failureContains": ["the requested operation must be refused"]
+}

@@ -1,0 +1,13 @@
+{
+  "argv": ["cargo", "test", "-p", "durio-desktop", "git_panel::", "--", "--color", "never"],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": ["apps/desktop/src-tauri/src", "crates", "packages/gateway/src", "Cargo.toml", "Cargo.lock"],
+  "expectedTests": [
+    "git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains",
+    "git_panel::commit_tests::a_missing_author_identity_is_refused_with_guidance_before_dispatch",
+    "git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click"
+  ],
+  "timeoutMs": 1200000,
+  "environment": "macOS arm64；随包 Node；真实执行监督器；临时 Git 仓库夹具"
+}

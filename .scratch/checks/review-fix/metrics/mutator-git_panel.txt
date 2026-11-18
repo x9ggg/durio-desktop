@@ -1,0 +1,66 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/durio_desktop/git_panel.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/durio_desktop/git_panel/Environment.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/durio_desktop/git_panel/GitPanel.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/durio_desktop/git_read.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/gitCommitView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/gitPanelView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/restoreView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/reviewView.edn
+KILLED    apps/desktop/src-tauri/src/git_panel.rs:90 != -> ==
+Function           Namespace                              Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------------------------------
+access             durio_desktop::git_panel::Environment       0         0          0      0    n/a
+arguments          durio_desktop::git_panel                    0         0          0      0    n/a
+begin              durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+blockers           durio_desktop::git_panel                    0         0          0      2    n/a
+branches           durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+collect            durio_desktop::git_panel                    0         0          0      0    n/a
+commit_command     durio_desktop::git_panel                    0         0          0      0    n/a
+continuation       durio_desktop::git_panel                    0         0          0      3    n/a
+create_command     durio_desktop::git_panel                    0         0          0      0    n/a
+discard_command    durio_desktop::git_panel                    0         0          0      1    n/a
+dispatch           durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+environment        durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+execution          durio_desktop::git_panel                    0         0          0      0    n/a
+file_command       durio_desktop::git_panel                    0         0          0      0    n/a
+finish             durio_desktop::git_panel::GitPanel          0         0          0      1    n/a
+follow             durio_desktop::git_panel::GitPanel          0         0          0      1    n/a
+git_command        durio_desktop::git_panel                    0         0          0      0    n/a
+global_config      durio_desktop::git_panel                    0         0          0      1    n/a
+grant              durio_desktop::git_panel::Environment       0         0          0      0    n/a
+hand_over          durio_desktop::git_panel::Environment       0         0          0      0    n/a
+identity_refusal   durio_desktop::git_panel                    0         0          0      1    n/a
+in_progress        durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+index_arguments    durio_desktop::git_panel                    0         0          0      0    n/a
+input              durio_desktop::git_panel                    0         0          0      0    n/a
+intent             durio_desktop::git_panel                    0         0          0      0    n/a
+moving_files       durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+new                durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+noninteractive     durio_desktop::git_panel                    0         0          0      0    n/a
+not_dispatched     durio_desktop::git_panel                    0         0          0      0    n/a
+operation_command  durio_desktop::git_panel                    0         0          0      0    n/a
+operation_log      durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+ownership          durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+position           durio_desktop::git_panel                    0         0          0      0    n/a
+preview_discard    durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+reach              durio_desktop::git_panel                    0         0          0      0    n/a
+read_discard       durio_desktop::git_panel                    0         0          0      0    n/a
+read_result        durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+records            durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+repository_changes durio_desktop::git_panel                    0         0          0      0    n/a
+repository_command durio_desktop::git_panel                    0         0          0      0    n/a
+require_file       durio_desktop::git_panel                    0         0          0      2    n/a
+resolve_command    durio_desktop::git_panel                    0         0          0      2    n/a
+revoke_rule        durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+root               durio_desktop::git_panel::Environment       0         0          0      0    n/a
+save_result        durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+start              durio_desktop::git_panel                    0         0          0      1    n/a
+subcommand         durio_desktop::git_panel                    0         0          0      0    n/a
+switch_command     durio_desktop::git_panel                    0         0          0      0    n/a
+track_command      durio_desktop::git_panel                    0         0          0      0    n/a
+tree_status        durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+wait_completion    durio_desktop::git_panel::GitPanel          0         0          0      0    n/a
+working_changes    durio_desktop::git_panel                    0         0          0      0    n/a
+perform            durio_desktop::git_panel::GitPanel          1         0          0      1 100.0%
+----------------------------------------------------------------------------------------------------
+Total                                                          1         0          0     16  100.0%

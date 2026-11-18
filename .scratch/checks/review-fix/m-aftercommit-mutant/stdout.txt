@@ -1,0 +1,33 @@
+TAP version 13
+# Subtest: a message edited while a commit is finishing is kept when the commit fails, and cleared when it succeeds
+not ok 1 - a message edited while a commit is finishing is kept when the commit fails, and cleared when it succeeds
+  ---
+  duration_ms: 1.373375
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/apps/desktop/src/gitCommitView.test.ts:329:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a failed commit keeps what the user typed meanwhile
+    + actual - expected
+    
+    + undefined
+    - '提交期间改过的信息'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '提交期间改过的信息'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/apps/desktop/src/gitCommitView.test.ts:371:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 96.715375

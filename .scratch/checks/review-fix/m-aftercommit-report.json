@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.scratch/checks/review-fix/m-aftercommit-baseline/receipt.json",
+    "sha256": "3339416482d70d7cc1e2f3f91616ca1df4df5f428ec16731fc3db520665b6554"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.scratch/checks/review-fix/m-aftercommit-mutant/receipt.json",
+    "sha256": "ca783d897ad3aa94af68950216ae8b21b095ae817ecf7a804bea2b7852701cb2"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitCommitView.ts"
+  ],
+  "failureContains": [
+    "a failed commit keeps what the user typed meanwhile"
+  ],
+  "killedBy": [
+    "a message edited while a commit is finishing is kept when the commit fails, and cleared when it succeeds"
+  ]
+}

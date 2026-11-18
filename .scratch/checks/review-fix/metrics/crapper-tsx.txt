@@ -1,0 +1,41 @@
+CRAP Report
+===========
+Languages: typescript
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+GitTreeHeader                  FilesPanel                             2   0.0%      6.0
+QuickOpenDialog                FilesPanel                             2   0.0%      6.0
+SearchPanel                    FilesPanel                             2   0.0%      6.0
+TreeDialogForm                 FilesPanel                             2   0.0%      6.0
+TreeRow                        FilesPanel                             2   0.0%      6.0
+TreeToolbar                    FilesPanel                             2   0.0%      6.0
+useQuickOpenKey                FilesPanel                             2   0.0%      6.0
+GitConfirmDialog               GitPanelControls                       2   0.0%      6.0
+GitDiscardDialog               GitPanelControls                       2   0.0%      6.0
+RestoreGitPrecheckView         ReviewPanel                            2   0.0%      6.0
+ReviewPanel                    ReviewPanel                            2   0.0%      6.0
+SelectedComparison             ReviewPanel                            2   0.0%      6.0
+useReviews                     ReviewPanel                            2   0.0%      6.0
+DialogBody                     FilesPanel                             1   0.0%      2.0
+FileTree                       FilesPanel                             1   0.0%      2.0
+FilesPanel                     FilesPanel                             1   0.0%      2.0
+GlobInput                      FilesPanel                             1   0.0%      2.0
+MatchList                      FilesPanel                             1   0.0%      2.0
+PageButton                     FilesPanel                             1   0.0%      2.0
+QuickOpenBody                  FilesPanel                             1   0.0%      2.0
+reveal                         FilesPanel                             1   0.0%      2.0
+useFileEvents                  FilesPanel                             1   0.0%      2.0
+useFiles                       FilesPanel                             1   0.0%      2.0
+useFollowWorkspace             FilesPanel                             1   0.0%      2.0
+CommitFiles                    GitCommitBox                           1   0.0%      2.0
+GitCommitBox                   GitCommitBox                           1   0.0%      2.0
+GitDiscardButton               GitPanelControls                       1   0.0%      2.0
+GitFileMenu                    GitPanelControls                       1   0.0%      2.0
+GitPanelBox                    GitPanelControls                       1   0.0%      2.0
+GitStagingCheckbox             GitPanelControls                       1   0.0%      2.0
+useGitPanel                    GitPanelControls                       1   0.0%      2.0
+BatchCardView                  ReviewPanel                            1   0.0%      2.0
+FileRowView                    ReviewPanel                            1   0.0%      2.0
+RestoreNoticeView              ReviewPanel                            1   0.0%      2.0
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/crap.edn

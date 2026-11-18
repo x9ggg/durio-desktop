@@ -1,0 +1,33 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/gitCommitView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/gitPanelView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/restoreView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/reviewView.edn
+KILLED    apps/desktop/src/reviewView.ts:274 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:274 && -> ||
+KILLED    apps/desktop/src/reviewView.ts:274 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:274 0 -> 1
+KILLED    apps/desktop/src/reviewView.ts:275 === -> !==
+KILLED    apps/desktop/src/reviewView.ts:275 && -> ||
+Function               Namespace   Killed  Survived  Uncovered  Sites   Score
+-----------------------------------------------------------------------------
+acceptAll              reviewView       0         0          0      5    n/a
+acceptNotice           reviewView       0         0          0      0    n/a
+acceptable             reviewView       0         0          0      3    n/a
+batchCard              reviewView       0         0          0      0    n/a
+batchStatus            reviewView       0         0          0      9    n/a
+changeText             reviewView       0         0          0      0    n/a
+comparedContents       reviewView       0         0          0      5    n/a
+diffPane               reviewView       0         0          0      2    n/a
+diskText               reviewView       0         0          0      1    n/a
+emptyLine              reviewView       0         0          0      2    n/a
+fileRow                reviewView       0         0          0      2    n/a
+refusalText            reviewView       0         0          0      0    n/a
+renameSourceFact       reviewView       0         0          0      0    n/a
+reviewText             reviewView       0         0          0      3    n/a
+shownFile              reviewView       0         0          0      2    n/a
+sideNote               reviewView       0         0          0      2    n/a
+staleText              reviewView       0         0          0      0    n/a
+versionText            reviewView       0         0          0      1    n/a
+noticeAfterDraftChange reviewView       6         0          0      6 100.0%
+-----------------------------------------------------------------------------
+Total                                   6         0          0     43  100.0%

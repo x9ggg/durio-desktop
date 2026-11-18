@@ -367,6 +367,16 @@ test('the resolve prefill notice goes once the draft is sent or cleared', () => 
   const draft = { input: '解决冲突', attachments: [{ kind: 'gitConflicts' as const }] };
   assert.equal(noticeAfterDraftChange(PREFILLED, draft), PREFILLED, 'still shown while the prefilled draft is there');
   assert.equal(noticeAfterDraftChange(PREFILLED, { input: '', attachments: [] }), undefined, 'sent or cleared');
+  assert.equal(
+    noticeAfterDraftChange(PREFILLED, { input: '', attachments: [{ kind: 'gitConflicts' }] }),
+    PREFILLED,
+    'the text was cleared but the conflicts are still attached: the draft is still there',
+  );
+  assert.equal(
+    noticeAfterDraftChange(PREFILLED, { input: '解决冲突', attachments: [] }),
+    PREFILLED,
+    'the attachment was removed but the text is still there',
+  );
   const other = { tone: 'err' as const, text: 'accept failed' };
   assert.equal(
     noticeAfterDraftChange(other, { input: '', attachments: [] }),
