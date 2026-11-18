@@ -1,5 +1,4 @@
 import type {
-  GitCapture,
   GitCommitMark,
   GitLogEntry,
   GitOperationLog,
@@ -9,7 +8,7 @@ import type {
 } from '@durio/protocol';
 import { gitEffectFacts } from './gitEffectView.ts';
 import { gitPanelOutcome } from './gitPanelView.ts';
-import { detachedHeadText } from './gitTreeView.ts';
+import { gitCaptureText } from './gitTreeView.ts';
 import type { Picked } from './turnContextView.ts';
 
 export const OPERATION_LOG_SCOPE =
@@ -43,7 +42,7 @@ function panelRow(record: GitPanelRecord): LogRow {
     title: `面板 · ${actionText(record.action)}`,
     facts: [
       ['结果', gitPanelOutcome(record)],
-      ['HEAD', `${position(record.before)} → ${afterText(record)}`],
+      ['HEAD', `${gitCaptureText(record.before)} → ${afterText(record)}`],
     ],
   };
 }
@@ -72,13 +71,7 @@ function actionText(action: GitPanelAction): string {
 function afterText(record: GitPanelRecord): string {
   const after = record.result?.after;
   if (!after) return '未记下';
-  return after.state === 'unavailable' ? `未采集：${after.detail}` : position(after.position);
-}
-
-function position(capture: GitCapture | null): string {
-  if (!capture) return '不是 Git 仓库';
-  if (capture.head === null) return `${capture.branch}（尚无提交）`;
-  return capture.branch === null ? detachedHeadText(capture.head) : `${capture.branch}@${capture.head.slice(0, 8)}`;
+  return after.state === 'unavailable' ? `未采集：${after.detail}` : gitCaptureText(after.position);
 }
 
 function logTime(millis: number): string {

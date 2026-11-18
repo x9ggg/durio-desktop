@@ -116,7 +116,7 @@ test('restore precheck labels detached, unborn, and removed repositories accurat
       captured: { branch: 'new', head: null },
       current: { branch: null, head: '1234567890abcdef' },
     })!,
-    /^捕获时：new 尚无提交；当前：游离 HEAD @12345678。/,
+    /^捕获时：new（尚无提交）；当前：游离 HEAD @12345678。/,
   );
   assert.match(
     restoreGitNotice({

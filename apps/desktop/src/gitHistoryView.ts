@@ -1,6 +1,7 @@
 import type { GitCommitSummary, GitHistoryPage } from '@durio/protocol';
 import type { GitHistoryRead, GitHistoryRequest, GitCommitDetails, GitCommitDiff } from '@durio/protocol';
 import { comparedContents, type DiffPane } from './reviewView.ts';
+import { shortSha } from './gitTreeView.ts';
 
 export type HistoryView = {
   page: GitHistoryPage;
@@ -82,7 +83,7 @@ export function historyWorkspaces(workspaceId: string | undefined, ready: boolea
 function historyRow(commit: GitCommitSummary) {
   return {
     sha: commit.sha,
-    shortSha: commit.sha.slice(0, 8),
+    shortSha: shortSha(commit.sha),
     title: commit.title,
     author: commit.author,
     time: commitTime(commit.time),
@@ -103,8 +104,8 @@ export function historyEmpty(page: GitHistoryPage): string {
 
 export function commitComparison(sha: string, parent: string | null): string {
   return parent
-    ? `提交 ${sha.slice(0, 8)} 对第一父提交 ${parent.slice(0, 8)}`
-    : `根提交 ${sha.slice(0, 8)}（全新增，对空树）`;
+    ? `提交 ${shortSha(sha)} 对第一父提交 ${shortSha(parent)}`
+    : `根提交 ${shortSha(sha)}（全新增，对空树）`;
 }
 
 export function commitDiffPane(diff: GitCommitDiff): DiffPane {

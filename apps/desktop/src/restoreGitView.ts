@@ -1,13 +1,5 @@
-import type { GitCapture, RestoreChanges, RestoreGitCheck } from '@durio/protocol';
-import { detachedHeadText } from './gitTreeView.ts';
-
-function position(capture: GitCapture | null): string {
-  if (!capture) return '不是 Git 仓库';
-  // 游离 HEAD 总有提交（GitCapture 的约定）；分支为空即游离。
-  if (capture.branch === null) return detachedHeadText(capture.head ?? '');
-  const head = capture.head ? `@${capture.head.slice(0, 8)}` : '尚无提交';
-  return `${capture.branch} ${head}`;
-}
+import type { RestoreChanges, RestoreGitCheck } from '@durio/protocol';
+import { gitCaptureText } from './gitTreeView.ts';
 
 /** 恢复前的 Git 位置说明；文件版本规则仍由宿主判定。 */
 export function restoreGitNotice(check: RestoreGitCheck): string | undefined {
@@ -16,7 +8,7 @@ export function restoreGitNotice(check: RestoreGitCheck): string | undefined {
   }
   if (check.state === 'changed') {
     const difference = check.headChanged ? 'HEAD 与捕获时不同。' : '分支与捕获时不同（HEAD 相同）。';
-    return `捕获时：${position(check.captured)}；当前：${position(check.current)}。${difference}恢复仅还原所选工作文件，保留当前 index；文件版本冲突仍默认整批暂缓。`;
+    return `捕获时：${gitCaptureText(check.captured)}；当前：${gitCaptureText(check.current)}。${difference}恢复仅还原所选工作文件，保留当前 index；文件版本冲突仍默认整批暂缓。`;
   }
   return undefined;
 }

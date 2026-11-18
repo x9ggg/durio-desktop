@@ -74,7 +74,7 @@ test('panel entries show the operation, its target, the result and HEAD before a
       title: '面板 · 提交「Fix login」',
       facts: [
         ['结果', 'Git 操作已完成'],
-        ['HEAD', 'main@aaaaaaaa → main@bbbbbbbb'],
+        ['HEAD', 'main @aaaaaaaa → main @bbbbbbbb'],
       ],
     },
     {
@@ -83,7 +83,7 @@ test('panel entries show the operation, its target, the result and HEAD before a
       title: '面板 · 切换分支 feature',
       facts: [
         ['结果', 'Git 操作失败（退出码 1）'],
-        ['HEAD', 'main@aaaaaaaa → main@aaaaaaaa'],
+        ['HEAD', 'main @aaaaaaaa → main @aaaaaaaa'],
       ],
     },
     {
@@ -92,7 +92,7 @@ test('panel entries show the operation, its target, the result and HEAD before a
       title: '面板 · 暂存 src/a.ts',
       facts: [
         ['结果', 'Git 操作结果尚未记下，结局未确认'],
-        ['HEAD', 'main@aaaaaaaa → 未记下'],
+        ['HEAD', 'main @aaaaaaaa → 未记下'],
       ],
     },
   ]);
@@ -142,7 +142,7 @@ test('HEAD positions say when there was no repository, no commit, a detached HEA
   assert.deepEqual(heads, [
     ['HEAD', '不是 Git 仓库 → main（尚无提交）'],
     ['HEAD', '游离 HEAD @cccccccc → 未采集：HEAD 损坏'],
-    ['HEAD', 'main@aaaaaaaa → 不是 Git 仓库'],
+    ['HEAD', 'main @aaaaaaaa → 不是 Git 仓库'],
   ]);
 });
 

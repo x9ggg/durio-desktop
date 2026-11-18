@@ -1,4 +1,4 @@
-import type { FileWatchEvent, GitFileStatus, GitHead, GitTreeStatus } from '@durio/protocol';
+import type { FileWatchEvent, GitCapture, GitFileStatus, GitHead, GitTreeStatus } from '@durio/protocol';
 import type { Row } from './fileTreeView.ts';
 import { gitConflictSummary } from './gitConflictView.ts';
 
@@ -21,7 +21,20 @@ export function gitHeadText(head: GitHead): string {
 }
 
 export function detachedHeadText(sha: string): string {
-  return `游离 HEAD @${sha.slice(0, 8)}`;
+  return `游离 HEAD @${shortSha(sha)}`;
+}
+
+/** 界面上短 SHA 的唯一长度（票 91 自主裁定：沿文件树的 8 位）；协议与核心库保存完整值。 */
+export function shortSha(sha: string): string {
+  return sha.slice(0, 8);
+}
+
+/** 捕获位置（批次捕获、面板操作前后）的唯一写法，与状态头同一格式：「分支 @短 SHA」「游离 HEAD @短 SHA」。 */
+export function gitCaptureText(capture: GitCapture | null): string {
+  if (!capture) return '不是 Git 仓库';
+  if (capture.head === null) return `${capture.branch}（尚无提交）`;
+  // 游离 HEAD 总有提交（GitCapture 的约定）；分支为空即游离。
+  return capture.branch === null ? detachedHeadText(capture.head) : `${capture.branch} @${shortSha(capture.head)}`;
 }
 
 export const GIT_STATUS_LABEL: Record<GitFileStatus, string> = {
