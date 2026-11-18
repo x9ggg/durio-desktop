@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop/.claude/worktrees/t107",
+  "git": {
+    "head": "78b5fb917e3a69853e0510477376ecf65f39498b",
+    "branch": "impl/107"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-18T15:28:56.651Z",
+  "finishedAt": "2026-11-18T15:28:57.069Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/gitCommitView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/gitCommitView.ts",
+      "apps/desktop/src/gitCommitView.test.ts",
+      "apps/desktop/src/gitPanelView.ts",
+      "apps/desktop/src/GitCommitBox.tsx"
+    ],
+    "expectedTests": [
+      "CommitBox clears the message only after a commit succeeds, so a later merge still offers git’s prepared message"
+    ],
+    "timeoutMs": 120000,
+    "environment": "macOS arm64；随包 Node sidecar；纯视图测试"
+  },
+  "inputs": {
+    "apps/desktop/src/GitCommitBox.tsx": "6820a339cef09fd38ddca240d667fd03b6a507699ae3fcb19973da134cfe1af4",
+    "apps/desktop/src/gitCommitView.test.ts": "473314748dac81516f377ae6f6879a2ca932f13ebcbf96b696c8b97b72b2e01b",
+    "apps/desktop/src/gitCommitView.ts": "6d128987d7d1421a0cd19db3469da484c0337bd5e7729acc72668c6e8a2d04a4",
+    "apps/desktop/src/gitPanelView.ts": "0f418d3d9ace84360494015315a113a7c380549d1183a10c33ea36ecd53f13cd"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/GitCommitBox.tsx": "6820a339cef09fd38ddca240d667fd03b6a507699ae3fcb19973da134cfe1af4",
+    "apps/desktop/src/gitCommitView.test.ts": "473314748dac81516f377ae6f6879a2ca932f13ebcbf96b696c8b97b72b2e01b",
+    "apps/desktop/src/gitCommitView.ts": "6d128987d7d1421a0cd19db3469da484c0337bd5e7729acc72668c6e8a2d04a4",
+    "apps/desktop/src/gitPanelView.ts": "0f418d3d9ace84360494015315a113a7c380549d1183a10c33ea36ecd53f13cd"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "CommitBox warns about pending review and unsaved buffers without treating commit as acceptance or saving": "passed",
+    "CommitBox lists only staged files and submits the untouched required message": "passed",
+    "CommitBox waits for unresolved files to be marked resolved before offering a commit": "passed",
+    "a CommitBox request uses the existing recorded operation flow and refreshes state and history after failure too": "passed",
+    "during a merge CommitBox offers git’s prepared message until the user edits it and completes even an empty resolution": "passed",
+    "CommitBox shows the host reason when panel writes need the repository root": "passed",
+    "CommitBox shows only the host’s commit reason and never derives one from the groups it lists": "passed",
+    "CommitBox clears the message only after a commit succeeds, so a later merge still offers git’s prepared message": "failed"
+  },
+  "artifacts": {
+    "plan.json": "316bf063dcffa012c286c923ee601db16bc1a473974e99d745af01536a49549a",
+    "stdout.txt": "1437d1fc440b8823745e48067b68c762c2342f332add89ff1af65d78d583a959",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/gitCommitView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/gitCommitView.ts",
+    "apps/desktop/src/gitCommitView.test.ts",
+    "apps/desktop/src/gitPanelView.ts",
+    "apps/desktop/src/GitCommitBox.tsx"
+  ],
+  "expectedTests": [
+    "CommitBox clears the message only after a commit succeeds, so a later merge still offers git’s prepared message"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node sidecar；纯视图测试"
+}
