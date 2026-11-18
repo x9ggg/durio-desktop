@@ -3,14 +3,14 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use durio_protocol::app::IsolationCheck;
+use durio_protocol::app::{GrantedAccess, IsolationCheck};
 use durio_protocol::git::{GitChange, GitChanges, GitRepository, GitTreeStatus};
 use durio_protocol::git_effects::{GitOperation, GitOperationLog};
 use durio_protocol::git_panel::{
     GitBranches, GitDiscardEffect, GitDiscardPreview, GitInProgress, GitPanelAction,
     GitPanelExecution, GitPanelOutput, GitPanelPosition, GitPanelRecord, GitPanelResult,
 };
-use durio_protocol::supervisor::ExecExit;
+use durio_protocol::supervisor::{ExecExit, ExecutionGrant};
 use futures_util::FutureExt;
 use futures_util::future::{BoxFuture, Shared, join_all};
 use tokio::sync::mpsc;
@@ -46,6 +46,8 @@ struct Live {
 }
 
 struct Dispatched {
+    /// 交出命令的监督器；环境前提不满足时没有。
+    supervisor: Option<Arc<Supervisor>>,
     record: GitPanelRecord,
     root: String,
     events: mpsc::UnboundedReceiver<Interactive>,
@@ -83,11 +85,9 @@ impl GitPanel {
         let admission = self.supervisors.lifecycle.enter()?;
         let id = uuid::Uuid::now_v7().to_string();
         // 隔离自检未通过时不拉起监督器，操作照常登记并记为未启动（票 102）。
-        let (supervisor, isolation) = match self.supervisors.spawn_admitted(&id, &admission).await {
-            Ok(supervisor) => (Some(Arc::new(supervisor)), Ok(())),
-            Err(reason) if self.supervisors.isolation() != IsolationCheck::Passed => {
-                (None, Err(reason))
-            }
+        let launched = match self.supervisors.spawn_admitted(&id, &admission).await {
+            Ok(supervisor) => Ok(Arc::new(supervisor)),
+            Err(reason) if self.supervisors.isolation() != IsolationCheck::Passed => Err(reason),
             Err(reason) => return Err(reason),
         };
         #[cfg(test)]
@@ -97,15 +97,14 @@ impl GitPanel {
         );
         let completion = admission.commit(|| {
             let mut live = unpoisoned(&self.live);
-            let dispatched =
-                self.dispatch(supervisor.as_deref(), isolation, &id, workspace_id, action)?;
+            let dispatched = self.dispatch(launched, &id, workspace_id, action)?;
             let completion = self.follow(
-                supervisor.clone(),
+                dispatched.supervisor.clone(),
                 dispatched.record,
                 dispatched.root,
                 (dispatched.events, dispatched.ownership),
             );
-            if let Some(supervisor) = supervisor {
+            if let Some(supervisor) = dispatched.supervisor {
                 live.insert(
                     id,
                     Live {
@@ -353,60 +352,131 @@ impl GitPanel {
             .map_err(|e| failed(e.to_string()))
     }
 
-    /// `isolation`：拉起监督器时的隔离自检结果；未通过时没有 `supervisor`。
+    /// `launched`：拉起的监督器，隔离自检未通过时是原因。
     fn dispatch(
         &self,
-        supervisor: Option<&Supervisor>,
-        isolation: Result<(), String>,
+        launched: Result<Arc<Supervisor>, String>,
         id: &str,
         workspace_id: &str,
         action: GitPanelAction,
     ) -> Result<Dispatched, String> {
         let ownership = self.moving_files(workspace_id, &action)?;
         let status = git_read::workspace_status(&self.workbench, workspace_id)?;
-        let store = self.workbench.store();
-        // 环境前提（隔离自检、项目工具链）不满足时没有授权，`Err` 是记下的未启动原因。
-        let prepared = match isolation.and_then(|()| workspace_execution::basis(&self.toolchain)) {
-            Ok(_) => Ok(workspace_execution::prepare(
-                store,
-                &self.supervisors,
-                &self.toolchain,
-                workspace_id,
-                id,
-            )?),
-            Err(reason) => Err(reason),
-        };
-        let root = match &prepared {
-            Ok(prepared) => prepared.root.clone(),
-            Err(_) => workspace_execution::registered_root(store, workspace_id)?,
-        };
+        let environment = self.environment(launched, workspace_id, id)?;
+        let root = environment.root(self.workbench.store(), workspace_id)?;
         let args = arguments(&self.workbench, workspace_id, &action, status, &root)?;
-        let refused = recorded_refusal(&action, &prepared);
         let program = self.toolchain.git_program()?;
-        let record = intent(id, workspace_id, action, &root)?;
-        let (grant, access) = match &prepared {
-            Ok(prepared) => (Some(&prepared.authorized.grant), prepared.access.as_slice()),
-            Err(_) => (None, &[][..]),
-        };
-        CoreStore::lock(store)?
-            .begin_git_panel(&record, grant, access)
-            .map_err(|error| format!("Git 操作意图没能记下，未执行：{error}"))?;
-        let rules = workspace_execution::rule_ids(access);
-        let events = match (refused, supervisor, prepared) {
-            (Some(detail), ..) => not_dispatched(detail),
-            (None, Some(supervisor), Ok(mut prepared)) => {
-                noninteractive(&mut prepared.authorized);
-                start(supervisor, (&program, args), &prepared, &record.action)
-            }
-            (None, ..) => unreachable!("环境前提不满足时已有未启动原因"),
-        };
+        let record = self.begin(intent(id, workspace_id, action, &root)?, &environment)?;
+        let rules = workspace_execution::rule_ids(environment.access());
+        let (supervisor, events) = environment.hand_over((&program, args), &record.action);
         Ok(Dispatched {
+            supervisor,
             record,
             root,
             events,
             rules,
             ownership,
         })
+    }
+
+    /// 环境前提依次核对：隔离自检（拉起监督器时已得出）、项目工具链；都满足才算出授权。
+    fn environment(
+        &self,
+        launched: Result<Arc<Supervisor>, String>,
+        workspace_id: &str,
+        id: &str,
+    ) -> Result<Environment, String> {
+        let basis = |supervisor| workspace_execution::basis(&self.toolchain).map(|_| supervisor);
+        let supervisor = match launched.and_then(basis) {
+            Ok(supervisor) => supervisor,
+            Err(reason) => return Ok(Environment::Unmet(reason)),
+        };
+        let prepared = workspace_execution::prepare(
+            self.workbench.store(),
+            &self.supervisors,
+            &self.toolchain,
+            workspace_id,
+            id,
+        )?;
+        Ok(Environment::Met {
+            supervisor,
+            prepared: Box::new(prepared),
+        })
+    }
+
+    /// 先登记意图（带授权与权限来源），再交出命令或记下未启动。
+    fn begin(
+        &self,
+        record: GitPanelRecord,
+        environment: &Environment,
+    ) -> Result<GitPanelRecord, String> {
+        let grant = environment.grant();
+        CoreStore::lock(self.workbench.store())?
+            .begin_git_panel(&record, grant, environment.access())
+            .map_err(|error| format!("Git 操作意图没能记下，未执行：{error}"))?;
+        Ok(record)
+    }
+}
+
+/// 面板操作的环境前提（隔离自检、项目工具链）：满足时带可以交出命令的监督器与授权；不满足时只有记下的未启动
+/// 原因，没有监督器也没有授权（票 102）。
+enum Environment {
+    Met {
+        supervisor: Arc<Supervisor>,
+        prepared: Box<workspace_execution::Prepared>,
+    },
+    Unmet(String),
+}
+
+impl Environment {
+    fn root(&self, store: &Arc<Mutex<CoreStore>>, workspace_id: &str) -> Result<String, String> {
+        match self {
+            Self::Met { prepared, .. } => Ok(prepared.root.clone()),
+            Self::Unmet(_) => workspace_execution::registered_root(store, workspace_id),
+        }
+    }
+
+    fn grant(&self) -> Option<&ExecutionGrant> {
+        match self {
+            Self::Met { prepared, .. } => Some(&prepared.authorized.grant),
+            Self::Unmet(_) => None,
+        }
+    }
+
+    fn access(&self) -> &[GrantedAccess] {
+        match self {
+            Self::Met { prepared, .. } => &prepared.access,
+            Self::Unmet(_) => &[],
+        }
+    }
+
+    /// 派发前的拒绝哪些留「操作记录」，宿主只在这里判定（票 102）：用户已发起、因环境前提没能运行的操作——
+    /// 隔离自检未通过、项目工具链未登记或不一致（`Unmet`）、提交缺作者身份——意图照常登记，结果记为未启动并带
+    /// 原因，git 不运行。输入校验类拒绝（分支名非法或已存在、提交信息为空、目标不存在等）在此之前返回，不留记录。
+    /// 缺作者身份见票 41 Q9 场景 6 与规格 86 §3。
+    fn hand_over(
+        self,
+        command: (&str, Vec<String>),
+        action: &GitPanelAction,
+    ) -> (
+        Option<Arc<Supervisor>>,
+        mpsc::UnboundedReceiver<Interactive>,
+    ) {
+        let (supervisor, mut prepared) = match self {
+            Self::Met {
+                supervisor,
+                prepared,
+            } => (supervisor, prepared),
+            Self::Unmet(reason) => return (None, not_dispatched(reason)),
+        };
+        let events = match identity_refusal(action, &prepared) {
+            Some(detail) => not_dispatched(detail),
+            None => {
+                noninteractive(&mut prepared.authorized);
+                start(&supervisor, command, &prepared, action)
+            }
+        };
+        (Some(supervisor), events)
     }
 }
 
@@ -552,18 +622,11 @@ fn commit_command(repository: &GitRepository, message: &str) -> Result<Vec<Strin
     ))
 }
 
-/// 派发前的拒绝哪些留「操作记录」，宿主只在这里判定（票 102）：用户已发起、因环境前提没能运行的操作——
-/// 隔离自检未通过、项目工具链未登记或不一致（`prepared` 为 `Err`）、提交缺作者身份——意图照常登记，结果
-/// 记为未启动并带原因，git 不运行。输入校验类拒绝（分支名非法或已存在、提交信息为空、目标不存在等）在此之前
-/// 返回，不留记录。缺作者身份见票 41 Q9 场景 6 与规格 86 §3。
-fn recorded_refusal(
+/// 提交缺作者身份时的未启动原因：按授权里生成的 Git 全局配置与仓库配置判定。
+fn identity_refusal(
     action: &GitPanelAction,
-    prepared: &Result<workspace_execution::Prepared, String>,
+    prepared: &workspace_execution::Prepared,
 ) -> Option<String> {
-    let prepared = match prepared {
-        Ok(prepared) => prepared,
-        Err(reason) => return Some(reason.clone()),
-    };
     let GitPanelAction::Commit { .. } = action else {
         return None;
     };
