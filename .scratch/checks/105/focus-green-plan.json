@@ -1,0 +1,9 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node","--test","--test-reporter=tap","--test-name-pattern=returning to the window rereads the status","apps/desktop/src/gitTreeView.test.ts"],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": ["apps/desktop/src","packages/protocol/src"],
+  "expectedTests": ["returning to the window rereads the status, so an identity set in ~/.gitconfig reaches the CommitBox"],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}

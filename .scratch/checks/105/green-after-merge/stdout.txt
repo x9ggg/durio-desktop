@@ -1,0 +1,16 @@
+
+running 11 tests
+test git_panel::commit_tests::a_staged_rename_from_outside_the_workspace_also_needs_the_repository_root ... ok
+test git_panel::commit_tests::blank_messages_and_empty_indexes_are_refused_before_any_operation_is_recorded ... ok
+test git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click ... ok
+test git_panel::commit_tests::committing_pending_review_files_keeps_their_review_and_leaves_unsaved_buffers_out ... ok
+test git_panel::commit_tests::committing_preserves_partial_staging_and_the_users_verbatim_message ... ok
+test git_panel::commit_tests::staged_content_outside_the_workspace_sends_the_commit_to_the_repository_root ... ok
+test git_panel::commit_tests::committing_on_a_detached_head_stays_detached_at_the_new_commit ... ok
+test git_panel::commit_tests::a_missing_author_identity_is_refused_with_guidance_before_dispatch ... ok
+test git_panel::commit_tests::hook_and_signing_failures_keep_the_index_and_record_gits_raw_output ... ok
+test git_panel::commit_tests::the_status_says_why_commit_is_unavailable_with_the_same_rule_the_precheck_uses ... ok
+test git_panel::commit_tests::unresolved_conflicts_are_refused_before_dispatch_and_outside_ones_point_to_the_root ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 1146 filtered out; finished in 2.02s
+

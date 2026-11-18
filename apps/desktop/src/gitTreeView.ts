@@ -109,10 +109,20 @@ export function followGitTree(
       return requestGit(s);
     },
     refresh: () => requestGit(s),
+    /** 窗口聚焦时的重读（票 105）：读取期间保留当前状态，新结果（含读取失败）到达后替换。 */
+    reread: () => requestGit(s, true),
     fileEvent: (event: FileWatchEvent) =>
       event.workspaceId === s.state.workspaceId ? requestGit(s) : Promise.resolve(),
     openRoot: () => openGitRoot(s, openRoot),
   };
+}
+
+/** 窗口重新获得焦点时重读 Git 状态（票 105）：账户 Git 配置（~/.gitconfig）不在文件监听范围内，CommitBox 的
+ * 缺作者身份原因随这次重读更新。 */
+export function followWindowFocus(events: EventTarget, refresh: () => Promise<void>): () => void {
+  const reread = () => void refresh();
+  events.addEventListener('focus', reread);
+  return () => events.removeEventListener('focus', reread);
 }
 
 async function openGitRoot(s: Following, open: (id: string) => Promise<void>) {
@@ -138,10 +148,10 @@ function showGit(s: Following, state: GitTreeView) {
   s.render(state);
 }
 
-function requestGit(s: Following): Promise<void> {
+function requestGit(s: Following, keep = false): Promise<void> {
   if (!s.state.workspaceId) return Promise.resolve();
   s.revision = Symbol();
-  showGit(s, { workspaceId: s.state.workspaceId });
+  if (!keep) showGit(s, { workspaceId: s.state.workspaceId });
   s.pending ??= Promise.withResolvers<void>();
   scheduleGit(s);
   return s.pending.promise;

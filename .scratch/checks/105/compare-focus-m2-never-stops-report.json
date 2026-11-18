@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t105/.scratch/checks/105/focus-green/receipt.json",
+    "sha256": "14276da1053f7ce9134e3978b49ecf14f06e0e03f00096fa7578e3d5edb91aea"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t105/.scratch/checks/105/focus-m2-never-stops/receipt.json",
+    "sha256": "69ca2e1a466912fbdc028649f981fe9b0021611ac7e8ba88f4af037939b04175"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitTreeView.ts"
+  ],
+  "failureContains": [
+    "a stopped follower no longer rereads"
+  ],
+  "killedBy": [
+    "returning to the window rereads the status, so an identity set in ~/.gitconfig reaches the CommitBox"
+  ]
+}

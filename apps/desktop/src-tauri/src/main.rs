@@ -309,8 +309,8 @@ async fn git_tree_status(
     host: State<'_, Host>,
     workspace_id: String,
 ) -> Result<durio_protocol::git::GitTreeStatus, String> {
-    let (workbench, files) = (host.workbench.clone(), host.files.clone());
-    off_main(move || git_read::refresh_workspace(&workbench, &files, &workspace_id)).await?
+    let (panel, files) = (host.git_panel.clone(), host.files.clone());
+    off_main(move || panel.tree_status(&files, &workspace_id)).await?
 }
 
 #[tauri::command]

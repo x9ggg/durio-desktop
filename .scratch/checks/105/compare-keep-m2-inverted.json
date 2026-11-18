@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/105/keep-green/receipt.json",
+  "mutant": ".scratch/checks/105/keep-m2-inverted/receipt.json",
+  "changedInputs": ["apps/desktop/src/gitTreeView.ts"],
+  "failureContains": ["the panel keeps the current status while focus rereads it"]
+}

@@ -1,0 +1,19 @@
+
+running 1 test
+test git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click ... FAILED
+
+failures:
+
+---- git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click stdout ----
+[durio] 隔离自检：Passed
+
+thread 'git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click' (50685171) panicked at apps/desktop/src-tauri/src/git_panel/commit_tests.rs:371:30:
+a missing identity is a reason before the click
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1154 filtered out; finished in 14.21s
+

@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/105/focus-green/receipt.json",
+  "mutant": ".scratch/checks/105/focus-m2-never-stops/receipt.json",
+  "changedInputs": ["apps/desktop/src/gitTreeView.ts"],
+  "failureContains": ["a stopped follower no longer rereads"]
+}

@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/105/focus-green/receipt.json",
+  "mutant": ".scratch/checks/105/focus-m1-other-event/receipt.json",
+  "changedInputs": ["apps/desktop/src/gitTreeView.ts"],
+  "failureContains": ["focus rereads the status"]
+}

@@ -350,6 +350,76 @@ async fn a_missing_author_identity_is_refused_with_guidance_before_dispatch() {
     fx.close().await;
 }
 
+/// 票 105：缺作者身份在点击前就随状态下发给 CommitBox；原因与派发前预检记下的是同一句判定。
+#[tokio::test]
+async fn a_missing_author_identity_is_delivered_with_the_status_before_the_click() {
+    let fx = Fx::new().await;
+    fx.repo.write("file.txt", "base\n");
+    fx.repo.commit();
+    fx.repo.write("file.txt", "staged\n");
+    fx.repo.git(&["add", "."]);
+    let watch = crate::file_watch::FileWatch::new(Arc::new(|_| {}));
+    let delivered = || match fx.panel.tree_status(&watch, &fx.workspace_id).unwrap() {
+        GitTreeStatus::Ready { repository, .. } => repository.commit_unavailable,
+        other => panic!("the repository must be readable: {other:?}"),
+    };
+    assert_eq!(
+        delivered(),
+        None,
+        "with an identity the commit stays available"
+    );
+
+    // 账户层缺身份：仓库配置不设，合成账户主目录里没有 ~/.gitconfig。
+    fx.repo.git(&["config", "--unset", "user.name"]);
+    fx.repo.git(&["config", "--unset", "user.email"]);
+    let reason = delivered().expect("a missing identity is a reason before the click");
+    assert!(
+        reason.contains("user.name")
+            && reason.contains("user.email")
+            && reason.contains("~/.gitconfig")
+            && reason.contains("设置"),
+        "the reason names what is missing and where to set it: {reason}"
+    );
+    let account = fx.repo.area.path().join("synthetic-account/.gitconfig");
+    std::fs::write(&account, "[user]\n\tname = 账户 作者\n").unwrap();
+    let reason = delivered().unwrap();
+    assert!(
+        reason.contains("user.email") && !reason.contains("user.name"),
+        "{reason}"
+    );
+
+    // 状态过期的请求仍到达宿主：派发前预检照旧拒绝并留「未启动」记录，记下的就是下发的那句判定。
+    let refused = refusal(
+        fx.panel
+            .perform(
+                &fx.workspace_id,
+                GitPanelAction::Commit {
+                    message: "过期\n".into(),
+                },
+            )
+            .await,
+    );
+    assert!(refused.starts_with(&reason), "{refused} / {reason}");
+    let records = fx.panel.records(&fx.workspace_id).unwrap();
+    assert!(
+        matches!(&records[..], [record] if matches!(&record.result.as_ref().unwrap().execution,
+            GitPanelExecution::NotStarted { detail } if detail == &refused)),
+        "{records:?}"
+    );
+
+    std::fs::write(
+        &account,
+        "[user]\n\tname = 账户 作者\n\temail = account@example.invalid\n",
+    )
+    .unwrap();
+    assert_eq!(
+        delivered(),
+        None,
+        "the account identity makes the commit available"
+    );
+    fx.close().await;
+}
+
 fn failed_with(record: &GitPanelRecord, expected: &str) {
     let result = record.result.as_ref().unwrap();
     assert!(
