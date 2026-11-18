@@ -1,6 +1,6 @@
 //! 项目 Git 读取的宿主入口；不启动项目程序。
 use durio_protocol::git::{GitComparison, GitDiff, GitHead, GitRepository, GitTreeStatus};
-use git2::{Error, ErrorCode, Repository, RepositoryOpenFlags};
+use git2::{Error, ErrorClass, ErrorCode, Repository, RepositoryOpenFlags};
 use std::path::{Path, PathBuf};
 
 mod branches;
@@ -155,14 +155,44 @@ fn read_tree(workspace: &Path) -> Result<GitTreeStatus, Error> {
     let Some(repo) = discover(&workspace)? else {
         return Ok(GitTreeStatus::NotRepository { nested });
     };
-    let nested = nested::with_gitlinks(nested, &repo, &workspace)?;
-    let status = status::read(&repo, &workspace, &nested)?;
+    read_repository(&repo, &workspace, nested).map_err(|error| index_error(&repo, error))
+}
+
+fn read_repository(
+    repo: &Repository,
+    workspace: &Path,
+    nested: Vec<String>,
+) -> Result<GitTreeStatus, Error> {
+    let nested = nested::with_gitlinks(nested, repo, workspace)?;
+    let status = status::read(repo, workspace, &nested)?;
     Ok(GitTreeStatus::Ready {
-        repository: repository_status(&repo, &workspace, &status)?,
+        repository: repository_status(repo, workspace, &status)?,
         entries: status.tree,
         changes: Box::new(status.changes),
         nested,
     })
+}
+
+/// libgit2 读 index 时先从文件尾取 20 字节校验和；文件短于此时这一步失败，它却报成「no longer exists」（票 106）。
+fn index_error(repo: &Repository, error: Error) -> Error {
+    let path = repo.path().join("index");
+    match std::fs::metadata(&path) {
+        Ok(metadata)
+            if error.class() == ErrorClass::Index
+                && error.message().contains("no longer exists") =>
+        {
+            Error::new(
+                error.code(),
+                error.class(),
+                format!(
+                    "index 文件内容无效：'{}' 只有 {} 字节，短于 Git index 的最小长度",
+                    path.display(),
+                    metadata.len()
+                ),
+            )
+        }
+        _ => error,
+    }
 }
 
 fn repository_status(

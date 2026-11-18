@@ -317,6 +317,44 @@ fn corrupted_index_returns_a_reason_instead_of_the_last_successful_status() {
 }
 
 #[test]
+fn an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing() {
+    let repo = GitFixture::new();
+    repo.write("tracked", "base");
+    repo.commit();
+    assert!(matches!(
+        tree_status(&repo.root),
+        GitTreeStatus::Ready { .. }
+    ));
+    // 原生验收（票 106）：原地覆写成 17 字节的无效内容，文件仍在。
+    std::fs::write(repo.root.join(".git/index"), b"not a git index\n\n").unwrap();
+    match tree_status(&repo.root) {
+        GitTreeStatus::Failed { detail } => assert!(
+            detail.contains("index") && !detail.contains("no longer exists"),
+            "an index that exists but is invalid must not be reported as missing: {detail}"
+        ),
+        other => panic!("an invalid index must invalidate all prior status: {other:?}"),
+    }
+}
+
+#[test]
+fn an_invalid_index_long_enough_for_a_checksum_keeps_the_header_reason() {
+    let repo = GitFixture::new();
+    repo.write("tracked", "base");
+    repo.commit();
+    std::fs::write(
+        repo.root.join(".git/index"),
+        b"this is not a git index at all, only text\n",
+    )
+    .unwrap();
+    match tree_status(&repo.root) {
+        GitTreeStatus::Failed { detail } => {
+            assert!(detail.contains("incorrect header signature"), "{detail}")
+        }
+        other => panic!("an invalid index must invalidate all prior status: {other:?}"),
+    }
+}
+
+#[test]
 fn staged_copies_are_distinguished_from_new_files() {
     let repo = GitFixture::new();
     repo.write(

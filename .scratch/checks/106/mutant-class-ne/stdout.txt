@@ -1,0 +1,35 @@
+
+running 18 tests
+test git_read::tests::an_unborn_repository_still_has_a_branch_and_a_plain_directory_is_not_a_repository ... ok
+test git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it ... ok
+test git_read::tests::corrupted_index_returns_a_reason_instead_of_the_last_successful_status ... ok
+test git_read::tests::an_invalid_index_long_enough_for_a_checksum_keeps_the_header_reason ... ok
+test git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing ... FAILED
+test git_read::tests::identifies_a_repository_above_the_selected_directory ... ok
+test git_read::tests::an_unstaged_rename_uses_its_destination_in_the_tree ... ok
+test git_read::tests::a_configured_workdir_elsewhere_is_not_presented_as_an_ancestor_repository ... ok
+test git_read::tests::identifies_linked_worktrees_with_their_own_detached_head ... ok
+test git_read::tests::staged_copies_are_distinguished_from_new_files ... ok
+test git_read::tests::identifies_nested_repositories_without_reporting_their_internal_status ... ok
+test git_read::tests::a_merge_conflict_uses_a_distinct_tree_status ... ok
+test git_read::tests::metadata_targets_include_ancestor_and_linked_worktree_storage_outside_the_workspace ... ok
+test git_read::tests::uncommitted_changes_keep_index_and_worktree_separate_with_workspace_scope ... ok
+test git_read::tests::reports_workspace_scoped_changes_and_does_not_execute_repository_programs ... ok
+test git_read::tests::workspace_queries_and_open_root_refuse_a_stale_workspace_identity ... ok
+test git_read::tests::upstream_counts_compare_only_the_existing_remote_tracking_reference ... ok
+test git_read::tests::submodules_remain_nested_when_uninitialized_and_do_not_hide_main_changes ... ok
+
+failures:
+
+---- git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing stdout ----
+
+thread 'git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing' (48833414) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:331:45:
+an index that exists but is invalid must not be reported as missing: failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp5KICDr/repository/.git/index' no longer exists; class=Index (10)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing
+
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 1136 filtered out; finished in 0.47s
+
