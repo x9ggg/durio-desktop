@@ -1288,3 +1288,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-19：105 本地实现并入跟进集成分支
 
 `impl/105`（`4682232b5`）以 `--no-ff` 并入 `int/p2-followups-101-107`，合入 `pnpm check` 通过。105 State 为「已实现，待用户接受」：四条验收自动化覆盖；身份判定只在 `git_read::commit_identity` 一处，经 `commitUnavailable` 在点击前下发，派发预检复用同一判定，「未启动」记录不变；窗口聚焦时重读 Git 状态以反映 `~/.gitconfig` 变化，重读期间保留当前状态；`FilesPanel.tsx` 接线行无自动化覆盖；原生界面未验。详见[票 105](issues/105-commit-identity-reason-before-click.md)。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
+
+## 2026-11-19：评审修复并入
+
+集成分支 `46a52d921` 的评审发现（清单原文 `.scratch/checks/review-fix/review-findings.md`）在 `impl/review-fix`（`ea46d284d`）上修复，以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `b46761e13`），合入 `pnpm check` 通过：Rust 1269 通过／0 失败／26 ignored（比 105 合入时的 1267 多 S2 新增的 2 条 `git_read` 用例），Node 748。修复 S1、S4、T4（104），S2（106），S3、T1（107），T3（102／105），T4、T5、T6（103），各票 Comments 已记录；T2 未修：需新错误类型与 NotStarted 字段的协议改动，且会推翻 104 备注③已接受的取舍。各票 State 不变。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。

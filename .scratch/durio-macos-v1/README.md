@@ -234,6 +234,10 @@
 | 8    | [108：外部修改仓库配置后，面板的提交、分支、历史与操作记录不短暂消失](issues/108-panel-sections-vanish-after-config-change.md) | needs-info      | open               |
 | 9    | [109：同一会话里不同 Run 的批次标题可区分](issues/109-change-batch-label-collision.md)                                         | ready-for-agent | open               |
 
+## 评审修复并入（2026-11-19）
+
+集成分支 `46a52d921` 的评审清单（[原文](../checks/review-fix/review-findings.md)）在 `impl/review-fix`（`ea46d284d`）上修复，以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `b46761e13`），合入 `pnpm check` 通过（Rust 1269，比 105 合入时的 1267 多 S2 新增的 2 条用例）。修了 S1–S4、T1、T3–T6，分别记在 104、106、107、102、105、103 的 Comments；T2 未修，理由见票 104。各票 State 不变。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
+
 ## 使用方式
 
 后续技能先读地图，再修改对应票的状态、Question／Answer 和 Comments；新增决议同时更新地图索引与 SYNC.md。逐票元数据是状态来源，本表随票据更新。票的 Answer 只保留现行结论，历史靠 git（基线 `8f35b97`）。
