@@ -192,6 +192,14 @@ merger 在并入后正常回收了各来源 worktree（`git worktree remove`，�
 
 第 9 节里仍未裁定的只剩：P2 行是否通过与 14 张票的接受；合并 main／推送／同步的授权；第 5 节的可选建议与范围蔓延项；孤儿面板记录在重启后的文字。
 
+## 13. 用户接受与本地合入 main（2026-11-18）
+
+用户回复「接受，合并」。
+
+- 87–100 共 14 张子票由用户接受；P2「Git 操作面」行在 [p2.md](../../../../docs/acceptance/stages/p2.md#结果) 记为通过。证据全部是自动证据，没有原生界面验收。
+- `main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`（tree `4deab08919ae9433c7d067f085c410068419701d`），无冲突，合入后工作区干净。相对通过完整检查的候选 `b20e2293b`，`.scratch` 以外没有差异，复用第 11 节的完整 `pnpm check`。回读见 [main-merge.json](main-merge.json)。
+- 之后在 `main` 上有一笔只改文档的记账提交。父规格 86 保持 open。未推送、未写 GitHub。
+
 ## 行动日志位置
 
 - 本轮协调日志：[coordinator-20261118-ACTIONS](coordinator-20261118-ACTIONS.md)（原件 `EVIDENCE/coordinator-20261118/ACTIONS.md`）；交接与原始请求在 `EVIDENCE/coordinator-20261118/`。

@@ -4,15 +4,15 @@ ID: 89
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地已集成并技术关闭，待用户接受；远端恢复后创建真实映射并同步证据与状态）
-Updated: 2026-11-14
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -50,3 +50,7 @@ Updated: 2026-11-14
 - 2026-11-14，自主裁定：导航从光标循环到上一／下一完整块；「两者都保留」按当前后传入拼接，diff3 祖先不进入结果。识别行首完整的标准七字符或更长且长度一致标记；不读取仓库配置猜测短标记。嵌套区域整体不操作，`conflictView(text).hasMarkers` 独立回答残留标记，供后续警告复用。
 - 2026-11-14：完成本票实现与四轮有效 RED→GREEN。纯视图与既有 Monaco 接线夹具证明缓冲结果、未保存、撤销、无直接保存及只读／在途写入／退出冻结／陈旧动作保护。遵守本轮 SESSION，不做原生 UI、真实模型、Keychain／签名／TCC 操作，不推送、不写 GitHub、不合 main。
 - 2026-11-14：fresh merger 核对交回条件并完成本地快进集成；两侧稳定 HEAD 下各 30/30 GREEN。全部本票关票条件成立，State 改为 closed，Resolution 为 completed（技术关闭，待用户接受）；父票 86 仍 open，场景 11 只完成块级动作切片。常规 worktree 回收及可用空间实测见 MERGER.md。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

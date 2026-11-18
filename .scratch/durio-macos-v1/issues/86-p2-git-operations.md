@@ -12,7 +12,7 @@ GitHub: none
 GitHub last known: not-created
 Sync: pending（仅发布本地实施规格；远端恢复后创建真实映射）
 Implementation baseline: 144d5cc8f
-Updated: 2026-11-14
+Updated: 2026-11-18
 
 地图：[durio macOS 初版](../map.md)。本票为 P2 Git 部分的实施规格，使用实现票分诊角色。直接来源是 [票 41](41-git-operations-surface.md#answer)（操作行为与验收边界）与 [票 22](22-project-workbench.md#answer)（Git 识别与界面入口）；前置决策票均已解决，本票无阻塞。
 
@@ -333,3 +333,5 @@ Agent 按固定约定行事：没有用户的明确要求，不提交、不切�
 - 2026-11-18：用户在候选 `d3f630f17` 上发起第二轮两轴评审并指示全部修复。F1–F6 经 `fix/86-review-fixes-2` 修复（[review-fixes-2](../deliveries/86-p2-git/review-fixes-2/README.md)），INT 正常快进到 `b20e2293bf09cf795d012c9353e767fa4562e74a`（tree `785f45c0a5525b8b67e4082b29fec935ad1742af`）。INT 经 heavy.sh 完整 `pnpm check`：exit 0（Rust1262／0／26既有ignored＋543／48／145），日志 `/Users/nineofour/Durio-artifacts/p2-git-86/final-check-2/pnpm-check.log`。新增待用户裁定项见[交付报告](../deliveries/86-p2-git/README.md)第 11 节。未合并 main、未推送。
 
 - 2026-11-18 用户裁定（用户回复「裁定项目都按你推荐」；以下是协调者的推荐，经此批准）：子目录 Workspace 的面板写操作引导「打开仓库根」（票 93）；P-3 与 100 A4（票 100）；「新提交」含 Run 期间进入本地分支的他人提交（票 92）；99 偏差 R1（票 99）；P-4 文案（票 96）——全部按现状接受，没有产品改动，各条写在对应票的 Comments。合并 main、推送、同步 GitHub：协调者推荐暂不合并 main，本轮未做；理由是 15 个场景都还没有原生界面验收，P2「Git 操作面」行与 14 张票的接受仍由用户判定，GitHub 账号不可用时推送与同步保持 pending。本条只追加 Comments，不改 State。
+
+- 2026-11-18：用户回复「接受，合并」。87–100 共 14 张子票由用户接受（`Resolution: completed（2026-11-18 用户接受）`）；P2「Git 操作面」行在 [p2.md](../../../docs/acceptance/stages/p2.md#结果) 记为通过。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`（[合入回读](../deliveries/86-p2-git/main-merge.json)）。本票保持 open。未推送、未写 GitHub。

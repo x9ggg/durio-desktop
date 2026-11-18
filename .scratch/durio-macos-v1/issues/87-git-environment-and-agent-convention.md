@@ -4,15 +4,15 @@ ID: 87
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（已本地集成并技术关闭，待用户接受；历史单次失败未定因保留，远端恢复并获授权后创建真实映射）
-Updated: 2026-11-14
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -58,3 +58,7 @@ Updated: 2026-11-14
 - 三组有效 RED；最终 Git 切片 GREEN 8/8；23 个计入的变更函数 CRAP <10（最大 9.19）；dryer 无 ≥0.8 候选；mutator 1 K／2 已证明等价，11 个公开接缝行为回放全部有效 K。
 - 产品提交钩子完整 `pnpm check` PASS：Rust 1137/0/26，desktop 431，gateway 48，fixtures 145。P2 场景 15 的自动切片通过，不代表完整 Git 操作面通过。
 - 限制与自主裁定见 Comments／交付记录；只用合成账户、假上游与临时数据区，未运行真实 Provider／原生 UI／真实 Keychain。State 仍 open，等 merger 完成集成与受影响检查后技术关闭；未推送、未合 main、未写 GitHub。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

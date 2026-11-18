@@ -4,15 +4,15 @@ ID: 99
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: 89, 95, 96
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅发布本地实施票；远端恢复后创建真实映射）
-Updated: 2026-11-18
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -73,3 +73,7 @@ Updated: 2026-11-18
 - 2026-11-18 自主裁定（评审修复 P-2，依据：规格 86 Testing Decisions 场景 8 落点「①②」→ 最小可逆）：补一条经接缝 ②（真实 Gateway／Pi SDK／宿主中继／假上游脚本化 Run／真实监督器）的用例 `run_manager::tests::git_log::a_scripted_run_writing_the_workspace_keeps_switching_and_aborting_unavailable_until_it_settles`：Run 的 bash 在 Workspace 写入、仍在运行时，BranchPicker 与进行中操作栏给出「正在写入」原因，面板切换与中止派发前被拒、不登记，合并仍在进行；Run 写入者收束（批次结果记下、归属释放）后中止与切换都成功。只加测试、未改产品：拒绝部分首跑即通过，记为回归证据而非 RED。首跑整体失败在测试自身把「Run 状态为 Completed」当作收束（归属在批次结果记下之后才释放，票 62），改为等批次结果并给有界时间后通过。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/p2-e2e`（首跑）→ `p2-e2e-2`。本条只追加 Comments，不改 State。
 
 - 2026-11-18 用户裁定（用户回复「裁定项目都按你推荐」；以下是协调者的推荐，经此批准）：过程偏差 R1 被接受：继续／中止的 RED 是有效 RED，「先写失败测试」的顺序没有遵守这一点记录在案，不要求重做。本条只追加 Comments，不改 State。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

@@ -4,15 +4,15 @@ ID: 90
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: 88
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地集成与技术关闭，待用户接受；远端恢复并获授权后创建真实映射及同步）
-Updated: 2026-11-14
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -51,3 +51,7 @@ Updated: 2026-11-14
 - P2 场景 1 自动通过；与已集成 88 组合，场景 2 的状态及 Diff 不执行项目程序自动通过。不宣称 P2 Git 整行或原生 UI 验收通过；父规格 86 保持 open。93／94／95 的前置已满足。
 - 原始证据：`/Users/nineofour/Durio-artifacts/p2-git-86/90/`；[集成记录与证据索引](../deliveries/86-p2-git/90/MERGER.md)。已保全来源 ignored 度量、覆盖率、原始 profile、覆盖二进制及生成 schema；确认干净、已集成且无占用后正常回收 worktree，保留分支。
 - 沿用上述两个自主裁定，merger 未新增产品裁定。未运行原生 UI、真实 Provider／模型、真实凭证／Keychain／TCC 或默认应用数据区；未推送、未合 main、未写 GitHub。最终集成候选的 Standards／Spec 双轴评审及完整检查仍待后续流程。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

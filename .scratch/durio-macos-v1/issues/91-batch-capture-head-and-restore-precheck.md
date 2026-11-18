@@ -4,15 +4,15 @@ ID: 91
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: 88
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（已本地集成并技术关闭，待用户接受；远端恢复并获授权后创建真实映射）
-Updated: 2026-11-14
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -51,3 +51,7 @@ Updated: 2026-11-14
 - 六项自动验收与 P2 场景 9 恢复切片见[交付记录](../deliveries/86-p2-git/91/README.md)。有效 RED、124 项宿主回归、7 项前端行为、22 个变更函数 CRAP <10、17 个当前有效 K 均已保留原件；正常提交 hook 完整 `pnpm check` 通过。
 - 原始根目录：`/Users/nineofour/Durio-artifacts/p2-git-86/91/`。第一轮无效变异、旧源码测量及一次明确归因后修复的旧夹具失败均保留，不冒充当前通过证据。
 - 已并入 `int/p2-git-86`，完整来源 HEAD `9c1e579425a9176e0fe990fb399b4d6e0686c335`，整合 tree `d962607b2bc36ac7163108b55c9bbb12cd4d3bfc`；State closed／completed（技术关闭，待用户接受）。17 份 ignored 原件与覆盖二进制保全后正常删除干净且无占用的来源 worktree，分支保留；详情及最终受影响检查见 [merger 记录](../deliveries/86-p2-git/91/MERGER.md)。未做原生 UI、真实模型、真实 Provider 或远端操作，父票 86 只追加 Comments，P2 场景／结果未改。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

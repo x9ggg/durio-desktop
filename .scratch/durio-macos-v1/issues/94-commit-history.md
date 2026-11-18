@@ -4,15 +4,15 @@ ID: 94
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: 90
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地已集成并技术关闭，待用户接受；远端恢复后创建映射并同步）
-Updated: 2026-11-14
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -53,3 +53,7 @@ Updated: 2026-11-14
 - 3233 份 ignored 原件加 7 份刷新副本（合计 3240 份）已持久保全并逐 SHA 复核；来源干净、已集成、无占用后正常回收，保留票分支。本票只证明只读提交历史切片；100 的 92／94 前置满足，仍等 96，场景 13 的历史标记与跳转未完成。
 - 未做原生 UI、真实 Provider／模型、默认 App 数据、真实凭证、Keychain／TCC；未推送、未合 main、未写 GitHub。父票 86 保持 open，41 和 P2 场景结果不改，最终组合候选双轴评审由总流程承担。
 - 2026-11-18 偶发修复：`history_pages_show_real_commit_metadata…` 偶发的 `could not parse HEAD`／`object not found` 是测试夹具缺陷（git 2.54 后台自动维护与夹具后续提交并发），由 `fix/86-flake-94-history` 的 `e97815f07` 修复，只改 `test_support/git.rs`、不改产品；修前 8 并行 5/200 失败，修后 0/400。经最终 merger 并入 INT 最终候选 `747f937638e639f29722740177c951fa81b1ad8b`，其完整 `pnpm check` exit 0（`/Users/nineofour/Durio-artifacts/p2-git-86/final-check/`）。详见 [flake-94-history](../deliveries/86-p2-git/flake-94-history/README.md)。State 不变。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

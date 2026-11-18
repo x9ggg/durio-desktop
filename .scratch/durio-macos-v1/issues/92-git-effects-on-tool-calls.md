@@ -4,15 +4,15 @@ ID: 92
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: 88
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地集成与技术关闭，待用户接受；远端恢复并获授权后创建真实映射及同步）
-Updated: 2026-11-14
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -58,3 +58,7 @@ Updated: 2026-11-14
 - 2026-11-14 fresh merger：逐项验收、有效 RED/GREEN、度量／变异、正常完整 hook 和并入后检查成立，92 本地技术关闭（待用户接受）；主题 README/SYNC 与场景切片同步，原始失败和等价存活保留。
 
 - 2026-11-18 用户裁定（用户回复「裁定项目都按你推荐」；以下是协调者的推荐，经此批准）：「新提交」按本地分支及 HEAD 的可达差集计算的语义被接受。Agent 在 Run 期间把远端跟踪分支快进、合并或检出为本地分支时，由此进入本地分支的他人提交也记为「新提交」，并在提交历史带 durio 标记。标记表述的是「这次 ToolCall 期间出现在本地分支」（票 86 User Story 61「追到是哪次模型调用引发的」），不表述作者。这一情形由协调者读 `git_read/observation.rs` 的 `new_commits` 确认，没有实跑，也没有核对是否已有专门用例。本条只追加 Comments，不改 State。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

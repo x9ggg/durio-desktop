@@ -4,15 +4,15 @@ ID: 100
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: 92, 94, 96
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅发布本地实施票；远端恢复后创建真实映射）
-Updated: 2026-11-18
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -66,3 +66,7 @@ Updated: 2026-11-18
 - 2026-11-18 自主裁定（第二轮评审修复 F5，依据：规格 86 §6「同一时段内……有面板 Git 操作记录……标『归属不确定』」→ 票 72 启动核对对终端实例的既有做法 → 最小可逆）：结果没能记下的面板操作在发起它的那次应用运行里仍视作进行中（原用例保留）；宿主启动核对 `reconcile_last_run` 在同一事务里给这类记录写 `reconciled_at`（新列，CHECK 约束不允许只写 `ended_at`），交叠判定把它当作最晚结束，重启之后的 Git 效果不再因它标「归属不确定」。记录仍没有结果，「操作记录」仍显示「结果尚未记下，结局未确认」，不冒称成功或失败；措辞中的「尚未」未改。依据面板 git 不会跨重启运行：它由该操作专用的执行监督器启动，监督器在控制通道结束（宿主退出）时强制终止仍在运行的命令（`crates/supervisor/src/main.rs` 模块说明）；面板操作没有记下组长身份，若监督器本身被强杀而 git 侥幸存活，重启后无法核对，这一残余如实列为限制。交叠判定缺 `started_at <= ?3` 上界：已核实 `?3` 取自读完「之后状态」以后的 `now_millis()`，加上界不会漏掉真实交叠，但它只影响读完之后到落库之间毫秒级的窗口，与本条无关，按「不顺手」未加。A4 未动。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes-2/` `red-f5` → `green-f5`。本条只追加 Comments，不改 State。
 
 - 2026-11-18 用户裁定（用户回复「裁定项目都按你推荐」；以下是协调者的推荐，经此批准）：P-3（A2）被接受：Run 期间由「继续」或终端产生的提交带 durio 标记，并随该 Git 效果显示「归属不确定」；验收第二条「用户在面板或终端做的提交不带标记」按「面板成功提交，以及 Run 之外的提交」理解，依据票 41 Q8「只表述发生在该 ToolCall 期间」。A4 被接受为已披露限制，不要求另建存储。Run 期间进入本地分支的他人提交同样带标记，见票 92 同日裁定。本条只追加 Comments，不改 State。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

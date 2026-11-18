@@ -4,15 +4,15 @@ ID: 96
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: 87, 93
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地已集成并技术关闭，待用户接受；远端恢复后创建映射并同步）
-Updated: 2026-11-18
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -60,3 +60,7 @@ Updated: 2026-11-18
 - 2026-11-18 自主裁定（第二轮评审修复 F1，依据：CODING_STANDARDS「一个结论只有一个来源」「一个决定只放一处」→ 既有 `GitInProgress.continueUnavailable`／`GitBranch.unavailable` 做法 → 最小可逆）：由仓库状态决定的提交不可用原因由宿主随状态下发（`GitRepository.commitUnavailable`，`git_read::panel::commit_unavailable` 一处判定），派发前预检直接用派发时读到的同一份状态里的这一句拒绝；CommitBox 只呈现它。先后以宿主为准：index 含 Workspace 以外内容（A1）→ 整个仓库仍有未解决冲突（票 95）→ 没有已暂存改动且不在合并中 → 仓库根在上级。是否在合并取 `GitRepository.operation`，不再由视图按 `mergeMessage` 推断。视图本地只保留状态未到、操作进行中、提交信息为空（协调者裁定）；空信息的边界拒绝（A2）保留，排在状态原因之后，使宿主与视图对同一状态给出同一句（可见变化：子目录 Workspace 且信息为空时，宿主拒绝原因由「请填写提交信息」变为引导打开仓库根，与视图一致）。状态原因去掉「，未提交」后缀，因为它也是派发前的说明。连带的「能否暂存」（视图 `[...unstaged, ...untracked]` 与宿主 `working_changes`）未收敛：视图是按宿主下发的分组呈现，宿主派发前按同一分组做边界核对；要让视图只呈现结论需按文件下发动作清单，协议改动明显大于收益。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes-2/` `red-f1-host`、`red-f1-view` → `green-f1-host`、`green-f1-view`。本条只追加 Comments，不改 State。
 
 - 2026-11-18 用户裁定（用户回复「裁定项目都按你推荐」；以下是协调者的推荐，经此批准）：P-4 的文案被接受：缺作者身份时界面保留「Git 操作未启动：…」。该操作照常进入操作记录，结局是未启动并带指引；「未启动」如实表述 git 没有运行，视作满足票 41 Q9 的「记录为失败」。本条只追加 Comments，不改 State。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

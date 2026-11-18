@@ -4,15 +4,15 @@ ID: 93
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: 90
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地已集成并技术关闭，待用户接受；远端恢复后创建映射并同步）
-Updated: 2026-11-14
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -61,3 +61,7 @@ Updated: 2026-11-14
 
 - 2026-11-18 自主裁定（评审修复 P-1，依据：票 22 Answer「Git 识别」（子目录显示「仓库根在上级」并附「改为打开仓库根」）→ 规格 86 US2／§1 → 票 96 A1／A4 与 99 限制的既有做法（子目录 Workspace 的执行边界够不到上级仓库元数据，实测 git 在边界内报 `unable to get current working directory`）→ 最小可逆）：仓库根在所选 Workspace 之上时，面板写操作（暂存、取消暂存、放弃、提交、创建／切换／跟踪分支、标记为已解决、继续、中止）由宿主判为不可用，原因统一为「仓库根在上级，执行边界够不到仓库元数据；请改为打开仓库根后操作」，派发前拒绝、不登记、不拉起 git。同一判定 `git_read::writes_unavailable` 供 `GitRepository.writesUnavailable`（文件动作、CommitBox、「改动」页签头、冲突行）、BranchPicker 的 `unavailable`、`GitInProgress` 的继续／中止原因与派发前预检共用。动作自身的原因（例如仍有未解决冲突、范围外已暂存内容）先说，都满足后才引导打开仓库根，所以既有子目录用例的原因不变；99 的子目录继续用例在全部冲突解决后原期望「可继续」，现改为期望引导打开仓库根，并在打开仓库根后断言可继续（规格驱动，不降低）。「让 durio 解决」只改工作文件，照常可用。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/`（red-p1-host-2／red-p1-view → green-p1-host／green-p1-view）。本条只追加 Comments，不改 State。
 - 评审修复（2026-11-18）：`fix/86-review-fixes` 经 fresh merger 正常快进并入 INT `e389755560afac61b390202084320ba1f19d8c18`（tree `1700c2887`），INT 经 heavy.sh 完整 `pnpm check` exit 0；P-1 `61ab8bcd3`：子目录 Workspace 的面板写操作由宿主 `git_read::writes_unavailable` 一处判为不可用并引导打开仓库根，派发前拒绝、不登记，`red-p1-host-2`／`red-p1-view`→`green-p1-host`／`green-p1-view`；证据 `/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/`，[实现交付](../deliveries/86-p2-git/review-fixes/README.md)、[集成审计](../deliveries/86-p2-git/review-fixes/MERGER.md)。State 不变。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

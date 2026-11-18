@@ -4,15 +4,15 @@ ID: 97
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: 93
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（仅发布本地实施票；远端恢复后创建真实映射）
-Updated: 2026-11-18
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -60,3 +60,7 @@ Updated: 2026-11-18
 - 2026-11-18 自主裁定（评审修复 S-H3，依据：CODING_STANDARDS「一个结论只有一个来源」→ 99 A1 与本票 `unavailable` 的既有做法 → 最小可逆）：BranchPicker 每一行能否选由宿主给出（`GitBranch.unavailable`），与派发前预检同一处判定：本地行为「已是当前分支」或「已在其他 worktree 打开」，远端行为远端跟踪分支不存在、不属于已配置的远端或同名本地分支已存在。视图只按它禁用并显示原因，不再自行由 `current`／`occupiedAt` 推算；修复前远端分支的同名本地分支已存在时行仍可点、点后被拒。按文件的暂存／取消暂存／放弃按宿主分组呈现，宿主派发前按同一分组核对；视图里永不成立的冲突过滤删去。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes/`（red-sh3-host／red-sh3-view → green-sh3-host-2／green-sh3-view）。本条只追加 Comments，不改 State。
 
 - 2026-11-18（第二轮评审修复 F4，无新产品裁定，依据 CODING_STANDARDS「结果如实列出被跳过的对象」）：Git 拒绝切换后阻塞文件读不出时（实测：从尚无提交的分支切出，没有 HEAD 可比），结果带 `switchBlockersUnread`「阻塞文件未读出：原因」，面板结果文字在 git 原始输出之后列出；此前静默为空列表、拒绝视图随之隐藏。旧记录缺该字段时按无（`serde(default)`）。证据：`/Users/nineofour/Durio-artifacts/p2-git-86/review-fixes-2/` `red-f4-host`、`red-f4-view` → `green-f4-host`、`green-f4-view`。本条只追加 Comments，不改 State。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。

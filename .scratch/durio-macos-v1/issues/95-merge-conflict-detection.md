@@ -4,15 +4,15 @@ ID: 95
 Type: task
 Status: ready-for-agent
 State: closed
-Resolution: completed（技术关闭，待用户接受）
+Resolution: completed（2026-11-18 用户接受）
 Assignee: none
 Blocked by: 90
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（本地已集成并技术关闭，待用户接受；远端恢复后创建映射并同步）
-Updated: 2026-11-14
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
 
@@ -55,3 +55,7 @@ Updated: 2026-11-14
 - 六项自动验收、有效 RED／GREEN、17 函数 CRAP<10、dryer、50 项适用 K（38 项当前输入＋12 项透明 Box 明确复用）均经独立核验；1695 原件与 129 回执原始产物哈希一致。完整 hook 的 382 项输入仍适用，复用 Rust 1190／0／26 既有 ignored 与 Node 483＋48＋145 全通过结果。
 - INT 稳定 HEAD 下新回归为宿主 27/27、视图 22/22；188＋9 输入和原始产物一致。首次 Clippy 失败、布局修正、正常重试及历史无效尝试全部保留；详见[merger 证据与回收](../deliveries/86-p2-git/95/MERGER.md)。
 - P2 场景 10 自动通过，98 前置满足，99 仍等待 96。按本轮授权技术关闭，待用户接受；同步 README／SYNC。原件持久保全后正常回收来源 worktree、保留分支。父票 86 保持 open，41 与 p2.md 不变；未运行原生 UI 或真实 Provider，未推送、未合 main、未写 GitHub。
+
+## Acceptance and main integration record（2026-11-18）
+
+用户于 2026-11-18 回复「接受，合并」：接受本票，并授权本地合入 `main`。`main` 从 `02d829fcc949dd50e8da2da94be84eb95ce50741` 以 `git merge --ff-only` 快进到 `int/p2-git-86` 的 `7a33cf31902999efe886b536f2fcd917f7b57117`，无冲突。产品树与通过完整 `pnpm check` 的候选 `b20e2293b` 相同，复用该次检查，[合入回读](../deliveries/86-p2-git/main-merge.json)。证据全部是自动证据，没有原生界面验收。未推送、未写 GitHub。
