@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "test command, scope, environment or baseline identity differs",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t105/.scratch/checks/105/green/receipt.json",
+    "sha256": "ef69481071cd85220fad150de654035d4e1495a0ec7d6bde34d10a3354fc2f1c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t105/.scratch/checks/105/m1-no-status-fold/receipt.json",
+    "sha256": "aee6f932e662d78834e90039aa4c1a4a7365884dc8ffbd78f50dd2e617dbf704"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_panel.rs"
+  ],
+  "failureContains": [
+    "a missing identity is a reason before the click"
+  ],
+  "killedBy": []
+}

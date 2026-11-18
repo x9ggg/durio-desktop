@@ -1,0 +1,42 @@
+
+running 11 tests
+test git_panel::commit_tests::a_staged_rename_from_outside_the_workspace_also_needs_the_repository_root ... ok
+test git_panel::commit_tests::a_missing_author_identity_is_refused_with_guidance_before_dispatch ... FAILED
+test git_panel::commit_tests::blank_messages_and_empty_indexes_are_refused_before_any_operation_is_recorded ... ok
+test git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click ... FAILED
+test git_panel::commit_tests::committing_pending_review_files_keeps_their_review_and_leaves_unsaved_buffers_out ... ok
+test git_panel::commit_tests::committing_preserves_partial_staging_and_the_users_verbatim_message ... ok
+test git_panel::commit_tests::staged_content_outside_the_workspace_sends_the_commit_to_the_repository_root ... ok
+test git_panel::commit_tests::committing_on_a_detached_head_stays_detached_at_the_new_commit ... ok
+test git_panel::commit_tests::hook_and_signing_failures_keep_the_index_and_record_gits_raw_output ... ok
+test git_panel::commit_tests::the_status_says_why_commit_is_unavailable_with_the_same_rule_the_precheck_uses ... ok
+test git_panel::commit_tests::unresolved_conflicts_are_refused_before_dispatch_and_outside_ones_point_to_the_root ... ok
+
+failures:
+
+---- git_panel::commit_tests::a_missing_author_identity_is_refused_with_guidance_before_dispatch stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 38883 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[git-panel-timing] id=01a1efbc-e147-7249-af6a-6b866559a0ff action=Commit { message: "身份\n" } spawn_us=9070
+[git-panel-timing] total_us=56814
+
+thread 'git_panel::commit_tests::a_missing_author_identity_is_refused_with_guidance_before_dispatch' (51137196) panicked at apps/desktop/src-tauri/src/git_panel/tests.rs:706:22:
+the requested operation must be refused, got Some(Finished { exit: Some(Code { code: 128 }), collection: Collected { forced: false } })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click stdout ----
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 38877 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[git-panel-timing] id=01a1efbc-e15d-7654-8338-c7c3412722f4 action=Commit { message: "过期\n" } spawn_us=7985
+[git-panel-timing] total_us=55963
+
+thread 'git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click' (51137195) panicked at apps/desktop/src-tauri/src/git_panel/tests.rs:706:22:
+the requested operation must be refused, got Some(Finished { exit: Some(Code { code: 128 }), collection: Collected { forced: false } })
+
+
+failures:
+    git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click
+    git_panel::commit_tests::a_missing_author_identity_is_refused_with_guidance_before_dispatch
+
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 1144 filtered out; finished in 2.08s
+

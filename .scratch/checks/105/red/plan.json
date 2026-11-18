@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "a_missing_author_identity_is_delivered_with_the_status_before_the_click",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；本机固定 Node；合成账户主目录与临时仓库"
+}

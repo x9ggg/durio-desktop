@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t105/.scratch/checks/105/baseline/receipt.json",
+    "sha256": "e0159e09d64a7be69482620c12a6b09257d93fb40801624606e3adb435d54d78"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/t105/.scratch/checks/105/m2-no-precheck/receipt.json",
+    "sha256": "48c0b7f6d9ce3beca051a6e95c9a66859b1782f1b2a868501b5726ca37390506"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_panel.rs"
+  ],
+  "failureContains": [
+    "the requested operation must be refused"
+  ],
+  "killedBy": [
+    "git_panel::commit_tests::a_missing_author_identity_is_refused_with_guidance_before_dispatch",
+    "git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click"
+  ]
+}

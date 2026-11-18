@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/105/baseline/receipt.json",
+  "mutant": ".scratch/checks/105/m2-no-precheck/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/git_panel.rs"],
+  "failureContains": ["the requested operation must be refused"]
+}
