@@ -16,14 +16,15 @@ impl CoreStore {
     pub(crate) fn begin_git_panel(
         &mut self,
         record: &GitPanelRecord,
-        grant: &ExecutionGrant,
+        // 环境前提不满足、没有算出授权时为空（票 102）。
+        grant: Option<&ExecutionGrant>,
         access: &[GrantedAccess],
     ) -> rusqlite::Result<()> {
         self.conn.execute(
             "INSERT INTO git_panel_operation (id, workspace_id, action, before_head, started_at, execution_grant, access_sources)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![record.id, record.workspace_id, json(&record.action), json(&record.before), record.started_at,
-                json(grant), json(access)],
+                json(&grant), json(access)],
         )?;
         Ok(())
     }

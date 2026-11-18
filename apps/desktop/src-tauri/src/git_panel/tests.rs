@@ -720,6 +720,7 @@ async fn execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains() 
     );
     assert!(reason.contains("隔离自检"), "{reason}");
     assert!(!unchecked.repo.root.join(".git").exists());
+    recorded_as_not_started(&unchecked, "隔离自检");
     unchecked.close().await;
 
     let changed = Fx::new().await;
@@ -738,7 +739,25 @@ async fn execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains() 
     );
     assert!(reason.contains("工具链"), "{reason}");
     assert!(!changed.repo.root.join(".git").exists());
+    recorded_as_not_started(&changed, "工具链");
     changed.close().await;
+}
+
+/// 票 102：用户已发起、因环境前提没能运行的操作在「操作记录」里留一条「未启动」及原因。
+fn recorded_as_not_started(fx: &Fx, reason: &str) {
+    let records = fx.panel.records(&fx.workspace_id).unwrap();
+    let [record] = records.as_slice() else {
+        panic!(
+            "an operation refused for an unmet execution precondition is recorded once: {records:?}"
+        );
+    };
+    assert_eq!(record.action, GitPanelAction::Init);
+    match record.result.as_ref().map(|result| &result.execution) {
+        Some(GitPanelExecution::NotStarted { detail }) => {
+            assert!(detail.contains(reason), "{detail}")
+        }
+        other => panic!("the record says git did not start: {other:?}"),
+    }
 }
 
 #[tokio::test]
