@@ -302,7 +302,10 @@ test('the batch card keeps each restore as history with its real result', () => 
 test('a restore result shows only on the batch it belongs to', () => {
   const b1 = batch();
   const b2 = batch({ batchId: 'b2' });
-  const restored = restoreNotice(done(record({ items: [item('a.txt', { outcome: 'restored' })] })), restoreAll(b1));
+  const restored = restoreNotice(
+    done(record({ items: [item('a.txt', { outcome: 'restored', replaced: false })] })),
+    restoreAll(b1),
+  );
   assert.match(restoreNoticeOn(restored, b1).text, /已恢复全部 1 项/);
   assert.equal(restoreNoticeOn(restored, b2), NO_RESTORE, 'another batch never shows it');
   const refused = restoreNotice({ outcome: 'refused', reason: { kind: 'notSettled' } }, restoreAll(b2));
@@ -324,6 +327,8 @@ test('a restore result whose batch is no longer listed still shows above the lis
   const here = restoreNotice({ outcome: 'refused', reason: { kind: 'notSettled' } }, restoreAll(b1));
   assert.equal(restoreNoticeUnplaced(here, [b1]), NO_RESTORE, 'a listed batch keeps it on its card only');
   assert.equal(restoreNoticeUnplaced(NO_RESTORE, [b1]), NO_RESTORE);
-  const otherSession = restoreNotice(done(record({ batchId: 'b0', items: [item('a.txt', { outcome: 'restored' })] })));
+  const otherSession = restoreNotice(
+    done(record({ batchId: 'b0', items: [item('a.txt', { outcome: 'restored', replaced: false })] })),
+  );
   assert.equal(restoreNoticeUnplaced(otherSession, [b1]), NO_RESTORE, 'another batch’s result is not shown here');
 });
