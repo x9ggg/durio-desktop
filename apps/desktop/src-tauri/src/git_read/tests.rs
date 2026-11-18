@@ -337,6 +337,52 @@ fn an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_mi
 }
 
 #[test]
+fn an_unreadable_index_of_normal_length_is_not_reported_as_too_short() {
+    use std::os::unix::fs::PermissionsExt;
+    let repo = GitFixture::new();
+    repo.write("tracked", "base");
+    repo.commit();
+    let index = repo.root.join(".git/index");
+    // libgit2 打不开 index 时同样以 class=Index 报「no longer exists」，文件却是正常长度。
+    std::fs::set_permissions(&index, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let status = tree_status(&repo.root);
+    std::fs::set_permissions(&index, std::fs::Permissions::from_mode(0o644)).unwrap();
+    match status {
+        GitTreeStatus::Failed { detail } => assert!(
+            detail.contains("index") && !detail.contains("最小长度"),
+            "an index of normal length must not be reported as too short: {detail}"
+        ),
+        other => panic!("an unreadable index must invalidate all prior status: {other:?}"),
+    }
+}
+
+#[test]
+fn only_an_index_shorter_than_the_minimum_length_is_reported_as_too_short() {
+    let repo = GitFixture::new();
+    repo.write("tracked", "base");
+    repo.commit();
+    let index = repo.root.join(".git/index");
+    std::fs::write(&index, [b'x'; 31]).unwrap();
+    match tree_status(&repo.root) {
+        GitTreeStatus::Failed { detail } => {
+            assert!(
+                detail.contains("只有 31 字节，短于 Git index 的最小长度"),
+                "{detail}"
+            )
+        }
+        other => panic!("an invalid index must invalidate all prior status: {other:?}"),
+    }
+    std::fs::write(&index, [b'x'; 32]).unwrap();
+    match tree_status(&repo.root) {
+        GitTreeStatus::Failed { detail } => assert!(
+            !detail.contains("最小长度"),
+            "an index of the minimum length keeps libgit2's reason: {detail}"
+        ),
+        other => panic!("an invalid index must invalidate all prior status: {other:?}"),
+    }
+}
+
+#[test]
 fn an_invalid_index_long_enough_for_a_checksum_keeps_the_header_reason() {
     let repo = GitFixture::new();
     repo.write("tracked", "base");

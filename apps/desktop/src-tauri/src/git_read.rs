@@ -173,14 +173,15 @@ fn read_repository(
     })
 }
 
+/// Git index 的最小长度：12 字节头部加 20 字节 SHA-1 校验和。
+const INDEX_MIN_LEN: u64 = 32;
+
 /// libgit2 读 index 时先从文件尾取 20 字节校验和；文件短于此时这一步失败，它却报成「no longer exists」（票 106）。
+/// 只按 index 文件的实际长度改写原因，不依赖 libgit2 的报错文本。
 fn index_error(repo: &Repository, error: Error) -> Error {
     let path = repo.path().join("index");
     match std::fs::metadata(&path) {
-        Ok(metadata)
-            if error.class() == ErrorClass::Index
-                && error.message().contains("no longer exists") =>
-        {
+        Ok(metadata) if error.class() == ErrorClass::Index && metadata.len() < INDEX_MIN_LEN => {
             Error::new(
                 error.code(),
                 error.class(),

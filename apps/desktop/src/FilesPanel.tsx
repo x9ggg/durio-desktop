@@ -33,7 +33,7 @@ import {
   type TreeState,
 } from './fileTreeView.ts';
 import { LITERAL } from './literalInput.ts';
-import { followGitTree, followWindowFocus, gitHeader, gitRows, type GitTreeView } from './gitTreeView.ts';
+import { followGitTree, gitHeader, gitRows, type GitTreeView } from './gitTreeView.ts';
 import { GitFileMenu, useGitPanel, type GitPanelControls } from './GitPanelControls.tsx';
 import { gitFileContextMenu } from './gitPanelView.ts';
 import type { MonacoBinding } from './monacoBinding.ts';
@@ -99,7 +99,7 @@ export function useFiles(
   useFollowWorkspace(control, workspace);
   useFileEvents(control);
   useQuickOpenKey(control.quick.show);
-  const gitPanel = useGitPanel(workspaceTarget(workspace).id, control.git.refresh, editor);
+  const gitPanel = useGitPanel(workspaceTarget(workspace).id, control.git, editor);
   return { tree, search, quick, git, gitPanel, control, workspace };
 }
 
@@ -127,9 +127,7 @@ function useFileEvents(control: Files['control']) {
     });
     const busy = listen<BusyFiles>(EVENT_FILES_BUSY, ({ payload }) => control.tree.busyChanged(payload));
     const runs = listen(EVENT_RUN_CHANGED, () => void control.git.refresh());
-    const focus = followWindowFocus(window, control.git.reread);
     return () => {
-      focus();
       void subscription.then((unlisten) => unlisten());
       void busy.then((unlisten) => unlisten());
       void runs.then((unlisten) => unlisten());

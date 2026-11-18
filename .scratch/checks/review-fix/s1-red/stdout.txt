@@ -1,0 +1,33 @@
+TAP version 13
+# Subtest: a refusal given before the toolchain was ever read is gone once the toolchain is registered
+not ok 1 - a refusal given before the toolchain was ever read is gone once the toolchain is registered
+  ---
+  duration_ms: 1.340834
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/apps/desktop/src/gitPanelView.test.ts:762:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    registered: refusal no longer shown
+    + actual - expected
+    
+    + 'Git 操作未启动：项目工具链未登记或与登记不一致，未启动'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 'Git 操作未启动：项目工具链未登记或与登记不一致，未启动'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/apps/desktop/src/gitPanelView.test.ts:783:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85.210375

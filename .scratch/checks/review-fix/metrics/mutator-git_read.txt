@@ -1,0 +1,38 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/durio_desktop/git_read.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/gitCommitView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/gitPanelView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/restoreView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/reviewView.edn
+KILLED    apps/desktop/src-tauri/src/git_read.rs:184 == -> !=
+KILLED    apps/desktop/src-tauri/src/git_read.rs:184 && -> ||
+KILLED    apps/desktop/src-tauri/src/git_read.rs:184 < -> <=
+Function                  Namespace                Killed  Survived  Uncovered  Sites   Score
+---------------------------------------------------------------------------------------------
+branch_head               durio_desktop::git_read       0         0          0      0    n/a
+current_registered_root   durio_desktop::git_read       0         0          0      1    n/a
+current_root              durio_desktop::git_read       0         0          0      1    n/a
+discover                  durio_desktop::git_read       0         0          0      0    n/a
+has_marker                durio_desktop::git_read       0         0          0      3    n/a
+metadata_paths            durio_desktop::git_read       0         0          0      1    n/a
+open_repository           durio_desktop::git_read       0         0          0      1    n/a
+outermost_paths           durio_desktop::git_read       0         0          0      1    n/a
+read_error                durio_desktop::git_read       0         0          0      0    n/a
+read_head                 durio_desktop::git_read       0         0          0      1    n/a
+read_repository           durio_desktop::git_read       0         0          0      0    n/a
+read_tree                 durio_desktop::git_read       0         0          0      0    n/a
+real_path                 durio_desktop::git_read       0         0          0      0    n/a
+refresh_workspace         durio_desktop::git_read       0         0          0      0    n/a
+repository_root           durio_desktop::git_read       0         0          0      0    n/a
+repository_status         durio_desktop::git_read       0         0          0      1    n/a
+resolved_head             durio_desktop::git_read       0         0          0      0    n/a
+root_to_open              durio_desktop::git_read       0         0          0      0    n/a
+tree_status               durio_desktop::git_read       0         0          0      0    n/a
+unborn_head               durio_desktop::git_read       0         0          0      0    n/a
+workspace_diff            durio_desktop::git_read       0         0          0      0    n/a
+workspace_discard_preview durio_desktop::git_read       0         0          0      0    n/a
+workspace_in_progress     durio_desktop::git_read       0         0          0      0    n/a
+workspace_status          durio_desktop::git_read       0         0          0      0    n/a
+writes_unavailable        durio_desktop::git_read       0         0          0      1    n/a
+index_error               durio_desktop::git_read       3         0          0      3 100.0%
+---------------------------------------------------------------------------------------------
+Total                                                   3         0          0     14  100.0%

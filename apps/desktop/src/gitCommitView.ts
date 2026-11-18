@@ -1,6 +1,7 @@
 import type { BatchReview, GitInProgress, GitPanelRecord, GitTreeStatus } from '@durio/protocol';
 import { isDirty, type Tab } from './editorView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
+import { gitPanelSucceeded } from './gitPanelView.ts';
 
 export type CommitInput = {
   git: GitTreeView;
@@ -67,9 +68,16 @@ function commitUnavailable(input: CommitInput & { message: string }, status: Rea
   return input.message.trim() ? '' : '请填写提交信息';
 }
 
-/** 提交确认成功后清空输入框（回到未动过，合并中仍预填 git 准备的信息）；失败、未启动或结局未确认时保留用户写的信息。 */
+/** 提交确认成功后清空输入框（回到未动过，合并中仍预填 git 准备的信息）；失败、未启动或结局未确认时保留用户写的信息。
+ * 成功与否与面板结局文字同一判定（`gitPanelSucceeded`）。 */
 export function messageAfterCommit(record: GitPanelRecord | void, message: string | undefined): string | undefined {
-  const execution = record?.result?.execution;
-  const committed = execution?.state === 'finished' && execution.exit?.kind === 'code' && execution.exit.code === 0;
-  return committed ? undefined : message;
+  return gitPanelSucceeded(record?.result?.execution) ? undefined : message;
+}
+
+/** CommitBox 的输入框状态更新：直接给值，或按此刻的值给出新值。 */
+export type SetMessage = (next: string | undefined | ((current: string | undefined) => string | undefined)) => void;
+
+/** 提交请求结束后按结局更新输入框：按此刻的输入判定，不回写点击时的旧值——结果呈现后输入框即可编辑。 */
+export function afterCommit(request: Promise<GitPanelRecord | void>, setMessage: SetMessage): Promise<void> {
+  return request.then((record) => setMessage((current) => messageAfterCommit(record, current)));
 }

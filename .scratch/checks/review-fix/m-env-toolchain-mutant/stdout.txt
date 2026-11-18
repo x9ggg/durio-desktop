@@ -1,0 +1,74 @@
+
+running 52 tests
+test git_panel::commit_tests::a_staged_rename_from_outside_the_workspace_also_needs_the_repository_root ... ok
+test git_panel::commit_tests::blank_messages_and_empty_indexes_are_refused_before_any_operation_is_recorded ... ok
+test git_panel::commit_tests::a_missing_author_identity_is_delivered_with_the_status_before_the_click ... ok
+test git_panel::commit_tests::committing_preserves_partial_staging_and_the_users_verbatim_message ... ok
+test git_panel::commit_tests::committing_pending_review_files_keeps_their_review_and_leaves_unsaved_buffers_out ... ok
+test git_panel::commit_tests::staged_content_outside_the_workspace_sends_the_commit_to_the_repository_root ... ok
+test git_panel::commit_tests::committing_on_a_detached_head_stays_detached_at_the_new_commit ... ok
+test git_panel::commit_tests::a_missing_author_identity_is_refused_with_guidance_before_dispatch ... ok
+test git_panel::commit_tests::hook_and_signing_failures_keep_the_index_and_record_gits_raw_output ... ok
+test git_panel::commit_tests::unresolved_conflicts_are_refused_before_dispatch_and_outside_ones_point_to_the_root ... ok
+test git_panel::tests::an_unwritable_intent_refuses_the_command_without_creating_a_repository ... ok
+test git_panel::tests::branches::a_branch_created_from_a_detached_head_keeps_that_commit ... ok
+test git_panel::tests::branches::a_refused_switch_whose_blocking_files_cannot_be_read_says_so_and_keeps_gits_output ... ok
+test git_panel::commit_tests::the_status_says_why_commit_is_unavailable_with_the_same_rule_the_precheck_uses ... ok
+test git_panel::tests::branches::a_switch_that_would_overwrite_uncommitted_work_lists_the_blocking_files_and_changes_nothing ... ok
+test git_panel::tests::a_subdirectory_workspace_points_every_panel_write_to_the_repository_root ... ok
+test git_panel::tests::branches::creating_a_branch_switches_from_head_and_carries_uncommitted_work_exactly ... ok
+test git_panel::tests::branches::invalid_or_existing_branch_names_are_refused_with_a_reason_and_change_nothing ... ok
+test git_panel::tests::a_result_record_failure_keeps_the_intent_unknown_and_never_reports_success ... ok
+test git_panel::tests::branches::choosing_a_remote_tracking_branch_creates_a_same_name_local_branch_tracking_it_offline ... ok
+test git_panel::tests::branches::switching_branches_updates_files_keeps_unrelated_work_and_preserves_batches ... ok
+test git_panel::tests::branches::switching_is_refused_while_a_stopped_run_has_unsettled_processes ... ok
+test git_panel::tests::branches::switching_to_the_current_a_missing_or_an_occupied_branch_is_refused_before_dispatch ... ok
+test git_panel::tests::confirmed_discard_restores_index_or_deletes_only_the_selected_untracked_file ... ok
+test git_panel::tests::branches::switching_is_unavailable_while_an_agent_writes_and_holds_write_ownership_while_git_runs ... ok
+test git_panel::tests::discard_confirmation_is_bound_to_disk_and_index_versions ... ok
+test git_panel::tests::initializing_git_preserves_existing_files_and_exposes_repository_state ... ok
+test git_panel::tests::obsolete_workspace_ids_and_replaced_roots_are_not_written ... ok
+test git_panel::tests::cancelling_the_caller_still_records_the_actual_supervised_operation_outcome ... ok
+test git_panel::tests::host_shutdown_reports_a_panel_result_gap_after_the_real_git_side_effect ... ok
+test git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains ... FAILED
+test git_panel::tests::quitting_before_the_handshake_refuses_panel_dispatch_without_git_side_effects ... ok
+test git_panel::tests::removing_a_rule_collects_the_panel_command_before_acknowledging_revocation ... ok
+test git_panel::tests::repository_fsmonitor_programs_observe_end_of_input_for_noninteractive_panel_commands ... ok
+test git_panel::tests::resolution::a_merge_resolved_to_the_current_version_is_still_completed_by_committing ... ok
+test git_panel::tests::repository_filters_run_only_inside_the_boundary_and_failures_keep_raw_output_and_index ... ok
+test git_panel::tests::external_git_metadata_uses_existing_rules_without_automatically_authorizing_new_pointers ... ok
+test git_panel::tests::resolution::aborting_is_unavailable_while_a_write_run_is_unsettled_and_holds_write_ownership_while_git_runs ... ok
+test git_panel::tests::removing_a_rule_before_the_handshake_is_rechecked_at_the_real_dispatch ... ok
+test git_panel::tests::resolution::aborting_holds_the_workspace_write_ownership_until_git_has_finished ... ok
+test git_panel::tests::resolution::continuing_a_cherry_pick_or_a_revert_commits_with_gits_prepared_message ... ok
+test git_panel::tests::resolution::aborting_returns_the_repository_to_before_the_operation_and_drops_the_resolutions ... ok
+test git_panel::tests::resolution::continuing_is_unavailable_until_every_conflict_in_the_repository_is_resolved ... ok
+test git_panel::tests::resolution::continuing_a_rebase_accepts_gits_messages_and_a_later_conflict_returns_to_the_conflict_view ... ok
+test git_panel::tests::resolution::marking_resolved_stages_files_and_deletions_and_committing_the_prepared_message_completes_the_merge ... ok
+test git_panel::tests::staging_a_rename_updates_both_paths_without_staging_its_neighbor ... ok
+test git_panel::tests::the_panel_operation_retains_its_intent_result_and_raw_output_in_the_core_store ... ok
+test git_panel::tests::unrecorded_panel_results_are_reported_before_orderly_shutdown ... ok
+test git_panel::tests::unstaging_a_rename_restores_both_index_paths_and_keeps_the_working_rename ... ok
+test git_panel::tests::untracked_symlink_discard_preserves_its_target_and_rename_loss_is_explicit ... ok
+test git_panel::tests::unstaging_handles_unborn_heads_and_deletions_without_changing_working_files ... ok
+test git_panel::tests::whole_file_staging_uses_literal_paths_and_preserves_other_partial_index_entries ... ok
+
+failures:
+
+---- git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains stdout ----
+[git-panel-timing] id=01a1f01c-e912-71a3-a7f3-235212e38690 action=Init spawn_us=19
+[git-panel-timing] total_us=10978
+[durio] 隔离自检：Passed
+[durio] 执行监督器进程组 12849 收束（Run 已结束，执行监督器已收束）：OnTerminate
+[git-panel-timing] id=01a1f01c-ec2c-7611-9a51-6b80893d092d action=Init spawn_us=6351
+
+thread 'git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains' (52863155) panicked at apps/desktop/src-tauri/src/git_panel/tests.rs:750:9:
+an operation refused for an unmet execution precondition is recorded once: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    git_panel::tests::execution_prechecks_refuse_unchecked_isolation_or_changed_toolchains
+
+test result: FAILED. 51 passed; 1 failed; 0 ignored; 0 measured; 1107 filtered out; finished in 7.57s
+

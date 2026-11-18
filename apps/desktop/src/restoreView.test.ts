@@ -1,6 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { BatchReview, ObjectVersion, RestoreItem, RestoreOutcome, RestoreRecord } from '@durio/protocol';
+import type {
+  BatchReview,
+  ObjectVersion,
+  RestoreChanges,
+  RestoreItem,
+  RestoreOutcome,
+  RestoreRecord,
+} from '@durio/protocol';
 import {
   NO_RESTORE,
   restoreAll,
@@ -10,6 +17,9 @@ import {
   restoreNoticeOn,
   restoreNoticeUnplaced,
 } from './restoreView.ts';
+
+/** 结果所属的恢复请求；测试只关心结果文字时用它。 */
+const REQUESTED: RestoreChanges = { batchId: 'b1', scope: 'batch', paths: [], onConflict: 'holdBatch' };
 
 const file = (sha: string): ObjectVersion => ({ kind: 'file', sha256: sha.padEnd(64, '0'), size: 3 });
 const V1 = file('aaaa1111');
@@ -89,6 +99,7 @@ test('changes Outside Agent Reach cannot be rejected and a mixed source is a con
         items: [item('a.txt', { outcome: 'conflict', conflict: { kind: 'mixedSource' } })],
       }),
     ),
+    REQUESTED,
   );
   assert.match(notice.items[0]!, /^a\.txt · 冲突：批次期间也有你的保存或文件操作/);
 });
@@ -107,6 +118,7 @@ test('a held restore says nothing was written and offers only the clean items or
         ],
       }),
     ),
+    REQUESTED,
   );
   assert.equal(notice.tone, 'err');
   assert.match(notice.text, /整批暂缓/);
@@ -128,6 +140,7 @@ test('a held restore with nothing clean offers no partial restore', () => {
         items: [item('a.txt', { outcome: 'conflict', conflict: { kind: 'materialMissing', detail: 'Blob 不在' } })],
       }),
     ),
+    REQUESTED,
   );
   assert.equal(notice.cleanOnly, undefined);
   assert.deepEqual(notice.items, ['a.txt · 冲突：恢复材料缺失：Blob 不在']);
@@ -159,6 +172,7 @@ test('a partial restore never reads as a whole-batch restore and lists every rea
         ],
       }),
     ),
+    REQUESTED,
   );
   assert.equal(notice.tone, 'err');
   assert.match(notice.text, /部分恢复/);
@@ -179,7 +193,10 @@ test('a partial restore never reads as a whole-batch restore and lists every rea
 });
 
 test('a complete restore says what now needs review again', () => {
-  const notice = restoreNotice(done(record({ items: [item('a.txt', { outcome: 'restored', replaced: false })] })));
+  const notice = restoreNotice(
+    done(record({ items: [item('a.txt', { outcome: 'restored', replaced: false })] })),
+    REQUESTED,
+  );
   assert.equal(notice.tone, 'ok');
   assert.match(notice.text, /已恢复全部 1 项/);
   assert.match(notice.text, /重新审阅/);
@@ -197,6 +214,7 @@ test('an object replaced after the batch is named as replaced, never as a failed
         ],
       }),
     ),
+    REQUESTED,
   );
   assert.deepEqual(notice.items, [
     'a.txt · 已恢复（该路径上的对象在批次之后被替换过，内容仍是批次结果）',
@@ -213,7 +231,7 @@ test('a restore lists the changes it kept Outside Agent Reach without counting t
       item('x.txt', { outcome: 'outsideAgentReach' }),
     ],
   });
-  const notice = restoreNotice(done(kept));
+  const notice = restoreNotice(done(kept), REQUESTED);
   assert.equal(notice.tone, 'ok');
   assert.match(notice.text, /已恢复全部 1 项/);
   assert.match(notice.text, /2 项不在 Agent 写入范围内，保留原样/);
@@ -232,6 +250,7 @@ test('a restore lists the changes it kept Outside Agent Reach without counting t
         ],
       }),
     ),
+    REQUESTED,
   );
   assert.equal(held.cleanOnly, undefined, 'a kept change is not a clean item to restore');
   assert.deepEqual(restoreHistory(batch({ restores: [kept] })), [
@@ -248,10 +267,14 @@ test('nothing restored and an interrupted restore are reported as such', () => {
         items: [item('a.txt', { outcome: 'untouched', detail: 'x' })],
       }),
     ),
+    REQUESTED,
   );
   assert.equal(nothing.tone, 'err');
   assert.match(nothing.text, /没有任何一项恢复/);
-  const cut = restoreNotice(done(record({ state: 'interrupted', endedAt: null, items: [item('a.txt', null)] })));
+  const cut = restoreNotice(
+    done(record({ state: 'interrupted', endedAt: null, items: [item('a.txt', null)] })),
+    REQUESTED,
+  );
   assert.match(cut.text, /中断/);
 });
 
@@ -265,7 +288,7 @@ test('a refused restore says why nothing started', () => {
       { kind: 'notInBatch', path: 'z.txt' },
       { kind: 'invalidRequest' },
     ] as const
-  ).map((reason) => restoreNotice({ outcome: 'refused', reason }).text);
+  ).map((reason) => restoreNotice({ outcome: 'refused', reason }, REQUESTED).text);
   assert.deepEqual(texts, [
     '批次不存在或不可审阅，没有开始恢复',
     '写入者尚未收束，没有开始恢复',
@@ -304,11 +327,11 @@ test('a restore result shows only on the batch it belongs to', () => {
   const b2 = batch({ batchId: 'b2' });
   const restored = restoreNotice(
     done(record({ items: [item('a.txt', { outcome: 'restored', replaced: false })] })),
-    restoreAll(b1),
+    restoreAll(b1)!,
   );
   assert.match(restoreNoticeOn(restored, b1).text, /已恢复全部 1 项/);
   assert.equal(restoreNoticeOn(restored, b2), NO_RESTORE, 'another batch never shows it');
-  const refused = restoreNotice({ outcome: 'refused', reason: { kind: 'notSettled' } }, restoreAll(b2));
+  const refused = restoreNotice({ outcome: 'refused', reason: { kind: 'notSettled' } }, restoreAll(b2)!);
   assert.equal(
     restoreNoticeOn(refused, b2).text,
     '写入者尚未收束，没有开始恢复',
@@ -321,14 +344,15 @@ test('a restore result whose batch is no longer listed still shows above the lis
   const b1 = batch();
   const gone = restoreNotice(
     { outcome: 'refused', reason: { kind: 'unknownBatch' } },
-    restoreAll(batch({ batchId: 'gone' })),
+    restoreAll(batch({ batchId: 'gone' }))!,
   );
   assert.equal(restoreNoticeUnplaced(gone, [b1]).text, '批次不存在或不可审阅，没有开始恢复');
-  const here = restoreNotice({ outcome: 'refused', reason: { kind: 'notSettled' } }, restoreAll(b1));
+  const here = restoreNotice({ outcome: 'refused', reason: { kind: 'notSettled' } }, restoreAll(b1)!);
   assert.equal(restoreNoticeUnplaced(here, [b1]), NO_RESTORE, 'a listed batch keeps it on its card only');
   assert.equal(restoreNoticeUnplaced(NO_RESTORE, [b1]), NO_RESTORE);
   const otherSession = restoreNotice(
     done(record({ batchId: 'b0', items: [item('a.txt', { outcome: 'restored', replaced: false })] })),
+    { ...REQUESTED, batchId: 'b0' },
   );
   assert.equal(restoreNoticeUnplaced(otherSession, [b1]), NO_RESTORE, 'another batch’s result is not shown here');
 });

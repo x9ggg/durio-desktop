@@ -1,0 +1,15 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/gitCommitView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/review-fix/.metrics/mutate/gitPanelView.edn
+KILLED    apps/desktop/src/gitCommitView.ts:74 ?. -> .
+KILLED    apps/desktop/src/gitCommitView.ts:74 ?. -> .
+Function           Namespace      Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------
+afterCommit        gitCommitView       0         0          0      0    n/a
+commitUnavailable  gitCommitView       0         0          0      1    n/a
+currentStatus      gitCommitView       0         0          0      5    n/a
+gitCommitView      gitCommitView       0         0          0      9    n/a
+pendingNotice      gitCommitView       0         0          0      2    n/a
+unsavedFiles       gitCommitView       0         0          0      2    n/a
+messageAfterCommit gitCommitView       2         0          0      2 100.0%
+----------------------------------------------------------------------------
+Total                                  2         0          0     21  100.0%

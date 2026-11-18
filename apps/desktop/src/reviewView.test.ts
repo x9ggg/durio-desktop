@@ -1,7 +1,16 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { Acceptance, BatchReview, FileDiff, ObjectVersion, ReviewFile } from '@durio/protocol';
-import { acceptNotice, batchCard, diffPane, emptyLine, REVIEW_NOTE, versionText } from './reviewView.ts';
+import {
+  acceptNotice,
+  batchCard,
+  diffPane,
+  emptyLine,
+  noticeAfterDraftChange,
+  PREFILLED,
+  REVIEW_NOTE,
+  versionText,
+} from './reviewView.ts';
 
 const file = (sha: string, size = 3): ObjectVersion => ({ kind: 'file', sha256: sha.padEnd(64, '0'), size });
 const V1 = file('aaaa1111');
@@ -352,4 +361,26 @@ test('the review never claims a Git HEAD or index', () => {
 test('a Workspace without reviewable batches says so; with batches nothing extra is shown', () => {
   assert.equal(emptyLine([]), '当前 Workspace 还没有可审阅的 Change Batch。');
   assert.equal(emptyLine([batch()]), '');
+});
+
+test('the resolve prefill notice goes once the draft is sent or cleared', () => {
+  const draft = { input: '解决冲突', attachments: [{ kind: 'gitConflicts' as const }] };
+  assert.equal(noticeAfterDraftChange(PREFILLED, draft), PREFILLED, 'still shown while the prefilled draft is there');
+  assert.equal(noticeAfterDraftChange(PREFILLED, { input: '', attachments: [] }), undefined, 'sent or cleared');
+  assert.equal(
+    noticeAfterDraftChange(PREFILLED, { input: '', attachments: [{ kind: 'gitConflicts' }] }),
+    PREFILLED,
+    'the text was cleared but the conflicts are still attached: the draft is still there',
+  );
+  assert.equal(
+    noticeAfterDraftChange(PREFILLED, { input: '解决冲突', attachments: [] }),
+    PREFILLED,
+    'the attachment was removed but the text is still there',
+  );
+  const other = { tone: 'err' as const, text: 'accept failed' };
+  assert.equal(
+    noticeAfterDraftChange(other, { input: '', attachments: [] }),
+    other,
+    'other notices are not the draft’s',
+  );
 });

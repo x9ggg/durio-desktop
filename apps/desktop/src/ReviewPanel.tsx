@@ -26,8 +26,6 @@ import { GitOperationBar, useGitInProgress } from './GitOperationBar.tsx';
 import type { Buffers } from './RunsPanel.tsx';
 import { historyWorkspaces } from './gitHistoryView.ts';
 import {
-  afterDraft,
-  PREFILLED,
   changesPresentation,
   reviewSessionKey,
   sessionBatches,
@@ -36,7 +34,7 @@ import {
 } from './gitChangesView.ts';
 import { activeComparison, fileComparison, type FileComparison } from './gitDiffView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
-import { acceptNotice, batchCard, REVIEW_NOTE, type FileRow } from './reviewView.ts';
+import { acceptNotice, batchCard, noticeAfterDraftChange, PREFILLED, REVIEW_NOTE, type FileRow } from './reviewView.ts';
 import {
   NO_RESTORE,
   restoreAll,
@@ -146,7 +144,7 @@ export function ReviewPanel({
     if (batch) open(batch, path);
   };
   const progress = useGitInProgress(workspaceId, git.status, gitPanel.state.working);
-  useEffect(() => setNotice((current) => afterDraft(current, draft)), [draft]);
+  useEffect(() => setNotice((current) => noticeAfterDraftChange(current, draft)), [draft]);
   const shown = noticeView(notice);
 
   return (

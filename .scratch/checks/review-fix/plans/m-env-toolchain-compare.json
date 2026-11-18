@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/review-fix/m-env-baseline/receipt.json",
+  "mutant": ".scratch/checks/review-fix/m-env-toolchain-mutant/receipt.json",
+  "changedInputs": ["apps/desktop/src-tauri/src/git_panel.rs"],
+  "failureContains": ["an operation refused for an unmet execution precondition is recorded once"]
+}

@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: CommitBox warns about pending review and unsaved buffers without treating commit as acceptance or saving
+ok 1 - CommitBox warns about pending review and unsaved buffers without treating commit as acceptance or saving
+  ---
+  duration_ms: 1.448625
+  type: 'test'
+  ...
+# Subtest: CommitBox lists only staged files and submits the untouched required message
+ok 2 - CommitBox lists only staged files and submits the untouched required message
+  ---
+  duration_ms: 0.230917
+  type: 'test'
+  ...
+# Subtest: CommitBox waits for unresolved files to be marked resolved before offering a commit
+ok 3 - CommitBox waits for unresolved files to be marked resolved before offering a commit
+  ---
+  duration_ms: 0.08875
+  type: 'test'
+  ...
+# Subtest: a CommitBox request uses the existing recorded operation flow and refreshes state and history after failure too
+ok 4 - a CommitBox request uses the existing recorded operation flow and refreshes state and history after failure too
+  ---
+  duration_ms: 0.48275
+  type: 'test'
+  ...
+# Subtest: during a merge CommitBox offers git’s prepared message until the user edits it and completes even an empty resolution
+ok 5 - during a merge CommitBox offers git’s prepared message until the user edits it and completes even an empty resolution
+  ---
+  duration_ms: 0.146125
+  type: 'test'
+  ...
+# Subtest: CommitBox shows the host reason when panel writes need the repository root
+ok 6 - CommitBox shows the host reason when panel writes need the repository root
+  ---
+  duration_ms: 0.074958
+  type: 'test'
+  ...
+# Subtest: CommitBox shows only the host’s commit reason and never derives one from the groups it lists
+ok 7 - CommitBox shows only the host’s commit reason and never derives one from the groups it lists
+  ---
+  duration_ms: 0.078
+  type: 'test'
+  ...
+# Subtest: CommitBox clears the message only after a commit succeeds, so a later merge still offers git’s prepared message
+ok 8 - CommitBox clears the message only after a commit succeeds, so a later merge still offers git’s prepared message
+  ---
+  duration_ms: 0.541917
+  type: 'test'
+  ...
+# Subtest: a message edited while a commit is finishing is kept when the commit fails, and cleared when it succeeds
+ok 9 - a message edited while a commit is finishing is kept when the commit fails, and cleared when it succeeds
+  ---
+  duration_ms: 0.269958
+  type: 'test'
+  ...
+# Subtest: a non-repository offers explicit Git initialization only for the current Workspace
+ok 10 - a non-repository offers explicit Git initialization only for the current Workspace
+  ---
+  duration_ms: 0.572708
+  type: 'test'
+  ...
+# Subtest: Git failures and unknown outcomes retain the original output and never claim success
+ok 11 - Git failures and unknown outcomes retain the original output and never claim success
+  ---
+  duration_ms: 0.516041
+  type: 'test'
+  ...
+# Subtest: rejected and late Git operations cannot leave a busy or obsolete Workspace notice
+ok 12 - rejected and late Git operations cannot leave a busy or obsolete Workspace notice
+  ---
+  duration_ms: 0.551792
+  type: 'test'
+  ...
+# Subtest: file actions preserve partial staging and expose only the current file and Workspace operations
+ok 13 - file actions preserve partial staging and expose only the current file and Workspace operations
+  ---
+  duration_ms: 0.293166
+  type: 'test'
+  ...
+# Subtest: each change group checkbox explicitly stages or unstages the complete selected file
+ok 14 - each change group checkbox explicitly stages or unstages the complete selected file
+  ---
+  duration_ms: 0.11
+  type: 'test'
+  ...
+# Subtest: Git output keeps UTF-8 text intact when stdout fragments interleave with stderr
+ok 15 - Git output keeps UTF-8 text intact when stdout fragments interleave with stderr
+  ---
+  duration_ms: 0.1275
+  type: 'test'
+  ...
+# Subtest: explicit initialization shows the outcome and refreshes repository state after the command
+ok 16 - explicit initialization shows the outcome and refreshes repository state after the command
+  ---
+  duration_ms: 0.189583
+  type: 'test'
+  ...
+# Subtest: discard confirmation names the lost content and preserves the staged version explicitly
+ok 17 - discard confirmation names the lost content and preserves the staged version explicitly
+  ---
+  duration_ms: 0.135875
+  type: 'test'
+  ...
+# Subtest: discard cancellation never writes and only explicit confirmation submits the previewed version once
+ok 18 - discard cancellation never writes and only explicit confirmation submits the previewed version once
+  ---
+  duration_ms: 0.27575
+  type: 'test'
+  ...
+# Subtest: staging controls disable pending or unavailable actions and an empty selection does not submit
+ok 19 - staging controls disable pending or unavailable actions and an empty selection does not submit
+  ---
+  duration_ms: 0.147916
+  type: 'test'
+  ...
+# Subtest: the file context menu selects the actual file and leaves explanatory rows alone
+ok 20 - the file context menu selects the actual file and leaves explanatory rows alone
+  ---
+  duration_ms: 0.130417
+  type: 'test'
+  ...
+# Subtest: switching passes the unsaved gate first, lists refused files, and rechecks moved files afterwards
+ok 21 - switching passes the unsaved gate first, lists refused files, and rechecks moved files afterwards
+  ---
+  duration_ms: 0.292583
+  type: 'test'
+  ...
+# Subtest: an operation whose result was not recorded shows that and lists no blocking files
+ok 22 - an operation whose result was not recorded shows that and lists no blocking files
+  ---
+  duration_ms: 0.110458
+  type: 'test'
+  ...
+# Subtest: when the host says panel writes need the repository root, no file write is offered
+ok 23 - when the host says panel writes need the repository root, no file write is offered
+  ---
+  duration_ms: 0.101583
+  type: 'test'
+  ...
+# Subtest: a refused switch whose blocking files could not be read says so next to git’s own output
+ok 24 - a refused switch whose blocking files could not be read says so next to git’s own output
+  ---
+  duration_ms: 0.068708
+  type: 'test'
+  ...
+# Subtest: the last panel result is not shown while Git is unreadable or after HEAD moved elsewhere
+ok 25 - the last panel result is not shown while Git is unreadable or after HEAD moved elsewhere
+  ---
+  duration_ms: 0.209542
+  type: 'test'
+  ...
+# Subtest: a refusal is shown at the control that started it, not under the commit button
+ok 26 - a refusal is shown at the control that started it, not under the commit button
+  ---
+  duration_ms: 0.384084
+  type: 'test'
+  ...
+# Subtest: a refusal given while the toolchain was unusable is gone once the toolchain is registered
+ok 27 - a refusal given while the toolchain was unusable is gone once the toolchain is registered
+  ---
+  duration_ms: 0.174875
+  type: 'test'
+  ...
+# Subtest: a refusal given before the toolchain was ever read is gone once the toolchain is registered
+ok 28 - a refusal given before the toolchain was ever read is gone once the toolchain is registered
+  ---
+  duration_ms: 0.082084
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92.229208

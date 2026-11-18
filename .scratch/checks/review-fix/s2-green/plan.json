@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "git_read::tests::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "git_read::tests::an_unreadable_index_of_normal_length_is_not_reported_as_too_short",
+    "git_read::tests::only_an_index_shorter_than_the_minimum_length_is_reported_as_too_short",
+    "git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing",
+    "git_read::tests::an_invalid_index_long_enough_for_a_checksum_keeps_the_header_reason",
+    "git_read::tests::corrupted_index_returns_a_reason_instead_of_the_last_successful_status"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；非 root 用户（chmod 000 使 open 失败）；临时 Git 仓库夹具"
+}

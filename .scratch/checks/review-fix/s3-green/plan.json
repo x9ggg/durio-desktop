@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=edited while a commit is finishing",
+    "apps/desktop/src/gitCommitView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a message edited while a commit is finishing is kept when the commit fails, and cleared when it succeeds"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node；纯函数测试"
+}

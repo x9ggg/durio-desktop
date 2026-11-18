@@ -18,6 +18,8 @@ import type {
   StaleFile,
 } from '@durio/protocol';
 import { gapText, type Tone } from './runView.ts';
+import type { TurnDraft } from './turnContextView.ts';
+import type { Notice } from './workspaceView.ts';
 
 export const REVIEW_NOTE =
   '改动已在磁盘上。接受是对所展示版本的审阅决定：不写入任何文件，也不代表 Run 结束或验证通过。磁盘对象或版本变化后，需重新审阅。';
@@ -262,4 +264,13 @@ export function diffPane(diff: FileDiff, baselineId: string): DiffPane {
 /** 没有可审阅批次时的说明；有批次时为空（不占位）。 */
 export function emptyLine(batches: BatchReview[]): string {
   return batches.length === 0 ? '当前 Workspace 还没有可审阅的 Change Batch。' : '';
+}
+
+/** 「让 durio 解决」把草稿填入当前会话输入框后，改动面板显示的提示。 */
+export const PREFILLED: Notice = { tone: 'ok', text: '已填入当前会话的输入框，可编辑后发送，或清空草稿取消。' };
+
+/** 草稿变化后改动面板仍应显示的提示：预填的草稿已发送或清空，就不再提示「已填入」。 */
+export function noticeAfterDraftChange(notice: Notice | undefined, draft: TurnDraft): Notice | undefined {
+  const empty = draft.input === '' && draft.attachments.length === 0;
+  return notice === PREFILLED && empty ? undefined : notice;
 }

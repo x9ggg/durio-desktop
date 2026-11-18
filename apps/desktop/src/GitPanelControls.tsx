@@ -12,14 +12,19 @@ import {
   initialGitPanelState,
   type GitPanelState,
 } from './gitPanelView.ts';
-import type { GitTreeView } from './gitTreeView.ts';
+import { followWindowFocus, type GitTreeView } from './gitTreeView.ts';
 import { openedText } from './gitOperationView.ts';
 import type { Editor } from './editorView.ts';
 import { TOOLCHAIN_CHECKED } from './toolchainView.ts';
 
 const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity-40';
 
-export function useGitPanel(workspaceId: string | undefined, refresh: () => Promise<void>, editor: Editor) {
+export function useGitPanel(
+  workspaceId: string | undefined,
+  git: { refresh: () => Promise<void>; reread: () => Promise<void> },
+  editor: Editor,
+) {
+  const { refresh, reread } = git;
   const [state, setState] = useState<GitPanelState>(initialGitPanelState);
   const control = useMemo(
     () =>
@@ -41,21 +46,23 @@ export function useGitPanel(workspaceId: string | undefined, refresh: () => Prom
     control.attach(workspaceId);
     return () => control.attach(undefined);
   }, [control, workspaceId]);
-  // 工具链未登记时的拒绝在登记后不再显示：工具链面板核对之后、回到窗口时重新读取能否执行。
+  // 工具链未登记时的拒绝在登记后不再显示：挂载时、工具链面板核对之后重新读取能否执行。
+  // 回到窗口时只在这一处重读文件监听看不到的宿主状态：Git 状态（账户 Git 配置，票 105）与工具链能否执行（票 104）。
   useEffect(() => {
-    const reread = () =>
-      void invoke<ToolchainView>('toolchain_status').then(
+    const toolchain = () =>
+      invoke<ToolchainView>('toolchain_status').then(
         (view) => control.toolchain(view.execution !== null),
-        () => {},
+        () => control.toolchain(false),
       );
-    reread();
-    window.addEventListener(TOOLCHAIN_CHECKED, reread);
-    window.addEventListener('focus', reread);
+    const checked = () => void toolchain();
+    checked();
+    window.addEventListener(TOOLCHAIN_CHECKED, checked);
+    const focus = followWindowFocus(window, () => Promise.all([reread(), toolchain()]).then(() => {}));
     return () => {
-      window.removeEventListener(TOOLCHAIN_CHECKED, reread);
-      window.removeEventListener('focus', reread);
+      window.removeEventListener(TOOLCHAIN_CHECKED, checked);
+      focus();
     };
-  }, [control]);
+  }, [control, reread]);
   return { state, control };
 }
 

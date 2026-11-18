@@ -163,7 +163,7 @@ type FollowingPanel = {
   render: (state: GitPanelState) => void;
   state: GitPanelState;
   revision: symbol;
-  /** 项目工具链此刻能否执行；尚未读到时为 undefined。 */
+  /** 项目工具链此刻能否执行；尚未读到时为 undefined，最近一次读取失败时为 false。 */
   toolchain?: boolean;
 };
 type PanelWork =
@@ -185,9 +185,10 @@ function toolchainPanel(s: FollowingPanel, usable: boolean) {
   if (usable && s.state.untilToolchain) showPanel(s, initialGitPanelState(s.state.workspaceId));
 }
 
-/** 派发前被拒（宿主交回错误或「未启动」）时项目工具链不能执行，就把这条拒绝记为等工具链。 */
+/** 派发前被拒（宿主交回错误或「未启动」）时项目工具链不能执行，就把这条拒绝记为等工具链；尚未读到或读取失败
+ * 也按不能执行处理。 */
 function refusedWithoutToolchain(s: FollowingPanel, refused: boolean): true | undefined {
-  return refused && s.toolchain === false ? true : undefined;
+  return refused && s.toolchain !== true ? true : undefined;
 }
 
 function showPanel(s: FollowingPanel, state: GitPanelState) {
@@ -267,19 +268,25 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
   } else if (answer.kind === 'confirm') {
     showPanel(s, { workspaceId, working: false, confirm: answer.value });
   } else {
-    const blocked = answer.value.result?.switchBlockers;
-    showPanel(s, {
-      workspaceId,
-      working: false,
-      notice: gitPanelResultText(answer.value),
-      noticeAt: answer.value.result?.after,
-      noticeFor,
-      untilToolchain: refusedWithoutToolchain(s, answer.value.result?.execution.state === 'notStarted'),
-      blocked: blocked?.length ? blocked : undefined,
-    });
-    await s.port.refresh();
-    if (answer.value.result?.movedFiles) await s.port.moved?.();
+    await publishRecord(s, workspaceId, answer.value, noticeFor);
   }
+}
+
+/** 执行过的操作：呈现结果文字，再刷新 Git 状态；换掉了工作区文件就按磁盘核对打开的缓冲。 */
+async function publishRecord(s: FollowingPanel, workspaceId: string, record: GitPanelRecord, noticeFor: GitPanelPlace) {
+  const result = record.result;
+  const blocked = result?.switchBlockers;
+  showPanel(s, {
+    workspaceId,
+    working: false,
+    notice: gitPanelResultText(record),
+    noticeAt: result?.after,
+    noticeFor,
+    untilToolchain: refusedWithoutToolchain(s, result?.execution.state === 'notStarted'),
+    blocked: blocked?.length ? blocked : undefined,
+  });
+  await s.port.refresh();
+  if (result?.movedFiles) await s.port.moved?.();
 }
 
 /** 面板此刻在 `place` 处显示的操作结果文字：只在发起操作的控件处显示；Git 读取失败或 HEAD 已不在操作结束时的位置，就不再当作当前结果显示。 */
@@ -345,12 +352,18 @@ function executionText(execution: GitPanelExecution): string {
   }
 }
 
+/** Git 命令以退出码 0 结束，操作已生效；进程收束未确认只改变结局文字，不改变这一结论。结局文字与 CommitBox
+ * 的清空共用这一判定。 */
+export function gitPanelSucceeded(execution: GitPanelExecution | undefined): boolean {
+  return execution?.state === 'finished' && execution.exit?.kind === 'code' && execution.exit.code === 0;
+}
+
 function finishedText(execution: Extract<GitPanelExecution, { state: 'finished' }>): string {
+  if (gitPanelSucceeded(execution))
+    return execution.collection.state === 'pending'
+      ? `Git 命令已退出，进程收束未确认：${execution.collection.detail}`
+      : 'Git 操作已完成';
   const exit = execution.exit;
   if (!exit) return 'Git 操作退出未确认';
-  if (exit.kind === 'signal') return `Git 操作失败（信号 ${exit.signal}）`;
-  if (exit.code !== 0) return `Git 操作失败（退出码 ${exit.code}）`;
-  return execution.collection.state === 'pending'
-    ? `Git 命令已退出，进程收束未确认：${execution.collection.detail}`
-    : 'Git 操作已完成';
+  return exit.kind === 'signal' ? `Git 操作失败（信号 ${exit.signal}）` : `Git 操作失败（退出码 ${exit.code}）`;
 }

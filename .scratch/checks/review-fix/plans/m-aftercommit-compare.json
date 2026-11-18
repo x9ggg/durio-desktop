@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/review-fix/m-aftercommit-baseline/receipt.json",
+  "mutant": ".scratch/checks/review-fix/m-aftercommit-mutant/receipt.json",
+  "changedInputs": ["apps/desktop/src/gitCommitView.ts"],
+  "failureContains": ["a failed commit keeps what the user typed meanwhile"]
+}

@@ -758,3 +758,27 @@ test('a refusal given while the toolchain was unusable is gone once the toolchai
     'a refusal unrelated to the toolchain stays after a toolchain re-check',
   );
 });
+
+test('a refusal given before the toolchain was ever read is gone once the toolchain is registered', async () => {
+  const unregistered = '项目工具链未登记或与登记不一致，未启动';
+  const ready = { workspaceId: 'workspace', status: stagedAndUnstaged };
+  const states: GitPanelState[] = [];
+  const panel = followGitPanel(
+    {
+      perform: async () => ({
+        ...initialized,
+        action: { kind: 'stage', path: 'a.txt' },
+        result: { ...initialized.result!, execution: { state: 'notStarted', detail: unregistered }, output: [] },
+      }),
+      previewDiscard: noPreview,
+      refresh: async () => {},
+    },
+    (state) => states.push(state),
+  );
+  panel.attach('workspace');
+  // 工具链状态尚未读到（首读未返回或读取失败）：未知按不可执行处理。
+  await panel.request({ kind: 'stage', path: 'a.txt' });
+  assert.match(gitPanelNotice(states.at(-1)!, ready, 'changes') ?? '', /工具链未登记/);
+  panel.toolchain(true);
+  assert.equal(gitPanelNotice(states.at(-1)!, ready, 'changes'), undefined, 'registered: refusal no longer shown');
+});

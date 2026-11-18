@@ -1,0 +1,13 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node", "--test", "--test-reporter=tap", "apps/desktop/src/gitPanelView.test.ts", "apps/desktop/src/gitCommitView.test.ts"],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": ["apps/desktop/src", "packages/protocol/src"],
+  "expectedTests": [
+    "a refusal given while the toolchain was unusable is gone once the toolchain is registered",
+    "a refusal given before the toolchain was ever read is gone once the toolchain is registered",
+    "a message edited while a commit is finishing is kept when the commit fails, and cleared when it succeeds"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node；纯函数测试"
+}
