@@ -158,10 +158,10 @@ export function restoreNoticeUnplaced(notice: RestoreNotice, batches: BatchRevie
 }
 
 /** 恢复请求的结果。 */
-export function restoreNotice(outcome: RestoreOutcome, requested?: RestoreChanges): RestoreNotice {
+export function restoreNotice(outcome: RestoreOutcome, requested: RestoreChanges): RestoreNotice {
   if (outcome.outcome === 'refused') {
     return {
-      batchId: requested?.batchId,
+      batchId: requested.batchId,
       tone: 'err',
       text: refusalText(outcome.reason),
       items: [],
