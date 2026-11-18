@@ -599,17 +599,25 @@ test('the last panel result is not shown while Git is unreadable or after HEAD m
     status: { ...stagedAndUnstaged, repository: { ...stagedAndUnstaged.repository, head } } as GitTreeStatus,
   });
   assert.match(
-    gitPanelNotice(state, at({ kind: 'branch', name: 'main' })) ?? '',
+    gitPanelNotice(state, at({ kind: 'branch', name: 'main' }), 'changes') ?? '',
     /已完成/,
     'same branch: still current',
   );
   assert.equal(
-    gitPanelNotice(state, { workspaceId: 'workspace', status: { state: 'failed', detail: 'bad index' } }),
+    gitPanelNotice(state, { workspaceId: 'workspace', status: { state: 'failed', detail: 'bad index' } }, 'changes'),
     undefined,
     'a failed Git read hides the previous result',
   );
-  assert.equal(gitPanelNotice(state, at({ kind: 'branch', name: 'other' })), undefined, 'external branch switch');
-  assert.equal(gitPanelNotice(state, at({ kind: 'detached', sha: 'b'.repeat(40) })), undefined, 'external detach');
+  assert.equal(
+    gitPanelNotice(state, at({ kind: 'branch', name: 'other' }), 'changes'),
+    undefined,
+    'external branch switch',
+  );
+  assert.equal(
+    gitPanelNotice(state, at({ kind: 'detached', sha: 'b'.repeat(40) }), 'changes'),
+    undefined,
+    'external detach',
+  );
 
   const detached: GitPanelRecord = {
     ...committed,
@@ -623,6 +631,47 @@ test('the last panel result is not shown while Git is unreadable or after HEAD m
   panel2.attach('workspace');
   await panel2.request({ kind: 'stage', path: 'a.txt' });
   const shown = states2.at(-1)!;
-  assert.match(gitPanelNotice(shown, at({ kind: 'detached', sha: 'c'.repeat(40) })) ?? '', /已完成/);
-  assert.equal(gitPanelNotice(shown, at({ kind: 'detached', sha: 'd'.repeat(40) })), undefined, 'detached HEAD moved');
+  assert.match(gitPanelNotice(shown, at({ kind: 'detached', sha: 'c'.repeat(40) }), 'changes') ?? '', /已完成/);
+  assert.equal(
+    gitPanelNotice(shown, at({ kind: 'detached', sha: 'd'.repeat(40) }), 'changes'),
+    undefined,
+    'detached HEAD moved',
+  );
+});
+
+test('a refusal is shown at the control that started it, not under the commit button', async () => {
+  const ready = { workspaceId: 'workspace', status: stagedAndUnstaged };
+  const shownAt = async (action: GitPanelAction) => {
+    const states: GitPanelState[] = [];
+    const panel = followGitPanel(
+      {
+        perform: async () => {
+          throw new Error(`refused ${action.kind}`);
+        },
+        previewDiscard: async () => {
+          throw new Error('refused discard');
+        },
+        refresh: async () => {},
+      },
+      (state) => states.push(state),
+    );
+    panel.attach('workspace');
+    await panel.request(action.kind === 'discard' ? { kind: 'discard', path: action.path } : action);
+    const state = states.at(-1)!;
+    return (['branch', 'changes', 'panel'] as const).filter((place) => gitPanelNotice(state, ready, place));
+  };
+  for (const action of [
+    { kind: 'createBranch', name: 'x..y' },
+    { kind: 'switchBranch', name: 'topic' },
+    { kind: 'trackBranch', remote: 'origin/topic' },
+  ] as const)
+    assert.deepEqual(await shownAt(action), ['branch'], action.kind);
+  for (const action of [
+    { kind: 'stage', path: 'a.txt' },
+    { kind: 'unstage', path: 'a.txt' },
+    { kind: 'discard', path: 'a.txt', confirmation: 'c' },
+    { kind: 'markResolved', path: 'a.txt' },
+  ] as const)
+    assert.deepEqual(await shownAt(action), ['changes'], action.kind);
+  assert.deepEqual(await shownAt({ kind: 'commit', message: 'm' }), ['panel'], 'commit stays under CommitBox');
 });

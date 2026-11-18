@@ -136,7 +136,7 @@ export function GitPanelBox({
       <GitDiscardDialog panel={panel} />
       <GitConfirmDialog panel={panel} />
       <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
-        {gitPanelNotice(panel.state, git)}
+        {gitPanelNotice(panel.state, git, 'panel')}
       </pre>
     </div>
   );

@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import type { GitBranches } from '@durio/protocol';
 import { branchPickerView, createBranchAction, latestOnly, switchRefusalView } from './gitBranchView.ts';
 import type { GitPanelControls } from './GitPanelControls.tsx';
+import { gitPanelNotice } from './gitPanelView.ts';
+import type { GitTreeView } from './gitTreeView.ts';
 import { LITERAL } from './literalInput.ts';
 import { SendGate, type Buffers } from './RunsPanel.tsx';
 
@@ -12,18 +14,18 @@ const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity
 
 export function GitBranchPicker({
   workspaceId,
-  revision,
+  git,
   panel,
   buffers,
   goCommit,
 }: {
   workspaceId: string;
-  revision: unknown;
+  git: GitTreeView;
   panel: GitPanelControls;
   buffers: Buffers;
   goCommit: () => void;
 }) {
-  const read = useBranches(workspaceId, revision, panel.state.working);
+  const read = useBranches(workspaceId, git.status, panel.state.working);
   const view = branchPickerView(read.branches, panel.state.working);
   const choose = (choice: 'save' | 'diskOnly' | 'cancel') =>
     void buffers.editor.resolveSend(choice, (key) => buffers.binding.snapshot(key));
@@ -36,6 +38,9 @@ export function GitBranchPicker({
       <p role="status" className="mt-1 text-xs text-err empty:hidden">
         {read.error}
       </p>
+      <pre role="status" className="mt-1 whitespace-pre-wrap break-all text-xs text-body empty:hidden">
+        {gitPanelNotice(panel.state, git, 'branch')}
+      </pre>
       <SendGate buffers={buffers} choose={choose} purpose="switch" />
       <SwitchRefusal panel={panel} goCommit={goCommit} />
       <ul className="mt-2 flex flex-col gap-1 text-xs">
