@@ -42,6 +42,7 @@ Updated: 2026-11-14
 - 2026-11-14 实施证据入口：[94 交付](../deliveries/86-p2-git/94/README.md)。有效 RED／GREEN 与原始失败均保留；工作尚在度量与提交核验阶段，State 保持 open，不代表 P2 整行通过或 GitHub 已同步。
 
 - 2026-11-14 自动切片验收已逐项通过；9 组有效 RED、31 个宿主模块用例、纯视图回归、41 个函数 CRAP <10、33 工具＋10 语义候选有效 K 完整。历史失败与无效记录保留，未做原生 UI 或真实 Provider。State 保持 open，待正常提交与 merger 的整合检查后技术关闭。
+- 2026-11-18 偶发失败诊断：`history_pages_show_real_commit_metadata…` 的 `could not parse HEAD`／`object not found` 是夹具缺陷。git 2.54 提交后脱离到后台的自动维护（重打包）与夹具紧接着的提交并发，删掉最新提交对象。修复 `fix/86-flake-94-history` 的 `e97815f07`：夹具 git 调用关闭 `maintenance.auto`。修前 8 并行 5/200 失败，修后 0/400；产品读取如实报告缺失对象，不是产品缺陷。详见 [flake-94-history](../deliveries/86-p2-git/flake-94-history/README.md)。State 不变。
 
 ## Delivery record
 
