@@ -1,0 +1,1 @@
+{"baseline":".scratch/checks/106/green2/receipt.json","mutant":".scratch/checks/106/mutant-and-or/receipt.json","changedInputs":["apps/desktop/src-tauri/src/git_read.rs"],"failureContains":["只有 42 字节"]}
