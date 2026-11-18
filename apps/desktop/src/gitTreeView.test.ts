@@ -222,9 +222,14 @@ test('returning to the window rereads the status, so an identity set in ~/.gitco
   assert.equal(state.status?.state === 'ready' && state.status.repository.commitUnavailable, missing);
 
   const events = new EventTarget();
-  const stop = followWindowFocus(events, tree.refresh);
+  const stop = followWindowFocus(events, tree.reread);
   reason = null;
   events.dispatchEvent(new Event('focus'));
+  assert.equal(
+    state.status?.state === 'ready' && state.status.repository.commitUnavailable,
+    missing,
+    'the panel keeps the current status while focus rereads it',
+  );
   t.mock.timers.tick(1000);
   await setImmediate();
   assert.equal(reads, 2, 'focus rereads the status');
@@ -239,6 +244,29 @@ test('returning to the window rereads the status, so an identity set in ~/.gitco
   t.mock.timers.tick(1000);
   await setImmediate();
   assert.equal(reads, 2, 'a stopped follower no longer rereads');
+});
+
+test('a failed focus reread shows the failure, not the previous status', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let fail = false;
+  let state: GitTreeView = {};
+  const tree = follow(
+    async () => {
+      if (fail) throw new Error('index unreadable');
+      return ready();
+    },
+    (next) => {
+      state = next;
+    },
+  );
+  const first = tree.attach('w1');
+  t.mock.timers.tick(1000);
+  await completed(first);
+  fail = true;
+  const reread = tree.reread();
+  t.mock.timers.tick(1000);
+  await completed(reread);
+  assert.equal(gitHeader(state.status).text, 'Git 读取失败：Error: index unreadable');
 });
 
 function follow(read: (id: string) => Promise<GitTreeStatus>, render: (state: GitTreeView) => void) {

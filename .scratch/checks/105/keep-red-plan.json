@@ -1,0 +1,9 @@
+{
+  "argv": ["apps/desktop/sidecars/node/bin/node","--test","--test-reporter=tap","--test-name-pattern=returning to the window rereads the status|a failed focus reread","apps/desktop/src/gitTreeView.test.ts"],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": ["apps/desktop/src","packages/protocol/src"],
+  "expectedTests": ["a failed focus reread shows the failure, not the previous status","returning to the window rereads the status, so an identity set in ~/.gitconfig reaches the CommitBox"],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}
