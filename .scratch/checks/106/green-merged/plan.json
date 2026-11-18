@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "git_read::tests::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing",
+    "git_read::tests::corrupted_index_returns_a_reason_instead_of_the_last_successful_status",
+    "git_read::tests::an_invalid_index_long_enough_for_a_checksum_keeps_the_header_reason"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；vendored libgit2 (git2 =0.21.0)；临时 Git 夹具"
+}
