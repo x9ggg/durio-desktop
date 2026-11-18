@@ -224,7 +224,21 @@ async fn continuing_a_cherry_pick_or_a_revert_commits_with_gits_prepared_message
     assert_eq!(operation(&fx), Some(GitOperation::Revert));
     fx.repo.write("a.txt", "reverted\n");
     fx.perform(mark("a.txt")).await;
+    // 票 99 A5：继续不取写入归属（规格 86 §3 只让切换与中止取），Agent 正在写入时照样可以继续。
+    let agent = fx
+        .writes
+        .acquire(workspace_scope(&fx))
+        .now_or_never()
+        .expect("the fixture Agent takes the Workspace write ownership");
+    assert_eq!(
+        fx.panel
+            .in_progress(&fx.workspace_id)
+            .unwrap()
+            .continue_unavailable,
+        None
+    );
     fx.perform(GitPanelAction::Continue).await;
+    drop(agent);
     assert_eq!(operation(&fx), None);
     assert_eq!(
         fx.repo.git(&["log", "-1", "--format=%s"]),

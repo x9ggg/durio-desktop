@@ -373,6 +373,25 @@ async fn choosing_a_remote_tracking_branch_creates_a_same_name_local_branch_trac
         );
     }
 
+    fx.repo.write("a.txt", "uncommitted edit\n");
+    let refused = fx
+        .panel
+        .perform(
+            &fx.workspace_id,
+            GitPanelAction::TrackBranch {
+                remote: "origin/feature".into(),
+            },
+        )
+        .await
+        .expect("Git itself refuses the switch; the attempt is recorded");
+    assert_eq!(
+        refused.result.unwrap().switch_blockers,
+        vec!["a.txt"],
+        "a refused tracking switch lists the files the remote version would overwrite"
+    );
+    assert_eq!(current_branch(&fx), "main");
+    fx.repo.git(&["checkout", "--", "a.txt"]);
+
     let tracked = fx
         .perform(GitPanelAction::TrackBranch {
             remote: "origin/feature".into(),

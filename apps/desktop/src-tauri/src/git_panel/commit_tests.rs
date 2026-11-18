@@ -285,7 +285,7 @@ async fn a_missing_author_identity_is_refused_with_guidance_before_dispatch() {
     let reason = refusal(commit().await);
     assert!(
         reason.contains("user.name") && reason.contains("设置"),
-        "{reason}"
+        "the refusal names the missing identity and how to set it: {reason:?}"
     );
     fx.repo.git(&["config", "user.name", " "]);
     let reason = refusal(commit().await);
