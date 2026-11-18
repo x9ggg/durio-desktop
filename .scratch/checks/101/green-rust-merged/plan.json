@@ -1,0 +1,31 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "restore::",
+    "--",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "restore::tests::a_file_replaced_with_the_same_content_after_a_branch_round_trip_is_restored",
+    "restore::tests::a_link_replaced_with_the_same_target_is_held_as_replaced",
+    "restore::tests::workspace_boundary_restore_does_not_remove_equal_replacement_objects",
+    "restore::tests::workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary",
+    "restore::tests::a_legacy_result_is_reviewable_but_cannot_authorize_removing_an_existing_object",
+    "restore::tests::an_unconfirmed_result_cannot_be_restored",
+    "restore::tests::a_later_object_at_the_same_name_is_neither_overwritten_nor_deleted"
+  ],
+  "timeoutMs": 1800000,
+  "environment": "macOS arm64；临时目录夹具；随包 Node sidecar"
+}
