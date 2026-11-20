@@ -10,8 +10,8 @@ Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-19
+Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现，2026-11-20 追加原生验收记录；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-20
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -23,10 +23,10 @@ Updated: 2026-11-19
 
 ## Acceptance criteria
 
-- [x] 工具链未登记或不一致、隔离自检未通过时发起的面板写操作，在「操作记录」里留一条「未启动」及原因，git 不运行，仓库不变。（自动化覆盖；原生界面未验）
-- [x] 缺作者身份的提交继续留「未启动」记录（票 96 的现行为）。（自动化覆盖；原生界面未验）
-- [x] 分支名非法或已存在、提交信息为空等输入校验类拒绝不留记录，界面仍显示原因。（自动化覆盖；原生界面未验）
-- [x] 这条规则写进票 100 的 Comments，判定只在宿主一处（CODING_STANDARDS「一个决定只放一处」）。（判定在 `git_panel.rs::recorded_refusal`；规则 2026-11-19 写入票 100 Comments）
+- [x] 工具链未登记或不一致、隔离自检未通过时发起的面板写操作，在「操作记录」里留一条「未启动」及原因，git 不运行，仓库不变。（自动化覆盖；2026-11-20 原生验收：工具链未登记通过，隔离自检未通过的子情形原生不可构造、未验证）
+- [x] 缺作者身份的提交继续留「未启动」记录（票 96 的现行为）。（自动化覆盖；2026-11-20 原生验收未验证，属预期：105 已在点击前禁用按钮，正常操作产生不了这条记录）
+- [x] 分支名非法或已存在、提交信息为空等输入校验类拒绝不留记录，界面仍显示原因。（自动化覆盖；2026-11-20 原生验收通过）
+- [x] 这条规则写进票 100 的 Comments，判定只在宿主一处（CODING_STANDARDS「一个决定只放一处」）。（判定在 `git_panel.rs` 的 `Environment::hand_over`，原写 `recorded_refusal`，2026-11-20 更正见 Comments；规则 2026-11-19 写入票 100 Comments；2026-11-20 原生验收文档核对通过）
 
 ## 裁定（2026-11-18）
 
@@ -46,3 +46,5 @@ Updated: 2026-11-19
 - 2026-11-19 备注：①行为变化：环境不满足时输入校验先生效（如工具链未登记再输非法分支名，显示分支名原因、不留记录）；隔离自检未通过时 Workspace 写入归属与 Git 状态读取失败也会先于它报出；工具链在判定与 prepare 之间被改的极窄竞态以不留记录的 Err 拒绝。协调者已接受。②`dispatch` CRAP 19（CC 19，覆盖 95.8%），留到评审修复阶段处理。③原生界面未验。
 - 2026-11-19：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `971df9ea1`，无冲突，合并树与 `6d449909d` 只差 103 的票据提交）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1264 通过／0 失败／26 ignored，Node 741 通过／0 失败（desktop 548、gateway 48、fixtures 145）；日志 `.scratch/checks/102/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。
 - 2026-11-19：评审修复并入 `int/p2-followups-101-107`（合并 `b46761e13`，`impl/review-fix` HEAD `ea46d284d`，评审清单 `.scratch/checks/review-fix/review-findings.md`，证据与度量 `.scratch/checks/review-fix/`（汇总 `metrics/README.md`）；合入 `pnpm check` exit 0（Rust 1269／0 失败／26 ignored，Node 748））。T3 `67943453b`：环境前提由一个 `Environment::{Met, Unmet}` 枚举表达，去掉 `unreachable!` 兜底，`hand_over` 一处决定未启动还是交给 supervisor；检查与意图写入顺序不变，52 条 git_panel 用例前后均通过（`t3-pin-before`／`t3-pin-after`），手工变异 `m-env-*` 均 KILLED。`dispatch` CRAP 19 → 9，备注②了结。State 不变；未推送、未写 GitHub。
+- 2026-11-20：在集成分支 `38e9bc2b8` 的开发构建上做了原生界面验收（`durio-desktop` sha256 `18e02790…da03b`，证据 `/Users/nineofour/Durio-artifacts/p2-followups-101-107/native-20261120/`，清单 `evidence-sha256.txt` 的 sha256 为 `a3f6abe7…f492df84e`），记录见[原生验收记录](../deliveries/p2-followups-101-107/native-20261120/README.md)。B 段结果：条目 1 工具链未登记时通过（暂存、创建分支各留「未启动」，index、HEAD、分支不变），隔离自检未通过的子情形原生不可构造、未验证；条目 2 未验证，属预期：105 已在点击前禁用按钮，正常操作产生不了这条记录，抢在刷新前点击也没能让请求到达宿主；条目 3 通过；条目 4 文档核对通过。新观察：最终判「未启动」的写操作也会先拉起执行监督器进程组再回收（git 未运行，记为现状）。State 不变；未推送、未写 GitHub。
+- 2026-11-20 更正（文档漂移，原生验收 B 段发现，见[原生验收记录](../deliveries/p2-followups-101-107/native-20261120/README.md)）：本票 2026-11-19 的 Comment 写判定在 `git_panel.rs::recorded_refusal`。评审修复 T3（`67943453b`）后该函数已不存在；集成分支 `38e9bc2b8` 上判定在 `apps/desktop/src-tauri/src/git_panel.rs` 的 `Environment::hand_over`（约第 457 行）：`Environment::Unmet`（隔离自检未通过、项目工具链未登记或不一致，由 `GitPanel::environment` 依次核对）直接记未启动，`Met` 时经 `identity_refusal`（调用 `git_read::commit_identity`）判缺作者身份。规则与行为不变，旧 Comment 保留原文。未推送、未写 GitHub。

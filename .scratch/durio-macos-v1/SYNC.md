@@ -1292,3 +1292,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-19：评审修复并入
 
 集成分支 `46a52d921` 的评审发现（清单原文 `.scratch/checks/review-fix/review-findings.md`）在 `impl/review-fix`（`ea46d284d`）上修复，以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `b46761e13`），合入 `pnpm check` 通过：Rust 1269 通过／0 失败／26 ignored（比 105 合入时的 1267 多 S2 新增的 2 条 `git_read` 用例），Node 748。修复 S1、S4、T4（104），S2（106），S3、T1（107），T3（102／105），T4、T5、T6（103），各票 Comments 已记录；T2 未修：需新错误类型与 NotStarted 字段的协议改动，且会推翻 104 备注③已接受的取舍。各票 State 不变。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
+
+## 2026-11-20：跟进票 101–107 原生界面验收
+
+在集成分支 `38e9bc2b8` 的开发构建上（`durio-desktop` sha256 `18e027903b2c1a79a91fb159b707d4d14b53fc65de9618f40004c8280c9da03b`，`durio-supervisor` `ae4b5017f2ed7d605d24e9046e8f5be59b262c8a70af80a443efffa948593a32`）完成 101–107 的原生界面验收，记录见 [native-20261120](deliveries/p2-followups-101-107/native-20261120/README.md)，证据清单 sha256 `a3f6abe7ded057accb0b0e31ca1250da7bf503187a904f0bf95545f1492df84e`。101–107 各追加一条验收 Comment，已勾选条目的「原生界面未验」注记改为实际结论；票 100、102、105 各追加一条更正 Comment：判定函数 `recorded_refusal` 在评审修复 T3 后已不存在，现为 `git_panel.rs` 的 `Environment::hand_over`。各票 State 不变。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。

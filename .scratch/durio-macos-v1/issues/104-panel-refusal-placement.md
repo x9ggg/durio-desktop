@@ -10,8 +10,8 @@ Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-19
+Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现，2026-11-20 追加原生验收记录；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-20
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -39,3 +39,4 @@ Updated: 2026-11-19
 - 2026-11-19 备注：①落点按动作划分（`PLACE` 表），成功／失败结果文字也随之移到 BranchPicker 或改动列表；commit／init／continue／abort 仍在 CommitBox 下。②从文件树右键菜单（GitFileMenu）暂存时结果显示在改动列表，若当前在「本会话批次改动」标签则暂时看不到。③工具链不可执行期间所有派发前被拒的结果都标记 `untilToolchain`，工具链可执行后一并清除（如无工具链时非法分支名的拒绝也会在登记后消失），前端不匹配宿主原文。④`publishPanel` CRAP 11.1，留到评审修复阶段。⑤原生界面未验。
 - 2026-11-19：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `b2374b540`，无冲突）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1266 通过／0 失败／26 ignored，Node 744 通过／0 失败（desktop 551、gateway 48、fixtures 145）；日志 `.scratch/checks/104/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。
 - 2026-11-19：评审修复并入 `int/p2-followups-101-107`（合并 `b46761e13`，`impl/review-fix` HEAD `ea46d284d`，评审清单 `.scratch/checks/review-fix/review-findings.md`，证据与度量 `.scratch/checks/review-fix/`（汇总 `metrics/README.md`）；合入 `pnpm check` exit 0（Rust 1269／0 失败／26 ignored，Node 748））。S1 `da76d96d8`：工具链状态未知（首读未返回或读取失败）按不可执行处理，派发前拒绝照样标 `untilToolchain`，读取失败把状态置为不可执行；RED `s1-red` → GREEN `s1-green`。S4 `cacf7b3a4`：窗口聚焦只在 `useGitPanel` 一处监听，同时重读 Git 状态与工具链，`FilesPanel` 不再监听聚焦；React 接线行仍无自动化覆盖。T4 `151239a70`：已执行记录分支拆为 `publishRecord`，`publishPanel` CRAP 11.1 → 3，备注④了结。T3 的 `Environment` 枚举也涉及本票，见票 102。T2 未修：要以宿主分类判定工具链拒绝，需新增错误类型并给 NotStarted 加分类字段，属协议改动，且会推翻备注③已接受的取舍（工具链不可执行期间派发前拒绝一并清除、前端不匹配宿主原文），维持现状。State 不变；未推送、未写 GitHub。
+- 2026-11-20：在集成分支 `38e9bc2b8` 的开发构建上做了原生界面验收（`durio-desktop` sha256 `18e02790…da03b`，证据 `/Users/nineofour/Durio-artifacts/p2-followups-101-107/native-20261120/`，清单 `evidence-sha256.txt` 的 sha256 为 `a3f6abe7…f492df84e`），记录见[原生验收记录](../deliveries/p2-followups-101-107/native-20261120/README.md)。B 段结果：四条均通过。切换、跟踪被拒原因显示在 BranchPicker 处；取消暂存、放弃、标记已解决被拒（外部 `index.lock`）原因显示在改动列表处；工具链登记后提示消失，切走窗口再回来也不出现；hook 拒绝仍在 CommitBox 下。备注③的「登记后一并清除」未单独构造。State 不变；未推送、未写 GitHub。

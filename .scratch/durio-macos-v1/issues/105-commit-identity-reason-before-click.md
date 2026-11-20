@@ -10,8 +10,8 @@ Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-19
+Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现，2026-11-20 追加原生验收记录；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-20
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -46,3 +46,5 @@ Updated: 2026-11-19
 - 2026-11-19 备注：①身份判定只在 `git_read::commit_identity` 一处（叠加账户 `~/.gitconfig`／XDG 与仓库配置）；状态经 `GitPanel::tree_status` 把原因下发到 `commitUnavailable`，派发预检经 `git_panel.rs::recorded_refusal` 复用，「未启动」记录原文不变。②协调者要求的两处补修：`~/.gitconfig` 不在文件监听范围，改为窗口聚焦时重读 Git 状态（`followWindowFocus` → `followGitTree.reread`），重读期间保留当前状态不闪，读取失败仍显示失败；文件事件刷新未动（属票 108 范围）。③`FilesPanel.tsx` 的 React 接线行无自动化覆盖。④原生界面未验，可复用原生验收 part2 场景 6c 的仓库层空 `user.name` 构造。
 - 2026-11-19：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `535c52202`，无冲突）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1267 通过／0 失败／26 ignored，Node 746 通过／0 失败（desktop 553、gateway 48、fixtures 145）；日志 `.scratch/checks/105/integration/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。
 - 2026-11-19：评审修复并入 `int/p2-followups-101-107`（合并 `b46761e13`，`impl/review-fix` HEAD `ea46d284d`，评审清单 `.scratch/checks/review-fix/review-findings.md`，证据与度量 `.scratch/checks/review-fix/`（汇总 `metrics/README.md`）；合入 `pnpm check` exit 0（Rust 1269／0 失败／26 ignored，Node 748））。T3 `67943453b`：`hand_over` 统一决定缺作者身份时登记「未启动」，行为不变（手工变异 `m-env-identity` KILLED）。State 不变；未推送、未写 GitHub。
+- 2026-11-20：在集成分支 `38e9bc2b8` 的开发构建上做了原生界面验收（`durio-desktop` sha256 `18e02790…da03b`，证据 `/Users/nineofour/Durio-artifacts/p2-followups-101-107/native-20261120/`，清单 `evidence-sha256.txt` 的 sha256 为 `a3f6abe7…f492df84e`），记录见[原生验收记录](../deliveries/p2-followups-101-107/native-20261120/README.md)。B 段结果：条目 1 通过（仓库层空 user.name、user.email 各一次，点击前显示原因、按钮置灰）；条目 2 通过（尽力采样，AX 间隔约 0.2～0.5 秒；仓库配置改动不切窗口也会经文件事件刷新）；条目 3 未验证（不改 `~/.gitconfig`，由自动用例覆盖）；条目 4 通过（提交 9f041bd、合并提交 5c233a2）。State 不变；未推送、未写 GitHub。
+- 2026-11-20 更正（文档漂移，原生验收 B 段发现，见[原生验收记录](../deliveries/p2-followups-101-107/native-20261120/README.md)）：本票 2026-11-19 的 Comment 写判定在 `git_panel.rs::recorded_refusal`。评审修复 T3（`67943453b`）后该函数已不存在；集成分支 `38e9bc2b8` 上判定在 `apps/desktop/src-tauri/src/git_panel.rs` 的 `Environment::hand_over`（约第 457 行）：`Environment::Unmet`（隔离自检未通过、项目工具链未登记或不一致，由 `GitPanel::environment` 依次核对）直接记未启动，`Met` 时经 `identity_refusal`（调用 `git_read::commit_identity`）判缺作者身份。规则与行为不变，旧 Comment 保留原文。未推送、未写 GitHub。

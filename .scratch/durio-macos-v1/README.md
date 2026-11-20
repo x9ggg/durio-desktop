@@ -238,6 +238,10 @@
 
 集成分支 `46a52d921` 的评审清单（[原文](../checks/review-fix/review-findings.md)）在 `impl/review-fix`（`ea46d284d`）上修复，以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `b46761e13`），合入 `pnpm check` 通过（Rust 1269，比 105 合入时的 1267 多 S2 新增的 2 条用例）。修了 S1–S4、T1、T3–T6，分别记在 104、106、107、102、105、103 的 Comments；T2 未修，理由见票 104。各票 State 不变。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
 
+## 原生界面验收（2026-11-20）
+
+在集成分支 `38e9bc2b8` 的开发构建上，分两段对 101–107 做了原生界面验收，记录见 [native-20261120](deliveries/p2-followups-101-107/native-20261120/README.md)。没有发现违反验收条目的缺陷。102-2、107-2c 未验证，属预期（105 已在点击前禁用按钮）；102-1 隔离自检子情形、105-3 账户层缺身份未验证；101-4 在隔离 core.db 里模拟构造。新观察 6 条都未修，其中票 100、102、105 Comments 引用的 `recorded_refusal` 已不存在，已在三票追加更正 Comment，判定实际在 `git_panel.rs` 的 `Environment::hand_over`。各票 State 不变。未同步：随 101–109 一并同步；当前未推送、未写 GitHub。
+
 ## 使用方式
 
 后续技能先读地图，再修改对应票的状态、Question／Answer 和 Comments；新增决议同时更新地图索引与 SYNC.md。逐票元数据是状态来源，本表随票据更新。票的 Answer 只保留现行结论，历史靠 git（基线 `8f35b97`）。

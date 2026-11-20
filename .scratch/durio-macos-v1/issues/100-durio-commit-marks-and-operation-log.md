@@ -11,7 +11,7 @@ Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读；2026-11-19 追加票 102 规则 Comment，未同步）
+Sync: pending（2026-11-18 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读；2026-11-19 追加票 102 规则 Comment，2026-11-20 追加函数位置更正 Comment，未同步）
 Updated: 2026-11-18（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其已确认范围、领域契约、测试接缝与授权边界；编号为本地编号。
@@ -68,6 +68,8 @@ Updated: 2026-11-18（用户接受，本地合入 main）
 - 2026-11-18 用户裁定（用户回复「裁定项目都按你推荐」；以下是协调者的推荐，经此批准）：P-3（A2）被接受：Run 期间由「继续」或终端产生的提交带 durio 标记，并随该 Git 效果显示「归属不确定」；验收第二条「用户在面板或终端做的提交不带标记」按「面板成功提交，以及 Run 之外的提交」理解，依据票 41 Q8「只表述发生在该 ToolCall 期间」。A4 被接受为已披露限制，不要求另建存储。Run 期间进入本地分支的他人提交同样带标记，见票 92 同日裁定。本条只追加 Comments，不改 State。
 
 - 2026-11-19（票 102 规则，用户 2026-11-18 裁定）：面板 Git 操作在派发前被拒时，分两类决定是否进「操作记录」。用户已明确发起、因环境前提没能运行的操作，登记意图并记为「未启动」，带原因，git 不运行；环境前提指隔离自检未通过、项目工具链未登记或与登记不一致、提交缺作者身份。纯输入校验类拒绝不留记录，包括分支名非法或已存在、提交信息为空、没有已暂存内容、目标不存在等，原因只在界面显示。判定只在宿主一处：`apps/desktop/src-tauri/src/git_panel.rs::recorded_refusal`（CODING_STANDARDS「一个决定只放一处」）。输入校验先于环境前提执行，两类同时出现时按输入校验处理，不留记录。环境不满足时没有算出执行授权，记录的 `execution_grant` 为 JSON `null`，`access_sources` 为 `[]`。证据在 `impl/102` 的 `.scratch/checks/102-red` → `102-green`，变异见 `.scratch/checks/102/compare-*-report.json`（KILLED）。
+
+- 2026-11-20 更正（文档漂移，原生验收 B 段发现，见[原生验收记录](../deliveries/p2-followups-101-107/native-20261120/README.md)）：本票 2026-11-19「票 102 规则」一条 Comment 写判定在 `git_panel.rs::recorded_refusal`。评审修复 T3（`67943453b`）后该函数已不存在；集成分支 `38e9bc2b8` 上判定在 `apps/desktop/src-tauri/src/git_panel.rs` 的 `Environment::hand_over`（约第 457 行）：`Environment::Unmet`（隔离自检未通过、项目工具链未登记或不一致，由 `GitPanel::environment` 依次核对）直接记未启动，`Met` 时经 `identity_refusal`（调用 `git_read::commit_identity`）判缺作者身份。规则与行为不变，旧 Comment 保留原文。未推送、未写 GitHub。
 
 ## Acceptance and main integration record（2026-11-18）
 

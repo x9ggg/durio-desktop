@@ -10,8 +10,8 @@ Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建并本地实现；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-18
+Sync: pending（2026-11-18 本地新建并本地实现，2026-11-20 追加原生验收记录；未同步。远端恢复并获授权后创建真实映射）
+Updated: 2026-11-20
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -23,10 +23,10 @@ Updated: 2026-11-18
 
 ## Acceptance criteria
 
-- [x] Git 状态读取失败时，面板不再显示上一次面板操作的成功或失败结果。（自动化覆盖；原生界面未验）
-- [ ] 外部造成 HEAD 或分支变化后，上一次面板操作的结果文字不再作为当前结果显示。（部分满足：分支名变化、游离 SHA 变化、分支↔游离切换已覆盖；同一分支上的 HEAD 移动未覆盖，待用户裁定，见 Comments）
-- [x] 恢复结果提示只显示在它所属的批次上；切换批次或会话后不显示别的批次的结果。（自动化覆盖；原生界面未验）
-- [x] 「让 durio 解决」的预填提示在草稿发送或清空后消失。（自动化覆盖；原生界面未验）
+- [x] Git 状态读取失败时，面板不再显示上一次面板操作的成功或失败结果。（自动化覆盖；2026-11-20 原生验收通过）
+- [ ] 外部造成 HEAD 或分支变化后，上一次面板操作的结果文字不再作为当前结果显示。（部分满足：分支名变化、游离 SHA 变化、分支↔游离切换已覆盖；同一分支上的 HEAD 移动未覆盖，待用户裁定，见 Comments；2026-11-20 原生验收：分支变化通过，同分支外部提交后旧结果仍显示，与待裁定项①一致）
+- [x] 恢复结果提示只显示在它所属的批次上；切换批次或会话后不显示别的批次的结果。（自动化覆盖；2026-11-20 原生验收通过）
+- [x] 「让 durio 解决」的预填提示在草稿发送或清空后消失。（自动化覆盖；2026-11-20 原生验收通过）
 
 ## Scope and verification
 
@@ -39,3 +39,4 @@ Updated: 2026-11-18
 - 2026-11-18：验收条目 2 只算部分满足：分支名变化、游离 SHA 变化、分支↔游离切换会隐藏旧结果（覆盖原生观察「外部切换分支后」）。待用户裁定：①同一分支上的 HEAD 移动（外部提交／reset）看不出来，因为 `GitHead` 在分支上不带 SHA；补上需改协议与 Rust 侧约 17 处构造点，未做。②调用本身抛错的提示、宿主报告「HEAD 未采集」的结果只在读取失败时隐藏，HEAD 变化时不隐藏（无可比位置）。③被拒恢复所属批次不在列表时回落到顶部显示（协调者要求修的回退，已修，`e827333a0`）。④原生界面未验。
 - 2026-11-18：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `1385a925f`，无冲突，合并树与 `2dacb5406` 只差 106 的票据提交）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1264 通过／0 失败／26 ignored，Node 741 通过／0 失败（desktop 548、gateway 48、fixtures 145）；日志 `.scratch/checks/103/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。
 - 2026-11-19：评审修复并入 `int/p2-followups-101-107`（合并 `b46761e13`，`impl/review-fix` HEAD `ea46d284d`，评审清单 `.scratch/checks/review-fix/review-findings.md`，证据与度量 `.scratch/checks/review-fix/`（汇总 `metrics/README.md`）；合入 `pnpm check` exit 0（Rust 1269／0 失败／26 ignored，Node 748））。T4 `151239a70`：`publishPanel` 拆出 `publishRecord`，CRAP 11.1 → 3，无行为变化。T5 `3d42ea4a7`、`c2e2474da`：`PREFILLED` 与 `afterDraft` 移到 `reviewView.ts` 并改名 `noticeAfterDraftChange`，补「只清空文字或只移除附件仍保留提示」两条断言（变异 6／6 KILLED）。T6 `73baf34ec`：`restoreNotice` 的 `requested` 改为必填。T1 `2764a6eb2` 共用成功判定，见票 107。State 不变；未推送、未写 GitHub。
+- 2026-11-20：在集成分支 `38e9bc2b8` 的开发构建上做了原生界面验收（`durio-desktop` sha256 `18e02790…da03b`，证据 `/Users/nineofour/Durio-artifacts/p2-followups-101-107/native-20261120/`，清单 `evidence-sha256.txt` 的 sha256 为 `a3f6abe7…f492df84e`），记录见[原生验收记录](../deliveries/p2-followups-101-107/native-20261120/README.md)。A 段结果：条目 1、3、4 通过；条目 2 分支变化时通过，同分支外部提交后「Git 操作已完成」仍显示，与待裁定项①一致。新观察（与待裁定项①同类）：读取恢复且 HEAD 不变时旧结果重新出现；B 段另见外部删掉 `index.lock` 后改动列表仍显示旧失败、开始合并后 CommitBox 仍显示旧成功。State 不变；未推送、未写 GitHub。
