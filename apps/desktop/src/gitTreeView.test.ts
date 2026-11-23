@@ -401,7 +401,7 @@ test('refreshes during a slow read wait for one coalesced follow-up instead of s
 });
 
 // 票 108：文件事件（含仓库内 .git/config）与 Run 变化触发的重读，在读取期间保留已显示的状态（沿用票 105 的 keep）。
-type Retrigger = (tree: ReturnType<typeof follow>) => Promise<void>;
+type Retrigger = (tree: ReturnType<typeof follow>) => Promise<unknown>;
 const fileEvent: Retrigger = (tree) =>
   tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/repo/.git/config'] });
 const runChanged: Retrigger = (tree) => tree.runChanged();
@@ -563,7 +563,7 @@ test('the manual refresh button and switching Workspace still clear the shown st
 });
 
 /** 让已排出的微任务完成，再断言请求确已收束；变异不能靠挂起 Promise 伪装成测试杀死。 */
-async function completed(promise: Promise<void>) {
+async function completed(promise: Promise<unknown>) {
   let settled = false;
   void promise.then(
     () => {

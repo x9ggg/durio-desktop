@@ -182,6 +182,7 @@ test('a CommitBox request uses the existing recorded operation flow and refreshe
       },
       refresh: async () => {
         refreshes++;
+        return undefined;
       },
     },
     (state) => states.push(state),
@@ -278,7 +279,7 @@ test('CommitBox clears the message only after a commit succeeds, so a later merg
         previewDiscard: async () => {
           throw Error('a commit does not ask to discard files');
         },
-        refresh: async () => {},
+        refresh: async () => undefined,
       },
       () => {},
     );
@@ -362,7 +363,7 @@ test('a message edited while a commit is finishing is kept when the commit fails
           throw Error('a commit does not ask to discard files');
         },
         // 结果呈现后、刷新 Git 状态期间输入框已可编辑：用户在此改了信息。
-        refresh: async () => setMessage(edited),
+        refresh: async () => void setMessage(edited),
       },
       () => {},
     );

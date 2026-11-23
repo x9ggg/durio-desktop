@@ -86,7 +86,7 @@ export function ReviewPanel({
 }: {
   workspace: WorkspaceView | null | undefined;
   git: GitTreeView;
-  refreshGit: () => Promise<void>;
+  refreshGit: () => Promise<unknown>;
   gitPanel: GitPanelControls;
   session: ReviewSession;
   buffers: Buffers;

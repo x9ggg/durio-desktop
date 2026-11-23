@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import { useEffect, useMemo, useState } from 'react';
-import type { GitDiscardPreview, GitPanelRecord, OpenFile, ToolchainView } from '@durio/protocol';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import type { GitDiscardPreview, GitPanelRecord, GitTreeStatus, OpenFile, ToolchainView } from '@durio/protocol';
 import {
   followGitPanel,
   gitDiscardButtonView,
@@ -21,8 +21,9 @@ const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity
 
 export function useGitPanel(
   workspaceId: string | undefined,
-  git: { panelChanged: () => Promise<void>; reread: () => Promise<void> },
+  git: { panelChanged: () => Promise<GitTreeStatus | undefined>; reread: () => Promise<unknown> },
   editor: Editor,
+  shown: GitTreeStatus | undefined,
 ) {
   const { panelChanged, reread } = git;
   const [state, setState] = useState<GitPanelState>(initialGitPanelState);
@@ -46,6 +47,9 @@ export function useGitPanel(
     control.attach(workspaceId);
     return () => control.attach(undefined);
   }, [control, workspaceId]);
+  // 显示出来的 Git 状态交给面板，由它决定上一次的结果文字是否仍是当前结果（票 110）；在绘制前交，
+  // 读取失败或状态已变时旧结果不与新状态一同显示出来。
+  useLayoutEffect(() => control.statusShown(shown), [control, shown]);
   // 工具链未登记时的拒绝在登记后不再显示：挂载时、工具链面板核对之后重新读取能否执行。
   // 回到窗口时只在这一处重读文件监听看不到的宿主状态：Git 状态（账户 Git 配置，票 105）与工具链能否执行（票 104）。
   useEffect(() => {
@@ -159,7 +163,7 @@ export function GitPanelBox({
       <GitDiscardDialog panel={panel} />
       <GitConfirmDialog panel={panel} />
       <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
-        {gitPanelNotice(panel.state, git, 'panel')}
+        {gitPanelNotice(panel.state, 'panel')}
       </pre>
     </div>
   );

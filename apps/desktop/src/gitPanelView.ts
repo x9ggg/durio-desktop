@@ -2,15 +2,13 @@ import type { GitTreeView } from './gitTreeView.ts';
 import type { Row } from './fileTreeView.ts';
 import { markerConfirm, type GitConfirm } from './gitOperationView.ts';
 import type {
-  GitCapture,
   GitChange,
-  GitHead,
   GitDiscardPreview,
   GitPanelAction,
   GitPanelExecution,
   GitPanelOutput,
-  GitPanelPosition,
   GitPanelRecord,
+  GitTreeStatus,
 } from '@durio/protocol';
 
 export function gitPanelView(git: GitTreeView, workspaceId: string | undefined) {
@@ -23,8 +21,9 @@ export type GitPanelState = {
   workspaceId?: string;
   working: boolean;
   notice?: string;
-  /** 结果文字所对应的操作后位置；未采集或结果未记下时无从与当前 HEAD 比较。 */
-  noticeAt?: GitPanelPosition;
+  /** 结果文字所对应的 Git 状态：操作之后重读到的那次；调用本身抛错、没有重读时是当时显示的那次。
+   * 重读尚未交回时为空。 */
+  basis?: GitTreeStatus;
   /** 结果文字显示在发起它的控件处。 */
   noticeFor?: GitPanelPlace;
   /** 派发前被拒时项目工具链不能执行：工具链可以执行后，这条拒绝不再显示。 */
@@ -134,7 +133,8 @@ export function gitStagingView(
 export type GitPanelPort = {
   perform: (workspaceId: string, action: GitPanelAction) => Promise<GitPanelRecord>;
   previewDiscard: (workspaceId: string, path: string) => Promise<GitDiscardPreview>;
-  refresh: () => Promise<void>;
+  /** 重读 Git 状态，交回读到的那次；没有读到（被切换 Workspace 取消）时为空。 */
+  refresh: () => Promise<GitTreeStatus | undefined>;
   /** 会改动工作区文件的操作（切换）先过既有的未保存门控；门控不放行就不执行。 */
   gate?: (go: () => Promise<void>) => Promise<void>;
   /** 这类操作结束后，按磁盘核对打开的缓冲。 */
@@ -155,6 +155,8 @@ export function followGitPanel(port: GitPanelPort, render: (state: GitPanelState
     request: (action: GitPanelRequest | undefined) => requestPanel(s, action),
     ask: (confirm: GitConfirm | undefined) => askPanel(s, confirm),
     toolchain: (usable: boolean) => toolchainPanel(s, usable),
+    /** 界面此刻显示的 Git 状态（含读取失败、被清空）。 */
+    statusShown: (status: GitTreeStatus | undefined) => statusShownPanel(s, status),
   };
 }
 
@@ -165,6 +167,8 @@ type FollowingPanel = {
   revision: symbol;
   /** 项目工具链此刻能否执行；尚未读到时为 undefined，最近一次读取失败时为 false。 */
   toolchain?: boolean;
+  /** 界面最近一次显示的 Git 状态。 */
+  shown?: GitTreeStatus;
 };
 type PanelWork =
   | { kind: 'preview'; path: string }
@@ -247,6 +251,7 @@ async function submitPanel(s: FollowingPanel, work: PanelWork): Promise<GitPanel
         working: false,
         notice: String(error),
         noticeFor,
+        basis: s.shown,
         untilToolchain: refusedWithoutToolchain(s, true),
       });
   }
@@ -280,7 +285,6 @@ async function publishRecord(s: FollowingPanel, workspaceId: string, record: Git
     workspaceId,
     working: true,
     notice: gitPanelResultText(record),
-    noticeAt: result?.after,
     noticeFor,
     untilToolchain: refusedWithoutToolchain(s, result?.execution.state === 'notStarted'),
     blocked: blocked?.length ? blocked : undefined,
@@ -290,29 +294,36 @@ async function publishRecord(s: FollowingPanel, workspaceId: string, record: Git
 }
 
 /** 重读期间仍显示操作前的 Git 状态（票 112），所以操作控件保持禁用到新状态到达；其间切换了 Workspace 或开始了
- * 新的操作，就不再改动面板。 */
+ * 新的操作，就不再改动面板。重读交回的那次状态是结果文字的基准（票 110），不依赖界面何时把它显示出来。 */
 async function rereadAfterOperation(s: FollowingPanel) {
   const revision = s.revision;
-  await s.port.refresh();
-  if (revision === s.revision) showPanel(s, { ...s.state, working: false });
+  const basis = await s.port.refresh();
+  if (revision === s.revision) showPanel(s, { ...s.state, working: false, basis });
 }
 
-/** 面板此刻在 `place` 处显示的操作结果文字：只在发起操作的控件处显示；Git 读取失败或 HEAD 已不在操作结束时的位置，就不再当作当前结果显示。 */
-export function gitPanelNotice(state: GitPanelState, git: GitTreeView, place: GitPanelPlace): string | undefined {
-  if (state.noticeFor !== place || git.status?.state === 'failed') return undefined;
-  if (
-    state.noticeAt?.state === 'known' &&
-    git.status?.state === 'ready' &&
-    !sameHead(state.noticeAt.position, git.status.repository.head)
-  )
-    return undefined;
-  return state.notice;
+/** 结果文字只在界面显示的仓库头部状态与基准相同时仍是当前结果（票 110）；读到不同的状态、读取失败或已显示的
+ * 状态被清空（手动刷新），结果连同它的阻塞文件与工具链标记一起移除，之后不再回来。 */
+function statusShownPanel(s: FollowingPanel, status: GitTreeStatus | undefined) {
+  s.shown = status;
+  const { workspaceId, working, notice, basis } = s.state;
+  if (notice !== undefined && !sameRepository(basis, status)) showPanel(s, { workspaceId, working });
 }
 
-/** 状态里的分支只带名字：同一分支上的提交移动看不出来，只比较分支名或游离 HEAD 的 SHA。 */
-function sameHead(at: GitCapture | null, head: GitHead): boolean {
-  if (!at) return false;
-  return head.kind === 'branch' ? at.branch === head.name : at.branch === null && at.head === head.sha;
+/** 「仓库已经变了」只在这里判定：比较 `repository` 整体（HEAD、分支提交、index.lock、进行中的操作、能否提交、
+ * 上游），不比较文件改动列表。基准尚未交回时，只有读取失败与清空算变化。 */
+function sameRepository(basis: GitTreeStatus | undefined, status: GitTreeStatus | undefined): boolean {
+  if (status?.state === 'ready')
+    return (
+      basis === undefined ||
+      (basis.state === 'ready' && JSON.stringify(basis.repository) === JSON.stringify(status.repository))
+    );
+  return status?.state === 'notRepository' && (basis === undefined || basis.state === 'notRepository');
+}
+
+/** 面板此刻在 `place` 处显示的操作结果文字：只在发起操作的控件处显示。结果是否仍是当前结果由面板随显示的
+ * Git 状态判定（`statusShown`），这里不再比较。 */
+export function gitPanelNotice(state: GitPanelState, place: GitPanelPlace): string | undefined {
+  return state.noticeFor === place ? state.notice : undefined;
 }
 
 export function discardText(preview: GitDiscardPreview): string {

@@ -99,7 +99,7 @@ export function useFiles(
   useFollowWorkspace(control, workspace);
   useFileEvents(control);
   useQuickOpenKey(control.quick.show);
-  const gitPanel = useGitPanel(workspaceTarget(workspace).id, control.git, editor);
+  const gitPanel = useGitPanel(workspaceTarget(workspace).id, control.git, editor, git.status);
   return { tree, search, quick, git, gitPanel, control, workspace };
 }
 

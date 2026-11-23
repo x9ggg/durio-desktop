@@ -20,6 +20,7 @@ import {
   type GitPanelState,
 } from './gitPanelView.ts';
 import type { Row } from './fileTreeView.ts';
+import { switchRefusalView } from './gitBranchView.ts';
 
 async function noPreview(): Promise<GitDiscardPreview> {
   throw new Error('no discard preview expected');
@@ -142,6 +143,7 @@ test('rejected and late Git operations cannot leave a busy or obsolete Workspace
       previewDiscard: noPreview,
       refresh: async () => {
         refreshes++;
+        return undefined;
       },
     },
     (state) => states.push(state),
@@ -167,6 +169,7 @@ test('rejected and late Git operations cannot leave a busy or obsolete Workspace
       previewDiscard: noPreview,
       refresh: async () => {
         refreshes++;
+        return undefined;
       },
     },
     (state) => states.push(state),
@@ -320,6 +323,7 @@ test('explicit initialization shows the outcome and refreshes repository state a
       previewDiscard: noPreview,
       refresh: async () => {
         refreshes++;
+        return undefined;
       },
     },
     (state) => states.push(state),
@@ -372,7 +376,7 @@ test('discard cancellation never writes and only explicit confirmation submits t
         writes.push(action);
         return { ...initialized, action };
       },
-      refresh: async () => {},
+      refresh: async () => undefined,
     },
     (state) => states.push(state),
   );
@@ -415,7 +419,7 @@ test('staging controls disable pending or unavailable actions and an empty selec
         writes.push(action);
         return { ...initialized, action };
       },
-      refresh: async () => {},
+      refresh: async () => undefined,
     },
     () => {},
   );
@@ -523,7 +527,7 @@ test('switching passes the unsaved gate first, lists refused files, and rechecks
         return refusedSwitch;
       },
       previewDiscard: noPreview,
-      refresh: async () => {},
+      refresh: async () => undefined,
     },
     (state) => ungatedStates.push(state),
   );
@@ -539,7 +543,7 @@ test('an operation whose result was not recorded shows that and lists no blockin
     {
       perform: async () => ({ ...initialized, action: { kind: 'switchBranch', name: 'topic' }, result: null }),
       previewDiscard: noPreview,
-      refresh: async () => {},
+      refresh: async () => undefined,
     },
     (state) => states.push(state),
   );
@@ -586,67 +590,32 @@ test('a refused switch whose blocking files could not be read says so next to gi
   assert.doesNotMatch(gitPanelResultText(initialized), /阻塞文件/);
 });
 
-test('the last panel result is not shown while Git is unreadable or after HEAD moved elsewhere', async () => {
-  const states: GitPanelState[] = [];
-  const committed: GitPanelRecord = {
-    ...initialized,
-    action: { kind: 'commit', message: 'm' },
-    result: { ...initialized.result!, after: { state: 'known', position: { branch: 'main', head: 'a'.repeat(40) } } },
-  };
-  const panel = followGitPanel(
-    { perform: async () => committed, previewDiscard: noPreview, refresh: async () => {} },
-    (state) => states.push(state),
-  );
-  panel.attach('workspace');
-  await panel.request({ kind: 'stage', path: 'a.txt' });
-  const state = states.at(-1)!;
-  const at = (head: Extract<GitTreeStatus, { state: 'ready' }>['repository']['head']) => ({
-    workspaceId: 'workspace',
-    status: { ...stagedAndUnstaged, repository: { ...stagedAndUnstaged.repository, head } } as GitTreeStatus,
-  });
-  assert.match(
-    gitPanelNotice(state, at({ kind: 'branch', name: 'main' }), 'changes') ?? '',
-    /已完成/,
-    'same branch: still current',
-  );
-  assert.equal(
-    gitPanelNotice(state, { workspaceId: 'workspace', status: { state: 'failed', detail: 'bad index' } }, 'changes'),
-    undefined,
-    'a failed Git read hides the previous result',
-  );
-  assert.equal(
-    gitPanelNotice(state, at({ kind: 'branch', name: 'other' }), 'changes'),
-    undefined,
-    'external branch switch',
-  );
-  assert.equal(
-    gitPanelNotice(state, at({ kind: 'detached', sha: 'b'.repeat(40) }), 'changes'),
-    undefined,
-    'external detach',
-  );
-
-  const detached: GitPanelRecord = {
-    ...committed,
-    result: { ...committed.result!, after: { state: 'known', position: { branch: null, head: 'c'.repeat(40) } } },
-  };
-  const states2: GitPanelState[] = [];
-  const panel2 = followGitPanel(
-    { perform: async () => detached, previewDiscard: noPreview, refresh: async () => {} },
-    (s) => states2.push(s),
-  );
-  panel2.attach('workspace');
-  await panel2.request({ kind: 'stage', path: 'a.txt' });
-  const shown = states2.at(-1)!;
-  assert.match(gitPanelNotice(shown, at({ kind: 'detached', sha: 'c'.repeat(40) }), 'changes') ?? '', /已完成/);
-  assert.equal(
-    gitPanelNotice(shown, at({ kind: 'detached', sha: 'd'.repeat(40) }), 'changes'),
-    undefined,
-    'detached HEAD moved',
-  );
+// 票 103 的情形在票 110 的规则下：分支名变化、游离 HEAD 移动、分支↔游离切换、读取失败之后，旧结果都不再显示；
+// 同一状态再读一次仍显示。
+test('the last panel result is not shown after a failed read or after HEAD moved elsewhere (tickets 103, 110)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const withHead = (head: ReadyStatus['repository']['head'], branchCommit: string | null) =>
+    onMain('', (status) => Object.assign(status.repository, { head, branchCommit }));
+  const main = withHead({ kind: 'branch', name: 'main' }, B);
+  const detached = withHead({ kind: 'detached', sha: C }, null);
+  const cases: Array<[GitTreeStatus, GitTreeStatus, string]> = [
+    [main, { state: 'failed', detail: 'bad index' }, 'a failed Git read hides the previous result'],
+    [main, withHead({ kind: 'branch', name: 'other' }, B), 'external branch switch'],
+    [main, withHead({ kind: 'detached', sha: B }, null), 'external detach'],
+    [detached, withHead({ kind: 'detached', sha: 'd'.repeat(40) }, null), 'detached HEAD moved'],
+    [detached, main, 'a detached HEAD back on a branch'],
+  ];
+  for (const [after, moved, why] of cases) {
+    const view = await panelOverTree(t, { perform: async (_workspaceId, action) => done(action) });
+    await operate(view, { kind: 'stage', path: 'deleted.txt' }, after);
+    await rereadOutside(view, after);
+    assert.match(gitPanelNotice(view.shown.panel, 'changes') ?? '', /已完成/, `${why}: still current before`);
+    await rereadOutside(view, moved);
+    assert.equal(gitPanelNotice(view.shown.panel, 'changes'), undefined, why);
+  }
 });
 
 test('a refusal is shown at the control that started it, not under the commit button', async () => {
-  const ready = { workspaceId: 'workspace', status: stagedAndUnstaged };
   const shownAt = async (action: GitPanelAction) => {
     const states: GitPanelState[] = [];
     const panel = followGitPanel(
@@ -657,14 +626,14 @@ test('a refusal is shown at the control that started it, not under the commit bu
         previewDiscard: async () => {
           throw new Error('refused discard');
         },
-        refresh: async () => {},
+        refresh: async () => undefined,
       },
       (state) => states.push(state),
     );
     panel.attach('workspace');
     await panel.request(action.kind === 'discard' ? { kind: 'discard', path: action.path } : action);
     const state = states.at(-1)!;
-    return (['branch', 'changes', 'panel'] as const).filter((place) => gitPanelNotice(state, ready, place));
+    return (['branch', 'changes', 'panel'] as const).filter((place) => gitPanelNotice(state, place));
   };
   for (const action of [
     { kind: 'createBranch', name: 'x..y' },
@@ -699,19 +668,15 @@ test('a refusal is shown at the control that started it, not under the commit bu
         throw new Error('refused confirmed discard');
       },
       previewDiscard: async () => preview,
-      refresh: async () => {},
+      refresh: async () => undefined,
     },
     (state) => states.push(state),
   );
   panel.attach('workspace');
   await panel.request({ kind: 'discard', path: 'a.txt' });
   await panel.continue();
-  assert.match(gitPanelNotice(states.at(-1)!, ready, 'changes') ?? '', /refused confirmed discard/);
-  assert.equal(
-    gitPanelNotice(states.at(-1)!, ready, 'panel'),
-    undefined,
-    'a confirmed discard refusal stays by the row',
-  );
+  assert.match(gitPanelNotice(states.at(-1)!, 'changes') ?? '', /refused confirmed discard/);
+  assert.equal(gitPanelNotice(states.at(-1)!, 'panel'), undefined, 'a confirmed discard refusal stays by the row');
 });
 
 test('a refusal given while the toolchain was unusable is gone once the toolchain is registered', async () => {
@@ -721,7 +686,6 @@ test('a refusal given while the toolchain was unusable is gone once the toolchai
     result: { ...initialized.result!, execution: { state: 'notStarted', detail }, output: [] },
   });
   const unregistered = '项目工具链未登记或与登记不一致，未启动';
-  const ready = { workspaceId: 'workspace', status: stagedAndUnstaged };
   // 宿主在派发前拒绝：当前以错误交回，票 102 起记为「未启动」记录；两种都要随登记消失。
   for (const refuse of [
     async (): Promise<GitPanelRecord> => {
@@ -730,17 +694,18 @@ test('a refusal given while the toolchain was unusable is gone once the toolchai
     async () => notStarted(unregistered),
   ]) {
     const states: GitPanelState[] = [];
-    const panel = followGitPanel({ perform: refuse, previewDiscard: noPreview, refresh: async () => {} }, (state) =>
-      states.push(state),
+    const panel = followGitPanel(
+      { perform: refuse, previewDiscard: noPreview, refresh: async () => undefined },
+      (state) => states.push(state),
     );
     panel.attach('workspace');
     panel.toolchain(false);
     await panel.request({ kind: 'stage', path: 'a.txt' });
-    assert.match(gitPanelNotice(states.at(-1)!, ready, 'changes') ?? '', /工具链未登记/);
+    assert.match(gitPanelNotice(states.at(-1)!, 'changes') ?? '', /工具链未登记/);
     panel.toolchain(false);
-    assert.match(gitPanelNotice(states.at(-1)!, ready, 'changes') ?? '', /工具链未登记/, 'still unusable');
+    assert.match(gitPanelNotice(states.at(-1)!, 'changes') ?? '', /工具链未登记/, 'still unusable');
     panel.toolchain(true);
-    assert.equal(gitPanelNotice(states.at(-1)!, ready, 'changes'), undefined, 'registered: refusal no longer shown');
+    assert.equal(gitPanelNotice(states.at(-1)!, 'changes'), undefined, 'registered: refusal no longer shown');
   }
 
   const states: GitPanelState[] = [];
@@ -750,7 +715,7 @@ test('a refusal given while the toolchain was unusable is gone once the toolchai
         throw '分支「topic」已存在';
       },
       previewDiscard: noPreview,
-      refresh: async () => {},
+      refresh: async () => undefined,
     },
     (state) => states.push(state),
   );
@@ -759,7 +724,7 @@ test('a refusal given while the toolchain was unusable is gone once the toolchai
   await panel.request({ kind: 'createBranch', name: 'topic' });
   panel.toolchain(true);
   assert.match(
-    gitPanelNotice(states.at(-1)!, ready, 'branch') ?? '',
+    gitPanelNotice(states.at(-1)!, 'branch') ?? '',
     /已存在/,
     'a refusal unrelated to the toolchain stays after a toolchain re-check',
   );
@@ -767,7 +732,6 @@ test('a refusal given while the toolchain was unusable is gone once the toolchai
 
 test('a refusal given before the toolchain was ever read is gone once the toolchain is registered', async () => {
   const unregistered = '项目工具链未登记或与登记不一致，未启动';
-  const ready = { workspaceId: 'workspace', status: stagedAndUnstaged };
   const states: GitPanelState[] = [];
   const panel = followGitPanel(
     {
@@ -777,22 +741,30 @@ test('a refusal given before the toolchain was ever read is gone once the toolch
         result: { ...initialized.result!, execution: { state: 'notStarted', detail: unregistered }, output: [] },
       }),
       previewDiscard: noPreview,
-      refresh: async () => {},
+      refresh: async () => undefined,
     },
     (state) => states.push(state),
   );
   panel.attach('workspace');
   // 工具链状态尚未读到（首读未返回或读取失败）：未知按不可执行处理。
   await panel.request({ kind: 'stage', path: 'a.txt' });
-  assert.match(gitPanelNotice(states.at(-1)!, ready, 'changes') ?? '', /工具链未登记/);
+  assert.match(gitPanelNotice(states.at(-1)!, 'changes') ?? '', /工具链未登记/);
   panel.toolchain(true);
-  assert.equal(gitPanelNotice(states.at(-1)!, ready, 'changes'), undefined, 'registered: refusal no longer shown');
+  assert.equal(gitPanelNotice(states.at(-1)!, 'changes'), undefined, 'registered: refusal no longer shown');
 });
 
 // 票 112：按 FilesPanel／useGitPanel 的接线组合面板与 Git 状态，面板端口的 refresh 即 followGitTree 的 panelChanged。
-async function panelOverTree(t: TestContext, port: Pick<GitPanelPort, 'perform' | 'moved'>) {
+// 票 110：显示出来的 Git 状态经 `statusShown` 交给面板（useGitPanel 的 layout effect）。React 交出新状态与
+// `await port.refresh()` 的续延谁先谁后不确定：`with` 在 Git 状态渲染时同步交给面板，先于续延；`after` 把渲染过的
+// 状态按顺序攒下，在续延之后才交。
+type Arrival = 'with' | 'after';
+async function panelOverTree(t: TestContext, port: Pick<GitPanelPort, 'perform' | 'moved'>, arrival: Arrival = 'with') {
   const reads: Array<PromiseWithResolvers<GitTreeStatus>> = [];
   const shown = { git: {} as GitTreeView, panel: initialGitPanelState() };
+  const rendered: Array<GitTreeStatus | undefined> = [];
+  const panel = followGitPanel({ ...port, previewDiscard: noPreview, refresh: () => tree.panelChanged() }, (next) => {
+    shown.panel = next;
+  });
   const tree = followGitTree(
     () => {
       reads.push(Promise.withResolvers<GitTreeStatus>());
@@ -800,17 +772,17 @@ async function panelOverTree(t: TestContext, port: Pick<GitPanelPort, 'perform' 
     },
     (next) => {
       shown.git = next;
+      if (arrival === 'with') panel.statusShown(next.status);
+      else rendered.push(next.status);
     },
     async () => {},
   );
-  const panel = followGitPanel({ ...port, previewDiscard: noPreview, refresh: tree.panelChanged }, (next) => {
-    shown.panel = next;
-  });
   /** 让合并窗口过去，再交回宿主读到的状态。 */
   const read = async (status: GitTreeStatus) => {
     t.mock.timers.tick(75);
     reads.at(-1)!.resolve(status);
     await setImmediate();
+    for (const status of rendered.splice(0)) panel.statusShown(status);
   };
   panel.attach('workspace');
   const attached = tree.attach('workspace');
@@ -860,7 +832,7 @@ test('after a panel operation the rows stay, and no operation starts until the r
     assert.equal(shown.git.status, after, 'the new status replaces the shown one');
     assert.equal(shown.panel.working, false, 'operations are offered again on the new status');
     assert.equal(
-      gitPanelNotice(shown.panel, shown.git, 'changes'),
+      gitPanelNotice(shown.panel, 'changes'),
       gitPanelResultText({ ...initialized, action: { kind: 'stage', path: 'partial.txt' }, result }),
       'the result stays at the control that started it',
     );
@@ -893,8 +865,8 @@ test('a switch result appears at the branch control once the reread shows the ne
   await read(topic);
   await running;
   assert.equal(shown.git.status, topic);
-  assert.match(gitPanelNotice(shown.panel, shown.git, 'branch') ?? '', /已完成/, 'shown at the branch picker');
-  assert.equal(gitPanelNotice(shown.panel, shown.git, 'panel'), undefined);
+  assert.match(gitPanelNotice(shown.panel, 'branch') ?? '', /已完成/, 'shown at the branch picker');
+  assert.equal(gitPanelNotice(shown.panel, 'panel'), undefined);
   assert.equal(moved, 1);
 });
 
@@ -909,7 +881,7 @@ test('a failed reread after a panel operation hides the previous status and its 
   await running;
   assert.deepEqual(shown.git.status, { state: 'failed', detail: 'index unreadable' });
   assert.deepEqual(gitFileActions(shown.git, 'workspace', 'deleted.txt'), [], 'no action on the old status');
-  assert.equal(gitPanelNotice(shown.panel, shown.git, 'changes'), undefined);
+  assert.equal(gitPanelNotice(shown.panel, 'changes'), undefined);
   assert.equal(shown.panel.working, false);
 });
 
@@ -932,3 +904,213 @@ test('a reread that ends after switching Workspace leaves the new Workspace’s 
   await running;
   assert.deepEqual(shown.panel, { workspaceId: 'elsewhere', working: true }, 'the old reread does not end it');
 });
+
+type ReadyStatus = Extract<GitTreeStatus, { state: 'ready' }>;
+/** 与 `stagedAndUnstaged` 同一分支，分支指向 `commit`；`edit` 再改别的事实。 */
+const onMain = (commit: string, edit: (status: ReadyStatus) => void = () => {}): GitTreeStatus => {
+  const status = structuredClone(stagedAndUnstaged) as ReadyStatus;
+  status.repository.branchCommit = commit;
+  edit(status);
+  return status;
+};
+const B = 'b'.repeat(40);
+const C = 'c'.repeat(40);
+
+/** 一次面板操作，它之后的重读读到 `after`。 */
+async function operate(view: Awaited<ReturnType<typeof panelOverTree>>, action: GitPanelAction, after: GitTreeStatus) {
+  const running = view.panel.request(action.kind === 'discard' ? { kind: 'discard', path: action.path } : action);
+  await setImmediate();
+  await view.read(after);
+  await running;
+}
+
+/** 面板之外的一次重读（回到窗口、文件事件、Run 变化）读到 `status`。 */
+async function rereadOutside(view: Awaited<ReturnType<typeof panelOverTree>>, status: GitTreeStatus) {
+  const done = view.tree.reread();
+  await view.read(status);
+  await done;
+}
+
+const done = (action: GitPanelAction): GitPanelRecord => ({ ...initialized, action });
+
+for (const arrival of ['with', 'after'] as const) {
+  test(`a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status ${arrival} the reread)`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const view = await panelOverTree(t, { perform: async (_workspaceId, action) => done(action) }, arrival);
+    await operate(view, { kind: 'commit', message: 'm' }, onMain(B));
+    assert.match(gitPanelNotice(view.shown.panel, 'panel') ?? '', /已完成/, 'current on the status read after it');
+    await rereadOutside(view, onMain(B));
+    assert.match(gitPanelNotice(view.shown.panel, 'panel') ?? '', /已完成/, 'the same state read again');
+    await rereadOutside(view, onMain(C));
+    assert.equal(gitPanelNotice(view.shown.panel, 'panel'), undefined, 'an outside commit on the same branch');
+    await rereadOutside(view, onMain(B));
+    assert.equal(
+      gitPanelNotice(view.shown.panel, 'panel'),
+      undefined,
+      'a reset back to where the result was does not bring it back',
+    );
+  });
+
+  test(`a result removed by a failed Git read does not come back when the read recovers (ticket 110, status ${arrival} the reread)`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const view = await panelOverTree(t, { perform: async (_workspaceId, action) => done(action) }, arrival);
+    await operate(view, { kind: 'stage', path: 'deleted.txt' }, onMain(B));
+    assert.match(gitPanelNotice(view.shown.panel, 'changes') ?? '', /已完成/);
+    await rereadOutside(view, { state: 'failed', detail: 'index unreadable' });
+    assert.equal(gitPanelNotice(view.shown.panel, 'changes'), undefined, 'not shown while Git is unreadable');
+    await rereadOutside(view, onMain(B));
+    assert.equal(
+      gitPanelNotice(view.shown.panel, 'changes'),
+      undefined,
+      'the read recovered on the same state, the earlier result stays gone',
+    );
+  });
+
+  test(`a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status ${arrival} the reread)`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const lockedOut: GitPanelRecord['result'] = {
+      ...initialized.result!,
+      execution: {
+        state: 'finished',
+        exit: { kind: 'code', code: 128 },
+        collection: { state: 'collected', forced: false },
+      },
+      output: [
+        {
+          stream: 'stderr',
+          data: [...new TextEncoder().encode("fatal: Unable to create '/repo/.git/index.lock': File exists.\n")],
+        },
+      ],
+    };
+    const view = await panelOverTree(
+      t,
+      {
+        perform: async (_workspaceId, action) => ({
+          ...done(action),
+          result: action.kind === 'stage' ? lockedOut : initialized.result,
+        }),
+      },
+      arrival,
+    );
+    const locked = (status: ReadyStatus) => void (status.repository.indexLocked = true);
+    await operate(view, { kind: 'stage', path: 'deleted.txt' }, onMain(B, locked));
+    assert.match(gitPanelNotice(view.shown.panel, 'changes') ?? '', /index\.lock': File exists/);
+    await rereadOutside(
+      view,
+      onMain(B, (status) => {
+        locked(status);
+        status.changes.unstaged = [];
+      }),
+    );
+    assert.match(
+      gitPanelNotice(view.shown.panel, 'changes') ?? '',
+      /File exists/,
+      'only the files changed: the result is still current',
+    );
+    await rereadOutside(view, onMain(B));
+    assert.equal(gitPanelNotice(view.shown.panel, 'changes'), undefined, 'the index lock is gone');
+  });
+
+  test(`a commit result is removed once a merge starts outside the panel (ticket 110, status ${arrival} the reread)`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const view = await panelOverTree(t, { perform: async (_workspaceId, action) => done(action) }, arrival);
+    await operate(view, { kind: 'commit', message: 'm' }, onMain(B));
+    assert.match(gitPanelNotice(view.shown.panel, 'panel') ?? '', /已完成/);
+    await rereadOutside(
+      view,
+      onMain(B, (status) => void (status.repository.operation = 'merge')),
+    );
+    assert.equal(gitPanelNotice(view.shown.panel, 'panel'), undefined, 'a merge started');
+  });
+
+  test(`a result read in a directory that is not a repository stays while it is still not one (ticket 110, status ${arrival} the reread)`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const notRepository: GitTreeStatus = { state: 'notRepository', nested: [] };
+    const view = await panelOverTree(t, { perform: async (_workspaceId, action) => done(action) }, arrival);
+    await operate(view, { kind: 'init' }, notRepository);
+    await rereadOutside(view, notRepository);
+    assert.match(gitPanelNotice(view.shown.panel, 'panel') ?? '', /已完成/, 'still not a repository');
+    await rereadOutside(view, onMain(B));
+    assert.equal(gitPanelNotice(view.shown.panel, 'panel'), undefined, 'it became a repository outside the panel');
+
+    await operate(view, { kind: 'commit', message: 'm' }, onMain(B));
+    await rereadOutside(view, notRepository);
+    assert.equal(gitPanelNotice(view.shown.panel, 'panel'), undefined, 'the repository went away outside the panel');
+  });
+
+  test(`a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status ${arrival} the reread)`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const view = await panelOverTree(t, { perform: async (_workspaceId, action) => done(action) }, arrival);
+    await operate(view, { kind: 'createBranch', name: 'topic' }, onMain(B));
+    assert.match(gitPanelNotice(view.shown.panel, 'branch') ?? '', /已完成/);
+    const refreshed = view.tree.refresh();
+    await view.read(onMain(B));
+    await refreshed;
+    assert.equal(gitPanelNotice(view.shown.panel, 'branch'), undefined, 'gone after the manual refresh');
+  });
+
+  test(`the blocking files of a refused switch go with its result (ticket 110, status ${arrival} the reread)`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const refused: GitPanelRecord['result'] = {
+      ...initialized.result!,
+      execution: {
+        state: 'finished',
+        exit: { kind: 'code', code: 1 },
+        collection: { state: 'collected', forced: false },
+      },
+      switchBlockers: ['a.txt'],
+    };
+    const view = await panelOverTree(
+      t,
+      { perform: async (_workspaceId, action) => ({ ...done(action), result: refused }) },
+      arrival,
+    );
+    await operate(view, { kind: 'switchBranch', name: 'topic' }, onMain(B));
+    assert.deepEqual(switchRefusalView(view.shown.panel).files, ['a.txt']);
+    await rereadOutside(view, onMain(C));
+    assert.equal(gitPanelNotice(view.shown.panel, 'branch'), undefined);
+    assert.equal(switchRefusalView(view.shown.panel).hidden, true, 'the blocking files are part of the removed result');
+  });
+
+  test(`a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status ${arrival} the reread)`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const thrown = await panelOverTree(
+      t,
+      {
+        perform: async () => {
+          throw new Error('record could not be saved');
+        },
+      },
+      arrival,
+    );
+    await thrown.panel.request({ kind: 'commit', message: 'm' });
+    assert.match(gitPanelNotice(thrown.shown.panel, 'panel') ?? '', /could not be saved/);
+    await rereadOutside(thrown, stagedAndUnstaged);
+    assert.match(
+      gitPanelNotice(thrown.shown.panel, 'panel') ?? '',
+      /could not be saved/,
+      'without a reread the status shown at the time is the basis',
+    );
+    await rereadOutside(thrown, onMain(C));
+    assert.equal(gitPanelNotice(thrown.shown.panel, 'panel'), undefined, 'HEAD moved after the refusal');
+
+    const uncollected = await panelOverTree(
+      t,
+      {
+        perform: async (_workspaceId, action) => ({
+          ...done(action),
+          result: { ...initialized.result!, after: { state: 'unavailable', detail: 'HEAD unreadable' } },
+        }),
+      },
+      arrival,
+    );
+    await operate(uncollected, { kind: 'commit', message: 'm' }, onMain(B));
+    assert.match(gitPanelNotice(uncollected.shown.panel, 'panel') ?? '', /HEAD 未采集/);
+    await rereadOutside(uncollected, onMain(C));
+    assert.equal(
+      gitPanelNotice(uncollected.shown.panel, 'panel'),
+      undefined,
+      'a result whose end position was not collected goes once HEAD moves',
+    );
+  });
+}

@@ -45,7 +45,7 @@ export function GitBranchPicker({
         {read.error}
       </p>
       <pre role="status" className="mt-1 whitespace-pre-wrap break-all text-xs text-body empty:hidden">
-        {gitPanelNotice(panel.state, git, 'branch')}
+        {gitPanelNotice(panel.state, 'branch')}
       </pre>
       <SendGate buffers={buffers} choose={choose} purpose="switch" />
       <SwitchRefusal panel={panel} goCommit={goCommit} />

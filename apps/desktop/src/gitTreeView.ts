@@ -88,12 +88,13 @@ type Following = {
   render: (state: GitTreeView) => void;
   state: GitTreeView;
   timer?: ReturnType<typeof setTimeout>;
-  pending?: PromiseWithResolvers<void>;
+  pending?: PromiseWithResolvers<GitTreeStatus | undefined>;
   flight?: ReadWork;
   revision: symbol;
 };
 
-type ReadWork = { pending: PromiseWithResolvers<void>; workspaceId: string; revision: symbol };
+/** 读取交回这次读到的状态（未显示时也一样）；被切换 Workspace 取消时为空。 */
+type ReadWork = { pending: PromiseWithResolvers<GitTreeStatus | undefined>; workspaceId: string; revision: symbol };
 
 export function followGitTree(
   read: (workspaceId: string) => Promise<GitTreeStatus>,
@@ -111,18 +112,19 @@ export function followGitTree(
     refresh: () => requestGit(s),
     // 窗口聚焦（票 105）、Run 变化与文件事件（票 108）、面板 Git 操作之后（票 112）的重读：读取期间保留当前状态，
     // 新结果（含读取失败）到达后替换。手动刷新（`refresh`）与切换 Workspace（`attach`）仍先清空。
+    // 面板以 `panelChanged` 交回的那次状态作为结果文字的基准（票 110）。
     reread: () => requestGit(s, true),
     runChanged: () => requestGit(s, true),
     panelChanged: () => requestGit(s, true),
     fileEvent: (event: FileWatchEvent) =>
-      event.workspaceId === s.state.workspaceId ? requestGit(s, true) : Promise.resolve(),
+      event.workspaceId === s.state.workspaceId ? requestGit(s, true) : Promise.resolve(undefined),
     openRoot: () => openGitRoot(s, openRoot),
   };
 }
 
 /** 窗口重新获得焦点时重读文件监听看不到的宿主状态（票 105）：账户 Git 配置（~/.gitconfig）不在文件监听范围内，
  * CommitBox 的缺作者身份原因随这次重读更新。窗口只有 `useGitPanel` 这一个聚焦监听，它决定重读哪些状态。 */
-export function followWindowFocus(events: EventTarget, refresh: () => Promise<void>): () => void {
+export function followWindowFocus(events: EventTarget, refresh: () => Promise<unknown>): () => void {
   const reread = () => void refresh();
   events.addEventListener('focus', reread);
   return () => events.removeEventListener('focus', reread);
@@ -141,7 +143,7 @@ async function openGitRoot(s: Following, open: (id: string) => Promise<void>) {
 function cancelGit(s: Following) {
   s.revision = Symbol();
   clearTimeout(s.timer);
-  s.pending?.resolve();
+  s.pending?.resolve(undefined);
   s.pending = undefined;
   s.flight = undefined;
 }
@@ -151,11 +153,11 @@ function showGit(s: Following, state: GitTreeView) {
   s.render(state);
 }
 
-function requestGit(s: Following, keep = false): Promise<void> {
-  if (!s.state.workspaceId) return Promise.resolve();
+function requestGit(s: Following, keep = false): Promise<GitTreeStatus | undefined> {
+  if (!s.state.workspaceId) return Promise.resolve(undefined);
   s.revision = Symbol();
   if (!keep) showGit(s, { workspaceId: s.state.workspaceId });
-  s.pending ??= Promise.withResolvers<void>();
+  s.pending ??= Promise.withResolvers<GitTreeStatus | undefined>();
   scheduleGit(s);
   return s.pending.promise;
 }
@@ -176,6 +178,6 @@ async function readGit(s: Following, work: ReadWork) {
     .catch((error): GitTreeStatus => ({ state: 'failed', detail: String(error) }));
   if (s.revision === work.revision) showGit(s, { ...s.state, status });
   if (s.flight === work) s.flight = undefined;
-  work.pending.resolve();
+  work.pending.resolve(status);
   scheduleGit(s);
 }

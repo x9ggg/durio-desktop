@@ -17,7 +17,7 @@ export function GitChangesPanel(
   return (
     <div className="mt-3 flex flex-col gap-3">
       <pre role="status" className="whitespace-pre-wrap break-all text-xs text-body empty:hidden">
-        {gitPanelNotice(props.panel.state, props.git, 'changes')}
+        {gitPanelNotice(props.panel.state, 'changes')}
       </pre>
       {props.groups.map((group) => (
         <ChangeGroup
