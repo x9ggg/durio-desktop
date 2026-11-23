@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: a failed status reread clears the history and shows the reason (ticket 108)
+not ok 1 - a failed status reread clears the history and shows the reason (ticket 108)
+  ---
+  duration_ms: 1.55875
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitHistoryView.test.ts:316:1'
+  failureType: 'testCodeFailure'
+  error: "Cannot read properties of undefined (reading 'commits')"
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    key (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitHistoryView.ts:94:62)
+    unchanged (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitHistoryView.ts:95:57)
+    Object.reread (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitHistoryView.ts:49:31)
+    async TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitHistoryView.test.ts:340:3)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 90.374667

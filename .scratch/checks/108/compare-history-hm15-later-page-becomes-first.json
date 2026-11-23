@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/108/history-green-2/receipt.json",
+  "mutant": ".scratch/checks/108/history-hm15-later-page-becomes-first/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitHistoryView.ts"
+  ],
+  "failureContains": [
+    "an unchanged first page keeps later pages, the opened commit and its diff"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/108/history-green-2/receipt.json",
+  "mutant": ".scratch/checks/108/history-hm07-failure-keeps-first/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitHistoryView.ts"
+  ],
+  "failureContains": [
+    "with nothing shown the next reread says loading"
+  ]
+}

@@ -25,7 +25,7 @@ export function GitHistoryPanel({
   );
   const shown = historyPresentation(view);
   useEffect(() => {
-    void control.refresh();
+    void control.reread();
     return control.dispose;
   }, [control, revision]);
   return (

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/history-green-3/receipt.json",
+    "sha256": "af9554f80ac3c692dc822e83c701f4bb83e2d0aa8a05beba465b315b4df36850"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/history2-hm10-sha-ignored/receipt.json",
+    "sha256": "7a6e28b148da681691742b8ad95558cb31c5280c1870d4702401fd6e1b04bec2"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitHistoryView.ts"
+  ],
+  "failureContains": [
+    "another commit, same next page: changed history"
+  ],
+  "killedBy": [
+    "a status reread that finds a different first page replaces the history and drops later pages and the opened commit (ticket 108)"
+  ]
+}

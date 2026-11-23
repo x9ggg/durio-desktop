@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=ticket 108",
+    "apps/desktop/src/gitHistoryView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a status reread keeps the shown history while it reads and keeps later pages and the opened commit when the first page is unchanged (ticket 108)",
+    "a status reread that finds a different first page replaces the history and drops later pages and the opened commit (ticket 108)",
+    "a failed status reread clears the history and shows the reason (ticket 108)",
+    "the refresh button still clears the history and says loading while it reads (ticket 108)",
+    "an older status reread cannot overwrite a newer history read, and disposal drops it (ticket 108)"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}

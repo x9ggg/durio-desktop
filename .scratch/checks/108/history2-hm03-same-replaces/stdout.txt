@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: a status reread keeps the shown history while it reads and keeps later pages and the opened commit when the first page is unchanged (ticket 108)
+not ok 1 - a status reread keeps the shown history while it reads and keeps later pages and the opened commit when the first page is unchanged (ticket 108)
+  ---
+  duration_ms: 3.319875
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitHistoryView.test.ts:253:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    an unchanged first page keeps later pages, the opened commit and its diff
+    + actual - expected
+    ... Skipped lines
+    
+      {
+        busy: false,
+    -   details: {
+    -     commit: {
+    -       author: 'Alice',
+    -       merge: false,
+    -       sha: 'aaaaaaaa11111111111111111111111111111111',
+    -       time: 1704067200,
+    -       title: 'A'
+    -     },
+    -     files: [],
+    -     firstParent: null
+    -   },
+        page: {
+          commits: [
+            {
+              author: 'Alice',
+              merge: false,
+    ...
+            },
+    -       {
+    -         author: 'Alice',
+    -         merge: false,
+    -         sha: 'bbbbbbbb22222222222222222222222222222222',
+    -         time: 1704067200,
+    -         title: 'B'
+    -       }
+          ],
+    +     next: {
+    +       head: 'aaaaaaaa11111111111111111111111111111111',
+    +       offset: 1
+    -     next: null
+    -   },
+    -   pane: {
+    -     accept: undefined,
+    -     compared: '根提交 aaaaaaaa（全新增，对空树）',
+    -     notes: [
+    -       '第一父提交（根提交为空） · 文件 · x · 2 字节',
+    -       '该提交 · 文件 · x · 2 字节'
+    -     ],
+    -     text: {
+    -       modified: 'x\n',
+    -       original: 'x\n'
+          },
+    -     title: 'f'
+        }
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    page:
+      commits:
+        0:
+          sha: 'aaaaaaaa11111111111111111111111111111111'
+          title: 'A'
+          author: 'Alice'
+          time: 1704067200
+          merge: false
+        1:
+          sha: 'bbbbbbbb22222222222222222222222222222222'
+          title: 'B'
+          author: 'Alice'
+          time: 1704067200
+          merge: false
+      next: ~
+    details:
+      commit:
+        sha: 'aaaaaaaa11111111111111111111111111111111'
+        title: 'A'
+        author: 'Alice'
+        time: 1704067200
+        merge: false
+      firstParent: ~
+      files:
+    pane:
+      title: 'f'
+      compared: '根提交 aaaaaaaa（全新增，对空树）'
+      text:
+        original: |-
+          x
+          
+        modified: |-
+          x
+          
+      notes:
+        0: '第一父提交（根提交为空） · 文件 · x · 2 字节'
+        1: '该提交 · 文件 · x · 2 字节'
+    busy: false
+  actual:
+    page:
+      commits:
+        0:
+          sha: 'aaaaaaaa11111111111111111111111111111111'
+          title: 'A'
+          author: 'Alice'
+          time: 1704067200
+          merge: false
+      next:
+        head: 'aaaaaaaa11111111111111111111111111111111'
+        offset: 1
+    busy: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitHistoryView.test.ts:275:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a status reread that finds a different first page replaces the history and drops later pages and the opened commit (ticket 108)
+ok 2 - a status reread that finds a different first page replaces the history and drops later pages and the opened commit (ticket 108)
+  ---
+  duration_ms: 0.64925
+  type: 'test'
+  ...
+# Subtest: a failed status reread clears the history and shows the reason (ticket 108)
+ok 3 - a failed status reread clears the history and shows the reason (ticket 108)
+  ---
+  duration_ms: 0.298667
+  type: 'test'
+  ...
+# Subtest: the refresh button still clears the history and says loading while it reads (ticket 108)
+ok 4 - the refresh button still clears the history and says loading while it reads (ticket 108)
+  ---
+  duration_ms: 0.152083
+  type: 'test'
+  ...
+# Subtest: an older status reread cannot overwrite a newer history read, and disposal drops it (ticket 108)
+ok 5 - an older status reread cannot overwrite a newer history read, and disposal drops it (ticket 108)
+  ---
+  duration_ms: 0.129292
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 91.266875

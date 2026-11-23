@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=status reread (keeps|that finds)",
+    "apps/desktop/src/gitHistoryView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a status reread keeps the shown history while it reads and keeps later pages and the opened commit when the first page is unchanged (ticket 108)",
+    "a status reread that finds a different first page replaces the history and drops later pages and the opened commit (ticket 108)"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}

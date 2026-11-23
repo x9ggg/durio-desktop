@@ -1,0 +1,56 @@
+TAP version 13
+# Subtest: a status reread keeps the shown history while it reads and keeps later pages and the opened commit when the first page is unchanged (ticket 108)
+ok 1 - a status reread keeps the shown history while it reads and keeps later pages and the opened commit when the first page is unchanged (ticket 108)
+  ---
+  duration_ms: 2.581459
+  type: 'test'
+  ...
+# Subtest: a status reread that finds a different first page replaces the history and drops later pages and the opened commit (ticket 108)
+ok 2 - a status reread that finds a different first page replaces the history and drops later pages and the opened commit (ticket 108)
+  ---
+  duration_ms: 0.725125
+  type: 'test'
+  ...
+# Subtest: a failed status reread clears the history and shows the reason (ticket 108)
+not ok 3 - a failed status reread clears the history and shows the reason (ticket 108)
+  ---
+  duration_ms: 0.789625
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitHistoryView.test.ts:316:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    with nothing shown the next reread says loading
+    
+    '' !== '正在读取提交历史…'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '正在读取提交历史…'
+  actual: ''
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/apps/desktop/src/gitHistoryView.test.ts:324:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the refresh button still clears the history and says loading while it reads (ticket 108)
+ok 4 - the refresh button still clears the history and says loading while it reads (ticket 108)
+  ---
+  duration_ms: 0.1485
+  type: 'test'
+  ...
+# Subtest: an older status reread cannot overwrite a newer history read, and disposal drops it (ticket 108)
+ok 5 - an older status reread cannot overwrite a newer history read, and disposal drops it (ticket 108)
+  ---
+  duration_ms: 0.140291
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 4
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92.271

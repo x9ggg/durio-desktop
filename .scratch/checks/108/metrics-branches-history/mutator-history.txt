@@ -1,0 +1,37 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.metrics/mutate/gitHistoryView.edn
+KILLED    apps/desktop/src/gitHistoryView.ts:33 true -> false
+KILLED    apps/desktop/src/gitHistoryView.ts:35 === -> !==
+KILLED    apps/desktop/src/gitHistoryView.ts:46 delete !
+KILLED    apps/desktop/src/gitHistoryView.ts:49 !== -> ===
+KILLED    apps/desktop/src/gitHistoryView.ts:49 || -> &&
+KILLED    apps/desktop/src/gitHistoryView.ts:54 || -> &&
+KILLED    apps/desktop/src/gitHistoryView.ts:54 delete !
+KILLED    apps/desktop/src/gitHistoryView.ts:79 !== -> ===
+KILLED    apps/desktop/src/gitHistoryView.ts:88 !== -> ===
+KILLED    apps/desktop/src/gitHistoryView.ts:89 === -> !==
+KILLED    apps/desktop/src/gitHistoryView.ts:89 && -> ||
+KILLED    apps/desktop/src/gitHistoryView.ts:89 === -> !==
+KILLED    apps/desktop/src/gitHistoryView.ts:95 === -> !==
+KILLED    apps/desktop/src/gitHistoryView.ts:95 && -> ||
+KILLED    apps/desktop/src/gitHistoryView.ts:95 !== -> ===
+KILLED    apps/desktop/src/gitHistoryView.ts:95 && -> ||
+KILLED    apps/desktop/src/gitHistoryView.ts:95 === -> !==
+Function            Namespace       Killed  Survived  Uncovered  Sites   Score
+------------------------------------------------------------------------------
+commitComparison    gitHistoryView       0         0          0      0    n/a
+commitDiffPane      gitHistoryView       0         0          0      0    n/a
+commitTime          gitHistoryView       0         0          0      1    n/a
+emptyHistory        gitHistoryView       0         0          0      1    n/a
+historyCard         gitHistoryView       0         0          0      2    n/a
+historyEmpty        gitHistoryView       0         0          0      2    n/a
+historyPresentation gitHistoryView       0         0          0      1    n/a
+historyResult       gitHistoryView       0         0          0      3    n/a
+historyRow          gitHistoryView       0         0          0      0    n/a
+historyRows         gitHistoryView       0         0          0      0    n/a
+historyWorkspaces   gitHistoryView       0         0          0      1    n/a
+historyFlow         gitHistoryView       7         0          0      7 100.0%
+settle              gitHistoryView       1         0          0      1 100.0%
+shownFirstPage      gitHistoryView       4         0          0      4 100.0%
+unchanged           gitHistoryView       5         0          0      5 100.0%
+------------------------------------------------------------------------------
+Total                                   17         0          0     28  100.0%

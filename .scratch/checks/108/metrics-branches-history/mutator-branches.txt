@@ -1,0 +1,13 @@
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.metrics/mutate/gitBranchView.edn
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.metrics/mutate/gitHistoryView.edn
+Function           Namespace      Killed  Survived  Uncovered  Sites   Score
+----------------------------------------------------------------------------
+branchFlow         gitBranchView       0         0          0      0    n/a
+branchPickerView   gitBranchView       0         0          0      6    n/a
+branchRow          gitBranchView       0         0          0      3    n/a
+branchSuffix       gitBranchView       0         0          0      3    n/a
+createBranchAction gitBranchView       0         0          0      0    n/a
+latestOnly         gitBranchView       0         0          0      2    n/a
+switchRefusalView  gitBranchView       0         0          0      3    n/a
+----------------------------------------------------------------------------
+Total                                  0         0          0     17     n/a
