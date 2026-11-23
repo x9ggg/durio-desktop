@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "baseline did not precede the mutant run",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/rust-green-final/receipt.json",
+    "sha256": "31fe279f4ce89df7da6344b61b4847fb4968dd0949ecb19b379c69a6c9e6c51c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/mutant-r1b-branch-commit-none/receipt.json",
+    "sha256": "fa5e299a3412f42708ecd076256a4d4aebd53e3d7f5356951f1b91b9e607d768"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_read.rs"
+  ],
+  "failureContains": [
+    "a commit on the same branch shows in the status"
+  ],
+  "killedBy": []
+}

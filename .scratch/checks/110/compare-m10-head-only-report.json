@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/green-final/receipt.json",
+    "sha256": "8bcbb7bc041a9d2370d2df6c9aebf0c86c50e0c8de9f7696be23a5521ac10358"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/mutant-m10-head-only/receipt.json",
+    "sha256": "44d581be67de32806012ac019e526a3b00941c7ce9aeddba0cc8f51e9df5b0b4"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "the index lock is gone"
+  ],
+  "killedBy": [
+    "a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status with the reread)",
+    "a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status after the reread)"
+  ]
+}

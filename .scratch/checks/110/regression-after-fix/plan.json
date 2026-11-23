@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/gitPanelView.test.ts",
+    "apps/desktop/src/gitTreeView.test.ts",
+    "apps/desktop/src/gitCommitView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "the last panel result is not shown after a failed read or after HEAD moved elsewhere (tickets 103, 110)",
+    "a refusal is shown at the control that started it, not under the commit button",
+    "a refusal given while the toolchain was unusable is gone once the toolchain is registered",
+    "a refusal given before the toolchain was ever read is gone once the toolchain is registered",
+    "after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)",
+    "a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)",
+    "a failed reread after a panel operation hides the previous status and its result (ticket 112)",
+    "a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)",
+    "switching passes the unsaved gate first, lists refused files, and rechecks moved files afterwards"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}

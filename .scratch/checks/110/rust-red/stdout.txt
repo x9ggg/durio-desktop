@@ -1,0 +1,36 @@
+
+running 3 tests
+test git_read::tests::the_repository_status_tells_whether_the_index_is_locked ... FAILED
+test git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it ... FAILED
+test git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to ... FAILED
+
+failures:
+
+---- git_read::tests::the_repository_status_tells_whether_the_index_is_locked stdout ----
+
+thread 'git_read::tests::the_repository_status_tells_whether_the_index_is_locked' (2314613) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:151:5:
+another Git process holds the index
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it stdout ----
+
+thread 'git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it' (2314611) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:87:5:
+assertion `left == right` failed: a Git Workspace must show its repository and branch
+  left: Ready { repository: GitRepository { root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpqz2d3S/repository", root_above_workspace: false, writes_unavailable: None, commit_unavailable: Some("没有已暂存的改动"), linked_worktree: false, head: Branch { name: "main" }, branch_commit: None, upstream: None, operation: None, index_locked: false }, entries: [], changes: GitChanges { staged: [], unstaged: [], untracked: [], conflicts: [] }, nested: [] }
+ right: Ready { repository: GitRepository { root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpqz2d3S/repository", root_above_workspace: false, writes_unavailable: None, commit_unavailable: Some("没有已暂存的改动"), linked_worktree: false, head: Branch { name: "main" }, branch_commit: Some("5da66fb32e701b5d551480e68e1134abb202472b"), upstream: None, operation: None, index_locked: false }, entries: [], changes: GitChanges { staged: [], unstaged: [], untracked: [], conflicts: [] }, nested: [] }
+
+---- git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to stdout ----
+
+thread 'git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to' (2314612) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:129:5:
+assertion `left == right` failed: a commit on the same branch shows in the status
+  left: None
+ right: Some("d835af34509f4ce26038771c13fa58fedf922cf9")
+
+
+failures:
+    git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it
+    git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to
+    git_read::tests::the_repository_status_tells_whether_the_index_is_locked
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 1162 filtered out; finished in 0.09s
+

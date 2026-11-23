@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "baseline did not precede the mutant run",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/rust-green-final/receipt.json",
+    "sha256": "31fe279f4ce89df7da6344b61b4847fb4968dd0949ecb19b379c69a6c9e6c51c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/mutant-r2-detached-commit-kept/receipt.json",
+    "sha256": "afc9bd5c01b5cd40fefc59009118ebc3ac3637ef70d5145d9c6608b92c6e4e90"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_read.rs"
+  ],
+  "failureContains": [
+    "a detached HEAD keeps its commit only in `head`"
+  ],
+  "killedBy": []
+}

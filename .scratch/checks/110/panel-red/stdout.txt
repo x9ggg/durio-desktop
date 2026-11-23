@@ -1,0 +1,370 @@
+TAP version 13
+# Subtest: a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status with the reread)
+not ok 1 - a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status with the reread)
+  ---
+  duration_ms: 3.690375
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:975:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    an outside commit on the same branch
+    + actual - expected
+    
+    + 'Git 操作已完成\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作已完成
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:991:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a result removed by a failed Git read does not come back when the read recovers (ticket 110, status with the reread)
+not ok 2 - a result removed by a failed Git read does not come back when the read recovers (ticket 110, status with the reread)
+  ---
+  duration_ms: 1.195917
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1004:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    the read recovered on the same state, the earlier result stays gone
+    + actual - expected
+    
+    + 'Git 操作已完成\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作已完成
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1016:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status with the reread)
+not ok 3 - a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status with the reread)
+  ---
+  duration_ms: 1.202834
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1023:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    the index lock is gone
+    + actual - expected
+    
+    + 'Git 操作失败（退出码 128）\n' +
+    +   "fatal: Unable to create '/repo/.git/index.lock': File exists.\n"
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作失败（退出码 128）
+    fatal: Unable to create '/repo/.git/index.lock': File exists.
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1065:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a commit result is removed once a merge starts outside the panel (ticket 110, status with the reread)
+not ok 4 - a commit result is removed once a merge starts outside the panel (ticket 110, status with the reread)
+  ---
+  duration_ms: 1.4205
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1068:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    a merge started
+    + actual - expected
+    
+    + 'Git 操作已完成\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作已完成
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1077:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status with the reread)
+not ok 5 - a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.694875
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1080:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    gone after the manual refresh
+    + actual - expected
+    
+    + 'Git 操作已完成\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作已完成
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1088:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the blocking files of a refused switch go with its result (ticket 110, status with the reread)
+not ok 6 - the blocking files of a refused switch go with its result (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.91975
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1095:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'Git 操作失败（退出码 1）\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作失败（退出码 1）
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1114:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status with the reread)
+not ok 7 - a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.584583
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1118:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    HEAD moved after the refusal
+    + actual - expected
+    
+    + 'Error: record could not be saved'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 'Error: record could not be saved'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1138:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status after the reread)
+not ok 8 - a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.603042
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:975:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    an outside commit on the same branch
+    + actual - expected
+    
+    + 'Git 操作已完成\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作已完成
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:991:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a result removed by a failed Git read does not come back when the read recovers (ticket 110, status after the reread)
+not ok 9 - a result removed by a failed Git read does not come back when the read recovers (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.787292
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1004:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    the read recovered on the same state, the earlier result stays gone
+    + actual - expected
+    
+    + 'Git 操作已完成\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作已完成
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1016:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status after the reread)
+not ok 10 - a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.8345
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1023:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    the index lock is gone
+    + actual - expected
+    
+    + 'Git 操作失败（退出码 128）\n' +
+    +   "fatal: Unable to create '/repo/.git/index.lock': File exists.\n"
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作失败（退出码 128）
+    fatal: Unable to create '/repo/.git/index.lock': File exists.
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1065:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a commit result is removed once a merge starts outside the panel (ticket 110, status after the reread)
+not ok 11 - a commit result is removed once a merge starts outside the panel (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.618292
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1068:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    a merge started
+    + actual - expected
+    
+    + 'Git 操作已完成\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作已完成
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1077:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status after the reread)
+not ok 12 - a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.462583
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1080:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    gone after the manual refresh
+    + actual - expected
+    
+    + 'Git 操作已完成\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作已完成
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1088:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the blocking files of a refused switch go with its result (ticket 110, status after the reread)
+not ok 13 - the blocking files of a refused switch go with its result (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.900375
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1095:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'Git 操作失败（退出码 1）\nInitialized empty Git repository\n'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: |-
+    Git 操作失败（退出码 1）
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1114:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status after the reread)
+not ok 14 - a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.410625
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1118:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    HEAD moved after the refusal
+    + actual - expected
+    
+    + 'Error: record could not be saved'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 'Error: record could not be saved'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/apps/desktop/src/gitPanelView.test.ts:1138:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 0
+# fail 14
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 98.725875

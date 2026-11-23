@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/110/green-final/receipt.json",
+  "mutant": ".scratch/checks/110/mutant-m11-notice-everywhere/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "createBranch"
+  ]
+}

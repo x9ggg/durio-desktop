@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/110/green-final/receipt.json",
+  "mutant": ".scratch/checks/110/mutant-m3-cleared-same/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "gone after the manual refresh"
+  ]
+}

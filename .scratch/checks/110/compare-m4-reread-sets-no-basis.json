@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/110/green-final/receipt.json",
+  "mutant": ".scratch/checks/110/mutant-m4-reread-sets-no-basis/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "an outside commit on the same branch"
+  ]
+}

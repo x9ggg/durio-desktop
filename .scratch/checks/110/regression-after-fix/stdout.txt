@@ -1,0 +1,412 @@
+TAP version 13
+# Subtest: CommitBox warns about pending review and unsaved buffers without treating commit as acceptance or saving
+ok 1 - CommitBox warns about pending review and unsaved buffers without treating commit as acceptance or saving
+  ---
+  duration_ms: 1.397375
+  type: 'test'
+  ...
+# Subtest: CommitBox lists only staged files and submits the untouched required message
+ok 2 - CommitBox lists only staged files and submits the untouched required message
+  ---
+  duration_ms: 0.235542
+  type: 'test'
+  ...
+# Subtest: CommitBox waits for unresolved files to be marked resolved before offering a commit
+ok 3 - CommitBox waits for unresolved files to be marked resolved before offering a commit
+  ---
+  duration_ms: 0.086791
+  type: 'test'
+  ...
+# Subtest: a CommitBox request uses the existing recorded operation flow and refreshes state and history after failure too
+ok 4 - a CommitBox request uses the existing recorded operation flow and refreshes state and history after failure too
+  ---
+  duration_ms: 0.491917
+  type: 'test'
+  ...
+# Subtest: during a merge CommitBox offers git’s prepared message until the user edits it and completes even an empty resolution
+ok 5 - during a merge CommitBox offers git’s prepared message until the user edits it and completes even an empty resolution
+  ---
+  duration_ms: 0.151208
+  type: 'test'
+  ...
+# Subtest: CommitBox shows the host reason when panel writes need the repository root
+ok 6 - CommitBox shows the host reason when panel writes need the repository root
+  ---
+  duration_ms: 0.088916
+  type: 'test'
+  ...
+# Subtest: CommitBox shows only the host’s commit reason and never derives one from the groups it lists
+ok 7 - CommitBox shows only the host’s commit reason and never derives one from the groups it lists
+  ---
+  duration_ms: 0.084708
+  type: 'test'
+  ...
+# Subtest: CommitBox clears the message only after a commit succeeds, so a later merge still offers git’s prepared message
+ok 8 - CommitBox clears the message only after a commit succeeds, so a later merge still offers git’s prepared message
+  ---
+  duration_ms: 0.552667
+  type: 'test'
+  ...
+# Subtest: a message edited while a commit is finishing is kept when the commit fails, and cleared when it succeeds
+ok 9 - a message edited while a commit is finishing is kept when the commit fails, and cleared when it succeeds
+  ---
+  duration_ms: 0.271
+  type: 'test'
+  ...
+# Subtest: a non-repository offers explicit Git initialization only for the current Workspace
+ok 10 - a non-repository offers explicit Git initialization only for the current Workspace
+  ---
+  duration_ms: 0.70525
+  type: 'test'
+  ...
+# Subtest: Git failures and unknown outcomes retain the original output and never claim success
+ok 11 - Git failures and unknown outcomes retain the original output and never claim success
+  ---
+  duration_ms: 0.565333
+  type: 'test'
+  ...
+# Subtest: rejected and late Git operations cannot leave a busy or obsolete Workspace notice
+ok 12 - rejected and late Git operations cannot leave a busy or obsolete Workspace notice
+  ---
+  duration_ms: 0.617208
+  type: 'test'
+  ...
+# Subtest: file actions preserve partial staging and expose only the current file and Workspace operations
+ok 13 - file actions preserve partial staging and expose only the current file and Workspace operations
+  ---
+  duration_ms: 0.348833
+  type: 'test'
+  ...
+# Subtest: each change group checkbox explicitly stages or unstages the complete selected file
+ok 14 - each change group checkbox explicitly stages or unstages the complete selected file
+  ---
+  duration_ms: 0.124292
+  type: 'test'
+  ...
+# Subtest: Git output keeps UTF-8 text intact when stdout fragments interleave with stderr
+ok 15 - Git output keeps UTF-8 text intact when stdout fragments interleave with stderr
+  ---
+  duration_ms: 0.131583
+  type: 'test'
+  ...
+# Subtest: explicit initialization shows the outcome and refreshes repository state after the command
+ok 16 - explicit initialization shows the outcome and refreshes repository state after the command
+  ---
+  duration_ms: 0.205917
+  type: 'test'
+  ...
+# Subtest: discard confirmation names the lost content and preserves the staged version explicitly
+ok 17 - discard confirmation names the lost content and preserves the staged version explicitly
+  ---
+  duration_ms: 0.138333
+  type: 'test'
+  ...
+# Subtest: discard cancellation never writes and only explicit confirmation submits the previewed version once
+ok 18 - discard cancellation never writes and only explicit confirmation submits the previewed version once
+  ---
+  duration_ms: 0.276208
+  type: 'test'
+  ...
+# Subtest: staging controls disable pending or unavailable actions and an empty selection does not submit
+ok 19 - staging controls disable pending or unavailable actions and an empty selection does not submit
+  ---
+  duration_ms: 0.144584
+  type: 'test'
+  ...
+# Subtest: the file context menu selects the actual file and leaves explanatory rows alone
+ok 20 - the file context menu selects the actual file and leaves explanatory rows alone
+  ---
+  duration_ms: 0.113875
+  type: 'test'
+  ...
+# Subtest: switching passes the unsaved gate first, lists refused files, and rechecks moved files afterwards
+ok 21 - switching passes the unsaved gate first, lists refused files, and rechecks moved files afterwards
+  ---
+  duration_ms: 0.248542
+  type: 'test'
+  ...
+# Subtest: an operation whose result was not recorded shows that and lists no blocking files
+ok 22 - an operation whose result was not recorded shows that and lists no blocking files
+  ---
+  duration_ms: 0.088416
+  type: 'test'
+  ...
+# Subtest: when the host says panel writes need the repository root, no file write is offered
+ok 23 - when the host says panel writes need the repository root, no file write is offered
+  ---
+  duration_ms: 0.102875
+  type: 'test'
+  ...
+# Subtest: a refused switch whose blocking files could not be read says so next to git’s own output
+ok 24 - a refused switch whose blocking files could not be read says so next to git’s own output
+  ---
+  duration_ms: 0.075875
+  type: 'test'
+  ...
+# Subtest: the last panel result is not shown after a failed read or after HEAD moved elsewhere (tickets 103, 110)
+ok 25 - the last panel result is not shown after a failed read or after HEAD moved elsewhere (tickets 103, 110)
+  ---
+  duration_ms: 7.019166
+  type: 'test'
+  ...
+# Subtest: a refusal is shown at the control that started it, not under the commit button
+ok 26 - a refusal is shown at the control that started it, not under the commit button
+  ---
+  duration_ms: 0.58975
+  type: 'test'
+  ...
+# Subtest: a refusal given while the toolchain was unusable is gone once the toolchain is registered
+ok 27 - a refusal given while the toolchain was unusable is gone once the toolchain is registered
+  ---
+  duration_ms: 0.201459
+  type: 'test'
+  ...
+# Subtest: a refusal given before the toolchain was ever read is gone once the toolchain is registered
+ok 28 - a refusal given before the toolchain was ever read is gone once the toolchain is registered
+  ---
+  duration_ms: 0.093917
+  type: 'test'
+  ...
+# Subtest: after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)
+ok 29 - after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)
+  ---
+  duration_ms: 1.103709
+  type: 'test'
+  ...
+# Subtest: a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+ok 30 - a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+  ---
+  duration_ms: 0.499333
+  type: 'test'
+  ...
+# Subtest: a failed reread after a panel operation hides the previous status and its result (ticket 112)
+ok 31 - a failed reread after a panel operation hides the previous status and its result (ticket 112)
+  ---
+  duration_ms: 0.303208
+  type: 'test'
+  ...
+# Subtest: a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+ok 32 - a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+  ---
+  duration_ms: 0.820625
+  type: 'test'
+  ...
+# Subtest: a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status with the reread)
+ok 33 - a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.526
+  type: 'test'
+  ...
+# Subtest: a result removed by a failed Git read does not come back when the read recovers (ticket 110, status with the reread)
+ok 34 - a result removed by a failed Git read does not come back when the read recovers (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.364125
+  type: 'test'
+  ...
+# Subtest: a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status with the reread)
+ok 35 - a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.367333
+  type: 'test'
+  ...
+# Subtest: a commit result is removed once a merge starts outside the panel (ticket 110, status with the reread)
+ok 36 - a commit result is removed once a merge starts outside the panel (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.2995
+  type: 'test'
+  ...
+# Subtest: a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status with the reread)
+ok 37 - a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.323625
+  type: 'test'
+  ...
+# Subtest: the blocking files of a refused switch go with its result (ticket 110, status with the reread)
+ok 38 - the blocking files of a refused switch go with its result (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.440625
+  type: 'test'
+  ...
+# Subtest: a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status with the reread)
+ok 39 - a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.532375
+  type: 'test'
+  ...
+# Subtest: a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status after the reread)
+ok 40 - a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.408042
+  type: 'test'
+  ...
+# Subtest: a result removed by a failed Git read does not come back when the read recovers (ticket 110, status after the reread)
+ok 41 - a result removed by a failed Git read does not come back when the read recovers (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.246708
+  type: 'test'
+  ...
+# Subtest: a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status after the reread)
+ok 42 - a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.258625
+  type: 'test'
+  ...
+# Subtest: a commit result is removed once a merge starts outside the panel (ticket 110, status after the reread)
+ok 43 - a commit result is removed once a merge starts outside the panel (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.336958
+  type: 'test'
+  ...
+# Subtest: a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status after the reread)
+ok 44 - a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.255417
+  type: 'test'
+  ...
+# Subtest: the blocking files of a refused switch go with its result (ticket 110, status after the reread)
+ok 45 - the blocking files of a refused switch go with its result (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.599792
+  type: 'test'
+  ...
+# Subtest: a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status after the reread)
+ok 46 - a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.40875
+  type: 'test'
+  ...
+# Subtest: the Git header shows the branch and offers the repository root only for a subdirectory
+ok 47 - the Git header shows the branch and offers the repository root only for a subdirectory
+  ---
+  duration_ms: 0.886167
+  type: 'test'
+  ...
+# Subtest: detached worktrees, non repositories and failed reads show their own facts
+ok 48 - detached worktrees, non repositories and failed reads show their own facts
+  ---
+  duration_ms: 0.121042
+  type: 'test'
+  ...
+# Subtest: file letters come from the main repository while conflicts and nested repositories use distinct marks
+ok 49 - file letters come from the main repository while conflicts and nested repositories use distinct marks
+  ---
+  duration_ms: 0.159292
+  type: 'test'
+  ...
+# Subtest: a failed refresh replaces a successful branch and file status with its reason
+ok 50 - a failed refresh replaces a successful branch and file status with its reason
+  ---
+  duration_ms: 4.04475
+  type: 'test'
+  ...
+# Subtest: file, metadata and manual refresh bursts coalesce and events from another Workspace do not read
+ok 51 - file, metadata and manual refresh bursts coalesce and events from another Workspace do not read
+  ---
+  duration_ms: 0.590292
+  type: 'test'
+  ...
+# Subtest: late reads cannot overwrite a new Workspace or a newer refresh
+ok 52 - late reads cannot overwrite a new Workspace or a newer refresh
+  ---
+  duration_ms: 0.55875
+  type: 'test'
+  ...
+# Subtest: deleted tracked files remain visible without offering file actions on a missing path
+ok 53 - deleted tracked files remain visible without offering file actions on a missing path
+  ---
+  duration_ms: 0.371375
+  type: 'test'
+  ...
+# Subtest: a rejected host read becomes a visible failure and finishes refreshing
+ok 54 - a rejected host read becomes a visible failure and finishes refreshing
+  ---
+  duration_ms: 0.441792
+  type: 'test'
+  ...
+# Subtest: returning to the window rereads the status, so an identity set in ~/.gitconfig reaches the CommitBox
+ok 55 - returning to the window rereads the status, so an identity set in ~/.gitconfig reaches the CommitBox
+  ---
+  duration_ms: 0.448916
+  type: 'test'
+  ...
+# Subtest: a failed focus reread shows the failure, not the previous status
+ok 56 - a failed focus reread shows the failure, not the previous status
+  ---
+  duration_ms: 0.420667
+  type: 'test'
+  ...
+# Subtest: opening the repository root uses the current Workspace and shows a refusal
+ok 57 - opening the repository root uses the current Workspace and shows a refusal
+  ---
+  duration_ms: 0.387333
+  type: 'test'
+  ...
+# Subtest: refreshing during a pending read discards the superseded result and detaching cancels queued work
+ok 58 - refreshing during a pending read discards the superseded result and detaching cancels queued work
+  ---
+  duration_ms: 0.496542
+  type: 'test'
+  ...
+# Subtest: detaching keeps the view empty when an in-flight read arrives late
+ok 59 - detaching keeps the view empty when an in-flight read arrives late
+  ---
+  duration_ms: 0.294959
+  type: 'test'
+  ...
+# Subtest: a late root-opening refusal does not appear on another Workspace
+ok 60 - a late root-opening refusal does not appear on another Workspace
+  ---
+  duration_ms: 0.840917
+  type: 'test'
+  ...
+# Subtest: refreshes during a slow read wait for one coalesced follow-up instead of starting parallel reads
+ok 61 - refreshes during a slow read wait for one coalesced follow-up instead of starting parallel reads
+  ---
+  duration_ms: 0.310167
+  type: 'test'
+  ...
+# Subtest: a .git/config file event keeps the CommitBox, branches, history and operation log while the reread is in flight (ticket 108)
+ok 62 - a .git/config file event keeps the CommitBox, branches, history and operation log while the reread is in flight (ticket 108)
+  ---
+  duration_ms: 0.678417
+  type: 'test'
+  ...
+# Subtest: a Run change keeps the CommitBox, branches, history and operation log while the reread is in flight (ticket 108)
+ok 63 - a Run change keeps the CommitBox, branches, history and operation log while the reread is in flight (ticket 108)
+  ---
+  duration_ms: 0.404334
+  type: 'test'
+  ...
+# Subtest: a failed reread after a file event or a Run change shows the failure, not the previous status (ticket 108)
+ok 64 - a failed reread after a file event or a Run change shows the failure, not the previous status (ticket 108)
+  ---
+  duration_ms: 0.385417
+  type: 'test'
+  ...
+# Subtest: a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)
+ok 65 - a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)
+  ---
+  duration_ms: 0.292708
+  type: 'test'
+  ...
+# Subtest: a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)
+ok 66 - a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)
+  ---
+  duration_ms: 0.256458
+  type: 'test'
+  ...
+# Subtest: the manual refresh button and switching Workspace still clear the shown status first (ticket 112)
+ok 67 - the manual refresh button and switching Workspace still clear the shown status first (ticket 112)
+  ---
+  duration_ms: 0.301791
+  type: 'test'
+  ...
+1..67
+# tests 67
+# suites 0
+# pass 67
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 114.447541

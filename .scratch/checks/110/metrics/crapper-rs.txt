@@ -1,0 +1,34 @@
+CRAP Report
+===========
+Languages: rust
+
+Function                       Namespace                             CC    Cov%     CRAP
+----------------------------------------------------------------------------------------
+refresh_workspace              durio_desktop::git_read                5   0.0%     30.0
+repository_status              durio_desktop::git_read                9  96.9%      9.0
+current_root                   durio_desktop::git_read                6 100.0%      6.0
+workspace_discard_preview      durio_desktop::git_read                2   0.0%      6.0
+index_error                    durio_desktop::git_read                5  92.9%      5.0
+current_registered_root        durio_desktop::git_read                5 100.0%      5.0
+resolved_head                  durio_desktop::git_read                5 100.0%      5.0
+has_marker                     durio_desktop::git_read                4  83.3%      4.1
+read_head                      durio_desktop::git_read                4  83.3%      4.1
+discover                       durio_desktop::git_read                4 100.0%      4.0
+metadata_paths                 durio_desktop::git_read                4 100.0%      4.0
+open_repository                durio_desktop::git_read                4 100.0%      4.0
+read_repository                durio_desktop::git_read                4 100.0%      4.0
+read_tree                      durio_desktop::git_read                4 100.0%      4.0
+root_to_open                   durio_desktop::git_read                4 100.0%      4.0
+outermost_paths                durio_desktop::git_read                3 100.0%      3.0
+unborn_head                    durio_desktop::git_read                3 100.0%      3.0
+branch_head                    durio_desktop::git_read                2 100.0%      2.0
+repository_root                durio_desktop::git_read                2 100.0%      2.0
+workspace_diff                 durio_desktop::git_read                2 100.0%      2.0
+workspace_in_progress          durio_desktop::git_read                2 100.0%      2.0
+workspace_status               durio_desktop::git_read                2 100.0%      2.0
+read_error                     durio_desktop::git_read                1 100.0%      1.0
+read_index                     durio_desktop::git_read                1 100.0%      1.0
+real_path                      durio_desktop::git_read                1 100.0%      1.0
+tree_status                    durio_desktop::git_read                1 100.0%      1.0
+writes_unavailable             durio_desktop::git_read                1 100.0%      1.0
+Wrote /Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.metrics/crap.edn

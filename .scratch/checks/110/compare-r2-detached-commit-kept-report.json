@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/rust-green-final/receipt.json",
+    "sha256": "31fe279f4ce89df7da6344b61b4847fb4968dd0949ecb19b379c69a6c9e6c51c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/final-mutant-r2-detached-commit-kept/receipt.json",
+    "sha256": "0f052fc9bfe57b7bb35c3bbb513a31e9e9ec650efeb454006c16ca31ea423422"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_read.rs"
+  ],
+  "failureContains": [
+    "a detached HEAD keeps its commit only in `head`"
+  ],
+  "killedBy": [
+    "git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to"
+  ]
+}

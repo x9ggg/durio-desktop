@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/green-final/receipt.json",
+    "sha256": "8bcbb7bc041a9d2370d2df6c9aebf0c86c50e0c8de9f7696be23a5521ac10358"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/mutant-m8-not-repository-always-same/receipt.json",
+    "sha256": "b21d90ea5be0d94b4ca3625c66a1ac62326ce101112fa323863dc121348ca941"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "the repository went away outside the panel"
+  ],
+  "killedBy": [
+    "a result read in a directory that is not a repository stays while it is still not one (ticket 110, status with the reread)",
+    "a result read in a directory that is not a repository stays while it is still not one (ticket 110, status after the reread)"
+  ]
+}

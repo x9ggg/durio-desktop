@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/110/rust-green-final/receipt.json",
+  "mutant": ".scratch/checks/110/final-mutant-r1b-branch-commit-none/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/git_read.rs"
+  ],
+  "failureContains": [
+    "a commit on the same branch shows in the status"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/green-final/receipt.json",
+    "sha256": "8bcbb7bc041a9d2370d2df6c9aebf0c86c50e0c8de9f7696be23a5521ac10358"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/mutant-m7-shown-not-recorded/receipt.json",
+    "sha256": "128d73b6bf70c226670121124029a94b6e4abd8cc9d89c92a17eded16ba1dfa6"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "HEAD moved after the refusal"
+  ],
+  "killedBy": [
+    "a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status with the reread)",
+    "a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status after the reread)"
+  ]
+}

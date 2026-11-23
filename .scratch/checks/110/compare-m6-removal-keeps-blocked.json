@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/110/green-final/receipt.json",
+  "mutant": ".scratch/checks/110/mutant-m6-removal-keeps-blocked/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "the blocking files are part of the removed result"
+  ]
+}

@@ -1,0 +1,148 @@
+TAP version 13
+# Subtest: a non-repository offers explicit Git initialization only for the current Workspace
+ok 1 - a non-repository offers explicit Git initialization only for the current Workspace
+  ---
+  duration_ms: 0.55
+  type: 'test'
+  ...
+# Subtest: Git failures and unknown outcomes retain the original output and never claim success
+ok 2 - Git failures and unknown outcomes retain the original output and never claim success
+  ---
+  duration_ms: 0.477584
+  type: 'test'
+  ...
+# Subtest: rejected and late Git operations cannot leave a busy or obsolete Workspace notice
+ok 3 - rejected and late Git operations cannot leave a busy or obsolete Workspace notice
+  ---
+  duration_ms: 0.532458
+  type: 'test'
+  ...
+# Subtest: file actions preserve partial staging and expose only the current file and Workspace operations
+ok 4 - file actions preserve partial staging and expose only the current file and Workspace operations
+  ---
+  duration_ms: 0.308792
+  type: 'test'
+  ...
+# Subtest: each change group checkbox explicitly stages or unstages the complete selected file
+ok 5 - each change group checkbox explicitly stages or unstages the complete selected file
+  ---
+  duration_ms: 0.111209
+  type: 'test'
+  ...
+# Subtest: Git output keeps UTF-8 text intact when stdout fragments interleave with stderr
+ok 6 - Git output keeps UTF-8 text intact when stdout fragments interleave with stderr
+  ---
+  duration_ms: 0.10475
+  type: 'test'
+  ...
+# Subtest: explicit initialization shows the outcome and refreshes repository state after the command
+ok 7 - explicit initialization shows the outcome and refreshes repository state after the command
+  ---
+  duration_ms: 0.186833
+  type: 'test'
+  ...
+# Subtest: discard confirmation names the lost content and preserves the staged version explicitly
+ok 8 - discard confirmation names the lost content and preserves the staged version explicitly
+  ---
+  duration_ms: 0.116875
+  type: 'test'
+  ...
+# Subtest: discard cancellation never writes and only explicit confirmation submits the previewed version once
+ok 9 - discard cancellation never writes and only explicit confirmation submits the previewed version once
+  ---
+  duration_ms: 0.271167
+  type: 'test'
+  ...
+# Subtest: staging controls disable pending or unavailable actions and an empty selection does not submit
+ok 10 - staging controls disable pending or unavailable actions and an empty selection does not submit
+  ---
+  duration_ms: 0.144333
+  type: 'test'
+  ...
+# Subtest: the file context menu selects the actual file and leaves explanatory rows alone
+ok 11 - the file context menu selects the actual file and leaves explanatory rows alone
+  ---
+  duration_ms: 0.112125
+  type: 'test'
+  ...
+# Subtest: switching passes the unsaved gate first, lists refused files, and rechecks moved files afterwards
+ok 12 - switching passes the unsaved gate first, lists refused files, and rechecks moved files afterwards
+  ---
+  duration_ms: 0.268667
+  type: 'test'
+  ...
+# Subtest: an operation whose result was not recorded shows that and lists no blocking files
+ok 13 - an operation whose result was not recorded shows that and lists no blocking files
+  ---
+  duration_ms: 0.091458
+  type: 'test'
+  ...
+# Subtest: when the host says panel writes need the repository root, no file write is offered
+ok 14 - when the host says panel writes need the repository root, no file write is offered
+  ---
+  duration_ms: 0.089958
+  type: 'test'
+  ...
+# Subtest: a refused switch whose blocking files could not be read says so next to git’s own output
+ok 15 - a refused switch whose blocking files could not be read says so next to git’s own output
+  ---
+  duration_ms: 0.066167
+  type: 'test'
+  ...
+# Subtest: the last panel result is not shown while Git is unreadable or after HEAD moved elsewhere
+ok 16 - the last panel result is not shown while Git is unreadable or after HEAD moved elsewhere
+  ---
+  duration_ms: 0.206584
+  type: 'test'
+  ...
+# Subtest: a refusal is shown at the control that started it, not under the commit button
+ok 17 - a refusal is shown at the control that started it, not under the commit button
+  ---
+  duration_ms: 0.368375
+  type: 'test'
+  ...
+# Subtest: a refusal given while the toolchain was unusable is gone once the toolchain is registered
+ok 18 - a refusal given while the toolchain was unusable is gone once the toolchain is registered
+  ---
+  duration_ms: 0.166083
+  type: 'test'
+  ...
+# Subtest: a refusal given before the toolchain was ever read is gone once the toolchain is registered
+ok 19 - a refusal given before the toolchain was ever read is gone once the toolchain is registered
+  ---
+  duration_ms: 0.087125
+  type: 'test'
+  ...
+# Subtest: after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)
+ok 20 - after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)
+  ---
+  duration_ms: 4.954083
+  type: 'test'
+  ...
+# Subtest: a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+ok 21 - a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+  ---
+  duration_ms: 0.422791
+  type: 'test'
+  ...
+# Subtest: a failed reread after a panel operation hides the previous status and its result (ticket 112)
+ok 22 - a failed reread after a panel operation hides the previous status and its result (ticket 112)
+  ---
+  duration_ms: 0.296208
+  type: 'test'
+  ...
+# Subtest: a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+ok 23 - a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+  ---
+  duration_ms: 0.305208
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 89.707583

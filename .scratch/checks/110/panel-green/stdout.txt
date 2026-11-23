@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status with the reread)
+ok 1 - a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status with the reread)
+  ---
+  duration_ms: 3.332708
+  type: 'test'
+  ...
+# Subtest: a result removed by a failed Git read does not come back when the read recovers (ticket 110, status with the reread)
+ok 2 - a result removed by a failed Git read does not come back when the read recovers (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.719167
+  type: 'test'
+  ...
+# Subtest: a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status with the reread)
+ok 3 - a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.547834
+  type: 'test'
+  ...
+# Subtest: a commit result is removed once a merge starts outside the panel (ticket 110, status with the reread)
+ok 4 - a commit result is removed once a merge starts outside the panel (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.402167
+  type: 'test'
+  ...
+# Subtest: a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status with the reread)
+ok 5 - a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.974083
+  type: 'test'
+  ...
+# Subtest: the blocking files of a refused switch go with its result (ticket 110, status with the reread)
+ok 6 - the blocking files of a refused switch go with its result (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.77825
+  type: 'test'
+  ...
+# Subtest: a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status with the reread)
+ok 7 - a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status with the reread)
+  ---
+  duration_ms: 0.598958
+  type: 'test'
+  ...
+# Subtest: a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status after the reread)
+ok 8 - a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.505
+  type: 'test'
+  ...
+# Subtest: a result removed by a failed Git read does not come back when the read recovers (ticket 110, status after the reread)
+ok 9 - a result removed by a failed Git read does not come back when the read recovers (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.47
+  type: 'test'
+  ...
+# Subtest: a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status after the reread)
+ok 10 - a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.523125
+  type: 'test'
+  ...
+# Subtest: a commit result is removed once a merge starts outside the panel (ticket 110, status after the reread)
+ok 11 - a commit result is removed once a merge starts outside the panel (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.313167
+  type: 'test'
+  ...
+# Subtest: a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status after the reread)
+ok 12 - a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.299209
+  type: 'test'
+  ...
+# Subtest: the blocking files of a refused switch go with its result (ticket 110, status after the reread)
+ok 13 - the blocking files of a refused switch go with its result (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.3745
+  type: 'test'
+  ...
+# Subtest: a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status after the reread)
+ok 14 - a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status after the reread)
+  ---
+  duration_ms: 0.412917
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92.141584

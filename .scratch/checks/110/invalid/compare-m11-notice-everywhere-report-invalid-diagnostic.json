@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "INVALID",
+  "reason": "expected diagnostics are absent from the failing target; Cargo comparisons require captured test output",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/green-final/receipt.json",
+    "sha256": "8bcbb7bc041a9d2370d2df6c9aebf0c86c50e0c8de9f7696be23a5521ac10358"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/mutant-m11-notice-everywhere/receipt.json",
+    "sha256": "22bd2ba16db71d9f61ab36b1a606f715852f2f2d9541abcb4510882555d06617"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "commit stays under CommitBox"
+  ],
+  "killedBy": []
+}

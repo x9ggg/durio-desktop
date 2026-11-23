@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/green-final/receipt.json",
+    "sha256": "8bcbb7bc041a9d2370d2df6c9aebf0c86c50e0c8de9f7696be23a5521ac10358"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-110/.scratch/checks/110/mutant-m3-cleared-same/receipt.json",
+    "sha256": "7ae7398e611c25f249d60d39eb9e8039558d34dbd0a752ee69b9d7c4b41b5822"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "gone after the manual refresh"
+  ],
+  "killedBy": [
+    "a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status with the reread)",
+    "a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status after the reread)"
+  ]
+}

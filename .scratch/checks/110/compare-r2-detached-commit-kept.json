@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/110/rust-green-final/receipt.json",
+  "mutant": ".scratch/checks/110/final-mutant-r2-detached-commit-kept/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/git_read.rs"
+  ],
+  "failureContains": [
+    "a detached HEAD keeps its commit only in `head`"
+  ]
+}

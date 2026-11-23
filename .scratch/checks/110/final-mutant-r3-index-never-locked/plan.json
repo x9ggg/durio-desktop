@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "cargo",
+    "test",
+    "-p",
+    "durio-desktop",
+    "--",
+    "--exact",
+    "git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to",
+    "git_read::tests::the_repository_status_tells_whether_the_index_is_locked",
+    "git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it",
+    "--color",
+    "never"
+  ],
+  "parser": "cargo",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src-tauri/src",
+    "crates",
+    "Cargo.toml",
+    "Cargo.lock"
+  ],
+  "expectedTests": [
+    "git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to",
+    "git_read::tests::the_repository_status_tells_whether_the_index_is_locked",
+    "git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it"
+  ],
+  "timeoutMs": 900000,
+  "environment": "macOS arm64；临时 Git 仓库夹具（GitFixture）"
+}

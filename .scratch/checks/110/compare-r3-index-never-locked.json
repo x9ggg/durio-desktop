@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/110/rust-green-final/receipt.json",
+  "mutant": ".scratch/checks/110/final-mutant-r3-index-never-locked/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src-tauri/src/git_read.rs"
+  ],
+  "failureContains": [
+    "another Git process holds the index"
+  ]
+}

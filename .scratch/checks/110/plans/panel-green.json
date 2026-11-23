@@ -1,0 +1,33 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=ticket 110",
+    "apps/desktop/src/gitPanelView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status with the reread)",
+    "a result removed by a failed Git read does not come back when the read recovers (ticket 110, status with the reread)",
+    "a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status with the reread)",
+    "a commit result is removed once a merge starts outside the panel (ticket 110, status with the reread)",
+    "a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status with the reread)",
+    "the blocking files of a refused switch go with its result (ticket 110, status with the reread)",
+    "a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status with the reread)",
+    "a commit or reset on the same branch outside the panel removes the last result for good (ticket 110, status after the reread)",
+    "a result removed by a failed Git read does not come back when the read recovers (ticket 110, status after the reread)",
+    "a refusal caused by an index lock is removed once the lock is gone, not while only files change (ticket 110, status after the reread)",
+    "a commit result is removed once a merge starts outside the panel (ticket 110, status after the reread)",
+    "a manual refresh removes the last result, and the read after it does not bring it back (ticket 110, status after the reread)",
+    "the blocking files of a refused switch go with its result (ticket 110, status after the reread)",
+    "a refused call and a result without an end position are removed once HEAD moves too (ticket 110, status after the reread)"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}

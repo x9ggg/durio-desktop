@@ -1,0 +1,30 @@
+
+running 3 tests
+test git_read::tests::the_repository_status_tells_whether_the_index_is_locked ... ok
+test git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it ... FAILED
+test git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to ... FAILED
+
+failures:
+
+---- git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it stdout ----
+
+thread 'git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it' (2734665) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:87:5:
+assertion `left == right` failed: a Git Workspace must show its repository and branch
+  left: Ready { repository: GitRepository { root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAYubI4/repository", root_above_workspace: false, writes_unavailable: None, commit_unavailable: Some("没有已暂存的改动"), linked_worktree: false, head: Branch { name: "main" }, branch_commit: None, upstream: None, operation: None, index_locked: false }, entries: [], changes: GitChanges { staged: [], unstaged: [], untracked: [], conflicts: [] }, nested: [] }
+ right: Ready { repository: GitRepository { root: "/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpAYubI4/repository", root_above_workspace: false, writes_unavailable: None, commit_unavailable: Some("没有已暂存的改动"), linked_worktree: false, head: Branch { name: "main" }, branch_commit: Some("5ef8c60061aac352cc091130a7542252c8749aec"), upstream: None, operation: None, index_locked: false }, entries: [], changes: GitChanges { staged: [], unstaged: [], untracked: [], conflicts: [] }, nested: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to stdout ----
+
+thread 'git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to' (2734666) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:129:5:
+assertion `left == right` failed: a commit on the same branch shows in the status
+  left: None
+ right: Some("265f649eacf086bfe508e87981b4cb799254dcda")
+
+
+failures:
+    git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it
+    git_read::tests::the_repository_status_tells_the_commit_its_branch_points_to
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1162 filtered out; finished in 0.08s
+
