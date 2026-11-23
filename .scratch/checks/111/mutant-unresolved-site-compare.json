@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/111/green/receipt.json", "mutant": ".scratch/checks/111/mutant-unresolved-site/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/git_read/conflicts.rs"], "failureContains": ["the conflict count must give"]}

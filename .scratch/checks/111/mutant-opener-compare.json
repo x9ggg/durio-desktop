@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/111/green/receipt.json", "mutant": ".scratch/checks/111/mutant-opener/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/git_read.rs"], "failureContains": ["must not be reported as missing"]}

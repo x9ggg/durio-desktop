@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-111/.scratch/checks/111/green/receipt.json",
+    "sha256": "4b5c94f769338628888c99abb0b2e358373d6cba3f6f6c130b6c7520e4bbb60d"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-111/.scratch/checks/111/mutant-unresolved-site/receipt.json",
+    "sha256": "7bcde005435c4049ad68b9e17342726a26fe9b4f8a53881e85b82d901ed56c0e"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_read/conflicts.rs"
+  ],
+  "failureContains": [
+    "the conflict count must give"
+  ],
+  "killedBy": [
+    "git_read::conflict_tests::a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read"
+  ]
+}

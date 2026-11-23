@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "verdict": "SURVIVED",
+  "reason": "expected tests still passed",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-111/.scratch/checks/111/green/receipt.json",
+    "sha256": "4b5c94f769338628888c99abb0b2e358373d6cba3f6f6c130b6c7520e4bbb60d"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-111/.scratch/checks/111/mutant-panel-site/receipt.json",
+    "sha256": "7bdde78a66c8325ef1d61d22655e145517e0ed42fc2799887be80e0058aca63d"
+  },
+  "actualChanges": [
+    "apps/desktop/src-tauri/src/git_read/panel.rs"
+  ],
+  "failureContains": [
+    "must not be reported as missing"
+  ],
+  "killedBy": []
+}

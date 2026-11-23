@@ -1,0 +1,32 @@
+
+running 3 tests
+test git_read::tests::an_index_without_read_permission_is_reported_as_unreadable_instead_of_missing ... FAILED
+test git_read::diff_tests::a_short_index_gives_the_diff_the_same_reason_as_the_status_read ... FAILED
+test git_read::conflict_tests::a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read ... FAILED
+
+failures:
+
+---- git_read::tests::an_index_without_read_permission_is_reported_as_unreadable_instead_of_missing stdout ----
+
+thread 'git_read::tests::an_index_without_read_permission_is_reported_as_unreadable_instead_of_missing' (1993772) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:371:45:
+an index that exists but cannot be read must not be reported as missing: failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpREuO07/repository/.git/index' no longer exists; class=Index (10)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- git_read::diff_tests::a_short_index_gives_the_diff_the_same_reason_as_the_status_read stdout ----
+
+thread 'git_read::diff_tests::a_short_index_gives_the_diff_the_same_reason_as_the_status_read' (1993771) panicked at apps/desktop/src-tauri/src/git_read/diff_tests.rs:308:5:
+the diff must give the status read's reason for the same index: failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpk93fFH/repository/.git/index' no longer exists; class=Index (10) / index 文件内容无效：'/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpk93fFH/repository/.git/index' 只有 17 字节，短于 Git index 的最小长度; class=Index (10)
+
+---- git_read::conflict_tests::a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read stdout ----
+
+thread 'git_read::conflict_tests::a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read' (1993770) panicked at apps/desktop/src-tauri/src/git_read/conflict_tests.rs:220:5:
+the conflict count must give the status read's reason for the same index: failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp5JigOf/repository/.git/index' no longer exists; class=Index (10) / index 文件内容无效：'/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp5JigOf/repository/.git/index' 只有 17 字节，短于 Git index 的最小长度; class=Index (10)
+
+
+failures:
+    git_read::conflict_tests::a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read
+    git_read::diff_tests::a_short_index_gives_the_diff_the_same_reason_as_the_status_read
+    git_read::tests::an_index_without_read_permission_is_reported_as_unreadable_instead_of_missing
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 1160 filtered out; finished in 0.24s
+

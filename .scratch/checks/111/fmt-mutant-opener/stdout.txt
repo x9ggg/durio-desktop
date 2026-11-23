@@ -1,0 +1,58 @@
+
+running 10 tests
+test git_read::tests::only_an_index_shorter_than_the_minimum_length_is_reported_as_too_short ... FAILED
+test git_read::tests::an_unreadable_index_of_normal_length_is_not_reported_as_too_short ... ok
+test git_read::tests::an_invalid_index_long_enough_for_a_checksum_keeps_the_header_reason ... ok
+test git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing ... FAILED
+test git_read::tests::an_index_without_read_permission_is_reported_as_unreadable_instead_of_missing ... FAILED
+test git_read::tests::corrupted_index_returns_a_reason_instead_of_the_last_successful_status ... ok
+test git_read::diff_tests::a_short_index_gives_the_diff_the_same_reason_as_the_status_read ... FAILED
+test git_read::diff_tests::diff_queries_refuse_stale_workspace_identity_replaced_roots_and_corrupt_metadata ... ok
+test git_read::conflict_tests::a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read ... FAILED
+test git_panel::tests::a_short_index_gives_the_discard_preview_the_status_read_reason ... FAILED
+
+failures:
+
+---- git_read::tests::only_an_index_shorter_than_the_minimum_length_is_reported_as_too_short stdout ----
+
+thread 'git_read::tests::only_an_index_shorter_than_the_minimum_length_is_reported_as_too_short' (2142889) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:388:13:
+invalid data in index - insufficient buffer space; class=Index (10)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing stdout ----
+
+thread 'git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing' (2142884) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:331:45:
+an index that exists but is invalid must not be reported as missing: failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpcnuZT7/repository/.git/index' no longer exists; class=Index (10)
+
+---- git_read::tests::an_index_without_read_permission_is_reported_as_unreadable_instead_of_missing stdout ----
+
+thread 'git_read::tests::an_index_without_read_permission_is_reported_as_unreadable_instead_of_missing' (2142885) panicked at apps/desktop/src-tauri/src/git_read/tests.rs:371:45:
+an index that exists but cannot be read must not be reported as missing: failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp6S2AG3/repository/.git/index' no longer exists; class=Index (10)
+
+---- git_read::diff_tests::a_short_index_gives_the_diff_the_same_reason_as_the_status_read stdout ----
+
+thread 'git_read::diff_tests::a_short_index_gives_the_diff_the_same_reason_as_the_status_read' (2142882) panicked at apps/desktop/src-tauri/src/git_read/diff_tests.rs:308:5:
+the diff must give the status read's reason for the same index: failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEJe40i/repository/.git/index' no longer exists; class=Index (10) / failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpEJe40i/repository/.git/index' no longer exists; class=Index (10)
+
+---- git_read::conflict_tests::a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read stdout ----
+
+thread 'git_read::conflict_tests::a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read' (2142881) panicked at apps/desktop/src-tauri/src/git_read/conflict_tests.rs:220:5:
+the conflict count must give the status read's reason for the same index: failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpLHsA2T/repository/.git/index' no longer exists; class=Index (10) / failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmpLHsA2T/repository/.git/index' no longer exists; class=Index (10)
+
+---- git_panel::tests::a_short_index_gives_the_discard_preview_the_status_read_reason stdout ----
+[durio] 隔离自检：Passed
+
+thread 'git_panel::tests::a_short_index_gives_the_discard_preview_the_status_read_reason' (2142880) panicked at apps/desktop/src-tauri/src/git_panel/tests.rs:810:5:
+the discard preview must give the status read's reason for the same index: Git 状态读取失败：failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp4KTJEV/repository/.git/index' no longer exists; class=Index (10) / failed to read index: '/private/var/folders/2z/sxns83r94vl0_5wj2vtzwf800000gn/T/.tmp4KTJEV/repository/.git/index' no longer exists; class=Index (10)
+
+
+failures:
+    git_panel::tests::a_short_index_gives_the_discard_preview_the_status_read_reason
+    git_read::conflict_tests::a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read
+    git_read::diff_tests::a_short_index_gives_the_diff_the_same_reason_as_the_status_read
+    git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing
+    git_read::tests::an_index_without_read_permission_is_reported_as_unreadable_instead_of_missing
+    git_read::tests::only_an_index_shorter_than_the_minimum_length_is_reported_as_too_short
+
+test result: FAILED. 4 passed; 6 failed; 0 ignored; 0 measured; 1153 filtered out; finished in 0.79s
+

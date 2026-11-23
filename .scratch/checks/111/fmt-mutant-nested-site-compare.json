@@ -1,0 +1,1 @@
+{"baseline": ".scratch/checks/111/green-formatted/receipt.json", "mutant": ".scratch/checks/111/fmt-mutant-nested-site/receipt.json", "changedInputs": ["apps/desktop/src-tauri/src/git_read/nested.rs"], "failureContains": ["must not be reported as missing"]}

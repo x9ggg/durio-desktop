@@ -1,0 +1,56 @@
+info: cargo-llvm-cov currently setting cfg(coverage); you can opt-out it by passing --no-cfg-coverage
+   Compiling durio-desktop v0.1.0 (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-111/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.67s
+     Running unittests src/main.rs (/Users/nineofour/Durio-desktop/.claude/worktrees/impl-111/target/llvm-cov-target/debug/deps/durio_desktop-031e7f5c5ee8d004)
+
+running 45 tests
+test git_read::diff_tests::absent_git_versions_are_empty_sides_for_new_untracked_and_deleted_files ... ok
+test git_read::diff_tests::a_short_index_gives_the_diff_the_same_reason_as_the_status_read ... ok
+test git_read::branch_tests::branch_picker_lists_local_remote_and_other_worktree_occupancy ... ok
+test git_read::branch_tests::branch_rows_say_why_they_cannot_be_chosen_with_the_same_rule_the_switch_precheck_uses ... ok
+test git_read::conflict_tests::a_missing_conflict_blob_is_a_read_failure_instead_of_an_invented_text_classification ... ok
+test git_read::conflict_tests::a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read ... ok
+test git_read::conflict_tests::rename_conflicts_keep_deleted_and_one_sided_paths_visible_until_external_completion ... ok
+test git_read::diff_tests::an_unmerged_index_is_not_presented_as_an_empty_staged_file ... ok
+test git_read::diff_tests::diff_queries_refuse_stale_workspace_identity_replaced_roots_and_corrupt_metadata ... ok
+test git_read::conflict_tests::merge_conflicts_report_the_actual_operation_stages_and_markerless_files_then_clear_on_abort ... ok
+test git_read::diff_tests::diff_requests_cannot_read_nested_repositories_ignored_files_or_paths_outside_the_workspace ... ok
+test git_panel::tests::a_short_index_gives_the_discard_preview_the_status_read_reason ... ok
+test git_read::diff_tests::git_symlinks_and_binary_blobs_keep_their_kind_instead_of_becoming_text ... ok
+test git_read::diff_tests::diffs_read_the_actual_head_index_and_worktree_versions_without_running_repository_programs ... ok
+test git_read::diff_tests::renamed_files_compare_their_original_paths_at_each_git_boundary ... ok
+test git_read::tests::a_configured_workdir_elsewhere_is_not_presented_as_an_ancestor_repository ... ok
+test git_read::history_tests::history_failures_disclose_invalid_commits_metadata_cursors_and_workspace_identity ... ok
+test git_read::history_tests::commit_files_and_diff_compare_saved_objects_with_the_first_parent_including_root_additions ... ok
+test git_read::tests::an_index_overwritten_in_place_with_a_short_invalid_body_is_not_reported_as_missing ... ok
+test git_read::tests::an_index_without_read_permission_is_reported_as_unreadable_instead_of_missing ... ok
+test git_read::tests::an_unborn_repository_still_has_a_branch_and_a_plain_directory_is_not_a_repository ... ok
+test git_read::tests::a_merge_conflict_uses_a_distinct_tree_status ... ok
+test git_read::history_tests::history_files_are_scoped_to_the_workspace_and_never_run_repository_programs ... ok
+test git_read::tests::an_invalid_index_long_enough_for_a_checksum_keeps_the_header_reason ... ok
+test git_read::tests::an_unreadable_index_of_normal_length_is_not_reported_as_too_short ... ok
+test git_read::tests::an_unstaged_rename_uses_its_destination_in_the_tree ... ok
+test git_read::tests::corrupted_index_returns_a_reason_instead_of_the_last_successful_status ... ok
+test git_read::tests::identifies_a_repository_above_the_selected_directory ... ok
+test git_read::tests::identifies_a_repository_and_its_current_branch_without_changing_it ... ok
+test git_read::history_tests::history_preserves_binary_and_symlink_kinds_and_cross_boundary_renames ... ok
+test git_read::tests::identifies_linked_worktrees_with_their_own_detached_head ... ok
+test git_read::tests::only_an_index_shorter_than_the_minimum_length_is_reported_as_too_short ... ok
+test git_read::tests::metadata_targets_include_ancestor_and_linked_worktree_storage_outside_the_workspace ... ok
+test git_read::history_tests::a_full_last_history_page_has_no_phantom_next_page ... ok
+test git_read::tests::identifies_nested_repositories_without_reporting_their_internal_status ... ok
+test git_read::history_tests::merge_history_includes_both_parents_but_files_and_diff_use_only_the_first_parent ... ok
+test git_read::tests::staged_copies_are_distinguished_from_new_files ... ok
+test git_read::history_tests::history_starts_at_detached_head_and_an_unborn_repository_has_no_commits ... ok
+test git_read::tests::reports_workspace_scoped_changes_and_does_not_execute_repository_programs ... ok
+test git_read::tests::uncommitted_changes_keep_index_and_worktree_separate_with_workspace_scope ... ok
+test git_read::conflict_tests::rebase_cherry_pick_and_revert_conflicts_use_their_real_operation_and_clear_after_abort ... ok
+test git_read::tests::workspace_queries_and_open_root_refuse_a_stale_workspace_identity ... ok
+test git_read::tests::upstream_counts_compare_only_the_existing_remote_tracking_reference ... ok
+test git_read::history_tests::history_pages_show_real_commit_metadata_without_duplicates_and_reject_changed_head ... ok
+test git_read::tests::submodules_remain_nested_when_uninitialized_and_do_not_hide_main_changes ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 1118 filtered out; finished in 3.09s
+
+
+    Finished report saved to /Users/nineofour/Durio-desktop/.claude/worktrees/impl-111/target/coverage/rust/apps__desktop__src-tauri/lcov.info

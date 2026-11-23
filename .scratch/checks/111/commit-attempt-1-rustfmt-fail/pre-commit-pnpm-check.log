@@ -1,0 +1,18 @@
+$ pnpm protocol:check && pnpm format:check && pnpm docs:check && pnpm typecheck && pnpm lint:rust && pnpm test
+$ cargo run -q -p durio-protocol --bin gen-ts -- --check packages/protocol/src/index.ts
+$ cargo fmt --all --check && prettier --check .
+Diff in /Users/nineofour/Durio-desktop/.claude/worktrees/impl-111/apps/desktop/src-tauri/src/git_read/nested.rs:28:
+     workspace: &Path,
+ ) -> Result<Vec<String>, Error> {
+     let root = repository_root(repo)?;
+[31m-    for entry in super::read_index(repo)?.iter().filter(|entry| entry.mode == 0o160000) {
+(B[m[32m+    for entry in super::read_index(repo)?
+(B[m[32m+        .iter()
+(B[m[32m+        .filter(|entry| entry.mode == 0o160000)
+(B[m[32m+    {
+(B[m         if let Some(path) = gitlink_path(&entry.path, &root, workspace)? {
+             found.push(path);
+         }
+[ELIFECYCLE] Command failed with exit code 1.
+[ELIFECYCLE] Command failed with exit code 1.
+{"status":"FAIL","documents":{"status":"SKIP","checked":[],"failed":[],"excluded":[]},"checks":"pnpm check","exitCode":1}
