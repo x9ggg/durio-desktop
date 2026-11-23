@@ -279,7 +279,9 @@
 
 | 票                                                                                                         | Status          | State              |
 | ---------------------------------------------------------------------------------------------------------- | --------------- | ------------------ |
-| [112：面板 Git 操作之后的重读保留已显示的 Git 状态](issues/112-panel-operation-reread-keeps-git-status.md) | ready-for-agent | open（已批准实施） |
+| [112：面板 Git 操作之后的重读保留已显示的 Git 状态](issues/112-panel-operation-reread-keeps-git-status.md) | ready-for-agent | 已实现，待用户接受 |
+
+112 已在 `impl/112`（`9a7e8ef42`）实现，提交 hook 的完整 `pnpm check` exit 0；同日做了[原生界面验收](deliveries/p2-followups-112/native-20261123/README.md)：N-1…N-6、N-8 通过，N-7 未验证。尚未并入 `main`。
 
 未同步：随 101–112 一并同步；当前未推送、未写 GitHub。
 

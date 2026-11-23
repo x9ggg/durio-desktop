@@ -3,14 +3,14 @@
 ID: 112
 Type: task
 Status: ready-for-agent
-State: open
+State: 已实现，待用户接受
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-23 本地新建；远端恢复并获授权后创建真实映射）
+Sync: pending（2026-11-23 本地新建、实现并做原生验收；未同步。远端恢复并获授权后创建真实映射）
 Updated: 2026-11-23
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票承接[票 108](108-panel-sections-vanish-after-config-change.md) 实现记录备注②与 108、109 原生界面验收的新观察 1，不影响 87–109 的接受与 P2「Git 操作面」行的结果。
@@ -23,11 +23,11 @@ Updated: 2026-11-23
 
 ## Acceptance criteria
 
-- [ ] 面板 Git 操作结束后的 Git 状态重读期间，改动分组、CommitBox、分支、提交历史与操作记录不消失，也不显示「正在读取 Git 状态…」；新状态（含读取失败）到达后替换。操作没有执行（被拒、「未启动」）时同样。
-- [ ] 操作没有改变提交历史时（暂存、取消暂存、被拒或未启动的操作），提交历史已加载的后续页、已点开的详情与 diff 保留，分支选择器里已输入的新分支名不丢；操作改变了历史或分支时（提交、切换分支），按票 108 的规则换成新的第一页。
-- [ ] 不回退：操作结束到新状态到达之间，不能基于旧状态再发起一次面板操作。现状下这段时间各行与控件不显示，所以不会发生；保留状态之后要继续成立。
-- [ ] 不回退：操作结果文字仍显示在发起操作的控件处（票 103／104），最迟在新状态到达时出现；读取失败时不显示旧状态（票 103／106）；换掉工作区文件的操作之后仍按磁盘核对打开的缓冲。
-- [ ] 手动「刷新」按钮与切换 Workspace 的行为不变，仍先清空。
+- [x] 面板 Git 操作结束后的 Git 状态重读期间，改动分组、CommitBox、分支、提交历史与操作记录不消失，也不显示「正在读取 Git 状态…」；新状态（含读取失败）到达后替换。操作没有执行（被拒、「未启动」）时同样。（自动化覆盖；2026-11-23 原生验收通过，快照都落在重读完成之后，重读进行中的那一段没有采到）
+- [x] 操作没有改变提交历史时（暂存、取消暂存、被拒或未启动的操作），提交历史已加载的后续页、已点开的详情与 diff 保留，分支选择器里已输入的新分支名不丢；操作改变了历史或分支时（提交、切换分支），按票 108 的规则换成新的第一页。（流程层自动化覆盖；2026-11-23 原生验收通过）
+- [x] 不回退：操作结束到新状态到达之间，不能基于旧状态再发起一次面板操作。现状下这段时间各行与控件不显示，所以不会发生；保留状态之后要继续成立。（自动化覆盖；原生未验证，时间窗采不到）
+- [x] 不回退：操作结果文字仍显示在发起操作的控件处（票 103／104），最迟在新状态到达时出现；读取失败时不显示旧状态（票 103／106）；换掉工作区文件的操作之后仍按磁盘核对打开的缓冲。（自动化覆盖；2026-11-23 原生验收通过）
+- [x] 手动「刷新」按钮与切换 Workspace 的行为不变，仍先清空。（自动化覆盖；2026-11-23 原生验收了手动刷新，切换 Workspace 原生未验）
 
 ## 裁定（2026-11-23）
 
@@ -52,3 +52,5 @@ Updated: 2026-11-23
   - 度量：crapper（`metrics/crapper-final.txt`）`publishRecord` CC 9、CRAP 9.0，`rereadAfterOperation` 2.0，`followGitTree` 2.0，均覆盖 100%；`useGitPanel` CRAP 2.0（无渲染层测试）。初版把放开写在 `publishRecord` 内，CC 10、CRAP 10.0（`metrics/crapper-before-split.txt`），因此拆出 `rereadAfterOperation`。提交 hook 的完整 `pnpm check` exit 0：desktop Node 573、gateway 48、fixtures 145，Rust 合计 1269 通过／0 失败／26 ignored（主 crate 1137／0／22），日志 `commit-89fc66b98/pre-commit-pnpm-check.log`（sha256 `5bdb3663e3217a8248de9cccf465247a0bbd527e67143f1e15085c71b0de3910`）。
   - 备注：①重读期间 `working` 为真，CommitBox 原因行显示「Git 操作正在进行」、分支行与创建保持禁用，时长为 75 ms 合并窗口加宿主读取。②相邻未改：操作「未启动」后重读期间若工具链核对（`TOOLCHAIN_CHECKED` 或回到窗口）报告可执行，`toolchainPanel` 以 `initialGitPanelState` 重置面板，`working` 在新状态到达前变回假；此时操作未执行，显示的状态仍与仓库一致。
   - 未验证：`GitPanelControls.tsx` 的接线（端口 `refresh` 接 `panelChanged`）与分支、提交历史在 React 层不再卸载、已输入的新分支名与已点开的详情保留，无渲染层自动测试，靠阅读核对（流程层由 `historyWorkspaces`／`changesPresentation` 判定与票 108 的 `branchFlow`／`historyFlow` 覆盖）。没有启动应用、没有原生界面验收。未推送、未写 GitHub；State、Status、验收框未改。
+- 2026-11-23：协调者核对实现。产品改动三处（`gitTreeView.ts` 新增 `panelChanged`，`GitPanelControls.tsx` 把端口 `refresh` 接到它，`gitPanelView.ts` 的 `publishRecord` 让 `working` 持续到重读完成并拆出 `rereadAfterOperation`），与实现记录一致；从提交 hook 日志重新计数：exit 0 由实现者记录，Rust 1269 通过／0 失败／26 ignored，desktop 573、gateway 48、fixtures 145，日志 sha256 `5bdb3663e3217a8248de9cccf465247a0bbd527e67143f1e15085c71b0de3910`；7 个 `compare-final-*-report.json` 都是 KILLED。本票只有一个实现分支，没有另建集成分支，候选就是 `impl/112`。State 记为已实现，待用户接受；未推送、未写 GitHub。
+- 2026-11-23：在 `impl/112`（`9a7e8ef42`）的开发构建上做了原生界面验收，记录见[原生验收记录](../deliveries/p2-followups-112/native-20261123/README.md)。N-1…N-6、N-8 通过：暂存、取消暂存、未启动的操作之后 65 行历史、详情、diff、新分支名与提交信息都保留；提交后顶端出现新提交并回到第一页；切换分支后历史与状态头换成新分支，结果文字在分支选择器处；手动刷新仍清空。N-7（重读完成前不能再发起操作）未验证，时间窗采不到，只有自动测试覆盖。所有快照都在点击调用返回之后采，证明的是重读完成后的稳态，重读进行中的那一段没有采到。新观察 6 条未修。

@@ -1310,3 +1310,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-23：跟进票 108、109 用户接受并本地合入 main；新开 112
 
 用户回复「都按建议，继续」。108、109 本地 closed／completed；`main` 从 `57d2ef127` 以 `git merge --ff-only` 快进到 `int/p2-followups-108-109` 的 `875361b68`，[合入回读](deliveries/p2-followups-108-109/main-merge.json)。裁定记入 108（面板操作之后的刷新转票 112；读取失败恢复后新分支名丢失不做）与 109（Run 列表跨会话的轮次重号不做）的 Comments。本地新建[票 112](issues/112-panel-operation-reread-keeps-git-status.md)，`GitHub: none`，已批准实施。待同步：108、109 的裁定、实现、验收与关闭，112 的创建与父子关系（Parent 86）。当前未推送、未写 GitHub。
+
+## 2026-11-23：跟进票 112 本地实现与原生界面验收
+
+`impl/112`（`9a7e8ef42`）实现票 112，提交 hook 的完整 `pnpm check` 通过；State 为「已实现，待用户接受」。原生界面验收记录见 [native-20261123](deliveries/p2-followups-112/native-20261123/README.md)。待同步：112 的创建、实现与验收 Comments。尚未并入 `main`；当前未推送、未写 GitHub。
