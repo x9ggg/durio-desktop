@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/109/green/receipt.json",
+  "mutant": ".scratch/checks/109/mutants/m5/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/reviewView.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly"
+  ]
+}

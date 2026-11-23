@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/gitChangesView.test.ts",
+    "apps/desktop/src/reviewView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "mutant",
+  "inputs": [
+    "apps/desktop/src/gitChangesView.ts",
+    "apps/desktop/src/gitChangesView.test.ts",
+    "apps/desktop/src/reviewView.ts",
+    "apps/desktop/src/runView.ts",
+    "apps/desktop/src/reviewView.test.ts",
+    "apps/desktop/src/ReviewPanel.tsx",
+    "apps/desktop/src/RunsPanel.tsx"
+  ],
+  "expectedTests": [
+    "batches from different Runs of one Session name their Run in the title while a Run keeps its own seq",
+    "switching Session changes visible batches and same-path pending badges without mixing other sessions or Workspaces",
+    "a settled batch lists each change with its versions, sources and review state"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node sidecar；纯视图测试"
+}

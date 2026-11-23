@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-109",
+  "git": {
+    "head": "9605d411dfa82f7c6659acf290f1c430832fb95e",
+    "branch": "impl/109"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-23T09:43:30.791Z",
+  "finishedAt": "2026-11-23T09:43:35.122Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/gitChangesView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "red",
+    "inputs": [
+      "apps/desktop/src/gitChangesView.ts",
+      "apps/desktop/src/gitChangesView.test.ts",
+      "apps/desktop/src/reviewView.ts",
+      "apps/desktop/src/runView.ts"
+    ],
+    "expectedTests": [
+      "batches from different Runs of one Session name their Run in the title while a Run keeps its own seq"
+    ],
+    "timeoutMs": 120000,
+    "environment": "macOS arm64；随包 Node sidecar；纯视图测试"
+  },
+  "inputs": {
+    "apps/desktop/src/gitChangesView.test.ts": "e8bdfd2f309efc807d7e776fcd13eb8f5750d84fcbd831cf4d931a254e6df189",
+    "apps/desktop/src/gitChangesView.ts": "0284a6aa76916bc6e6d18b270dbbe8fcead46fe1df394e6645cfd824a8c22673",
+    "apps/desktop/src/reviewView.ts": "a19673cfa879fe34436ec2e8f86e0807ebf1e24323550c4cb0d5dba3355ad0da",
+    "apps/desktop/src/runView.ts": "7138175fd99142fa8d1ec9abc9f11bc57a0a76b223b9b0afecb48c5b99e6c27c"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/gitChangesView.test.ts": "e8bdfd2f309efc807d7e776fcd13eb8f5750d84fcbd831cf4d931a254e6df189",
+    "apps/desktop/src/gitChangesView.ts": "0284a6aa76916bc6e6d18b270dbbe8fcead46fe1df394e6645cfd824a8c22673",
+    "apps/desktop/src/reviewView.ts": "a19673cfa879fe34436ec2e8f86e0807ebf1e24323550c4cb0d5dba3355ad0da",
+    "apps/desktop/src/runView.ts": "7138175fd99142fa8d1ec9abc9f11bc57a0a76b223b9b0afecb48c5b99e6c27c"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "merge conflicts have their own typed group and distinct tree letter with honest markerless guidance": "passed",
+    "Git operation headers survive resolution until completion and cleared or failed refreshes remove old conflicts": "passed",
+    "rename conflict stages retain distinct labels and terminal guidance for each affected path": "passed",
+    "repository changes display independent scopes, groups, and partial staging with explicit comparisons": "passed",
+    "pending review badges reflect pending files only and coexist with partial staging": "passed",
+    "unavailable Git state clears the groups and exposes its reason while non Git has only batch changes": "passed",
+    "changing Workspace cannot display the prior repository or open a comparison without its current identity": "passed",
+    "switching Session changes visible batches and same-path pending badges without mixing other sessions or Workspaces": "passed",
+    "batches from different Runs of one Session name their Run in the title while a Run keeps its own seq": "failed",
+    "staged-only, unstaged-only and untracked files stay in their own visible groups": "passed",
+    "a Workspace below the repository root says so in the changes header and offers no marking resolved": "passed"
+  },
+  "artifacts": {
+    "plan.json": "22aef63f72fba0f06b7a83a0946d55ae4b87c2924aca3f01b6f582af0b2580db",
+    "stdout.txt": "1b1a24586b2e83c81177a1eaf2632bdba14b73c02babbfda8cfcce96204abba3",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

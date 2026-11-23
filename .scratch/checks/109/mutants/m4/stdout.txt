@@ -1,0 +1,209 @@
+TAP version 13
+# Subtest: merge conflicts have their own typed group and distinct tree letter with honest markerless guidance
+ok 1 - merge conflicts have their own typed group and distinct tree letter with honest markerless guidance
+  ---
+  duration_ms: 1.232458
+  type: 'test'
+  ...
+# Subtest: Git operation headers survive resolution until completion and cleared or failed refreshes remove old conflicts
+ok 2 - Git operation headers survive resolution until completion and cleared or failed refreshes remove old conflicts
+  ---
+  duration_ms: 0.293167
+  type: 'test'
+  ...
+# Subtest: rename conflict stages retain distinct labels and terminal guidance for each affected path
+ok 3 - rename conflict stages retain distinct labels and terminal guidance for each affected path
+  ---
+  duration_ms: 0.107458
+  type: 'test'
+  ...
+# Subtest: repository changes display independent scopes, groups, and partial staging with explicit comparisons
+ok 4 - repository changes display independent scopes, groups, and partial staging with explicit comparisons
+  ---
+  duration_ms: 0.086458
+  type: 'test'
+  ...
+# Subtest: pending review badges reflect pending files only and coexist with partial staging
+ok 5 - pending review badges reflect pending files only and coexist with partial staging
+  ---
+  duration_ms: 0.108834
+  type: 'test'
+  ...
+# Subtest: unavailable Git state clears the groups and exposes its reason while non Git has only batch changes
+ok 6 - unavailable Git state clears the groups and exposes its reason while non Git has only batch changes
+  ---
+  duration_ms: 0.116458
+  type: 'test'
+  ...
+# Subtest: changing Workspace cannot display the prior repository or open a comparison without its current identity
+ok 7 - changing Workspace cannot display the prior repository or open a comparison without its current identity
+  ---
+  duration_ms: 0.153708
+  type: 'test'
+  ...
+# Subtest: switching Session changes visible batches and same-path pending badges without mixing other sessions or Workspaces
+ok 8 - switching Session changes visible batches and same-path pending badges without mixing other sessions or Workspaces
+  ---
+  duration_ms: 0.28725
+  type: 'test'
+  ...
+# Subtest: batches from different Runs of one Session name their Run in the title while a Run keeps its own seq
+not ok 9 - batches from different Runs of one Session name their Run in the title while a Run keeps its own seq
+  ---
+  duration_ms: 5.894709
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-109/apps/desktop/src/gitChangesView.test.ts:308:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        [
+          'second-run-2',
+          2,
+    +     'Change Batch #2 · 第 1 轮'
+    -     'Change Batch #2 · 第 2 轮'
+        ],
+        [
+          'first-run-2',
+          1,
+    +     'Change Batch #1 · 第 1 轮'
+    -     'Change Batch #1 · 第 2 轮'
+        ],
+        [
+          'first-run-1',
+          1,
+          'Change Batch #1 · 第 1 轮'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      0: 'second-run-2'
+      1: 2
+      2: 'Change Batch #2 · 第 2 轮'
+    1:
+      0: 'first-run-2'
+      1: 1
+      2: 'Change Batch #1 · 第 2 轮'
+    2:
+      0: 'first-run-1'
+      1: 1
+      2: 'Change Batch #1 · 第 1 轮'
+  actual:
+    0:
+      0: 'second-run-2'
+      1: 2
+      2: 'Change Batch #2 · 第 1 轮'
+    1:
+      0: 'first-run-2'
+      1: 1
+      2: 'Change Batch #1 · 第 1 轮'
+    2:
+      0: 'first-run-1'
+      1: 1
+      2: 'Change Batch #1 · 第 1 轮'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-109/apps/desktop/src/gitChangesView.test.ts:319:10)
+    Test.runInAsyncScope (node:async_hooks:226:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: staged-only, unstaged-only and untracked files stay in their own visible groups
+ok 10 - staged-only, unstaged-only and untracked files stay in their own visible groups
+  ---
+  duration_ms: 1.446209
+  type: 'test'
+  ...
+# Subtest: a Workspace below the repository root says so in the changes header and offers no marking resolved
+ok 11 - a Workspace below the repository root says so in the changes header and offers no marking resolved
+  ---
+  duration_ms: 0.142375
+  type: 'test'
+  ...
+# Subtest: a settled batch lists each change with its versions, sources and review state
+ok 12 - a settled batch lists each change with its versions, sources and review state
+  ---
+  duration_ms: 2.360834
+  type: 'test'
+  ...
+# Subtest: versions name the object: a file by its digest and size, a link by its target
+ok 13 - versions name the object: a file by its digest and size, a link by its target
+  ---
+  duration_ms: 0.166834
+  type: 'test'
+  ...
+# Subtest: a batch still held by its writer, or without a recorded result, offers nothing to accept
+ok 14 - a batch still held by its writer, or without a recorded result, offers nothing to accept
+  ---
+  duration_ms: 0.207708
+  type: 'test'
+  ...
+# Subtest: an acceptance whose version is no longer on disk shows the file pending again in red, with its source
+ok 15 - an acceptance whose version is no longer on disk shows the file pending again in red, with its source
+  ---
+  duration_ms: 0.108125
+  type: 'test'
+  ...
+# Subtest: an unconfirmed result or an unreadable file cannot be accepted
+ok 16 - an unconfirmed result or an unreadable file cannot be accepted
+  ---
+  duration_ms: 0.135792
+  type: 'test'
+  ...
+# Subtest: whole-batch acceptance sends every change at its current version, and is not offered when all are accepted
+ok 17 - whole-batch acceptance sends every change at its current version, and is not offered when all are accepted
+  ---
+  duration_ms: 0.137
+  type: 'test'
+  ...
+# Subtest: rename review shows the source on disk and sends both sides for every acceptance entry point
+ok 18 - rename review shows the source on disk and sends both sides for every acceptance entry point
+  ---
+  duration_ms: 0.229166
+  type: 'test'
+  ...
+# Subtest: accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing
+ok 19 - accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing
+  ---
+  duration_ms: 0.153459
+  type: 'test'
+  ...
+# Subtest: the inline diff compares the batch baseline with the disk now; non-text sides compare versions only
+ok 20 - the inline diff compares the batch baseline with the disk now; non-text sides compare versions only
+  ---
+  duration_ms: 0.1725
+  type: 'test'
+  ...
+# Subtest: the review never claims a Git HEAD or index
+ok 21 - the review never claims a Git HEAD or index
+  ---
+  duration_ms: 0.230583
+  type: 'test'
+  ...
+# Subtest: a Workspace without reviewable batches says so; with batches nothing extra is shown
+ok 22 - a Workspace without reviewable batches says so; with batches nothing extra is shown
+  ---
+  duration_ms: 0.066583
+  type: 'test'
+  ...
+# Subtest: the resolve prefill notice goes once the draft is sent or cleared
+ok 23 - the resolve prefill notice goes once the draft is sent or cleared
+  ---
+  duration_ms: 0.073208
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 22
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 125.576208

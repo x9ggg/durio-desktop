@@ -280,6 +280,11 @@ function boundaryFact(grant: ToolCallView['grant']): string {
 
 export const DOT: Record<Tone, string> = { ok: 'bg-ok', err: 'bg-err', active: 'bg-active' };
 
+/** Run 在界面上的称呼：它是所属 Task 的第几轮。 */
+export function turnText(turnSeq: number): string {
+  return `第 ${turnSeq} 轮`;
+}
+
 /** Run 列表的一行：有未结束的暂停时显示暂停两态（票 58），否则显示执行状态。 */
 export function runRow(run: RunSummary, live: string | undefined, selected: boolean) {
   const shown = pauseLine(run) ?? describeRun(run.status, run.lastAttemptUnreachable);

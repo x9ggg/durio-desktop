@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import type { Acceptance, BatchReview, FileDiff, ObjectVersion, ReviewFile } from '@durio/protocol';
+import type { Acceptance, FileDiff, ObjectVersion, ReviewFile } from '@durio/protocol';
+import type { SessionBatch } from './gitChangesView.ts';
 import {
   acceptNotice,
   batchCard,
@@ -29,10 +30,11 @@ const reviewFile = (over: Partial<ReviewFile> = {}): ReviewFile => ({
   ...over,
 });
 
-const batch = (over: Partial<BatchReview> = {}): BatchReview => ({
+const batch = (over: Partial<SessionBatch> = {}): SessionBatch => ({
   batchId: 'b1',
   runId: 'r1',
   seq: 2,
+  turnSeq: 3,
   state: 'released',
   openedAt: 1_000,
   baselineId: 'cp-base',
@@ -80,7 +82,7 @@ test('a settled batch lists each change with its versions, sources and review st
     }),
   );
 
-  assert.equal(card.title, 'Change Batch #2');
+  assert.equal(card.title, 'Change Batch #2 · 第 3 轮');
   assert.deepEqual(card.status, { tone: 'active', label: '5 项改动 · 4 项待审阅' });
   assert.deepEqual(card.facts[0], ['Run', 'r1']);
   assert.deepEqual(card.facts[1], ['基线', 'cp-base']);
