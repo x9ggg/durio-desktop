@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=a failed reread after",
+    "apps/desktop/src/gitTreeView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a failed reread after a file event or a Run change shows the failure, not the previous status (ticket 108)"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}

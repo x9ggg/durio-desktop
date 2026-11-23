@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/keep-green/receipt.json",
+    "sha256": "c34026c0dc29c1ce25cf2f64fdd95e328ba7431d3ad5cd583f2fb435ccc016de"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/keep-m3-failure-kept/receipt.json",
+    "sha256": "a5cc463262e86ed831fb95d6ccf345228c12e3995c04e5fa4dbd693ffcc69f12"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitTreeView.ts"
+  ],
+  "failureContains": [
+    "a failed read replaces the shown status"
+  ],
+  "killedBy": [
+    "a failed reread after a file event or a Run change shows the failure, not the previous status (ticket 108)"
+  ]
+}

@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { GitTreeStatus } from '@durio/protocol';
 import { followGitTree, followWindowFocus, gitHeader, gitMark, gitRows, type GitTreeView } from './gitTreeView.ts';
@@ -398,64 +398,110 @@ test('refreshes during a slow read wait for one coalesced follow-up instead of s
   assert.equal(reads, 2, 'the accumulated refreshes need only one follow-up');
 });
 
-test('a .git/config file event hides the CommitBox, branches, history and operation log until the reread returns (ticket 108)', async (t) => {
+// 票 108：文件事件（含仓库内 .git/config）与 Run 变化触发的重读，在读取期间保留已显示的状态（沿用票 105 的 keep）。
+type Retrigger = (tree: ReturnType<typeof follow>) => Promise<void>;
+const fileEvent: Retrigger = (tree) =>
+  tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/repo/.git/config'] });
+const runChanged: Retrigger = (tree) => tree.runChanged();
+
+const staged = (branch = 'main') => {
+  const status = ready();
+  status.repository.rootAboveWorkspace = false;
+  status.repository.writesUnavailable = null;
+  status.repository.commitUnavailable = null;
+  status.repository.head = { kind: 'branch', name: branch };
+  status.changes.staged = [{ path: 'f2.txt', status: 'modified', partiallyStaged: false }];
+  return status;
+};
+
+// ReviewPanel 由同一份 git 状态派生这几个分区（ReviewPanel.tsx 的 changesPresentation、GitCommitBox、historyWorkspaces）。
+function panel(state: GitTreeView) {
+  const view = changesPresentation(state, 'w1', [], '仓库未提交改动');
+  const commit = gitCommitView({
+    git: state,
+    workspaceId: 'w1',
+    workspace: { workspace: { rootPath: '/repo' } },
+    message: undefined,
+    working: false,
+    batches: [],
+    tabs: [],
+  });
+  return {
+    header: view.header,
+    groups: view.groups.length,
+    commitHidden: commit.hidden,
+    branchesAndRecords: historyWorkspaces('w1', view.gitReady).length,
+  };
+}
+
+async function keepsSectionsWhileRereading(t: TestContext, retrigger: Retrigger) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let state: GitTreeView = {};
   let reads = 0;
   const slow = Promise.withResolvers<GitTreeStatus>();
-  const staged = () => {
-    const status = ready();
-    status.repository.rootAboveWorkspace = false;
-    status.repository.writesUnavailable = null;
-    status.repository.commitUnavailable = null;
-    status.changes.staged = [{ path: 'f2.txt', status: 'modified', partiallyStaged: false }];
-    return status;
-  };
   const tree = follow(
     async () => (++reads === 1 ? staged() : slow.promise),
     (next) => {
       state = next;
     },
   );
-  // ReviewPanel 由同一份 git 状态派生这几个分区（ReviewPanel.tsx 的 changesPresentation、GitCommitBox、historyWorkspaces）。
-  const panel = () => {
-    const view = changesPresentation(state, 'w1', [], '仓库未提交改动');
-    const commit = gitCommitView({
-      git: state,
-      workspaceId: 'w1',
-      workspace: { workspace: { rootPath: '/repo' } },
-      message: undefined,
-      working: false,
-      batches: [],
-      tabs: [],
-    });
-    return {
-      header: view.header,
-      groups: view.groups.length,
-      commitHidden: commit.hidden,
-      branchesAndRecords: historyWorkspaces('w1', view.gitReady).length,
-    };
-  };
   const shown = { header: 'main', groups: 3, commitHidden: false, branchesAndRecords: 1 };
-  const reading = { header: '正在读取 Git 状态…', groups: 0, commitHidden: true, branchesAndRecords: 0 };
 
   const first = tree.attach('w1');
+  assert.equal(panel(state).header, '正在读取 Git 状态…', 'the first read of a Workspace still shows it is reading');
   t.mock.timers.tick(1000);
   await completed(first);
-  assert.deepEqual(panel(), shown);
+  assert.deepEqual(panel(state), shown);
 
-  const reread = tree.fileEvent({ kind: 'changed', workspaceId: 'w1', paths: ['/repo/.git/config'] });
-  assert.deepEqual(panel(), reading, 'the file event drops the status at once');
+  const reread = retrigger(tree);
+  assert.deepEqual(panel(state), shown, 'the panel keeps the shown status while it rereads');
   t.mock.timers.tick(74);
   assert.equal(reads, 1, 'the coalescing window has not elapsed');
   t.mock.timers.tick(1);
   assert.equal(reads, 2, 'the reread starts after the 75 ms window');
   await setImmediate();
-  assert.deepEqual(panel(), reading, 'the sections stay out for as long as the host read takes');
+  assert.deepEqual(panel(state), shown, 'the sections stay for as long as the host read takes');
 
-  slow.resolve(staged());
+  slow.resolve(staged('topic'));
   await completed(reread);
-  assert.deepEqual(panel(), shown, 'every section returns with the new status');
+  assert.deepEqual(panel(state), { ...shown, header: 'topic' }, 'the new status replaces the shown one');
+}
+
+test('a .git/config file event keeps the CommitBox, branches, history and operation log while the reread is in flight (ticket 108)', (t) =>
+  keepsSectionsWhileRereading(t, fileEvent));
+
+test('a Run change keeps the CommitBox, branches, history and operation log while the reread is in flight (ticket 108)', (t) =>
+  keepsSectionsWhileRereading(t, runChanged));
+
+test('a failed reread after a file event or a Run change shows the failure, not the previous status (ticket 108)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let fail = false;
+  let state: GitTreeView = {};
+  const tree = follow(
+    async () => {
+      if (fail) throw new Error('index unreadable');
+      return staged();
+    },
+    (next) => {
+      state = next;
+    },
+  );
+  for (const retrigger of [fileEvent, runChanged]) {
+    fail = false;
+    const shown = tree.attach('w1');
+    t.mock.timers.tick(1000);
+    await completed(shown);
+    assert.equal(gitHeader(state.status).text, 'main');
+    fail = true;
+    const reread = retrigger(tree);
+    t.mock.timers.tick(1000);
+    await completed(reread);
+    assert.deepEqual(
+      panel(state),
+      { header: 'Git 读取失败：Error: index unreadable', groups: 0, commitHidden: true, branchesAndRecords: 0 },
+      'a failed read replaces the shown status',
+    );
+  }
 });
 
 /** 让已排出的微任务完成，再断言请求确已收束；变异不能靠挂起 Promise 伪装成测试杀死。 */

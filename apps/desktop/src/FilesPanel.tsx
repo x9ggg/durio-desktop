@@ -126,7 +126,7 @@ function useFileEvents(control: Files['control']) {
       void control.git.fileEvent(payload);
     });
     const busy = listen<BusyFiles>(EVENT_FILES_BUSY, ({ payload }) => control.tree.busyChanged(payload));
-    const runs = listen(EVENT_RUN_CHANGED, () => void control.git.refresh());
+    const runs = listen(EVENT_RUN_CHANGED, () => void control.git.runChanged());
     return () => {
       void subscription.then((unlisten) => unlisten());
       void busy.then((unlisten) => unlisten());

@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=ticket 108",
+    "apps/desktop/src/gitTreeView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a .git/config file event keeps the CommitBox, branches, history and operation log while the reread is in flight (ticket 108)",
+    "a Run change keeps the CommitBox, branches, history and operation log while the reread is in flight (ticket 108)"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}

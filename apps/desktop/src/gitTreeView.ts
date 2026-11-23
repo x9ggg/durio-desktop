@@ -109,10 +109,11 @@ export function followGitTree(
       return requestGit(s);
     },
     refresh: () => requestGit(s),
-    /** 窗口聚焦时的重读（票 105）：读取期间保留当前状态，新结果（含读取失败）到达后替换。 */
+    // 窗口聚焦（票 105）、Run 变化与文件事件（票 108）的重读：读取期间保留当前状态，新结果（含读取失败）到达后替换。
     reread: () => requestGit(s, true),
+    runChanged: () => requestGit(s, true),
     fileEvent: (event: FileWatchEvent) =>
-      event.workspaceId === s.state.workspaceId ? requestGit(s) : Promise.resolve(),
+      event.workspaceId === s.state.workspaceId ? requestGit(s, true) : Promise.resolve(),
     openRoot: () => openGitRoot(s, openRoot),
   };
 }
