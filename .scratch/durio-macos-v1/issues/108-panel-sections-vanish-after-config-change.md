@@ -3,15 +3,16 @@
 ID: 108
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-23 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建，2026-11-23 本地调查、实现并做原生验收；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-23
+Sync: pending（2026-11-23 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-23（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -68,3 +69,8 @@ Updated: 2026-11-23
   - 未验证：`GitBranchPicker.tsx`、`GitHistoryPanel.tsx` 的接线（effect 改调 `reread`、按钮仍调 `refresh`、`useMemo` 按 Workspace 新建 `branchFlow`）无渲染层自动测试，靠阅读核对；把按钮也改成 `reread` 这类变异只能在流程层以 `refresh` 用例覆盖。没有启动应用、没有原生界面验收。未推送、未写 GitHub；State、验收框未改。
 - 2026-11-23：集成分支 `int/p2-followups-108-109`：`impl/109`（`e693f75e8`）与 `impl/108`（`b41ba6b60`，随后 `38818b9dc`）以 `--no-ff` 并入，无冲突，HEAD `9777aafa7`。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1269 通过／0 失败／26 ignored，Node 759 通过／0 失败（desktop 566、gateway 48、fixtures 145）；日志 `/Users/nineofour/Durio-artifacts/p2-followups-108-109/integration/pnpm-check-2.log`（sha256 `1ede80491eb5579fcf51b38c8ff2c7cd255365ab7608fffa7a045bd5c91055f4`）。State 记为已实现，待用户接受；未推送、未写 GitHub。
 - 2026-11-23：在集成分支的开发构建上分两轮做了原生界面验收，记录见[原生验收记录](../deliveries/p2-followups-108-109/native-20261123/README.md)。第一轮（`a6571164d`）：108-1…108-5 通过（108-1、108-5 为尽力采样），108-6 记下修复前现状（任何文件事件都会清掉已点开的提交详情与 diff）。第二轮（`9777aafa7`，含分支与提交历史的重读修复）：R-1…R-6 通过——历史没变时详情、diff 与后续页保留，历史变了时换成新的第一页，「刷新提交历史」不变，分支在持续文件事件下不闪并随外部新建／删除更新。未修的新观察：面板操作之后（含「未启动」）提交历史回到第一页并清掉详情，原因是面板操作之后的刷新仍先清空 Git 状态（备注②，范围之外，待用户决定）；index 读取失败再恢复后新分支名输入框的文字丢失。
+- 2026-11-23 用户裁定（用户回复「都按建议，继续」；以下是协调者的建议，经此批准）：备注②里面板操作之后的刷新也保留已显示的 Git 状态，与文件事件同样处理，不在本票内做，开为[票 112](112-panel-operation-reread-keeps-git-status.md)；手动「刷新」按钮维持现状，仍先清空。原生验收的新观察「index 读取失败再恢复后，新分支名输入框里的文字丢失」不做：读取失败时不显示旧状态是既有决定（票 103／106），这是它的附带后果。本票按现有范围接受。
+
+## Acceptance and main integration record（2026-11-23）
+
+用户于 2026-11-23 回复「都按建议，继续」，批准协调者的建议：接受本票，并授权本地合入 `main`。`main` 从 `57d2ef127cd9e301f184421054cb9098d55a29d3` 以 `git merge --ff-only` 快进到 `int/p2-followups-108-109` 的 `875361b681349a3606050e72aee9d7b2265fe809`，无冲突。产品文件与通过完整 `pnpm check` 的合并 `9777aafa7` 相同，复用该次检查，[合入回读](../deliveries/p2-followups-108-109/main-merge.json)。原生界面验收见 [native-20261123](../deliveries/p2-followups-108-109/native-20261123/README.md)，其中未验证的条目与限制照原样保留。未推送、未写 GitHub。

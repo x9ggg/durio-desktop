@@ -69,3 +69,11 @@ R-1 第①步只改 `.git/config` 没有可见变化；它确实触发了重读�
 ## 退出与锁
 
 两轮结束时都核对过（各自的 `exit-check.txt`）：没有残留的 durio-desktop、durio-supervisor、gateway 或假上游进程；隔离数据区的 `durio.lock` 没有被持有；`/tmp/durio-check-*` 短链接已删除；夹具仓库的 `.git/config` 与 index 已复原；cmux 会话已结束；被测 worktree `git status` 干净、HEAD 未变。
+
+## 用户裁定（2026-11-23）
+
+用户回复「都按建议，继续」，接受 108、109，并批准协调者对「新观察」的建议：
+
+- 第 1 条（面板操作之后提交历史回到第一页并清掉详情）：开为[票 112](../../../issues/112-panel-operation-reread-keeps-git-status.md)并批准实施；手动「刷新」按钮维持现状。
+- 第 2 条（index 读取失败再恢复后新分支名丢失）：不做，记为现状。
+- 第 3 条（Run 列表跨会话显示两个「第 1 轮」）：不做，记为现状。
