@@ -1,0 +1,9 @@
+{
+  "argv": ["/Users/nineofour/Durio-desktop/apps/desktop/sidecars/node/bin/node","--test","--test-reporter=tap","--test-name-pattern=ticket 108","apps/desktop/src/gitTreeView.test.ts"],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": ["apps/desktop/src","packages/protocol/src"],
+  "expectedTests": ["a .git/config file event hides the CommitBox, branches, history and operation log until the reread returns (ticket 108)"],
+  "timeoutMs": 120000,
+  "environment": "被测代码为 fd6ab757a（detached worktree .claude/worktrees/impl-108-fd），工作区只多出移植过去的票 108 用例；macOS arm64；主 checkout 的固定 Node（apps/desktop/sidecars，只执行不修改）"
+}

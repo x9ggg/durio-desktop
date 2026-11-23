@@ -1,0 +1,6 @@
+{
+  "baseline": ".scratch/checks/108/keep-green/receipt.json",
+  "mutant": ".scratch/checks/108/keep-m3-failure-kept/receipt.json",
+  "changedInputs": ["apps/desktop/src/gitTreeView.ts"],
+  "failureContains": ["a failed read replaces the shown status"]
+}

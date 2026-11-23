@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/keep-green/receipt.json",
+    "sha256": "c34026c0dc29c1ce25cf2f64fdd95e328ba7431d3ad5cd583f2fb435ccc016de"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/keep-m1-file-event-clears/receipt.json",
+    "sha256": "0df4ed0f051295089158dd81f7dff598401769395ad8636402904c8633982c28"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitTreeView.ts"
+  ],
+  "failureContains": [
+    "the panel keeps the shown status while it rereads"
+  ],
+  "killedBy": [
+    "a .git/config file event keeps the CommitBox, branches, history and operation log while the reread is in flight (ticket 108)"
+  ]
+}
