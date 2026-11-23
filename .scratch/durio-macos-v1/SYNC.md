@@ -1300,3 +1300,5 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-23：跟进票 101–107 用户接受并本地合入 main；新开 110、111
 
 用户回复「都按推荐」。101–107 本地 closed／completed；`main` 从 `78b5fb917` 以 `git merge --ff-only` 快进到 `int/p2-followups-101-107` 的 `462964546`，[合入回读](deliveries/p2-followups-101-107/main-merge.json)。裁定记入 101（备注①维持暂缓）、103（待裁定项①转票 110）、104（T2 维持现状）的 Comments；108、109 各追加一条批准记录（108 复现尝试，109 开始实施）。本地新建 [票 110](issues/110-panel-result-outlives-its-repository-state.md)、[票 111](issues/111-unreadable-index-reason-text.md)，`GitHub: none`，只开票、未批准实施。待同步：101–107 的实现／验收／关闭，108、109 的 Comments，110、111 的创建与父子关系（Parent 86）。当前未推送、未写 GitHub。
+
+同日追加：用户回复「106 那条也并进 111 的验收」，票 106 实现者备注①并入票 111 的验收，106 追加一条裁定 Comment，接受不变。待同步内容随之更新。
