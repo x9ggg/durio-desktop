@@ -233,8 +233,8 @@
 | 5    | [105：缺作者身份时 CommitBox 在提交前就给出原因](issues/105-commit-identity-reason-before-click.md)                            | ready-for-agent | closed／completed（2026-11-23 用户接受） |
 | 6    | [106：index 被原地写坏时，Git 读取失败的原因文字如实](issues/106-git-read-failure-reason-text.md)                              | ready-for-agent | closed／completed（2026-11-23 用户接受） |
 | 7    | [107：提交成功后清空提交信息框](issues/107-commit-message-cleared-after-commit.md)                                             | ready-for-agent | closed／completed（2026-11-23 用户接受） |
-| 8    | [108：外部修改仓库配置后，面板的提交、分支、历史与操作记录不短暂消失](issues/108-panel-sections-vanish-after-config-change.md) | needs-info      | open                                     |
-| 9    | [109：同一会话里不同 Run 的批次标题可区分](issues/109-change-batch-label-collision.md)                                         | ready-for-agent | open                                     |
+| 8    | [108：外部修改仓库配置后，面板的提交、分支、历史与操作记录不短暂消失](issues/108-panel-sections-vanish-after-config-change.md) | ready-for-agent | 已实现，待用户接受                       |
+| 9    | [109：同一会话里不同 Run 的批次标题可区分](issues/109-change-batch-label-collision.md)                                         | ready-for-agent | 已实现，待用户接受                       |
 
 ## 评审修复并入（2026-11-19）
 
@@ -261,6 +261,10 @@
 | [111：index 存在但不可读时，Git 读取失败的原因文字如实](issues/111-unreadable-index-reason-text.md)                 | ready-for-agent | open（只开票，未批准实施） |
 
 未同步：随 101–111 一并同步；当前未推送、未写 GitHub。
+
+## 跟进票 108、109 实现与原生验收（2026-11-23）
+
+集成分支 `int/p2-followups-108-109`（`9777aafa7`）并入了 `impl/109` 与 `impl/108`，合入 `pnpm check` exit 0（Rust 1269 通过／0 失败／26 ignored，Node 759）。109：审阅区批次标题带所属 Run 的轮次。108：调查确认现象是文件事件触发刷新时先清空状态；用户裁定按缺陷修，文件事件与 Run 变化触发的重读保留当前 Git 状态，分支与提交历史在状态变化重读时保留已显示的内容。同日在开发构建上分两轮做了原生界面验收，记录见 [native-20261123](deliveries/p2-followups-108-109/native-20261123/README.md)：没有发现违反验收条目的缺陷，109-2 的 `#2` 未验证，新观察 3 条未修。两票 State 为「已实现，待用户接受」。尚未并入 `main`；未推送、未写 GitHub。
 
 ## 使用方式
 

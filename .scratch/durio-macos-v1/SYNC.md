@@ -1302,3 +1302,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 用户回复「都按推荐」。101–107 本地 closed／completed；`main` 从 `78b5fb917` 以 `git merge --ff-only` 快进到 `int/p2-followups-101-107` 的 `462964546`，[合入回读](deliveries/p2-followups-101-107/main-merge.json)。裁定记入 101（备注①维持暂缓）、103（待裁定项①转票 110）、104（T2 维持现状）的 Comments；108、109 各追加一条批准记录（108 复现尝试，109 开始实施）。本地新建 [票 110](issues/110-panel-result-outlives-its-repository-state.md)、[票 111](issues/111-unreadable-index-reason-text.md)，`GitHub: none`，只开票、未批准实施。待同步：101–107 的实现／验收／关闭，108、109 的 Comments，110、111 的创建与父子关系（Parent 86）。当前未推送、未写 GitHub。
 
 同日追加：用户回复「106 那条也并进 111 的验收」，票 106 实现者备注①并入票 111 的验收，106 追加一条裁定 Comment，接受不变。待同步内容随之更新。
+
+## 2026-11-23：跟进票 108、109 本地实现、集成与原生界面验收
+
+`impl/109`（`e693f75e8`）与 `impl/108`（`38818b9dc`）以 `--no-ff` 并入 `int/p2-followups-108-109`（`9777aafa7`），合入 `pnpm check` 通过。108 的 Status 由 `needs-info` 改为 `ready-for-agent`（调查后用户裁定按缺陷修，并追加分支与提交历史重读的裁定）；108、109 State 为「已实现，待用户接受」。原生界面验收两轮，记录见 [native-20261123](deliveries/p2-followups-108-109/native-20261123/README.md)。待同步：108、109 的裁定、实现、验收 Comments。尚未并入 `main`；当前未推送、未写 GitHub。
