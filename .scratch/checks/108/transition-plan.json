@@ -1,0 +1,9 @@
+{
+  "argv": ["/Users/nineofour/Durio-desktop/apps/desktop/sidecars/node/bin/node","--test","--test-reporter=tap","--test-name-pattern=ticket 108","apps/desktop/src/gitTreeView.test.ts"],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": ["apps/desktop/src","packages/protocol/src"],
+  "expectedTests": ["a .git/config file event hides the CommitBox, branches, history and operation log until the reread returns (ticket 108)"],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；主 checkout 的固定 Node（apps/desktop/sidecars，只执行不修改）"
+}
