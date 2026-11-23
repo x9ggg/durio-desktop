@@ -115,3 +115,15 @@ B 段（`seg-b/RESULT.md`）：
 
 - A 段三次启动、B 段一次启动，都经界面 ⌘Q →「确认退出并停止活动」正常退出。
 - 两段的 `exit-check.txt` 都确认：没有残留的 durio-desktop、durio-supervisor 或 gateway 进程；heavy 锁和隔离数据区的 `durio.lock` 都没有被持有；`/tmp/durio-check-*` 短链接已删除。A 段的假上游已停止。B 段结束时两个产物的 sha 不变，native-int 树干净、HEAD 仍是 `38e9bc2b8`。cmux 会话都已结束。
+
+## 用户裁定（2026-11-23）
+
+用户回复「都按推荐」，批准协调者对「新观察」的推荐：
+
+- A 段第 1 条（不可读的 index 被说成「no longer exists」）：开为[票 111](../../../issues/111-unreadable-index-reason-text.md)。
+- A 段第 2 条、B 段第 3 条（旧结果文字重新出现或残留）：与票 103 待裁定项①合成[票 110](../../../issues/110-panel-result-outlives-its-repository-state.md)。
+- A 段第 3 条：属票 109，已批准实施。
+- B 段第 1 条：三票的更正 Comment 已在 2026-11-20 追加，无后续。
+- B 段第 2 条（「未启动」的面板写操作先拉起再回收执行监督器进程组）：不做，记为现状。
+
+「限制」一节提到的桌面上可能遗留的「自动化」授权对话框，至今没有人确认过。

@@ -3,15 +3,16 @@
 ID: 101
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-23 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现，2026-11-20 追加原生验收记录；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-20
+Sync: pending（2026-11-23 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-23（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -46,3 +47,8 @@ Updated: 2026-11-20
 - 2026-11-19 备注：①**待用户裁定**：内容相同、身份不同的新建文件或重命名文件仍暂缓（原因已改为 Replaced）。恢复这类文件要删除或移走另一个对象，既有用例 `workspace_boundary_restore_does_not_remove_equal_replacement_objects` 与 `workspace_boundary_restore_rechecks_equal_content_at_the_write_boundary` 明确禁止；协调者保持暂缓。②相邻问题未修：恢复写入失败但磁盘未变时，`is_untouched` 仍按批次结果身份比对，被替换过的文件记为「未知」而非「未动」，超出本票。③协议：`Restored` 新增 `replaced: bool`（serde default），新增 `RestoreConflict::Replaced`。④`run_manager::tests::turns::conflict_resolution_is_an_ordinary_reviewable_run_and_rejection_restores_the_markers` 在实现期间失败过一次、单独重跑通过，疑似不稳定用例；本次合入检查中该用例通过。⑤原生界面未验。
 - 2026-11-19：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `3640db7d1`，无冲突）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1266 通过／0 失败／26 ignored，Node 742 通过／0 失败（desktop 549、gateway 48、fixtures 145）；日志 `.scratch/checks/101/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。
 - 2026-11-20：在集成分支 `38e9bc2b8` 的开发构建上做了原生界面验收（`durio-desktop` sha256 `18e02790…da03b`，证据 `/Users/nineofour/Durio-artifacts/p2-followups-101-107/native-20261120/`，清单 `evidence-sha256.txt` 的 sha256 为 `a3f6abe7…f492df84e`），记录见[原生验收记录](../deliveries/p2-followups-101-107/native-20261120/README.md)。A 段结果：条目 1 通过（修改类改动：`durio-marker.txt` 经分支往返、inode 改变后恢复，显示「已恢复（该路径上的对象在批次之后被替换过，内容仍是批次结果）」）；条目 2、3 通过；条目 4 通过（模拟构造：在隔离 core.db 里把 `checkpoint_entry.object_identity` 置为 SQL NULL，显示「结果未确认：读取失败：历史批次没有保存此对象的身份」）。内容相同、身份不同的新建／重命名文件未构造，仍待用户裁定。新观察：同会话两个批次都标「Change Batch #1」，属票 109。State 不变；未推送、未写 GitHub。
+- 2026-11-23 用户裁定（用户回复「都按推荐」；以下是协调者的推荐，经此批准）：备注①维持现状。内容相同、身份不同的新建文件或重命名文件继续暂缓，原因显示为 Replaced；恢复这类文件要删除或移走另一个对象，既有用例明确禁止。备注②的相邻问题未裁定、未修。
+
+## Acceptance and main integration record（2026-11-23）
+
+用户于 2026-11-23 回复「都按推荐」，批准协调者的推荐：接受本票，并授权本地合入 `main`。`main` 从 `78b5fb917e3a69853e0510477376ecf65f39498b` 以 `git merge --ff-only` 快进到 `int/p2-followups-101-107` 的 `462964546a96ad9e5ecc8af605b93d373b07d375`，无冲突。产品树与通过完整 `pnpm check` 的合并 `b46761e13` 相同，复用该次检查，[合入回读](../deliveries/p2-followups-101-107/main-merge.json)。原生界面验收见 [native-20261120](../deliveries/p2-followups-101-107/native-20261120/README.md)，其中未验证的条目与限制照原样保留。未推送、未写 GitHub。

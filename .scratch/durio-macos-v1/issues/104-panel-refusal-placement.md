@@ -3,15 +3,16 @@
 ID: 104
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-23 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-18 本地新建，2026-11-19 本地实现，2026-11-20 追加原生验收记录；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-20
+Sync: pending（2026-11-23 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-23（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票是 P2 Git 原生界面验收后的跟进票，不影响 87–100 的接受与 P2「Git 操作面」行的结果。
 
@@ -40,3 +41,8 @@ Updated: 2026-11-20
 - 2026-11-19：merger 以 `--no-ff` 并入 `int/p2-followups-101-107`（合并 `b2374b540`，无冲突）。经 `scripts/agent-checks/heavy.sh pnpm check` 运行合入检查，exit 0：Rust 1266 通过／0 失败／26 ignored，Node 744 通过／0 失败（desktop 551、gateway 48、fixtures 145）；日志 `.scratch/checks/104/merge/pnpm-check.log`。State 记为已实现，待用户接受；未推送、未写 GitHub。
 - 2026-11-19：评审修复并入 `int/p2-followups-101-107`（合并 `b46761e13`，`impl/review-fix` HEAD `ea46d284d`，评审清单 `.scratch/checks/review-fix/review-findings.md`，证据与度量 `.scratch/checks/review-fix/`（汇总 `metrics/README.md`）；合入 `pnpm check` exit 0（Rust 1269／0 失败／26 ignored，Node 748））。S1 `da76d96d8`：工具链状态未知（首读未返回或读取失败）按不可执行处理，派发前拒绝照样标 `untilToolchain`，读取失败把状态置为不可执行；RED `s1-red` → GREEN `s1-green`。S4 `cacf7b3a4`：窗口聚焦只在 `useGitPanel` 一处监听，同时重读 Git 状态与工具链，`FilesPanel` 不再监听聚焦；React 接线行仍无自动化覆盖。T4 `151239a70`：已执行记录分支拆为 `publishRecord`，`publishPanel` CRAP 11.1 → 3，备注④了结。T3 的 `Environment` 枚举也涉及本票，见票 102。T2 未修：要以宿主分类判定工具链拒绝，需新增错误类型并给 NotStarted 加分类字段，属协议改动，且会推翻备注③已接受的取舍（工具链不可执行期间派发前拒绝一并清除、前端不匹配宿主原文），维持现状。State 不变；未推送、未写 GitHub。
 - 2026-11-20：在集成分支 `38e9bc2b8` 的开发构建上做了原生界面验收（`durio-desktop` sha256 `18e02790…da03b`，证据 `/Users/nineofour/Durio-artifacts/p2-followups-101-107/native-20261120/`，清单 `evidence-sha256.txt` 的 sha256 为 `a3f6abe7…f492df84e`），记录见[原生验收记录](../deliveries/p2-followups-101-107/native-20261120/README.md)。B 段结果：四条均通过。切换、跟踪被拒原因显示在 BranchPicker 处；取消暂存、放弃、标记已解决被拒（外部 `index.lock`）原因显示在改动列表处；工具链登记后提示消失，切走窗口再回来也不出现；hook 拒绝仍在 CommitBox 下。备注③的「登记后一并清除」未单独构造。State 不变；未推送、未写 GitHub。
+- 2026-11-23 用户裁定（用户回复「都按推荐」；以下是协调者的推荐，经此批准）：评审项 T2 维持现状，不改协议；备注③的取舍（工具链不可执行期间派发前拒绝的结果在登记后一并清除、前端不匹配宿主原文）继续有效。
+
+## Acceptance and main integration record（2026-11-23）
+
+用户于 2026-11-23 回复「都按推荐」，批准协调者的推荐：接受本票，并授权本地合入 `main`。`main` 从 `78b5fb917e3a69853e0510477376ecf65f39498b` 以 `git merge --ff-only` 快进到 `int/p2-followups-101-107` 的 `462964546a96ad9e5ecc8af605b93d373b07d375`，无冲突。产品树与通过完整 `pnpm check` 的合并 `b46761e13` 相同，复用该次检查，[合入回读](../deliveries/p2-followups-101-107/main-merge.json)。原生界面验收见 [native-20261120](../deliveries/p2-followups-101-107/native-20261120/README.md)，其中未验证的条目与限制照原样保留。未推送、未写 GitHub。
