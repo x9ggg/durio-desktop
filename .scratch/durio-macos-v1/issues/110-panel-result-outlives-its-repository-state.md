@@ -3,14 +3,14 @@
 ID: 110
 Type: task
 Status: ready-for-agent
-State: open
+State: 已实现，待用户接受
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-23 本地新建；远端恢复并获授权后创建真实映射）
+Sync: pending（2026-11-23 本地新建，2026-11-24 本地实现并做原生验收；未同步。远端恢复并获授权后创建真实映射）
 Updated: 2026-11-24
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票承接[票 103](103-stale-panel-result-text.md) 的待裁定项①与 101–107 原生界面验收的两条同类观察，不影响 87–107 的接受与 P2「Git 操作面」行的结果。
@@ -26,11 +26,11 @@ Updated: 2026-11-24
 
 ## Acceptance criteria
 
-- [ ] 同一分支上 HEAD 被外部移动后，上一次面板操作的结果文字不再作为当前结果显示。
-- [ ] Git 读取失败后恢复时，失败之前的面板结果不重新出现。
-- [ ] 外部变化使上一次结果所描述的前提不再成立时（例如 index.lock 已消失、已开始合并），该结果不再作为当前结果显示。
-- [ ] 手动刷新 Git 状态之后，上一次面板操作的结果文字不再作为当前结果显示。
-- [ ] 票 103 已覆盖的情形不回退；操作记录里的历史条目不受影响。
+- [x] 同一分支上 HEAD 被外部移动后，上一次面板操作的结果文字不再作为当前结果显示。（自动化覆盖；2026-11-24 原生验收通过，含只移动 HEAD、暂存状态不变的一次）
+- [x] Git 读取失败后恢复时，失败之前的面板结果不重新出现。（自动化覆盖；2026-11-24 原生验收通过）
+- [x] 外部变化使上一次结果所描述的前提不再成立时（例如 index.lock 已消失、已开始合并），该结果不再作为当前结果显示。（自动化覆盖；2026-11-24 原生验收通过：index.lock 消失、开始合并两例）
+- [x] 手动刷新 Git 状态之后，上一次面板操作的结果文字不再作为当前结果显示。（自动化覆盖；2026-11-24 原生验收通过）
+- [x] 票 103 已覆盖的情形不回退；操作记录里的历史条目不受影响。（自动化覆盖，票 103 的用例按新机制改写；2026-11-24 原生验收通过）
 
 ## 裁定（2026-11-23）
 
@@ -58,3 +58,6 @@ Updated: 2026-11-24
   - 度量：crapper TS（`metrics/crapper-ts.txt`）`sameRepository` CC 8、CRAP 8.0，`publishRecord` 8.0，`submitPanel` 8.0，`statusShownPanel` 3.0，`readGit`／`requestGit` 3.0，`rereadAfterOperation`、`gitPanelNotice`、`cancelGit`、`followGitTree` 2.0，均覆盖 100%；`useGitPanel` CRAP 2.0（无渲染层测试）。Rust（`metrics/crapper-rs.txt`，覆盖取自只跑 `git_read::` 的 `cargo llvm-cov`，`metrics/llvm-cov.txt`）`repository_status` CC 9、覆盖 96.9%、CRAP 9.0。提交 hook 的完整 `pnpm check` 都 exit 0：`ee27eb2c9` desktop Node 573、gateway 48、fixtures 145，Rust 合计 1275 通过／0 失败／26 ignored（主 crate 1143／22 ignored），日志 `commit-ee27eb2c9/pre-commit-pnpm-check.log`（sha256 `998b943653ca9ecfbdbbd6ef750ae1d87d092f76911b838c73223d7915914499`）；`84964d041` desktop Node 589、gateway 48、fixtures 145，Rust 1275／0／26（主 crate 1143／22），日志 `commit-84964d041/pre-commit-pnpm-check.log`（sha256 `814ba75a304198df1da69d76dcb24f49c6aae3503b1bf64e8b87d11dc7156b6d`）。
   - 备注：①切换分支的结果文字现在在操作结束时就显示在分支选择器处（票 112 时要等新状态到达）；重读期间 `working` 仍为真，新状态到达后与基准比较。②操作记录的历史条目来自宿主记录，本票未改动它的读取与呈现。③别的 Git 进程短暂持有 `index.lock` 时正好赶上一次读取，结果会提前消失，按方案接受，未加去抖。④`index_locked` 只读出，界面不据此禁用或提示。⑤基准尚未交回时（重读在途）读到的不同状态不算变化，之后与基准比较；抛错时若当时没有显示任何状态，基准为空，之后只有失败与清空会移除它。⑥能否提交的原因（`commit_unavailable`）含「没有已暂存的改动」，所以面板之外暂存或取消暂存全部文件也会让结果移除；只改工作区文件不会。⑦相邻未改：票 112 记下的「操作未启动后重读期间工具链核对报告可执行，`working` 提前变回假」照旧。
   - 未验证：`useGitPanel` 的 `useLayoutEffect` 接线、`FilesPanel.tsx` 传入 `git.status` 无渲染层自动测试，靠阅读核对（流程层由 `panelOverTree` 按同一接线覆盖）。没有启动应用、没有原生界面验收。未推送、未写 GitHub；State、Status、验收框未改。
+- 2026-11-24：实现方式由协调者定（票里原先写未裁定），派发前已向用户说明，用户没有提出异议，也没有明确回复批准：结果文字只在仓库头部状态（`GitRepository` 整体）与操作后读到的那次相同时显示，读到不同的状态、读取失败或手动刷新后移除且不再回来；协议补分支指向的提交与 `index.lock` 是否存在两项事实；只改工作区文件内容不移除。
+- 2026-11-24：协调者核对实现。读了 `gitPanelView.ts`（`basis`、`statusShown`、`sameRepository`）、`gitTreeView.ts`（读取交回状态）、`GitPanelControls.tsx`（`useLayoutEffect` 接线）、`crates/protocol/src/git.rs` 与 `git_read.rs` 的改动，与实现记录一致；`GitTreeStatus` 没有从存储反序列化的地方，新增必填字段不影响旧数据。从两次提交 hook 日志重新计数：都是 Rust 1275 通过／0 失败／26 ignored，gateway 48、fixtures 145，desktop 分别 573、589；14 个 `compare-*-report.json` 都是 KILLED。候选是 `impl/110`，它以 `impl/111` 为起点，同时包含票 111。State 记为已实现，待用户接受；未推送、未写 GitHub。
+- 2026-11-24：在 `impl/110`（`18e870f93`）的开发构建上做了原生界面验收，记录见[原生验收记录](../deliveries/p2-followups-110-111/native-20261124/README.md)。B-1…B-6、B-8 通过：同分支外部提交、reset 与只移动 HEAD 之后结果消失；读取失败恢复后结果不回来；外部删掉 `index.lock` 后失败文字消失；外部提交并开始合并后 CommitBox 的结果消失；手动刷新后消失；只改文件内容时保留；票 103／104／112 的抽查不回退，操作记录条目都在；切换被拒时的阻塞文件与结果一起显示、一起消失。B-7 照实记录：只有「有没有已暂存的改动」翻转时，面板之外的暂存变化才让结果移除。上游 ahead／behind 没有构造。「消失」类结论最早在外部动作之后约 4 秒采样，没有采到重读进行中的那一段。新观察 6 条未修。
