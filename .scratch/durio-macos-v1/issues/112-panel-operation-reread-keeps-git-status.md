@@ -3,15 +3,16 @@
 ID: 112
 Type: task
 Status: ready-for-agent
-State: 已实现，待用户接受
+State: closed
+Resolution: completed（2026-11-24 用户接受）
 Assignee: none
 Blocked by: none
 Parent: 86
 Stage: P2
 GitHub: none
 GitHub last known: not-created
-Sync: pending（2026-11-23 本地新建、实现并做原生验收；未同步。远端恢复并获授权后创建真实映射）
-Updated: 2026-11-23
+Sync: pending（2026-11-24 用户接受、本地 closed／completed 并合入 main；远端恢复并获授权后创建真实映射、同步实现／验收／关闭并回读）
+Updated: 2026-11-24（用户接受，本地合入 main）
 
 父规格：[86：P2 Git](86-p2-git-operations.md)。沿用其范围、领域契约、测试接缝与授权边界；编号为本地编号。本票承接[票 108](108-panel-sections-vanish-after-config-change.md) 实现记录备注②与 108、109 原生界面验收的新观察 1，不影响 87–109 的接受与 P2「Git 操作面」行的结果。
 
@@ -54,3 +55,8 @@ Updated: 2026-11-23
   - 未验证：`GitPanelControls.tsx` 的接线（端口 `refresh` 接 `panelChanged`）与分支、提交历史在 React 层不再卸载、已输入的新分支名与已点开的详情保留，无渲染层自动测试，靠阅读核对（流程层由 `historyWorkspaces`／`changesPresentation` 判定与票 108 的 `branchFlow`／`historyFlow` 覆盖）。没有启动应用、没有原生界面验收。未推送、未写 GitHub；State、Status、验收框未改。
 - 2026-11-23：协调者核对实现。产品改动三处（`gitTreeView.ts` 新增 `panelChanged`，`GitPanelControls.tsx` 把端口 `refresh` 接到它，`gitPanelView.ts` 的 `publishRecord` 让 `working` 持续到重读完成并拆出 `rereadAfterOperation`），与实现记录一致；从提交 hook 日志重新计数：exit 0 由实现者记录，Rust 1269 通过／0 失败／26 ignored，desktop 573、gateway 48、fixtures 145，日志 sha256 `5bdb3663e3217a8248de9cccf465247a0bbd527e67143f1e15085c71b0de3910`；7 个 `compare-final-*-report.json` 都是 KILLED。本票只有一个实现分支，没有另建集成分支，候选就是 `impl/112`。State 记为已实现，待用户接受；未推送、未写 GitHub。
 - 2026-11-23：在 `impl/112`（`9a7e8ef42`）的开发构建上做了原生界面验收，记录见[原生验收记录](../deliveries/p2-followups-112/native-20261123/README.md)。N-1…N-6、N-8 通过：暂存、取消暂存、未启动的操作之后 65 行历史、详情、diff、新分支名与提交信息都保留；提交后顶端出现新提交并回到第一页；切换分支后历史与状态头换成新分支，结果文字在分支选择器处；手动刷新仍清空。N-7（重读完成前不能再发起操作）未验证，时间窗采不到，只有自动测试覆盖。所有快照都在点击调用返回之后采，证明的是重读完成后的稳态，重读进行中的那一段没有采到。新观察 6 条未修。
+- 2026-11-24 用户裁定（用户回复「都按推荐，继续」；以下是协调者的推荐，经此批准）：原生验收的新观察 1（index 读取失败再恢复后更早的结果文字又出现）不单独处理，它是[票 110](110-panel-result-outlives-its-repository-state.md) 已记录的第 2 种情形；新观察 2（手动刷新之后上一次操作的结果文字仍在）并入票 110 的范围，票 110 仍不启动；新观察 3（结果文字原样带出 git 的输出）不做，是既有呈现。本票按现有范围接受。
+
+## Acceptance and main integration record（2026-11-24）
+
+用户于 2026-11-24 回复「都按推荐，继续」，批准协调者的推荐：接受本票，并授权本地合入 `main`。`main` 从 `69e4a2f57826eec33df6d44203745a63f7d42d35` 以 `git merge --ff-only` 快进到 `impl/112` 的 `0ea09fe6ef5236cbdf6e198435a4e8c03dc3f359`，无冲突。产品文件与通过提交 hook 完整 `pnpm check` 的 `89fc66b98` 相同，复用该次检查，[合入回读](../deliveries/p2-followups-112/main-merge.json)。原生界面验收见 [native-20261123](../deliveries/p2-followups-112/native-20261123/README.md)，其中未验证的条目（N-7）与限制照原样保留。未推送、未写 GitHub。

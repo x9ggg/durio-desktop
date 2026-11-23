@@ -1314,3 +1314,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-23：跟进票 112 本地实现与原生界面验收
 
 `impl/112`（`9a7e8ef42`）实现票 112，提交 hook 的完整 `pnpm check` 通过；State 为「已实现，待用户接受」。原生界面验收记录见 [native-20261123](deliveries/p2-followups-112/native-20261123/README.md)。待同步：112 的创建、实现与验收 Comments。尚未并入 `main`；当前未推送、未写 GitHub。
+
+## 2026-11-24：跟进票 112 用户接受并本地合入 main；票 110 范围增加一种情形
+
+用户回复「都按推荐，继续」。112 本地 closed／completed；`main` 从 `69e4a2f57` 以 `git merge --ff-only` 快进到 `impl/112` 的 `0ea09fe6e`，[合入回读](deliveries/p2-followups-112/main-merge.json)。[票 110](issues/110-panel-result-outlives-its-repository-state.md) 增加第 4 种情形与一条验收（手动刷新之后旧结果文字仍在），仍只开票。待同步：112 的创建、裁定、实现、验收与关闭，110 的正文变更。当前未推送、未写 GitHub。

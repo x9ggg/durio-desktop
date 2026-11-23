@@ -1,0 +1,21 @@
+{
+  "at": "2026-11-24",
+  "authorization": "都按推荐，继续",
+  "method": "git merge --ff-only",
+  "mainBefore": "69e4a2f57826eec33df6d44203745a63f7d42d35",
+  "sourceBranch": "impl/112",
+  "sourceHead": "0ea09fe6ef5236cbdf6e198435a4e8c03dc3f359",
+  "mainAfterFastForward": "0ea09fe6ef5236cbdf6e198435a4e8c03dc3f359",
+  "tree": "a8ee88279619bad1caad8172942472b8d9b16eb1",
+  "workingTreeCleanAfterFastForward": true,
+  "checkedCandidate": "89fc66b98",
+  "productFilesChangedSinceCheckedCandidate": 0,
+  "reusedFullCheck": {
+    "path": ".scratch/checks/112/commit-89fc66b98/pre-commit-pnpm-check.log",
+    "sha256": "5bdb3663e3217a8248de9cccf465247a0bbd527e67143f1e15085c71b0de3910",
+    "result": "Rust 1269 passed/0 failed/26 ignored; Node 766 passed/0 failed (desktop 573, gateway 48, fixtures 145), recounted from the log; exit 0 as recorded by the implementer's commit hook"
+  },
+  "nativeUiAcceptance": "deliveries/p2-followups-112/native-20261123/README.md (development build of 9a7e8ef42; N-7 unverified, limits listed there)",
+  "pushPerformed": false,
+  "notes": "A following documentation-only commit records this fast-forward; product bytes stay identical. productFilesChangedSinceCheckedCandidate counts changed files outside .scratch/."
+}
