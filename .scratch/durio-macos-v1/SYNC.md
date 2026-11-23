@@ -1318,3 +1318,7 @@ README／任务图／SCENARIOS 已同步；场景 15 自动通过，场景 6 的
 ## 2026-11-24：跟进票 112 用户接受并本地合入 main；票 110 范围增加一种情形
 
 用户回复「都按推荐，继续」。112 本地 closed／completed；`main` 从 `69e4a2f57` 以 `git merge --ff-only` 快进到 `impl/112` 的 `0ea09fe6e`，[合入回读](deliveries/p2-followups-112/main-merge.json)。[票 110](issues/110-panel-result-outlives-its-repository-state.md) 增加第 4 种情形与一条验收（手动刷新之后旧结果文字仍在），仍只开票。待同步：112 的创建、裁定、实现、验收与关闭，110 的正文变更。当前未推送、未写 GitHub。
+
+## 2026-11-24：批准实施 111、110
+
+用户回复「按推荐，先做 111 再做 110」。111、110 各追加一条批准记录。待同步：两票的 Comments。当前未推送、未写 GitHub。
