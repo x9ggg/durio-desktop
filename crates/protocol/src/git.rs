@@ -9,7 +9,7 @@ pub enum GitTreeStatus {
         nested: Vec<String>,
     },
     Ready {
-        repository: GitRepository,
+        repository: Box<GitRepository>,
         entries: Vec<GitTreeEntry>,
         changes: Box<GitChanges>,
         nested: Vec<String>,
@@ -32,8 +32,13 @@ pub struct GitRepository {
     pub commit_unavailable: Option<String>,
     pub linked_worktree: bool,
     pub head: GitHead,
+    /// HEAD 在分支上时该分支指向的提交；未出生分支与游离 HEAD 为空（游离 HEAD 的提交只在 `head` 里）。
+    /// 不放进 `GitHead`：同一分支上的提交不是一次切换（`GitEffect::BranchSwitched` 按 `GitHead` 比较）。
+    pub branch_commit: Option<String>,
     pub upstream: Option<GitUpstream>,
     pub operation: Option<crate::git_effects::GitOperation>,
+    /// 读取此刻 `index.lock` 是否存在（别的 Git 进程正持有 index）；只是一项状态事实，界面不据此禁用控件或提示。
+    pub index_locked: bool,
 }
 
 /// 仅比较本机已有的远端跟踪引用，不执行获取。

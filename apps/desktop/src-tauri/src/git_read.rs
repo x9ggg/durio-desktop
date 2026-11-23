@@ -166,7 +166,7 @@ fn read_repository(
     let nested = nested::with_gitlinks(nested, repo, workspace)?;
     let status = status::read(repo, workspace, &nested)?;
     Ok(GitTreeStatus::Ready {
-        repository: repository_status(repo, workspace, &status)?,
+        repository: Box::new(repository_status(repo, workspace, &status)?),
         entries: status.tree,
         changes: Box::new(status.changes),
         nested,
@@ -211,6 +211,12 @@ fn repository_status(
     let root = repository_root(repo)?;
     let operation = observation::operation(repo)?;
     let writes_unavailable = writes_unavailable(&root, workspace);
+    let head = read_head(repo)?;
+    // `read_head` 已交回 HEAD 的其他读取错误；这里 HEAD 读不出只剩未出生分支，没有提交。
+    let branch_commit = match head {
+        GitHead::Branch { .. } => repo.head().ok().and_then(|head| head.target()),
+        GitHead::Detached { .. } => None,
+    };
     Ok(GitRepository {
         root: root.display().to_string(),
         root_above_workspace: root != workspace,
@@ -222,9 +228,15 @@ fn repository_status(
         )?,
         writes_unavailable,
         linked_worktree: repo.is_worktree(),
-        head: read_head(repo)?,
+        head,
+        branch_commit: branch_commit.map(|commit| commit.to_string()),
         upstream: upstream::read(repo)?,
         operation,
+        index_locked: repo
+            .path()
+            .join("index.lock")
+            .try_exists()
+            .map_err(read_error)?,
     })
 }
 

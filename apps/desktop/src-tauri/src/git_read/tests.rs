@@ -73,7 +73,7 @@ fn upstream_counts_compare_only_the_existing_remote_tracking_reference() {
 
 fn repository(status: GitTreeStatus) -> GitRepository {
     match status {
-        GitTreeStatus::Ready { repository, .. } => repository,
+        GitTreeStatus::Ready { repository, .. } => *repository,
         other => panic!("expected a readable repository, got {other:?}"),
     }
 }
@@ -87,7 +87,7 @@ fn identifies_a_repository_and_its_current_branch_without_changing_it() {
     assert_eq!(
         tree_status(&repo.root),
         GitTreeStatus::Ready {
-            repository: GitRepository {
+            repository: Box::new(GitRepository {
                 root: repo.root.canonicalize().unwrap().display().to_string(),
                 root_above_workspace: false,
                 writes_unavailable: None,
@@ -96,9 +96,11 @@ fn identifies_a_repository_and_its_current_branch_without_changing_it() {
                 head: GitHead::Branch {
                     name: "main".into()
                 },
+                branch_commit: Some(repo.git(&["rev-parse", "HEAD"])),
                 upstream: None,
                 operation: None,
-            },
+                index_locked: false,
+            }),
             entries: vec![],
             changes: Default::default(),
             nested: vec![],
@@ -106,6 +108,55 @@ fn identifies_a_repository_and_its_current_branch_without_changing_it() {
         "a Git Workspace must show its repository and branch"
     );
     assert_eq!(std::fs::read(repo.root.join(".git/index")).unwrap(), before);
+}
+
+/// 票 110：同一分支上的提交要能从仓库头部状态看出来；游离与未出生时没有分支提交。
+#[test]
+fn the_repository_status_tells_the_commit_its_branch_points_to() {
+    let repo = GitFixture::new();
+    assert_eq!(
+        repository(tree_status(&repo.root)).branch_commit,
+        None,
+        "an unborn branch has no commit"
+    );
+    repo.write("a.txt", "base\n");
+    repo.commit();
+    let first = repository(tree_status(&repo.root));
+    repo.write("a.txt", "next\n");
+    repo.commit();
+    let second = repository(tree_status(&repo.root));
+    assert_eq!(first.head, second.head, "a commit is not a branch switch");
+    assert_eq!(
+        second.branch_commit,
+        Some(repo.git(&["rev-parse", "HEAD"])),
+        "a commit on the same branch shows in the status"
+    );
+    assert_ne!(first.branch_commit, second.branch_commit);
+    repo.git(&["checkout", "--detach"]);
+    assert_eq!(
+        repository(tree_status(&repo.root)).branch_commit,
+        None,
+        "a detached HEAD keeps its commit only in `head`"
+    );
+}
+
+/// 票 110：`index.lock` 的出现与消失只作为一项状态事实读出。
+#[test]
+fn the_repository_status_tells_whether_the_index_is_locked() {
+    let repo = GitFixture::new();
+    repo.write("a.txt", "base\n");
+    repo.commit();
+    let lock = repo.root.join(".git/index.lock");
+    std::fs::write(&lock, "").unwrap();
+    assert!(
+        repository(tree_status(&repo.root)).index_locked,
+        "another Git process holds the index"
+    );
+    std::fs::remove_file(&lock).unwrap();
+    assert!(
+        !repository(tree_status(&repo.root)).index_locked,
+        "the lock is gone"
+    );
 }
 
 #[test]
