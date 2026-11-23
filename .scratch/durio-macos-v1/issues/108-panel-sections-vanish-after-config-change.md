@@ -2,7 +2,7 @@
 
 ID: 108
 Type: task
-Status: needs-info
+Status: ready-for-agent
 State: open
 Assignee: none
 Blocked by: none
@@ -26,6 +26,10 @@ Updated: 2026-11-23
 - [ ] 给出稳定的复现步骤，或说明它是一次状态刷新中的正常过渡。
 - [ ] 若是缺陷：状态刷新期间这些区块不消失，或显示加载中的说明。
 
+## 裁定（2026-11-23）
+
+调查结论：这条现象在自动测试层可稳定复现，属于文件事件触发刷新时先清空已显示 Git 状态的现有行为（见下方 2026-11-23 调查记录：`requestGit` 先 `showGit(s, { workspaceId })`，等 75 ms 合并窗口与宿主读取后才再显示）。用户 2026-11-23 回复「都按推荐」，批准协调者的推荐按缺陷修：文件事件和 Run 变化触发的刷新在读取期间保留当前状态，沿用票 105 的 `keep` 机制；读取失败照旧用失败原因替换显示（票 103／106 不回退）。`refresh` 的其它调用方（手动刷新按钮、面板操作之后的刷新）不在本次范围。
+
 ## Scope and verification
 
 按 [docs/agents/testing.md](../../../docs/agents/testing.md)：行为变化先取得有效 RED，再做最小实现；复用既有用例与真实入口夹具。只改本票描述的现象，不顺手调整相邻行为。
@@ -42,3 +46,9 @@ Updated: 2026-11-23
   - 复现：`apps/desktop/src/gitTreeView.test.ts` 新用例「a .git/config file event hides the CommitBox, branches, history and operation log until the reread returns (ticket 108)」把 `.git/config` 文件事件喂给 `followGitTree`，再用 ReviewPanel 所用的 `changesPresentation`／`gitCommitView`／`historyWorkspaces` 断言：事件后立即进入上述状态，74 ms 时尚未读取，75 ms 开始读取，读取挂起期间保持该状态，结果回来后四块恢复。这是刻画当前行为的用例，当前代码与 `fd6ab757a` 首跑都通过：`.scratch/checks/108/transition-main/`、`.scratch/checks/108/transition-fd6ab757a/`（在 `fd6ab757a` 的 detached worktree 中运行，移植补丁见 `transition-fd6ab757a-ported-test.patch`）。
   - 如果要求刷新期间不闪：最小修法是让 `fileEvent`（以及 `refresh`）也走 `requestGit(s, true)`，失败读取照常替换（沿用票 105 的 `keep`）。另需确认分支、历史在 `revision` 变化时也不清空，这一点没有核对。未实施。
   - 未验证：没有启动应用、没有做原生复现，也没有证实 WebKit 无障碍树不一致的推断；React 接线（`ReviewPanel.tsx`）没有渲染层自动测试，靠阅读代码核对。未推送、未写 GitHub；Status、State、验收框未改。
+- 2026-11-23，实现（分支 `impl/108`，修复提交 `1f3ce7512`，基于调查提交 `3b8851336`）：`apps/desktop/src/gitTreeView.ts` 的 `followGitTree` 里 `fileEvent` 改走 `requestGit(s, true)`；新增入口 `runChanged: () => requestGit(s, true)`，`apps/desktop/src/FilesPanel.tsx:129` 的 `EVENT_RUN_CHANGED` 改调 `control.git.runChanged()`。`refresh`（`App.tsx:334` → `ReviewPanel.tsx:166` 手动刷新按钮；`GitPanelControls.tsx:36` → `gitPanelView.ts:288` 面板操作之后）与 `attach`（切换 Workspace，首次读取显示「正在读取 Git 状态…」）行为不变，仍先清空；75 ms 合并窗口与读取在途时的排队不变。
+  - 测试：调查用例「a .git/config file event hides the CommitBox, branches, history and operation log until the reread returns (ticket 108)」按裁定改写为三条：「a .git/config file event keeps …」「a Run change keeps the CommitBox, branches, history and operation log while the reread is in flight (ticket 108)」（事件后、74 ms、读取挂起期间四块判定不变，新结果到达后替换，并核对首次读取仍显示加载文字）与「a failed reread after a file event or a Run change shows the failure, not the previous status (ticket 108)」。
+  - 证据 `.scratch/checks/108/`：RED `keep-red/`（两条 keep 用例 TEST_FAILED，断言 `the panel keeps the shown status while it rereads`；取 RED 时 `runChanged` 已以不保留的 `requestGit(s)` 存在，与改前的 `refresh` 等价，RED 命中行为断言而非缺失入口）；失败用例修前首跑即通过，记为回归证据 `failure-regression-before-fix/`；GREEN `keep-green/`（三条通过）。变异 `mutation-run.sh`：m1 文件事件不保留、m2 Run 变化不保留、m3 读取失败时保留旧状态、m4 `keep` 取反，4／4 KILLED（`compare-keep-*-report.json`；m1、m2 各自只杀死对应触发来源的用例）。
+  - 度量：crapper（`metrics/crapper.txt`）变更函数 `followGitTree` CC 2、覆盖 100%、CRAP 2.0；`useFileEvents` CRAP 2.0（无测试覆盖）。提交 hook 的完整 `pnpm check` exit 0（desktop Node 558、gateway 48、fixtures 145，Rust 主 crate 1137 通过／0 失败／22 ignored），日志 `commit-1f3ce7512/pre-commit-pnpm-check.log`。
+  - 备注：①状态保留后分支与提交历史不再卸载，BranchPicker 中输入的新分支名不再丢失；但两者以 `revision={git.status}` 为依赖，每次新状态到达仍各自重读并短暂显示加载文字（`GitBranchPicker.tsx:28`、`:66-76` 的 `setRead({})` → `gitBranchView.ts:5`「分支读取中…」；`GitHistoryPanel.tsx:27-30` → `gitHistoryView.ts:37-38` 以空历史重读 → `:122`「正在读取提交历史…」，已选提交详情也被清掉）；操作记录（`GitOperationLog.tsx:23-26`、`gitOperationLogView.ts:110-119`）读取期间保留旧内容，不闪。未修，待裁定。②手动刷新与面板操作后的刷新仍会清空，是否也保留待用户决定。③`FilesPanel.tsx` 的接线行无渲染层自动测试，靠阅读核对。
+  - 未验证：没有启动应用、没有原生界面复现或验收。未推送、未写 GitHub；State、验收框未改。
