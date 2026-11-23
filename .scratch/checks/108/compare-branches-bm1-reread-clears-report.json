@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/branches-green-2/receipt.json",
+    "sha256": "f7f9e0b8ed8146850452033e80cded14aef05aba12deeba64a9b3e6beac2e4a3"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-108/.scratch/checks/108/branches-bm1-reread-clears/receipt.json",
+    "sha256": "e729ebaba7bba19d6ac16b9dfa14eb8d280fe9fd2054446615b14366de214712"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitBranchView.ts"
+  ],
+  "failureContains": [
+    "the picker keeps the shown branches while it rereads"
+  ],
+  "killedBy": [
+    "a reread after a status or panel change keeps the shown branches until the new list arrives (ticket 108)"
+  ]
+}

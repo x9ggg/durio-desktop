@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/108/branches-green-2/receipt.json",
+  "mutant": ".scratch/checks/108/branches-bm1-reread-clears/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitBranchView.ts"
+  ],
+  "failureContains": [
+    "the picker keeps the shown branches while it rereads"
+  ]
+}

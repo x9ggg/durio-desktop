@@ -1,9 +1,15 @@
 // BranchPicker（票 97）：本地与远端跟踪分支、创建分支；切换先过未保存门控，被 Git 拒绝时列出阻塞文件。
 // 分组、标签、可用性与文案都来自 gitBranchView 的纯函数。
 import { invoke } from '@tauri-apps/api/core';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GitBranches } from '@durio/protocol';
-import { branchPickerView, createBranchAction, latestOnly, switchRefusalView } from './gitBranchView.ts';
+import {
+  branchFlow,
+  branchPickerView,
+  createBranchAction,
+  switchRefusalView,
+  type BranchRead,
+} from './gitBranchView.ts';
 import type { GitPanelControls } from './GitPanelControls.tsx';
 import { gitPanelNotice } from './gitPanelView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
@@ -62,18 +68,17 @@ export function GitBranchPicker({
   );
 }
 
-/** 当前 Workspace 的分支选择；仓库状态或面板操作变化后重读，读取失败时不保留旧的选择。 */
+/** 当前 Workspace 的分支选择（`branchFlow`）；切换 Workspace 时 ReviewPanel 以 `key` 重新挂载，从空开始。 */
 function useBranches(workspaceId: string, revision: unknown, working: boolean) {
-  const [read, setRead] = useState<{ branches?: GitBranches; error?: string }>({});
+  const [read, setRead] = useState<BranchRead>({});
+  const control = useMemo(
+    () => branchFlow(() => invoke<GitBranches>('git_branches', { workspaceId }), setRead),
+    [workspaceId],
+  );
   useEffect(() => {
-    const latest = latestOnly(setRead);
-    setRead({});
-    invoke<GitBranches>('git_branches', { workspaceId }).then(
-      (branches) => latest.show({ branches }),
-      (e) => latest.show({ error: `分支读取失败：${String(e)}` }),
-    );
-    return latest.cancel;
-  }, [workspaceId, revision, working]);
+    void control.refresh();
+    return control.dispose;
+  }, [control, revision, working]);
   return read;
 }
 
