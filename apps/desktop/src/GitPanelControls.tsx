@@ -21,10 +21,10 @@ const BUTTON = 'rounded-md border border-line px-2 py-1 text-xs disabled:opacity
 
 export function useGitPanel(
   workspaceId: string | undefined,
-  git: { refresh: () => Promise<void>; reread: () => Promise<void> },
+  git: { panelChanged: () => Promise<void>; reread: () => Promise<void> },
   editor: Editor,
 ) {
-  const { refresh, reread } = git;
+  const { panelChanged, reread } = git;
   const [state, setState] = useState<GitPanelState>(initialGitPanelState);
   const control = useMemo(
     () =>
@@ -33,14 +33,14 @@ export function useGitPanel(
           perform: (workspaceId, action) => invoke<GitPanelRecord>('git_panel_action', { workspaceId, action }),
           previewDiscard: (workspaceId, path) =>
             invoke<GitDiscardPreview>('git_discard_preview', { workspaceId, path }),
-          refresh,
+          refresh: panelChanged,
           gate: (go) => editor.send(() => go(), 'switch'),
           moved: () => editor.recheck(),
           inspect: (path) => invoke<OpenFile>('open_file', { path, asText: true }).then(openedText),
         },
         setState,
       ),
-    [refresh, editor],
+    [panelChanged, editor],
   );
   useEffect(() => {
     control.attach(workspaceId);

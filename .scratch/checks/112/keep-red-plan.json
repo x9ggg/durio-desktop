@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=^(a reread after a panel Git operation keeps|after a panel operation the rows stay)",
+    "apps/desktop/src/gitPanelView.test.ts",
+    "apps/desktop/src/gitTreeView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)",
+    "after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}

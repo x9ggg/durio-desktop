@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+ok 1 - a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+  ---
+  duration_ms: 2.737916
+  type: 'test'
+  ...
+# Subtest: a failed reread after a panel operation hides the previous status and its result (ticket 112)
+ok 2 - a failed reread after a panel operation hides the previous status and its result (ticket 112)
+  ---
+  duration_ms: 1.163042
+  type: 'test'
+  ...
+# Subtest: a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+ok 3 - a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+  ---
+  duration_ms: 0.679417
+  type: 'test'
+  ...
+# Subtest: a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)
+ok 4 - a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)
+  ---
+  duration_ms: 2.908625
+  type: 'test'
+  ...
+# Subtest: the manual refresh button and switching Workspace still clear the shown status first (ticket 112)
+ok 5 - the manual refresh button and switching Workspace still clear the shown status first (ticket 112)
+  ---
+  duration_ms: 0.889292
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 98.684708

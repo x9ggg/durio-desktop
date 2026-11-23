@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/.scratch/checks/112/green-final/receipt.json",
+    "sha256": "615ceba15b0bb644bf810db12d7b5a8ef09c0eea9e33f7050a270d258a51020c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/.scratch/checks/112/final-m6-result-dropped-after-reread/receipt.json",
+    "sha256": "857da9427a7562fa58acd083153a6ccb2227d640cd60bea34532c1e0c28327b4"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "the result stays at the control that started it"
+  ],
+  "killedBy": [
+    "after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)"
+  ]
+}

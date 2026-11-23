@@ -109,9 +109,11 @@ export function followGitTree(
       return requestGit(s);
     },
     refresh: () => requestGit(s),
-    // 窗口聚焦（票 105）、Run 变化与文件事件（票 108）的重读：读取期间保留当前状态，新结果（含读取失败）到达后替换。
+    // 窗口聚焦（票 105）、Run 变化与文件事件（票 108）、面板 Git 操作之后（票 112）的重读：读取期间保留当前状态，
+    // 新结果（含读取失败）到达后替换。手动刷新（`refresh`）与切换 Workspace（`attach`）仍先清空。
     reread: () => requestGit(s, true),
     runChanged: () => requestGit(s, true),
+    panelChanged: () => requestGit(s, true),
     fileEvent: (event: FileWatchEvent) =>
       event.workspaceId === s.state.workspaceId ? requestGit(s, true) : Promise.resolve(),
     openRoot: () => openGitRoot(s, openRoot),

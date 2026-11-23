@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/112/green-final/receipt.json",
+  "mutant": ".scratch/checks/112/final-m2-manual-refresh-keeps/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitTreeView.ts"
+  ],
+  "failureContains": [
+    "the status is cleared until the new read arrives"
+  ]
+}

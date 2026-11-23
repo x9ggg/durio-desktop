@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/112/green-final/receipt.json",
+  "mutant": ".scratch/checks/112/final-m3-working-ends-before-reread/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "the controls stay disabled while the shown status predates the operation"
+  ]
+}

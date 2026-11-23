@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=ticket 112",
+    "apps/desktop/src/gitPanelView.test.ts",
+    "apps/desktop/src/gitTreeView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "green",
+  "inputs": [
+    "apps/desktop/src",
+    "packages/protocol/src"
+  ],
+  "expectedTests": [
+    "after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)",
+    "a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)",
+    "a failed reread after a panel operation hides the previous status and its result (ticket 112)",
+    "a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)",
+    "a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)",
+    "a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)",
+    "the manual refresh button and switching Workspace still clear the shown status first (ticket 112)"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；本机固定 Node（apps/desktop/sidecars）"
+}

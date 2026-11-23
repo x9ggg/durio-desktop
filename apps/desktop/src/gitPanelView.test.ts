@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 import type { GitDiscardPreview, GitPanelAction, GitPanelRecord, GitTreeStatus } from '@durio/protocol';
+import { followGitTree, type GitTreeView } from './gitTreeView.ts';
 import {
   followGitPanel,
+  initialGitPanelState,
+  type GitPanelPort,
   gitPanelView,
   gitPanelResultText,
   gitFileActions,
@@ -781,4 +785,148 @@ test('a refusal given before the toolchain was ever read is gone once the toolch
   assert.match(gitPanelNotice(states.at(-1)!, ready, 'changes') ?? '', /工具链未登记/);
   panel.toolchain(true);
   assert.equal(gitPanelNotice(states.at(-1)!, ready, 'changes'), undefined, 'registered: refusal no longer shown');
+});
+
+// 票 112：按 FilesPanel／useGitPanel 的接线组合面板与 Git 状态，面板端口的 refresh 即 followGitTree 的 panelChanged。
+async function panelOverTree(t: TestContext, port: Pick<GitPanelPort, 'perform' | 'moved'>) {
+  const reads: Array<PromiseWithResolvers<GitTreeStatus>> = [];
+  const shown = { git: {} as GitTreeView, panel: initialGitPanelState() };
+  const tree = followGitTree(
+    () => {
+      reads.push(Promise.withResolvers<GitTreeStatus>());
+      return reads.at(-1)!.promise;
+    },
+    (next) => {
+      shown.git = next;
+    },
+    async () => {},
+  );
+  const panel = followGitPanel({ ...port, previewDiscard: noPreview, refresh: tree.panelChanged }, (next) => {
+    shown.panel = next;
+  });
+  /** 让合并窗口过去，再交回宿主读到的状态。 */
+  const read = async (status: GitTreeStatus) => {
+    t.mock.timers.tick(75);
+    reads.at(-1)!.resolve(status);
+    await setImmediate();
+  };
+  panel.attach('workspace');
+  const attached = tree.attach('workspace');
+  await read(stagedAndUnstaged);
+  await attached;
+  return { shown, tree, panel, reads, read };
+}
+
+test('after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const results: Array<GitPanelRecord['result']> = [
+    initialized.result,
+    { ...initialized.result!, execution: { state: 'notStarted', detail: '项目工具链未登记或与登记不一致，未启动' } },
+    {
+      ...initialized.result!,
+      execution: {
+        state: 'finished',
+        exit: { kind: 'code', code: 1 },
+        collection: { state: 'collected', forced: false },
+      },
+    },
+  ];
+  for (const result of results) {
+    const performed: string[] = [];
+    const { shown, panel, read } = await panelOverTree(t, {
+      perform: async (_workspaceId, action) => {
+        performed.push(action.kind);
+        return { ...initialized, action, result };
+      },
+    });
+    const running = panel.request({ kind: 'stage', path: 'partial.txt' });
+    await setImmediate();
+    t.mock.timers.tick(75);
+    assert.equal(shown.git.status, stagedAndUnstaged, 'the shown status stays while the panel rereads');
+    assert.equal(shown.panel.working, true, 'the controls stay disabled while the shown status predates the operation');
+    assert.equal(
+      gitStagingView(shown.git, 'workspace', 'deleted.txt', 'worktreeToIndex', shown.panel.working).disabled,
+      true,
+    );
+    await panel.request({ kind: 'stage', path: 'deleted.txt' });
+    assert.deepEqual(performed, ['stage'], 'no operation is based on the status from before the operation');
+
+    const after = structuredClone(stagedAndUnstaged) as Extract<GitTreeStatus, { state: 'ready' }>;
+    after.changes.unstaged = after.changes.unstaged.filter((change) => change.path !== 'partial.txt');
+    await read(after);
+    await running;
+    assert.equal(shown.git.status, after, 'the new status replaces the shown one');
+    assert.equal(shown.panel.working, false, 'operations are offered again on the new status');
+    assert.equal(
+      gitPanelNotice(shown.panel, shown.git, 'changes'),
+      gitPanelResultText({ ...initialized, action: { kind: 'stage', path: 'partial.txt' }, result }),
+      'the result stays at the control that started it',
+    );
+  }
+});
+
+test('a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let moved = 0;
+  const switched: GitPanelRecord = {
+    ...initialized,
+    action: { kind: 'switchBranch', name: 'topic' },
+    result: {
+      ...initialized.result!,
+      after: { state: 'known', position: { branch: 'topic', head: 'a'.repeat(40) } },
+      movedFiles: true,
+    },
+  };
+  const { shown, panel, read } = await panelOverTree(t, {
+    perform: async () => switched,
+    moved: async () => {
+      moved++;
+    },
+  });
+  const running = panel.request({ kind: 'switchBranch', name: 'topic' });
+  await setImmediate();
+  assert.equal(moved, 0, 'buffers are rechecked after the reread');
+  const topic = structuredClone(stagedAndUnstaged) as Extract<GitTreeStatus, { state: 'ready' }>;
+  topic.repository.head = { kind: 'branch', name: 'topic' };
+  await read(topic);
+  await running;
+  assert.equal(shown.git.status, topic);
+  assert.match(gitPanelNotice(shown.panel, shown.git, 'branch') ?? '', /已完成/, 'shown at the branch picker');
+  assert.equal(gitPanelNotice(shown.panel, shown.git, 'panel'), undefined);
+  assert.equal(moved, 1);
+});
+
+test('a failed reread after a panel operation hides the previous status and its result (ticket 112)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { shown, panel, read } = await panelOverTree(t, {
+    perform: async (_workspaceId, action) => ({ ...initialized, action }),
+  });
+  const running = panel.request({ kind: 'stage', path: 'partial.txt' });
+  await setImmediate();
+  await read({ state: 'failed', detail: 'index unreadable' });
+  await running;
+  assert.deepEqual(shown.git.status, { state: 'failed', detail: 'index unreadable' });
+  assert.deepEqual(gitFileActions(shown.git, 'workspace', 'deleted.txt'), [], 'no action on the old status');
+  assert.equal(gitPanelNotice(shown.panel, shown.git, 'changes'), undefined);
+  assert.equal(shown.panel.working, false);
+});
+
+test('a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const elsewhere = Promise.withResolvers<GitPanelRecord>();
+  const { shown, tree, panel, reads } = await panelOverTree(t, {
+    perform: async (workspaceId, action) =>
+      workspaceId === 'workspace' ? { ...initialized, action } : elsewhere.promise,
+  });
+  const running = panel.request({ kind: 'stage', path: 'partial.txt' });
+  await setImmediate();
+  t.mock.timers.tick(75);
+  const reread = reads.at(-1)!;
+  panel.attach('elsewhere');
+  void tree.attach('elsewhere');
+  void panel.request({ kind: 'init' });
+  assert.deepEqual(shown.panel, { workspaceId: 'elsewhere', working: true });
+  reread.resolve(stagedAndUnstaged);
+  await running;
+  assert.deepEqual(shown.panel, { workspaceId: 'elsewhere', working: true }, 'the old reread does not end it');
 });

@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/112/green-final/receipt.json",
+  "mutant": ".scratch/checks/112/final-m6-result-dropped-after-reread/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "the result stays at the control that started it"
+  ]
+}

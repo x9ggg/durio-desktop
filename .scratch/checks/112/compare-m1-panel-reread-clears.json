@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/112/green/receipt.json",
+  "mutant": ".scratch/checks/112/m1-panel-reread-clears/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitTreeView.ts"
+  ],
+  "failureContains": [
+    "the shown status stays while the panel rereads"
+  ]
+}

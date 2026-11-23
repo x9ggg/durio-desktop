@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/.scratch/checks/112/green-final/receipt.json",
+    "sha256": "615ceba15b0bb644bf810db12d7b5a8ef09c0eea9e33f7050a270d258a51020c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/.scratch/checks/112/final-m7-recheck-before-reread/receipt.json",
+    "sha256": "47990554a9530fe9dd40ffdfc1ad9ac36e8cb8b96ca7792669e54ce50214d5b1"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "buffers are rechecked after the reread"
+  ],
+  "killedBy": [
+    "a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)"
+  ]
+}

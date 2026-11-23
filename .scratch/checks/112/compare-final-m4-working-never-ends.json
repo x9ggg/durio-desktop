@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/112/green-final/receipt.json",
+  "mutant": ".scratch/checks/112/final-m4-working-never-ends/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "operations are offered again on the new status"
+  ]
+}

@@ -272,21 +272,29 @@ async function publishPanel(s: FollowingPanel, workspaceId: string, answer: Pane
   }
 }
 
-/** 执行过的操作：呈现结果文字，再刷新 Git 状态；换掉了工作区文件就按磁盘核对打开的缓冲。 */
+/** 执行过的操作：呈现结果文字，再重读 Git 状态；换掉了工作区文件就按磁盘核对打开的缓冲。 */
 async function publishRecord(s: FollowingPanel, workspaceId: string, record: GitPanelRecord, noticeFor: GitPanelPlace) {
   const result = record.result;
   const blocked = result?.switchBlockers;
   showPanel(s, {
     workspaceId,
-    working: false,
+    working: true,
     notice: gitPanelResultText(record),
     noticeAt: result?.after,
     noticeFor,
     untilToolchain: refusedWithoutToolchain(s, result?.execution.state === 'notStarted'),
     blocked: blocked?.length ? blocked : undefined,
   });
-  await s.port.refresh();
+  await rereadAfterOperation(s);
   if (result?.movedFiles) await s.port.moved?.();
+}
+
+/** 重读期间仍显示操作前的 Git 状态（票 112），所以操作控件保持禁用到新状态到达；其间切换了 Workspace 或开始了
+ * 新的操作，就不再改动面板。 */
+async function rereadAfterOperation(s: FollowingPanel) {
+  const revision = s.revision;
+  await s.port.refresh();
+  if (revision === s.revision) showPanel(s, { ...s.state, working: false });
 }
 
 /** 面板此刻在 `place` 处显示的操作结果文字：只在发起操作的控件处显示；Git 读取失败或 HEAD 已不在操作结束时的位置，就不再当作当前结果显示。 */

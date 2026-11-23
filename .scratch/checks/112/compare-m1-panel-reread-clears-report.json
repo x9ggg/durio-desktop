@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/.scratch/checks/112/green/receipt.json",
+    "sha256": "bf6efa8fda314a5337a19b8f2e2cf23a2b5eccc3fc030be5fe328debe33ac556"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/.scratch/checks/112/m1-panel-reread-clears/receipt.json",
+    "sha256": "e4ae8a7a4a45236031095622b92b92f7cf9e54ca0b2bd86db8dfd75ec4aa39e7"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitTreeView.ts"
+  ],
+  "failureContains": [
+    "the shown status stays while the panel rereads"
+  ],
+  "killedBy": [
+    "after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)"
+  ]
+}

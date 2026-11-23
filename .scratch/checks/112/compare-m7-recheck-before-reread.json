@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/112/green/receipt.json",
+  "mutant": ".scratch/checks/112/m7-recheck-before-reread/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "buffers are rechecked after the reread"
+  ]
+}

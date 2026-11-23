@@ -504,6 +504,62 @@ test('a failed reread after a file event or a Run change shows the failure, not 
   }
 });
 
+// 票 112：面板 Git 操作之后的重读同样保留已显示的状态；手动刷新与切换 Workspace 仍先清空。
+const panelChanged: Retrigger = (tree) => tree.panelChanged();
+
+test('a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)', (t) =>
+  keepsSectionsWhileRereading(t, panelChanged));
+
+test('a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let fail = false;
+  let state: GitTreeView = {};
+  const tree = follow(
+    async () => {
+      if (fail) throw new Error('index unreadable');
+      return staged();
+    },
+    (next) => {
+      state = next;
+    },
+  );
+  const shown = tree.attach('w1');
+  t.mock.timers.tick(1000);
+  await completed(shown);
+  fail = true;
+  const reread = panelChanged(tree);
+  t.mock.timers.tick(1000);
+  await completed(reread);
+  assert.deepEqual(
+    panel(state),
+    { header: 'Git 读取失败：Error: index unreadable', groups: 0, commitHidden: true, branchesAndRecords: 0 },
+    'a failed read replaces the shown status',
+  );
+});
+
+test('the manual refresh button and switching Workspace still clear the shown status first (ticket 112)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let state: GitTreeView = {};
+  const tree = follow(
+    async () => staged(),
+    (next) => {
+      state = next;
+    },
+  );
+  const reading = { header: '正在读取 Git 状态…', groups: 0, commitHidden: true, branchesAndRecords: 0 };
+  for (const clear of [() => tree.refresh(), () => tree.attach('w1')]) {
+    const shown = tree.attach('w1');
+    t.mock.timers.tick(1000);
+    await completed(shown);
+    assert.equal(panel(state).header, 'main');
+    const cleared = clear();
+    assert.deepEqual(panel(state), reading, 'the status is cleared until the new read arrives');
+    t.mock.timers.tick(1000);
+    await completed(cleared);
+    assert.equal(panel(state).header, 'main');
+  }
+});
+
 /** 让已排出的微任务完成，再断言请求确已收束；变异不能靠挂起 Promise 伪装成测试杀死。 */
 async function completed(promise: Promise<void>) {
   let settled = false;

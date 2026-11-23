@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/.scratch/checks/112/green-final/receipt.json",
+    "sha256": "615ceba15b0bb644bf810db12d7b5a8ef09c0eea9e33f7050a270d258a51020c"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/.scratch/checks/112/final-m5-old-reread-ends-new-operation/receipt.json",
+    "sha256": "6810ecd296c0731ab7bffbe332ac68562f4157c81ef7e4b08aa477321df5af88"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "the old reread does not end it"
+  ],
+  "killedBy": [
+    "a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)"
+  ]
+}

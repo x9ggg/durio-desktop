@@ -1,0 +1,10 @@
+{
+  "baseline": ".scratch/checks/112/green-final/receipt.json",
+  "mutant": ".scratch/checks/112/final-m5-old-reread-ends-new-operation/receipt.json",
+  "changedInputs": [
+    "apps/desktop/src/gitPanelView.ts"
+  ],
+  "failureContains": [
+    "the old reread does not end it"
+  ]
+}

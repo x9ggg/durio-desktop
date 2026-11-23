@@ -1,0 +1,86 @@
+TAP version 13
+# Subtest: after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)
+ok 1 - after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)
+  ---
+  duration_ms: 10.960375
+  type: 'test'
+  ...
+# Subtest: a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+ok 2 - a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+  ---
+  duration_ms: 3.581375
+  type: 'test'
+  ...
+# Subtest: a failed reread after a panel operation hides the previous status and its result (ticket 112)
+ok 3 - a failed reread after a panel operation hides the previous status and its result (ticket 112)
+  ---
+  duration_ms: 1.332292
+  type: 'test'
+  ...
+# Subtest: a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+ok 4 - a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+  ---
+  duration_ms: 0.875625
+  type: 'test'
+  ...
+# Subtest: a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)
+ok 5 - a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)
+  ---
+  duration_ms: 3.708542
+  type: 'test'
+  ...
+# Subtest: a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)
+ok 6 - a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)
+  ---
+  duration_ms: 0.797541
+  type: 'test'
+  ...
+# Subtest: the manual refresh button and switching Workspace still clear the shown status first (ticket 112)
+not ok 7 - the manual refresh button and switching Workspace still clear the shown status first (ticket 112)
+  ---
+  duration_ms: 1.338792
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/apps/desktop/src/gitTreeView.test.ts:540:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the status is cleared until the new read arrives
+    + actual - expected
+    
+      {
+    +   branchesAndRecords: 1,
+    +   commitHidden: false,
+    +   groups: 3,
+    +   header: 'main'
+    -   branchesAndRecords: 0,
+    -   commitHidden: true,
+    -   groups: 0,
+    -   header: '正在读取 Git 状态…'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    header: '正在读取 Git 状态…'
+    groups: 0
+    commitHidden: true
+    branchesAndRecords: 0
+  actual:
+    header: 'main'
+    groups: 3
+    commitHidden: false
+    branchesAndRecords: 1
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/apps/desktop/src/gitTreeView.test.ts:556:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 105.956958

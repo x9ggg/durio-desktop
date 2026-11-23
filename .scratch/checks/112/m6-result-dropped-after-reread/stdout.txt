@@ -1,0 +1,84 @@
+TAP version 13
+# Subtest: after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)
+not ok 1 - after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)
+  ---
+  duration_ms: 3.596041
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/apps/desktop/src/gitPanelView.test.ts:820:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the result stays at the control that started it
+    + actual - expected
+    
+    + undefined
+    - 'Git 操作已完成\nInitialized empty Git repository\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: |-
+    Git 操作已完成
+    Initialized empty Git repository
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/apps/desktop/src/gitPanelView.test.ts:860:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+not ok 2 - a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+  ---
+  duration_ms: 1.055125
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/apps/desktop/src/gitPanelView.test.ts:868:1'
+  failureType: 'testCodeFailure'
+  error: 'shown at the branch picker'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: ''
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/apps/desktop/src/gitPanelView.test.ts:894:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a failed reread after a panel operation hides the previous status and its result (ticket 112)
+ok 3 - a failed reread after a panel operation hides the previous status and its result (ticket 112)
+  ---
+  duration_ms: 0.712292
+  type: 'test'
+  ...
+# Subtest: a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+ok 4 - a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+  ---
+  duration_ms: 0.446125
+  type: 'test'
+  ...
+# Subtest: a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)
+ok 5 - a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)
+  ---
+  duration_ms: 2.984375
+  type: 'test'
+  ...
+# Subtest: a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)
+ok 6 - a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)
+  ---
+  duration_ms: 0.707375
+  type: 'test'
+  ...
+# Subtest: the manual refresh button and switching Workspace still clear the shown status first (ticket 112)
+ok 7 - the manual refresh button and switching Workspace still clear the shown status first (ticket 112)
+  ---
+  duration_ms: 0.690916
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 5
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 98.719

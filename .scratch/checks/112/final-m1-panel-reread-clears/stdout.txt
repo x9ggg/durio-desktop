@@ -1,0 +1,196 @@
+TAP version 13
+# Subtest: after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)
+not ok 1 - after a panel operation the rows stay, and no operation starts until the reread shows the new status (ticket 112)
+  ---
+  duration_ms: 3.517375
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/apps/desktop/src/gitPanelView.test.ts:820:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the shown status stays while the panel rereads
+    + actual - expected
+    
+    + undefined
+    - {
+    -   changes: {
+    -     conflicts: [],
+    -     staged: [
+    -       {
+    -         partiallyStaged: true,
+    -         path: 'partial.txt',
+    -         status: 'modified'
+    -       },
+    -       {
+    -         partiallyStaged: false,
+    -         path: 'staged.txt',
+    -         status: 'added'
+    -       }
+    -     ],
+    -     unstaged: [
+    -       {
+    -         partiallyStaged: true,
+    -         path: 'partial.txt',
+    -         status: 'modified'
+    -       },
+    -       {
+    -         partiallyStaged: false,
+    -         path: 'deleted.txt',
+    -         status: 'deleted'
+    -       }
+    -     ],
+    -     untracked: [
+    -       {
+    -         partiallyStaged: false,
+    -         path: '-新 文件.txt',
+    -         status: 'untracked'
+    -       }
+    -     ]
+    -   },
+    -   entries: [],
+    -   nested: [
+    -     'nested'
+    -   ],
+    -   repository: {
+    -     commitUnavailable: null,
+    -     head: {
+    -       kind: 'branch',
+    -       name: 'main'
+    -     },
+    -     linkedWorktree: false,
+    -     operation: null,
+    -     root: '/repo',
+    -     rootAboveWorkspace: false,
+    -     upstream: null,
+    -     writesUnavailable: null
+    -   },
+    -   state: 'ready'
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    state: 'ready'
+    repository:
+      root: '/repo'
+      rootAboveWorkspace: false
+      writesUnavailable: ~
+      commitUnavailable: ~
+      linkedWorktree: false
+      head:
+        kind: 'branch'
+        name: 'main'
+      upstream: ~
+      operation: ~
+    entries:
+    nested:
+      0: 'nested'
+    changes:
+      conflicts:
+      staged:
+        0:
+          path: 'partial.txt'
+          status: 'modified'
+          partiallyStaged: true
+        1:
+          path: 'staged.txt'
+          status: 'added'
+          partiallyStaged: false
+      unstaged:
+        0:
+          path: 'partial.txt'
+          status: 'modified'
+          partiallyStaged: true
+        1:
+          path: 'deleted.txt'
+          status: 'deleted'
+          partiallyStaged: false
+      untracked:
+        0:
+          path: '-新 文件.txt'
+          status: 'untracked'
+          partiallyStaged: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/apps/desktop/src/gitPanelView.test.ts:845:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+ok 2 - a switch result appears at the branch control once the reread shows the new branch, and buffers are rechecked after it (ticket 112)
+  ---
+  duration_ms: 1.061917
+  type: 'test'
+  ...
+# Subtest: a failed reread after a panel operation hides the previous status and its result (ticket 112)
+ok 3 - a failed reread after a panel operation hides the previous status and its result (ticket 112)
+  ---
+  duration_ms: 0.92025
+  type: 'test'
+  ...
+# Subtest: a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+ok 4 - a reread that ends after switching Workspace leaves the new Workspace’s operation running (ticket 112)
+  ---
+  duration_ms: 0.556292
+  type: 'test'
+  ...
+# Subtest: a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)
+not ok 5 - a reread after a panel Git operation keeps the CommitBox, branches, history and operation log while it is in flight (ticket 112)
+  ---
+  duration_ms: 3.680208
+  type: 'test'
+  location: '/Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/apps/desktop/src/gitTreeView.test.ts:510:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    the panel keeps the shown status while it rereads
+    + actual - expected
+    
+      {
+    +   branchesAndRecords: 0,
+    +   commitHidden: true,
+    +   groups: 0,
+    +   header: '正在读取 Git 状态…'
+    -   branchesAndRecords: 1,
+    -   commitHidden: false,
+    -   groups: 3,
+    -   header: 'main'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    header: 'main'
+    groups: 3
+    commitHidden: false
+    branchesAndRecords: 1
+  actual:
+    header: '正在读取 Git 状态…'
+    groups: 0
+    commitHidden: true
+    branchesAndRecords: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    keepsSectionsWhileRereading (file:///Users/nineofour/Durio-desktop/.claude/worktrees/impl-112/apps/desktop/src/gitTreeView.test.ts:457:10)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)
+ok 6 - a failed reread after a panel Git operation shows the failure, not the previous status (ticket 112)
+  ---
+  duration_ms: 0.944167
+  type: 'test'
+  ...
+# Subtest: the manual refresh button and switching Workspace still clear the shown status first (ticket 112)
+ok 7 - the manual refresh button and switching Workspace still clear the shown status first (ticket 112)
+  ---
+  duration_ms: 0.68175
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 5
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 101.159459
