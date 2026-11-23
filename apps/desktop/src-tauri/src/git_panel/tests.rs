@@ -793,6 +793,28 @@ async fn obsolete_workspace_ids_and_replaced_roots_are_not_written() {
 }
 
 #[tokio::test]
+async fn a_short_index_gives_the_discard_preview_the_status_read_reason() {
+    let fx = Fx::new().await;
+    fx.repo.write("tracked", "HEAD\n");
+    fx.repo.commit();
+    fx.repo.write("tracked", "unstaged\n");
+    // 票 106 的原生验收：原地覆写成 17 字节的无效内容，文件仍在。
+    std::fs::write(fx.repo.root.join(".git/index"), b"not a git index\n\n").unwrap();
+    let GitTreeStatus::Failed { detail } = git_read::tree_status(&fx.repo.root) else {
+        panic!("an invalid index must fail the status read");
+    };
+    let error = fx
+        .panel
+        .preview_discard(&fx.workspace_id, "tracked")
+        .unwrap_err();
+    assert!(
+        !error.contains("no longer exists") && error.contains(&detail),
+        "the discard preview must give the status read's reason for the same index: {error} / {detail}"
+    );
+    fx.close().await;
+}
+
+#[tokio::test]
 async fn discard_confirmation_is_bound_to_disk_and_index_versions() {
     let fx = Fx::new().await;
     fx.repo.write("tracked", "HEAD\n");

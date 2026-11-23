@@ -357,6 +357,26 @@ fn an_unreadable_index_of_normal_length_is_not_reported_as_too_short() {
 }
 
 #[test]
+fn an_index_without_read_permission_is_reported_as_unreadable_instead_of_missing() {
+    use std::os::unix::fs::PermissionsExt;
+    let repo = GitFixture::new();
+    repo.write("tracked", "base");
+    repo.commit();
+    let index = repo.root.join(".git/index");
+    // 原生验收（票 111）：正常长度的 index 设为 chmod 000，文件仍在。
+    std::fs::set_permissions(&index, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let status = tree_status(&repo.root);
+    std::fs::set_permissions(&index, std::fs::Permissions::from_mode(0o644)).unwrap();
+    match status {
+        GitTreeStatus::Failed { detail } => assert!(
+            !detail.contains("no longer exists") && detail.contains("无法读取"),
+            "an index that exists but cannot be read must not be reported as missing: {detail}"
+        ),
+        other => panic!("an unreadable index must invalidate all prior status: {other:?}"),
+    }
+}
+
+#[test]
 fn only_an_index_shorter_than_the_minimum_length_is_reported_as_too_short() {
     let repo = GitFixture::new();
     repo.write("tracked", "base");

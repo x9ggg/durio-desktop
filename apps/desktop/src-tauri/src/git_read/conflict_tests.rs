@@ -204,6 +204,26 @@ async fn rename_conflicts_keep_deleted_and_one_sided_paths_visible_until_externa
 }
 
 #[tokio::test]
+async fn a_short_index_gives_the_in_progress_read_the_same_reason_as_the_status_read() {
+    let repo = divergent();
+    let (workbench, id) = opened(&repo).await;
+    assert!(
+        !repo
+            .command_at(&repo.root, &["merge", "topic"])
+            .status
+            .success()
+    );
+    // 票 106 的原生验收：原地覆写成 17 字节的无效内容，文件仍在。
+    std::fs::write(repo.root.join(".git/index"), b"not a git index\n\n").unwrap();
+    let detail = read(&workbench, &id)["detail"].as_str().unwrap().to_owned();
+    let error = workspace_in_progress(&workbench, &id).err().unwrap();
+    assert!(
+        !error.contains("no longer exists") && error == detail,
+        "the conflict count must give the status read's reason for the same index: {error} / {detail}"
+    );
+}
+
+#[tokio::test]
 async fn a_missing_conflict_blob_is_a_read_failure_instead_of_an_invented_text_classification() {
     let repo = divergent();
     let (workbench, id) = opened(&repo).await;

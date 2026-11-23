@@ -28,7 +28,10 @@ pub(super) fn with_gitlinks(
     workspace: &Path,
 ) -> Result<Vec<String>, Error> {
     let root = repository_root(repo)?;
-    for entry in repo.index()?.iter().filter(|entry| entry.mode == 0o160000) {
+    for entry in super::read_index(repo)?
+        .iter()
+        .filter(|entry| entry.mode == 0o160000)
+    {
         if let Some(path) = gitlink_path(&entry.path, &root, workspace)? {
             found.push(path);
         }

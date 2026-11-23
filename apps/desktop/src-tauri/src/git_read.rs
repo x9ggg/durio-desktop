@@ -155,7 +155,7 @@ fn read_tree(workspace: &Path) -> Result<GitTreeStatus, Error> {
     let Some(repo) = discover(&workspace)? else {
         return Ok(GitTreeStatus::NotRepository { nested });
     };
-    read_repository(&repo, &workspace, nested).map_err(|error| index_error(&repo, error))
+    read_repository(&repo, &workspace, nested)
 }
 
 fn read_repository(
@@ -176,24 +176,31 @@ fn read_repository(
 /// Git index 的最小长度：12 字节头部加 20 字节 SHA-1 校验和。
 const INDEX_MIN_LEN: u64 = 32;
 
-/// libgit2 读 index 时先从文件尾取 20 字节校验和；文件短于此时这一步失败，它却报成「no longer exists」（票 106）。
-/// 只按 index 文件的实际长度改写原因，不依赖 libgit2 的报错文本。
+/// 各读取路径第一次打开 index 的地方（状态、diff、放弃预览经 [`nested::with_gitlinks`]，进行中操作经
+/// [`conflicts::unresolved`]）都经这里，index 无效时原因因此一致（票 111）；之后同一 Repository 取的是已读入的 index。
+fn read_index(repo: &Repository) -> Result<git2::Index, Error> {
+    repo.index().map_err(|error| index_error(repo, error))
+}
+
+/// libgit2 读 index 时先打开文件并从文件尾取 20 字节校验和；打不开（票 111）或文件短于此（票 106）时，
+/// 它都报成「no longer exists」。只按 index 文件的实际情况改写原因，不依赖 libgit2 的报错文本。
 fn index_error(repo: &Repository, error: Error) -> Error {
-    let path = repo.path().join("index");
-    match std::fs::metadata(&path) {
-        Ok(metadata) if error.class() == ErrorClass::Index && metadata.len() < INDEX_MIN_LEN => {
-            Error::new(
-                error.code(),
-                error.class(),
-                format!(
-                    "index 文件内容无效：'{}' 只有 {} 字节，短于 Git index 的最小长度",
-                    path.display(),
-                    metadata.len()
-                ),
-            )
-        }
-        _ => error,
+    if error.class() != ErrorClass::Index {
+        return error;
     }
+    let path = repo.path().join("index");
+    let reason = match std::fs::File::open(&path).map(|file| file.metadata()) {
+        Err(open) if open.kind() == std::io::ErrorKind::PermissionDenied => {
+            format!("index 文件无法读取：'{}' 没有读权限", path.display())
+        }
+        Ok(Ok(metadata)) if metadata.len() < INDEX_MIN_LEN => format!(
+            "index 文件内容无效：'{}' 只有 {} 字节，短于 Git index 的最小长度",
+            path.display(),
+            metadata.len()
+        ),
+        _ => return error,
+    };
+    Error::new(error.code(), error.class(), reason)
 }
 
 fn repository_status(

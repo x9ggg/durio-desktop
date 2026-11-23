@@ -293,6 +293,25 @@ async fn an_unmerged_index_is_not_presented_as_an_empty_staged_file() {
 }
 
 #[tokio::test]
+async fn a_short_index_gives_the_diff_the_same_reason_as_the_status_read() {
+    let repo = GitFixture::new();
+    repo.write("file", "content\n");
+    repo.commit();
+    let (workbench, id) = open(&repo, &repo.root).await;
+    // 票 106 的原生验收：原地覆写成 17 字节的无效内容，文件仍在。
+    std::fs::write(repo.root.join(".git/index"), b"not a git index\n\n").unwrap();
+    let GitTreeStatus::Failed { detail } = tree_status(&repo.root) else {
+        panic!("an invalid index must fail the status read");
+    };
+    let error =
+        workspace_diff(&workbench, &id, "file", GitComparison::WorktreeToIndex).unwrap_err();
+    assert!(
+        !error.contains("no longer exists") && error == detail,
+        "the diff must give the status read's reason for the same index: {error} / {detail}"
+    );
+}
+
+#[tokio::test]
 async fn diff_queries_refuse_stale_workspace_identity_replaced_roots_and_corrupt_metadata() {
     let repo = GitFixture::new();
     repo.write("file", "content\n");
