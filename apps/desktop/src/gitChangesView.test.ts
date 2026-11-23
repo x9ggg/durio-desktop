@@ -11,6 +11,7 @@ import {
 } from './gitChangesView.ts';
 import { activeComparison, fileComparison } from './gitDiffView.ts';
 import { gitHeader, gitMark, gitRows } from './gitTreeView.ts';
+import { batchCard } from './reviewView.ts';
 
 const ready = (): Extract<GitTreeStatus, { state: 'ready' }> => ({
   state: 'ready',
@@ -240,10 +241,10 @@ test('changing Workspace cannot display the prior repository or open a compariso
 
 test('switching Session changes visible batches and same-path pending badges without mixing other sessions or Workspaces', () => {
   const runs = [
-    { id: 'run-a', taskId: 'task-a', sessionId: 'session-a', workspaceId: 'ws' },
-    { id: 'run-a2', taskId: 'task-a2', sessionId: 'session-a', workspaceId: 'ws' },
-    { id: 'run-b', taskId: 'task-b', sessionId: 'session-b', workspaceId: 'ws' },
-    { id: 'run-away', taskId: 'task-away', sessionId: 'session-a', workspaceId: 'away' },
+    { id: 'run-a', taskId: 'task-a', sessionId: 'session-a', workspaceId: 'ws', turnSeq: 1 },
+    { id: 'run-a2', taskId: 'task-a2', sessionId: 'session-a', workspaceId: 'ws', turnSeq: 1 },
+    { id: 'run-b', taskId: 'task-b', sessionId: 'session-b', workspaceId: 'ws', turnSeq: 1 },
+    { id: 'run-away', taskId: 'task-away', sessionId: 'session-a', workspaceId: 'away', turnSeq: 1 },
   ];
   const accepted = reviewFile('partial');
   accepted.review = { state: 'accepted', acceptance: { version: currentVersion, scope: 'file', acceptedAt: 3 } };
@@ -258,7 +259,10 @@ test('switching Session changes visible batches and same-path pending badges wit
     state: 'selected',
     workspaceId: 'ws',
     sessionId: 'session-a',
-    runIds: ['run-a', 'run-a2'],
+    runs: [
+      { id: 'run-a', turnSeq: 1 },
+      { id: 'run-a2', turnSeq: 1 },
+    ],
   });
   const shownA = sessionBatches(all, 'ws', first);
   assert.deepEqual(
@@ -298,6 +302,28 @@ test('switching Session changes visible batches and same-path pending badges wit
   assert.match(sessionEmptyLine(first, []), /本会话还没有/);
   assert.equal(sessionEmptyLine(first, shownA), '');
   assert.deepEqual(selectedReviewSession(runs, 'ws', 'not-read-yet'), { state: 'none', workspaceId: 'ws' });
+});
+
+// 票 109：seq 是 Run 内序号，同一会话两个 Run 的首个批次都是 #1；标题补上 Run 列表里对它的称呼（第几轮）。
+test('batches from different Runs of one Session name their Run in the title while a Run keeps its own seq', () => {
+  const runs = [
+    { id: 'run-2', taskId: 'task', sessionId: 'session', workspaceId: 'ws', turnSeq: 2 },
+    { id: 'run-1', taskId: 'task', sessionId: 'session', workspaceId: 'ws', turnSeq: 1 },
+  ];
+  const all = [
+    { ...batch([]), batchId: 'second-run-2', runId: 'run-2', seq: 2 },
+    { ...batch([]), batchId: 'first-run-2', runId: 'run-2', seq: 1 },
+    { ...batch([]), batchId: 'first-run-1', runId: 'run-1', seq: 1 },
+  ];
+  const shown = sessionBatches(all, 'ws', selectedReviewSession(runs, 'ws', 'task'));
+  assert.deepEqual(
+    shown.map((batch) => [batch.batchId, batch.seq, batchCard(batch).title]),
+    [
+      ['second-run-2', 2, 'Change Batch #2 · 第 2 轮'],
+      ['first-run-2', 1, 'Change Batch #1 · 第 2 轮'],
+      ['first-run-1', 1, 'Change Batch #1 · 第 1 轮'],
+    ],
+  );
 });
 
 test('staged-only, unstaged-only and untracked files stay in their own visible groups', () => {

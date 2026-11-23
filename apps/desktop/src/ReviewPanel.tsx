@@ -31,6 +31,7 @@ import {
   sessionBatches,
   sessionEmptyLine,
   type ReviewSession,
+  type SessionBatch,
 } from './gitChangesView.ts';
 import { activeComparison, fileComparison, type FileComparison } from './gitDiffView.ts';
 import type { GitTreeView } from './gitTreeView.ts';
@@ -321,7 +322,7 @@ function RestoreNoticeView(props: {
 }
 
 function BatchCardView(props: {
-  batch: BatchReview;
+  batch: SessionBatch;
   open: (batch: BatchReview, path: string) => void;
   accept: (request: AcceptChanges) => void;
   restore: (request: RestoreChanges) => void;

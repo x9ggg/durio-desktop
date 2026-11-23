@@ -17,7 +17,8 @@ import type {
   ShownFile,
   StaleFile,
 } from '@durio/protocol';
-import { gapText, type Tone } from './runView.ts';
+import type { SessionBatch } from './gitChangesView.ts';
+import { gapText, turnText, type Tone } from './runView.ts';
 import type { TurnDraft } from './turnContextView.ts';
 import type { Notice } from './workspaceView.ts';
 
@@ -158,13 +159,13 @@ function batchStatus(batch: BatchReview): { tone: Tone; label: string } {
   return { tone: 'active', label: `${total} 项改动 · ${pending} 项待审阅` };
 }
 
-/** 一个批次的审阅卡片。 */
-export function batchCard(batch: BatchReview): BatchCard {
+/** 一个批次的审阅卡片；标题带上所属 Run 的轮次，同一会话不同 Run 的同号批次可以区分（票 109）。 */
+export function batchCard(batch: SessionBatch): BatchCard {
   const result = batch.result
     ? `${batch.result.checkpointId} · 捕获于 ${new Date(batch.result.capturedAt).toISOString()}`
     : '尚未记录';
   return {
-    title: `Change Batch #${batch.seq}`,
+    title: `Change Batch #${batch.seq} · ${turnText(batch.turnSeq)}`,
     status: batchStatus(batch),
     facts: [
       ['Run', batch.runId],

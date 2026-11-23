@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "apps/desktop/sidecars/node/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "apps/desktop/src/gitChangesView.test.ts"
+  ],
+  "parser": "tap",
+  "phase": "red",
+  "inputs": [
+    "apps/desktop/src/gitChangesView.ts",
+    "apps/desktop/src/gitChangesView.test.ts",
+    "apps/desktop/src/reviewView.ts",
+    "apps/desktop/src/runView.ts"
+  ],
+  "expectedTests": [
+    "batches from different Runs of one Session name their Run in the title while a Run keeps its own seq"
+  ],
+  "timeoutMs": 120000,
+  "environment": "macOS arm64；随包 Node sidecar；纯视图测试"
+}

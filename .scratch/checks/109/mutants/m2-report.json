@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "verdict": "KILLED",
+  "reason": "passing baseline, declared source mutation, expected test failure and diagnostics observed; review the failure's meaning",
+  "baseline": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-109/.scratch/checks/109/green/receipt.json",
+    "sha256": "b19639402fef3a898737c318c531d2167610800ce5aadaa82b6debe43935c83b"
+  },
+  "mutant": {
+    "file": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-109/.scratch/checks/109/mutants/m2/receipt.json",
+    "sha256": "3c51ec5ec4fa03c02a4e3ebf82d0e0cf7ea788619f4f732f1fb16be30dac98f7"
+  },
+  "actualChanges": [
+    "apps/desktop/src/gitChangesView.ts"
+  ],
+  "failureContains": [
+    "Expected values to be strictly"
+  ],
+  "killedBy": [
+    "switching Session changes visible batches and same-path pending badges without mixing other sessions or Workspaces"
+  ]
+}

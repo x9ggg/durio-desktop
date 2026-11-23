@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "root": "/Users/nineofour/Durio-desktop/.claude/worktrees/impl-109",
+  "git": {
+    "head": "9605d411dfa82f7c6659acf290f1c430832fb95e",
+    "branch": "impl/109"
+  },
+  "node": "v26.8.2",
+  "omittedEnvironment": [
+    "NODE_TEST_CONTEXT"
+  ],
+  "startedAt": "2026-11-23T09:50:00.859Z",
+  "finishedAt": "2026-11-23T09:50:01.007Z",
+  "plan": {
+    "argv": [
+      "apps/desktop/sidecars/node/bin/node",
+      "--test",
+      "--test-reporter=tap",
+      "apps/desktop/src/gitChangesView.test.ts",
+      "apps/desktop/src/reviewView.test.ts"
+    ],
+    "parser": "tap",
+    "phase": "mutant",
+    "inputs": [
+      "apps/desktop/src/gitChangesView.ts",
+      "apps/desktop/src/gitChangesView.test.ts",
+      "apps/desktop/src/reviewView.ts",
+      "apps/desktop/src/runView.ts",
+      "apps/desktop/src/reviewView.test.ts",
+      "apps/desktop/src/ReviewPanel.tsx",
+      "apps/desktop/src/RunsPanel.tsx"
+    ],
+    "expectedTests": [
+      "batches from different Runs of one Session name their Run in the title while a Run keeps its own seq",
+      "switching Session changes visible batches and same-path pending badges without mixing other sessions or Workspaces",
+      "a settled batch lists each change with its versions, sources and review state"
+    ],
+    "timeoutMs": 120000,
+    "environment": "macOS arm64；随包 Node sidecar；纯视图测试"
+  },
+  "inputs": {
+    "apps/desktop/src/gitChangesView.test.ts": "f9d3c97aabb9c39b92d989d85ffc24be9301d5fcc8e70a57eb740019653a984f",
+    "apps/desktop/src/gitChangesView.ts": "99d9e48ac8afc6d6523ab4e3a64d0d7e6e03f5286c3d0611dae99fa80269f9b2",
+    "apps/desktop/src/ReviewPanel.tsx": "198531de2404d6e9b23d06e0b2be48c9eff31ac8102fdcf84bd33d6a83f3d3fe",
+    "apps/desktop/src/reviewView.test.ts": "157096fcb81d3d1cef58d0c8854790674feff6b2f945770fac7414b23f55657a",
+    "apps/desktop/src/reviewView.ts": "3b25bf078815d8ca9734411280f774084008b6513b67816721964aa3486575d5",
+    "apps/desktop/src/RunsPanel.tsx": "5a03899806f97dad8770abc2f6ff85a10c20a66a3a3daab63d47893ffdf86af5",
+    "apps/desktop/src/runView.ts": "e633603f0a43afc1f587844fe7e5b02b88fbcfca46b3cb67b365013e17072ef9"
+  },
+  "inputsAfter": {
+    "apps/desktop/src/gitChangesView.test.ts": "f9d3c97aabb9c39b92d989d85ffc24be9301d5fcc8e70a57eb740019653a984f",
+    "apps/desktop/src/gitChangesView.ts": "99d9e48ac8afc6d6523ab4e3a64d0d7e6e03f5286c3d0611dae99fa80269f9b2",
+    "apps/desktop/src/ReviewPanel.tsx": "198531de2404d6e9b23d06e0b2be48c9eff31ac8102fdcf84bd33d6a83f3d3fe",
+    "apps/desktop/src/reviewView.test.ts": "157096fcb81d3d1cef58d0c8854790674feff6b2f945770fac7414b23f55657a",
+    "apps/desktop/src/reviewView.ts": "3b25bf078815d8ca9734411280f774084008b6513b67816721964aa3486575d5",
+    "apps/desktop/src/RunsPanel.tsx": "5a03899806f97dad8770abc2f6ff85a10c20a66a3a3daab63d47893ffdf86af5",
+    "apps/desktop/src/runView.ts": "e633603f0a43afc1f587844fe7e5b02b88fbcfca46b3cb67b365013e17072ef9"
+  },
+  "snapshotError": null,
+  "process": {
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "error": null
+  },
+  "verdict": "TEST_FAILED",
+  "tests": {
+    "merge conflicts have their own typed group and distinct tree letter with honest markerless guidance": "passed",
+    "Git operation headers survive resolution until completion and cleared or failed refreshes remove old conflicts": "passed",
+    "rename conflict stages retain distinct labels and terminal guidance for each affected path": "passed",
+    "repository changes display independent scopes, groups, and partial staging with explicit comparisons": "passed",
+    "pending review badges reflect pending files only and coexist with partial staging": "passed",
+    "unavailable Git state clears the groups and exposes its reason while non Git has only batch changes": "passed",
+    "changing Workspace cannot display the prior repository or open a comparison without its current identity": "passed",
+    "switching Session changes visible batches and same-path pending badges without mixing other sessions or Workspaces": "passed",
+    "batches from different Runs of one Session name their Run in the title while a Run keeps its own seq": "failed",
+    "staged-only, unstaged-only and untracked files stay in their own visible groups": "passed",
+    "a Workspace below the repository root says so in the changes header and offers no marking resolved": "passed",
+    "a settled batch lists each change with its versions, sources and review state": "failed",
+    "versions name the object: a file by its digest and size, a link by its target": "passed",
+    "a batch still held by its writer, or without a recorded result, offers nothing to accept": "passed",
+    "an acceptance whose version is no longer on disk shows the file pending again in red, with its source": "passed",
+    "an unconfirmed result or an unreadable file cannot be accepted": "passed",
+    "whole-batch acceptance sends every change at its current version, and is not offered when all are accepted": "passed",
+    "rename review shows the source on disk and sends both sides for every acceptance entry point": "passed",
+    "accept outcomes say what was recorded: acceptance is only a review decision, a stale view records nothing": "passed",
+    "the inline diff compares the batch baseline with the disk now; non-text sides compare versions only": "passed",
+    "the review never claims a Git HEAD or index": "passed",
+    "a Workspace without reviewable batches says so; with batches nothing extra is shown": "passed",
+    "the resolve prefill notice goes once the draft is sent or cleared": "passed"
+  },
+  "artifacts": {
+    "plan.json": "793d125199f45e9fd09b91fda321839a666e8ee6ddbfc447a313ab5a0a6c53bf",
+    "stdout.txt": "5f5e32ff72320be799c5d3897ed2b68f4b4eb2a4b14376304e9f22e7554fcd8c",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -61,6 +61,7 @@ import {
   submission,
   toolRecordsText,
   turnSubmission,
+  turnText,
   traceFor,
   traceState,
   usageRows,
@@ -397,7 +398,7 @@ function RunRow(props: { row: ReturnType<typeof runRow>; run: RunSummary; onSele
       <p className="flex items-start gap-2 text-sm">
         <span className={`mt-1.5 size-2 shrink-0 rounded-full ${row.dot}`} />
         <span className="shrink-0 font-medium text-primary">{row.label}</span>
-        <span className="shrink-0 text-xs text-muted">第 {run.turnSeq} 轮</span>
+        <span className="shrink-0 text-xs text-muted">{turnText(run.turnSeq)}</span>
         <span className="truncate text-muted">{run.input}</span>
         <StopButton runId={run.id} canStop={row.canStop} />
       </p>

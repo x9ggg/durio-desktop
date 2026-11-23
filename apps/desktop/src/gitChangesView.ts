@@ -21,9 +21,12 @@ export type GitChangeGroup = {
 
 export type ReviewSession =
   | { state: 'none'; workspaceId?: string }
-  | { state: 'selected'; workspaceId: string; sessionId: string; runIds: string[] };
+  | { state: 'selected'; workspaceId: string; sessionId: string; runs: Pick<RunSummary, 'id' | 'turnSeq'>[] };
 
-type SessionRun = Pick<RunSummary, 'id' | 'taskId' | 'sessionId' | 'workspaceId'>;
+type SessionRun = Pick<RunSummary, 'id' | 'taskId' | 'sessionId' | 'workspaceId' | 'turnSeq'>;
+
+/** 本会话的批次，带上所属 Run 在 Run 列表里的轮次：seq 只在 Run 内编号（票 109）。 */
+export type SessionBatch = BatchReview & Pick<RunSummary, 'turnSeq'>;
 
 export function selectedReviewSession(
   runs: SessionRun[],
@@ -32,19 +35,22 @@ export function selectedReviewSession(
 ): ReviewSession {
   const selected = runs.find((run) => run.workspaceId === workspaceId && run.taskId === taskId);
   if (!selected) return { state: 'none', workspaceId };
-  const runIds = runs
+  const sessionRuns = runs
     .filter((run) => run.workspaceId === selected.workspaceId && run.sessionId === selected.sessionId)
-    .map((run) => run.id);
-  return { state: 'selected', workspaceId: selected.workspaceId, sessionId: selected.sessionId, runIds };
+    .map(({ id, turnSeq }) => ({ id, turnSeq }));
+  return { state: 'selected', workspaceId: selected.workspaceId, sessionId: selected.sessionId, runs: sessionRuns };
 }
 
 export function sessionBatches(
   batches: BatchReview[],
   workspaceId: string | undefined,
   session: ReviewSession,
-): BatchReview[] {
+): SessionBatch[] {
   if (session.state === 'none' || session.workspaceId !== workspaceId) return [];
-  return batches.filter((batch) => session.runIds.includes(batch.runId));
+  return batches.flatMap((batch) => {
+    const run = session.runs.find((run) => run.id === batch.runId);
+    return run ? [{ ...batch, turnSeq: run.turnSeq }] : [];
+  });
 }
 
 export function sessionEmptyLine(session: ReviewSession, batches: BatchReview[]): string {
